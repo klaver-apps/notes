@@ -6,7 +6,7 @@
     <fragment
         android:id="@+id/Notes"
         android:name="com.philkes.notallyx.presentation.activity.main.fragment.NotesOverviewFragment"
-        android:label="@string/notes">
+        android:label="">
 
         <action
             android:id="@+id/NotesToSearch"

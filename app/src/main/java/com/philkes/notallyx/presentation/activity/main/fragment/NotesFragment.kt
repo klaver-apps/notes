@@ -284,7 +284,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         notesAdapter?.registerAdapterDataObserver(
             object : RecyclerView.AdapterDataObserver() {
                 override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-                    if (itemCount > 0) {
+                    if (itemCount > 0 && shouldScrollToInsertedItems()) {
                         binding?.MainListView?.scrollToPosition(positionStart)
                     }
                 }
@@ -319,6 +319,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
                         notesAdapter?.submitList(list)
                     }
                     binding?.ImageView?.isVisible = list.isEmpty()
+                    onListSubmitted()
                 }
             }
             launch {
@@ -363,6 +364,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
     }
 
     abstract fun getBackground(): Int
+
+    /** Whether the list should scroll to newly inserted items (e.g. a newly created note). */
+    protected open fun shouldScrollToInsertedItems() = true
+
+    /** Called every time a list emitted by [getFlow] has been handed to the adapter. */
+    protected open fun onListSubmitted() {}
 
     abstract fun getFlow(): Flow<List<Item>>
 

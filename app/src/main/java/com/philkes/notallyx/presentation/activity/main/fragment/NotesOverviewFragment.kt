@@ -1,6 +1,7 @@
 package com.philkes.notallyx.presentation.activity.main.fragment
 
 import android.os.Bundle
+import android.os.Parcelable
 import android.view.View
 import com.google.android.material.tabs.TabLayout
 import com.philkes.notallyx.R
@@ -8,16 +9,31 @@ import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesViewModel
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class NotesOverviewFragment : NotesFragment() {
 
     private val notesViewModel: NotesViewModel by viewModel()
 
+    /** Scroll state of each tab, restored when switching back to it. */
+    private val scrollStates = mutableMapOf<Type, Parcelable>()
+    /** Type whose notes are currently displayed in the list. */
+    private var displayedType: Type? = null
+    /** Type of the tab being switched to, until its notes have been submitted to the adapter. */
+    private var pendingType: Type? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         model.setFolder(Folder.NOTES)
         setupTabs()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        displayedType = null
+        pendingType = null
     }
 
     private fun setupTabs() {
@@ -36,10 +52,14 @@ class NotesOverviewFragment : NotesFragment() {
                         model.actionMode.close(true)
                     }
                     notesViewModel.selectType(type)
-                    binding?.MainListView?.scrollToPosition(0)
                 }
 
-                override fun onTabUnselected(tab: TabLayout.Tab) {}
+                override fun onTabUnselected(tab: TabLayout.Tab) {
+                    val type = displayedType ?: return
+                    binding?.MainListView?.layoutManager?.onSaveInstanceState()?.let {
+                        scrollStates[type] = it
+                    }
+                }
 
                 override fun onTabReselected(tab: TabLayout.Tab) {
                     binding?.MainListView?.smoothScrollToPosition(0)
@@ -61,7 +81,32 @@ class NotesOverviewFragment : NotesFragment() {
         }
     }
 
-    override fun getFlow() = notesViewModel.baseNotes
+    override fun getFlow() =
+        notesViewModel.baseNotes
+            .onEach { (type, _) ->
+                if (displayedType == null) {
+                    displayedType = type
+                } else if (type != displayedType) {
+                    pendingType = type
+                }
+            }
+            .map { (_, items) -> items }
+
+    // When switching tabs the whole list is replaced, do not jump to the "inserted" items
+    override fun shouldScrollToInsertedItems() = pendingType == null
+
+    override fun onListSubmitted() {
+        val type = pendingType ?: return
+        pendingType = null
+        displayedType = type
+        val layoutManager = binding?.MainListView?.layoutManager ?: return
+        val scrollState = scrollStates[type]
+        if (scrollState != null) {
+            layoutManager.onRestoreInstanceState(scrollState)
+        } else {
+            layoutManager.scrollToPosition(0)
+        }
+    }
 
     override fun getBackground() = notesViewModel.selectedType.value.background()
 
