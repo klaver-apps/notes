@@ -261,6 +261,7 @@
     <string name="link">Link</string>
     <string name="link_note">Link Note</string>
     <string name="list">List</string>
+    <string name="lists">Lists</string>
     <string name="list_item_auto_sort">Sort List items</string>
     <string name="locked">Locked</string>
     <string name="make_default">Make default</string>

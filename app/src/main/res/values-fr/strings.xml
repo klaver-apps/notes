@@ -259,6 +259,7 @@
     <string name="link">Lien</string>
     <string name="link_note">Lier une note</string>
     <string name="list">Liste</string>
+    <string name="lists">Listes</string>
     <string name="list_item_auto_sort">Tri des éléments des listes</string>
     <string name="locked">Verrouillé</string>
     <string name="make_default">Définir comme valeur par défaut</string>

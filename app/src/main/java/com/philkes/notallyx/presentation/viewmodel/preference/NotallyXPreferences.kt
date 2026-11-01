@@ -78,6 +78,7 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
     val notesSorting = NotesSortPreference(preferences)
     val startView =
         StringPreference("startView", preferences, START_VIEW_DEFAULT, R.string.start_view)
+    val overviewTab = StringPreference("overviewTab", preferences, Type.NOTE.name)
     val listItemSorting =
         createEnumPreference(
             preferences,
@@ -361,6 +362,7 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
                 timeFormatNoteView,
                 notesView,
                 notesSorting,
+                overviewTab,
                 listItemSorting,
                 maxItems,
                 maxLines,
