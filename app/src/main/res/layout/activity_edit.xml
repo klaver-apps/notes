@@ -63,10 +63,11 @@
             app:chipIcon="@drawable/menu_book"
             tools:visibility="visible" />
 
-        <me.zhanghai.android.fastscroll.FastScrollNestedScrollView
+        <com.philkes.notallyx.presentation.view.misc.EditorScrollView
             android:id="@+id/ScrollView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:fillViewport="true"
             android:visibility="gone"
             android:clipToPadding="false"
@@ -341,7 +342,27 @@
 
             </LinearLayout>
 
-        </me.zhanghai.android.fastscroll.FastScrollNestedScrollView>
+        </com.philkes.notallyx.presentation.view.misc.EditorScrollView>
+
+        <!-- Predefined note colors, revealed above the bottom bar by its color button -->
+        <HorizontalScrollView
+            android:id="@+id/ColorPalette"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:id="@+id/ColorPaletteItems"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="4dp" />
+        </HorizontalScrollView>
 
     </LinearLayout>
 

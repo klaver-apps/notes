@@ -234,4 +234,15 @@
         <item name="cornerSizeBottomLeft">0dp</item>
     </style>
 
+
+    <!-- Segment of the Notes / Lists selector: tonal when checked, neutral touch feedback -->
+    <style name="OverviewSegmentedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="rippleColor">@color/segmented_button_ripple</item>
+    </style>
+
 </resources>

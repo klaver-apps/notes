@@ -1085,11 +1085,8 @@ fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()
  * Must be called in [Activity.onCreate] before the content view is set.
  */
 fun Activity.applyAppTheme(preferences: NotallyXPreferences) {
-    if (preferences.useDynamicColors.value) {
-        if (DynamicColors.isDynamicColorAvailable()) {
-            DynamicColors.applyToActivitiesIfAvailable(application)
-        }
-    } else {
+    // Dynamic colors are applied by the callbacks registered in NotallyXApplication
+    if (!preferences.useDynamicColors.value || !DynamicColors.isDynamicColorAvailable()) {
         theme.applyStyle(R.style.AppTheme, true)
     }
     if (preferences.amoledBlack.value && isSystemInDarkMode()) {

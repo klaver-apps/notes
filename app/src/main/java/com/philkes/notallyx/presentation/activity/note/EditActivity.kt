@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -19,23 +20,35 @@ import android.view.View.GONE
 import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.VISIBLE
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.annotation.ColorInt
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
+import com.philkes.notallyx.data.model.Color
 import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.data.model.generateBaseNote
+import com.philkes.notallyx.data.model.toColorString
 import com.philkes.notallyx.databinding.ActivityEditBinding
 import com.philkes.notallyx.presentation.activity.LockedActivity
 import com.philkes.notallyx.presentation.activity.main.MainActivity
@@ -48,8 +61,10 @@ import com.philkes.notallyx.presentation.addIconButton
 import com.philkes.notallyx.presentation.bindLabels
 import com.philkes.notallyx.presentation.collectIn
 import com.philkes.notallyx.presentation.displayEditLabelDialog
+import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.extractColor
 import com.philkes.notallyx.presentation.format
+import com.philkes.notallyx.presentation.getContrastFontColor
 import com.philkes.notallyx.presentation.getQuantityString
 import com.philkes.notallyx.presentation.hideKeyboard
 import com.philkes.notallyx.presentation.isLightColor
@@ -79,6 +94,7 @@ import com.philkes.notallyx.presentation.viewmodel.preference.editBodySize
 import com.philkes.notallyx.presentation.viewmodel.preference.editTitleSize
 import com.philkes.notallyx.presentation.viewmodel.preference.isAutoSortChecked
 import com.philkes.notallyx.presentation.widget.WidgetProvider
+import com.philkes.notallyx.presentation.withAlpha
 import com.philkes.notallyx.utils.FileError
 import com.philkes.notallyx.utils.changeStatusAndNavigationBarColor
 import com.philkes.notallyx.utils.changehistory.ChangeHistory
@@ -92,10 +108,12 @@ import java.io.File
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -116,6 +134,16 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     internal var colorInt: Int = -1
     protected var inputMethodManager: InputMethodManager? = null
+
+    private var wasImeVisible = false
+    private var scrollToCursorPending = false
+    private var colorPaletteBackCallbackRegistered = false
+    private val colorPaletteBackCallback =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                toggleColorPalette(false)
+            }
+        }
 
     protected val canEdit
         get() = notallyModel.viewMode.value == NoteViewMode.EDIT
@@ -194,6 +222,13 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         configureEdgeToEdgeInsets()
 
         initChangeHistory()
+        // Keeps the relative modification time ("Modified 2 min ago") up to date
+        repeatOnLifecycleScope {
+            while (isActive) {
+                delay(MODIFIED_STAMP_REFRESH_MS)
+                updateModifiedStamp()
+            }
+        }
         lifecycleScope.launch {
             val persistedId = savedInstanceState?.getLong("id")
             val selectedId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0L)
@@ -282,42 +317,104 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContentLayout) { view, insets ->
             val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime()) // For keyboard
-
-            // Apply top padding to your main content to push it below the status bar
-            // and bottom padding to push it above the navigation bar / keyboard / BottomAppBar
-            view.setPadding(
-                systemBarsInsets.left,
-                systemBarsInsets.top,
-                systemBarsInsets.right,
-                // Combine navigation bar inset with keyboard inset for bottom padding
-                // and ensure there's enough space for the BottomAppBar
-                systemBarsInsets.bottom + imeInsets.bottom,
+            // The bottom padding follows the bottom bar position (see below)
+            view.updatePadding(
+                left = systemBarsInsets.left,
+                top = systemBarsInsets.top,
+                right = systemBarsInsets.right,
             )
-
-            // Let the BottomAppBar consume its own insets
-            // CoordinatorLayout usually handles this well with its children having specific
-            // behaviors.
-            // If the BottomAppBar isn't adapting, you might need a custom Behavior or ensure its
-            // height is consistent.
-            // A common approach is to set the bottom margin of your main content
-            // to the height of the BottomAppBar + the nav bar inset.
-            // No translation needed for the keyboard: BottomAppBar already pads itself with the
-            // bottom window insets (IME included), so its content stays right above the keyboard
-            val navBarBottom = systemBarsInsets.bottom
-
-            // Option A: Set padding on the ScrollView inside main_content_layout
-            // This is often more effective for scrollable content.
-            binding.ScrollView.apply {
-                setPadding(
-                    paddingLeft,
-                    paddingTop,
-                    paddingRight,
-                    binding.BottomAppBarLayout.height +
-                        navBarBottom, // Space for BottomAppBar + nav bar
-                )
+            val isImeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (isImeVisible && !wasImeVisible) {
+                toggleColorPalette(false)
+                scrollToCursorPending = true
             }
+            wasImeVisible = isImeVisible
             insets
+        }
+        // The BottomAppBar pads itself with the bottom window insets (keyboard included), so it
+        // always sits right above the keyboard / navigation bar. The content ends exactly where
+        // the bar starts: the scroll view's visible area is then the really visible one, which
+        // lets it scroll the cursor into view
+        binding.BottomAppBarLayout.addOnLayoutChangeListener { _, _, top, _, _, _, _, _, _ ->
+            val contentBottomPadding = binding.root.height - top
+            if (binding.mainContentLayout.paddingBottom != contentBottomPadding) {
+                binding.mainContentLayout.post {
+                    binding.mainContentLayout.updatePadding(bottom = contentBottomPadding)
+                    if (scrollToCursorPending) {
+                        scrollToCursorPending = false
+                        scrollToCursorAfterLayout()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Once the content has been resized for the keyboard, scrolls the focused text field so that
+     * the cursor is visible instead of hidden behind the keyboard.
+     */
+    private fun scrollToCursorAfterLayout() {
+        binding.ScrollView.doOnNextLayout {
+            val editText = currentFocus as? EditText ?: return@doOnNextLayout
+            editText.post { editText.bringPointIntoView(editText.selectionEnd.coerceAtLeast(0)) }
+        }
+    }
+
+    private fun toggleColorPalette(show: Boolean = !binding.ColorPalette.isVisible) {
+        if (show == binding.ColorPalette.isVisible) return
+        if (show) {
+            if (!colorPaletteBackCallbackRegistered) {
+                // Registered last so that it takes precedence over the other back callbacks
+                onBackPressedDispatcher.addCallback(this, colorPaletteBackCallback)
+                colorPaletteBackCallbackRegistered = true
+            }
+            bindColorPalette()
+        }
+        TransitionManager.beginDelayedTransition(
+            binding.mainContentLayout,
+            AutoTransition().setDuration(200).setInterpolator(FastOutSlowInInterpolator()),
+        )
+        binding.ColorPalette.isVisible = show
+        colorPaletteBackCallback.isEnabled = show
+    }
+
+    /** Predefined colors only: custom colors stay available in the "More options" sheet. */
+    private fun bindColorPalette() {
+        val container = binding.ColorPaletteItems
+        container.removeAllViews()
+        val ringColor = getContrastFontColor(colorInt)
+        Color.entries.forEach { color ->
+            val colorString = color.toColorString()
+            val swatchColor = extractColor(colorString)
+            val selected = notallyModel.color == colorString
+            container.addView(
+                ImageView(this).apply {
+                    layoutParams =
+                        LinearLayout.LayoutParams(COLOR_SWATCH_SIZE.dp, COLOR_SWATCH_SIZE.dp)
+                            .apply { setMargins(6.dp, 0, 6.dp, 0) }
+                    background =
+                        GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(swatchColor)
+                            if (selected) setStroke(2.dp, ringColor)
+                            else setStroke(1.dp, ringColor.withAlpha(0.25f))
+                        }
+                    scaleType = ImageView.ScaleType.CENTER
+                    if (selected) {
+                        setImageResource(R.drawable.check)
+                        imageTintList = ColorStateList.valueOf(getContrastFontColor(swatchColor))
+                    }
+                    contentDescription =
+                        if (color == Color.DEFAULT) getString(R.string.default_color)
+                        else color.name.lowercase().replaceFirstChar { it.uppercase() }
+                    TooltipCompat.setTooltipText(this, contentDescription)
+                    isSelected = selected
+                    setOnClickListener {
+                        actionHandler.applyColor(colorString)
+                        bindColorPalette()
+                    }
+                }
+            )
         }
     }
 
@@ -551,7 +648,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 openAddBottomSheet()
             }
             addIconButton(R.string.change_color, R.drawable.change_color, colorInt) {
-                actionHandler.handleAction(EditAction.CHANGE_COLOR)
+                toggleColorPalette()
             }
         }
         binding.BottomAppBarCenter.visibility = VISIBLE
@@ -627,14 +724,28 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             }
             visibility = VISIBLE
             val date = Date(timestamp)
+            val now = System.currentTimeMillis()
             text =
-                if (DateUtils.isToday(timestamp) && timeFormat != TimeFormat.NONE) {
-                    getString(R.string.modified_at, timeFormat.format(date))
-                } else {
-                    getString(
-                        R.string.modified_on,
-                        date.format(dateFormat, timeFormat, ensureFullFormat = true),
-                    )
+                when {
+                    now - timestamp < DateUtils.MINUTE_IN_MILLIS ->
+                        getString(R.string.modified_just_now)
+                    DateUtils.isToday(timestamp) ->
+                        getString(
+                            R.string.modified_relative,
+                            DateUtils.getRelativeTimeSpanString(
+                                timestamp,
+                                now,
+                                DateUtils.MINUTE_IN_MILLIS,
+                                DateUtils.FORMAT_ABBREV_RELATIVE,
+                            ),
+                        )
+                    DateUtils.isToday(timestamp + DateUtils.DAY_IN_MILLIS) ->
+                        getString(R.string.modified_yesterday)
+                    else ->
+                        getString(
+                            R.string.modified_on,
+                            date.format(dateFormat, timeFormat, ensureFullFormat = true),
+                        )
                 }
         }
     }
@@ -953,6 +1064,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             BottomAppBar.setBackgroundColor(color)
             BottomAppBar.setControlsContrastColorForAllViews(color)
             BottomAppBarLayout.backgroundTint = ColorStateList.valueOf(color)
+            ColorPalette.setBackgroundColor(color)
+            if (ColorPalette.isVisible) bindColorPalette()
         }
     }
 
@@ -1071,6 +1184,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     companion object {
         private const val TAG = "EditActivity"
         private const val MORE_OPTIONS_ITEM_ID = 100
+        private const val COLOR_SWATCH_SIZE = 36
+        private const val MODIFIED_STAMP_REFRESH_MS = 30_000L
         const val REQUEST_AUDIO_PERMISSION = 36
 
         const val EXTRA_SELECTED_BASE_NOTE = "notallyx.intent.extra.SELECTED_BASE_NOTE"

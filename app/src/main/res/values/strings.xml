@@ -489,6 +489,9 @@
     <string name="read_mode">Read mode</string>
     <string name="modified_at">Modified %1$s</string>
     <string name="modified_on">Modified %1$s</string>
+    <string name="modified_relative">Modified %1$s</string>
+    <string name="modified_just_now">Modified just now</string>
+    <string name="modified_yesterday">Modified yesterday</string>
     <string name="text_formatting">Formatting</string>
     <string name="checked_items_options">Checked items options</string>
     <plurals name="checked_items_count">

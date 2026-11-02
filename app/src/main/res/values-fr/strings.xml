@@ -484,6 +484,9 @@
     <string name="read_mode">Mode lecture</string>
     <string name="modified_at">Modifié à %1$s</string>
     <string name="modified_on">Modifié le %1$s</string>
+    <string name="modified_relative">Modifié %1$s</string>
+    <string name="modified_just_now">Modifié à l\'instant</string>
+    <string name="modified_yesterday">Modifié hier</string>
     <string name="text_formatting">Mise en forme</string>
     <string name="checked_items_options">Options des éléments cochés</string>
     <plurals name="checked_items_count">

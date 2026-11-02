@@ -34,6 +34,7 @@ import androidx.core.widget.TextViewCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
 import androidx.navigation.ui.AppBarConfiguration
@@ -318,9 +319,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     private fun updateToolbarMargins() {
         binding.Toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            height = if (isSearchBarMode) SEARCH_BAR_HEIGHT.dp else toolbarHeight
-            topMargin = topInset + if (isSearchBarMode) 6.dp else 0
-            bottomMargin = if (isSearchBarMode) 4.dp else 0
+            // Same total height in both modes, so that the content below does not jump when
+            // navigating between the overview (search bar) and the other screens (toolbar)
+            height =
+                if (isSearchBarMode) toolbarHeight - 2 * SEARCH_BAR_VERTICAL_MARGIN.dp
+                else toolbarHeight
+            topMargin = topInset + if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
+            bottomMargin = if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
             marginStart = if (isSearchBarMode) 16.dp else 0
             marginEnd = if (isSearchBarMode) 16.dp else 0
         }
@@ -636,7 +641,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     private fun navigateToLabel(label: String) {
         val bundle = Bundle().apply { putString(EXTRA_DISPLAYED_LABEL, label) }
-        navController.navigate(R.id.DisplayLabel, bundle)
+        navController.navigate(R.id.DisplayLabel, bundle, navOptions { fadeThroughAnimations() })
     }
 
     private fun hideLabelsInNavigation(hiddenLabels: Set<String>, maxLabelsToDisplay: Int) {
@@ -716,17 +721,14 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             return@setNavigationItemSelectedListener true
         }
 
+        // Navigates once the drawer is closed: creating some screens (e.g. settings) blocks the
+        // main thread for a moment, which would freeze the drawer animation
         binding.DrawerLayout.addDrawerListener(
             object : DrawerLayout.SimpleDrawerListener() {
-
                 override fun onDrawerClosed(drawerView: View) {
-                    if (
-                        fragmentIdToLoad != null &&
-                            navController.currentDestination?.id != fragmentIdToLoad
-                    ) {
-                        navigateWithAnimation(
-                            requireNotNull(fragmentIdToLoad, { "fragmentIdToLoad is null" })
-                        )
+                    val id = fragmentIdToLoad ?: return
+                    if (id != R.id.DisplayLabel && navController.currentDestination?.id != id) {
+                        navigateWithAnimation(id)
                     }
                 }
             }
@@ -782,15 +784,20 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     internal fun navigateWithAnimation(id: Int) {
         val options = navOptions {
             launchSingleTop = true
-            anim {
-                exit = androidx.navigation.ui.R.anim.nav_default_exit_anim
-                enter = androidx.navigation.ui.R.anim.nav_default_enter_anim
-                popExit = androidx.navigation.ui.R.anim.nav_default_pop_exit_anim
-                popEnter = androidx.navigation.ui.R.anim.nav_default_pop_enter_anim
-            }
+            fadeThroughAnimations()
             popUpTo(navController.graph.startDestinationId) { inclusive = false }
         }
         navController.navigate(id, null, options)
+    }
+
+    /** Material "fade through": short fade out, then fade + slight scale in. */
+    private fun NavOptionsBuilder.fadeThroughAnimations() {
+        anim {
+            enter = R.anim.fade_through_enter
+            exit = R.anim.fade_through_exit
+            popEnter = R.anim.fade_through_enter
+            popExit = R.anim.fade_through_exit
+        }
     }
 
     private fun setupActivityResultLaunchers() {
@@ -878,7 +885,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         const val EXTRA_SKIP_START_VIEW_ON_BACK = "notallyx.intent.extra.SKIP_START_VIEW_ON_BACK"
         private const val ACTION_SEARCH = 1001
         private const val ACTION_TOGGLE_VIEW = 1002
-        private const val SEARCH_BAR_HEIGHT = 56
+        private const val SEARCH_BAR_VERTICAL_MARGIN = 4
         private const val SCROLL_THRESHOLD = 8
         val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Reminders, R.id.Labels)
     }

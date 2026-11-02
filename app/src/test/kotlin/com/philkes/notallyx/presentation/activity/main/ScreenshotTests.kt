@@ -29,7 +29,7 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.google.android.material.tabs.TabLayout
+import com.google.android.material.button.MaterialButton
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.ShadowContextImplMedia
 import com.philkes.notallyx.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
@@ -416,7 +416,7 @@ class ScreenshotTests {
             ShadowLooper.idleMainLooper()
 
             scenario.onActivity { activity ->
-                activity.findViewById<TabLayout>(R.id.OverviewTabs).getTabAt(1)?.select()
+                activity.findViewById<MaterialButton>(R.id.OverviewTabLists).performClick()
             }
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/02_home_lists.png")

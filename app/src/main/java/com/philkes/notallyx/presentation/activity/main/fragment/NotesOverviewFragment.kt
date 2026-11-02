@@ -8,7 +8,8 @@ import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
-import com.google.android.material.tabs.TabLayout
+import androidx.core.content.ContextCompat
+import com.google.android.material.button.MaterialButton
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.Type
@@ -42,46 +43,48 @@ class NotesOverviewFragment : NotesFragment() {
         pendingType = null
     }
 
+    /** Set when a segment has just been checked, to tell it apart from a tap on the checked one */
+    private var segmentJustChecked = false
+
     private fun setupTabs() {
         val tabs = binding?.OverviewTabs ?: return
         tabs.visibility = View.VISIBLE
-        tabs.removeAllTabs()
-        TAB_TYPES.forEach { type ->
-            tabs.addTab(tabs.newTab().setText(type.tabTitle()).setTag(type), false)
-        }
-        selectTab(tabs, notesViewModel.selectedType.value)
-        tabs.addOnTabSelectedListener(
-            object : TabLayout.OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) {
-                    val type = tab.tag as? Type ?: return
-                    if (model.actionMode.isEnabled()) {
-                        model.actionMode.close(true)
-                    }
-                    notesViewModel.selectType(type)
-                }
-
-                override fun onTabUnselected(tab: TabLayout.Tab) {
-                    val type = displayedType ?: return
-                    binding?.MainListView?.layoutManager?.onSaveInstanceState()?.let {
-                        scrollStates[type] = it
-                    }
-                }
-
-                override fun onTabReselected(tab: TabLayout.Tab) {
-                    binding?.MainListView?.smoothScrollToPosition(0)
+        tabs.clearOnButtonCheckedListeners()
+        selectTab(notesViewModel.selectedType.value)
+        tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            val type = typeOf(checkedId)
+            updateCheckedIcon(checkedId, isChecked)
+            if (!isChecked || type == notesViewModel.selectedType.value)
+                return@addOnButtonCheckedListener
+            segmentJustChecked = true
+            if (model.actionMode.isEnabled()) {
+                model.actionMode.close(true)
+            }
+            // Remembers the scroll position of the list being left
+            displayedType?.let { displayed ->
+                binding?.MainListView?.layoutManager?.onSaveInstanceState()?.let {
+                    scrollStates[displayed] = it
                 }
             }
-        )
+            notesViewModel.selectType(type)
+        }
+        TAB_TYPES.forEach { type ->
+            segmentOf(type)?.setOnClickListener {
+                // Tapping the already selected segment scrolls back to the top
+                if (!segmentJustChecked) binding?.MainListView?.smoothScrollToPosition(0)
+                segmentJustChecked = false
+            }
+        }
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
                 notesViewModel.counts.collect { counts ->
-                    TAB_TYPES.forEachIndexed { index, type ->
-                        tabs.getTabAt(index)?.text = type.tabText(counts[type] ?: 0)
+                    TAB_TYPES.forEach { type ->
+                        segmentOf(type)?.text = type.tabText(counts[type] ?: 0)
                     }
                 }
             }
             notesViewModel.selectedType.collect { type ->
-                selectTab(tabs, type)
+                selectTab(type)
                 binding?.setEmptyState(
                     type.background(),
                     getString(type.emptyTitle()),
@@ -91,10 +94,27 @@ class NotesOverviewFragment : NotesFragment() {
         }
     }
 
-    private fun selectTab(tabs: TabLayout, type: Type) {
-        val index = TAB_TYPES.indexOf(type)
-        if (index != -1 && tabs.selectedTabPosition != index) {
-            tabs.getTabAt(index)?.select()
+    private fun segmentOf(type: Type): MaterialButton? =
+        when (type) {
+            Type.NOTE -> binding?.OverviewTabNotes
+            Type.LIST -> binding?.OverviewTabLists
+        }
+
+    private fun typeOf(segmentId: Int) =
+        if (segmentId == R.id.OverviewTabLists) Type.LIST else Type.NOTE
+
+    /** The checked segment displays a check mark, like Material 3 segmented buttons. */
+    private fun updateCheckedIcon(segmentId: Int, isChecked: Boolean) {
+        binding?.OverviewTabs?.findViewById<MaterialButton>(segmentId)?.icon =
+            if (isChecked) ContextCompat.getDrawable(requireContext(), R.drawable.check) else null
+    }
+
+    private fun selectTab(type: Type) {
+        val segment = segmentOf(type) ?: return
+        if (!segment.isChecked) {
+            binding?.OverviewTabs?.check(segment.id)
+        } else {
+            updateCheckedIcon(segment.id, true)
         }
     }
 

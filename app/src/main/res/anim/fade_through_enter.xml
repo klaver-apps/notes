@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material "fade through" (incoming): starts once the outgoing screen has faded out -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillBefore="true"
+    android:fillEnabled="true"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:shareInterpolator="true">
+    <alpha
+        android:duration="210"
+        android:fromAlpha="0"
+        android:startOffset="90"
+        android:toAlpha="1" />
+    <scale
+        android:duration="210"
+        android:fromXScale="0.96"
+        android:fromYScale="0.96"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:startOffset="90"
+        android:toXScale="1"
+        android:toYScale="1" />
+</set>

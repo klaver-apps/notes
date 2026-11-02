@@ -44,7 +44,6 @@ import com.philkes.notallyx.databinding.DialogImportBinding
 import com.philkes.notallyx.databinding.FragmentSettingsBinding
 import com.philkes.notallyx.presentation.activity.DatabaseAction
 import com.philkes.notallyx.presentation.activity.DatabaseTransitionActivity
-import com.philkes.notallyx.presentation.activity.main.MainActivity
 import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.format
 import com.philkes.notallyx.presentation.getQuantityStringPlain
@@ -58,6 +57,7 @@ import com.philkes.notallyx.presentation.showDialog
 import com.philkes.notallyx.presentation.showToast
 import com.philkes.notallyx.presentation.view.misc.TextWithIconAdapter
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.SettingsViewModel
+import com.philkes.notallyx.presentation.viewmodel.preference.BasePreference
 import com.philkes.notallyx.presentation.viewmodel.preference.BiometricLock
 import com.philkes.notallyx.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.philkes.notallyx.presentation.viewmodel.preference.LongPreference
@@ -87,8 +87,10 @@ import com.philkes.notallyx.utils.wrapWithChooser
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class SettingsFragment : Fragment() {
@@ -362,17 +364,15 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun restartToApplyTheme() {
-        val packageManager = requireContext().packageManager
-        val intent = packageManager.getLaunchIntentForPackage(requireContext().packageName)
-        val componentName = intent!!.component
-        val mainIntent =
-            Intent.makeRestartActivityTask(componentName).apply {
-                putExtra(MainActivity.EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
-            }
-        mainIntent.setPackage(requireContext().packageName)
-        requireContext().startActivity(mainIntent)
-        Runtime.getRuntime().exit(0)
+    /**
+     * Applies a theme preference by recreating the activity (fast, keeps the navigation state)
+     * instead of restarting the whole application.
+     */
+    private fun <T> saveAndRecreate(preference: BasePreference<T>, value: T) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) { preference.save(value) }
+            activity?.recreate()
+        }
     }
 
     private fun NotallyXPreferences.setupAppearance(binding: FragmentSettingsBinding) {
@@ -388,8 +388,8 @@ class SettingsFragment : Fragment() {
             launch {
                 theme.flow.collect { themeValue ->
                     binding.Theme.setup(theme, themeValue, requireContext()) { newThemeValue ->
+                        // The night mode change recreates the activities (see NotallyXApplication)
                         model.savePreference(theme, newThemeValue)
-                        restartToApplyTheme()
                     }
                 }
             }
@@ -403,8 +403,7 @@ class SettingsFragment : Fragment() {
                         requireContext(),
                         layoutInflater,
                     ) { enabled ->
-                        model.savePreference(useDynamicColors, enabled)
-                        restartToApplyTheme()
+                        saveAndRecreate(useDynamicColors, enabled)
                     }
                 }
             }
@@ -423,8 +422,7 @@ class SettingsFragment : Fragment() {
                             enabled = themeValue != Theme.LIGHT,
                             disabledTextResId = R.string.amoled_black_disabled,
                         ) { enabled ->
-                            model.savePreference(amoledBlack, enabled)
-                            restartToApplyTheme()
+                            saveAndRecreate(amoledBlack, enabled)
                         }
                     }
             }

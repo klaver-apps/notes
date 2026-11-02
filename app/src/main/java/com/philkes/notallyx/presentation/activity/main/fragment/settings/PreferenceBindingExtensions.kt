@@ -21,6 +21,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.philkes.notallyx.R
@@ -272,8 +273,9 @@ fun PreferenceBinding.setup(
     val summaryResId = if (enabled) messageResId else disabledTextResId ?: messageResId
     summaryResId?.let { Value.setText(it) }
     Value.isVisible = summaryResId != null
-    Switch.apply {
-        isVisible = true
+    val switch =
+        root.findViewById<MaterialSwitch>(R.id.Switch) ?: SwitchStub.inflate() as MaterialSwitch
+    switch.apply {
         isChecked = value
         isEnabled = enabled
     }

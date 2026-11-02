@@ -11,10 +11,10 @@
         <action
             android:id="@+id/NotesToSearch"
             app:destination="@id/Search"
-            app:enterAnim="@anim/nav_default_enter_anim"
-            app:exitAnim="@anim/nav_default_exit_anim"
-            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
-            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+            app:enterAnim="@anim/fade_through_enter"
+            app:exitAnim="@anim/fade_through_exit"
+            app:popEnterAnim="@anim/fade_through_enter"
+            app:popExitAnim="@anim/fade_through_exit" />
     </fragment>
 
     <fragment
@@ -25,10 +25,10 @@
         <action
             android:id="@+id/LabelsToDisplayLabel"
             app:destination="@id/DisplayLabel"
-            app:enterAnim="@anim/nav_default_enter_anim"
-            app:exitAnim="@anim/nav_default_exit_anim"
-            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
-            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+            app:enterAnim="@anim/fade_through_enter"
+            app:exitAnim="@anim/fade_through_exit"
+            app:popEnterAnim="@anim/fade_through_enter"
+            app:popExitAnim="@anim/fade_through_exit" />
 
     </fragment>
 
@@ -40,10 +40,10 @@
         <action
           android:id="@+id/DeletedToSearch"
           app:destination="@id/Search"
-          app:enterAnim="@anim/nav_default_enter_anim"
-          app:exitAnim="@anim/nav_default_exit_anim"
-          app:popEnterAnim="@anim/nav_default_pop_enter_anim"
-          app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+          app:enterAnim="@anim/fade_through_enter"
+          app:exitAnim="@anim/fade_through_exit"
+          app:popEnterAnim="@anim/fade_through_enter"
+          app:popExitAnim="@anim/fade_through_exit" />
     </fragment>
 
     <fragment
@@ -53,10 +53,10 @@
         <action
           android:id="@+id/ArchivedToSearch"
           app:destination="@id/Search"
-          app:enterAnim="@anim/nav_default_enter_anim"
-          app:exitAnim="@anim/nav_default_exit_anim"
-          app:popEnterAnim="@anim/nav_default_pop_enter_anim"
-          app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+          app:enterAnim="@anim/fade_through_enter"
+          app:exitAnim="@anim/fade_through_exit"
+          app:popEnterAnim="@anim/fade_through_enter"
+          app:popExitAnim="@anim/fade_through_exit" />
     </fragment>
 
     <fragment
