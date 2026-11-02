@@ -7,20 +7,28 @@ import androidx.core.view.isVisible
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.model.BaseNote
 import com.philkes.notallyx.data.model.Folder
+import com.philkes.notallyx.data.model.Item
 import com.philkes.notallyx.data.model.isEmpty
+import com.philkes.notallyx.presentation.activity.main.MainActivity
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
+import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import kotlinx.coroutines.launch
 
+/**
+ * Results of the search. Its field is in the search bar of [MainActivity] (the same pill as on the
+ * notes overview), which updates [NotesFragmentViewModel.keyword].
+ */
 class SearchFragment : NotesFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // TODO: autofocus and show keyboard
         val initialFolder = arguments?.let {
             BundleCompat.getSerializable(it, EXTRA_INITIAL_FOLDER, Folder::class.java)
         }
         binding?.ChipGroup?.visibility = View.VISIBLE
         binding?.MainListView?.scrollIndicators = View.SCROLL_INDICATOR_TOP
         super.onViewCreated(view, savedInstanceState)
+        // Once the list has been laid out, which takes the focus when its view is added
+        view.post { (activity as? MainActivity)?.focusSearchField() }
 
         val initialLabel = arguments?.getString(EXTRA_INITIAL_LABEL)
         model.currentLabel = initialLabel
@@ -45,6 +53,7 @@ class SearchFragment : NotesFragment() {
             }
         } else binding?.ChipGroup?.isVisible = false
 
+        var displayedKeyword = model.keyword
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
                 getFlow().collect { items ->
@@ -52,6 +61,13 @@ class SearchFragment : NotesFragment() {
                         items.filterIsInstance<BaseNote>().map { it.id }
                     )
                     notesAdapter?.setSearchKeyword(model.keyword)
+                    // The best results of a new keyword are at the top
+                    if (model.keyword != displayedKeyword) {
+                        displayedKeyword = model.keyword
+                        binding?.MainListView?.apply {
+                            postOnAnimationDelayed({ scrollToPosition(0) }, 10)
+                        }
+                    }
                 }
             }
             launch {
@@ -65,6 +81,10 @@ class SearchFragment : NotesFragment() {
             }
         }
     }
+
+    // An empty keyword lists all notes: they are loaded asynchronously, the initial empty list is
+    // not displayed
+    override fun isReadyToBeShown(list: List<Item>) = list.isNotEmpty()
 
     override fun getBackground() = R.drawable.search
 

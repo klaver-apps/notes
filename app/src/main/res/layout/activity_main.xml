@@ -12,8 +12,10 @@
         android:layout_height="match_parent">
 
         <!--
-            On the notes overview this toolbar is displayed as a permanent search bar (pill), see
-            MainActivity.setSearchBarMode(). On the other screens it is a regular top app bar.
+            On the notes overview and in the search this toolbar is displayed as a search bar
+            (pill), see MainActivity.setSearchBarMode(). On the other screens it is a regular top
+            app bar. The search field stays in place: tapping it on the overview opens the search
+            and it becomes editable, so that the bar does not change when the search opens.
         -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/Toolbar"
@@ -22,19 +24,25 @@
             app:contentInsetEnd="16dp"
             app:contentInsetStartWithNavigation="0dp">
 
-            <TextView
-                android:id="@+id/SearchHint"
+            <EditText
+                android:id="@+id/EnterSearchKeyword"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@null"
-                android:ellipsize="end"
+                android:cursorVisible="false"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
                 android:gravity="center_vertical"
+                android:hint="@string/search_notes"
+                android:imeOptions="actionSearch|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="textFilter"
                 android:maxLines="1"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
-                android:text="@string/search_notes"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
 
         </com.google.android.material.appbar.MaterialToolbar>

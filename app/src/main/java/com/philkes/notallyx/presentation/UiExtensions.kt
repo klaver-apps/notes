@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -71,6 +72,7 @@ import androidx.core.view.marginBottom
 import androidx.core.view.marginTop
 import androidx.core.view.setPadding
 import androidx.core.view.updatePadding
+import androidx.core.view.updatePaddingRelative
 import androidx.core.widget.TextViewCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -1194,15 +1196,47 @@ fun ChipGroup.bindLabels(
         }
     }
     onAdd?.let { onAddClick ->
+        // Quieter than the labels: a dashed outline without fill, "+ Label" at a lower contrast.
+        // The view's alpha keeps it quiet when the controls of the note are recolored later on
         LabelBinding.inflate(inflater, this, true).root.apply {
-            background = getTagDrawable(this@bindLabels.context, large, dashed = true)
+            background = getAddTagDrawable(this@bindLabels.context)
             if (large) setTagPadding()
+            updatePaddingRelative(start = 6.dp, end = 10.dp)
+            compoundDrawablePadding = 2.dp
+            setTextSizeSp(labelSize - 1)
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.add_16, 0, 0, 0)
+            text = context.getString(R.string.add_label_short)
             contentDescription = context.getString(R.string.add_label)
             TooltipCompat.setTooltipText(this, contentDescription)
-            color?.let { setControlsContrastColorForAllViews(it, overwriteBackground = false) }
+            color?.let { setControlsContrastColorForAllViews(it) }
+            alpha = ADD_LABEL_ALPHA
             setOnClickListener { onAddClick() }
         }
+    }
+}
+
+private const val ADD_LABEL_ALPHA = 0.7f
+
+/**
+ * Dashed outline of the "+ Label" tag. Drawn in white, it is tinted with the color of the text (see
+ * [setControlsContrastColorForAllViews]), its own transparency is kept.
+ */
+private fun getAddTagDrawable(context: Context): GradientDrawable {
+    val density = context.resources.displayMetrics.density
+    return GradientDrawable().apply {
+        cornerRadius = 8 * density
+        setColor(Color.TRANSPARENT)
+        setStroke(
+            density.toInt().coerceAtLeast(1),
+            Color.WHITE.withAlpha(0.5f),
+            4 * density,
+            3 * density,
+        )
+        setTintList(
+            ColorStateList.valueOf(
+                context.getColorFromAttr(com.google.android.material.R.attr.colorOnSurface)
+            )
+        )
     }
 }
 
@@ -1212,21 +1246,11 @@ private fun TextView.setTagPadding() {
 }
 
 /** Tonal background of a label tag: the text color at low opacity, so it fits any note color. */
-private fun getTagDrawable(
-    context: Context,
-    large: Boolean,
-    dashed: Boolean = false,
-): MaterialShapeDrawable {
+private fun getTagDrawable(context: Context, large: Boolean): MaterialShapeDrawable {
     val model = ShapeAppearanceModel.builder().setAllCornerSizes(8.dp.toFloat()).build()
     val onSurface = context.getColorFromAttr(com.google.android.material.R.attr.colorOnSurface)
     return MaterialShapeDrawable(model).apply {
-        if (dashed) {
-            fillColor = ColorStateList.valueOf(0)
-            strokeWidth = context.resources.displayMetrics.density
-            strokeColor = ColorStateList.valueOf(onSurface.withAlpha(0.35f))
-        } else {
-            fillColor = ColorStateList.valueOf(onSurface.withAlpha(0.1f))
-        }
+        fillColor = ColorStateList.valueOf(onSurface.withAlpha(0.1f))
     }
 }
 

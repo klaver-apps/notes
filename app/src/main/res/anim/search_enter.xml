@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Search fading in over the previous screen when it opens, see
+  MainActivity.openSearch(). The search bar stays in place above both screens.
+-->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="200"
+    android:fillBefore="true"
+    android:fillEnabled="true"
+    android:fromAlpha="0"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:toAlpha="1" />

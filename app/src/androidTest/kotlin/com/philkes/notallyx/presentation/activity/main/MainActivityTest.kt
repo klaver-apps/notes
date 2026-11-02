@@ -268,8 +268,8 @@ class MainActivityTest : UiTestBase() {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
 
-        // 2. Open Search fragment
-        R.string.search.byContentDescription().perform(click())
+        // 2. Open Search fragment: the search bar of the overview becomes editable
+        R.id.EnterSearchKeyword.byId().perform(click())
 
         // 3. Type search keyword matching "Grocery"
         R.id.EnterSearchKeyword.byId().perform(typeText("Grocery"), closeSoftKeyboard())

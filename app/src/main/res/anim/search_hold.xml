@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Screen staying in place below the search fading in or out over it (search_enter, search_exit):
+  there is no blank frame between both screens.
+-->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="200"
+    android:fromAlpha="1"
+    android:toAlpha="1" />

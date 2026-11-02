@@ -3,6 +3,8 @@
   "Aa" panel of the note editor, displayed above the bottom bar (see TextFormattingPanel): the
   4 sibling styles, then "Link…" and "Clear formatting". Without selected text the actions are
   dimmed and a line explains how to use them.
+  While the keyboard is open the panel is compact, so that the selected text stays visible: a
+  single row of icon buttons, "Link…" and "Clear formatting" included.
 -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -20,14 +22,17 @@
     tools:visibility="visible">
 
     <LinearLayout
+        android:id="@+id/FormatContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="10dp">
 
         <LinearLayout
+            android:id="@+id/FormatStyles"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
@@ -53,58 +58,81 @@
                 style="@style/TextFormattingToggle"
                 android:contentDescription="@string/monospace"
                 app:icon="@drawable/code" />
+
+            <!-- Compact panel only: "Link…" and "Clear formatting" as icon buttons -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/FormatLinkIcon"
+                style="@style/TextFormattingIconAction"
+                android:contentDescription="@string/action_link"
+                android:visibility="gone"
+                app:icon="@drawable/link" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/FormatClearIcon"
+                style="@style/TextFormattingIconAction"
+                android:contentDescription="@string/clear_formatting"
+                android:visibility="gone"
+                app:icon="@drawable/format_clear" />
         </LinearLayout>
 
-        <!-- Displayed without selected text -->
+        <!-- Full panel only (without the keyboard) -->
         <LinearLayout
-            android:id="@+id/FormatHint"
+            android:id="@+id/FormatExpanded"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingTop="8dp">
+            android:orientation="vertical">
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/baseline_info_outline_24"
-                app:tint="?attr/colorOnSurfaceVariant" />
+            <!-- Displayed without selected text -->
+            <LinearLayout
+                android:id="@+id/FormatHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingTop="8dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/baseline_info_outline_24"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/select_text_to_format"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <Button
+                    android:id="@+id/FormatSelectWord"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/select_word" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="6dp"
+                android:background="?attr/colorOutlineVariant" />
 
             <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:text="@string/select_text_to_format"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:id="@+id/FormatLink"
+                style="@style/TextFormattingAction"
+                android:text="@string/action_link"
+                app:drawableStartCompat="@drawable/link" />
 
-            <Button
-                android:id="@+id/FormatSelectWord"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/select_word" />
+            <TextView
+                android:id="@+id/FormatClear"
+                style="@style/TextFormattingAction"
+                android:text="@string/clear_formatting"
+                app:drawableStartCompat="@drawable/format_clear" />
         </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginVertical="6dp"
-            android:background="?attr/colorOutlineVariant" />
-
-        <TextView
-            android:id="@+id/FormatLink"
-            style="@style/TextFormattingAction"
-            android:text="@string/action_link"
-            app:drawableStartCompat="@drawable/link" />
-
-        <TextView
-            android:id="@+id/FormatClear"
-            style="@style/TextFormattingAction"
-            android:text="@string/clear_formatting"
-            app:drawableStartCompat="@drawable/format_clear" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

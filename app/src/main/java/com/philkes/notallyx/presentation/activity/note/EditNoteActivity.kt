@@ -7,6 +7,7 @@ import android.text.style.URLSpan
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
@@ -134,6 +135,26 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
 
     private val textFormattingPanel by lazy {
         TextFormattingPanel(binding.TextFormattingPanel, binding.EnterBody, ::selectWordAtCursor)
+            .also { panel ->
+                // The content ends above the panel, so that the selected text is not hidden
+                binding.TextFormattingPanel.root.addOnLayoutChangeListener {
+                    view,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    _ ->
+                    if (panel.isShown) contentOverlayHeight = view.height + view.marginBottom
+                }
+            }
+    }
+
+    /** With the keyboard open the "Aa" panel is a single row, see [TextFormattingPanel.compact]. */
+    override fun onImeVisibilityChanged(visible: Boolean) {
+        textFormattingPanel.compact = visible
     }
 
     private val textFormattingBackCallback =
@@ -150,7 +171,13 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
             binding.root,
             Fade().setDuration(150).addTarget(binding.TextFormattingPanel.root),
         )
-        if (shown) textFormattingPanel.show() else textFormattingPanel.hide()
+        if (shown) {
+            textFormattingPanel.compact = isImeVisible
+            textFormattingPanel.show()
+        } else {
+            textFormattingPanel.hide()
+            contentOverlayHeight = 0
+        }
         textFormatMenu.isSelected = shown
         textFormattingBackCallback.isEnabled = shown
     }

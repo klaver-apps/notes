@@ -14,6 +14,7 @@ import android.text.Spanned
 import android.text.style.URLSpan
 import android.util.Log
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.view.View.GONE
 import android.view.ViewGroup.LayoutParams
@@ -302,7 +303,10 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 toggleColorPalette(false)
                 scrollToCursorPending = true
             }
-            wasImeVisible = isImeVisible
+            if (isImeVisible != wasImeVisible) {
+                wasImeVisible = isImeVisible
+                onImeVisibilityChanged(isImeVisible)
+            }
             insets
         }
         // The BottomAppBar pads itself with the bottom window insets (keyboard included), so it
@@ -310,14 +314,41 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         // the bar starts: the scroll view's visible area is then the really visible one, which
         // lets it scroll the cursor into view
         binding.BottomAppBarLayout.addOnLayoutChangeListener { _, _, top, _, _, _, _, _, _ ->
-            val contentBottomPadding = binding.root.height - top
-            if (binding.mainContentLayout.paddingBottom != contentBottomPadding) {
-                binding.mainContentLayout.post {
-                    binding.mainContentLayout.updatePadding(bottom = contentBottomPadding)
-                    if (scrollToCursorPending) {
-                        scrollToCursorPending = false
-                        scrollToCursorAfterLayout()
-                    }
+            bottomBarTop = top
+            updateContentBottomPadding()
+        }
+    }
+
+    /** Whether the keyboard is open. */
+    protected val isImeVisible: Boolean
+        get() = wasImeVisible
+
+    /** Called when the keyboard opens or closes. */
+    protected open fun onImeVisibilityChanged(visible: Boolean) {}
+
+    private var bottomBarTop = -1
+
+    /**
+     * Height of a panel displayed over the content, right above the bottom bar (e.g. "Aa"): the
+     * content ends above it, so that the cursor and the selected text are scrolled above it too.
+     */
+    protected var contentOverlayHeight = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            scrollToCursorPending = true
+            updateContentBottomPadding()
+        }
+
+    private fun updateContentBottomPadding() {
+        if (bottomBarTop < 0) return
+        val contentBottomPadding = binding.root.height - bottomBarTop + contentOverlayHeight
+        if (binding.mainContentLayout.paddingBottom != contentBottomPadding) {
+            binding.mainContentLayout.post {
+                binding.mainContentLayout.updatePadding(bottom = contentBottomPadding)
+                if (scrollToCursorPending) {
+                    scrollToCursorPending = false
+                    scrollToCursorAfterLayout()
                 }
             }
         }
@@ -328,10 +359,48 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
      * the cursor is visible instead of hidden behind the keyboard.
      */
     private fun scrollToCursorAfterLayout() {
-        binding.ScrollView.doOnNextLayout {
-            val editText = currentFocus as? EditText ?: return@doOnNextLayout
-            editText.post { editText.bringPointIntoView(editText.selectionEnd.coerceAtLeast(0)) }
+        binding.ScrollView.doOnNextLayout { scrollToCursor() }
+    }
+
+    /** Scrolls the cursor into view, or the start of the selected text. */
+    private fun scrollToCursor() {
+        val editText = currentFocus as? EditText ?: return
+        editText.post {
+            val start = editText.selectionStart.coerceAtLeast(0)
+            val end = editText.selectionEnd.coerceAtLeast(0)
+            editText.bringPointIntoView(end)
+            if (start != end) editText.bringPointIntoView(start)
         }
+    }
+
+    /** Button of the bottom bar toggling [ActivityEditBinding.ColorPalette]. */
+    private var colorPaletteButton: View? = null
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        // Like a menu, the color row closes when touching anywhere else (the touch still reaches
+        // its target, e.g. to place the cursor in the text). Its own button keeps toggling it
+        if (
+            event.actionMasked == MotionEvent.ACTION_DOWN &&
+                ::binding.isInitialized &&
+                binding.ColorPalette.isVisible &&
+                !binding.ColorPalette.containsRawPoint(event) &&
+                colorPaletteButton?.containsRawPoint(event) != true
+        ) {
+            toggleColorPalette(false)
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun View.containsRawPoint(event: MotionEvent): Boolean {
+        if (!isShown) return false
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        val x = event.rawX
+        val y = event.rawY
+        return x >= location[0] &&
+            x < location[0] + width &&
+            y >= location[1] &&
+            y < location[1] + height
     }
 
     private fun toggleColorPalette(show: Boolean = !binding.ColorPalette.isVisible) {
@@ -606,9 +675,10 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             addIconButton(R.string.adding_files, R.drawable.add_circle, colorInt, marginStart = 0) {
                 openAddBottomSheet()
             }
-            addIconButton(R.string.change_color, R.drawable.change_color, colorInt) {
-                toggleColorPalette()
-            }
+            colorPaletteButton =
+                addIconButton(R.string.change_color, R.drawable.change_color, colorInt) {
+                    toggleColorPalette()
+                }
         }
         binding.BottomAppBarCenter.visibility = VISIBLE
         binding.BottomAppBarRight.apply {

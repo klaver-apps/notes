@@ -116,7 +116,7 @@ class AnchoredMenu(private val anchor: View, private val width: Int = DEFAULT_WI
 
     /** Option displaying a check mark when [checked]. */
     fun item(
-        label: String,
+        label: CharSequence,
         checked: Boolean,
         description: String? = null,
         onClick: () -> Unit,

@@ -7,7 +7,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
-import android.transition.AutoTransition
+import android.transition.ChangeBounds
 import android.transition.TransitionManager
 import android.util.TypedValue
 import android.view.Gravity
@@ -17,6 +17,7 @@ import android.view.Menu.CATEGORY_SYSTEM
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -32,6 +33,7 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.TextViewCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
@@ -62,20 +64,23 @@ import com.philkes.notallyx.presentation.activity.note.handleRejection
 import com.philkes.notallyx.presentation.collectIn
 import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.getColorFromAttr
+import com.philkes.notallyx.presentation.hideKeyboard
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.setupProgressDialog
+import com.philkes.notallyx.presentation.showKeyboard
 import com.philkes.notallyx.presentation.showToast
 import com.philkes.notallyx.presentation.view.misc.AnchoredMenu
+import com.philkes.notallyx.presentation.view.misc.withArrowIcons
 import com.philkes.notallyx.presentation.viewmodel.ExportMimeType
 import com.philkes.notallyx.presentation.viewmodel.main.MainActivityViewModel
 import com.philkes.notallyx.presentation.viewmodel.main.NavigationCounts
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_EMPTY
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_NONE
+import com.philkes.notallyx.presentation.viewmodel.preference.NOTES_SORT_BY_MENU_ORDER
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.START_VIEW_DEFAULT
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.START_VIEW_UNLABELED
 import com.philkes.notallyx.presentation.viewmodel.preference.NotesSort
-import com.philkes.notallyx.presentation.viewmodel.preference.NotesSortBy
 import com.philkes.notallyx.presentation.viewmodel.preference.NotesView
 import com.philkes.notallyx.presentation.viewmodel.preference.defaultDirection
 import com.philkes.notallyx.presentation.viewmodel.preference.directionLabels
@@ -112,6 +117,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     var getCurrentFragmentNotes: (() -> Collection<BaseNote>?)? = null
 
     override fun onSupportNavigateUp(): Boolean {
+        if (navController.currentDestination?.id == R.id.Search) {
+            closeSearch()
+            return true
+        }
         notallyFragmentModel.keyword = ""
         return navController.navigateUp(configuration)
     }
@@ -124,6 +133,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         configureEdgeToEdgeInsets()
 
         setupFAB()
+        setupSearchField()
         setupMenu()
         setupActionMode()
         setupNavigation()
@@ -161,7 +171,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     if (notallyFragmentModel.actionMode.enabled.value) {
                         return
                     }
-                    if (
+                    if (navController.currentDestination?.id == R.id.Search) {
+                        // Collapses the search back into the search bar it was opened from
+                        closeSearch()
+                    } else if (
                         !isStartViewFragment &&
                             !intent.getBooleanExtra(EXTRA_SKIP_START_VIEW_ON_BACK, false)
                     ) {
@@ -310,16 +323,17 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     private val toolbarHeight by lazy { binding.Toolbar.layoutParams.height }
 
     /**
-     * On the notes overview the top bar is displayed as a permanent search bar (M3 "search bar"): a
-     * pill containing the drawer button, the search hint and the list/grid toggle. Tapping it opens
-     * the search.
+     * On the notes overview and in the search the top bar is displayed as a search bar (M3 "search
+     * bar"): a pill containing the navigation button, the search field and an action. Between both
+     * screens the pill stays in place, only its field becomes editable, see [setSearchFieldActive].
      */
     private fun setSearchBarMode(enabled: Boolean) {
         if (enabled != isSearchBarMode && binding.Toolbar.isLaidOut) {
-            // The pill expands into the toolbar of the search (and back) instead of jumping
+            // The bar turns into a pill (and back) instead of jumping
             TransitionManager.beginDelayedTransition(
                 binding.Toolbar.parent as ViewGroup,
-                AutoTransition()
+                ChangeBounds()
+                    .addTarget(binding.Toolbar)
                     .setDuration(SEARCH_BAR_TRANSITION_MS)
                     .setInterpolator(FastOutSlowInInterpolator()),
             )
@@ -330,7 +344,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 setBackgroundResource(R.drawable.search_bar_background)
             } else background = null
         }
-        binding.SearchHint.isVisible = enabled
+        binding.EnterSearchKeyword.isVisible = enabled
         updateToolbarMargins()
     }
 
@@ -348,6 +362,87 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         }
     }
 
+    private var isSearchFieldActive = false
+
+    private fun setupSearchField() {
+        binding.EnterSearchKeyword.apply {
+            // On the overview the field is a button opening the search
+            setOnClickListener { if (!isSearchFieldActive) openSearch() }
+            doAfterTextChanged { text ->
+                if (!isSearchFieldActive) return@doAfterTextChanged
+                val keyword = text?.toString().orEmpty()
+                if (notallyFragmentModel.keyword != keyword) {
+                    notallyFragmentModel.keyword = keyword
+                }
+            }
+            setOnEditorActionListener { view, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    // Results are updated while typing: the key only reveals all of them
+                    hideKeyboard(view)
+                    true
+                } else false
+            }
+        }
+    }
+
+    /**
+     * In the search the field of the search bar is editable and focused with the keyboard open, on
+     * the overview it only displays the hint.
+     */
+    private fun setSearchFieldActive(active: Boolean) {
+        if (active == isSearchFieldActive) return
+        isSearchFieldActive = active
+        binding.EnterSearchKeyword.apply {
+            isFocusable = active
+            isFocusableInTouchMode = active
+            isCursorVisible = active
+            if (active) {
+                val keyword = notallyFragmentModel.keyword
+                if (text?.toString() != keyword) {
+                    setText(keyword)
+                    setSelection(keyword.length)
+                }
+                focusSearchField()
+            } else {
+                hideKeyboard(this)
+                setText("")
+                clearFocus()
+            }
+        }
+    }
+
+    /** Focuses the field of the search bar and opens the keyboard, while the search is open. */
+    internal fun focusSearchField() {
+        if (!isSearchFieldActive) return
+        binding.EnterSearchKeyword.apply {
+            requestFocus()
+            // Once the field is focusable and attached to the window
+            post { if (isSearchFieldActive && hasFocus()) showKeyboard(this) }
+        }
+    }
+
+    /** Hint of the search field: what the search bar of the overview searches. */
+    private fun updateSearchHint() {
+        val searchesNotesOverview =
+            when (navController.currentDestination?.id) {
+                R.id.Notes -> true
+                R.id.Search -> navController.previousBackStackEntry?.destination?.id == R.id.Notes
+                else -> false
+            }
+        binding.EnterSearchKeyword.setHint(
+            when {
+                !searchesNotesOverview -> R.string.search
+                fabType == Type.LIST -> R.string.search_lists
+                else -> R.string.search_notes
+            }
+        )
+    }
+
+    /**
+     * Opens the search from the current screen. From the notes overview the search bar stays in
+     * place and becomes editable while the results fade in over the notes, like an M3 search view,
+     * without any blank frame between both screens.
+     */
     private fun openSearch() {
         navController.navigate(
             R.id.Search,
@@ -361,9 +456,24 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     notallyFragmentModel.currentLabel,
                 )
             },
-            // Same "fade through" as the other screens, when opening and when leaving the search
-            navOptions { fadeThroughAnimations() },
+            navOptions {
+                anim {
+                    // When opening, the incoming search is drawn above the outgoing screen, which
+                    // stays in place below it until it is covered. When going back the outgoing
+                    // search is drawn above: it fades out, revealing the screen below it
+                    enter = R.anim.search_enter
+                    exit = R.anim.search_hold
+                    popEnter = R.anim.search_hold
+                    popExit = R.anim.search_exit
+                }
+            },
         )
+    }
+
+    /** Leaves the search, back to the screen it was opened from. */
+    private fun closeSearch() {
+        notallyFragmentModel.keyword = ""
+        navController.popBackStack()
     }
 
     /**
@@ -392,7 +502,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             .divider()
             .header(R.string.sort_by)
             .apply {
-                NotesSortBy.entries.forEach { sortBy ->
+                NOTES_SORT_BY_MENU_ORDER.forEach { sortBy ->
                     item(getString(sortBy.labelResId), sortBy == currentSort.sortedBy) {
                         save {
                             preferences.notesSorting.save(
@@ -405,7 +515,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             .divider()
             .apply {
                 currentSort.sortedBy.directionLabels().forEach { (direction, labelResId) ->
-                    item(getString(labelResId), direction == currentSort.sortDirection) {
+                    item(
+                        getText(labelResId).withArrowIcons(this@MainActivity),
+                        direction == currentSort.sortDirection,
+                    ) {
                         save {
                             preferences.notesSorting.save(
                                 currentSort.copy(sortDirection = direction)
@@ -454,7 +567,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 true
             }
         }
-        binding.SearchHint.setOnClickListener { openSearch() }
         repeatOnLifecycleScope {
             launch {
                 preferences.overviewTab.flow.collect { tab ->
@@ -486,12 +598,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     private fun setFabType(type: Type) {
         fabType = type
-        binding.SearchHint.setText(
-            when (type) {
-                Type.NOTE -> R.string.search_notes
-                Type.LIST -> R.string.search_lists
-            }
-        )
+        updateSearchHint()
         binding.TakeNote.apply {
             when (type) {
                 Type.NOTE -> {
@@ -836,7 +943,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     binding.TakeNote.hide()
                 }
             }
-            setSearchBarMode(destination.id == R.id.Notes)
+            setSearchBarMode(destination.id == R.id.Notes || destination.id == R.id.Search)
+            setSearchFieldActive(destination.id == R.id.Search)
+            updateSearchHint()
             invalidateOptionsMenu()
             isStartViewFragment = isStartViewFragment(destination.id, bundle)
         }
@@ -922,9 +1031,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 val isInSearchFragment = navController.currentDestination?.id == R.id.Search
 
                 if (isInSearchFragment) {
-                    // If in Search fragment, navigate back to cancel search
-                    notallyFragmentModel.keyword = ""
-                    navController.popBackStack()
+                    closeSearch()
                 } else {
                     // Navigate to search fragment
                     val currentFragment =

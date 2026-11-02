@@ -68,6 +68,18 @@ data class NotesSort(
     }
 }
 
+/**
+ * Criteria in the order of the "View" menu of the overview: the most useful first (dates), then
+ * title and color. The order of [NotesSortBy] itself is left unchanged.
+ */
+val NOTES_SORT_BY_MENU_ORDER =
+    listOf(
+        NotesSortBy.MODIFIED_DATE,
+        NotesSortBy.CREATION_DATE,
+        NotesSortBy.TITLE,
+        NotesSortBy.COLOR,
+    )
+
 /** Label of the criterion in the "View" menu of the overview ("Modification date"). */
 val NotesSortBy.labelResId: Int
     get() =

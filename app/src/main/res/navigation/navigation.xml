@@ -85,7 +85,8 @@
 
     <fragment
         android:id="@+id/Search"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.SearchFragment">
+        android:name="com.philkes.notallyx.presentation.activity.main.fragment.SearchFragment"
+        android:label="">
         <argument
           android:name="initialFolder"
           app:argType="com.philkes.notallyx.data.model.Folder" />

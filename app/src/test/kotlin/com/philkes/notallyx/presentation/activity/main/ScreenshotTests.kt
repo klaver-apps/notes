@@ -1,11 +1,16 @@
 package com.philkes.notallyx.presentation.activity.main
 
+import android.app.Activity
 import android.content.Intent
 import android.os.SystemClock
 import android.view.View
+import android.widget.EditText
 import androidx.annotation.IdRes
+import androidx.core.graphics.Insets
 import androidx.core.os.bundleOf
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.fragment.NavHostFragment
@@ -22,6 +27,7 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -61,10 +67,12 @@ import com.philkes.notallyx.test.toMillis
 import com.philkes.notallyx.test.waitUntilSucceeds
 import io.mockk.clearStaticMockk
 import java.util.Date
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -115,6 +123,9 @@ class ScreenshotTests {
     private val showcaseTime = Date("2030-05-02 12:00".toMillis())
 
     companion object {
+        /** Time for the search to open or close (postponed until its notes are displayed). */
+        private const val SEARCH_SETTLE_MS = 500L
+
         @JvmStatic
         @BeforeClass
         fun beforeClass() {
@@ -441,6 +452,19 @@ class ScreenshotTests {
             pressBack()
             ShadowLooper.idleMainLooper()
 
+            // Search: the search bar stays in place, its field becomes editable and the results
+            // appear below it
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.EnterSearchKeyword).performClick()
+            }
+            waitUntilSucceeds { onView(withId(R.id.ChipGroup)).check(matches(isDisplayed())) }
+            ShadowLooper.idleMainLooper(SEARCH_SETTLE_MS, TimeUnit.MILLISECONDS)
+            onView(isRoot()).captureRoboImage("$folder/15_search.png")
+            // Back to the overview
+            pressBack()
+            ShadowLooper.idleMainLooper(SEARCH_SETTLE_MS, TimeUnit.MILLISECONDS)
+            waitUntilSucceeds { onView(withId(R.id.OverviewTabs)).check(matches(isDisplayed())) }
+
             scenario.onActivity { activity ->
                 activity
                     .findViewById<DrawerLayout>(R.id.DrawerLayout)
@@ -498,13 +522,31 @@ class ScreenshotTests {
             onView(withContentDescription(R.string.change_color)).perform(click())
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/13_editor_colors.png")
-            onView(withContentDescription(R.string.change_color)).perform(click())
+            // Touching anywhere else closes it
+            onView(withId(R.id.EnterTitle)).perform(click())
             ShadowLooper.idleMainLooper()
+            onView(withId(R.id.ColorPalette)).check(matches(not(isDisplayed())))
             // "Aa" panel, without selected text
             onView(withContentDescription(R.string.text_formatting)).perform(click())
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/14_editor_format_panel.png")
             onView(withContentDescription(R.string.text_formatting)).perform(click())
+            ShadowLooper.idleMainLooper()
+            // With the keyboard open the panel is a single row, the selected text stays visible
+            it.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.EnterBody).apply {
+                    requestFocus()
+                    setSelection(0, 12)
+                }
+            }
+            onView(withContentDescription(R.string.text_formatting)).perform(click())
+            ShadowLooper.idleMainLooper()
+            it.onActivity { activity -> activity.dispatchImeVisibility(visible = true) }
+            ShadowLooper.idleMainLooper()
+            onView(withId(R.id.FormatLinkIcon)).check(matches(isDisplayed()))
+            onView(isRoot()).captureRoboImage("$folder/16_editor_format_panel_compact.png")
+            onView(withContentDescription(R.string.text_formatting)).perform(click())
+            it.onActivity { activity -> activity.dispatchImeVisibility(visible = false) }
             ShadowLooper.idleMainLooper()
             onView(withContentDescription(R.string.tap_for_more_options)).perform(click())
             ShadowLooper.idleMainLooper()
@@ -520,6 +562,16 @@ class ScreenshotTests {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/11_editor_list.png")
         }
+    }
+
+    /** Simulates the keyboard opening or closing (Robolectric has no keyboard). */
+    private fun Activity.dispatchImeVisibility(visible: Boolean) {
+        val insets =
+            WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .setVisible(WindowInsetsCompat.Type.ime(), visible)
+                .build()
+        ViewCompat.dispatchApplyWindowInsets(findViewById(R.id.main_content_layout), insets)
     }
 
     private fun MainActivity.navController() =

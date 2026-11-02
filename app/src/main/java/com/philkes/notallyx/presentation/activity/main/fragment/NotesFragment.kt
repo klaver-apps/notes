@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.navigation.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -24,8 +23,6 @@ import com.philkes.notallyx.data.model.Item
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.databinding.FragmentNotesBinding
 import com.philkes.notallyx.presentation.activity.main.MainActivity
-import com.philkes.notallyx.presentation.activity.main.fragment.SearchFragment.Companion.EXTRA_INITIAL_FOLDER
-import com.philkes.notallyx.presentation.activity.main.fragment.SearchFragment.Companion.EXTRA_INITIAL_LABEL
 import com.philkes.notallyx.presentation.activity.note.EditActivity
 import com.philkes.notallyx.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_FROM
 import com.philkes.notallyx.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_TO
@@ -35,16 +32,15 @@ import com.philkes.notallyx.presentation.activity.note.EditListActivity
 import com.philkes.notallyx.presentation.activity.note.EditNoteActivity
 import com.philkes.notallyx.presentation.activity.note.reminders.RemindersActivity
 import com.philkes.notallyx.presentation.getQuantityString
-import com.philkes.notallyx.presentation.hideKeyboard
 import com.philkes.notallyx.presentation.movedToResId
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
-import com.philkes.notallyx.presentation.showKeyboard
 import com.philkes.notallyx.presentation.view.main.BaseNoteAdapter
 import com.philkes.notallyx.presentation.view.main.BaseNoteVHPreferences
 import com.philkes.notallyx.presentation.view.main.createCallback
 import com.philkes.notallyx.presentation.view.misc.ItemListener
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.philkes.notallyx.presentation.viewmodel.preference.NotesView
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -80,12 +76,14 @@ abstract class NotesFragment : Fragment(), ItemListener {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        // The screen appears once its notes are displayed, instead of fading in empty and then
+        // filling up (the previous screen stays visible meanwhile)
+        postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         binding?.setEmptyState(getBackground(), getEmptyTitle(), getEmptyMessage())
 
         setupAdapter()
         setupRecyclerView()
         setupObserver()
-        setupSearch()
 
         setupActivityResultLaunchers()
 
@@ -201,52 +199,6 @@ abstract class NotesFragment : Fragment(), ItemListener {
         }
     }
 
-    private fun setupSearch() {
-        binding?.EnterSearchKeyword?.apply {
-            setText(model.keyword)
-            val navController = findNavController()
-            navController.addOnDestinationChangedListener { controller, destination, arguments ->
-                if (destination.id == R.id.Search) {
-                    // Always show search bar in Search fragment
-                    binding?.EnterSearchKeywordLayout?.visibility = View.VISIBLE
-                    requestFocus()
-                    activity?.showKeyboard(this)
-                    notesAdapter?.setSearchKeyword(model.keyword)
-                } else {
-                    // In other fragments the search is opened from the top bar
-                    binding?.EnterSearchKeywordLayout?.visibility = View.GONE
-                    setText("")
-                    clearFocus()
-                    activity?.hideKeyboard(this)
-                    notesAdapter?.setSearchKeyword("")
-                }
-            }
-            doAfterTextChanged { text ->
-                val isSearchFragment = navController.currentDestination?.id == R.id.Search
-                if (isSearchFragment) {
-                    val newKeyword = text?.toString().orEmpty()
-                    if (model.keyword != newKeyword) {
-                        model.keyword = newKeyword
-                    }
-                }
-                if (text?.isNotEmpty() == true && !isSearchFragment) {
-                    setText("")
-                    model.keyword = text.toString()
-                    navController.navigate(
-                        R.id.Search,
-                        Bundle().apply {
-                            putSerializable(EXTRA_INITIAL_FOLDER, model.folder.value)
-                            putSerializable(EXTRA_INITIAL_LABEL, model.currentLabel)
-                        },
-                    )
-                }
-                this@NotesFragment.binding?.MainListView?.apply {
-                    postOnAnimationDelayed({ scrollToPosition(0) }, 10)
-                }
-            }
-        }
-    }
-
     private fun handleNoteSelection(id: Long, position: Int, baseNote: BaseNote) {
         if (model.actionMode.selectedNotes.contains(id)) {
             model.actionMode.remove(id)
@@ -316,6 +268,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
 
     private fun setupObserver() {
         var lastSubmittedList: List<Item>? = null
+        var isShown = false
         var currentAppliedSort = model.preferences.notesSorting.value
 
         viewLifecycleOwner.repeatOnLifecycleScope {
@@ -329,6 +282,10 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     }
                     binding?.EmptyState?.isVisible = list.isEmpty()
                     onListSubmitted()
+                    if (!isShown && isReadyToBeShown(list)) {
+                        isShown = true
+                        startPostponedEnterTransition()
+                    }
                 }
             }
             launch {
@@ -406,6 +363,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
     /** Whether the list should scroll to newly inserted items (e.g. a newly created note). */
     protected open fun shouldScrollToInsertedItems() = true
 
+    /**
+     * Whether [list], emitted by [getFlow], is the content to display when the screen appears (see
+     * [postponeEnterTransition]). Otherwise the screen appears after a short timeout.
+     */
+    protected open fun isReadyToBeShown(list: List<Item>) = true
+
     /** Called every time a list emitted by [getFlow] has been handed to the adapter. */
     protected open fun onListSubmitted() {}
 
@@ -421,6 +384,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
     companion object {
         private const val EXTRA_SCROLL_POS = "notallyx.intent.extra.SCROLL_POS"
         private const val EXTRA_SCROLL_OFFSET = "notallyx.intent.extra.SCROLL_OFFSET"
+        private const val ENTER_POSTPONE_TIMEOUT_MS = 300L
     }
 }
 

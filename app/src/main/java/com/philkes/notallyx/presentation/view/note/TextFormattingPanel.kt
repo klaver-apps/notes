@@ -7,16 +7,22 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
 import android.view.View
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
+import androidx.core.view.setPadding
 import com.google.android.material.button.MaterialButton
 import com.philkes.notallyx.databinding.TextFormattingPanelBinding
 import com.philkes.notallyx.presentation.createBoldSpan
+import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.view.misc.StylableEditTextWithHistory
 import com.philkes.notallyx.presentation.view.misc.StylableEditTextWithHistory.TextStyleType
 
 /**
  * "Aa" panel of the note editor: it can always be opened. With selected text, it toggles the styles
  * of the selection; without, its actions are dimmed and it offers to select the word at the cursor.
+ *
+ * While the keyboard is open it is [compact]: a single row of icon buttons, so that it hides as
+ * little of the text as possible.
  */
 class TextFormattingPanel(
     private val binding: TextFormattingPanelBinding,
@@ -53,7 +59,22 @@ class TextFormattingPanel(
     val isShown: Boolean
         get() = binding.root.isVisible
 
+    /** Single row of icon buttons, without the explanation and the labelled actions. */
+    var compact: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            binding.FormatExpanded.isVisible = !value
+            binding.FormatLinkIcon.isVisible = value
+            binding.FormatClearIcon.isVisible = value
+            binding.FormatContent.setPadding(if (value) COMPACT_PADDING.dp else FULL_PADDING.dp)
+            update()
+        }
+
     init {
+        listOf(binding.FormatLinkIcon, binding.FormatClearIcon).forEach {
+            TooltipCompat.setTooltipText(it, it.contentDescription)
+        }
         styles.forEach { style ->
             style.button.setOnClickListener {
                 if (hasSelection()) {
@@ -70,18 +91,22 @@ class TextFormattingPanel(
             onSelectWord()
             update()
         }
-        binding.FormatLink.setOnClickListener {
-            if (!hasSelection()) return@setOnClickListener
-            val link = editText.getSpans(type = TextStyleType.LINK).firstOrNull() as? URLSpan
-            if (link != null) {
-                editText.showEditDialog(link) { update() }
-            } else {
-                editText.showAddLinkDialog(context = editText.context, onClose = { update() })
+        listOf(binding.FormatLink, binding.FormatLinkIcon).forEach { action ->
+            action.setOnClickListener {
+                if (!hasSelection()) return@setOnClickListener
+                val link = editText.getSpans(type = TextStyleType.LINK).firstOrNull() as? URLSpan
+                if (link != null) {
+                    editText.showEditDialog(link) { update() }
+                } else {
+                    editText.showAddLinkDialog(context = editText.context, onClose = { update() })
+                }
             }
         }
-        binding.FormatClear.setOnClickListener {
-            if (hasSelection()) editText.clearFormatting()
-            update()
+        listOf(binding.FormatClear, binding.FormatClearIcon).forEach { action ->
+            action.setOnClickListener {
+                if (hasSelection()) editText.clearFormatting()
+                update()
+            }
         }
     }
 
@@ -108,6 +133,9 @@ class TextFormattingPanel(
             action.isEnabled = enabled
             action.alpha = if (enabled) 1f else DISABLED_ALPHA
         }
+        // Their icon is dimmed by its color when disabled
+        binding.FormatLinkIcon.isEnabled = enabled
+        binding.FormatClearIcon.isEnabled = enabled
     }
 
     private fun hasSelection() =
@@ -118,5 +146,7 @@ class TextFormattingPanel(
 
     companion object {
         private const val DISABLED_ALPHA = 0.38f
+        private const val FULL_PADDING = 10
+        private const val COMPACT_PADDING = 4
     }
 }
