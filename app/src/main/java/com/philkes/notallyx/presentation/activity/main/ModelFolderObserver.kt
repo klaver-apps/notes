@@ -18,6 +18,7 @@ import com.philkes.notallyx.presentation.collectIn
 import com.philkes.notallyx.presentation.getQuantityString
 import com.philkes.notallyx.presentation.movedToResId
 import com.philkes.notallyx.presentation.setCancelButton
+import com.philkes.notallyx.presentation.view.main.ColorBottomSheet
 import com.philkes.notallyx.presentation.view.misc.tristatecheckbox.TriStateCheckBox
 import com.philkes.notallyx.presentation.view.misc.tristatecheckbox.setMultiChoiceTriStateItems
 import com.philkes.notallyx.presentation.viewmodel.ExportMimeType
@@ -114,30 +115,40 @@ class ModelFolderObserver(
 
     private fun Menu.addChangeColor(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
         return add(R.string.change_color, R.drawable.change_color, showAsAction) {
-            activity.lifecycleScope.launch {
-                val database = NotallyDatabase.getDatabase(activity).value ?: return@launch
-                val colors =
-                    withContext(Dispatchers.IO) { database.getBaseNoteDao().getAllColors().toSet() }
-                // Show color as selected only if all selected notes have the same color
-                val currentColor =
-                    model.actionMode.selectedNotes.values
-                        .map { it.color }
-                        .distinct()
-                        .takeIf { it.size == 1 }
-                        ?.firstOrNull()
-                activity.showColorSelectDialog(
-                    colors,
+            // Show color as selected only if all selected notes have the same color
+            val currentColor =
+                model.actionMode.selectedNotes.values
+                    .map { it.color }
+                    .distinct()
+                    .takeIf { it.size == 1 }
+                    ?.firstOrNull()
+            ColorBottomSheet(
                     currentColor,
-                    null,
-                    { selectedColor, oldColor ->
-                        if (oldColor != null) {
-                            model.changeColor(oldColor, selectedColor)
-                        }
-                        model.colorBaseNote(selectedColor)
-                    },
-                ) { colorToDelete, newColor ->
-                    model.changeColor(colorToDelete, newColor)
-                }
+                    onColorSelected = { model.colorBaseNote(it) },
+                    onOtherColors = { showColorDialog(currentColor) },
+                )
+                .show(activity.supportFragmentManager, ColorBottomSheet.TAG)
+        }
+    }
+
+    /** Full color dialog, to pick or manage custom colors. */
+    private fun showColorDialog(currentColor: String?) {
+        activity.lifecycleScope.launch {
+            val database = NotallyDatabase.getDatabase(activity).value ?: return@launch
+            val colors =
+                withContext(Dispatchers.IO) { database.getBaseNoteDao().getAllColors().toSet() }
+            activity.showColorSelectDialog(
+                colors,
+                currentColor,
+                null,
+                { selectedColor, oldColor ->
+                    if (oldColor != null) {
+                        model.changeColor(oldColor, selectedColor)
+                    }
+                    model.colorBaseNote(selectedColor)
+                },
+            ) { colorToDelete, newColor ->
+                model.changeColor(colorToDelete, newColor)
             }
         }
     }

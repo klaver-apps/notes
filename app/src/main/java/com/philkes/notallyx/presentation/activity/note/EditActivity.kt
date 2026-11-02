@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -21,11 +20,8 @@ import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.VISIBLE
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.ColorInt
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -44,12 +40,10 @@ import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
-import com.philkes.notallyx.data.model.Color
 import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.data.model.generateBaseNote
-import com.philkes.notallyx.data.model.toColorString
 import com.philkes.notallyx.databinding.ActivityEditBinding
 import com.philkes.notallyx.presentation.activity.LockedActivity
 import com.philkes.notallyx.presentation.activity.main.MainActivity
@@ -62,7 +56,6 @@ import com.philkes.notallyx.presentation.addIconButton
 import com.philkes.notallyx.presentation.bindLabels
 import com.philkes.notallyx.presentation.collectIn
 import com.philkes.notallyx.presentation.displayEditLabelDialog
-import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.extractColor
 import com.philkes.notallyx.presentation.getContrastFontColor
 import com.philkes.notallyx.presentation.getQuantityString
@@ -75,6 +68,7 @@ import com.philkes.notallyx.presentation.setTextSizeSp
 import com.philkes.notallyx.presentation.setupProgressDialog
 import com.philkes.notallyx.presentation.setupReminderChip
 import com.philkes.notallyx.presentation.showKeyboard
+import com.philkes.notallyx.presentation.view.misc.bindColorSwatches
 import com.philkes.notallyx.presentation.view.note.ErrorAdapter
 import com.philkes.notallyx.presentation.view.note.action.AddBottomSheet
 import com.philkes.notallyx.presentation.view.note.action.MoreNoteBottomSheet
@@ -426,73 +420,17 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
      * opens the custom color picker.
      */
     private fun bindColorPalette() {
-        val container = binding.ColorPaletteItems
-        container.removeAllViews()
-        val ringColor = getContrastFontColor(colorInt)
-        val predefinedColors = Color.entries.map { it.toColorString() }
-        val colors =
-            if (notallyModel.color in predefinedColors) predefinedColors
-            else predefinedColors + notallyModel.color
-        colors.forEach { colorString ->
-            val color = Color.entries.find { it.toColorString() == colorString }
-            val swatchColor = extractColor(colorString)
-            val selected = notallyModel.color == colorString
-            container.addView(
-                ImageView(this).apply {
-                    layoutParams =
-                        LinearLayout.LayoutParams(COLOR_SWATCH_SIZE.dp, COLOR_SWATCH_SIZE.dp)
-                            .apply { setMargins(6.dp, 0, 6.dp, 0) }
-                    background =
-                        GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(swatchColor)
-                            if (selected) setStroke(2.dp, ringColor)
-                            else setStroke(1.dp, ringColor.withAlpha(0.25f))
-                        }
-                    scaleType = ImageView.ScaleType.CENTER
-                    val iconResId =
-                        when {
-                            selected -> R.drawable.check
-                            color == Color.DEFAULT -> R.drawable.format_color_reset
-                            else -> null
-                        }
-                    iconResId?.let {
-                        setImageResource(it)
-                        imageTintList = ColorStateList.valueOf(getContrastFontColor(swatchColor))
-                    }
-                    contentDescription =
-                        when (color) {
-                            Color.DEFAULT -> getString(R.string.default_color)
-                            null -> colorString
-                            else -> color.name.lowercase().replaceFirstChar { it.uppercase() }
-                        }
-                    TooltipCompat.setTooltipText(this, contentDescription)
-                    isSelected = selected
-                    setOnClickListener {
-                        actionHandler.applyColor(colorString)
-                        bindColorPalette()
-                    }
-                }
-            )
-        }
-        container.addView(
-            ImageView(this).apply {
-                layoutParams =
-                    LinearLayout.LayoutParams(COLOR_SWATCH_SIZE.dp, COLOR_SWATCH_SIZE.dp).apply {
-                        setMargins(6.dp, 0, 6.dp, 0)
-                    }
-                setBackgroundResource(R.drawable.color_swatch_other)
-                backgroundTintList = ColorStateList.valueOf(ringColor.withAlpha(0.45f))
-                scaleType = ImageView.ScaleType.CENTER
-                setImageResource(R.drawable.add)
-                imageTintList = ColorStateList.valueOf(ringColor)
-                contentDescription = getString(R.string.other_colors)
-                TooltipCompat.setTooltipText(this, contentDescription)
-                setOnClickListener {
-                    toggleColorPalette(false)
-                    actionHandler.handleAction(EditAction.CHANGE_COLOR)
-                }
-            }
+        binding.ColorPaletteItems.bindColorSwatches(
+            notallyModel.color,
+            getContrastFontColor(colorInt),
+            onColorSelected = { colorString ->
+                actionHandler.applyColor(colorString)
+                bindColorPalette()
+            },
+            onOtherColors = {
+                toggleColorPalette(false)
+                actionHandler.handleAction(EditAction.CHANGE_COLOR)
+            },
         )
     }
 
@@ -1161,7 +1099,6 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     companion object {
         private const val TAG = "EditActivity"
         private const val MORE_OPTIONS_ITEM_ID = 100
-        private const val COLOR_SWATCH_SIZE = 36
         private val TOP_ACTIONS = listOf(EditAction.PIN)
         const val REQUEST_AUDIO_PERMISSION = 36
 
