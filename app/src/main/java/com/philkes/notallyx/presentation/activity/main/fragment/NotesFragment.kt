@@ -277,6 +277,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     ),
                     model.imageRoot,
                     this@NotesFragment,
+                    reminderRows = useReminderRows(),
                 )
             }
 
@@ -320,6 +321,8 @@ abstract class NotesFragment : Fragment(), ItemListener {
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
                 getFlow().collect { list ->
+                    // The view of a screen being left keeps its content during the transition
+                    if (isRemoving) return@collect
                     if (list != lastSubmittedList) {
                         lastSubmittedList = list
                         notesAdapter?.submitList(list)
@@ -407,6 +410,9 @@ abstract class NotesFragment : Fragment(), ItemListener {
     protected open fun onListSubmitted() {}
 
     abstract fun getFlow(): Flow<List<Item>>
+
+    /** Whether the notes are displayed as reminder rows instead of cards. */
+    protected open fun useReminderRows() = false
 
     open fun prepareNewNoteIntent(intent: Intent): Intent {
         return intent

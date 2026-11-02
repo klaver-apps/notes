@@ -38,6 +38,7 @@ import android.view.View
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.Window
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
@@ -422,6 +423,25 @@ fun RadioGroup.checkedTag(): Any? {
 fun Context.showKeyboard(view: View) {
     ContextCompat.getSystemService(this, InputMethodManager::class.java)
         ?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+}
+
+/** Runs [action] once the window of this view has the focus (immediately if it already has). */
+fun View.doOnWindowFocus(action: () -> Unit) {
+    if (hasWindowFocus()) {
+        action()
+        return
+    }
+    val observer = viewTreeObserver
+    observer.addOnWindowFocusChangeListener(
+        object : ViewTreeObserver.OnWindowFocusChangeListener {
+            override fun onWindowFocusChanged(hasFocus: Boolean) {
+                if (hasFocus) {
+                    if (observer.isAlive) observer.removeOnWindowFocusChangeListener(this)
+                    action()
+                }
+            }
+        }
+    )
 }
 
 fun Context.hideKeyboard(view: View) {
@@ -1319,9 +1339,16 @@ fun Chip.setupReminderChip(
 fun Context.exportedText(notesAndAttachments: NotesAndAttachments) =
     "${getString(R.string.exported)} ${notesAndAttachments.first} ${if(notesAndAttachments.first == 1) getString(R.string.note) else getString(R.string.notes)} (${notesAndAttachments.second} ${getQuantityString(R.plurals.attachments, notesAndAttachments.second)})"
 
-fun Context.createItemsFromNotes(list: List<BaseNote>): List<Item> {
-    val pinned by lazy { Header(getString(R.string.pinned)) }
-    val others by lazy { Header(getString(R.string.others)) }
+/** @param othersInfo displayed next to the "Others" header, for example the current sort. */
+fun Context.createItemsFromNotes(list: List<BaseNote>, othersInfo: String? = null): List<Item> {
+    val pinned by lazy { Header(getString(R.string.pinned), R.drawable.pin) }
+    val others by lazy {
+        Header(
+            othersInfo?.let { getString(R.string.header_with_info, getString(R.string.others), it) }
+                ?: getString(R.string.others),
+            R.drawable.notebook,
+        )
+    }
     val archived by lazy { Header(getString(R.string.archived)) }
     if (list.isEmpty()) {
         return list

@@ -2,11 +2,15 @@ package com.philkes.notallyx.presentation.activity.main.fragment
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -16,8 +20,10 @@ import com.philkes.notallyx.R
 import com.philkes.notallyx.data.model.Label
 import com.philkes.notallyx.databinding.DialogInputBinding
 import com.philkes.notallyx.databinding.FragmentNotesBinding
+import com.philkes.notallyx.databinding.PreferenceSeekbarBinding
 import com.philkes.notallyx.presentation.activity.main.MainActivity
 import com.philkes.notallyx.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
+import com.philkes.notallyx.presentation.activity.main.fragment.settings.setup
 import com.philkes.notallyx.presentation.add
 import com.philkes.notallyx.presentation.displayEditLabelDialog
 import com.philkes.notallyx.presentation.getQuantityString
@@ -30,7 +36,9 @@ import com.philkes.notallyx.presentation.view.main.label.LabelData
 import com.philkes.notallyx.presentation.view.main.label.LabelListener
 import com.philkes.notallyx.presentation.viewmodel.main.MainActivityViewModel
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.LabelsViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -124,6 +132,40 @@ class LabelsFragment : Fragment(), LabelListener {
         setHasOptionsMenu(true)
         binding = FragmentNotesBinding.inflate(inflater)
         return binding?.root
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        // Option of this screen rather than of the settings: it only affects the labels
+        menu.add(R.string.labels_in_drawer, R.drawable.label, MenuItem.SHOW_AS_ACTION_NEVER) {
+            displayMaxLabelsDialog()
+        }
+    }
+
+    /** How many labels the navigation drawer displays (the others are behind "More"). */
+    private fun displayMaxLabelsDialog() {
+        val preference = model.preferences.maxLabels
+        val layout = PreferenceSeekbarBinding.inflate(layoutInflater, null, false)
+        var newValue = preference.value
+        layout.setup(
+            newValue,
+            R.string.max_labels_to_display,
+            0,
+            MAX_LABELS_IN_DRAWER,
+            requireContext(),
+        ) { value ->
+            newValue = value
+        }
+        layout.Slider.addOnChangeListener { _, value, _ -> newValue = value.toInt() }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.labels_in_drawer)
+            .setView(layout.root)
+            .setPositiveButton(R.string.save) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    preference.save(newValue)
+                }
+            }
+            .setCancelButton()
+            .show()
     }
 
     override fun onResume() {
@@ -233,5 +275,9 @@ class LabelsFragment : Fragment(), LabelListener {
             .setPositiveButton(R.string.delete) { _, _ -> model.deleteLabel(value) }
             .setCancelButton()
             .show()
+    }
+
+    companion object {
+        private const val MAX_LABELS_IN_DRAWER = 30
     }
 }

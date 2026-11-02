@@ -40,6 +40,8 @@ import com.philkes.notallyx.presentation.showAndFocus
 import com.philkes.notallyx.presentation.view.main.reminder.ReminderAdapter
 import com.philkes.notallyx.presentation.view.main.reminder.ReminderListener
 import com.philkes.notallyx.presentation.viewmodel.edit.NoteModel
+import com.philkes.notallyx.presentation.viewmodel.preference.DateFormat
+import com.philkes.notallyx.presentation.viewmodel.preference.systemTimeFormat
 import com.philkes.notallyx.utils.canScheduleAlarms
 import com.philkes.notallyx.utils.now
 import java.text.SimpleDateFormat
@@ -166,8 +168,8 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
     private fun setupRecyclerView() {
         reminderAdapter =
             ReminderAdapter(
-                preferences.dateFormatNoteView.value,
-                preferences.timeFormatNoteView.value,
+                DateFormat.MEDIUM,
+                systemTimeFormat(),
                 this,
             )
         binding.MainListView.apply {
@@ -475,8 +477,8 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             .setTitle(R.string.delete_reminder_question)
             .setMessage(
                 "${reminder.dateTime.format(
-                    preferences.dateFormatNoteView.value,
-                    preferences.timeFormatNoteView.value,
+                    DateFormat.MEDIUM,
+                    systemTimeFormat(),
                     ensureFullFormat = true,)}\n${reminder.repetition?.toText(this) ?: getString(R.string.reminder_no_repetition)}"
             )
             .setPositiveButton(R.string.delete) { _, _ ->

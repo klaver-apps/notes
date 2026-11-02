@@ -56,6 +56,8 @@ class SearchFragment : NotesFragment() {
             }
             launch {
                 model.searchResults?.isLoading?.collect { isLoading ->
+                    // Leaving the search: its view fades out as it is, without its empty state
+                    if (isRemoving) return@collect
                     binding?.EmptyState?.isVisible = !isLoading && model.searchResults.isEmpty
                     binding?.EmptyTitle?.text = getEmptyTitle()
                     binding?.LoadingProgress?.isVisible = isLoading

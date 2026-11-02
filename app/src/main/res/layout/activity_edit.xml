@@ -11,6 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
+        android:focusableInTouchMode="true"
         android:id="@+id/main_content_layout">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -51,17 +52,12 @@
 
         </com.google.android.material.appbar.MaterialToolbar>
 
-        <!-- Displayed in read-only mode, tapping it switches back to edit mode -->
-        <com.google.android.material.chip.Chip
-            android:id="@+id/ReadOnlyChip"
-            style="@style/Widget.Material3.Chip.Assist"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:text="@string/read_only_chip"
-            android:visibility="gone"
-            app:chipIcon="@drawable/menu_book"
-            tools:visibility="visible" />
+        <!-- Visible only while content scrolls below the toolbar, see EditActivity -->
+        <View
+            android:id="@+id/ToolbarDivider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:visibility="invisible" />
 
         <com.philkes.notallyx.presentation.view.misc.EditorScrollView
             android:id="@+id/ScrollView"
@@ -299,14 +295,42 @@
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textIsSelectable="false"
                         tools:text="3 checked items" />
+                </LinearLayout>
 
-                    <ImageButton
-                        android:id="@+id/CheckedHeaderMore"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/checked_items_options"
-                        android:src="@drawable/more_horiz" />
+                <!-- Actions on the checked items, visible when the section is expanded -->
+                <LinearLayout
+                    android:id="@+id/CheckedActions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="40dp"
+                    android:paddingEnd="14dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/CheckedUncheckAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:minHeight="40dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/uncheck_all"
+                        android:textAppearance="?attr/textAppearanceLabelLarge"
+                        android:textIsSelectable="false" />
+
+                    <TextView
+                        android:id="@+id/CheckedDelete"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:minHeight="40dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/delete_ellipsis"
+                        android:textAppearance="?attr/textAppearanceLabelLarge"
+                        android:textIsSelectable="false" />
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -388,7 +412,16 @@
                 android:orientation="horizontal"
                 >
             </LinearLayout>
-            <!-- Last modification time, see EditActivity.updateModifiedStamp() -->
+            <!-- Visible only while content scrolls below the bar, see EditActivity -->
+            <View
+                android:id="@+id/BottomAppBarDivider"
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:visibility="invisible"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+            <!-- Empty space between the two groups of actions -->
             <LinearLayout
                 android:id="@+id/BottomAppBarCenter"
                 app:layout_constraintStart_toEndOf="@id/BottomAppBarLeft"
@@ -400,17 +433,6 @@
                 android:orientation="horizontal"
                 android:gravity="center"
                 >
-                <TextView
-                    android:id="@+id/ModifiedStamp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:alpha="0.72"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="4dp"
-                    android:textAppearance="?attr/textAppearanceLabelSmall"
-                    android:textIsSelectable="false"
-                    tools:text="Modified 14:32" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/BottomAppBarRight"
@@ -425,5 +447,15 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
 
     </com.google.android.material.bottomappbar.BottomAppBar>
+
+    <!-- "Aa" panel, displayed above the bottom bar -->
+    <include
+        android:id="@+id/TextFormattingPanel"
+        layout="@layout/text_formatting_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        app:layout_anchor="@id/BottomAppBarLayout"
+        app:layout_anchorGravity="top" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -12,19 +12,17 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.text.method.PasswordTransformationMethod
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.ScrollView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
 import androidx.core.net.toUri
-import androidx.core.view.ViewCompat
-import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -42,15 +40,18 @@ import com.philkes.notallyx.data.imports.ImportSource
 import com.philkes.notallyx.data.imports.txt.APPLICATION_TEXT_MIME_TYPES
 import com.philkes.notallyx.databinding.DialogImportBinding
 import com.philkes.notallyx.databinding.FragmentSettingsBinding
+import com.philkes.notallyx.databinding.PreferenceBinding
+import com.philkes.notallyx.databinding.PreferenceSeekbarBinding
 import com.philkes.notallyx.presentation.activity.DatabaseAction
 import com.philkes.notallyx.presentation.activity.DatabaseTransitionActivity
 import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.format
+import com.philkes.notallyx.presentation.getQuantityString
 import com.philkes.notallyx.presentation.getQuantityStringPlain
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.setCancelButton
-import com.philkes.notallyx.presentation.setCompoundDrawableTint
 import com.philkes.notallyx.presentation.setEnabledSecureFlag
+import com.philkes.notallyx.presentation.setTextSizeSp
 import com.philkes.notallyx.presentation.setupImportProgressDialog
 import com.philkes.notallyx.presentation.showAndFocus
 import com.philkes.notallyx.presentation.showDialog
@@ -59,15 +60,23 @@ import com.philkes.notallyx.presentation.view.misc.TextWithIconAdapter
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.SettingsViewModel
 import com.philkes.notallyx.presentation.viewmodel.preference.BasePreference
 import com.philkes.notallyx.presentation.viewmodel.preference.BiometricLock
+import com.philkes.notallyx.presentation.viewmodel.preference.CardDate
+import com.philkes.notallyx.presentation.viewmodel.preference.CardDensity
+import com.philkes.notallyx.presentation.viewmodel.preference.CardDensityValues
 import com.philkes.notallyx.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
-import com.philkes.notallyx.presentation.viewmodel.preference.LongPreference
+import com.philkes.notallyx.presentation.viewmodel.preference.DateFormat
+import com.philkes.notallyx.presentation.viewmodel.preference.ListItemSort
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.EMPTY_PATH
 import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackup
 import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_MAX_MIN
 import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_PERIOD_DAYS_MIN
-import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackupsPreference
 import com.philkes.notallyx.presentation.viewmodel.preference.Theme
+import com.philkes.notallyx.presentation.viewmodel.preference.cardDensityValues
+import com.philkes.notallyx.presentation.viewmodel.preference.displayBodySize
+import com.philkes.notallyx.presentation.viewmodel.preference.displayTitleSize
+import com.philkes.notallyx.presentation.viewmodel.preference.saveCardDate
+import com.philkes.notallyx.presentation.viewmodel.preference.saveCardDensity
 import com.philkes.notallyx.scheduleAutoRemoveOldDeletedNotes
 import com.philkes.notallyx.utils.MIME_TYPE_JSON
 import com.philkes.notallyx.utils.MIME_TYPE_ZIP
@@ -109,101 +118,66 @@ class SettingsFragment : Fragment() {
 
     private lateinit var selectedImportSource: ImportSource
 
+    /** Category displayed by this page, see [SettingsCategory]. */
+    private val category: SettingsCategory
+        get() =
+            arguments?.getString(ARG_CATEGORY)?.let { name ->
+                SettingsCategory.entries.firstOrNull { it.name == name }
+            } ?: SettingsCategory.APPEARANCE
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
         val binding = FragmentSettingsBinding.inflate(inflater)
+        binding.CategoryTitle.setText(category.titleResId)
+        // Only the settings of the displayed category are set up
         model.preferences.apply {
-            setupAppearance(binding)
-            setupContentDensity(binding)
-            setupBackup(binding)
-            setupAutoBackups(binding)
-            setupSecurity(binding)
-            setupSettings(binding)
+            when (category) {
+                SettingsCategory.APPEARANCE -> {
+                    binding.SectionAppearance.isVisible = true
+                    setupAppearance(binding)
+                }
+                SettingsCategory.NOTES -> {
+                    binding.SectionNotes.isVisible = true
+                    setupNotesAndLists(binding)
+                }
+                SettingsCategory.BACKUPS -> {
+                    binding.SectionBackups.isVisible = true
+                    setupBackup(binding)
+                    setupAutoBackups(binding)
+                    setupBackupPassword(binding)
+                }
+                SettingsCategory.PRIVACY -> {
+                    binding.SectionPrivacy.isVisible = true
+                    setupSecurity(binding)
+                }
+                SettingsCategory.ABOUT -> {
+                    binding.SectionAbout.isVisible = true
+                    setupAbout(binding)
+                }
+                SettingsCategory.ADVANCED -> {
+                    binding.SectionAdvanced.isVisible = true
+                    setupSettings(binding)
+                }
+            }
         }
-        setupAbout(binding)
-        setupCollapsibleSections(binding)
         return binding.root
-    }
-
-    private val sectionContainers = mutableListOf<LinearLayout>()
-
-    /**
-     * Groups the settings of each section (header -> divider) in a container that can be collapsed
-     * by tapping the header. All sections are expanded by default, the collapsed ones are
-     * remembered.
-     */
-    private fun setupCollapsibleSections(binding: FragmentSettingsBinding) {
-        val root = binding.NestedScrollView.getChildAt(0) as? LinearLayout ?: return
-        val sectionTag = getString(R.string.settings_section_tag)
-        val collapsedSections = model.preferences.settingsCollapsedSections.value
-        sectionContainers.clear()
-        val children = root.children.toList()
-        var index = 0
-        while (index < children.size) {
-            val header = children[index]
-            index++
-            if (header !is TextView || header.tag != sectionTag) continue
-            val sectionViews = mutableListOf<View>()
-            while (index < children.size) {
-                val child = children[index]
-                // A divider (plain view) or the next header ends the section
-                if (child.javaClass == View::class.java || child.tag == sectionTag) break
-                sectionViews.add(child)
-                index++
-            }
-            val container =
-                LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-            sectionViews.forEach { view ->
-                root.removeView(view)
-                container.addView(view)
-            }
-            root.addView(container, root.indexOfChild(header) + 1)
-            val sectionIndex = sectionContainers.size
-            sectionContainers.add(container)
-            header.setOnClickListener {
-                header.updateSectionHeader(container, !container.isVisible)
-                saveCollapsedSections()
-            }
-            header.updateSectionHeader(container, sectionIndex.toString() !in collapsedSections)
-        }
-    }
-
-    private fun saveCollapsedSections() {
-        val collapsed =
-            sectionContainers.indices
-                .filter { !sectionContainers[it].isVisible }
-                .map { it.toString() }
-                .toSet()
-        model.savePreference(model.preferences.settingsCollapsedSections, collapsed)
-    }
-
-    private fun TextView.updateSectionHeader(container: View, expanded: Boolean) {
-        container.isVisible = expanded
-        setCompoundDrawablesRelativeWithIntrinsicBounds(
-            0,
-            0,
-            if (expanded) R.drawable.expand_more else R.drawable.chevron_right,
-            0,
-        )
-        setCompoundDrawableTint(currentTextColor)
-        ViewCompat.setStateDescription(
-            this,
-            getString(if (expanded) R.string.expanded else R.string.collapsed),
-        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupActivityResultLaunchers()
         val showImportBackupsFolder =
-            getExtraBooleanFromBundleOrIntent(
-                savedInstanceState,
-                EXTRA_SHOW_IMPORT_BACKUPS_FOLDER,
-                false,
-            )
+            arguments?.getBoolean(EXTRA_SHOW_IMPORT_BACKUPS_FOLDER) == true ||
+                getExtraBooleanFromBundleOrIntent(
+                    savedInstanceState,
+                    EXTRA_SHOW_IMPORT_BACKUPS_FOLDER,
+                    false,
+                )
+        // Handled once (the root page forwards it to the backups category)
+        arguments?.remove(EXTRA_SHOW_IMPORT_BACKUPS_FOLDER)
         showImportBackupsFolder.let {
             if (it) {
                 model.refreshBackupsFolder(
@@ -378,14 +352,6 @@ class SettingsFragment : Fragment() {
     private fun NotallyXPreferences.setupAppearance(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
-                notesView.flow.collect { value ->
-                    binding.View.setup(notesView, value, requireContext()) { newValue ->
-                        model.savePreference(notesView, newValue)
-                    }
-                }
-            }
-
-            launch {
                 theme.flow.collect { themeValue ->
                     binding.Theme.setup(theme, themeValue, requireContext()) { newThemeValue ->
                         // The night mode change recreates the activities (see NotallyXApplication)
@@ -427,140 +393,174 @@ class SettingsFragment : Fragment() {
                     }
             }
 
+            launch { textSizeNoteEditor.flow.collect { value -> setupTextSize(binding, value) } }
+
             launch {
-                combine(dateFormatOverview.flow, timeFormatOverview.flow) { date, time ->
-                        Pair(date, time)
+                combine(
+                        maxTitle.flow,
+                        maxLines.flow,
+                        maxItems.flow,
+                        labelTagsHiddenInOverview.flow,
+                        imagesHiddenInOverview.flow,
+                    ) { _, _, _, _, _ ->
+                        cardDensityValues
                     }
-                    .collect { (date, time) ->
-                        binding.DateFormatOverview.setupDateTimeFormat(
-                            R.string.date_format_overview,
-                            dateFormatOverview,
-                            timeFormatOverview,
-                            requireContext(),
-                            layoutInflater,
-                        ) { newDate, newTime ->
-                            model.savePreference(dateFormatOverview, newDate)
-                            model.savePreference(timeFormatOverview, newTime)
-                        }
-                    }
+                    .collect { values -> setupCardDensity(binding, values) }
             }
 
             launch {
-                showDateOnCards.flow.collect { value ->
-                    binding.ShowDateOnCards.setup(
-                        showDateOnCards,
-                        value,
-                        requireContext(),
-                        layoutInflater,
-                        R.string.show_date_on_cards_hint,
-                    ) { enabled ->
-                        model.savePreference(showDateOnCards, enabled)
+                combine(showDateOnCards.flow, dateFormatOverview.flow) { show, format ->
+                        CardDate.of(show, format)
                     }
+                    .collect { cardDate -> setupCardDate(binding, cardDate) }
+            }
+        }
+    }
+
+    /**
+     * A single text size, with a live preview above the slider: the cards of the overview follow
+     * the size of the editor.
+     */
+    private fun NotallyXPreferences.setupTextSize(binding: FragmentSettingsBinding, value: Float) {
+        binding.TextSize.apply {
+            setup(
+                value.toInt(),
+                R.string.text_size,
+                textSizeNoteEditor.min.toInt(),
+                textSizeNoteEditor.max.toInt(),
+                requireContext(),
+            ) { newValue ->
+                model.savePreference(textSizeNoteEditor, newValue.toFloat())
+                model.savePreference(textSizeOverview, newValue.toFloat())
+            }
+            Title.isVisible = false
+            Slider.clearOnChangeListeners()
+            Slider.addOnChangeListener { _, newValue, _ ->
+                updateTextSizePreview(binding, newValue)
+            }
+        }
+        updateTextSizePreview(binding, value)
+    }
+
+    private fun updateTextSizePreview(binding: FragmentSettingsBinding, size: Float) {
+        binding.TextSizePreviewTitle.setTextSizeSp(size.displayTitleSize)
+        binding.TextSizePreviewBody.setTextSizeSp(size.displayBodySize)
+    }
+
+    private var cardPreviewValues: CardDensityValues? = null
+    private var cardPreviewDate = CardDate.NONE
+
+    /** The preview card shows what the cards display with the current density and date. */
+    private fun updateCardPreview(binding: FragmentSettingsBinding) {
+        val values = cardPreviewValues ?: return
+        binding.CardPreviewTitle.maxLines = values.maxTitle.coerceAtLeast(1)
+        binding.CardPreviewBody.apply {
+            isVisible = values.maxLines > 0
+            maxLines = values.maxLines.coerceAtLeast(1)
+        }
+        binding.CardPreviewTags.isVisible = !values.hideLabels
+        binding.CardPreviewDate.apply {
+            isVisible = cardPreviewDate != CardDate.NONE
+            text =
+                when (cardPreviewDate) {
+                    CardDate.RELATIVE -> getString(R.string.modified_relative_example)
+                    else -> DateFormat.MEDIUM.format(Date())
+                }
+        }
+    }
+
+    private fun NotallyXPreferences.setupCardDensity(
+        binding: FragmentSettingsBinding,
+        values: CardDensityValues,
+    ) {
+        cardPreviewValues = values
+        updateCardPreview(binding)
+        val current = CardDensity.of(values)
+        binding.CardDensity.setupChoice(
+            getString(R.string.card_density),
+            CardDensity.entries.map {
+                Choice(getString(it.labelResId), getString(it.descriptionResId))
+            },
+            current.ordinal,
+            footer = getString(R.string.density_footer),
+        ) { index ->
+            val presetValues = CardDensity.entries[index].values
+            if (presetValues == null) {
+                showCustomCardDensityDialog()
+            } else {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    saveCardDensity(presetValues)
                 }
             }
+        }
+    }
 
-            launch {
-                combine(dateFormatNoteView.flow, timeFormatNoteView.flow) { date, time ->
-                        Pair(date, time)
-                    }
-                    .collect { (date, time) ->
-                        binding.DateFormatNoteView.setupDateTimeFormat(
-                            R.string.date_format_note_view,
-                            dateFormatNoteView,
-                            timeFormatNoteView,
-                            requireContext(),
-                            layoutInflater,
-                        ) { newDate, newTime ->
-                            model.savePreference(dateFormatNoteView, newDate)
-                            model.savePreference(timeFormatNoteView, newTime)
-                        }
-                    }
+    /** Fine settings of the cards, behind the "Custom…" density. */
+    private fun NotallyXPreferences.showCustomCardDensityDialog() {
+        val context = requireContext()
+        val layout =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(8.dp, 8.dp, 8.dp, 0)
             }
-
-            launch {
-                textSizeNoteEditor.flow.collect { value ->
-                    binding.TextSize.setupTextSizePreference(
-                        textSizeNoteEditor,
-                        requireContext(),
-                        value = value,
-                    ) { newValue ->
-                        model.savePreference(textSizeNoteEditor, newValue)
-                    }
-                }
+        listOf(maxTitle, maxLines, maxItems).forEach { preference ->
+            PreferenceSeekbarBinding.inflate(layoutInflater, layout, true).setup(
+                preference,
+                context,
+            ) { newValue ->
+                model.savePreference(preference, newValue)
             }
-
-            launch {
-                textSizeOverview.flow.collect { value ->
-                    binding.TextSizeOverview.setupTextSizePreference(
-                        textSizeOverview,
-                        requireContext(),
-                        value = value,
-                    ) { newValue ->
-                        model.savePreference(textSizeOverview, newValue)
+        }
+        listOf(
+                labelTagsHiddenInOverview to R.string.labels_hidden_in_overview,
+                imagesHiddenInOverview to R.string.images_hidden_in_overview,
+            )
+            .forEach { (preference, messageResId) ->
+                val row = PreferenceBinding.inflate(layoutInflater, layout, true)
+                fun bind(value: Boolean) {
+                    row.setup(preference, value, context, layoutInflater, messageResId) { newValue
+                        ->
+                        model.savePreference(preference, newValue)
+                        bind(newValue)
                     }
                 }
+                bind(preference.value)
             }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.card_density)
+            .setView(ScrollView(context).apply { addView(layout) })
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
 
-            launch {
-                notesSorting.flow.collect { notesSort ->
-                    binding.NotesSortOrder.setup(
-                        notesSorting,
-                        notesSort,
-                        requireContext(),
-                        layoutInflater,
-                        model,
-                    )
-                }
+    private fun NotallyXPreferences.setupCardDate(
+        binding: FragmentSettingsBinding,
+        cardDate: CardDate,
+    ) {
+        cardPreviewDate = cardDate
+        updateCardPreview(binding)
+        binding.CardDate.setupChoice(
+            getString(R.string.date_on_cards),
+            CardDate.entries.map { date ->
+                Choice(
+                    getString(date.labelResId),
+                    when (date) {
+                        CardDate.NONE -> null
+                        CardDate.RELATIVE -> getString(R.string.card_date_relative_example)
+                        CardDate.FULL -> DateFormat.MEDIUM.format(Date())
+                    },
+                )
+            },
+            cardDate.ordinal,
+        ) { index ->
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                saveCardDate(CardDate.entries[index])
             }
+        }
+    }
 
-            launch {
-                listItemSorting.flow.collect { value ->
-                    binding.CheckedListItemSorting.setup(
-                        listItemSorting,
-                        value,
-                        requireContext(),
-                    ) { newValue ->
-                        model.savePreference(listItemSorting, newValue)
-                    }
-                }
-            }
-
-            launch {
-                defaultListNoteViewMode.flow.collect { value ->
-                    binding.DefaultListNoteViewMode.setup(
-                        defaultListNoteViewMode,
-                        value,
-                        requireContext(),
-                    ) { newValue ->
-                        model.savePreference(defaultListNoteViewMode, newValue)
-                    }
-                }
-            }
-
-            launch {
-                autoRemoveDeletedNotesAfterDays.flow.collect { value ->
-                    binding.AutoEmptyBin.setup(
-                        autoRemoveDeletedNotesAfterDays,
-                        requireContext(),
-                        labelFormatter = { v ->
-                            if (v == 0) requireContext().getString(R.string.off)
-                            else "$v ${requireContext().getQuantityStringPlain(R.plurals.days, v)}"
-                        },
-                    ) { newValue ->
-                        Log.d("Stepper", "save auto remove")
-                        model.savePreference(autoRemoveDeletedNotesAfterDays, newValue)
-                        val workManager = WorkManager.getInstance(requireContext())
-                        if (newValue > 0) {
-                            workManager.scheduleAutoRemoveOldDeletedNotes(
-                                requireContext() as ContextWrapper
-                            )
-                        } else {
-                            workManager.cancelAutoRemoveOldDeletedNotes()
-                        }
-                    }
-                }
-            }
-
+    private fun NotallyXPreferences.setupNotesAndLists(binding: FragmentSettingsBinding) {
+        viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
                 combine(startView.flow, model.labels) { startViewValue, labelsValue ->
                         Pair(startViewValue, labelsValue)
@@ -577,54 +577,60 @@ class SettingsFragment : Fragment() {
                         }
                     }
             }
-        }
-    }
 
-    private fun NotallyXPreferences.setupContentDensity(binding: FragmentSettingsBinding) {
-        binding.apply {
-            MaxTitle.setup(maxTitle, requireContext()) { newValue ->
-                model.savePreference(maxTitle, newValue)
-            }
-            MaxItems.setup(maxItems, requireContext()) { newValue ->
-                model.savePreference(maxItems, newValue)
-            }
-
-            MaxLines.setup(maxLines, requireContext()) { newValue ->
-                model.savePreference(maxLines, newValue)
-            }
-            MaxLabels.setup(maxLabels, requireContext()) { newValue ->
-                model.savePreference(maxLabels, newValue)
-            }
-            viewLifecycleOwner.repeatOnLifecycleScope {
-                launch {
-                    labelTagsHiddenInOverview.flow.collect { value ->
-                        binding.LabelsHiddenInOverview.setup(
-                            labelTagsHiddenInOverview,
-                            value,
-                            requireContext(),
-                            layoutInflater,
-                            R.string.labels_hidden_in_overview,
-                        ) { enabled ->
-                            model.savePreference(labelTagsHiddenInOverview, enabled)
-                        }
+            launch {
+                listItemSorting.flow.collect { value ->
+                    val entries = ListItemSort.entries
+                    binding.CheckedListItemSorting.setupChoice(
+                        getString(listItemSorting.titleResId!!),
+                        entries.map { Choice(it.getText(requireContext())) },
+                        entries.indexOf(value),
+                    ) { index ->
+                        model.savePreference(listItemSorting, entries[index])
                     }
                 }
-                launch {
-                    imagesHiddenInOverview.flow.collect { value ->
-                        binding.ImagesHiddenInOverview.setup(
-                            imagesHiddenInOverview,
-                            value,
-                            requireContext(),
-                            layoutInflater,
-                            R.string.images_hidden_in_overview,
-                        ) { enabled ->
-                            model.savePreference(imagesHiddenInOverview, enabled)
+            }
+
+            launch {
+                autoRemoveDeletedNotesAfterDays.flow.collect { value ->
+                    val presets = (AUTO_EMPTY_BIN_PRESETS + value).distinct().sorted()
+                    binding.AutoEmptyBin.setupChoice(
+                        getString(autoRemoveDeletedNotesAfterDays.titleResId!!),
+                        presets.map { days -> Choice(autoEmptyBinLabel(days)) },
+                        presets.indexOf(value),
+                    ) { index ->
+                        val newValue = presets[index]
+                        model.savePreference(autoRemoveDeletedNotesAfterDays, newValue)
+                        val workManager = WorkManager.getInstance(requireContext())
+                        if (newValue > 0) {
+                            workManager.scheduleAutoRemoveOldDeletedNotes(
+                                requireContext() as ContextWrapper
+                            )
+                        } else {
+                            workManager.cancelAutoRemoveOldDeletedNotes()
                         }
                     }
                 }
             }
         }
+        binding.AutoSaveAfterIdle.setup(
+            autoSaveAfterIdleTime,
+            requireContext(),
+            labelFormatter = { v ->
+                if (v == -1) requireContext().getString(R.string.off) else "${v}s"
+            },
+        ) { newValue ->
+            model.savePreference(autoSaveAfterIdleTime, newValue)
+        }
     }
+
+    private fun autoEmptyBinLabel(days: Int): String =
+        if (days == 0) getString(R.string.never)
+        else
+            getString(
+                R.string.after_duration,
+                "$days ${requireContext().getQuantityStringPlain(R.plurals.days, days).lowercase()}",
+            )
 
     private fun NotallyXPreferences.setupBackup(binding: FragmentSettingsBinding) {
         binding.apply {
@@ -669,39 +675,119 @@ class SettingsFragment : Fragment() {
                 }
             }
             launch {
-                combine(backupOnSave.flow, backupsFolder.flow) { onSave, backupFolder ->
-                        Pair(onSave, backupFolder)
+                combine(periodicBackups.flow, backupOnSave.flow, backupsFolder.flow) {
+                        periodic,
+                        onSave,
+                        folder ->
+                        Triple(periodic, onSave, folder)
                     }
-                    .collect { (onSave, backupFolder) ->
-                        binding.BackupOnSave.setup(
-                            backupOnSave,
-                            onSave,
-                            requireContext(),
-                            layoutInflater,
-                            messageResId = R.string.auto_backup_on_save,
-                            enabled = backupFolder != EMPTY_PATH,
-                            disabledTextResId = R.string.auto_backups_folder_set,
-                        ) { enabled ->
-                            model.savePreference(backupOnSave, enabled)
-                        }
+                    .collect { (periodic, onSave, folder) ->
+                        setupAutomaticBackups(binding, periodic, onSave, folder)
                     }
             }
             launch {
-                combine(periodicBackups.flow, backupsFolder.flow) { periodicBackup, backupFolder ->
-                        Pair(periodicBackup, backupFolder)
+                periodicBackupLastExecution.flow.collect { time ->
+                    binding.PeriodicBackupLastExecution.apply {
+                        isVisible = time != -1L
+                        if (time != -1L) {
+                            text =
+                                getString(
+                                    R.string.last_backup,
+                                    DateUtils.formatDateTime(
+                                        requireContext(),
+                                        time,
+                                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                                    ),
+                                )
+                        }
                     }
-                    .collect { (periodicBackup, backupFolder) ->
-                        setupPeriodicBackup(
-                            binding,
-                            periodicBackup,
-                            backupFolder,
-                            periodicBackups,
-                            periodicBackupLastExecution,
-                        )
-                    }
+                }
             }
         }
     }
+
+    /**
+     * "Automatic backups": a switch whose options (frequency, amount kept, when leaving a note) are
+     * only displayed while it is enabled.
+     */
+    private fun NotallyXPreferences.setupAutomaticBackups(
+        binding: FragmentSettingsBinding,
+        periodic: PeriodicBackup,
+        onSave: Boolean,
+        folder: String,
+    ) {
+        val folderSet = folder != EMPTY_PATH
+        val periodicEnabled = folderSet && periodic.periodInDays > 0
+        val enabled = folderSet && (periodicEnabled || onSave)
+        binding.PeriodicBackups.setupSwitch(
+            getString(R.string.auto_backup),
+            getString(
+                if (folderSet) R.string.auto_backup_summary else R.string.auto_backups_folder_set
+            ),
+            enabled,
+            enabled = folderSet,
+        ) { enable ->
+            if (enable) {
+                model.savePreference(
+                    periodicBackups,
+                    periodic.copy(
+                        periodInDays = periodic.periodInDays.coerceAtLeast(BACKUP_PERIOD_DAYS_MIN),
+                        maxBackups = periodic.maxBackups.coerceAtLeast(BACKUP_MAX_MIN),
+                    ),
+                )
+            } else {
+                model.savePreference(periodicBackups, periodic.copy(periodInDays = 0))
+                model.savePreference(backupOnSave, false)
+            }
+        }
+        binding.PeriodicBackupsOptions.isVisible = enabled
+
+        val periods =
+            (BACKUP_PERIOD_PRESETS + periodic.periodInDays.takeIf { periodicEnabled })
+                .filterNotNull()
+                .distinct()
+                .sorted() + 0
+        binding.BackupFrequency.setupChoice(
+            getString(R.string.backup_frequency),
+            periods.map { days -> Choice(backupPeriodLabel(days)) },
+            periods.indexOf(if (periodicEnabled) periodic.periodInDays else 0),
+        ) { index ->
+            model.savePreference(
+                periodicBackups,
+                periodic.copy(
+                    periodInDays = periods[index],
+                    maxBackups = periodic.maxBackups.coerceAtLeast(BACKUP_MAX_MIN),
+                ),
+            )
+        }
+        val amounts = (BACKUPS_TO_KEEP_PRESETS + periodic.maxBackups).distinct().sorted()
+        binding.BackupsToKeep.setupChoice(
+            getString(R.string.backups_to_keep),
+            amounts.map { amount ->
+                Choice(requireContext().getQuantityString(R.plurals.n_backups, amount))
+            },
+            amounts.indexOf(periodic.maxBackups),
+            enabled = periodicEnabled,
+        ) { index ->
+            model.savePreference(periodicBackups, periodic.copy(maxBackups = amounts[index]))
+        }
+        binding.BackupOnSave.setupSwitch(
+            getString(R.string.backup_on_leaving_note),
+            null,
+            onSave,
+        ) { newValue ->
+            model.savePreference(backupOnSave, newValue)
+        }
+    }
+
+    private fun backupPeriodLabel(days: Int): String =
+        when (days) {
+            0 -> getString(R.string.never)
+            1 -> getString(R.string.every_day)
+            7 -> getString(R.string.every_week)
+            30 -> getString(R.string.every_month)
+            else -> getString(R.string.every_n_days, days)
+        }
 
     private fun importFromOtherApp() {
         val notallyItems =
@@ -840,82 +926,18 @@ class SettingsFragment : Fragment() {
             .show()
     }
 
-    private fun setupPeriodicBackup(
-        binding: FragmentSettingsBinding,
-        value: PeriodicBackup,
-        backupFolder: String,
-        preference: PeriodicBackupsPreference,
-        lastExecutionPreference: LongPreference,
-    ) {
-        val periodicBackupsEnabled = value.periodInDays > 0 && backupFolder != EMPTY_PATH
-        binding.PeriodicBackups.setupPeriodicBackup(
-            periodicBackupsEnabled,
-            requireContext(),
-            layoutInflater,
-            enabled = backupFolder != EMPTY_PATH,
-        ) { enabled ->
-            if (enabled) {
-                val periodInDays =
-                    preference.value.periodInDays.let {
-                        if (it >= BACKUP_PERIOD_DAYS_MIN) it else BACKUP_PERIOD_DAYS_MIN
-                    }
-                val maxBackups =
-                    preference.value.maxBackups.let {
-                        if (it >= BACKUP_MAX_MIN) it else BACKUP_MAX_MIN
-                    }
-                model.savePreference(
-                    preference,
-                    preference.value.copy(periodInDays = periodInDays, maxBackups = maxBackups),
-                )
-            } else {
-                model.savePreference(preference, preference.value.copy(periodInDays = 0))
-            }
-        }
+    private fun NotallyXPreferences.setupBackupPassword(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
-            combine(
-                    lastExecutionPreference.flow,
-                    model.preferences.dateFormatOverview.flow,
-                    model.preferences.timeFormatOverview.flow,
-                ) { time, dateFormat, timeFormat ->
-                    Triple(time, dateFormat, timeFormat)
+            backupPassword.flow.collect { value ->
+                binding.BackupPassword.setupBackupPassword(
+                    backupPassword,
+                    value,
+                    requireContext(),
+                    layoutInflater,
+                ) { newValue ->
+                    model.savePreference(backupPassword, newValue)
                 }
-                .collect { (time, dateFormat, timeFormat) ->
-                    binding.PeriodicBackupLastExecution.apply {
-                        if (time != -1L) {
-                            isVisible = true
-                            text =
-                                Date(time)
-                                    .format(
-                                        dateFormat,
-                                        timeFormat,
-                                        ensureFullFormat = true,
-                                    )
-                                    .let { lastBackupFormatted ->
-                                        "${requireContext().getString(R.string.auto_backup_last)}: $lastBackupFormatted"
-                                    }
-                        } else isVisible = false
-                    }
-                }
-        }
-        binding.PeriodicBackupsPeriodInDays.setup(
-            value.periodInDays,
-            R.string.backup_period_days,
-            PeriodicBackup.BACKUP_PERIOD_DAYS_MIN,
-            PeriodicBackup.BACKUP_PERIOD_DAYS_MAX,
-            requireContext(),
-            enabled = periodicBackupsEnabled,
-        ) { newValue ->
-            model.savePreference(preference, preference.value.copy(periodInDays = newValue))
-        }
-        binding.PeriodicBackupsMax.setup(
-            value.maxBackups,
-            R.string.max_backups,
-            PeriodicBackup.BACKUP_MAX_MIN,
-            PeriodicBackup.BACKUP_MAX_MAX,
-            requireContext(),
-            enabled = periodicBackupsEnabled,
-        ) { newValue: Int ->
-            model.savePreference(preference, preference.value.copy(maxBackups = newValue))
+            }
         }
     }
 
@@ -934,18 +956,6 @@ class SettingsFragment : Fragment() {
                             ::showBiometricsNotSetupDialog,
                         )
                     }
-            }
-            launch {
-                backupPassword.flow.collect { value ->
-                    binding.BackupPassword.setupBackupPassword(
-                        backupPassword,
-                        value,
-                        requireContext(),
-                        layoutInflater,
-                    ) { newValue ->
-                        model.savePreference(backupPassword, newValue)
-                    }
-                }
             }
             launch {
                 secureFlag.flow.collect { value ->
@@ -1031,18 +1041,9 @@ class SettingsFragment : Fragment() {
                     }
                 }
             }
-            AutoSaveAfterIdle.setup(
-                autoSaveAfterIdleTime,
-                requireContext(),
-                labelFormatter = { v ->
-                    if (v == -1) requireContext().getString(R.string.off) else "${v}s"
-                },
-            ) { newValue ->
-                model.savePreference(autoSaveAfterIdleTime, newValue)
-            }
-
             ClearData.setOnClickListener {
                 MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.clear_data_title)
                     .setMessage(R.string.clear_data_message)
                     .setPositiveButton(R.string.delete_all) { _, _ -> model.deleteAll() }
                     .setCancelButton()
@@ -1053,15 +1054,18 @@ class SettingsFragment : Fragment() {
 
     private fun setupAbout(binding: FragmentSettingsBinding) {
         binding.apply {
-            SendFeedback.setOnClickListener {
+            HelpAndDiagnostics.setOnClickListener {
                 val options =
                     arrayOf(
                         getString(R.string.report_bug),
                         getString(R.string.make_feature_request),
                         getString(R.string.send_feedback),
+                        getString(R.string.rate),
+                        getString(R.string.view_logs),
+                        getString(R.string.view_crash_logs),
                     )
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.send_feedback)
+                    .setTitle(R.string.help_and_diagnostics)
                     .setItems(options) { _, which ->
                         when (which) {
                             0 -> {
@@ -1108,40 +1112,42 @@ class SettingsFragment : Fragment() {
                                     showToast(R.string.install_an_email)
                                 }
                             }
+                            3 ->
+                                openLink(
+                                    "https://play.google.com/store/apps/details?id=com.philkes.notallyx"
+                                )
+                            4 -> (requireContext() as ContextWrapper).viewLogs()
+                            5 -> viewCrashes()
                         }
                     }
                     .setCancelButton()
                     .show()
             }
-            Rate.setOnClickListener {
-                openLink("https://play.google.com/store/apps/details?id=com.philkes.notallyx")
-            }
             Documentation.setOnClickListener { openLink("https://crustack.github.io/NotallyX") }
             SourceCode.setOnClickListener { openLink("https://github.com/Crustack/NotallyX") }
             Donate.setOnClickListener { openLink("https://ko-fi.com/crustack") }
-            ViewLogs.setOnClickListener { (requireContext() as ContextWrapper).viewLogs() }
-            ViewCrashes.setOnClickListener {
-                (requireContext() as ContextWrapper).let { context ->
-                    val externalCrashesDirectory = context.getExternalCrashesDirectory()
-                    MaterialAlertDialogBuilder(context)
-                        .setMessage(
-                            "${getString(R.string.view_crash_logs)}: ${externalCrashesDirectory.absolutePath}"
-                        )
-                        .setPositiveButton(android.R.string.ok, null)
-                        .setNeutralButton(R.string.copy) { _, _ ->
-                            context.copyToClipBoard(externalCrashesDirectory.absolutePath)
-                        }
-                        .show()
-                    context.openExternalMediaFolder(externalCrashesDirectory)
-                }
-            }
-
             try {
                 val pInfo =
                     requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
                 val version = pInfo.versionName
-                VersionText.text = "v$version"
+                VersionText.text = getString(R.string.app_version, version)
             } catch (_: PackageManager.NameNotFoundException) {}
+        }
+    }
+
+    private fun viewCrashes() {
+        (requireContext() as ContextWrapper).let { context ->
+            val externalCrashesDirectory = context.getExternalCrashesDirectory()
+            MaterialAlertDialogBuilder(context)
+                .setMessage(
+                    "${getString(R.string.view_crash_logs)}: ${externalCrashesDirectory.absolutePath}"
+                )
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.copy) { _, _ ->
+                    context.copyToClipBoard(externalCrashesDirectory.absolutePath)
+                }
+                .show()
+            context.openExternalMediaFolder(externalCrashesDirectory)
         }
     }
 
@@ -1311,6 +1317,15 @@ class SettingsFragment : Fragment() {
 
     companion object {
         private const val TAG = "SettingsFragment"
+        const val ARG_CATEGORY = "category"
+        const val ARG_TITLE = "title"
+
+        /** Choices of the frequency of the automatic backups, in days. */
+        private val BACKUP_PERIOD_PRESETS = listOf(1, 7, 30)
+        private val BACKUPS_TO_KEEP_PRESETS = listOf(3, 5, 10)
+
+        /** Choices of "Empty the bin automatically", in days (0: never). */
+        private val AUTO_EMPTY_BIN_PRESETS = listOf(0, 7, 30, 90)
         const val EXTRA_SHOW_IMPORT_BACKUPS_FOLDER =
             "notallyx.intent.extra.SHOW_IMPORT_BACKUPS_FOLDER"
     }

@@ -29,7 +29,6 @@ import com.philkes.notallyx.databinding.ChoiceItemBinding
 import com.philkes.notallyx.databinding.DialogDatetimeFormatBinding
 import com.philkes.notallyx.databinding.DialogNotesSortBinding
 import com.philkes.notallyx.databinding.DialogPreferenceBooleanBinding
-import com.philkes.notallyx.databinding.DialogSelectionBoxBinding
 import com.philkes.notallyx.databinding.DialogTextInputBinding
 import com.philkes.notallyx.databinding.PreferenceBinding
 import com.philkes.notallyx.databinding.PreferenceSeekbarBinding
@@ -292,6 +291,41 @@ fun PreferenceBinding.setup(
                 info.className = android.widget.Switch::class.java.name
                 info.isCheckable = true
                 info.isChecked = value
+            }
+        },
+    )
+}
+
+/** Row with a switch, not bound to a [BooleanPreference]: tapping the row toggles it. */
+fun PreferenceBinding.setupSwitch(
+    title: String,
+    summary: String?,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onToggle: (newValue: Boolean) -> Unit,
+) {
+    Title.text = title
+    Value.text = summary
+    Value.isVisible = summary != null
+    val switch =
+        root.findViewById<MaterialSwitch>(R.id.Switch) ?: SwitchStub.inflate() as MaterialSwitch
+    switch.apply {
+        isChecked = checked
+        isEnabled = enabled
+    }
+    root.isEnabled = enabled
+    root.setOnClickListener { onToggle(!checked) }
+    ViewCompat.setAccessibilityDelegate(
+        root,
+        object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(
+                host: View,
+                info: AccessibilityNodeInfoCompat,
+            ) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = android.widget.Switch::class.java.name
+                info.isCheckable = true
+                info.isChecked = checked
             }
         },
     )
@@ -660,51 +694,26 @@ fun PreferenceStepperBinding.setup(
     }
 }
 
+/** Screen displayed at launch: the notes, the unlabeled notes or a label (anchored menu). */
 fun PreferenceBinding.setupStartView(
     preference: StringPreference,
     value: String,
     labels: List<String>?,
     context: Context,
-    layoutInflater: LayoutInflater,
+    @Suppress("UNUSED_PARAMETER") layoutInflater: LayoutInflater,
     onSave: (value: String) -> Unit,
 ) {
-    Title.setText(preference.titleResId!!)
-
-    val notesText = "${context.getText(R.string.notes)} (${context.getText(R.string.text_default)})"
-    val unlabeledText = context.getText(R.string.unlabeled).toString()
-    val textValue =
-        when (value) {
-            START_VIEW_DEFAULT -> notesText
-            START_VIEW_UNLABELED -> unlabeledText
-            else -> value
-        }
-    Value.text = textValue
-
-    root.setOnClickListener {
-        val layout = DialogSelectionBoxBinding.inflate(layoutInflater, null, false)
-        layout.Message.setText(R.string.start_view_hint)
-        val values =
-            mutableListOf(notesText to START_VIEW_DEFAULT, unlabeledText to START_VIEW_UNLABELED)
-                .apply { labels?.forEach { add(it to it) } }
-        var selected = values.indexOfFirst { it.first == textValue }
-        layout.SelectionBox.apply {
-            setSimpleItems(values.map { it.first }.toTypedArray())
-            select(textValue)
-            setOnItemClickListener { _, _, position, _ -> selected = position }
-        }
-        MaterialAlertDialogBuilder(context)
-            .setTitle(preference.titleResId)
-            .setView(layout.root)
-            .setPositiveButton(R.string.save) { dialog, _ ->
-                dialog.cancel()
-                // Only save if a valid selection was made
-                if (selected >= 0 && selected < values.size) {
-                    val newValue = values[selected].second
-                    onSave(newValue)
-                }
-            }
-            .setCancelButton()
-            .showAndFocus(allowFullSize = true)
+    val values =
+        listOf(
+            context.getString(R.string.notes) to START_VIEW_DEFAULT,
+            context.getString(R.string.unlabeled) to START_VIEW_UNLABELED,
+        ) + (labels ?: emptyList()).map { it to it }
+    setupChoice(
+        context.getString(preference.titleResId!!),
+        values.map { Choice(it.first) },
+        values.indexOfFirst { it.second == value }.coerceAtLeast(0),
+    ) { index ->
+        onSave(values[index].second)
     }
 }
 

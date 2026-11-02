@@ -116,16 +116,6 @@ open class NoteModel(
         viewMode.value = mode
     }
 
-    fun toggleViewMode(): NoteViewMode {
-        val newMode =
-            when (viewMode.value) {
-                NoteViewMode.EDIT -> NoteViewMode.READ_ONLY
-                NoteViewMode.READ_ONLY -> NoteViewMode.EDIT
-            }
-        setViewMode(newMode)
-        return newMode
-    }
-
     var imageRoot = app.getCurrentImagesDirectory()
     var audioRoot = app.getCurrentAudioDirectory()
     var filesRoot = app.getCurrentFilesDirectory()

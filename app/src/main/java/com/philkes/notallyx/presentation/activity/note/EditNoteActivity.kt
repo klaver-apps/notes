@@ -5,29 +5,23 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.style.URLSpan
 import android.view.View
-import android.view.View.GONE
-import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
-import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.data.model.getNoteIdFromUrl
 import com.philkes.notallyx.data.model.getNoteTypeFromUrl
 import com.philkes.notallyx.data.model.isNoteUrl
-import com.philkes.notallyx.databinding.BottomTextFormattingMenuBinding
-import com.philkes.notallyx.databinding.RecyclerToggleBinding
 import com.philkes.notallyx.presentation.addIconButton
-import com.philkes.notallyx.presentation.dp
-import com.philkes.notallyx.presentation.hideKeyboard
-import com.philkes.notallyx.presentation.setControlsContrastColorForAllViews
+import com.philkes.notallyx.presentation.doOnWindowFocus
 import com.philkes.notallyx.presentation.setOnNextAction
 import com.philkes.notallyx.presentation.showKeyboard
 import com.philkes.notallyx.presentation.showToast
-import com.philkes.notallyx.presentation.view.note.TextFormattingAdapter
+import com.philkes.notallyx.presentation.view.note.TextFormattingPanel
 import com.philkes.notallyx.presentation.view.note.action.AddNoteBottomSheet
 import com.philkes.notallyx.utils.LinkMovementMethod
 import com.philkes.notallyx.utils.copyToClipBoard
@@ -41,26 +35,22 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
 
     private lateinit var textFormatMenu: View
 
-    private var textFormattingAdapter: TextFormattingAdapter? = null
-
     private var searchResultIndices: List<Pair<Int, Int>>? = null
 
     override fun configureUI() {
         binding.EnterTitle.setOnNextAction { binding.EnterBody.requestFocus() }
 
+        // Existing notes open without the keyboard, new ones are ready to be written
         if (notallyModel.isNewNote) {
             binding.EnterBody.requestFocus()
+            binding.EnterBody.doOnWindowFocus { showKeyboard(binding.EnterBody) }
         }
     }
 
-    override fun toggleCanEdit(mode: NoteViewMode) {
-        super.toggleCanEdit(mode)
-        textFormatMenu.isVisible = mode == NoteViewMode.EDIT
-        when {
-            mode == NoteViewMode.EDIT -> showKeyboard(binding.EnterBody)
-            binding.EnterBody.isFocused -> hideKeyboard(binding.EnterBody)
-        }
-        binding.EnterBody.setCanEdit(mode == NoteViewMode.EDIT)
+    override fun initEditor() {
+        super.initEditor()
+        onBackPressedDispatcher.addCallback(this, textFormattingBackCallback)
+        binding.EnterBody.setCanEdit(true)
         setupEditor()
     }
 
@@ -128,41 +118,60 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
     private fun setupEditor() {
         setupMovementMethod()
         binding.EnterBody.customSelectionActionModeCallback =
-            if (canEdit) {
-                FormattingActionModeCallback(this, binding.EnterBody)
-            } else null
-
+            FormattingActionModeCallback(this, binding.EnterBody)
         binding.EnterBody.customInsertionActionModeCallback =
-            if (canEdit) {
-                FormattingActionModeCallback(this, binding.EnterBody)
-            } else null
-        if (canEdit) {
-            binding.EnterBody.setOnSelectionChange { selStart, selEnd ->
-                if (selEnd - selStart > 0) {
-                    if (!textFormatMenu.isEnabled) {
-                        initBottomTextFormattingMenu()
-                    }
-                    textFormatMenu.isEnabled = true
-                    textFormattingAdapter?.updateTextFormattingToggles(selStart, selEnd)
-                } else {
-                    if (textFormatMenu.isEnabled) {
-                        initBottomMenu()
-                    }
-                    textFormatMenu.isEnabled = false
-                }
-            }
-        } else {
-            binding.EnterBody.setOnSelectionChange { _, _ -> }
-        }
+            FormattingActionModeCallback(this, binding.EnterBody)
+        // The "Aa" panel follows the selection while it is open
+        binding.EnterBody.setOnSelectionChange { _, _ -> textFormattingPanel.update() }
         binding.ContentLayout.setOnClickListener {
             binding.EnterBody.apply {
                 requestFocus()
-                if (canEdit) {
-                    setSelection(length())
-                    showKeyboard(this)
-                }
+                setSelection(length())
+                showKeyboard(this)
             }
         }
+    }
+
+    private val textFormattingPanel by lazy {
+        TextFormattingPanel(binding.TextFormattingPanel, binding.EnterBody, ::selectWordAtCursor)
+    }
+
+    private val textFormattingBackCallback =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                setTextFormattingPanelShown(false)
+            }
+        }
+
+    /** "Aa" is always available: it opens the formatting panel above the bottom bar. */
+    private fun setTextFormattingPanelShown(shown: Boolean) {
+        if (shown == textFormattingPanel.isShown) return
+        TransitionManager.beginDelayedTransition(
+            binding.root,
+            Fade().setDuration(150).addTarget(binding.TextFormattingPanel.root),
+        )
+        if (shown) textFormattingPanel.show() else textFormattingPanel.hide()
+        textFormatMenu.isSelected = shown
+        textFormattingBackCallback.isEnabled = shown
+    }
+
+    /** Selects the word at (or just before) the cursor, or the last word without focus. */
+    private fun selectWordAtCursor() {
+        val body = binding.EnterBody
+        val text = body.text ?: return
+        val cursor =
+            if (body.hasFocus()) body.selectionStart.coerceIn(0, text.length) else text.length
+        var end = cursor
+        while (end < text.length && text[end].isLetterOrDigit()) end++
+        if (end == cursor) {
+            while (end > 0 && !text[end - 1].isLetterOrDigit()) end--
+        }
+        var start = minOf(cursor, end)
+        while (start > 0 && text[start - 1].isLetterOrDigit()) start--
+        if (start >= end) return
+        body.requestFocus()
+        body.setSelection(start, end)
+        showKeyboard(body)
     }
 
     override fun initBottomMenu() {
@@ -172,9 +181,8 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
             // Formatting ("Aa") between "attach" and "color"
             textFormatMenu =
                 addIconButton(R.string.text_formatting, R.drawable.text_format, colorInt) {
-                        initBottomTextFormattingMenu()
-                    }
-                    .apply { isEnabled = binding.EnterBody.isActionModeOn }
+                    setTextFormattingPanelShown(!textFormattingPanel.isShown)
+                }
             removeView(textFormatMenu)
             addView(textFormatMenu, 1)
         }
@@ -186,64 +194,23 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
             .show(supportFragmentManager, AddNoteBottomSheet.TAG)
     }
 
-    private fun initBottomTextFormattingMenu() {
-        binding.BottomAppBarCenter.visibility = GONE
-        val extractColor = colorInt
-        binding.BottomAppBarRight.apply {
-            removeAllViews()
-            addView(
-                RecyclerToggleBinding.inflate(layoutInflater, this, false).root.apply {
-                    setIconResource(R.drawable.close)
-                    contentDescription = context.getString(R.string.cancel)
-                    setOnClickListener { initBottomMenu() }
-
-                    updateLayoutParams<LinearLayout.LayoutParams> {
-                        marginEnd = 0
-                        marginStart = 10.dp
-                    }
-                    setControlsContrastColorForAllViews(extractColor)
-                    setBackgroundColor(0)
-                }
-            )
-        }
-        binding.BottomAppBarLeft.apply {
-            removeAllViews()
-            updateLayoutParams<ConstraintLayout.LayoutParams> {
-                endToStart = R.id.BottomAppBarRight
-            }
-            requestLayout()
-            val layout = BottomTextFormattingMenuBinding.inflate(layoutInflater, this, false)
-            layout.MainListView.apply {
-                textFormattingAdapter =
-                    TextFormattingAdapter(this@EditNoteActivity, binding.EnterBody, colorInt)
-                adapter = textFormattingAdapter
-                layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
-            }
-            addView(layout.root)
-        }
-    }
-
     private fun setupMovementMethod() {
         val movementMethod = LinkMovementMethod { span ->
             val items =
                 if (span.url.isNoteUrl()) {
-                    if (canEdit) {
-                        arrayOf(
-                            getString(R.string.open_note),
-                            getString(R.string.remove_link),
-                            getString(R.string.change_note),
-                            getString(R.string.edit),
-                        )
-                    } else arrayOf(getString(R.string.open_note))
+                    arrayOf(
+                        getString(R.string.open_note),
+                        getString(R.string.remove_link),
+                        getString(R.string.change_note),
+                        getString(R.string.edit),
+                    )
                 } else {
-                    if (canEdit) {
-                        arrayOf(
-                            getString(R.string.open_link),
-                            getString(R.string.copy),
-                            getString(R.string.remove_link),
-                            getString(R.string.edit),
-                        )
-                    } else arrayOf(getString(R.string.open_link), getString(R.string.copy))
+                    arrayOf(
+                        getString(R.string.open_link),
+                        getString(R.string.copy),
+                        getString(R.string.remove_link),
+                        getString(R.string.edit),
+                    )
                 }
             MaterialAlertDialogBuilder(this)
                 .setTitle(

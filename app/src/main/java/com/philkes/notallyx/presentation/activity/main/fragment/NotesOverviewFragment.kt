@@ -15,6 +15,7 @@ import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesViewModel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -120,6 +121,7 @@ class NotesOverviewFragment : NotesFragment() {
 
     override fun getFlow() =
         notesViewModel.baseNotes
+            .filterNotNull()
             .onEach { (type, _) ->
                 if (displayedType == null) {
                     displayedType = type

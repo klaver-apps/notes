@@ -67,3 +67,51 @@ data class NotesSort(
         return "${context.getString(sortedBy.textResId)} (${context.getString(sortDirection.textResId)})"
     }
 }
+
+/** Label of the criterion in the "View" menu of the overview ("Modification date"). */
+val NotesSortBy.labelResId: Int
+    get() =
+        when (this) {
+            NotesSortBy.TITLE -> R.string.title
+            NotesSortBy.CREATION_DATE -> R.string.sort_creation_date
+            NotesSortBy.MODIFIED_DATE -> R.string.sort_modified_date
+            NotesSortBy.COLOR -> R.string.color
+        }
+
+/** Short description of the sort, displayed next to the "Others" header ("by title"). */
+val NotesSortBy.infoResId: Int
+    get() =
+        when (this) {
+            NotesSortBy.TITLE -> R.string.sort_info_title
+            NotesSortBy.CREATION_DATE -> R.string.sort_info_creation_date
+            NotesSortBy.MODIFIED_DATE -> R.string.sort_info_modified_date
+            NotesSortBy.COLOR -> R.string.sort_info_color
+        }
+
+/** Direction applied when choosing a criterion: newest first for dates, A → Z otherwise. */
+val NotesSortBy.defaultDirection: SortDirection
+    get() =
+        when (this) {
+            NotesSortBy.CREATION_DATE,
+            NotesSortBy.MODIFIED_DATE -> SortDirection.DESC
+            NotesSortBy.TITLE,
+            NotesSortBy.COLOR -> SortDirection.ASC
+        }
+
+/** Labels of both directions, which depend on the criterion ("Newest first", "A → Z"). */
+fun NotesSortBy.directionLabels(): List<Pair<SortDirection, Int>> =
+    when (this) {
+        NotesSortBy.CREATION_DATE,
+        NotesSortBy.MODIFIED_DATE ->
+            listOf(
+                SortDirection.DESC to R.string.sort_newest_first,
+                SortDirection.ASC to R.string.sort_oldest_first,
+            )
+        NotesSortBy.TITLE ->
+            listOf(SortDirection.ASC to R.string.sort_a_z, SortDirection.DESC to R.string.sort_z_a)
+        NotesSortBy.COLOR ->
+            listOf(
+                SortDirection.ASC to R.string.sort_palette_order,
+                SortDirection.DESC to R.string.sort_reverse_order,
+            )
+    }

@@ -10,6 +10,7 @@ import com.philkes.notallyx.data.model.Header
 import com.philkes.notallyx.data.model.Item
 import com.philkes.notallyx.databinding.RecyclerBaseNoteBinding
 import com.philkes.notallyx.databinding.RecyclerHeaderBinding
+import com.philkes.notallyx.databinding.RecyclerReminderRowBinding
 import com.philkes.notallyx.presentation.view.main.sorting.BaseNoteColorSort
 import com.philkes.notallyx.presentation.view.main.sorting.BaseNoteCreationDateSort
 import com.philkes.notallyx.presentation.view.main.sorting.BaseNoteModifiedDateSort
@@ -29,6 +30,8 @@ class BaseNoteAdapter(
     private val preferences: BaseNoteVHPreferences,
     private val imageRoot: File?,
     private val listener: ItemListener,
+    /** Notes displayed as reminder rows (time, color, title) instead of cards. */
+    private val reminderRows: Boolean = false,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var searchKeyword: String = ""
@@ -38,7 +41,7 @@ class BaseNoteAdapter(
     override fun getItemViewType(position: Int): Int {
         return when (list[position]) {
             is Header -> 0
-            is BaseNote -> 1
+            is BaseNote -> if (reminderRows) 2 else 1
         }
     }
 
@@ -50,6 +53,10 @@ class BaseNoteAdapter(
         when (val item = list[position]) {
             is Header -> (holder as HeaderVH).bind(item)
             is BaseNote -> {
+                if (holder is ReminderRowVH) {
+                    holder.bind(item, selectedIds.contains(item.id))
+                    return
+                }
                 (holder as BaseNoteVH).apply {
                     setSearchKeyword(searchKeyword)
                     bind(
@@ -119,6 +126,10 @@ class BaseNoteAdapter(
                 val binding = RecyclerHeaderBinding.inflate(inflater, parent, false)
                 HeaderVH(binding)
             }
+            2 -> {
+                val binding = RecyclerReminderRowBinding.inflate(inflater, parent, false)
+                ReminderRowVH(binding, listener)
+            }
             else -> {
                 val binding = RecyclerBaseNoteBinding.inflate(inflater, parent, false)
                 BaseNoteVH(binding, dateFormat, timeFormat, preferences, listener)
@@ -161,6 +172,10 @@ class BaseNoteAdapter(
     private fun handleCheck(holder: RecyclerView.ViewHolder, position: Int) {
         // Headers are not selectable
         val baseNote = list[position] as? BaseNote ?: return
+        if (holder is ReminderRowVH) {
+            holder.bind(baseNote, selectedIds.contains(baseNote.id))
+            return
+        }
         (holder as? BaseNoteVH)?.updateCheck(
             selectedIds.contains(baseNote.id),
             baseNote.color,

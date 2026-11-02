@@ -1,0 +1,72 @@
+package com.philkes.notallyx.presentation.view.main.sorting
+
+import androidx.recyclerview.widget.RecyclerView
+import com.philkes.notallyx.R
+import com.philkes.notallyx.data.model.BaseNote
+import com.philkes.notallyx.data.model.Header
+import com.philkes.notallyx.data.model.Item
+import com.philkes.notallyx.data.model.findNextNotificationDate
+import com.philkes.notallyx.presentation.viewmodel.preference.SortDirection
+import java.util.Calendar
+import java.util.Date
+
+/** Period of the next notification of a reminder, used to group the upcoming reminders. */
+enum class ReminderPeriod(val labelResId: Int) {
+    TODAY(R.string.today),
+    TOMORROW(R.string.tomorrow),
+    THIS_WEEK(R.string.this_week),
+    LATER(R.string.later);
+
+    companion object {
+        fun of(date: Date, now: Calendar = Calendar.getInstance()): ReminderPeriod {
+            val startOfToday =
+                (now.clone() as Calendar).apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+            fun startOfDayIn(days: Int) =
+                (startOfToday.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, days) }.time
+            return when {
+                date.before(startOfDayIn(1)) -> TODAY
+                date.before(startOfDayIn(2)) -> TOMORROW
+                date.before(startOfDayIn(7)) -> THIS_WEEK
+                else -> LATER
+            }
+        }
+    }
+}
+
+val BaseNote.reminderPeriod: ReminderPeriod?
+    get() = reminders.findNextNotificationDate()?.let { ReminderPeriod.of(it) }
+
+/**
+ * Upcoming reminders grouped by period ("Today", "Tomorrow", …): each header is placed before the
+ * notes of its period, notes are sorted by their next notification.
+ */
+class BaseNoteReminderPeriodSort(
+    adapter: RecyclerView.Adapter<*>?,
+    private val headers: Map<Header, ReminderPeriod>,
+) : ItemSort(adapter, SortDirection.ASC) {
+
+    override fun compare(note1: BaseNote, note2: BaseNote, sortDirection: SortDirection): Int =
+        note1.compareNextNotification(note2)
+
+    override fun compare(item1: Item?, item2: Item?): Int {
+        if (item1 == null || item2 == null) return super.compare(item1, item2)
+        val rankCompare = rank(item1).compareTo(rank(item2))
+        return when {
+            rankCompare != 0 -> rankCompare
+            item1 is BaseNote && item2 is BaseNote -> compare(item1, item2, SortDirection.ASC)
+            else -> 0
+        }
+    }
+
+    private fun rank(item: Item): Int =
+        when (item) {
+            is Header -> (headers[item]?.ordinal ?: 0) * 2
+            is BaseNote -> (item.reminderPeriod ?: ReminderPeriod.LATER).ordinal * 2 + 1
+            else -> 0
+        }
+}

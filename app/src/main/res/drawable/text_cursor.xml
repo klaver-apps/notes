@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text cursor: 2dp wide with rounded ends (tinted in code on colored notes) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size android:width="2dp" />
+    <corners android:radius="1dp" />
+    <solid android:color="?attr/colorPrimary" />
+</shape>

@@ -7,6 +7,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
+import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.util.TypedValue
 import android.view.Gravity
@@ -32,6 +33,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.TextViewCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
@@ -63,6 +65,7 @@ import com.philkes.notallyx.presentation.getColorFromAttr
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.setupProgressDialog
 import com.philkes.notallyx.presentation.showToast
+import com.philkes.notallyx.presentation.view.misc.AnchoredMenu
 import com.philkes.notallyx.presentation.viewmodel.ExportMimeType
 import com.philkes.notallyx.presentation.viewmodel.main.MainActivityViewModel
 import com.philkes.notallyx.presentation.viewmodel.main.NavigationCounts
@@ -71,7 +74,12 @@ import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentVi
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_NONE
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.START_VIEW_DEFAULT
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.START_VIEW_UNLABELED
+import com.philkes.notallyx.presentation.viewmodel.preference.NotesSort
+import com.philkes.notallyx.presentation.viewmodel.preference.NotesSortBy
 import com.philkes.notallyx.presentation.viewmodel.preference.NotesView
+import com.philkes.notallyx.presentation.viewmodel.preference.defaultDirection
+import com.philkes.notallyx.presentation.viewmodel.preference.directionLabels
+import com.philkes.notallyx.presentation.viewmodel.preference.labelResId
 import com.philkes.notallyx.presentation.viewmodel.progress.MigrationProgress
 import com.philkes.notallyx.utils.LATEST_DATA_SCHEMA
 import com.philkes.notallyx.utils.backup.exportNotes
@@ -307,6 +315,15 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
      * the search.
      */
     private fun setSearchBarMode(enabled: Boolean) {
+        if (enabled != isSearchBarMode && binding.Toolbar.isLaidOut) {
+            // The pill expands into the toolbar of the search (and back) instead of jumping
+            TransitionManager.beginDelayedTransition(
+                binding.Toolbar.parent as ViewGroup,
+                AutoTransition()
+                    .setDuration(SEARCH_BAR_TRANSITION_MS)
+                    .setInterpolator(FastOutSlowInInterpolator()),
+            )
+        }
         isSearchBarMode = enabled
         binding.Toolbar.apply {
             if (enabled) {
@@ -344,13 +361,60 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     notallyFragmentModel.currentLabel,
                 )
             },
+            // Same "fade through" as the other screens, when opening and when leaving the search
+            navOptions { fadeThroughAnimations() },
         )
     }
 
-    private fun toggleNotesView() {
-        val newValue =
-            if (preferences.notesView.value == NotesView.GRID) NotesView.LIST else NotesView.GRID
-        lifecycleScope.launch(Dispatchers.IO) { preferences.notesView.save(newValue) }
+    /**
+     * "View" menu of the overview: layout (list/grid), sort criterion and direction. Sorting is a
+     * task-specific option, so it is changed where its result is visible rather than in the
+     * settings.
+     */
+    private fun showViewOptionsMenu() {
+        val anchor = findViewById<View>(ACTION_TOGGLE_VIEW) ?: binding.Toolbar
+        val currentView = preferences.notesView.value
+        val currentSort = preferences.notesSorting.value
+        val save: (suspend () -> Unit) -> Unit = { action ->
+            lifecycleScope.launch(Dispatchers.IO) { action() }
+        }
+        AnchoredMenu(anchor)
+            .segmented(
+                listOf(
+                    R.string.list to R.drawable.view_agenda,
+                    R.string.grid to R.drawable.grid_view,
+                ),
+                if (currentView == NotesView.GRID) 1 else 0,
+            ) { index ->
+                val view = if (index == 1) NotesView.GRID else NotesView.LIST
+                save { preferences.notesView.save(view) }
+            }
+            .divider()
+            .header(R.string.sort_by)
+            .apply {
+                NotesSortBy.entries.forEach { sortBy ->
+                    item(getString(sortBy.labelResId), sortBy == currentSort.sortedBy) {
+                        save {
+                            preferences.notesSorting.save(
+                                NotesSort(sortBy, sortBy.defaultDirection)
+                            )
+                        }
+                    }
+                }
+            }
+            .divider()
+            .apply {
+                currentSort.sortedBy.directionLabels().forEach { (direction, labelResId) ->
+                    item(getString(labelResId), direction == currentSort.sortDirection) {
+                        save {
+                            preferences.notesSorting.save(
+                                currentSort.copy(sortDirection = direction)
+                            )
+                        }
+                    }
+                }
+            }
+            .show()
     }
 
     private fun getStartViewNavigation(): Pair<Int, Bundle> {
@@ -538,6 +602,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     private fun updateNavigationCounts() {
+        // Reminders stay discreet for people who don't use them: the entry only appears once a
+        // note has a reminder (they are added from the "More options" sheet of the editor)
+        remindersMenuItem?.isVisible =
+            navigationCounts.hasReminders || remindersMenuItem?.isChecked == true
         remindersMenuItem?.setCount(navigationCounts.reminders)
         unlabeledMenuItem?.setCount(navigationCounts.unlabeled)
         labelsMenuItems.forEach { item ->
@@ -822,16 +890,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val currentDestinationId = navController.currentDestination?.id
         if (currentDestinationId == R.id.Notes) {
-            // The search bar replaces the search icon, it offers the list/grid toggle instead
+            // The search bar replaces the search icon, it offers the "View" menu instead. Its icon
+            // shows the current layout
             val isGrid = preferences.notesView.value == NotesView.GRID
             menu
-                .add(
-                    Menu.NONE,
-                    ACTION_TOGGLE_VIEW,
-                    Menu.NONE,
-                    if (isGrid) R.string.show_as_list else R.string.show_as_grid,
-                )
-                .setIcon(if (isGrid) R.drawable.view_agenda else R.drawable.grid_view)
+                .add(Menu.NONE, ACTION_TOGGLE_VIEW, Menu.NONE, R.string.view_and_sort)
+                .setIcon(if (isGrid) R.drawable.grid_view else R.drawable.view_agenda)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         } else if (!ACTIVITES_WITHOUT_SEARCH.contains(currentDestinationId)) {
             // If in Search fragment, show X icon instead of search icon
@@ -851,7 +915,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             ACTION_TOGGLE_VIEW -> {
-                toggleNotesView()
+                showViewOptionsMenu()
                 true
             }
             ACTION_SEARCH -> {
@@ -885,8 +949,11 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         const val EXTRA_SKIP_START_VIEW_ON_BACK = "notallyx.intent.extra.SKIP_START_VIEW_ON_BACK"
         private const val ACTION_SEARCH = 1001
         private const val ACTION_TOGGLE_VIEW = 1002
+        private const val SEARCH_BAR_TRANSITION_MS = 220L
+
         private const val SEARCH_BAR_VERTICAL_MARGIN = 4
         private const val SCROLL_THRESHOLD = 8
-        val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Reminders, R.id.Labels)
+        val ACTIVITES_WITHOUT_SEARCH =
+            setOf(R.id.Settings, R.id.SettingsCategory, R.id.Reminders, R.id.Labels)
     }
 }

@@ -2,21 +2,19 @@ package com.philkes.notallyx.presentation.activity.note
 
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.Menu
-import android.view.View
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedList
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.model.BaseNote
 import com.philkes.notallyx.data.model.ListItem
-import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
+import com.philkes.notallyx.presentation.doOnWindowFocus
 import com.philkes.notallyx.presentation.getColorFromAttr
 import com.philkes.notallyx.presentation.getContrastFontColor
 import com.philkes.notallyx.presentation.getQuantityString
-import com.philkes.notallyx.presentation.hideKeyboardOnFocusedItem
+import com.philkes.notallyx.presentation.setCancelButton
 import com.philkes.notallyx.presentation.setCompoundDrawableTint
 import com.philkes.notallyx.presentation.setOnNextAction
 import com.philkes.notallyx.presentation.showKeyboardOnFocusedItem
@@ -53,7 +51,7 @@ class EditListActivity : EditActivity(Type.LIST) {
     private var itemsChecked: SortedItemsList? = null
     private lateinit var listManager: ListManager
     private val listActionHandler: NoteListActionHandler by lazy {
-        NoteListActionHandler(listManager)
+        NoteListActionHandler(listManager, ::confirmDeleteCheckedItems)
     }
 
     override fun finish() {
@@ -87,24 +85,29 @@ class EditListActivity : EditActivity(Type.LIST) {
         super.onSaveInstanceState(outState)
     }
 
-    override fun toggleCanEdit(mode: NoteViewMode) {
-        super.toggleCanEdit(mode)
-        when (mode) {
-            NoteViewMode.EDIT -> binding.MainListView.showKeyboardOnFocusedItem()
-            NoteViewMode.READ_ONLY -> binding.MainListView.hideKeyboardOnFocusedItem()
-        }
-        adapter?.viewMode = mode
-        adapterChecked?.viewMode = mode
-        binding.AddItem.visibility =
-            when (mode) {
-                NoteViewMode.EDIT -> View.VISIBLE
-                else -> View.GONE
-            }
+    override fun openMoreOptionsBottomSheet() {
+        MoreListBottomSheet(
+                notallyModel,
+                actionHandler,
+                listActionHandler,
+                hasCheckedSection = adapterChecked != null,
+            )
+            .show(supportFragmentManager, MoreListBottomSheet.TAG)
     }
 
-    override fun openMoreOptionsBottomSheet() {
-        MoreListBottomSheet(notallyModel, actionHandler, listActionHandler)
-            .show(supportFragmentManager, MoreListBottomSheet.TAG)
+    /** Amount of checked items, in the list and in the checked section. */
+    private val checkedItemsCount: Int
+        get() = (adapter?.items?.count { it.checked } ?: 0) + (itemsChecked?.size() ?: 0)
+
+    private fun confirmDeleteCheckedItems(onConfirm: () -> Unit) {
+        val count = checkedItemsCount
+        if (count == 0) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getQuantityString(R.plurals.delete_checked_items_title, count))
+            .setMessage(R.string.delete_checked_items_message)
+            .setCancelButton()
+            .setPositiveButton(R.string.delete) { _, _ -> onConfirm() }
+            .show()
     }
 
     private suspend fun SortedList<ListItem>.highlightSearch(
@@ -213,25 +216,25 @@ class EditListActivity : EditActivity(Type.LIST) {
         if (notallyModel.items.isEmpty()) {
             listManager.add(pushChange = false)
         }
+        // Existing lists open without the keyboard (checking items never opens it), new ones are
+        // ready to be written
+        if (notallyModel.isNewNote) {
+            binding.MainListView.doOnWindowFocus {
+                binding.MainListView.showKeyboardOnFocusedItem()
+            }
+        }
     }
 
     override fun setupListeners() {
         super.setupListeners()
         binding.AddItem.setOnClickListener { listManager.add() }
         binding.CheckedHeader.setOnClickListener { setCheckedSectionExpanded(!checkedExpanded) }
-        binding.CheckedHeaderMore.setOnClickListener { view ->
-            PopupMenu(this, view).apply {
-                menu.add(Menu.NONE, 0, 0, R.string.uncheck_all_items)
-                menu.add(Menu.NONE, 1, 1, R.string.delete_checked_items)
-                setOnMenuItemClickListener { item ->
-                    listActionHandler.handleAction(
-                        if (item.itemId == 0) EditListAction.UNCHECK_ALL
-                        else EditListAction.DELETE_CHECKED
-                    )
-                    true
-                }
-                show()
-            }
+        // Only 2 actions: visible buttons rather than a menu
+        binding.CheckedUncheckAll.setOnClickListener {
+            listActionHandler.handleAction(EditListAction.UNCHECK_ALL)
+        }
+        binding.CheckedDelete.setOnClickListener {
+            listActionHandler.handleAction(EditListAction.DELETE_CHECKED)
         }
     }
 
@@ -249,6 +252,7 @@ class EditListActivity : EditActivity(Type.LIST) {
         val checkedCount = itemsChecked?.size() ?: 0
         val showSection = adapterChecked != null && checkedCount > 0
         binding.CheckedHeader.isVisible = showSection
+        binding.CheckedActions.isVisible = showSection && checkedExpanded
         binding.CheckedListView.isVisible = showSection && checkedExpanded
         if (showSection) {
             binding.CheckedHeaderText.text =
@@ -408,6 +412,11 @@ class EditListActivity : EditActivity(Type.LIST) {
         binding.CheckedHeaderChevron.imageTintList =
             ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         binding.CheckedHeaderText.setTextColor(controlsColor.withAlpha(0.72f))
+        binding.CheckedUncheckAll.setTextColor(accentColor)
+        binding.CheckedDelete.setTextColor(
+            if (isDefaultColor) getColorFromAttr(androidx.appcompat.R.attr.colorError)
+            else controlsColor
+        )
     }
 
     companion object {

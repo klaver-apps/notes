@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
-import com.philkes.notallyx.presentation.viewmodel.preference.EditAction
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.LATEST_PREFERENCES_SCHEMA
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences.Companion.LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY
@@ -176,41 +175,21 @@ class NotallyXPreferencesMigrationTest {
     }
 
     @Test
-    fun `legacy default editor top actions are replaced by the new default`() {
+    fun `removed editor and read-only mode preferences are deleted`() {
         sharedPreferences.edit(commit = true) {
             putString("theme", "dark")
-            putString("editNoteActivityTopActions", "SEARCH,REMINDERS,PIN")
-        }
-
-        val preferences = createPreferences()
-
-        assertThat(preferences.getSafeEditNoteActivityTopActions())
-            .containsExactly(EditAction.PIN, EditAction.REMINDERS)
-    }
-
-    @Test
-    fun `customized editor top actions keep the first two actions`() {
-        sharedPreferences.edit(commit = true) {
-            putString("theme", "dark")
-            putString("editNoteActivityTopActions", "SHARE,ARCHIVE,PIN")
+            putInt(PREFERENCES_SCHEMA_KEY, 1)
+            putString("editNoteActivityTopActions", "SHARE,ARCHIVE")
             putString("editNoteActivityBottomAction", "share")
+            putString("defaultListNoteViewMode", "readOnly")
         }
 
-        val preferences = createPreferences()
+        createPreferences()
 
-        assertThat(preferences.getSafeEditNoteActivityTopActions())
-            .containsExactly(EditAction.SHARE, EditAction.ARCHIVE)
-        // Kept for the compatibility of exported settings
-        assertThat(preferences.editNoteActivityBottomAction.value).isEqualTo(EditAction.SHARE)
-    }
-
-    @Test
-    fun `editor top actions with an unexpected size are completed with the defaults`() {
-        val preferences = createPreferences()
-        sharedPreferences.edit(commit = true) { putString("editNoteActivityTopActions", "SHARE") }
-        preferences.editNoteActivityTopActions.refresh()
-
-        assertThat(preferences.getSafeEditNoteActivityTopActions())
-            .containsExactly(EditAction.SHARE, EditAction.PIN)
+        assertThat(sharedPreferences.contains("editNoteActivityTopActions")).isFalse()
+        assertThat(sharedPreferences.contains("editNoteActivityBottomAction")).isFalse()
+        assertThat(sharedPreferences.contains("defaultListNoteViewMode")).isFalse()
+        assertThat(sharedPreferences.getInt(PREFERENCES_SCHEMA_KEY, 0))
+            .isEqualTo(LATEST_PREFERENCES_SCHEMA)
     }
 }

@@ -104,6 +104,8 @@ data class NavigationCounts(
     val unlabeled: Int = 0,
     /** Amount of notes with an upcoming reminder. */
     val reminders: Int = 0,
+    /** Whether any note (not deleted) has a reminder, upcoming or past. */
+    val hasReminders: Boolean = false,
 )
 
 internal fun List<BaseNote>.toNavigationCounts(
@@ -118,8 +120,9 @@ internal fun List<BaseNote>.toNavigationCounts(
             note.labels.forEach { label -> labels[label] = (labels[label] ?: 0) + 1 }
         }
     }
-    val reminders = notesWithReminders.count { note ->
-        note.folder != Folder.DELETED && note.reminders.findNextNotificationDate() != null
+    val notDeletedWithReminders = notesWithReminders.filter { it.folder != Folder.DELETED }
+    val reminders = notDeletedWithReminders.count { note ->
+        note.reminders.findNextNotificationDate() != null
     }
-    return NavigationCounts(labels, unlabeled, reminders)
+    return NavigationCounts(labels, unlabeled, reminders, notDeletedWithReminders.isNotEmpty())
 }

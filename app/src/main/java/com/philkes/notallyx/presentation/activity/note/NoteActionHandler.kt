@@ -235,9 +235,6 @@ class NoteActionHandler(
             EditAction.SHARE -> share()
             EditAction.DELETE -> delete()
             EditAction.ARCHIVE -> archive()
-            EditAction.TOGGLE_VIEW_MODE -> {
-                notallyModel.toggleViewMode()
-            }
             EditAction.CONVERT -> convertTo()
             EditAction.DELETE_FOREVER -> deleteForever()
             EditAction.RESTORE -> restore()

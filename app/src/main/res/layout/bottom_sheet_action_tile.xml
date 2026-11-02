@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frequent action displayed as a tile at the top of the "More options" sheet -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Button.TonalButton"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:minHeight="76dp"
+    android:layout_marginHorizontal="4dp"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:maxLines="1"
+    android:paddingHorizontal="4dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="12dp"
+    android:textAppearance="?attr/textAppearanceLabelMedium"
+    app:cornerRadius="18dp"
+    app:iconGravity="top"
+    app:iconPadding="6dp"
+    app:iconSize="24dp" />

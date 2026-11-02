@@ -61,9 +61,55 @@
         <item name="elevationOverlayEnabled">false</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
         <item name="extendedFloatingActionButtonStyle">@style/ExtendedFloatingActionButton</item>
+
+        <!-- Thin rounded text cursor, without the insertion "drop" below it. The selection
+             handles are kept to select text -->
+        <item name="android:textCursorDrawable">@drawable/text_cursor</item>
+        <item name="android:textSelectHandle">@drawable/text_select_handle_hidden</item>
     </style>
 
     <style name="AppTheme" parent="Base.AppTheme" />
+
+    <!-- Tag of the card preview of the settings -->
+    <style name="CardPreviewTag" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:background">@drawable/card_preview_tag</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelSmall</item>
+        <item name="android:textColor">@color/note_preview_text</item>
+    </style>
+
+    <!-- Style toggle of the "Aa" panel of the editor (bold, italic, …) -->
+    <style name="TextFormattingToggle" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:checkable">true</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="cornerRadius">14dp</item>
+    </style>
+
+    <!-- Action of the "Aa" panel of the editor ("Link…", "Clear formatting") -->
+    <style name="TextFormattingAction" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:drawablePadding">14dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
+    </style>
 
     <!--
         "AMOLED" (pure black) variant of the dark theme, applied on top of the app theme when

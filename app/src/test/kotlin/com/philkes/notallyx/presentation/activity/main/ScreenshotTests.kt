@@ -4,9 +4,11 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import androidx.annotation.IdRes
+import androidx.core.os.bundleOf
 import androidx.core.view.GravityCompat
 import androidx.core.widget.NestedScrollView
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -25,10 +27,12 @@ import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.android.material.button.MaterialButton
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.ShadowContextImplMedia
@@ -38,6 +42,8 @@ import com.philkes.notallyx.data.model.Reminder
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
 import com.philkes.notallyx.presentation.activity.main.fragment.LabelsFragment
+import com.philkes.notallyx.presentation.activity.main.fragment.settings.SettingsCategory
+import com.philkes.notallyx.presentation.activity.main.fragment.settings.SettingsFragment
 import com.philkes.notallyx.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.philkes.notallyx.presentation.activity.note.EditListActivity
 import com.philkes.notallyx.presentation.activity.note.EditNoteActivity
@@ -78,6 +84,7 @@ import org.robolectric.shadows.ShadowLooper
     qualifiers = RobolectricDeviceQualifiers.Pixel5,
 )
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
+@OptIn(ExperimentalRoborazziApi::class)
 class ScreenshotTests {
     @get:Rule
     val roborazziRule =
@@ -159,12 +166,18 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/settings/00_initial.png"
                 )
-            scenario.scrollAndScreenshotScrollView(
-                R.id.NestedScrollView,
-                {
-                    "${ScreenshotTests::class.java.simpleName}/settings/${"%02d".format(it)}_settings_scroll.png"
-                },
-            )
+            // Each category has its own page
+            SettingsCategory.entries.forEachIndexed { index, category ->
+                scenario.openSettingsCategory(category)
+                scenario.scrollAndScreenshotScrollView(
+                    R.id.NestedScrollView,
+                    {
+                        "${ScreenshotTests::class.java.simpleName}/settings/${"%02d".format(index + 1)}_${category.name.lowercase()}_${"%02d".format(it)}.png"
+                    },
+                )
+                scenario.onActivity { activity -> activity.navController().popBackStack() }
+                ShadowLooper.idleMainLooper()
+            }
         }
     }
 
@@ -421,6 +434,13 @@ class ScreenshotTests {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/02_home_lists.png")
 
+            // "View" menu: layout and sort
+            onView(withContentDescription(R.string.view_and_sort)).perform(click())
+            ShadowLooper.idleMainLooper()
+            captureScreenRoboImage("$folder/07_view_menu.png")
+            pressBack()
+            ShadowLooper.idleMainLooper()
+
             scenario.onActivity { activity ->
                 activity
                     .findViewById<DrawerLayout>(R.id.DrawerLayout)
@@ -441,9 +461,17 @@ class ScreenshotTests {
             Intent(context, MainActivity::class.java).apply {
                 putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
             }
-        ActivityScenario.launch<MainActivity>(settingsIntent).use {
+        ActivityScenario.launch<MainActivity>(settingsIntent).use { scenario ->
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/05_settings.png")
+            scenario.openSettingsCategory(SettingsCategory.APPEARANCE)
+            onView(isRoot()).captureRoboImage("$folder/08_settings_appearance.png")
+            // Choices open in a menu anchored to the row
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.CardDensity).performClick()
+            }
+            ShadowLooper.idleMainLooper()
+            captureScreenRoboImage("$folder/09_settings_density_menu.png")
         }
         val remindersIntent =
             Intent(context, MainActivity::class.java).apply {
@@ -466,6 +494,18 @@ class ScreenshotTests {
         ActivityScenario.launch<EditNoteActivity>(noteIntent).use {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/10_editor_note.png")
+            // Color row above the bottom bar, ending with "Other colors…"
+            onView(withContentDescription(R.string.change_color)).perform(click())
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/13_editor_colors.png")
+            onView(withContentDescription(R.string.change_color)).perform(click())
+            ShadowLooper.idleMainLooper()
+            // "Aa" panel, without selected text
+            onView(withContentDescription(R.string.text_formatting)).perform(click())
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/14_editor_format_panel.png")
+            onView(withContentDescription(R.string.text_formatting)).perform(click())
+            ShadowLooper.idleMainLooper()
             onView(withContentDescription(R.string.tap_for_more_options)).perform(click())
             ShadowLooper.idleMainLooper()
             onView(isRoot())
@@ -480,6 +520,25 @@ class ScreenshotTests {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/11_editor_list.png")
         }
+    }
+
+    private fun MainActivity.navController() =
+        (supportFragmentManager.findFragmentById(R.id.NavHostFragment) as NavHostFragment)
+            .navController
+
+    private fun ActivityScenario<MainActivity>.openSettingsCategory(category: SettingsCategory) {
+        onActivity { activity ->
+            activity
+                .navController()
+                .navigate(
+                    R.id.SettingsCategory,
+                    bundleOf(
+                        SettingsFragment.ARG_CATEGORY to category.name,
+                        SettingsFragment.ARG_TITLE to activity.getString(category.titleResId),
+                    ),
+                )
+        }
+        ShadowLooper.idleMainLooper()
     }
 
     private fun ActivityScenario<MainActivity>.labelsFragment(action: (LabelsFragment) -> Unit) {

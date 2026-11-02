@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NotallyX Maquette v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&display=block" rel="stylesheet">
+<style>
+/* ============ Tokens app : SOMBRE (défaut) ============ */
+:root, [data-app="dark"] {
+  --surface:#111318; --c-lowest:#0C0E12; --c-low:#191B21; --c:#1D2026; --c-high:#272A31; --c-highest:#32353C;
+  --on:#E3E2E9; --on-var:#C5C6D0; --outline:#8F9099; --outline-var:#3A3C44;
+  --primary:#B7C4FF; --on-primary:#1E2D61; --pc:#364479; --on-pc:#DCE1FF;
+  --sc:#3B4058; --on-sc:#DEE1F9; --error:#FFB4AB; --on-error:#690005; --scrim:rgba(0,0,0,.55);
+  --card-default:var(--c-low); --card-border:transparent; --menu-shadow:0 8px 28px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4);
+  --n-coral:#5C2B29; --n-orange:#5E4419; --n-sand:#5A4F2C; --n-storm:#2A4152; --n-fog:#2E3C44; --n-sage:#244640;
+  --n-mint:#33452A; --n-dusk:#41334D; --n-flower:#5A2A44; --n-blossom:#4A3833; --n-clay:#3F3A2F;
+  --img-a:#4b5a52; --img-b:#2c3631; --img-c:#a08a6c;
+  --pg-bg:#0B0C0F; --pg-text:#E6E6EA; --pg-muted:#9A9BA5; --pg-line:#24252B; --pg-card:#14151A; --pg-accent:#B7C4FF;
+  color-scheme: dark;
+}
+[data-app="amoled"] {
+  --surface:#000000; --c-lowest:#000000; --c-low:#0D0E11; --c:#131418; --c-high:#1B1D22; --c-highest:#24262C;
+  --outline-var:#2A2C32; --card-default:#0D0E11; --card-border:#1F2126;
+  --pg-bg:#000; --pg-card:#0C0D10; --pg-line:#1C1D22;
+}
+[data-app="light"] {
+  --surface:#FAF8FF; --c-lowest:#FFFFFF; --c-low:#F4F2FA; --c:#EFEDF4; --c-high:#E9E7EF; --c-highest:#E3E1E9;
+  --on:#1A1B21; --on-var:#45464F; --outline:#767680; --outline-var:#C6C5D0;
+  --primary:#4E5C92; --on-primary:#FFFFFF; --pc:#DCE1FF; --on-pc:#05164B;
+  --sc:#DEE1F9; --on-sc:#161B2C; --error:#BA1A1A; --on-error:#FFFFFF; --scrim:rgba(0,0,0,.32);
+  --card-default:#FFFFFF; --card-border:var(--outline-var); --menu-shadow:0 8px 24px rgba(20,20,50,.18), 0 2px 6px rgba(20,20,50,.12);
+  --n-coral:#FAAFA9; --n-orange:#FFCC80; --n-sand:#FFF8B9; --n-storm:#AFCCDC; --n-fog:#D3E4EC; --n-sage:#B4DED4;
+  --n-mint:#E2F6D3; --n-dusk:#D3BFDB; --n-flower:#F8BBD0; --n-blossom:#F5E2DC; --n-clay:#E9E3D3;
+  --img-a:#c9d6cc; --img-b:#93a79a; --img-c:#d9c3a3;
+  --pg-bg:#F1F0F5; --pg-text:#1A1B21; --pg-muted:#5E5F68; --pg-line:#DAD9E0; --pg-card:#FFFFFF; --pg-accent:#4E5C92;
+  color-scheme: light;
+}
+
+/* ============ Page ============ */
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html, body { margin:0; }
+body { background:var(--pg-bg); color:var(--pg-text); font-family:Roboto, system-ui, sans-serif; -webkit-font-smoothing:antialiased; transition:background .25s; }
+.ms { font-family:'Material Symbols Outlined'; font-weight:400; font-style:normal; font-size:24px; line-height:1; letter-spacing:normal; text-transform:none; display:inline-block; white-space:nowrap; direction:ltr; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; user-select:none; flex-shrink:0; }
+.ms.f { font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24; }
+.ms.s14 { font-size:14px; } .ms.s16 { font-size:16px; } .ms.s18 { font-size:18px; } .ms.s20 { font-size:20px; }
+
+.page { max-width:1640px; margin:0 auto; padding:40px 16px 80px; }
+.hero { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; justify-content:space-between; padding:0 8px 28px; border-bottom:1px solid var(--pg-line); margin-bottom:36px; }
+.hero h1 { font-size:32px; font-weight:500; margin:0 0 8px; letter-spacing:-.2px; }
+.hero p { margin:0; color:var(--pg-muted); max-width:700px; line-height:1.55; font-size:15px; }
+.hero code { font-size:13px; background:var(--pg-card); padding:2px 6px; border-radius:6px; border:1px solid var(--pg-line); }
+.switcher { display:flex; border:1px solid var(--pg-line); border-radius:20px; overflow:hidden; background:var(--pg-card); }
+.switcher button { all:unset; cursor:pointer; padding:9px 16px; font-size:14px; font-weight:500; color:var(--pg-muted); display:flex; align-items:center; gap:6px; }
+.switcher button + button { border-left:1px solid var(--pg-line); }
+.switcher button[aria-pressed="true"] { background:var(--sc); color:var(--on-sc); }
+.switcher button:focus-visible { outline:2px solid var(--pg-accent); outline-offset:-2px; }
+
+.group { margin-bottom:56px; }
+.group > h2 { font-size:13px; font-weight:500; text-transform:uppercase; letter-spacing:1.2px; color:var(--pg-muted); margin:0 8px 20px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 340px), 380px)); gap:40px 32px; justify-content:center; }
+figure { margin:0; display:flex; flex-direction:column; align-items:center; }
+figcaption { width:100%; max-width:380px; padding:18px 6px 0; }
+figcaption .num { font-size:12px; color:var(--pg-accent); font-weight:500; letter-spacing:.4px; display:flex; gap:8px; align-items:center; }
+figcaption .tryit { font-size:11px; font-weight:500; color:var(--pg-muted); border:1px solid var(--pg-line); border-radius:10px; padding:1px 7px; letter-spacing:0; }
+figcaption h3 { font-size:17px; font-weight:500; margin:4px 0 8px; }
+figcaption ul { margin:0; padding-left:18px; color:var(--pg-muted); font-size:14px; line-height:1.55; }
+figcaption li { margin-bottom:3px; }
+figcaption b { color:var(--pg-text); font-weight:500; }
+figcaption .ref { font-size:12px; color:var(--pg-muted); margin-top:8px; opacity:.85; }
+
+/* ============ Téléphone ============ */
+.phone { width:100%; max-width:380px; height:780px; padding:9px; border-radius:46px; background:#050506; border:1px solid #2b2c31; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+[data-app="light"] .phone { box-shadow:0 18px 40px rgba(30,30,60,.18); }
+.screen { position:relative; width:100%; height:100%; border-radius:37px; overflow:hidden; background:var(--surface); color:var(--on); display:flex; flex-direction:column; font-size:14px; transition:background .25s, color .25s; }
+.sb { height:34px; flex:none; display:flex; align-items:center; justify-content:space-between; padding:6px 26px 0; font-size:13px; font-weight:500; color:var(--on); position:relative; z-index:1; }
+.sb .ic { display:flex; gap:4px; align-items:center; }
+.sb::after { content:""; position:absolute; left:50%; top:9px; width:16px; height:16px; margin-left:-8px; border-radius:50%; background:#050506; }
+.navbar { position:absolute; left:0; right:0; bottom:0; height:22px; display:flex; justify-content:center; align-items:center; pointer-events:none; z-index:40; }
+.navbar::before { content:""; width:108px; height:4px; border-radius:2px; background:var(--on); opacity:.55; }
+.content { flex:1; position:relative; overflow:hidden; }
+.scroll { position:absolute; inset:0; overflow:hidden; padding-bottom:110px; }
+
+button.icon { all:unset; width:48px; height:48px; display:inline-flex; align-items:center; justify-content:center; border-radius:24px; color:var(--on-var); cursor:pointer; flex:none; }
+button.icon:hover { background:color-mix(in srgb, var(--on) 8%, transparent); }
+button.icon:focus-visible { outline:2px solid var(--primary); outline-offset:-4px; }
+button.icon.on { color:var(--on); }
+button.icon[aria-expanded="true"] { background:var(--sc); color:var(--on-sc); }
+
+/* Barre de recherche */
+.searchbar { margin:6px 16px 4px; height:52px; border-radius:26px; background:var(--c-high); display:flex; align-items:center; padding:0 2px; color:var(--on-var); flex:none; }
+.searchbar .ph { flex:1; font-size:15.5px; padding-left:2px; }
+
+/* Bouton segmenté */
+.seg { display:flex; margin:8px 20px 6px; border:1px solid var(--outline); border-radius:20px; overflow:hidden; height:40px; flex:none; }
+.seg.home { margin:8px 16px 2px; }
+.seg button { all:unset; cursor:pointer; flex:1; display:flex; align-items:center; justify-content:center; gap:6px; font-size:13.5px; font-weight:500; color:var(--on); }
+.seg button + button { border-left:1px solid var(--outline); }
+.seg button[aria-pressed="true"] { background:var(--sc); color:var(--on-sc); }
+.seg button:focus-visible { outline:2px solid var(--primary); outline-offset:-3px; }
+.seg .cnt { font-weight:400; opacity:.75; font-size:12.5px; }
+
+.section-label { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:500; color:var(--on-var); padding:14px 20px 8px; letter-spacing:.2px; }
+.section-label .sortinfo { font-weight:400; opacity:.85; }
+
+/* Cartes */
+.cards { padding:0 12px; }
+.cards.masonry { column-count:2; column-gap:8px; }
+.card { break-inside:avoid; margin:0 0 8px; background:var(--card); border:1px solid var(--card-border); border-radius:16px; overflow:hidden; position:relative; }
+.card.colored { border-color:transparent; }
+.card-img { height:104px; position:relative; }
+.img-badge { position:absolute; left:8px; bottom:8px; background:rgba(0,0,0,.55); color:#fff; border-radius:10px; font-size:11px; padding:3px 7px 3px 5px; display:flex; gap:3px; align-items:center; }
+.card-body { padding:12px 14px; }
+.card h4 { margin:0 0 4px; font-size:14.5px; font-weight:500; line-height:1.3; }
+.card .txt { margin:0; font-size:13px; line-height:1.45; color:var(--on); opacity:.86; display:-webkit-box; -webkit-line-clamp:var(--lines, 7); -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line; }
+.card .txt.quote { font-style:italic; font-size:14px; opacity:.95; }
+.items { list-style:none; margin:4px 0 0; padding:0; font-size:13px; }
+.items li { display:flex; gap:7px; align-items:center; padding:1.5px 0; }
+.items li .ms { color:var(--on-var); }
+.items li.done span:last-child { text-decoration:line-through; opacity:.55; }
+.more { font-size:12px; color:var(--on-var); margin:3px 0 0 25px; }
+.progress { display:flex; align-items:center; gap:8px; margin-top:9px; font-size:11.5px; color:var(--on-var); font-variant-numeric:tabular-nums; }
+.progress .track { flex:1; height:4px; border-radius:2px; background:color-mix(in srgb, var(--on) 14%, transparent); overflow:hidden; }
+.progress .bar { height:100%; border-radius:2px; background:var(--primary); }
+.card.colored .progress .bar { background:var(--on); opacity:.75; }
+.tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:9px; }
+.tag { font-size:11px; font-weight:500; height:22px; display:inline-flex; align-items:center; padding:0 8px; border-radius:8px; background:color-mix(in srgb, var(--on) 10%, transparent); color:var(--on); }
+.meta { display:flex; gap:10px; align-items:center; margin-top:9px; font-size:11.5px; color:var(--on-var); }
+.meta span.m { display:inline-flex; gap:3px; align-items:center; }
+.card .date { font-size:11.5px; color:var(--on-var); margin-top:8px; }
+
+/* FAB */
+.fab { all:unset; cursor:pointer; position:absolute; right:16px; bottom:34px; height:56px; border-radius:16px; background:var(--pc); color:var(--on-pc); display:flex; align-items:center; gap:10px; padding:0 20px 0 16px; font-size:14.5px; font-weight:500; box-shadow:0 4px 10px rgba(0,0,0,.30), 0 1px 3px rgba(0,0,0,.25); z-index:5; }
+.fab:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+
+/* Top app bar */
+.topbar { height:60px; flex:none; display:flex; align-items:center; padding:0 4px; transition:box-shadow .2s, background .2s; position:relative; z-index:3; }
+.topbar .title { flex:1; font-size:21px; padding-left:4px; }
+.topbar.lift::after { content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--outline-var); }
+.large-title { font-size:30px; padding:6px 20px 14px; flex:none; }
+.medium-title { font-size:24px; padding:0 20px 10px; flex:none; }
+
+/* Éditeur */
+.editor { background:var(--note-bg, var(--surface)); }
+.ed-img { margin:4px 16px 0; height:150px; border-radius:18px; position:relative; overflow:hidden; }
+.ed-title { font-size:23px; font-weight:400; padding:14px 22px 6px; line-height:1.3; }
+.ed-tags { display:flex; gap:6px; padding:4px 22px 6px; flex-wrap:wrap; }
+.ed-tags .tag { height:28px; font-size:12.5px; padding:0 10px; }
+.ed-tags .tag.add { background:transparent; border:1px dashed color-mix(in srgb, var(--on) 35%, transparent); color:var(--on-var); padding:0 6px; }
+.ed-body { padding:10px 22px; font-size:15.5px; line-height:1.55; }
+.ed-body p { margin:0 0 10px; }
+.ed-body ul { margin:0 0 10px; padding-left:20px; }
+.bottombar { position:absolute; left:0; right:0; bottom:0; padding:6px 6px 24px; display:flex; align-items:center; background:var(--note-bg, var(--surface)); z-index:4; transition:background .25s; }
+.bottombar.lift { box-shadow:inset 0 1px 0 var(--outline-var); }
+.bottombar .spacer { flex:1; }
+.typing .bottombar { bottom:214px; padding-bottom:6px; }
+.typing .colorrow { bottom:270px; }
+/* Curseur de texte : trait fin arrondi, clignotement net, sans goutte d'insertion */
+.caret { display:inline-block; width:2px; height:1.15em; background:var(--primary); border-radius:1px; vertical-align:-.2em; margin-left:1px; animation:blink 1s steps(1) infinite; }
+.ed-body.tap { cursor:text; }
+/* Clavier simulé */
+.kbd { position:absolute; left:0; right:0; bottom:0; height:214px; background:var(--c-high); padding:10px 4px 30px; display:flex; flex-direction:column; gap:7px; z-index:5; animation:kbdup .2s ease-out; }
+@keyframes kbdup { from { transform:translateY(100%); } to { transform:none; } }
+.kbd .kr { display:flex; gap:5px; justify-content:center; }
+.kbd .k { flex:0 1 31px; height:34px; border-radius:6px; background:var(--c-highest); display:flex; align-items:center; justify-content:center; font-size:15px; color:var(--on); }
+.kbd .k.w { flex:0 1 160px; }
+.kbd .k.m { flex:0 1 46px; color:var(--on-var); }
+.sheet-meta { font-size:12.5px; color:var(--on-var); text-align:center; padding:0 16px 12px; }
+.bottombar button.icon { width:44px; height:44px; }
+.bottombar button.icon.dis { opacity:.38; }
+.selx { background:color-mix(in srgb, var(--primary) 34%, transparent); border-radius:3px; box-shadow:0 0 0 1px color-mix(in srgb, var(--primary) 34%, transparent); }
+.fx-b { font-weight:700; } .fx-i { font-style:italic; } .fx-s { text-decoration:line-through; } .fx-c { font-family:ui-monospace, monospace; font-size:.92em; background:color-mix(in srgb, var(--on) 10%, transparent); padding:0 3px; border-radius:4px; }
+.word { cursor:pointer; }
+
+/* Rangée de couleurs (au-dessus de la barre du bas) */
+.colorrow { position:absolute; left:0; right:0; bottom:74px; display:flex; gap:10px; padding:12px 16px; overflow-x:auto; scrollbar-width:none; background:var(--note-bg, var(--surface)); box-shadow:inset 0 1px 0 var(--outline-var); z-index:4; transition:background .25s; }
+.colorrow::-webkit-scrollbar { display:none; }
+.sw { all:unset; cursor:pointer; width:36px; height:36px; border-radius:50%; flex:none; border:1px solid color-mix(in srgb, var(--on) 22%, transparent); display:flex; align-items:center; justify-content:center; color:var(--on); }
+.sw.cur { outline:2px solid var(--primary); outline-offset:2px; }
+.sw.custom { border-style:dashed; color:var(--on-var); }
+.sw:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+
+/* Panneau mise en forme */
+.fmt { position:absolute; left:10px; right:10px; bottom:76px; background:var(--c); border-radius:22px; box-shadow:var(--menu-shadow); padding:10px; z-index:6; }
+.fmt .row4 { display:flex; gap:6px; }
+.fbtn { all:unset; cursor:pointer; flex:1; height:46px; border-radius:14px; background:color-mix(in srgb, var(--on) 7%, transparent); display:flex; align-items:center; justify-content:center; color:var(--on); }
+.fbtn[aria-pressed="true"] { background:var(--sc); color:var(--on-sc); }
+.fbtn:disabled { opacity:.38; cursor:default; }
+.fbtn:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+.hint { display:flex; align-items:center; gap:10px; padding:10px 6px 4px 8px; font-size:13px; color:var(--on-var); line-height:1.35; }
+.hint .grow { flex:1; }
+.tbtn { all:unset; cursor:pointer; color:var(--primary); font-size:13.5px; font-weight:500; padding:8px 10px; border-radius:16px; white-space:nowrap; }
+.tbtn:hover { background:color-mix(in srgb, var(--primary) 10%, transparent); }
+.tbtn.danger { color:var(--error); }
+.tbtn:focus-visible { outline:2px solid var(--primary); }
+
+/* Menus ancrés (pull-down / pop-up) */
+.menu { position:absolute; z-index:30; min-width:232px; max-width:300px; background:var(--c); border-radius:16px; box-shadow:var(--menu-shadow); padding:6px 0; transform-origin:top right; animation:pop .14s ease-out; }
+.menu.up { transform-origin:bottom right; }
+@keyframes pop { from { opacity:0; transform:scale(.92); } to { opacity:1; transform:none; } }
+.mi { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:0 18px 0 12px; font-size:14.5px; color:var(--on); cursor:pointer; }
+.mi:hover { background:color-mix(in srgb, var(--on) 8%, transparent); }
+.mi:focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
+.mi .chk { width:20px; color:var(--primary); visibility:hidden; }
+.mi[aria-checked="true"] .chk { visibility:visible; }
+.mi[aria-checked="true"] .ml { font-weight:500; }
+.mi.two { padding-top:8px; padding-bottom:8px; align-items:flex-start; }
+.mi.two .chk { margin-top:1px; }
+.mi .ml small { display:block; font-size:12px; color:var(--on-var); font-weight:400; margin-top:2px; line-height:1.3; }
+.mhead { font-size:12px; color:var(--on-var); padding:8px 16px 4px 42px; font-weight:500; letter-spacing:.2px; }
+.msep { height:1px; background:var(--outline-var); margin:6px 0; }
+.mfoot { font-size:12px; color:var(--on-var); padding:6px 16px 8px 42px; line-height:1.4; }
+.mseg { display:flex; gap:6px; padding:4px 10px 6px; }
+.mseg button { all:unset; cursor:pointer; flex:1; height:42px; border-radius:12px; background:color-mix(in srgb, var(--on) 7%, transparent); display:flex; align-items:center; justify-content:center; gap:6px; font-size:13.5px; font-weight:500; color:var(--on); }
+.mseg button[aria-pressed="true"] { background:var(--sc); color:var(--on-sc); }
+.mseg button:focus-visible { outline:2px solid var(--primary); }
+
+/* Feuille du bas */
+.scrim { position:absolute; inset:0; background:var(--scrim); z-index:10; }
+.sheet { position:absolute; left:0; right:0; bottom:0; background:var(--c-low); border-radius:28px 28px 0 0; z-index:11; padding:8px 0 30px; }
+.handle { width:32px; height:4px; border-radius:2px; background:var(--on-var); opacity:.45; margin:6px auto 14px; }
+.tiles { display:flex; gap:8px; padding:0 16px 10px; }
+.tile { all:unset; cursor:pointer; flex:1; height:74px; border-radius:18px; background:var(--c-high); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:12.5px; font-weight:500; color:var(--on); text-align:center; }
+.tile[aria-pressed="true"] { background:var(--sc); color:var(--on-sc); }
+.tile:focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
+.srow { all:unset; cursor:pointer; box-sizing:border-box; display:flex; align-items:center; gap:16px; height:48px; width:100%; padding:0 24px; font-size:15px; color:var(--on); }
+.srow:hover { background:color-mix(in srgb, var(--on) 6%, transparent); }
+.srow .ms { color:var(--on-var); }
+.srow.danger, .srow.danger .ms { color:var(--error); }
+.ssep { height:1px; background:var(--outline-var); margin:6px 0; }
+
+/* Liste (éditeur) */
+.lprog { display:flex; align-items:center; gap:10px; padding:0 22px 8px; font-size:12px; color:var(--on-var); }
+.lprog .track { flex:1; height:4px; border-radius:2px; background:color-mix(in srgb, var(--on) 12%, transparent); overflow:hidden; }
+.lprog .bar { height:100%; background:var(--primary); border-radius:2px; transition:width .3s; }
+.litems { list-style:none; margin:0; padding:0 8px 0 10px; }
+.litem { display:flex; align-items:center; min-height:44px; position:relative; border-radius:12px; }
+.litem .drag { width:28px; color:var(--on-var); opacity:0; display:flex; justify-content:center; }
+.litem.focus { background:color-mix(in srgb, var(--on) 6%, transparent); }
+.litem.focus .drag { opacity:.8; }
+.litem .cb { all:unset; cursor:pointer; width:40px; height:40px; display:flex; align-items:center; justify-content:center; color:var(--on-var); border-radius:20px; }
+.litem .cb:focus-visible { outline:2px solid var(--primary); outline-offset:-4px; }
+.litem.done .cb { color:var(--primary); }
+.litem .lt { flex:1; font-size:15.5px; padding-left:4px; }
+.litem.done .lt { text-decoration:line-through; opacity:.55; }
+.litem .x { opacity:0; color:var(--on-var); width:40px; display:flex; justify-content:center; }
+.litem.focus .x, .litem.done .x { opacity:1; }
+.litem.done .x { opacity:.6; }
+.litem.focus .lt::after { content:""; display:inline-block; width:2px; height:18px; border-radius:1px; background:var(--primary); vertical-align:-3px; margin-left:1px; animation:blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity:0; } }
+.litem.sub { margin-left:30px; }
+.litem.sub::before { content:""; position:absolute; left:-12px; top:6px; bottom:6px; width:1px; background:var(--outline-var); }
+.additem { display:flex; align-items:center; gap:10px; padding:10px 0 10px 40px; color:var(--primary); font-size:15px; }
+.checked-head { all:unset; cursor:pointer; display:flex; align-items:center; gap:8px; margin:8px 14px 0; padding:10px 8px; border-top:1px solid var(--outline-var); width:calc(100% - 28px); box-sizing:border-box; color:var(--on-var); font-size:14px; }
+.checked-head .ms { transition:transform .2s; }
+.checked-head[aria-expanded="true"] .ms { transform:rotate(90deg); }
+.checked-actions { display:flex; gap:4px; padding:0 18px 4px 46px; }
+
+/* Rappels */
+.rhead { font-size:13px; font-weight:500; color:var(--primary); padding:16px 20px 6px; }
+.rrow { display:flex; align-items:center; gap:14px; padding:8px 12px 8px 20px; min-height:60px; }
+.rtime { font-size:18px; font-weight:500; min-width:62px; font-variant-numeric:tabular-nums; }
+.rtime small { display:block; font-size:12px; font-weight:400; color:var(--on-var); }
+.rdot { width:10px; height:10px; border-radius:50%; flex:none; border:1px solid color-mix(in srgb, var(--on) 25%, transparent); }
+.rtxt { flex:1; min-width:0; }
+.rtxt .t1 { font-size:15px; }
+.rtxt .t2 { font-size:12.5px; color:var(--on-var); margin-top:2px; display:flex; align-items:center; gap:4px; }
+
+/* Paramètres */
+.prow { display:flex; align-items:center; gap:16px; padding:12px 20px; min-height:64px; }
+.prow.click { cursor:pointer; }
+.prow.click:hover { background:color-mix(in srgb, var(--on) 5%, transparent); }
+.prow .circ { width:40px; height:40px; border-radius:50%; background:var(--sc); color:var(--on-sc); display:flex; align-items:center; justify-content:center; flex:none; }
+.prow .lead { color:var(--on-var); }
+.prow .txt { flex:1; min-width:0; }
+.prow .t1 { font-size:16px; }
+.prow .t2 { font-size:13px; color:var(--on-var); margin-top:2px; line-height:1.35; }
+.prow .trail { color:var(--on-var); }
+.prow.minor { min-height:52px; }
+.prow.minor .t1 { font-size:15px; color:var(--on-var); }
+.pval { display:inline-flex; align-items:center; font-size:14px; font-weight:500; color:var(--on-var); white-space:nowrap; margin-right:-6px; }
+.psec { font-size:13px; font-weight:500; color:var(--primary); padding:16px 20px 4px; }
+.reveal { overflow:hidden; transition:max-height .3s ease, opacity .25s; max-height:400px; }
+.reveal.closed { max-height:0; opacity:0; }
+.indent { padding-left:36px; }
+.switch { all:unset; cursor:pointer; width:52px; height:32px; border-radius:16px; flex:none; position:relative; background:var(--c-highest); box-shadow:inset 0 0 0 2px var(--outline); transition:background .2s; }
+.switch::after { content:""; position:absolute; top:8px; left:8px; width:16px; height:16px; border-radius:50%; background:var(--outline); transition:all .2s; }
+.switch[aria-checked="true"] { background:var(--primary); box-shadow:none; }
+.switch[aria-checked="true"]::after { top:4px; left:24px; width:24px; height:24px; background:var(--on-primary); }
+.switch:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.switch:disabled { opacity:.38; cursor:default; }
+.preview { margin:6px 20px 4px; padding:12px 14px; border-radius:14px; background:var(--card-default); border:1px solid var(--card-border); transition:font-size .1s; }
+.preview b { font-weight:500; display:block; margin-bottom:2px; }
+.preview span { color:var(--on-var); }
+.range { display:flex; align-items:center; gap:10px; padding:10px 20px 4px; color:var(--on-var); }
+.range input { flex:1; accent-color:var(--primary); height:24px; }
+.btn-tonal { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 20px 0 16px; border-radius:22px; background:var(--sc); color:var(--on-sc); font-size:14.5px; font-weight:500; }
+.btn-tonal:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.status { display:flex; align-items:center; gap:14px; padding:6px 20px 12px; }
+.status .t2 { font-size:13px; color:var(--on-var); }
+.ver { text-align:center; font-size:12px; color:var(--on-var); padding:14px; }
+.mini-card { margin:6px 20px 8px; border-radius:16px; background:var(--n-storm); padding:12px 14px; transition:all .2s; }
+.mini-card h4 { margin:0 0 4px; font-size:14.5px; font-weight:500; }
+.mini-card p { margin:0; font-size:13px; line-height:1.45; opacity:.88; display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; }
+
+/* Dialogue et snackbar */
+.dialog { position:absolute; left:22px; right:22px; top:50%; transform:translateY(-50%); background:var(--c-high); border-radius:28px; padding:24px 20px 14px 24px; z-index:21; }
+.dialog h5 { margin:0 0 12px; font-size:21px; font-weight:400; }
+.dialog p { margin:0 0 18px; font-size:14px; line-height:1.5; color:var(--on-var); }
+.dialog .acts { display:flex; justify-content:flex-end; gap:4px; }
+.snack { position:absolute; left:12px; right:12px; bottom:34px; background:var(--on); color:var(--surface); border-radius:8px; padding:14px 16px; font-size:14px; z-index:35; box-shadow:0 4px 12px rgba(0,0,0,.3); animation:pop .15s ease-out; }
+
+@media (max-width:420px) {
+  .page { padding-top:24px; }
+  .hero h1 { font-size:26px; }
+  .phone { height:740px; border-radius:40px; }
+  .screen { border-radius:32px; }
+}
+</style>
+</head>
+<body data-app="dark">
+<main class="page">
+
+  <header class="hero">
+    <div>
+      <h1>NotallyX — maquette v2</h1>
+      <p>Itération de la maquette v1 d'après les Human Interface Guidelines d'Apple (barres d'outils, menus, boutons pop-up et pull-down, réglages). Chaque écran renvoie aux améliorations <b>H1–H21</b> de <code>AMELIORATIONS_HIG.md</code>. Les écrans marqués « interactif » réagissent au toucher : menus, mise en forme, couleurs, cases, interrupteurs.</p>
+    </div>
+    <div class="switcher" role="group" aria-label="Thème de la maquette">
+      <button type="button" data-theme-btn="dark" aria-pressed="true"><span class="ms s18">dark_mode</span>Sombre</button>
+      <button type="button" data-theme-btn="amoled" aria-pressed="false"><span class="ms s18">contrast</span>AMOLED</button>
+      <button type="button" data-theme-btn="light" aria-pressed="false"><span class="ms s18">light_mode</span>Clair</button>
+    </div>
+  </header>
+
+  <!-- ===================== ACCUEIL ===================== -->
+  <section class="group">
+    <h2>Accueil</h2>
+    <div class="grid">
+
+      <figure>
+        <div class="phone"><div class="screen" data-home data-layout="grid"></div></div>
+        <figcaption>
+          <div class="num">01 <span class="tryit">interactif</span></div>
+          <h3>Accueil</h3>
+          <ul>
+            <li>L'icône à droite de la recherche <b>montre la disposition</b> et ouvre le menu Affichage : aucune icône en plus.</li>
+            <li>L'en-tête « Autres » rappelle <b>le tri actif</b> : on sait pourquoi les notes sont dans cet ordre.</li>
+            <li>Bouton segmenté Notes/Listes et FAB unique qui suit l'onglet (comme l'implémentation).</li>
+          </ul>
+          <div class="ref">H1</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen" data-home data-layout="grid" data-open-menu></div></div>
+        <figcaption>
+          <div class="num">02 <span class="tryit">interactif</span></div>
+          <h3>Menu « Affichage »</h3>
+          <ul>
+            <li>Le tri sort des Paramètres et vient <b>là où il agit</b>. Le résultat est visible tout de suite.</li>
+            <li>Rangée Liste/Grille en tête, puis « Trier par » et l'ordre. Le libellé de l'ordre suit le critère (« A → Z » pour le titre).</li>
+            <li>Choix courant coché, menu fermé après un choix. Changer de disposition coûte 2 taps au lieu de 1 : c'est un réglage rare.</li>
+          </ul>
+          <div class="ref">H1 · revient sur A10</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="topbar">
+            <button class="icon on" aria-label="Menu"><span class="ms">menu</span></button>
+            <span class="title"></span>
+          </div>
+          <div class="medium-title">Rappels</div>
+          <div class="seg" role="group" aria-label="Filtre" data-segrp>
+            <button type="button" aria-pressed="true">À venir</button>
+            <button type="button" aria-pressed="false">Passés</button>
+            <button type="button" aria-pressed="false">Tous</button>
+          </div>
+          <div class="content"><div class="scroll" id="reminders"></div></div>
+        </div></div>
+        <figcaption>
+          <div class="num">03</div>
+          <h3>Rappels groupés</h3>
+          <ul>
+            <li>En-têtes <b>Aujourd'hui, Demain, Cette semaine, Plus tard</b> : on voit d'un coup d'œil ce qui arrive.</li>
+            <li>L'heure d'abord, en grand, puis le titre de la note et la récurrence. Pastille de la couleur de la note.</li>
+            <li>Grand titre qui se réduira au défilement.</li>
+            <li>Rappels discrets : l'entrée du tiroir <b>n'apparaît que s'il existe au moins un rappel</b>, et « Rappel… » quitte la barre de l'éditeur.</li>
+          </ul>
+          <div class="ref">A2 · H14 · H21</div>
+        </figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+  <!-- ===================== ÉDITEURS ===================== -->
+  <section class="group">
+    <h2>Éditeurs</h2>
+    <div class="grid">
+
+      <figure>
+        <div class="phone"><div class="screen editor" id="ed1" style="--note-bg:var(--n-dusk)">
+          <div class="topbar">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title"></span>
+            <button class="icon on" aria-label="Désépingler"><span class="ms f">push_pin</span></button>
+            <button class="icon on" aria-label="Plus d'options"><span class="ms">more_vert</span></button>
+          </div>
+          <div class="content"><div class="scroll">
+            <div class="ed-img" style="background:linear-gradient(160deg,var(--img-a),var(--img-b) 60%,var(--img-c))">
+              <span class="img-badge"><span class="ms s14">image</span>1/3</span>
+            </div>
+            <div class="ed-title">Inspiration salon</div>
+            <div class="ed-tags"><span class="tag">Maison</span><span class="tag">Déco</span><span class="tag add"><span class="ms s18">add</span></span></div>
+            <div class="ed-body tap" id="ed1body">
+              <p>Partir sur des <b>tons sauge et lin</b>, avec une seule touche de terracotta (coussins ou vase).</p>
+              <ul><li>Lampe en papier au-dessus du fauteuil</li><li>Étagère basse en chêne, pas plus de 120 cm</li><li>Tapis en jute 160 × 230</li></ul>
+              <p>Demander le devis peinture avant la fin du mois.</p>
+            </div>
+          </div></div>
+          <div class="colorrow" id="colorrow" role="radiogroup" aria-label="Couleur de la note"></div>
+          <div class="bottombar lift" id="ed1bar">
+            <button class="icon on" aria-label="Joindre"><span class="ms">add_circle</span></button>
+            <button class="icon on" aria-label="Mise en forme"><span class="ms">text_format</span></button>
+            <button class="icon on" aria-label="Couleur" aria-expanded="true" id="colorBtn"><span class="ms">palette</span></button>
+            <span class="spacer"></span>
+            <button class="icon on" aria-label="Annuler"><span class="ms">undo</span></button>
+            <button class="icon on dis" aria-label="Rétablir"><span class="ms">redo</span></button>
+          </div>
+        </div></div>
+        <figcaption>
+          <div class="num">04 <span class="tryit">interactif</span></div>
+          <h3>Éditeur de note</h3>
+          <ul>
+            <li><b>Ouverte sans clavier</b>, plus de mode Lecture. Touchez le texte : curseur fin, sans goutte, et clavier. Touchez la barre du haut pour le refermer.</li>
+            <li>Barre du haut fixe : <b>← · épingler · ⋮</b>. Plus d'horodatage en bas : les deux groupes respirent.</li>
+            <li>Barres de la couleur exacte de la note. Rangée de couleurs avec <b>« Autres couleurs… » en dernière pastille</b> : touchez une pastille.</li>
+          </ul>
+          <div class="ref">H19 · H20 · H13 · H18 · H7 · H11</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen editor" id="ed2">
+          <div class="topbar">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title"></span>
+            <button class="icon on" aria-label="Épingler"><span class="ms">push_pin</span></button>
+            <button class="icon on" aria-label="Plus d'options"><span class="ms">more_vert</span></button>
+          </div>
+          <div class="content"><div class="scroll">
+            <div class="ed-title">Notes de lecture</div>
+            <div class="ed-tags"><span class="tag">Perso</span><span class="tag">Livres</span><span class="tag add"><span class="ms s18">add</span></span></div>
+            <div class="ed-body">
+              <p>Chapitre 3 : les <span class="word" id="fword">petites habitudes</span> l'emportent sur la motivation. Rendre le bon comportement évident, attrayant, facile.</p>
+              <p>Idée à tester : poser le livre sur l'oreiller chaque matin.</p>
+            </div>
+          </div></div>
+          <div class="fmt" id="fmt" role="dialog" aria-label="Mise en forme">
+            <div class="row4">
+              <button class="fbtn" data-fx="b" aria-label="Gras" aria-pressed="false"><span class="ms">format_bold</span></button>
+              <button class="fbtn" data-fx="i" aria-label="Italique" aria-pressed="false"><span class="ms">format_italic</span></button>
+              <button class="fbtn" data-fx="s" aria-label="Barré" aria-pressed="false"><span class="ms">strikethrough_s</span></button>
+              <button class="fbtn" data-fx="c" aria-label="Code" aria-pressed="false"><span class="ms">code</span></button>
+            </div>
+            <div class="hint" id="fhint"><span class="ms s20">info</span><span class="grow">Sélectionnez du texte pour le mettre en forme.</span><button class="tbtn" id="selword">Sélectionner le mot</button></div>
+            <div class="msep"></div>
+            <button class="mi" id="flink"><span class="ms s20 chk" style="visibility:visible;color:var(--on-var)">link</span><span class="ml">Lien…</span></button>
+            <button class="mi" id="fclear"><span class="ms s20 chk" style="visibility:visible;color:var(--on-var)">format_clear</span><span class="ml">Effacer la mise en forme</span></button>
+          </div>
+          <div class="bottombar lift">
+            <button class="icon on" aria-label="Joindre"><span class="ms">add_circle</span></button>
+            <button class="icon on" aria-label="Mise en forme" aria-expanded="true" id="fmtBtn"><span class="ms">text_format</span></button>
+            <button class="icon on" aria-label="Couleur"><span class="ms">palette</span></button>
+            <span class="spacer"></span>
+            <button class="icon on" aria-label="Annuler"><span class="ms">undo</span></button>
+            <button class="icon on dis" aria-label="Rétablir"><span class="ms">redo</span></button>
+          </div>
+        </div></div>
+        <figcaption>
+          <div class="num">05 <span class="tryit">interactif</span></div>
+          <h3>« Aa » sans sélection</h3>
+          <ul>
+            <li>« Aa » <b>s'ouvre toujours</b>. Sans sélection, les actions sont grisées et une ligne explique pourquoi.</li>
+            <li>« Sélectionner le mot » (ou un tap sur « petites habitudes ») active le panneau. Essayez gras puis « Effacer la mise en forme ».</li>
+            <li>Rangée compacte de 4 styles sœurs, puis Lien… et Effacer, qui retire tout d'un coup.</li>
+          </ul>
+          <div class="ref">H5 · remplace A7</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen editor" id="ed3" style="--note-bg:var(--n-coral)">
+          <div class="topbar">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title"></span>
+            <button class="icon on" aria-label="Épingler"><span class="ms">push_pin</span></button>
+            <button class="icon on" aria-label="Plus d'options"><span class="ms">more_vert</span></button>
+          </div>
+          <div class="content">
+            <div class="ed-title">Pâte à crêpes</div>
+            <div class="ed-body"><p>250 g de farine, 4 œufs, 50 cl de lait, une pincée de sel, 50 g de beurre fondu. Laisser reposer 1 h.</p></div>
+          </div>
+          <div class="scrim"></div>
+          <div class="sheet" role="dialog" aria-label="Plus d'options">
+            <div class="handle"></div>
+            <div class="sheet-meta">Modifiée il y a 2 min · Créée le 12 oct.</div>
+            <div class="tiles">
+              <button class="tile" data-snack="Barre de recherche dans la note"><span class="ms">search</span>Rechercher</button>
+              <button class="tile" data-snack="Feuille de partage Android"><span class="ms">share</span>Partager…</button>
+              <button class="tile" data-snack="Choix de la date et de l'heure du rappel"><span class="ms">notification_add</span>Rappel…</button>
+            </div>
+            <button class="srow"><span class="ms">label</span>Libellés…</button>
+            <button class="srow"><span class="ms">checklist</span>Convertir en liste</button>
+            <button class="srow"><span class="ms">content_copy</span>Dupliquer</button>
+            <div class="ssep"></div>
+            <button class="srow"><span class="ms">download</span>Exporter…</button>
+            <button class="srow" id="statusRow"><span class="ms">notifications_active</span><span>Afficher dans la barre d'état</span></button>
+            <div class="ssep"></div>
+            <button class="srow"><span class="ms">archive</span>Archiver</button>
+            <button class="srow danger"><span class="ms">delete</span>Supprimer</button>
+          </div>
+        </div></div>
+        <figcaption>
+          <div class="num">06 <span class="tryit">interactif</span></div>
+          <h3>Feuille « Plus d'options »</h3>
+          <ul>
+            <li><b>Les dates de la note</b> en tête de feuille : l'information est là quand on la cherche, plus en permanence dans la barre.</li>
+            <li><b>3 tuiles + 7 lignes</b> au lieu de couleurs + 13 lignes. Le rappel vient ici (tuile « Rappel… »), épingler et couleur ont leur bouton.</li>
+            <li>Libellés en verbes, « … » quand un autre écran suit, bascule lisible : touchez « Afficher dans la barre d'état ».</li>
+          </ul>
+          <div class="ref">H4 · H6 · H18 · H21</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen editor" id="ed4">
+          <div class="topbar">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title"></span>
+            <button class="icon on" aria-label="Épingler"><span class="ms">push_pin</span></button>
+            <button class="icon on" aria-label="Plus d'options"><span class="ms">more_vert</span></button>
+          </div>
+          <div class="content"><div class="scroll">
+            <div class="ed-title" style="padding-top:4px">Courses</div>
+            <div class="lprog"><div class="track"><div class="bar" id="lbar"></div></div><span id="lcount"></span></div>
+            <ul class="litems" id="todo"></ul>
+            <div class="additem"><span class="ms">add</span>Ajouter un élément</div>
+            <button class="checked-head" id="chead" aria-expanded="true"><span class="ms">chevron_right</span><span id="clabel"></span></button>
+            <div class="checked-actions" id="cacts">
+              <button class="tbtn" id="uncheckAll">Tout décocher</button>
+              <button class="tbtn danger" id="delChecked">Supprimer…</button>
+            </div>
+            <ul class="litems" id="done"></ul>
+          </div></div>
+          <div class="bottombar">
+            <button class="icon on" aria-label="Joindre"><span class="ms">add_circle</span></button>
+            <button class="icon on" aria-label="Couleur"><span class="ms">palette</span></button>
+            <span class="spacer"></span>
+            <button class="icon on" aria-label="Annuler"><span class="ms">undo</span></button>
+            <button class="icon on dis" aria-label="Rétablir"><span class="ms">redo</span></button>
+          </div>
+        </div></div>
+        <figcaption>
+          <div class="num">07 <span class="tryit">interactif</span></div>
+          <h3>Éditeur de liste</h3>
+          <ul>
+            <li>Section cochée dépliée : <b>2 boutons visibles</b> au lieu d'un ⋯ qui n'ouvrait que 2 actions.</li>
+            <li>« Supprimer… » demande confirmation et <b>dit combien d'éléments</b> partent ; bouton nommé par l'action.</li>
+            <li>Cocher n'ouvre pas le clavier. Poignée et ✕ seulement sur la ligne active, curseur fin sans goutte : plus besoin de mode Lecture pour faire ses courses.</li>
+            <li>Cochez, décochez, repliez : la logique parent/sous-éléments de la v1 est conservée.</li>
+          </ul>
+          <div class="ref">H12 · H17 · H19 · H20</div>
+        </figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+  <!-- ===================== PARAMÈTRES ===================== -->
+  <section class="group">
+    <h2>Paramètres</h2>
+    <div class="grid">
+
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="topbar">
+            <button class="icon on" aria-label="Menu"><span class="ms">menu</span></button>
+            <span class="title"></span>
+          </div>
+          <div class="large-title">Paramètres</div>
+          <div class="content"><div class="scroll">
+            <div class="prow click"><span class="circ"><span class="ms">palette</span></span><div class="txt"><div class="t1">Apparence</div><div class="t2">Thème, texte, cartes</div></div></div>
+            <div class="prow click"><span class="circ"><span class="ms">edit_note</span></span><div class="txt"><div class="t1">Notes &amp; listes</div><div class="t2">Listes, corbeille, enregistrement</div></div></div>
+            <div class="prow click"><span class="circ"><span class="ms">backup</span></span><div class="txt"><div class="t1">Sauvegardes</div><div class="t2">Automatique, restauration</div></div></div>
+            <div class="prow click"><span class="circ"><span class="ms">lock</span></span><div class="txt"><div class="t1">Confidentialité</div><div class="t2">Verrouillage, captures d'écran</div></div></div>
+            <div class="prow click"><span class="circ"><span class="ms">info</span></span><div class="txt"><div class="t1">À propos</div><div class="t2">Aide, code source, diagnostic</div></div></div>
+            <div class="ssep" style="margin:10px 20px"></div>
+            <div class="prow click minor"><span class="ms lead">translate</span><div class="txt"><div class="t1">Langue et notifications</div></div><span class="ms s20 trail">open_in_new</span></div>
+            <div class="prow click minor"><span class="ms lead">build</span><div class="txt"><div class="t1">Avancé</div></div><span class="ms s20 trail">chevron_right</span></div>
+            <div class="ver">NotallyX 7.11.4</div>
+          </div></div>
+        </div></div>
+        <figcaption>
+          <div class="num">08</div>
+          <h3>Paramètres : racine</h3>
+          <ul>
+            <li><b>5 catégories</b> au lieu de 6 ; « Données » devient « Avancé », hors du premier niveau.</li>
+            <li>Plus de loupe : avec ~28 réglages, les résumés suffisent.</li>
+            <li>« Langue et notifications » <b>ouvre les réglages Android</b> (icône ↗) au lieu de les dupliquer.</li>
+          </ul>
+          <div class="ref">H10 · H8 · A6 ❌</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen" id="appear">
+          <div class="topbar">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title"></span>
+          </div>
+          <div class="medium-title">Apparence</div>
+          <div class="content"><div class="scroll">
+            <div class="psec" style="padding-top:4px">Thème</div>
+            <div class="seg" role="group" aria-label="Thème">
+              <button type="button" data-theme-seg="light" aria-pressed="false">Clair</button>
+              <button type="button" data-theme-seg="dark" aria-pressed="true">Sombre</button>
+              <button type="button" data-theme-seg="system" aria-pressed="false">Système</button>
+            </div>
+            <div class="prow"><div class="txt"><div class="t1">Noir pur</div><div class="t2">Fond noir intégral pour les écrans OLED</div></div><button class="switch" role="switch" aria-checked="false" id="amoledSwitch" aria-label="Noir pur"></button></div>
+            <div class="prow"><div class="txt"><div class="t1">Couleurs dynamiques</div><div class="t2">Couleurs du fond d'écran</div></div><button class="switch" role="switch" aria-checked="false" data-toggle aria-label="Couleurs dynamiques"></button></div>
+            <div class="psec">Taille du texte</div>
+            <div class="preview" id="tsPreview"><b>Pâte à crêpes</b><span>250 g de farine, 4 œufs, 50 cl de lait…</span></div>
+            <div class="range"><span class="ms s18">text_decrease</span><input type="range" min="13" max="21" step="1" value="15.5" id="tsRange" aria-label="Taille du texte"><span class="ms">text_increase</span></div>
+            <div class="psec">Cartes</div>
+            <div class="prow click" data-popup="density"><div class="txt"><div class="t1">Densité des cartes</div></div><span class="pval" data-pval="density"></span></div>
+            <div class="prow click" data-popup="date"><div class="txt"><div class="t1">Date sur les cartes</div></div><span class="pval" data-pval="date"></span></div>
+          </div></div>
+        </div></div>
+        <figcaption>
+          <div class="num">09 <span class="tryit">interactif</span></div>
+          <h3>Paramètres : Apparence</h3>
+          <ul>
+            <li>Taille du texte : <b>un curseur avec aperçu en direct</b> (au lieu de deux). Faites-le glisser.</li>
+            <li>« Densité des cartes » remplace 5 réglages ; « Date sur les cartes » en remplace 3.</li>
+            <li>Valeur courante <b>affichée à droite</b> : on sait ce qui est réglé sans ouvrir. Un tap ouvre un menu ancré.</li>
+          </ul>
+          <div class="ref">H3 · H2 · A4</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen" id="density">
+          <div class="topbar lift">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title">Apparence</span>
+          </div>
+          <div class="content"><div class="scroll">
+            <div class="psec">Cartes</div>
+            <div class="mini-card" id="miniCard"><h4>Notes de lecture</h4><p>Chap. 3 : les petites habitudes l'emportent sur la motivation. Rendre le bon comportement évident, attrayant, facile. Idée à tester : poser le livre sur l'oreiller chaque matin. Relire le chapitre 5 sur l'environnement.</p><div class="tags" data-mini-tags><span class="tag">Perso</span><span class="tag">Livres</span></div><div class="date" data-mini-date></div></div>
+            <div class="prow click" data-popup="density" id="densityRow"><div class="txt"><div class="t1">Densité des cartes</div></div><span class="pval" data-pval="density"></span></div>
+            <div class="prow click" data-popup="date"><div class="txt"><div class="t1">Date sur les cartes</div></div><span class="pval" data-pval="date"></span></div>
+          </div></div>
+        </div></div>
+        <figcaption>
+          <div class="num">10 <span class="tryit">interactif</span></div>
+          <h3>Menu pop-up « Densité »</h3>
+          <ul>
+            <li>Choix exclusifs <b>sans boîte de dialogue</b> : 2 taps, le reste de l'écran reste visible.</li>
+            <li>Chaque option a une ligne d'explication ; la carte au-dessus montre le résultat.</li>
+            <li>« Personnalisée… » donne accès aux réglages fins sans encombrer la page.</li>
+          </ul>
+          <div class="ref">H2 · H3</div>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone"><div class="screen" id="backup">
+          <div class="topbar">
+            <button class="icon on" aria-label="Retour"><span class="ms">arrow_back</span></button>
+            <span class="title"></span>
+          </div>
+          <div class="medium-title">Sauvegardes</div>
+          <div class="content"><div class="scroll">
+            <div class="status"><button class="btn-tonal" id="backupNow"><span class="ms s20">backup</span>Sauvegarder maintenant</button></div>
+            <div class="status" style="padding-top:0"><span class="t2" id="lastBackup">Dernière sauvegarde : hier, 22:00</span></div>
+            <div class="prow"><div class="txt"><div class="t1">Sauvegarde automatique</div><div class="t2">Dans le dossier choisi ci-dessous</div></div><button class="switch" role="switch" aria-checked="true" id="autoSwitch" aria-label="Sauvegarde automatique"></button></div>
+            <div class="reveal" id="autoRows">
+              <div class="prow click indent" data-popup="freq"><div class="txt"><div class="t1">Fréquence</div></div><span class="pval" data-pval="freq"></span></div>
+              <div class="prow click indent" data-popup="keep"><div class="txt"><div class="t1">Conserver</div></div><span class="pval" data-pval="keep"></span></div>
+              <div class="prow indent"><div class="txt"><div class="t1">À chaque enregistrement</div></div><button class="switch" role="switch" aria-checked="false" data-toggle aria-label="À chaque enregistrement"></button></div>
+            </div>
+            <div class="prow click"><div class="txt"><div class="t1">Dossier</div><div class="t2">Documents/NotallyX</div></div><span class="ms s20 trail">folder_open</span></div>
+            <div class="prow click"><div class="txt"><div class="t1">Mot de passe des sauvegardes</div><div class="t2">Aucun</div></div><span class="ms s20 trail">chevron_right</span></div>
+            <div class="psec">Restaurer</div>
+            <div class="prow click minor" data-snack="Sélecteur de fichiers Android"><span class="ms lead">restore</span><div class="txt"><div class="t1" style="color:var(--on)">Restaurer une sauvegarde…</div></div></div>
+            <div class="prow click minor" data-snack="Google Keep, Evernote, Quillpad, fichiers texte…"><span class="ms lead">input</span><div class="txt"><div class="t1" style="color:var(--on)">Importer d'une autre app…</div></div></div>
+          </div></div>
+        </div></div>
+        <figcaption>
+          <div class="num">11 <span class="tryit">interactif</span></div>
+          <h3>Paramètres : Sauvegardes</h3>
+          <ul>
+            <li>L'action la plus utile en premier, avec <b>l'état de la dernière sauvegarde</b>.</li>
+            <li>Fréquence, conservation et « à chaque enregistrement » <b>n'apparaissent que si</b> la sauvegarde auto est active. Coupez l'interrupteur.</li>
+            <li>Restauration et import en fin de page, avec « … » : un sélecteur suit.</li>
+          </ul>
+          <div class="ref">H9 · H2 · H6</div>
+        </figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  /* ---------- Snackbar ---------- */
+  const snack = (screen, text) => {
+    $$('.snack', screen).forEach(s => s.remove());
+    const s = document.createElement('div');
+    s.className = 'snack'; s.setAttribute('role', 'status'); s.textContent = text;
+    screen.appendChild(s);
+    setTimeout(() => s.remove(), 2200);
+  };
+
+  /* ---------- Menus ancrés ---------- */
+  const closeMenus = (screen) => {
+    $$('.menu', screen).forEach(m => { m._anchor?.setAttribute('aria-expanded', 'false'); m.remove(); });
+    if (screen._closer) { screen.removeEventListener('click', screen._closer, true); screen._closer = null; }
+  };
+  // Ouvre un menu sous (ou au-dessus de) l'élément d'ancrage, aligné à droite
+  const openMenu = (screen, anchor, html, onPick) => {
+    const already = $('.menu', screen);
+    if (already && already._anchor === anchor) { closeMenus(screen); return; }
+    closeMenus(screen);
+    const m = document.createElement('div');
+    m.className = 'menu'; m.setAttribute('role', 'menu'); m.innerHTML = html; m._anchor = anchor;
+    screen.appendChild(m);
+    anchor.setAttribute('aria-expanded', 'true');
+    const sr = screen.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+    m.style.right = Math.max(10, sr.right - ar.right + 8) + 'px';
+    let top = ar.bottom - sr.top + 2;
+    if (top + m.offsetHeight > sr.height - 28) { top = Math.max(40, ar.top - sr.top - m.offsetHeight - 2); m.classList.add('up'); }
+    m.style.top = top + 'px';
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-v]');
+      if (!b) return;
+      e.stopPropagation();
+      closeMenus(screen);
+      onPick(b.dataset.v);
+    });
+    screen._closer = e => { if (!m.contains(e.target) && !anchor.contains(e.target)) closeMenus(screen); };
+    screen.addEventListener('click', screen._closer, true);
+  };
+  const mi = (v, label, on, sub) =>
+    `<button class="mi${sub ? ' two' : ''}" role="menuitemradio" data-v="${v}" aria-checked="${!!on}"><span class="ms s20 chk">check</span><span class="ml">${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+
+  /* ---------- Données de l'accueil ---------- */
+  const IMG = 'linear-gradient(160deg,var(--img-a),var(--img-b) 60%,var(--img-c))';
+  // m = modifiée il y a m heures, cr = créée il y a cr jours
+  const notes = [
+    { pin:1, c:'sage', t:'Idées week-end', b:'Rando au lac si beau temps, sinon expo photo au musée.\nRéserver le resto pour vendredi soir.', tags:['Perso'], meta:[['notifications','sam. 9:00']], m:3, cr:6 },
+    { pin:1, t:'Codes & infos maison', b:'Portail 4821B\nBoîte aux lettres n° 12\nCompteur eau : cave, à gauche', tags:['Maison'], m:300, cr:200 },
+    { c:'dusk', img:1, t:'Inspiration salon', b:'Tons sauge et lin, lampe en papier, étagère basse en chêne.', tags:['Maison','Déco'], meta:[['image','3']], m:0.05, cr:12 },
+    { t:'Réunion produit', b:'• Prioriser la synchro\n• Revoir l\'onboarding\n• Démo le 14', tags:['Travail'], m:26, cr:2 },
+    { c:'storm', quote:1, b:'« La simplicité est la sophistication suprême. »', m:90, cr:40 },
+    { c:'coral', t:'Pâte à crêpes', b:'250 g de farine, 4 œufs, 50 cl de lait, une pincée de sel, 50 g de beurre fondu.', tags:['Cuisine'], meta:[['attach_file','1']], m:50, cr:30 },
+    { c:'fog', t:'Notes de lecture', b:'Chap. 3 : les petites habitudes l\'emportent sur la motivation.', tags:['Perso','Livres'], m:7, cr:20 },
+    { t:'Mot de passe Wi-Fi invité', b:'Dans le coffre-fort, entrée « Box ».', m:700, cr:300 },
+  ];
+  const lists = [
+    { pin:1, c:'sand', t:'Courses', items:[['Lait d\'avoine'],['Pain complet'],['Tomates'],['Café',1]], extra:4, done:3, total:8, tags:['Maison'], m:20, cr:9 },
+    { c:'mint', t:'Valise Lisbonne', items:[['Passeport'],['Chargeur'],['Crème solaire',1],['Billets',1]], extra:8, done:5, total:12, meta:[['notifications','ven. 7:00']], m:2, cr:5 },
+    { t:'Travaux appart', items:[['Peinture chambre'],['Joint salle de bain'],['Poignée placard',1]], extra:3, done:1, total:6, tags:['Maison'], m:120, cr:60 },
+    { c:'flower', t:'Cadeaux de Noël', items:[['Maman'],['Léo'],['Mamie']], extra:2, done:0, total:5, tags:['Perso'], m:10, cr:3 },
+    { c:'clay', t:'Films à voir', items:[['Past Lives'],['Perfect Days'],['Aftersun',1]], extra:6, done:2, total:9, m:400, cr:150 },
+  ];
+  const COLOR_ORDER = ['default','coral','orange','sand','storm','fog','sage','mint','dusk','flower','blossom','clay'];
+  const SORTS = {
+    modified: { label:'Date de modification', info:'par date de modification', dir:['Plus récentes en premier','Plus anciennes en premier'], cmp:(a,b) => a.m - b.m },
+    created:  { label:'Date de création', info:'par date de création', dir:['Plus récentes en premier','Plus anciennes en premier'], cmp:(a,b) => a.cr - b.cr },
+    title:    { label:'Titre', info:'par titre', dir:['A → Z','Z → A'], cmp:(a,b) => (a.t || a.b).localeCompare(b.t || b.b, 'fr') },
+    color:    { label:'Couleur', info:'par couleur', dir:['Ordre de la palette','Ordre inverse'], cmp:(a,b) => COLOR_ORDER.indexOf(a.c || 'default') - COLOR_ORDER.indexOf(b.c || 'default') },
+  };
+  const sortList = (arr, st) => { const r = [...arr].sort(SORTS[st.sort].cmp); return st.rev ? r.reverse() : r; };
+
+  const card = n => {
+    const bg = n.c ? `var(--n-${n.c})` : 'var(--card-default)';
+    let h = `<article class="card${n.c ? ' colored' : ''}" style="--card:${bg}">`;
+    if (n.img) h += `<div class="card-img" style="background:${IMG}"><span class="img-badge"><span class="ms s14">image</span>3</span></div>`;
+    h += '<div class="card-body">';
+    if (n.t) h += `<h4>${esc(n.t)}</h4>`;
+    if (n.b) h += `<p class="txt${n.quote ? ' quote' : ''}">${esc(n.b)}</p>`;
+    if (n.items) {
+      h += '<ul class="items">' + n.items.map(([x, d]) => `<li class="${d ? 'done' : ''}"><span class="ms s18${d ? ' f' : ''}">${d ? 'check_box' : 'check_box_outline_blank'}</span><span>${esc(x)}</span></li>`).join('') + '</ul>';
+      if (n.extra) h += `<div class="more">+${n.extra} éléments</div>`;
+      h += `<div class="progress"><div class="track"><div class="bar" style="width:${Math.round(n.done / n.total * 100)}%"></div></div>${n.done}/${n.total}</div>`;
+    }
+    if (n.tags) h += '<div class="tags">' + n.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('') + '</div>';
+    if (n.meta) h += '<div class="meta">' + n.meta.map(([i, v]) => `<span class="m"><span class="ms s16">${i}</span>${esc(v)}</span>`).join('') + '</div>';
+    return h + '</div></article>';
+  };
+
+  const homeMenu = st => `
+    <div class="mseg" role="group" aria-label="Disposition">
+      <button data-v="lay:list" aria-pressed="${st.layout === 'list'}"><span class="ms s20">view_agenda</span>Liste</button>
+      <button data-v="lay:grid" aria-pressed="${st.layout === 'grid'}"><span class="ms s20">grid_view</span>Grille</button>
+    </div>
+    <div class="msep"></div>
+    <div class="mhead">Trier par</div>
+    ${Object.entries(SORTS).map(([k, s]) => mi('sort:' + k, s.label, st.sort === k)).join('')}
+    <div class="msep"></div>
+    ${SORTS[st.sort].dir.map((l, i) => mi('rev:' + i, l, (st.rev ? 1 : 0) === i)).join('')}`;
+
+  const buildHome = (screen) => {
+    const st = { tab:'notes', layout:screen.dataset.layout || 'grid', sort:'modified', rev:false };
+    screen.innerHTML = `
+      <div class="searchbar">
+        <button class="icon" aria-label="Menu"><span class="ms">menu</span></button>
+        <span class="ph" data-ph></span>
+        <button class="icon" data-viewbtn aria-haspopup="menu" aria-expanded="false" aria-label="Affichage et tri"><span class="ms" data-viewicon></span></button>
+      </div>
+      <div class="seg home" role="tablist">
+        <button data-tab="notes" role="tab"></button>
+        <button data-tab="lists" role="tab"></button>
+      </div>
+      <div class="content"><div class="scroll" data-pane></div>
+        <button class="fab"><span class="ms" data-fabicon></span><span data-fablabel></span></button>
+      </div>`;
+    const render = () => {
+      const src = st.tab === 'notes' ? notes : lists;
+      const sorted = sortList(src, st);
+      const lay = st.layout === 'grid' ? 'masonry' : 'single';
+      const pinned = sorted.filter(n => n.pin), others = sorted.filter(n => !n.pin);
+      $('[data-pane]', screen).innerHTML =
+        `<div class="section-label"><span class="ms s16">push_pin</span>Épinglées</div><div class="cards ${lay}">${pinned.map(card).join('')}</div>` +
+        `<div class="section-label"><span class="ms s16">${st.tab === 'notes' ? 'notes' : 'checklist'}</span>Autres <span class="sortinfo">· ${SORTS[st.sort].info}</span></div><div class="cards ${lay}">${others.map(card).join('')}</div>`;
+      $('[data-ph]', screen).textContent = st.tab === 'notes' ? 'Rechercher dans vos notes' : 'Rechercher dans vos listes';
+      $('[data-viewicon]', screen).textContent = st.layout === 'grid' ? 'grid_view' : 'view_agenda';
+      $('[data-fabicon]', screen).textContent = st.tab === 'notes' ? 'edit' : 'check_box';
+      $('[data-fablabel]', screen).textContent = st.tab === 'notes' ? 'Nouvelle note' : 'Nouvelle liste';
+      $$('[data-tab]', screen).forEach(b => {
+        const on = b.dataset.tab === st.tab;
+        b.setAttribute('aria-pressed', on); b.setAttribute('aria-selected', on);
+        b.innerHTML = (on ? '<span class="ms s18">check</span>' : '') + (b.dataset.tab === 'notes' ? 'Notes <span class="cnt">24</span>' : 'Listes <span class="cnt">8</span>');
+      });
+    };
+    $$('[data-tab]', screen).forEach(b => b.addEventListener('click', () => { st.tab = b.dataset.tab; render(); }));
+    const btn = $('[data-viewbtn]', screen);
+    const open = () => openMenu(screen, btn, homeMenu(st), v => {
+      const [k, val] = v.split(':');
+      if (k === 'lay') st.layout = val;
+      if (k === 'sort') { st.sort = val; st.rev = false; }
+      if (k === 'rev') st.rev = val === '1';
+      render();
+    });
+    btn.addEventListener('click', open);
+    render();
+    return open;
+  };
+  const staticOpeners = [];
+  $$('[data-home]').forEach(s => { const open = buildHome(s); if (s.hasAttribute('data-open-menu')) staticOpeners.push(open); });
+
+  /* ---------- Rappels ---------- */
+  const rem = [
+    ['Aujourd\'hui', [['18:30','','Appeler le plombier','sage','Maison'], ['21:00','','Arroser les plantes','', 'Tous les jours', 'repeat']]],
+    ['Demain', [['07:00','mar.','Valise Lisbonne','mint','Liste · 7 éléments restants']]],
+    ['Cette semaine', [['09:00','sam.','Idées week-end','sage','Perso'], ['18:00','dim.','Courses','sand','Toutes les semaines','repeat']]],
+    ['Plus tard', [['10:00','14 nov.','Réunion produit','','Travail'], ['20:00','1 déc.','Cadeaux de Noël','flower','Perso']]],
+  ];
+  $('#reminders').innerHTML = rem.map(([h, rows]) => `<div class="rhead">${h}</div>` + rows.map(([time, day, t, c, sub, ic]) =>
+    `<div class="rrow"><div class="rtime">${time}${day ? `<small>${day}</small>` : ''}</div><span class="rdot" style="background:${c ? `var(--n-${c})` : 'var(--card-default)'}"></span><div class="rtxt"><div class="t1">${esc(t)}</div><div class="t2">${ic ? `<span class="ms s14">${ic}</span>` : ''}${esc(sub)}</div></div><button class="icon" aria-label="Options du rappel"><span class="ms s20">more_vert</span></button></div>`).join('')).join('');
+  $$('[data-segrp]').forEach(g => {
+    const paint = () => $$('button', g).forEach(b => { const on = b.getAttribute('aria-pressed') === 'true'; b.innerHTML = (on ? '<span class="ms s18">check</span>' : '') + b.textContent.replace('check', '').trim(); });
+    $$('button', g).forEach(b => b.addEventListener('click', () => { $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b)); paint(); }));
+    paint();
+  });
+
+  /* ---------- Écran 04 : rangée de couleurs ---------- */
+  const ed1 = $('#ed1'), colorrow = $('#colorrow'), colorBtn = $('#colorBtn');
+  const colors = ['coral','orange','sand','storm','fog','sage','mint','dusk','flower','blossom','clay'];
+  let cur = 'dusk';
+  const paintColors = () => {
+    colorrow.innerHTML =
+      `<button class="sw${cur === 'default' ? ' cur' : ''}" role="radio" aria-checked="${cur === 'default'}" data-c="default" style="background:var(--surface)" aria-label="Par défaut"><span class="ms s18">${cur === 'default' ? 'check' : 'format_color_reset'}</span></button>` +
+      colors.map(c => `<button class="sw${c === cur ? ' cur' : ''}" role="radio" aria-checked="${c === cur}" data-c="${c}" style="background:var(--n-${c})" aria-label="${c}">${c === cur ? '<span class="ms s18">check</span>' : ''}</button>`).join('') +
+      `<button class="sw custom" data-c="custom" aria-label="Autres couleurs…"><span class="ms s20">add</span></button>`;
+  };
+  colorrow.addEventListener('click', e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    if (b.dataset.c === 'custom') { snack(ed1, 'Ouvre le sélecteur de couleur personnalisée'); return; }
+    cur = b.dataset.c;
+    ed1.style.setProperty('--note-bg', cur === 'default' ? 'var(--surface)' : `var(--n-${cur})`);
+    paintColors();
+  });
+  colorBtn.addEventListener('click', () => { const open = colorrow.hidden; colorrow.hidden = !open; colorBtn.setAttribute('aria-expanded', open); });
+  paintColors();
+
+  /* ---------- Écran 04 : édition implicite (pas de mode Lecture) ---------- */
+  const ed1body = $('#ed1body');
+  let kbd = null, colorWasOpen = false;
+  const stopEdit = () => {
+    if (!kbd) return;
+    kbd.remove(); kbd = null;
+    $$('.caret', ed1body).forEach(c => c.remove());
+    ed1.classList.remove('typing');
+    colorrow.hidden = !colorWasOpen; colorBtn.setAttribute('aria-expanded', colorWasOpen);
+  };
+  ed1body.addEventListener('click', e => {
+    const target = e.target.closest('p, li'); if (!target) return;
+    $$('.caret', ed1body).forEach(c => c.remove());
+    target.insertAdjacentHTML('beforeend', '<span class="caret" aria-hidden="true"></span>');
+    if (kbd) return;
+    colorWasOpen = !colorrow.hidden; colorrow.hidden = true; colorBtn.setAttribute('aria-expanded', false);
+    kbd = document.createElement('div'); kbd.className = 'kbd'; kbd.setAttribute('aria-hidden', 'true');
+    kbd.innerHTML = ['azertyuiop', 'qsdfghjklm', 'wxcvbn'].map((r, i) =>
+      `<div class="kr">${i === 2 ? '<span class="k m">⇧</span>' : ''}${[...r].map(c => `<span class="k">${c}</span>`).join('')}${i === 2 ? '<span class="k m">⌫</span>' : ''}</div>`).join('') +
+      '<div class="kr"><span class="k m">?123</span><span class="k">,</span><span class="k w"></span><span class="k">.</span><span class="k m">↵</span></div>';
+    ed1.appendChild(kbd); ed1.classList.add('typing');
+  });
+  $('.topbar', ed1).addEventListener('click', stopEdit);
+
+  /* ---------- Écran 05 : panneau « Aa » ---------- */
+  const ed2 = $('#ed2'), fmt = $('#fmt'), fword = $('#fword'), fhint = $('#fhint'), fmtBtn = $('#fmtBtn');
+  let sel = false;
+  const fx = new Set();
+  const paintFmt = () => {
+    fword.classList.toggle('selx', sel);
+    fword.className = 'word' + (sel ? ' selx' : '') + [...fx].map(f => ' fx-' + f).join('');
+    $$('.fbtn', fmt).forEach(b => { b.disabled = !sel; b.setAttribute('aria-pressed', fx.has(b.dataset.fx)); });
+    $('#flink').disabled = !sel; $('#fclear').disabled = !sel;
+    $('#flink').classList.toggle('dis', !sel); $('#fclear').classList.toggle('dis', !sel);
+    $('#flink').style.opacity = sel ? 1 : .38; $('#fclear').style.opacity = sel ? 1 : .38;
+    fhint.hidden = sel;
+  };
+  fword.addEventListener('click', () => { sel = !sel; paintFmt(); });
+  $('#selword').addEventListener('click', () => { sel = true; paintFmt(); });
+  $$('.fbtn', fmt).forEach(b => b.addEventListener('click', () => { const f = b.dataset.fx; fx.has(f) ? fx.delete(f) : fx.add(f); paintFmt(); }));
+  $('#fclear').addEventListener('click', () => { if (!sel) return; fx.clear(); paintFmt(); });
+  $('#flink').addEventListener('click', () => { if (sel) snack(ed2, 'Boîte de saisie du lien'); });
+  fmtBtn.addEventListener('click', () => { const open = fmt.hidden; fmt.hidden = !open; fmtBtn.setAttribute('aria-expanded', open); });
+  paintFmt();
+
+  /* ---------- Écran 06 : feuille « Plus » ---------- */
+  const ed3 = $('#ed3');
+  const statusRow = $('#statusRow');
+  statusRow.addEventListener('click', () => {
+    const on = statusRow.dataset.on !== '1';
+    statusRow.dataset.on = on ? '1' : '0';
+    statusRow.innerHTML = on ? '<span class="ms">notifications_off</span><span>Retirer de la barre d\'état</span>' : '<span class="ms">notifications_active</span><span>Afficher dans la barre d\'état</span>';
+  });
+
+  /* ---------- Écran 07 : liste ---------- */
+  const todo = $('#todo'), done = $('#done'), chead = $('#chead'), cacts = $('#cacts'), ed4 = $('#ed4');
+  const li = (t, { sub = false, focus = false, checked = false } = {}) =>
+    `<li class="litem${sub ? ' sub' : ''}${focus ? ' focus' : ''}${checked ? ' done' : ''}"><span class="drag"><span class="ms s20">drag_indicator</span></span><button class="cb" aria-label="${checked ? 'Décocher' : 'Cocher'}"><span class="ms${checked ? ' f' : ''}">${checked ? 'check_box' : 'check_box_outline_blank'}</span></button><span class="lt">${esc(t)}</span><span class="x"><span class="ms s20">close</span></span></li>`;
+  todo.innerHTML = li('Lait d\'avoine') + li('Pain complet') + li('Tomates', { focus:true }) + li('Fromage') + li('Comté', { sub:true }) + li('Mozzarella', { sub:true });
+  done.innerHTML = li('Café', { checked:true }) + li('Pâtes', { checked:true }) + li('Bananes', { checked:true });
+  const refresh = () => {
+    const all = $$('#todo .litem, #done .litem');
+    const d = all.filter(x => x.classList.contains('done')).length;
+    $('#lbar').style.width = (all.length ? d / all.length * 100 : 0) + '%';
+    $('#lcount').textContent = `${d} sur ${all.length}`;
+    const n = done.children.length;
+    $('#clabel').textContent = n === 1 ? '1 élément coché' : `${n} éléments cochés`;
+    chead.hidden = n === 0;
+    const open = chead.getAttribute('aria-expanded') === 'true';
+    cacts.hidden = !open || n === 0; done.hidden = !open;
+  };
+  const isSub = x => x.classList.contains('sub');
+  const groupOf = x => { let p = x; while (p && isSub(p)) p = p.previousElementSibling; const g = [p]; let n = p.nextElementSibling; while (n && isSub(n)) { g.push(n); n = n.nextElementSibling; } return g; };
+  const setChecked = (x, on) => {
+    x.classList.toggle('done', on); x.classList.remove('focus');
+    const cb = $('.cb', x), ic = $('.ms', cb);
+    ic.textContent = on ? 'check_box' : 'check_box_outline_blank'; ic.classList.toggle('f', on);
+    cb.setAttribute('aria-label', on ? 'Décocher' : 'Cocher');
+  };
+  const moveGroup = (items, target) => {
+    items.forEach(x => { x.style.transition = 'opacity .14s'; x.style.opacity = 0; });
+    setTimeout(() => { items.forEach(x => target.appendChild(x)); requestAnimationFrame(() => items.forEach(x => { x.style.transition = 'opacity .25s'; x.style.opacity = 1; })); refresh(); }, 140);
+  };
+  const onCheck = x => {
+    const g = groupOf(x), [parent, ...subs] = g;
+    if (x.parentElement === todo) {
+      if (x === parent) { g.forEach(y => setChecked(y, true)); moveGroup(g, done); }
+      else {
+        setChecked(x, !x.classList.contains('done'));
+        if (subs.every(y => y.classList.contains('done'))) { setChecked(parent, true); moveGroup(g, done); } else refresh();
+      }
+    } else {
+      if (x === parent) g.forEach(y => setChecked(y, false)); else { setChecked(x, false); setChecked(parent, false); }
+      moveGroup(g, todo);
+    }
+  };
+  [todo, done].forEach(ul => ul.addEventListener('click', e => {
+    const cb = e.target.closest('.cb'); if (cb) { onCheck(cb.closest('.litem')); return; }
+    const xb = e.target.closest('.x'); if (xb && xb.closest('.litem').classList.contains('done')) { xb.closest('.litem').remove(); refresh(); }
+  }));
+  chead.addEventListener('click', () => { chead.setAttribute('aria-expanded', chead.getAttribute('aria-expanded') !== 'true'); refresh(); });
+  $('#uncheckAll').addEventListener('click', () => { const items = [...done.children]; items.forEach(x => setChecked(x, false)); moveGroup(items, todo); });
+  $('#delChecked').addEventListener('click', () => {
+    const n = done.children.length;
+    const scrim = document.createElement('div'); scrim.className = 'scrim';
+    const dlg = document.createElement('div'); dlg.className = 'dialog'; dlg.setAttribute('role', 'alertdialog');
+    dlg.innerHTML = `<h5>Supprimer ${n === 1 ? 'l\'élément coché' : `les ${n} éléments cochés`} ?</h5><p>${n === 1 ? 'Il sera retiré' : 'Ils seront retirés'} de la liste. Vous pourrez annuler avec ↶ tant que la note est ouverte.</p><div class="acts"><button class="tbtn" data-a="no">Annuler</button><button class="tbtn danger" data-a="yes">Supprimer</button></div>`;
+    ed4.append(scrim, dlg);
+    const close = () => { scrim.remove(); dlg.remove(); };
+    scrim.addEventListener('click', close);
+    dlg.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'yes') { done.innerHTML = ''; refresh(); snack(ed4, `${n} élément${n > 1 ? 's' : ''} supprimé${n > 1 ? 's' : ''}`); } close(); });
+  });
+  refresh();
+
+  /* ---------- Préférences partagées (09, 10, 11) ---------- */
+  const PREFS = {
+    density: { v:'normal', opts:[
+      ['compact','Compacte','Titre et 3 lignes, sans images ni libellés'],
+      ['normal','Normale','Titre, 8 lignes, 4 éléments, libellés'],
+      ['detailed','Détaillée','Titre sur 2 lignes, 10 lignes, images'],
+      ['custom','Personnalisée…','Régler chaque élément'],
+    ], foot:'La densité règle ce que les cartes affichent sur l\'accueil.' },
+    date: { v:'none', opts:[['none','Aucune'],['relative','Relative','il y a 2 jours'],['full','Complète','31 oct. 2026']] },
+    freq: { v:'day', opts:[['day','Chaque jour'],['week','Chaque semaine'],['month','Chaque mois']] },
+    keep: { v:'5', opts:[['3','3 sauvegardes'],['5','5 sauvegardes'],['10','10 sauvegardes'],['all','Toutes']] },
+  };
+  const valLabel = k => PREFS[k].opts.find(o => o[0] === PREFS[k].v)[1].replace('…', '');
+  const paintPrefs = () => {
+    $$('[data-pval]').forEach(el => { el.innerHTML = esc(valLabel(el.dataset.pval)) + '<span class="ms s20">arrow_drop_down</span>'; });
+    const mc = $('#miniCard'), p = $('p', mc), d = PREFS.density.v, df = PREFS.date.v;
+    p.style.webkitLineClamp = d === 'compact' ? 3 : d === 'detailed' ? 10 : 5;
+    $('[data-mini-tags]', mc).hidden = d === 'compact';
+    const dt = $('[data-mini-date]', mc);
+    dt.hidden = df === 'none'; dt.textContent = df === 'relative' ? 'Modifiée il y a 2 jours' : 'Modifiée le 31 oct. 2026';
+  };
+  const prefMenu = k => {
+    const p = PREFS[k];
+    return p.opts.map(([v, l, sub]) => mi(v, l, p.v === v, sub)).join('') + (p.foot ? `<div class="msep"></div><div class="mfoot">${p.foot}</div>` : '');
+  };
+  const openPref = row => {
+    const k = row.dataset.popup, screen = row.closest('.screen');
+    openMenu(screen, row.querySelector('.pval') || row, prefMenu(k), v => {
+      if (v === 'custom') { snack(screen, 'Ouvre la feuille des réglages fins'); }
+      PREFS[k].v = v; paintPrefs();
+    });
+  };
+  $$('[data-popup]').forEach(row => row.addEventListener('click', () => openPref(row)));
+  $$('[data-snack]').forEach(el => el.addEventListener('click', () => snack(el.closest('.screen'), el.dataset.snack)));
+  paintPrefs();
+
+  /* ---------- Taille du texte ---------- */
+  const tsRange = $('#tsRange'), tsPreview = $('#tsPreview');
+  const paintTs = () => { tsPreview.style.fontSize = tsRange.value + 'px'; };
+  tsRange.addEventListener('input', paintTs); paintTs();
+
+  /* ---------- Sauvegardes ---------- */
+  const autoSwitch = $('#autoSwitch'), autoRows = $('#autoRows'), backup = $('#backup');
+  autoSwitch.addEventListener('click', () => { const on = autoSwitch.getAttribute('aria-checked') !== 'true'; autoSwitch.setAttribute('aria-checked', on); autoRows.classList.toggle('closed', !on); });
+  $('#backupNow').addEventListener('click', () => { $('#lastBackup').textContent = 'Dernière sauvegarde : à l\'instant'; snack(backup, 'Sauvegarde terminée'); });
+
+  /* ---------- Thème ---------- */
+  const amoled = $('#amoledSwitch');
+  let base = 'dark', seg = 'dark';
+  const apply = () => {
+    const mode = base === 'light' ? 'light' : (amoled.getAttribute('aria-checked') === 'true' ? 'amoled' : 'dark');
+    document.body.dataset.app = mode;
+    amoled.disabled = base === 'light';
+    $$('.switcher [data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeBtn === mode));
+    $$('[data-theme-seg]').forEach(b => {
+      const on = b.dataset.themeSeg === seg;
+      b.setAttribute('aria-pressed', on);
+      b.innerHTML = (on ? '<span class="ms s18">check</span>' : '') + b.textContent.replace('check', '').trim();
+    });
+  };
+  $$('.switcher [data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.themeBtn;
+    base = seg = v === 'light' ? 'light' : 'dark';
+    amoled.setAttribute('aria-checked', v === 'amoled');
+    apply();
+  }));
+  $$('[data-theme-seg]').forEach(b => b.addEventListener('click', () => {
+    seg = b.dataset.themeSeg;
+    base = seg === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : seg;
+    apply();
+  }));
+  amoled.addEventListener('click', () => { if (amoled.disabled) return; amoled.setAttribute('aria-checked', amoled.getAttribute('aria-checked') !== 'true'); apply(); });
+  $$('[data-toggle]').forEach(s => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')));
+
+  /* ---------- Barres système ---------- */
+  $$('.screen').forEach(s => {
+    s.insertAdjacentHTML('afterbegin', '<div class="sb"><span>14:32</span><span class="ic"><span class="ms s16 f">signal_cellular_4_bar</span><span class="ms s16 f">wifi</span><span class="ms s16 f">battery_full</span></span></div>');
+    s.insertAdjacentHTML('beforeend', '<div class="navbar"></div>');
+  });
+  apply();
+
+  /* ---------- Menus ouverts d'office (écrans 02 et 10) ---------- */
+  const openStatic = () => { staticOpeners.forEach(f => f()); openPref($('#densityRow')); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(openStatic));
+})();
+</script>
+</body>
+</html>

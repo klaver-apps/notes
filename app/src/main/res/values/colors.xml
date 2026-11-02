@@ -161,4 +161,7 @@
     <color name="amoled_surfaceContainerHighest">#24262C</color>
     <color name="amoled_outlineVariant">#2A2C32</color>
 
+    <!-- Card preview of the settings: "Storm" note color and its text -->
+    <color name="note_preview_storm">#AFCCDC</color>
+    <color name="note_preview_text">#1A1B21</color>
 </resources>

@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
-import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.addIconButton
 import com.philkes.notallyx.presentation.collectIn
@@ -93,8 +92,6 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         }
     }
 
-    override fun toggleCanEdit(mode: NoteViewMode) {}
-
     @SuppressLint("MissingSuperCall")
     override fun onSaveInstanceState(outState: Bundle) {
         outState.apply {
@@ -140,7 +137,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
     override fun resetToolbars() {
         binding.Toolbar.setNavigationOnClickListener { finish() }
         binding.Toolbar.setNavigationIcon(R.drawable.close)
-        updateTopActions(listOf(EditAction.SEARCH), changeable = false)
+        updateTopActions(listOf(EditAction.SEARCH))
     }
 
     override fun setStateFromModel(savedInstanceState: Bundle?) {

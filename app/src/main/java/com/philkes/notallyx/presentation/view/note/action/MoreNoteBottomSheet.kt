@@ -1,35 +1,25 @@
 package com.philkes.notallyx.presentation.view.note.action
 
-import android.content.res.ColorStateList
+import android.content.Context
+import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.appcompat.widget.TooltipCompat
-import androidx.core.view.children
-import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.ShapeAppearanceModel
+import android.widget.TextView
+import com.google.android.material.button.MaterialButton
 import com.philkes.notallyx.R
-import com.philkes.notallyx.data.model.BaseNote
-import com.philkes.notallyx.data.model.Color
 import com.philkes.notallyx.data.model.Folder
-import com.philkes.notallyx.data.model.toColorString
 import com.philkes.notallyx.presentation.activity.note.NoteActionHandler
 import com.philkes.notallyx.presentation.dp
-import com.philkes.notallyx.presentation.extractColor
 import com.philkes.notallyx.presentation.getColorFromAttr
-import com.philkes.notallyx.presentation.getContrastFontColor
 import com.philkes.notallyx.presentation.viewmodel.edit.NoteModel
 import com.philkes.notallyx.presentation.viewmodel.preference.EditAction
-import com.philkes.notallyx.presentation.withAlpha
 
 /**
- * "More options" sheet of the editor: a row of colors followed by all the note actions in fixed
- * groups (independent of the actions configured in the top bar, so that they are easy to find).
+ * "More options" sheet of the editor: the dates of the note, 3 tiles for the frequent actions and
+ * the other actions in fixed groups. Pin (top bar) and color (bottom bar) have their own buttons.
  */
 open class MoreNoteBottomSheet(
     private val model: NoteModel,
@@ -37,137 +27,91 @@ open class MoreNoteBottomSheet(
     extraActions: List<Action> = listOf(),
 ) : ActionBottomSheet(createActions(model, actionHandler) + extraActions) {
 
-    override fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup): View? {
-        if (model.folder == Folder.DELETED) {
-            return null
-        }
+    override fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup): View {
         val context = requireContext()
-        val row =
+        val header =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, 0, 0, 8.dp)
+            }
+        if (model.id != 0L) {
+            header.addView(
+                TextView(context).apply {
+                    text = context.formatNoteDates(model.timestamp, model.modifiedTimestamp)
+                    gravity = Gravity.CENTER
+                    setTextAppearance(
+                        com.google.android.material.R.style.TextAppearance_Material3_BodySmall
+                    )
+                    setTextColor(
+                        context.getColorFromAttr(
+                            com.google.android.material.R.attr.colorOnSurfaceVariant
+                        )
+                    )
+                    setPadding(16.dp, 0, 16.dp, 12.dp)
+                }
+            )
+        }
+        val tiles =
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(10.dp, 4.dp, 10.dp, 12.dp)
+                setPadding(4.dp, 0, 4.dp, 4.dp)
             }
-        val predefinedColors = Color.allColorStrings()
-        val colors =
-            if (model.color in predefinedColors) predefinedColors
-            else predefinedColors + model.color
-        colors.forEach { color -> row.addView(createSwatch(color, color == model.color)) }
-        // Custom colors, color management
-        row.addView(
-            createSwatch(null, false).apply {
-                contentDescription = getString(R.string.other_colors)
-                TooltipCompat.setTooltipText(this, contentDescription)
-                setOnClickListener {
-                    dismiss()
-                    actionHandler.handleAction(EditAction.CHANGE_COLOR)
-                }
-            }
-        )
-        return HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(row)
-            // Makes sure the current color is visible
-            post {
-                row.children
-                    .firstOrNull { it.isSelected }
-                    ?.let { selected -> smoothScrollTo(selected.left - width / 2, 0) }
-            }
-        }
-    }
-
-    /** @param color the color to apply, or null for the "other colors" swatch. */
-    private fun createSwatch(color: String?, isSelected: Boolean): View {
-        val context = requireContext()
-        val fillColor =
-            when (color) {
-                null,
-                BaseNote.COLOR_DEFAULT ->
-                    context.getColorFromAttr(
-                        com.google.android.material.R.attr.colorSurfaceContainerHighest
-                    )
-                else -> context.extractColor(color)
-            }
-        val onSurface = context.getColorFromAttr(com.google.android.material.R.attr.colorOnSurface)
-        val primary = context.getColorFromAttr(androidx.appcompat.R.attr.colorPrimary)
-        val shape = ShapeAppearanceModel.builder().setAllCornerSizes(SWATCH_SIZE.dp / 2f).build()
-        return FrameLayout(context).apply {
-            layoutParams =
-                LinearLayout.LayoutParams(SWATCH_SIZE.dp, SWATCH_SIZE.dp).apply {
-                    setMargins(4.dp, 0, 4.dp, 0)
-                }
-            background =
-                MaterialShapeDrawable(shape).apply {
-                    this.fillColor = ColorStateList.valueOf(fillColor)
-                    strokeWidth = if (isSelected) 2.dp.toFloat() else 1.dp.toFloat()
-                    strokeColor =
-                        ColorStateList.valueOf(
-                            if (isSelected) primary else onSurface.withAlpha(0.18f)
-                        )
-                }
-            val iconResId =
-                when {
-                    color == null -> R.drawable.change_color
-                    isSelected -> R.drawable.check
-                    else -> null
-                }
-            iconResId?.let {
-                addView(
-                    ImageView(context).apply {
-                        setImageResource(it)
-                        imageTintList =
-                            ColorStateList.valueOf(context.getContrastFontColor(fillColor))
-                        layoutParams =
-                            FrameLayout.LayoutParams(20.dp, 20.dp).apply {
-                                gravity = Gravity.CENTER
-                            }
-                    }
+        tileActions(model.folder).forEach { editAction ->
+            val (title, icon) =
+                editAction.getTitleAndIcon(
+                    model.pinned,
+                    model.folder,
+                    model.type,
+                    model.isPinnedToStatus,
                 )
-            }
-            if (color != null) {
-                contentDescription =
-                    if (color == BaseNote.COLOR_DEFAULT) getString(R.string.default_color)
-                    else Color.entries.find { it.toColorString() == color }?.name ?: color
-                isSelected.let { selected -> this.isSelected = selected }
+            val tile =
+                inflater.inflate(R.layout.bottom_sheet_action_tile, tiles, false) as MaterialButton
+            tile.apply {
+                setText(title)
+                setIconResource(icon)
                 setOnClickListener {
-                    actionHandler.applyColor(color)
                     dismiss()
+                    actionHandler.handleAction(editAction)
                 }
             }
-            isClickable = true
-            isFocusable = true
+            tiles.addView(tile)
         }
+        header.addView(tiles)
+        return header
     }
 
     companion object {
         const val TAG = "MoreNoteBottomSheet"
-        private const val SWATCH_SIZE = 36
+
+        /** Frequent actions displayed as tiles at the top of the sheet. */
+        internal fun tileActions(folder: Folder) =
+            if (folder == Folder.DELETED) {
+                listOf(EditAction.SEARCH, EditAction.SHARE, EditAction.EXPORT)
+            } else {
+                listOf(EditAction.SEARCH, EditAction.SHARE, EditAction.REMINDERS)
+            }
+
+        internal fun actionGroups(folder: Folder): List<List<EditAction>> =
+            if (folder == Folder.DELETED) {
+                listOf(listOf(EditAction.RESTORE, EditAction.DELETE_FOREVER))
+            } else {
+                listOf(
+                    // "Duplicate" is in the selection actions of the overview
+                    listOf(EditAction.LABELS, EditAction.CONVERT),
+                    listOf(EditAction.EXPORT, EditAction.PIN_TO_STATUS),
+                    listOf(EditAction.ARCHIVE, EditAction.DELETE),
+                )
+            }
 
         internal fun createActions(
             model: NoteModel,
             actionHandler: NoteActionHandler,
         ): List<Action> {
-            val groups =
-                listOf(
-                    listOf(EditAction.SEARCH, EditAction.TOGGLE_VIEW_MODE, EditAction.CONVERT),
-                    listOf(EditAction.PIN, EditAction.REMINDERS, EditAction.LABELS),
-                    listOf(
-                        EditAction.DUPLICATE,
-                        EditAction.SHARE,
-                        EditAction.EXPORT,
-                        EditAction.PIN_TO_STATUS,
-                    ),
-                    if (model.folder == Folder.DELETED) {
-                        listOf(EditAction.RESTORE, EditAction.DELETE_FOREVER)
-                    } else {
-                        listOf(EditAction.ARCHIVE, EditAction.DELETE)
-                    },
-                )
-            return groups.flatMapIndexed { groupIndex, group ->
+            return actionGroups(model.folder).flatMapIndexed { groupIndex, group ->
                 group.mapIndexed { index, editAction ->
                     val (title, icon) =
                         editAction.getTitleAndIcon(
                             model.pinned,
-                            model.viewMode.value,
                             model.folder,
                             model.type,
                             model.isPinnedToStatus,
@@ -175,7 +119,7 @@ open class MoreNoteBottomSheet(
                     Action(
                         title,
                         icon,
-                        showDividerAbove = groupIndex > 0 && index == 0,
+                        showDividerAbove = index == 0,
                         isDanger =
                             editAction == EditAction.DELETE ||
                                 editAction == EditAction.DELETE_FOREVER,
@@ -186,5 +130,36 @@ open class MoreNoteBottomSheet(
                 }
             }
         }
+
+        /** "Modified 2 min ago · Created Oct 12", in the format of the language of the device. */
+        fun Context.formatNoteDates(created: Long, modified: Long): String {
+            val now = System.currentTimeMillis()
+            val modifiedText =
+                when {
+                    now - modified < DateUtils.MINUTE_IN_MILLIS ->
+                        getString(R.string.modified_just_now)
+                    DateUtils.isToday(modified) ->
+                        getString(
+                            R.string.modified_relative,
+                            DateUtils.getRelativeTimeSpanString(
+                                modified,
+                                now,
+                                DateUtils.MINUTE_IN_MILLIS,
+                                DateUtils.FORMAT_ABBREV_RELATIVE,
+                            ),
+                        )
+                    DateUtils.isToday(modified + DateUtils.DAY_IN_MILLIS) ->
+                        getString(R.string.modified_yesterday)
+                    else -> getString(R.string.modified_on, formatShortDate(modified))
+                }
+            return getString(R.string.note_dates, modifiedText, formatShortDate(created))
+        }
+
+        private fun Context.formatShortDate(timestamp: Long) =
+            DateUtils.formatDateTime(
+                this,
+                timestamp,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+            )
     }
 }

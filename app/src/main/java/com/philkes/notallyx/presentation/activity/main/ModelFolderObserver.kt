@@ -254,8 +254,10 @@ class ModelFolderObserver(
     }
 
     internal fun deleteForever() {
+        val count = model.actionMode.selectedNotes.size
         MaterialAlertDialogBuilder(activity)
-            .setMessage(R.string.delete_selected_notes)
+            .setTitle(activity.getQuantityString(R.plurals.delete_notes_forever_title, count))
+            .setMessage(R.string.cannot_be_undone)
             .setPositiveButton(R.string.delete) { _, _ ->
                 val removedNotes = model.actionMode.selectedNotes.values.toList()
                 activity.lifecycleScope.launch {

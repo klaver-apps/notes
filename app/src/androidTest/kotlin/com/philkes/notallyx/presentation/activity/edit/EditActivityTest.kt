@@ -107,7 +107,7 @@ class EditActivityTest : UiTestBase() {
         R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
 
         R.string.tap_for_more_options.byContentDescription().perform(click())
-        onDisplayView(withText(R.string.labels)).perform(click())
+        onDisplayView(withText(R.string.action_labels)).perform(click())
         R.string.add_label.byContentDescription().perform(click())
         R.id.EditText.byId().perform(replaceText("label"))
         android.R.id.button1.byId().perform(click())
@@ -132,12 +132,6 @@ class EditActivityTest : UiTestBase() {
             )
         labelChip.check(matches(withText("label")))
 
-        // The read mode is in the "more options" sheet, the chip switches back to edit mode
-        R.string.tap_for_more_options.byContentDescription().perform(click())
-        onDisplayView(withText(R.string.read_mode)).perform(click())
-        R.id.EnterBody.byId(withText("Body")).perform(click())
-
-        R.id.ReadOnlyChip.byId().perform(click())
         R.string.adding_files.byContentDescription().perform(click())
         R.string.add_images.byText().check(matches(isDisplayed()))
 
@@ -167,9 +161,11 @@ class EditActivityTest : UiTestBase() {
 
         R.id.EnterBody.byId().perform(replaceText(text), closeSoftKeyboard())
 
+        // The "Aa" button opens the formatting panel, which follows the selection
+        R.string.text_formatting.byContentDescription().perform(click())
+
         // 1. Bold on "Lorem" (0..5)
         R.id.EnterBody.byId().perform(setSelection(0, word1.length))
-        R.id.MainListView.byId().perform(scrollToPosition<ViewHolder>(1))
         R.string.bold.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(hasBoldSpan(0, word1.length)))
 
@@ -177,7 +173,6 @@ class EditActivityTest : UiTestBase() {
         val start2 = text.indexOf(word2)
         val end2 = start2 + word2.length
         R.id.EnterBody.byId().perform(setSelection(start2, end2))
-        R.id.MainListView.byId().perform(scrollToPosition<ViewHolder>(2))
         R.string.italic.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(hasItalicSpan(start2, end2)))
 
@@ -185,7 +180,6 @@ class EditActivityTest : UiTestBase() {
         val start3 = text.indexOf(word3)
         val end3 = start3 + word3.length
         R.id.EnterBody.byId().perform(setSelection(start3, end3))
-        R.id.MainListView.byId().perform(scrollToPosition<ViewHolder>(3))
         R.string.strikethrough.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(hasStrikethroughSpan(start3, end3)))
 
@@ -193,7 +187,6 @@ class EditActivityTest : UiTestBase() {
         val start4 = text.indexOf(word4)
         val end4 = start4 + word4.length
         R.id.EnterBody.byId().perform(setSelection(start4, end4))
-        R.id.MainListView.byId().perform(scrollToPosition<ViewHolder>(4))
         R.string.monospace.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(hasMonospaceSpan(start4, end4)))
 
@@ -202,8 +195,7 @@ class EditActivityTest : UiTestBase() {
         val end5 = start5 + word5.length
         val url = "https://example.com"
         R.id.EnterBody.byId().perform(setSelection(start5, end5))
-        R.id.MainListView.byId().perform(scrollToPosition<ViewHolder>(0))
-        R.string.link.byContentDescription().perform(click())
+        R.string.action_link.byText().perform(click())
         R.id.InputText2.byId().perform(replaceText(url))
         R.string.save.byText(withId(android.R.id.button1)).perform(click())
         R.id.EnterBody.byId().check(matches(hasUrlSpan(start5, end5, url)))
@@ -213,8 +205,7 @@ class EditActivityTest : UiTestBase() {
 
         // 6. Clear formatting across all text
         R.id.EnterBody.byId().perform(setSelection(0, text.length))
-        R.id.MainListView.byId().perform(scrollToPosition<ViewHolder>(5))
-        R.string.clear_formatting.byContentDescription().perform(click())
+        R.string.clear_formatting.byText().perform(click())
         R.id.EnterBody.byId().check(matches(withText(text)))
         R.id.EnterBody.byId().check(matches(hasNoSpans()))
 

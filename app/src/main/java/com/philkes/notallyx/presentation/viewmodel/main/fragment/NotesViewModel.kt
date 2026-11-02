@@ -9,6 +9,7 @@ import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.createItemsFromNotes
 import com.philkes.notallyx.presentation.viewmodel.BaseViewModel
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
+import com.philkes.notallyx.presentation.viewmodel.preference.infoResId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharedFlow
@@ -50,18 +51,25 @@ class NotesViewModel(app: Application, preferences: NotallyXPreferences) :
             .flowOn(Dispatchers.Default)
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
-    /** Notes of the overview, paired with the [Type] (tab) they belong to. */
-    val baseNotes: StateFlow<Pair<Type, List<Item>>> =
-        combine(overviewNotes, selectedType) { list, type ->
+    /**
+     * Notes of the overview, paired with the [Type] (tab) they belong to. `null` while loading, so
+     * that the empty state is not displayed before the notes are known.
+     */
+    val baseNotes: StateFlow<Pair<Type, List<Item>>?> =
+        combine(overviewNotes, selectedType, preferences.notesSorting.flow) { list, type, sort ->
                 // Filtering by type before creating the items ensures each tab gets its own
-                // "Pinned" / "Others" sections
-                type to app.createItemsFromNotes(list.filter { baseNote -> baseNote.type == type })
+                // "Pinned" / "Others" sections. "Others" recalls the current sort
+                type to
+                    app.createItemsFromNotes(
+                        list.filter { baseNote -> baseNote.type == type },
+                        othersInfo = app.getString(sort.sortedBy.infoResId),
+                    )
             }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = selectedType.value to emptyList(),
+                initialValue = null,
             )
 
     /** Amount of notes of each [Type], displayed in the tabs. */

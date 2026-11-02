@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.core.content.edit
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.model.Folder
-import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.format
 import com.philkes.notallyx.presentation.view.note.listitem.adapter.CheckedListItemAdapter
@@ -369,6 +368,7 @@ private val MM_DD_YY_FORMAT = ThreadLocalDateFormat("MM/dd/yy", Locale.US)
 private val DD_MM_YY_FORMAT = ThreadLocalDateFormat("dd/MM/yy", Locale.UK)
 private val DD_MM_YY_FORMAT_GER = ThreadLocalDateFormat("dd.MM.yy", Locale.GERMANY)
 private val FULL_FORMAT = ThreadLocalDateInstance(java.text.DateFormat.FULL)
+private val MEDIUM_FORMAT = ThreadLocalDateInstance(java.text.DateFormat.MEDIUM)
 
 enum class DateFormat(val format: (Date) -> String, private val textHint: String = "") :
     TextProvider {
@@ -378,7 +378,9 @@ enum class DateFormat(val format: (Date) -> String, private val textHint: String
     DD_MM_YY_GER(DD_MM_YY_FORMAT_GER::format, " (${DD_MM_YY_FORMAT_GER.toPattern()})"),
     DD_MM_YY(DD_MM_YY_FORMAT::format, " (${DD_MM_YY_FORMAT.toPattern()})"),
     MM_DD_YY(MM_DD_YY_FORMAT::format, " (${MM_DD_YY_FORMAT.toPattern()})"),
-    SHORT_ISO(ISO_DATE_FORMAT::format, " (${ISO_DATE_FORMAT.toPattern()})");
+    SHORT_ISO(ISO_DATE_FORMAT::format, " (${ISO_DATE_FORMAT.toPattern()})"),
+    /** Short date in the format of the language of the device ("Nov 2, 2026"). */
+    MEDIUM(MEDIUM_FORMAT::format);
 
     override fun getText(context: Context): String {
         return when (this) {
@@ -403,6 +405,11 @@ enum class TimeFormat(val format: (Date) -> String) : TextProvider {
         }
     }
 }
+
+/** Time format of the device (12 or 24 hours): the app follows the system setting. */
+fun Context.systemTimeFormat(): TimeFormat =
+    if (android.text.format.DateFormat.is24HourFormat(this)) TimeFormat.TWENTY_FOUR_H
+    else TimeFormat.AM_PM
 
 typealias TextSizeSp = Float
 
@@ -443,20 +450,6 @@ fun ListItemSort.callback(adapterChecked: CheckedListItemAdapter) =
         else -> ListItemParentSortCallback(adapterChecked)
     }
 
-enum class DefaultListNoteViewMode(override val textResId: Int) : StaticTextProvider {
-    READ_ONLY(R.string.read_only),
-    EDIT(R.string.edit),
-    LAST_USED(R.string.last_used);
-
-    fun toNoteViewMode(lastUsed: NoteViewMode): NoteViewMode {
-        return when (this) {
-            READ_ONLY -> NoteViewMode.READ_ONLY
-            EDIT -> NoteViewMode.EDIT
-            LAST_USED -> lastUsed
-        }
-    }
-}
-
 enum class BiometricLock(override val textResId: Int) : StaticTextProvider {
     ENABLED(R.string.enabled),
     DISABLED(R.string.disabled);
@@ -475,7 +468,6 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
     SHARE(R.string.share, R.drawable.share),
     DELETE(R.string.delete, R.drawable.delete),
     ARCHIVE(R.string.archive, R.drawable.archive),
-    TOGGLE_VIEW_MODE(R.string.read_mode, R.drawable.menu_book),
     CONVERT(R.string.convert_to_list_note, R.drawable.convert_to_text),
     DELETE_FOREVER(R.string.delete_forever, R.drawable.delete),
     RESTORE(R.string.restore, R.drawable.restore),
@@ -483,7 +475,6 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
 
     fun getTitleAndIcon(
         pinned: Boolean,
-        viewMode: NoteViewMode?,
         folder: Folder? = null,
         type: Type? = null,
         isPinnedToStatus: Boolean = false,
@@ -497,9 +488,6 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
                     if (folder == Folder.ARCHIVED) R.drawable.unarchive else R.drawable.archive
                 RESTORE ->
                     if (folder == Folder.ARCHIVED) R.drawable.unarchive else R.drawable.restore
-                TOGGLE_VIEW_MODE ->
-                    if (viewMode == NoteViewMode.READ_ONLY) R.drawable.edit
-                    else R.drawable.menu_book
                 else -> drawableResId
             }
         val title =
@@ -510,11 +498,15 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
                     else R.string.pin_to_status_bar
                 ARCHIVE -> if (folder == Folder.ARCHIVED) R.string.unarchive else R.string.archive
                 RESTORE -> if (folder == Folder.ARCHIVED) R.string.unarchive else R.string.restore
-                TOGGLE_VIEW_MODE ->
-                    if (viewMode == NoteViewMode.READ_ONLY) R.string.edit else R.string.read_mode
                 CONVERT ->
                     if (type == Type.LIST) R.string.convert_to_text_note
                     else R.string.convert_to_list_note
+                // "…": another screen or dialog follows
+                LABELS -> R.string.action_labels
+                REMINDERS -> R.string.action_reminder
+                EXPORT -> R.string.action_export
+                SHARE -> R.string.action_share
+                DELETE_FOREVER -> R.string.action_delete_forever
                 else -> textResId
             }
         return title to icon

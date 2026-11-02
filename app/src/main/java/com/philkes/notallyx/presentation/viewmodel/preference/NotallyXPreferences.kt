@@ -13,9 +13,7 @@ import com.philkes.notallyx.data.model.BaseNote
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.philkes.notallyx.utils.backup.importPreferences
-import com.philkes.notallyx.utils.deserializeEnums
 import com.philkes.notallyx.utils.getExternalBackupsDirectory
-import com.philkes.notallyx.utils.serializeEnums
 import com.philkes.notallyx.utils.toCamelCase
 import org.json.JSONArray
 import org.json.JSONObject
@@ -72,20 +70,6 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
             TimeFormat.NONE,
             R.string.time_format_overview,
         )
-    val dateFormatNoteView =
-        createEnumPreference(
-            preferences,
-            "dateFormatNoteView",
-            DateFormat.DD_MM_YY_GER,
-            R.string.date_format_note_view,
-        )
-    val timeFormatNoteView =
-        createEnumPreference(
-            preferences,
-            "timeFormatNoteView",
-            TimeFormat.TWENTY_FOUR_H,
-            R.string.time_format_note_view,
-        )
 
     val notesView = createEnumPreference(preferences, "view", NotesView.LIST, R.string.view)
     val notesSorting = NotesSortPreference(preferences)
@@ -98,14 +82,6 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
             "listItemSorting",
             ListItemSort.AUTO_SORT_BY_CHECKED,
             R.string.list_item_auto_sort,
-        )
-
-    val defaultListNoteViewMode =
-        createEnumPreference(
-            preferences,
-            "defaultListNoteViewMode",
-            DefaultListNoteViewMode.LAST_USED,
-            R.string.default_list_note_view_mode,
         )
 
     val maxItems =
@@ -143,9 +119,6 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
             false,
             R.string.labels_hidden_in_overview_title,
         )
-    /** Indices of the sections collapsed by the user in the settings. */
-    val settingsCollapsedSections =
-        StringSetPreference("settingsCollapsedSections", preferences, setOf())
     val showDateOnCards =
         BooleanPreference("showDateOnCards", preferences, false, R.string.show_date_on_cards)
     val imagesHiddenInOverview =
@@ -232,35 +205,6 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
     val dataInPublicFolder =
         BooleanPreference("dataOnExternalStorage", preferences, false, R.string.data_in_public)
 
-    val editNoteActivityTopActions =
-        createEnumListPreference(
-            preferences,
-            "editNoteActivityTopActions",
-            DEFAULT_EDIT_NOTE_TOP_ACTIONS,
-        )
-
-    val editNoteActivityBottomAction: EnumPreference<EditAction> =
-        createEnumPreference(
-            preferences,
-            "editNoteActivityBottomAction",
-            DEFAULT_EDIT_NOTE_BOTTOM_ACTION,
-        )
-
-    fun getSafeEditNoteActivityTopActions(): List<EditAction> {
-        return editNoteActivityTopActions.value.let { actions ->
-            if (actions.size != EDIT_NOTE_TOP_ACTIONS_COUNT) {
-                val safeActions =
-                    (actions + DEFAULT_EDIT_NOTE_TOP_ACTIONS)
-                        .distinct()
-                        .take(EDIT_NOTE_TOP_ACTIONS_COUNT)
-                editNoteActivityTopActions.save(safeActions)
-                safeActions
-            } else {
-                actions
-            }
-        }
-    }
-
     /**
      * Tracks app-internal data schema/migration steps. 0 = initial state, no migrations run yet See
      * [DataSchemaMigrations.kt]
@@ -301,30 +245,16 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
                 }
                 // The search bar is now always displayed in the notes overview
                 remove(LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY)
-                // The editor top bar now has 2 configurable actions (+ "more options"), all the
-                // other actions are available in the "more options" sheet
-                preferences.getString(editNoteActivityTopActions.key, null)?.let { stored ->
-                    val actions =
-                        try {
-                            EditAction::class.java.deserializeEnums(stored)
-                        } catch (_: Exception) {
-                            null
-                        }
-                    if (actions == null || actions == LEGACY_DEFAULT_EDIT_NOTE_TOP_ACTIONS) {
-                        remove(editNoteActivityTopActions.key)
-                    } else {
-                        putString(
-                            editNoteActivityTopActions.key,
-                            actions.take(EDIT_NOTE_TOP_ACTIONS_COUNT).serializeEnums(),
-                        )
-                    }
-                }
+            }
+            if (schemaId < 2) {
+                // 2: HIG-inspired redesign. The editor bars have fixed actions and the read-only
+                // mode no longer exists
+                LEGACY_REMOVED_KEYS_SCHEMA_2.forEach { remove(it) }
             }
             putInt(PREFERENCES_SCHEMA_KEY, LATEST_PREFERENCES_SCHEMA)
         }
         theme.refresh()
         amoledBlack.refresh()
-        editNoteActivityTopActions.refresh()
     }
 
     private fun String.isLegacySuperDarkTheme() =
@@ -376,10 +306,8 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
         return updatableWidgets
     }
 
-    fun showDateCreated(): Boolean {
-        return dateFormatNoteView.value != DateFormat.NONE ||
-            timeFormatNoteView.value != TimeFormat.NONE
-    }
+    /** Exported notes always include their creation date (formatted like the device). */
+    fun showDateCreated(): Boolean = true
 
     private val importExportIgnored
         get() =
@@ -442,8 +370,6 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
                 textSizeOverview,
                 dateFormatOverview,
                 timeFormatOverview,
-                dateFormatNoteView,
-                timeFormatNoteView,
                 notesView,
                 notesSorting,
                 overviewTab,
@@ -461,12 +387,8 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
                 autoSaveAfterIdleTime,
                 imagesHiddenInOverview,
                 showDateOnCards,
-                settingsCollapsedSections,
                 autoRemoveDeletedNotesAfterDays,
-                editNoteActivityTopActions,
-                editNoteActivityBottomAction,
                 defaultNoteColor,
-                defaultListNoteViewMode,
                 theme,
                 amoledBlack,
                 biometricLock,
@@ -483,22 +405,23 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
 
         /** See [migratePreferences]. */
         internal const val PREFERENCES_SCHEMA_KEY = "preferencesSchemaId"
-        internal const val LATEST_PREFERENCES_SCHEMA = 1
+        internal const val LATEST_PREFERENCES_SCHEMA = 2
         internal const val LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY = "alwaysShowSearchBar"
         private const val LEGACY_SUPER_DARK_THEME = "superDark"
         private const val LEGACY_SUPER_DARK_THEME_NAME = "SUPER_DARK"
 
-        /** Amount of configurable actions in the top bar of the editor. */
-        const val EDIT_NOTE_TOP_ACTIONS_COUNT = 2
-        val DEFAULT_EDIT_NOTE_TOP_ACTIONS = listOf(EditAction.PIN, EditAction.REMINDERS)
-        internal val LEGACY_DEFAULT_EDIT_NOTE_TOP_ACTIONS =
-            listOf(EditAction.SEARCH, EditAction.REMINDERS, EditAction.PIN)
-
-        /**
-         * No longer displayed: the bottom bar of the editor has fixed actions since the redesign,
-         * the preference is kept for backward compatibility of exported settings.
-         */
-        val DEFAULT_EDIT_NOTE_BOTTOM_ACTION = EditAction.TOGGLE_VIEW_MODE
+        /** Preferences removed by the schema 2 (see [migratePreferences]). */
+        internal val LEGACY_REMOVED_KEYS_SCHEMA_2 =
+            listOf(
+                "editNoteActivityTopActions",
+                "editNoteActivityBottomAction",
+                "defaultListNoteViewMode",
+                // Editor dates follow the format of the device
+                "dateFormatNoteView",
+                "timeFormatNoteView",
+                // The settings are split into categories instead of collapsible sections
+                "settingsCollapsedSections",
+            )
 
         @Volatile private var instance: NotallyXPreferences? = null
 
