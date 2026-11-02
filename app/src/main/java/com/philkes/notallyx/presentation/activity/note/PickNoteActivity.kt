@@ -56,6 +56,7 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
                         labelTagsHiddenInOverview.value,
                         imagesHiddenInOverview.value,
                         notesSorting.value.sortedBy,
+                        showDateOnCards.value,
                     ),
                     application.getCurrentImagesDirectory(),
                     this@PickNoteActivity,

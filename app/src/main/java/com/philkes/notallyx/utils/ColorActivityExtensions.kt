@@ -120,7 +120,9 @@ private fun AppCompatActivity.showEditColorDialog(
     callback: (selectedColor: ColorString, oldColor: ColorString?) -> Unit,
     deleteCallback: (colorToDelete: ColorString, newColor: ColorString) -> Unit,
 ) {
-    val selectedColor = oldColor?.let { extractColor(it) } ?: extractColor(BaseNote.COLOR_DEFAULT)
+    // The picker edits the stored (light) value, never its rendered dark variant
+    val selectedColor =
+        oldColor?.let { extractColor(it, darkMode = false) } ?: extractColor(BaseNote.COLOR_DEFAULT)
     var editTextChangedByUser = false
     var dialog: androidx.appcompat.app.AlertDialog? = null
     val binding =
@@ -138,7 +140,11 @@ private fun AppCompatActivity.showEditColorDialog(
                     val hexCode = text.toString()
                     if (isValueChangedByUser && hexCode.length == 6) {
                         try {
-                            val color = this@showEditColorDialog.extractColor("#$hexCode")
+                            val color =
+                                this@showEditColorDialog.extractColor(
+                                    "#$hexCode",
+                                    darkMode = false,
+                                )
                             editTextChangedByUser = true
                             ColorPicker.selectByHsvColor(color)
                         } catch (e: Exception) {}
@@ -175,7 +181,10 @@ private fun AppCompatActivity.showEditColorDialog(
                         object : ItemListener {
                             override fun onClick(position: Int) {
                                 ColorPicker.selectByHsvColor(
-                                    this@showEditColorDialog.extractColor(existingColors[position])
+                                    this@showEditColorDialog.extractColor(
+                                        existingColors[position],
+                                        darkMode = false,
+                                    )
                                 )
                             }
 

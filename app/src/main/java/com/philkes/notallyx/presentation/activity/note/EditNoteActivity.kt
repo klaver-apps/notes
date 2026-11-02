@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.text.style.URLSpan
 import android.view.View
 import android.view.View.GONE
-import android.view.View.VISIBLE
 import android.widget.LinearLayout
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
@@ -168,21 +167,23 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
 
     override fun initBottomMenu() {
         super.initBottomMenu()
-        binding.BottomAppBarCenter.visibility = VISIBLE
         binding.BottomAppBarLeft.apply {
-            removeAllViews()
-            addIconButton(R.string.add_item, R.drawable.add, colorInt, marginStart = 0) {
-                AddNoteBottomSheet(actionHandler, colorInt)
-                    .show(supportFragmentManager, AddNoteBottomSheet.TAG)
-            }
             updateLayoutParams<ConstraintLayout.LayoutParams> { endToStart = -1 }
+            // Formatting ("Aa") between "attach" and "color"
             textFormatMenu =
-                addIconButton(R.string.edit, R.drawable.text_format, colorInt) {
+                addIconButton(R.string.text_formatting, R.drawable.text_format, colorInt) {
                         initBottomTextFormattingMenu()
                     }
                     .apply { isEnabled = binding.EnterBody.isActionModeOn }
+            removeView(textFormatMenu)
+            addView(textFormatMenu, 1)
         }
         setBottomAppBarColor(colorInt)
+    }
+
+    override fun openAddBottomSheet() {
+        AddNoteBottomSheet(actionHandler, colorInt)
+            .show(supportFragmentManager, AddNoteBottomSheet.TAG)
     }
 
     private fun initBottomTextFormattingMenu() {

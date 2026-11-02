@@ -100,8 +100,8 @@ class EditActivityTest : UiTestBase() {
 
         R.string.pin.byContentDescription().perform(click())
 
-        R.string.tap_for_more_options.byContentDescription().perform(click())
-        R.string.change_color.byText().perform(click())
+        // The color button of the bottom bar opens the colors dialog
+        R.string.change_color.byContentDescription().perform(click())
         R.id.CardView.byId(withContentDescription(BaseNote.COLOR_NEW)).perform(click())
         R.id.CardView.byId(withContentDescription(Color.CORAL.toColorString())).perform(click())
         R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
@@ -132,11 +132,13 @@ class EditActivityTest : UiTestBase() {
             )
         labelChip.check(matches(withText("label")))
 
-        R.string.read_only.byContentDescription().perform(click())
+        // The read mode is in the "more options" sheet, the chip switches back to edit mode
+        R.string.tap_for_more_options.byContentDescription().perform(click())
+        onDisplayView(withText(R.string.read_mode)).perform(click())
         R.id.EnterBody.byId(withText("Body")).perform(click())
 
-        R.string.edit.byContentDescription().perform(click())
-        R.string.add_item.byContentDescription().perform(click())
+        R.id.ReadOnlyChip.byId().perform(click())
+        R.string.adding_files.byContentDescription().perform(click())
         R.string.add_images.byText().check(matches(isDisplayed()))
 
         Espresso.pressBack()
@@ -223,7 +225,9 @@ class EditActivityTest : UiTestBase() {
     fun listItems() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
 
-        R.id.MakeList.byId().perform(click())
+        // The FAB creates a list when the "Lists" tab is selected
+        onView(withText(R.string.lists)).perform(click())
+        R.id.TakeNote.byId().perform(click())
 
         // 1. Create list items (Parent and 2 Children)
         R.id.MainListView.byId()

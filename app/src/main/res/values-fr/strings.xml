@@ -430,4 +430,88 @@
     <string name="yearly">Tous les ans</string>
     <string name="years">Ans</string>
     <string name="your_notes_associated">Vos notes associées à cette étiquette ne seront pas supprimées</string>
+    <string name="new_note">Nouvelle note</string>
+    <string name="new_list">Nouvelle liste</string>
+    <string name="amoled_black">Noir pur (AMOLED)</string>
+    <string name="amoled_black_hint">Utilise un fond noir intégral en mode sombre, économise la batterie sur les écrans OLED</string>
+    <string name="amoled_black_disabled">Disponible uniquement avec le thème sombre</string>
+    <plurals name="more_items">
+        <item quantity="one">+%1$d élément</item>
+        <item quantity="other">+%1$d éléments</item>
+    </plurals>
+    <plurals name="more_labels">
+        <item quantity="one">%1$d autre libellé</item>
+        <item quantity="other">%1$d autres libellés</item>
+    </plurals>
+    <plurals name="images_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <string name="checked_items_progress">%1$d éléments cochés sur %2$d</string>
+    <string name="selected">Sélectionnée</string>
+    <string name="reminder_on">Rappel : %1$s</string>
+    <string name="item_checked_description">%1$s, coché</string>
+    <string name="item_unchecked_description">%1$s, non coché</string>
+    <plurals name="attachments_count">
+        <item quantity="one">%1$d pièce jointe</item>
+        <item quantity="other">%1$d pièces jointes</item>
+    </plurals>
+    <string name="show_date_on_cards">Date sur les cartes</string>
+    <string name="show_date_on_cards_hint">Affiche la date en bas des cartes. Elle reste toujours visible dans l\'éditeur.</string>
+    <string name="search_notes">Rechercher dans vos notes</string>
+    <string name="search_lists">Rechercher dans vos listes</string>
+    <string name="show_as_list">Affichage en liste</string>
+    <string name="show_as_grid">Affichage en grille</string>
+    <plurals name="notes_selected">
+        <item quantity="one">%1$d sélectionnée</item>
+        <item quantity="other">%1$d sélectionnées</item>
+    </plurals>
+    <string name="empty_notes_title">Aucune note pour l\'instant</string>
+    <string name="empty_notes_message">Touchez « Nouvelle note » pour commencer.</string>
+    <string name="empty_lists_title">Aucune liste</string>
+    <string name="empty_lists_message">Courses, valise, tâches…</string>
+    <string name="empty_deleted_title">La corbeille est vide</string>
+    <string name="empty_deleted_message">Les notes supprimées y restent jusqu\'à ce que vous la vidiez.</string>
+    <string name="empty_archived_title">Aucune note archivée</string>
+    <string name="empty_label_title">Aucune note avec ce libellé</string>
+    <string name="empty_unlabeled_title">Toutes vos notes ont un libellé</string>
+    <string name="empty_reminders_title">Aucun rappel</string>
+    <string name="empty_search_title">Aucun résultat pour « %1$s »</string>
+    <string name="empty_search_no_keyword">Saisissez un mot pour rechercher dans vos notes</string>
+    <string name="empty_labels_title">Aucun libellé</string>
+    <string name="empty_labels_message">Les libellés vous aident à organiser vos notes.</string>
+    <string name="read_only_chip">Lecture · Modifier</string>
+    <string name="read_mode">Mode lecture</string>
+    <string name="modified_at">Modifié à %1$s</string>
+    <string name="modified_on">Modifié le %1$s</string>
+    <string name="text_formatting">Mise en forme</string>
+    <string name="checked_items_options">Options des éléments cochés</string>
+    <plurals name="checked_items_count">
+        <item quantity="one">%1$d élément coché</item>
+        <item quantity="other">%1$d éléments cochés</item>
+    </plurals>
+    <string name="list_progress">%1$d sur %2$d</string>
+    <string name="other_colors">Autres couleurs…</string>
+    <string name="default_color">Couleur par défaut</string>
+    <string name="expanded">déplié</string>
+    <string name="collapsed">replié</string>
+    <string name="home">Accueil</string>
+    <string name="edit_labels">Modifier les libellés</string>
+    <string name="new_label">Nouveau libellé</string>
+    <string name="rename">Renommer</string>
+    <string name="hide_in_navigation">Masquer du tiroir</string>
+    <string name="show_in_navigation">Afficher dans le tiroir</string>
+    <string name="more_options">Plus d\'options</string>
+    <string name="label_options">Options de « %1$s »</string>
+    <string name="label_hidden_in_navigation">%1$s · masqué du tiroir</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <string name="delete_label_named">Supprimer « %1$s » ?</string>
+    <plurals name="delete_label_impact">
+        <item quantity="one">%1$d note perdra ce libellé. La note elle-même n\'est pas supprimée.</item>
+        <item quantity="other">%1$d notes perdront ce libellé. Les notes elles-mêmes ne sont pas supprimées.</item>
+    </plurals>
+    <string name="theme_system">Système</string>
 </resources>

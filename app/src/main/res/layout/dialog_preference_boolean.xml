@@ -13,7 +13,7 @@
     android:id="@+id/Title"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:textAppearance="?attr/textAppearanceSubtitle2"
+    android:textAppearance="?attr/textAppearanceTitleSmall"
     android:textSize="16sp"
     android:paddingBottom="8dp"
     android:layout_marginTop="12dp"

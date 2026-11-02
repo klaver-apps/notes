@@ -148,7 +148,7 @@ class StringSetPreference(
 }
 
 class EnumListPreference<T>(
-    private val key: String,
+    val key: String,
     sharedPreferences: SharedPreferences,
     private val enumClass: Class<T>,
     defaultValue: List<T>,
@@ -321,11 +321,14 @@ enum class NotesView(override val textResId: Int) : StaticTextProvider {
     GRID(R.string.grid),
 }
 
+/**
+ * App theme. The former `SUPER_DARK` value is migrated to
+ * [DARK] + [NotallyXPreferences.amoledBlack] (see [NotallyXPreferences.migratePreferences]).
+ */
 enum class Theme(override val textResId: Int) : StaticTextProvider {
     LIGHT(R.string.light),
     DARK(R.string.dark),
-    SUPER_DARK(R.string.super_dark),
-    FOLLOW_SYSTEM(R.string.follow_system),
+    FOLLOW_SYSTEM(R.string.theme_system),
 }
 
 class ThreadLocalDateFormat(private val format: String, private val locale: Locale) {
@@ -418,6 +421,10 @@ val TextSizeSp.displaySmallerSize: Float
 val TextSizeSp.displayTitleSize: Float
     get() = this
 
+/** Size of the secondary information (tags, metadata) displayed in note cards. */
+val TextSizeSp.displayMetaSize: Float
+    get() = (this - 4).coerceAtLeast(10f)
+
 enum class ListItemSort(override val textResId: Int) : StaticTextProvider {
     NO_AUTO_SORT(R.string.no_auto_sort),
     AUTO_SORT_BY_CHECKED(R.string.auto_sort_by_checked),
@@ -468,7 +475,7 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
     SHARE(R.string.share, R.drawable.share),
     DELETE(R.string.delete, R.drawable.delete),
     ARCHIVE(R.string.archive, R.drawable.archive),
-    TOGGLE_VIEW_MODE(R.string.edit, R.drawable.visibility),
+    TOGGLE_VIEW_MODE(R.string.read_mode, R.drawable.menu_book),
     CONVERT(R.string.convert_to_list_note, R.drawable.convert_to_text),
     DELETE_FOREVER(R.string.delete_forever, R.drawable.delete),
     RESTORE(R.string.restore, R.drawable.restore),
@@ -492,7 +499,7 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
                     if (folder == Folder.ARCHIVED) R.drawable.unarchive else R.drawable.restore
                 TOGGLE_VIEW_MODE ->
                     if (viewMode == NoteViewMode.READ_ONLY) R.drawable.edit
-                    else R.drawable.visibility
+                    else R.drawable.menu_book
                 else -> drawableResId
             }
         val title =
@@ -504,7 +511,7 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
                 ARCHIVE -> if (folder == Folder.ARCHIVED) R.string.unarchive else R.string.archive
                 RESTORE -> if (folder == Folder.ARCHIVED) R.string.unarchive else R.string.restore
                 TOGGLE_VIEW_MODE ->
-                    if (viewMode == NoteViewMode.READ_ONLY) R.string.edit else R.string.read_only
+                    if (viewMode == NoteViewMode.READ_ONLY) R.string.edit else R.string.read_mode
                 CONVERT ->
                     if (type == Type.LIST) R.string.convert_to_text_note
                     else R.string.convert_to_list_note

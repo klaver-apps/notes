@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
@@ -20,6 +21,7 @@ import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,14 +29,19 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.google.android.material.tabs.TabLayout
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.ShadowContextImplMedia
 import com.philkes.notallyx.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.philkes.notallyx.data.model.Label
 import com.philkes.notallyx.data.model.Reminder
+import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
+import com.philkes.notallyx.presentation.activity.main.fragment.LabelsFragment
 import com.philkes.notallyx.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
+import com.philkes.notallyx.presentation.activity.note.EditListActivity
 import com.philkes.notallyx.presentation.activity.note.EditNoteActivity
+import com.philkes.notallyx.presentation.viewmodel.preference.NotesView
 import com.philkes.notallyx.test.FakeAndroidKeyStore
 import com.philkes.notallyx.test.byContentDescription
 import com.philkes.notallyx.test.byId
@@ -97,6 +104,9 @@ class ScreenshotTests {
 
     private val fixedTime = Date("2026-01-02 12:00".toMillis())
 
+    /** Reference date of [ShowcaseData], in the future so that its reminders are upcoming. */
+    private val showcaseTime = Date("2030-05-02 12:00".toMillis())
+
     companion object {
         @JvmStatic
         @BeforeClass
@@ -109,6 +119,8 @@ class ScreenshotTests {
     fun tearDown() {
         // Clean up static mocks after each test
         clearStaticMockk(EncryptedSharedPreferences::class)
+        // The database is shared between the tests of this class
+        runBlocking(Dispatchers.IO) { database.clearAllTables() }
     }
 
     @Test
@@ -193,7 +205,8 @@ class ScreenshotTests {
                 .captureRoboImage("${ScreenshotTests::class.java.simpleName}/labels/00_initial.png")
 
             // Edit Label
-            R.id.MainListView.byId().onPositionView(1, withId(R.id.EditButton)).perform(click())
+            // Rename, hide and delete are in the "more" menu of each row
+            scenario.labelsFragment { it.onEdit(1) }
             R.id.EditText.byId()
                 .inRoot(isDialog())
                 .perform(replaceText(""), typeText("Label Foo"), closeSoftKeyboard())
@@ -217,19 +230,17 @@ class ScreenshotTests {
                 )
 
             // Toggle Visibilities
-            R.id.MainListView.byId()
-                .onPositionView(1, withId(R.id.VisibilityButton))
-                .perform(click())
-            R.id.MainListView.byId()
-                .onPositionView(0, withId(R.id.VisibilityButton))
-                .perform(click())
+            scenario.labelsFragment { it.onToggleVisibility(1) }
+            ShadowLooper.idleMainLooper()
+            scenario.labelsFragment { it.onToggleVisibility(0) }
+            ShadowLooper.idleMainLooper()
             onView(isRoot())
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/labels/03_label_visibility_toggled.png"
                 )
 
             // Delete Label
-            R.id.MainListView.byId().onPositionView(2, withId(R.id.DeleteButton)).perform(click())
+            scenario.labelsFragment { it.onDelete(2) }
             onView(isRoot())
                 .inRoot(isDialog())
                 .captureRoboImage(
@@ -359,6 +370,127 @@ class ScreenshotTests {
                     "${ScreenshotTests::class.java.simpleName}/notesOverview/${"%02d".format(it)}_notes_overview_scroll.png"
                 },
             )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Redesign ("dark-first"): realistic data in dark, AMOLED and light mode
+    // ---------------------------------------------------------------------------------------
+
+    @Test @Config(qualifiers = "+night") fun redesignHomeDark() = redesignHome("dark")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun redesignHomeAmoled() = redesignHome("amoled", amoled = true)
+
+    @Test fun redesignHomeLight() = redesignHome("light")
+
+    @Test @Config(qualifiers = "+night") fun redesignEditorDark() = redesignEditor("dark")
+
+    @Test fun redesignEditorLight() = redesignEditor("light")
+
+    private fun redesignHome(variant: String, amoled: Boolean = false) = runTest {
+        SystemClock.setCurrentTimeMillis(fixedTime.time)
+        withContext(Dispatchers.IO) {
+            ShowcaseData.insert(showcaseTime)
+            preferences.notesView.save(NotesView.GRID)
+            preferences.amoledBlack.save(amoled)
+            // The selected tab is persisted between the tests of this class
+            preferences.overviewTab.save(Type.NOTE.name)
+        }
+        val folder = "${ScreenshotTests::class.java.simpleName}/redesign_$variant"
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/00_home_notes.png")
+
+            scenario.onActivity { activity ->
+                val listView = activity.findViewById<RecyclerView>(R.id.MainListView)
+                // 0: "Pinned" header, 1: first pinned note, 7: "Pâte à crêpes"
+                listView.findViewHolderForAdapterPosition(1)?.itemView?.performLongClick()
+                listView.findViewHolderForAdapterPosition(7)?.itemView?.performClick()
+            }
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/01_selection.png")
+            // Closes the selection
+            pressBack()
+            ShadowLooper.idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<TabLayout>(R.id.OverviewTabs).getTabAt(1)?.select()
+            }
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/02_home_lists.png")
+
+            scenario.onActivity { activity ->
+                activity
+                    .findViewById<DrawerLayout>(R.id.DrawerLayout)
+                    .openDrawer(GravityCompat.START, false)
+            }
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/03_drawer.png")
+        }
+        val labelsIntent =
+            Intent(context, MainActivity::class.java).apply {
+                putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Labels)
+            }
+        ActivityScenario.launch<MainActivity>(labelsIntent).use {
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/04_labels.png")
+        }
+        val settingsIntent =
+            Intent(context, MainActivity::class.java).apply {
+                putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
+            }
+        ActivityScenario.launch<MainActivity>(settingsIntent).use {
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/05_settings.png")
+        }
+        val remindersIntent =
+            Intent(context, MainActivity::class.java).apply {
+                putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Reminders)
+            }
+        ActivityScenario.launch<MainActivity>(remindersIntent).use {
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/06_reminders.png")
+        }
+    }
+
+    private fun redesignEditor(variant: String) = runTest {
+        SystemClock.setCurrentTimeMillis(fixedTime.time)
+        val ids = withContext(Dispatchers.IO) { ShowcaseData.insert(showcaseTime) }
+        val folder = "${ScreenshotTests::class.java.simpleName}/redesign_$variant"
+        val noteIntent =
+            Intent(context, EditNoteActivity::class.java).apply {
+                putExtra(EXTRA_SELECTED_BASE_NOTE, ids[2])
+            }
+        ActivityScenario.launch<EditNoteActivity>(noteIntent).use {
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/10_editor_note.png")
+            onView(withContentDescription(R.string.tap_for_more_options)).perform(click())
+            ShadowLooper.idleMainLooper()
+            onView(isRoot())
+                .inRoot(isDialog())
+                .captureRoboImage("$folder/12_editor_more_options.png")
+        }
+        val listIntent =
+            Intent(context, EditListActivity::class.java).apply {
+                putExtra(EXTRA_SELECTED_BASE_NOTE, ids[7])
+            }
+        ActivityScenario.launch<EditListActivity>(listIntent).use {
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/11_editor_list.png")
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.labelsFragment(action: (LabelsFragment) -> Unit) {
+        onActivity { activity ->
+            val fragment =
+                activity.supportFragmentManager
+                    .findFragmentById(R.id.NavHostFragment)!!
+                    .childFragmentManager
+                    .fragments
+                    .first() as LabelsFragment
+            action(fragment)
         }
     }
 

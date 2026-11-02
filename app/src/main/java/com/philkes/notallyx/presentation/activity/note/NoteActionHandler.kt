@@ -115,12 +115,7 @@ class NoteActionHandler(
                     val list = result.data?.getStringArrayListExtra(EXTRA_SELECTED_LABELS)
                     if (list != null && list != notallyModel.labels) {
                         notallyModel.setLabels(list)
-                        activity.binding.LabelGroup.bindLabels(
-                            notallyModel.labels,
-                            notallyModel.textSize,
-                            paddingTop = true,
-                            activity.colorInt,
-                        )
+                        activity.bindLabels()
                         activity.resetIdleTimer()
                     }
                 }
@@ -290,6 +285,14 @@ class NoteActionHandler(
         val intent = Intent(activity, SelectLabelsActivity::class.java)
         intent.putStringArrayListExtra(EditActivity.EXTRA_SELECTED_LABELS, notallyModel.labels)
         selectLabelsActivityResultLauncher.launch(intent)
+    }
+
+    /** Applies [color] to the note, e.g. selected in the "more options" sheet. */
+    fun applyColor(color: String) {
+        if (color == notallyModel.color) return
+        notallyModel.color = color
+        activity.setColor()
+        activity.resetIdleTimer()
     }
 
     private fun changeColor() {

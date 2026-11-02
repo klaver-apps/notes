@@ -33,13 +33,10 @@ class RemindersFragment : NotesFragment() {
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch { allReminderNotes.collect { _ -> applyFilter(filterMode) } }
         }
-        binding?.ReminderFilter?.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (checkedIds.isEmpty()) {
-                binding?.ReminderFilter?.check(R.id.upcoming)
-                return@setOnCheckedStateChangeListener
-            }
+        binding?.ReminderFilter?.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
             filterMode =
-                when (checkedIds.first()) {
+                when (checkedId) {
                     R.id.elapsed -> FilterOptions.ELAPSED
                     R.id.upcoming -> FilterOptions.UPCOMING
                     else -> FilterOptions.ALL
@@ -49,6 +46,8 @@ class RemindersFragment : NotesFragment() {
     }
 
     override fun getBackground(): Int = R.drawable.notifications
+
+    override fun getEmptyTitle() = getString(R.string.empty_reminders_title)
 
     override fun getFlow(): Flow<List<Item>> = currentReminderNotes
 

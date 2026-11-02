@@ -744,6 +744,21 @@ fun waitUntilSettingsValue(settingId: Int, valueResId: Int, timeoutMs: Long = 15
     }
 }
 
+/** Waits until the switch of the boolean preference [settingId] is [checked]. */
+fun waitUntilSettingsSwitch(settingId: Int, checked: Boolean, timeoutMs: Long = 15_000L) {
+    waitUntilSucceeds(timeoutMs) {
+        onView(withId(settingId))
+            .perform(scrollTo())
+            .check(
+                matches(
+                    hasDescendant(
+                        allOf(withId(R.id.Switch), if (checked) isChecked() else isNotChecked())
+                    )
+                )
+            )
+    }
+}
+
 fun enableBiometricLock(encryptDb: Boolean = false) {
     onView(withId(R.id.BiometricLock)).perform(scrollTo(), click())
     R.string.enabled.byText().perform(click())

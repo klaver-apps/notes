@@ -435,4 +435,89 @@
     <string name="yearly">Yearly</string>
     <string name="years">Years</string>
     <string name="your_notes_associated">Your notes attached to this label will not be deleted</string>
+    <string name="new_note">New note</string>
+    <string name="new_list">New list</string>
+    <string name="amoled_black">Pure black (AMOLED)</string>
+    <string name="amoled_black_hint">Uses a fully black background in dark mode, saves battery on OLED screens</string>
+    <string name="amoled_black_disabled">Only available with the dark theme</string>
+    <plurals name="more_items">
+        <item quantity="one">+%1$d item</item>
+        <item quantity="other">+%1$d items</item>
+    </plurals>
+    <plurals name="more_labels">
+        <item quantity="one">%1$d more label</item>
+        <item quantity="other">%1$d more labels</item>
+    </plurals>
+    <plurals name="images_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <string name="checked_items_progress">%1$d of %2$d items checked</string>
+    <string name="selected">Selected</string>
+    <string name="reminder_on">Reminder: %1$s</string>
+    <string name="item_checked_description">%1$s, checked</string>
+    <string name="item_unchecked_description">%1$s, not checked</string>
+    <plurals name="attachments_count">
+        <item quantity="one">%1$d attachment</item>
+        <item quantity="other">%1$d attachments</item>
+    </plurals>
+    <string name="show_date_on_cards">Date on cards</string>
+    <string name="show_date_on_cards_hint">Displays the date at the bottom of the note cards. It is always visible in the editor.</string>
+    <string name="search_notes">Search your notes</string>
+    <string name="search_lists">Search your lists</string>
+    <string name="show_as_list">List view</string>
+    <string name="show_as_grid">Grid view</string>
+    <plurals name="notes_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="empty_notes_title">No notes yet</string>
+    <string name="empty_notes_message">Tap “New note” to get started.</string>
+    <string name="empty_lists_title">No lists yet</string>
+    <string name="empty_lists_message">Groceries, packing, to-dos…</string>
+    <string name="empty_deleted_title">The bin is empty</string>
+    <string name="empty_deleted_message">Deleted notes stay here until you empty the bin.</string>
+    <string name="empty_archived_title">No archived notes</string>
+    <string name="empty_label_title">No notes with this label</string>
+    <string name="empty_unlabeled_title">All your notes have a label</string>
+    <string name="empty_reminders_title">No reminders</string>
+    <string name="empty_search_title">No results for “%1$s”</string>
+    <string name="empty_search_no_keyword">Type to search your notes</string>
+    <string name="empty_labels_title">No labels yet</string>
+    <string name="empty_labels_message">Labels help you organize your notes.</string>
+    <string name="read_only_chip">Read only · Edit</string>
+    <string name="read_mode">Read mode</string>
+    <string name="modified_at">Modified %1$s</string>
+    <string name="modified_on">Modified %1$s</string>
+    <string name="text_formatting">Formatting</string>
+    <string name="checked_items_options">Checked items options</string>
+    <plurals name="checked_items_count">
+        <item quantity="one">%1$d checked item</item>
+        <item quantity="other">%1$d checked items</item>
+    </plurals>
+    <string name="list_progress">%1$d of %2$d</string>
+    <string name="other_colors">Other colors…</string>
+    <string name="default_color">Default color</string>
+    <string name="expanded">expanded</string>
+    <string name="collapsed">collapsed</string>
+    <string name="home">Home</string>
+    <string name="edit_labels">Edit labels</string>
+    <string name="new_label">New label</string>
+    <string name="rename">Rename</string>
+    <string name="hide_in_navigation">Hide from drawer</string>
+    <string name="show_in_navigation">Show in drawer</string>
+    <string name="more_options">More options</string>
+    <string name="label_options">Options of “%1$s”</string>
+    <string name="label_hidden_in_navigation">%1$s · hidden from drawer</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <string name="delete_label_named">Delete “%1$s”?</string>
+    <plurals name="delete_label_impact">
+        <item quantity="one">%1$d note will lose this label. The note itself is not deleted.</item>
+        <item quantity="other">%1$d notes will lose this label. The notes themselves are not deleted.</item>
+    </plurals>
+    <string name="settings_section_tag" translatable="false">settings_section</string>
+    <string name="theme_system">System</string>
 </resources>

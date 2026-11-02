@@ -1,5 +1,5 @@
 <resources>
-    <color name="md_theme_primary">#7285D0</color>
+    <color name="md_theme_primary">#4E5C92</color>
     <color name="md_theme_onPrimary">#FFFFFF</color>
     <color name="md_theme_primaryContainer">#DCE1FF</color>
     <color name="md_theme_onPrimaryContainer">#05164B</color>
@@ -152,5 +152,13 @@
     <color name="ContainerLight">#FAF8FF</color>
     <color name="ContainerDark">#1A1B21</color>
     <color name="ContainerSuperDark">#000000</color>
+
+    <!-- AMOLED (pure black) surfaces, see ThemeOverlay.App.Amoled -->
+    <color name="amoled_surface">#000000</color>
+    <color name="amoled_surfaceContainerLow">#0D0E11</color>
+    <color name="amoled_surfaceContainer">#131418</color>
+    <color name="amoled_surfaceContainerHigh">#1B1D22</color>
+    <color name="amoled_surfaceContainerHighest">#24262C</color>
+    <color name="amoled_outlineVariant">#2A2C32</color>
 
 </resources>

@@ -14,12 +14,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.viewbinding.ViewBinding
-import com.google.android.material.color.DynamicColors
 import com.philkes.notallyx.NotallyXApplication
 import com.philkes.notallyx.R
+import com.philkes.notallyx.presentation.applyAppTheme
 import com.philkes.notallyx.presentation.setupProgressDialog
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
-import com.philkes.notallyx.presentation.viewmodel.preference.Theme
 import com.philkes.notallyx.presentation.viewmodel.progress.MigrationProgress
 import com.philkes.notallyx.utils.log
 import com.philkes.notallyx.utils.secondsBetween
@@ -55,16 +54,7 @@ abstract class LockedActivity<T : ViewBinding> : AppCompatActivity() {
         setupGlobalExceptionHandler()
         initViewModel()
         notallyXApplication = (application as NotallyXApplication)
-        if (preferences.useDynamicColors.value) {
-            if (DynamicColors.isDynamicColorAvailable()) {
-                DynamicColors.applyToActivitiesIfAvailable(notallyXApplication)
-            }
-        } else {
-            when (preferences.theme.value) {
-                Theme.SUPER_DARK -> theme.applyStyle(R.style.AppTheme_SuperDark, true)
-                else -> theme.applyStyle(R.style.AppTheme, true)
-            }
-        }
+        applyAppTheme(preferences)
         biometricAuthenticationActivityResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 if (result.resultCode == Activity.RESULT_OK) {

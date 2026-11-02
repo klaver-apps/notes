@@ -7,14 +7,19 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.text.method.PasswordTransformationMethod
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.LinearLayout
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.color.DynamicColors
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
@@ -23,11 +28,11 @@ import com.philkes.notallyx.databinding.ChoiceItemBinding
 import com.philkes.notallyx.databinding.DialogDatetimeFormatBinding
 import com.philkes.notallyx.databinding.DialogNotesSortBinding
 import com.philkes.notallyx.databinding.DialogPreferenceBooleanBinding
-import com.philkes.notallyx.databinding.DialogPreferenceEnumWithToggleBinding
 import com.philkes.notallyx.databinding.DialogSelectionBoxBinding
 import com.philkes.notallyx.databinding.DialogTextInputBinding
 import com.philkes.notallyx.databinding.PreferenceBinding
 import com.philkes.notallyx.databinding.PreferenceSeekbarBinding
+import com.philkes.notallyx.databinding.PreferenceSegmentedBinding
 import com.philkes.notallyx.databinding.PreferenceStepperBinding
 import com.philkes.notallyx.presentation.checkedTag
 import com.philkes.notallyx.presentation.hideKeyboard
@@ -55,7 +60,6 @@ import com.philkes.notallyx.presentation.viewmodel.preference.NotesSortPreferenc
 import com.philkes.notallyx.presentation.viewmodel.preference.SortDirection
 import com.philkes.notallyx.presentation.viewmodel.preference.StringPreference
 import com.philkes.notallyx.presentation.viewmodel.preference.TextProvider
-import com.philkes.notallyx.presentation.viewmodel.preference.Theme
 import com.philkes.notallyx.presentation.viewmodel.preference.TimeFormat
 import com.philkes.notallyx.utils.getDocumentFolder
 import com.philkes.notallyx.utils.security.AuthenticatorProvider
@@ -207,52 +211,52 @@ fun PreferenceBinding.setup(
     }
 }
 
-fun PreferenceBinding.setup(
-    themePreference: EnumPreference<Theme>,
-    themeValue: Theme,
-    useDynamicColorsValue: Boolean,
+/** Enum preference with a few values, displayed as a segmented button (e.g. theme, view). */
+inline fun <reified T> PreferenceSegmentedBinding.setup(
+    enumPreference: EnumPreference<T>,
+    value: T,
     context: Context,
-    layoutInflater: LayoutInflater,
-    onSave: (theme: Theme, useDynamicColors: Boolean) -> Unit,
-) {
-    Title.setText(themePreference.titleResId!!)
-
-    Value.text = themeValue.getText(context)
-
-    root.setOnClickListener {
-        val layout = DialogPreferenceEnumWithToggleBinding.inflate(layoutInflater, null, false)
-        Theme.entries.forEachIndexed { idx, theme ->
-            ChoiceItemBinding.inflate(layoutInflater).root.apply {
-                id = idx
-                text = theme.getText(context)
-                tag = theme
-                layout.EnumRadioGroup.addView(this)
-                if (theme == themeValue) {
-                    layout.EnumRadioGroup.check(this.id)
+    crossinline onSave: (newValue: T) -> Unit,
+) where T : Enum<T>, T : TextProvider {
+    Title.setText(enumPreference.titleResId!!)
+    ToggleGroup.clearOnButtonCheckedListeners()
+    ToggleGroup.removeAllViews()
+    T::class.java.enumConstants!!.forEach { entry ->
+        val button =
+            MaterialButton(
+                    context,
+                    null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle,
+                )
+                .apply {
+                    id = View.generateViewId()
+                    text = entry.getText(context)
+                    tag = entry
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
                 }
+        ToggleGroup.addView(
+            button,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        if (entry == value) {
+            ToggleGroup.check(button.id)
+        }
+    }
+    ToggleGroup.addOnButtonCheckedListener { group, checkedId, isChecked ->
+        if (isChecked) {
+            @Suppress("UNCHECKED_CAST") val newValue = group.findViewById<View>(checkedId).tag as T
+            if (newValue != value) {
+                onSave(newValue)
             }
         }
-
-        layout.Toggle.apply {
-            isVisible = DynamicColors.isDynamicColorAvailable()
-            setText(R.string.theme_use_dynamic_colors)
-            isChecked = useDynamicColorsValue
-        }
-
-        MaterialAlertDialogBuilder(context)
-            .setTitle(themePreference.titleResId)
-            .setView(layout.root)
-            .setPositiveButton(R.string.save) { dialog, _ ->
-                dialog.cancel()
-                val theme = layout.EnumRadioGroup.checkedTag() as Theme
-                val useDynamicColors = layout.Toggle.isChecked
-                onSave(theme, useDynamicColors)
-            }
-            .setCancelButton()
-            .show()
     }
 }
 
+/**
+ * Boolean preference displayed with a switch: tapping the row toggles it directly. [messageResId]
+ * is displayed as summary.
+ */
 fun PreferenceBinding.setup(
     preference: BooleanPreference,
     value: Boolean,
@@ -265,40 +269,30 @@ fun PreferenceBinding.setup(
 ) {
     Title.setText(preference.titleResId!!)
 
-    if (enabled) {
-        Value.setText(if (value) R.string.enabled else R.string.disabled)
-    } else {
-        disabledTextResId?.let { Value.setText(it) }
+    val summaryResId = if (enabled) messageResId else disabledTextResId ?: messageResId
+    summaryResId?.let { Value.setText(it) }
+    Value.isVisible = summaryResId != null
+    Switch.apply {
+        isVisible = true
+        isChecked = value
+        isEnabled = enabled
     }
     root.isEnabled = enabled
-    root.setOnClickListener {
-        val layout =
-            DialogPreferenceBooleanBinding.inflate(layoutInflater, null, false).apply {
-                Title.setText(preference.titleResId)
-                messageResId?.let { Message.setText(it) }
-                if (value) {
-                    EnabledButton.isChecked = true
-                } else {
-                    DisabledButton.isChecked = true
-                }
+    root.setOnClickListener { onSave.invoke(!value) }
+    ViewCompat.setAccessibilityDelegate(
+        root,
+        object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(
+                host: View,
+                info: AccessibilityNodeInfoCompat,
+            ) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = android.widget.Switch::class.java.name
+                info.isCheckable = true
+                info.isChecked = value
             }
-        val dialog =
-            MaterialAlertDialogBuilder(context).setView(layout.root).setCancelButton().show()
-        layout.apply {
-            EnabledButton.setOnClickListener {
-                dialog.cancel()
-                if (!value) {
-                    onSave.invoke(true)
-                }
-            }
-            DisabledButton.setOnClickListener {
-                dialog.cancel()
-                if (value) {
-                    onSave.invoke(false)
-                }
-            }
-        }
-    }
+        },
+    )
 }
 
 fun PreferenceBinding.setupPeriodicBackup(

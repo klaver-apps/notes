@@ -1,5 +1,6 @@
 package com.philkes.notallyx.presentation.view.note.listitem.adapter
 
+import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -17,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView.NO_POSITION
 import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
 import cn.leaqi.drawer.SwipeDrawer.STATE_CLOSE
 import cn.leaqi.drawer.SwipeDrawer.STATE_OPEN
+import com.google.android.material.R as MaterialR
 import com.philkes.notallyx.data.imports.txt.extractListItems
 import com.philkes.notallyx.data.imports.txt.findListSyntaxRegex
 import com.philkes.notallyx.data.model.ListItem
@@ -24,6 +26,8 @@ import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.databinding.RecyclerListItemBinding
 import com.philkes.notallyx.presentation.clone
 import com.philkes.notallyx.presentation.createListTextWatcherWithHistory
+import com.philkes.notallyx.presentation.getColorFromAttr
+import com.philkes.notallyx.presentation.getContrastFontColor
 import com.philkes.notallyx.presentation.setControlsContrastColorForAllViews
 import com.philkes.notallyx.presentation.setOnNextAction
 import com.philkes.notallyx.presentation.setTextSizeSp
@@ -33,6 +37,7 @@ import com.philkes.notallyx.presentation.view.note.listitem.firstBodyOrEmptyStri
 import com.philkes.notallyx.presentation.viewmodel.preference.ListItemSort
 import com.philkes.notallyx.presentation.viewmodel.preference.editBodySize
 import com.philkes.notallyx.presentation.viewmodel.preference.isAutoSortChecked
+import com.philkes.notallyx.presentation.withAlpha
 import com.philkes.notallyx.utils.changehistory.EditTextState
 import com.philkes.notallyx.utils.copyToClipBoard
 import com.philkes.notallyx.utils.textMaxLengthFilter
@@ -109,6 +114,8 @@ class ListItemVH(
                     item.checked && autoSort.isAutoSortChecked -> INVISIBLE
                     else -> VISIBLE
                 }
+            // Only revealed on the focused item, but it can still be dragged from any item
+            alpha = if (binding.EditText.hasFocus()) 1f else 0f
             contentDescription = "Drag$position"
         }
 
@@ -124,6 +131,30 @@ class ListItemVH(
             selected?.let { binding.EditText.select(it.startIdx, it.endIdx) }
         }
         binding.root.setControlsContrastColorForAllViews(backgroundColor)
+        updateColors(backgroundColor)
+    }
+
+    private fun updateColors(@ColorInt backgroundColor: Int) {
+        val context = binding.root.context
+        val controlsColor = context.getContrastFontColor(backgroundColor)
+        // Checked items use the primary color on notes without color
+        val checkedColor =
+            if (backgroundColor == context.getColorFromAttr(MaterialR.attr.colorSurface)) {
+                context.getColorFromAttr(androidx.appcompat.R.attr.colorPrimary)
+            } else controlsColor
+        binding.CheckBox.buttonTintList =
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(checkedColor, controlsColor.withAlpha(0.72f)),
+            )
+        binding.Delete.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
+        binding.DragHandle.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
+    }
+
+    /** Reveals the fine editing controls (drag handle, delete) only on the focused item. */
+    private fun onFocusChanged(hasFocus: Boolean) {
+        binding.Delete.visibility = if (hasFocus) VISIBLE else INVISIBLE
+        binding.DragHandle.animate().alpha(if (hasFocus) 1f else 0f).setDuration(150).start()
     }
 
     fun focusEditText(
@@ -158,12 +189,10 @@ class ListItemVH(
                 } else {
                     paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
                 }
-            alpha = if (item.checked) 0.5f else 1.0f
+            alpha = if (item.checked) 0.6f else 1.0f
             contentDescription = "EditText$position"
             if (viewMode == NoteViewMode.EDIT) {
-                setOnFocusChangeListener { _, hasFocus ->
-                    binding.Delete.visibility = if (hasFocus) VISIBLE else INVISIBLE
-                }
+                setOnFocusChangeListener { _, hasFocus -> onFocusChanged(hasFocus) }
                 binding.Content.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
             } else {
                 onFocusChangeListener = null

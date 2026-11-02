@@ -91,8 +91,7 @@ class NotallyXApplication : Application(), Application.ActivityLifecycleCallback
         applicationScope.launch {
             preferences.theme.flow.withPrevious().collect { (oldTheme, theme) ->
                 when (theme) {
-                    Theme.DARK,
-                    Theme.SUPER_DARK ->
+                    Theme.DARK ->
                         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
 
                     Theme.LIGHT ->

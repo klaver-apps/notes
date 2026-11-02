@@ -18,15 +18,19 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.google.android.material.textview.MaterialTextView
@@ -46,6 +50,7 @@ import com.philkes.notallyx.presentation.format
 import com.philkes.notallyx.presentation.getQuantityStringPlain
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.setCancelButton
+import com.philkes.notallyx.presentation.setCompoundDrawableTint
 import com.philkes.notallyx.presentation.setEnabledSecureFlag
 import com.philkes.notallyx.presentation.setupImportProgressDialog
 import com.philkes.notallyx.presentation.showAndFocus
@@ -62,6 +67,7 @@ import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackup
 import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_MAX_MIN
 import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_PERIOD_DAYS_MIN
 import com.philkes.notallyx.presentation.viewmodel.preference.PeriodicBackupsPreference
+import com.philkes.notallyx.presentation.viewmodel.preference.Theme
 import com.philkes.notallyx.scheduleAutoRemoveOldDeletedNotes
 import com.philkes.notallyx.utils.MIME_TYPE_JSON
 import com.philkes.notallyx.utils.MIME_TYPE_ZIP
@@ -116,7 +122,75 @@ class SettingsFragment : Fragment() {
             setupSettings(binding)
         }
         setupAbout(binding)
+        setupCollapsibleSections(binding)
         return binding.root
+    }
+
+    private val sectionContainers = mutableListOf<LinearLayout>()
+
+    /**
+     * Groups the settings of each section (header -> divider) in a container that can be collapsed
+     * by tapping the header. All sections are expanded by default, the collapsed ones are
+     * remembered.
+     */
+    private fun setupCollapsibleSections(binding: FragmentSettingsBinding) {
+        val root = binding.NestedScrollView.getChildAt(0) as? LinearLayout ?: return
+        val sectionTag = getString(R.string.settings_section_tag)
+        val collapsedSections = model.preferences.settingsCollapsedSections.value
+        sectionContainers.clear()
+        val children = root.children.toList()
+        var index = 0
+        while (index < children.size) {
+            val header = children[index]
+            index++
+            if (header !is TextView || header.tag != sectionTag) continue
+            val sectionViews = mutableListOf<View>()
+            while (index < children.size) {
+                val child = children[index]
+                // A divider (plain view) or the next header ends the section
+                if (child.javaClass == View::class.java || child.tag == sectionTag) break
+                sectionViews.add(child)
+                index++
+            }
+            val container =
+                LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+            sectionViews.forEach { view ->
+                root.removeView(view)
+                container.addView(view)
+            }
+            root.addView(container, root.indexOfChild(header) + 1)
+            val sectionIndex = sectionContainers.size
+            sectionContainers.add(container)
+            header.setOnClickListener {
+                header.updateSectionHeader(container, !container.isVisible)
+                saveCollapsedSections()
+            }
+            header.updateSectionHeader(container, sectionIndex.toString() !in collapsedSections)
+        }
+    }
+
+    private fun saveCollapsedSections() {
+        val collapsed =
+            sectionContainers.indices
+                .filter { !sectionContainers[it].isVisible }
+                .map { it.toString() }
+                .toSet()
+        model.savePreference(model.preferences.settingsCollapsedSections, collapsed)
+    }
+
+    private fun TextView.updateSectionHeader(container: View, expanded: Boolean) {
+        container.isVisible = expanded
+        setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0,
+            0,
+            if (expanded) R.drawable.expand_more else R.drawable.chevron_right,
+            0,
+        )
+        setCompoundDrawableTint(currentTextColor)
+        ViewCompat.setStateDescription(
+            this,
+            getString(if (expanded) R.string.expanded else R.string.collapsed),
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -140,6 +214,7 @@ class SettingsFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+
         if (model.showRefreshBackupsFolderAfterThemeChange) {
             outState.putBoolean(EXTRA_SHOW_IMPORT_BACKUPS_FOLDER, true)
         }
@@ -287,6 +362,19 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    private fun restartToApplyTheme() {
+        val packageManager = requireContext().packageManager
+        val intent = packageManager.getLaunchIntentForPackage(requireContext().packageName)
+        val componentName = intent!!.component
+        val mainIntent =
+            Intent.makeRestartActivityTask(componentName).apply {
+                putExtra(MainActivity.EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
+            }
+        mainIntent.setPackage(requireContext().packageName)
+        requireContext().startActivity(mainIntent)
+        Runtime.getRuntime().exit(0)
+    }
+
     private fun NotallyXPreferences.setupAppearance(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
@@ -298,32 +386,45 @@ class SettingsFragment : Fragment() {
             }
 
             launch {
-                combine(theme.flow, useDynamicColors.flow) { themeValue, useDynamicColorsValue ->
-                        Pair(themeValue, useDynamicColorsValue)
+                theme.flow.collect { themeValue ->
+                    binding.Theme.setup(theme, themeValue, requireContext()) { newThemeValue ->
+                        model.savePreference(theme, newThemeValue)
+                        restartToApplyTheme()
                     }
-                    .collect { (themeValue, useDynamicColorsValue) ->
-                        binding.Theme.setup(
-                            theme,
-                            themeValue,
-                            useDynamicColorsValue,
+                }
+            }
+
+            launch {
+                useDynamicColors.flow.collect { value ->
+                    binding.DynamicColors.root.isVisible = DynamicColors.isDynamicColorAvailable()
+                    binding.DynamicColors.setup(
+                        useDynamicColors,
+                        value,
+                        requireContext(),
+                        layoutInflater,
+                    ) { enabled ->
+                        model.savePreference(useDynamicColors, enabled)
+                        restartToApplyTheme()
+                    }
+                }
+            }
+
+            launch {
+                combine(theme.flow, amoledBlack.flow) { themeValue, amoledValue ->
+                        Pair(themeValue, amoledValue)
+                    }
+                    .collect { (themeValue, amoledValue) ->
+                        binding.AmoledBlack.setup(
+                            amoledBlack,
+                            amoledValue,
                             requireContext(),
                             layoutInflater,
-                        ) { newThemeValue, newUseDynamicColorsValue ->
-                            model.savePreference(theme, newThemeValue)
-                            model.savePreference(useDynamicColors, newUseDynamicColorsValue)
-                            val packageManager = requireContext().packageManager
-                            val intent =
-                                packageManager.getLaunchIntentForPackage(
-                                    requireContext().packageName
-                                )
-                            val componentName = intent!!.component
-                            val mainIntent =
-                                Intent.makeRestartActivityTask(componentName).apply {
-                                    putExtra(MainActivity.EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
-                                }
-                            mainIntent.setPackage(requireContext().packageName)
-                            requireContext().startActivity(mainIntent)
-                            Runtime.getRuntime().exit(0)
+                            R.string.amoled_black_hint,
+                            enabled = themeValue != Theme.LIGHT,
+                            disabledTextResId = R.string.amoled_black_disabled,
+                        ) { enabled ->
+                            model.savePreference(amoledBlack, enabled)
+                            restartToApplyTheme()
                         }
                     }
             }
@@ -344,6 +445,20 @@ class SettingsFragment : Fragment() {
                             model.savePreference(timeFormatOverview, newTime)
                         }
                     }
+            }
+
+            launch {
+                showDateOnCards.flow.collect { value ->
+                    binding.ShowDateOnCards.setup(
+                        showDateOnCards,
+                        value,
+                        requireContext(),
+                        layoutInflater,
+                        R.string.show_date_on_cards_hint,
+                    ) { enabled ->
+                        model.savePreference(showDateOnCards, enabled)
+                    }
+                }
             }
 
             launch {
@@ -384,20 +499,6 @@ class SettingsFragment : Fragment() {
                         value = value,
                     ) { newValue ->
                         model.savePreference(textSizeOverview, newValue)
-                    }
-                }
-            }
-
-            launch {
-                alwaysShowSearchBar.flow.collect { value ->
-                    binding.ShowSearchInTopBar.setup(
-                        alwaysShowSearchBar,
-                        value,
-                        requireContext(),
-                        layoutInflater,
-                        R.string.always_show_search_bar_hint,
-                    ) { enabled ->
-                        model.savePreference(alwaysShowSearchBar, enabled)
                     }
                 }
             }

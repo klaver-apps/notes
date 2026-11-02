@@ -3,4 +3,6 @@
     <integer name="config_navAnimTime">300</integer>
     <dimen name="afs_min_touch_target_size">14dp</dimen>
     <fraction name="alpha_secondary">0.65</fraction>
+    <!-- Bottom space kept free below lists so that the FAB never hides the last item -->
+    <dimen name="fab_clearance">88dp</dimen>
 </resources>

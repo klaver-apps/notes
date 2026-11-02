@@ -2,8 +2,6 @@ package com.philkes.notallyx.presentation.activity.main.fragment
 
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -11,16 +9,18 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
 import com.philkes.notallyx.data.model.Label
 import com.philkes.notallyx.databinding.DialogInputBinding
 import com.philkes.notallyx.databinding.FragmentNotesBinding
+import com.philkes.notallyx.presentation.activity.main.MainActivity
 import com.philkes.notallyx.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
 import com.philkes.notallyx.presentation.add
 import com.philkes.notallyx.presentation.displayEditLabelDialog
-import com.philkes.notallyx.presentation.initListView
+import com.philkes.notallyx.presentation.getQuantityString
 import com.philkes.notallyx.presentation.repeatOnLifecycleScope
 import com.philkes.notallyx.presentation.setCancelButton
 import com.philkes.notallyx.presentation.showAndFocus
@@ -28,8 +28,10 @@ import com.philkes.notallyx.presentation.showToast
 import com.philkes.notallyx.presentation.view.main.label.LabelAdapter
 import com.philkes.notallyx.presentation.view.main.label.LabelData
 import com.philkes.notallyx.presentation.view.main.label.LabelListener
+import com.philkes.notallyx.presentation.viewmodel.main.MainActivityViewModel
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.LabelsViewModel
 import kotlinx.coroutines.flow.combine
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class LabelsFragment : Fragment(), LabelListener {
@@ -39,6 +41,7 @@ class LabelsFragment : Fragment(), LabelListener {
     private var itemTouchHelper: ItemTouchHelper? = null
 
     private val model: LabelsViewModel by viewModel()
+    private val mainActivityViewModel: MainActivityViewModel by activityViewModel()
 
     override fun onDestroyView() {
         super.onDestroyView()
@@ -51,9 +54,14 @@ class LabelsFragment : Fragment(), LabelListener {
         labelAdapter = LabelAdapter(this)
 
         binding?.MainListView?.apply {
-            initListView(requireContext())
+            layoutManager = LinearLayoutManager(requireContext())
+            setPadding(0, 0, 0, resources.getDimensionPixelSize(R.dimen.fab_clearance))
             adapter = labelAdapter
-            binding?.ImageView?.setImageResource(R.drawable.label)
+            binding?.setEmptyState(
+                R.drawable.label,
+                getString(R.string.empty_labels_title),
+                getString(R.string.empty_labels_message),
+            )
             setupItemTouchHelper(this)
         }
 
@@ -118,8 +126,16 @@ class LabelsFragment : Fragment(), LabelListener {
         return binding?.root
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        menu.add(R.string.add_label, R.drawable.add) { displayAddLabelDialog() }
+    override fun onResume() {
+        super.onResume()
+        // The extended FAB of the activity creates labels on this screen
+        (activity as? MainActivity)?.showCustomFab(
+            R.string.new_label,
+            R.drawable.add,
+            R.string.add_label,
+        ) {
+            displayAddLabelDialog()
+        }
     }
 
     override fun onClick(position: Int) {
@@ -156,14 +172,23 @@ class LabelsFragment : Fragment(), LabelListener {
 
     private fun setupObserver() {
         viewLifecycleOwner.repeatOnLifecycleScope {
-            combine(model.labels, model.preferences.labelsHidden.flow) { labels, hiddenLabels ->
+            combine(
+                    model.labels,
+                    model.preferences.labelsHidden.flow,
+                    mainActivityViewModel.navigationCounts,
+                ) { labels, hiddenLabels, counts ->
                     labels.map { label ->
-                        LabelData(label.value, !hiddenLabels.contains(label.value), label.order)
+                        LabelData(
+                            label.value,
+                            !hiddenLabels.contains(label.value),
+                            label.order,
+                            counts.labels[label.value] ?: 0,
+                        )
                     }
                 }
                 .collect { labelsData ->
                     labelAdapter?.submitList(labelsData)
-                    binding?.ImageView?.isVisible = labelsData.isEmpty()
+                    binding?.EmptyState?.isVisible = labelsData.isEmpty()
                 }
         }
     }
@@ -197,9 +222,14 @@ class LabelsFragment : Fragment(), LabelListener {
     }
 
     private fun confirmDeletion(value: String) {
+        val noteCount = mainActivityViewModel.navigationCounts.value.labels[value] ?: 0
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.delete_label)
-            .setMessage(R.string.your_notes_associated)
+            .setTitle(getString(R.string.delete_label_named, value))
+            .setMessage(
+                if (noteCount > 0) {
+                    requireContext().getQuantityString(R.plurals.delete_label_impact, noteCount)
+                } else getString(R.string.your_notes_associated)
+            )
             .setPositiveButton(R.string.delete) { _, _ -> model.deleteLabel(value) }
             .setCancelButton()
             .show()

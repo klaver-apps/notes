@@ -259,7 +259,9 @@ class SettingsViewModel(
 
     suspend fun resetPreferences(callback: (restartRequired: Boolean) -> Unit) {
         val backupsFolder = preferences.backupsFolder.value
-        val isThemeDefault = preferences.theme.value == Theme.FOLLOW_SYSTEM
+        val isThemeDefault =
+            preferences.theme.value == preferences.theme.defaultValue &&
+                !preferences.amoledBlack.value
         if (preferences.dataInPublicFolder.value) {
             DatabaseTransitionActivity.disableDataInPublic(app, preferences)
         }

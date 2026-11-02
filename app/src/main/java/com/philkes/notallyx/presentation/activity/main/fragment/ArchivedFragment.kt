@@ -18,5 +18,7 @@ class ArchivedFragment : NotesFragment() {
 
     override fun getBackground() = R.drawable.archive
 
+    override fun getEmptyTitle() = getString(R.string.empty_archived_title)
+
     override fun getFlow() = archivedViewModel.archivedNotes
 }

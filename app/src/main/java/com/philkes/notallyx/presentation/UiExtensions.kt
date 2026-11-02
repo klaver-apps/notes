@@ -59,6 +59,7 @@ import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatTextView
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
@@ -84,10 +85,9 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.shape.MaterialShapeDrawable
-import com.google.android.material.shape.RelativeCornerSize
-import com.google.android.material.shape.RoundedCornerTreatment
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -99,6 +99,7 @@ import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.Header
 import com.philkes.notallyx.data.model.Item
 import com.philkes.notallyx.data.model.SpanRepresentation
+import com.philkes.notallyx.data.model.darkVariantOf
 import com.philkes.notallyx.data.model.findNextNotificationDate
 import com.philkes.notallyx.data.model.haveAnyRepetition
 import com.philkes.notallyx.databinding.DialogInputBinding
@@ -112,13 +113,16 @@ import com.philkes.notallyx.presentation.view.note.listitem.adapter.ListItemVH
 import com.philkes.notallyx.presentation.viewmodel.edit.EditActivityViewModel
 import com.philkes.notallyx.presentation.viewmodel.main.fragment.LabelsViewModel
 import com.philkes.notallyx.presentation.viewmodel.preference.DateFormat
+import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
 import com.philkes.notallyx.presentation.viewmodel.preference.TimeFormat
 import com.philkes.notallyx.presentation.viewmodel.preference.displayBodySize
+import com.philkes.notallyx.presentation.viewmodel.preference.displayMetaSize
 import com.philkes.notallyx.utils.backup.NotesAndAttachments
 import com.philkes.notallyx.utils.changehistory.ChangeHistory
 import com.philkes.notallyx.utils.changehistory.EditTextState
 import com.philkes.notallyx.utils.changehistory.EditTextWithHistoryChange
 import com.philkes.notallyx.utils.getUrl
+import com.philkes.notallyx.utils.isSystemInDarkMode
 import java.util.Date
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -1053,11 +1057,43 @@ fun Context.restartApplication(
     startActivity(intent)
 }
 
+/**
+ * Resolves a stored note color to the color to render.
+ *
+ * Note colors are stored as light hex values. In dark mode their dark variant is returned (see
+ * [darkVariantOf]), so that colored notes never show bright pastel surfaces on a dark screen.
+ *
+ * @param darkMode whether the dark variant should be used, defaults to the current night mode of
+ *   this [Context].
+ */
 @ColorInt
-fun Context.extractColor(color: String): Int {
+fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()): Int {
     return when (color) {
         BaseNote.COLOR_DEFAULT -> return getColorFromAttr(R.attr.colorSurface)
-        else -> android.graphics.Color.parseColor(color)
+        else -> {
+            val lightColor = android.graphics.Color.parseColor(color)
+            if (darkMode) darkVariantOf(color, lightColor) else lightColor
+        }
+    }
+}
+
+/**
+ * Applies the app theme to this [Activity] according to the preferences: dynamic colors or
+ * [R.style.AppTheme], plus the pure black overlay ([R.style.ThemeOverlay_App_Amoled]) when the
+ * "AMOLED" preference is enabled and the activity is displayed in dark mode.
+ *
+ * Must be called in [Activity.onCreate] before the content view is set.
+ */
+fun Activity.applyAppTheme(preferences: NotallyXPreferences) {
+    if (preferences.useDynamicColors.value) {
+        if (DynamicColors.isDynamicColorAvailable()) {
+            DynamicColors.applyToActivitiesIfAvailable(application)
+        }
+    } else {
+        theme.applyStyle(R.style.AppTheme, true)
+    }
+    if (preferences.amoledBlack.value && isSystemInDarkMode()) {
+        theme.applyStyle(R.style.ThemeOverlay_App_Amoled, true)
     }
 }
 
@@ -1087,54 +1123,119 @@ fun Window.setLightStatusAndNavBar(value: Boolean, view: View = decorView) {
     windowInsetsControllerCompat.isAppearanceLightNavigationBars = value
 }
 
+/**
+ * Displays [labels] as small tonal tags.
+ *
+ * @param maxLabels maximum amount of tags displayed, the remaining labels are summarized as "+N".
+ * @param onAdd if not null, a "+" tag is appended (e.g. to open the labels selection).
+ */
 fun ChipGroup.bindLabels(
     labels: List<String>,
     textSize: Float,
     paddingTop: Boolean,
     color: Int? = null,
+    maxLabels: Int = Int.MAX_VALUE,
+    large: Boolean = false,
+    onAdd: (() -> Unit)? = null,
     onClick: ((label: String) -> Unit)? = null,
     onLongClick: ((label: String) -> Unit)? = null,
 ) {
-    if (labels.isEmpty()) {
+    if (labels.isEmpty() && onAdd == null) {
         visibility = View.GONE
-    } else {
-        apply {
-            visibility = View.VISIBLE
-            removeAllViews()
-            updatePadding(top = if (paddingTop) 8.dp else 0)
-        }
-        val inflater = LayoutInflater.from(context)
-        val labelSize = textSize.displayBodySize
-        for (label in labels) {
-            LabelBinding.inflate(inflater, this, true).root.apply {
-                background = getOutlinedDrawable(this@bindLabels.context)
-                setTextSizeSp(labelSize)
-                text = label
-                color?.let { setControlsContrastColorForAllViews(it) }
-                onClick?.let { setOnClickListener { it(label) } }
-                onLongClick?.let {
-                    setOnLongClickListener {
-                        it(label)
-                        true
-                    }
+        return
+    }
+    visibility = View.VISIBLE
+    removeAllViews()
+    updatePadding(top = if (paddingTop) 8.dp else 0)
+    val inflater = LayoutInflater.from(context)
+    val labelSize = if (large) textSize.displayBodySize - 2 else textSize.displayMetaSize
+    val displayedLabels = labels.take(maxLabels)
+    for (label in displayedLabels) {
+        LabelBinding.inflate(inflater, this, true).root.apply {
+            background = getTagDrawable(this@bindLabels.context, large)
+            if (large) setTagPadding()
+            setTextSizeSp(labelSize)
+            text = label
+            color?.let { setControlsContrastColorForAllViews(it) }
+            onClick?.let { setOnClickListener { it(label) } }
+            onLongClick?.let {
+                setOnLongClickListener {
+                    it(label)
+                    true
                 }
             }
         }
     }
+    if (labels.size > displayedLabels.size) {
+        LabelBinding.inflate(inflater, this, true).root.apply {
+            setTextSizeSp(labelSize)
+            text = "+${labels.size - displayedLabels.size}"
+            contentDescription =
+                context.getQuantityString(R.plurals.more_labels, labels.size - displayedLabels.size)
+            color?.let { setControlsContrastColorForAllViews(it, overwriteBackground = false) }
+            alpha = 0.72f
+        }
+    }
+    onAdd?.let { onAddClick ->
+        LabelBinding.inflate(inflater, this, true).root.apply {
+            background = getTagDrawable(this@bindLabels.context, large, dashed = true)
+            if (large) setTagPadding()
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.add_16, 0, 0, 0)
+            contentDescription = context.getString(R.string.add_label)
+            TooltipCompat.setTooltipText(this, contentDescription)
+            color?.let { setControlsContrastColorForAllViews(it, overwriteBackground = false) }
+            setOnClickListener { onAddClick() }
+        }
+    }
 }
 
-private fun getOutlinedDrawable(context: Context): MaterialShapeDrawable {
-    val model =
-        ShapeAppearanceModel.builder()
-            .setAllCorners(RoundedCornerTreatment())
-            .setAllCornerSizes(RelativeCornerSize(0.5f))
-            .build()
+private fun TextView.setTagPadding() {
+    minHeight = 32.dp
+    updatePadding(left = 10.dp, right = 10.dp)
+}
 
+/** Tonal background of a label tag: the text color at low opacity, so it fits any note color. */
+private fun getTagDrawable(
+    context: Context,
+    large: Boolean,
+    dashed: Boolean = false,
+): MaterialShapeDrawable {
+    val model = ShapeAppearanceModel.builder().setAllCornerSizes(8.dp.toFloat()).build()
+    val onSurface = context.getColorFromAttr(com.google.android.material.R.attr.colorOnSurface)
     return MaterialShapeDrawable(model).apply {
-        fillColor = ColorStateList.valueOf(0)
-        strokeWidth = context.resources.displayMetrics.density
-        strokeColor = ContextCompat.getColorStateList(context, R.color.chip_stroke)
+        if (dashed) {
+            fillColor = ColorStateList.valueOf(0)
+            strokeWidth = context.resources.displayMetrics.density
+            strokeColor = ColorStateList.valueOf(onSurface.withAlpha(0.35f))
+        } else {
+            fillColor = ColorStateList.valueOf(onSurface.withAlpha(0.1f))
+        }
     }
+}
+
+/** Displays the next (or most recent) reminder of [baseNote] in the metadata row of a card. */
+fun TextView.setupReminderMeta(baseNote: BaseNote, dateFormat: DateFormat, timeFormat: TimeFormat) {
+    val now = Date(System.currentTimeMillis())
+    val mostRecentNotificationDate =
+        baseNote.reminders.findNextNotificationDate()
+            ?: baseNote.reminders.maxOfOrNull { it.dateTime }
+    if (mostRecentNotificationDate == null) {
+        visibility = GONE
+        return
+    }
+    visibility = VISIBLE
+    text = mostRecentNotificationDate.format(dateFormat, timeFormat, ensureFullFormat = true)
+    contentDescription = context.getString(R.string.reminder_on, text)
+    setCompoundDrawablesRelativeWithIntrinsicBounds(
+        R.drawable.notifications_16,
+        0,
+        if (baseNote.reminders.haveAnyRepetition()) R.drawable.repetition_16 else 0,
+        0,
+    )
+    val isElapsed = mostRecentNotificationDate < now
+    paintFlags =
+        if (isElapsed) paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+        else paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
 }
 
 fun RecyclerView.initListView(context: Context) {

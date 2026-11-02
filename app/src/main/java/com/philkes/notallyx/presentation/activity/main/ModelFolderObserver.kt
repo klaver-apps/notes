@@ -42,7 +42,9 @@ class ModelFolderObserver(
         menu.add(
             R.string.select_all,
             R.drawable.select_all,
-            showAsAction = MenuItem.SHOW_AS_ACTION_ALWAYS,
+            showAsAction =
+                if (value == Folder.NOTES) MenuItem.SHOW_AS_ACTION_NEVER
+                else MenuItem.SHOW_AS_ACTION_ALWAYS,
         ) {
             activity.getCurrentFragmentNotes?.invoke()?.let { model.actionMode.add(it) }
         }
@@ -54,15 +56,18 @@ class ModelFolderObserver(
     }
 
     private fun initNotesFolderMenu() {
+        // Frequent actions are visible, the others are in the overflow menu
         val pinned = menu.addPinned(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.addChangeColor(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.addLabels(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        menu.addDelete(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        menu.add(R.string.archive, R.drawable.archive, MenuItem.SHOW_AS_ACTION_ALWAYS) {
+            moveNotes(Folder.ARCHIVED)
+        }
         menu.add(R.string.duplicate, R.drawable.content_copy) { model.duplicateSelectedBaseNotes() }
-        menu.add(R.string.archive, R.drawable.archive) { moveNotes(Folder.ARCHIVED) }
-        menu.addChangeColor()
-        val pinnedToStatus = menu.addPinnedToStatus()
-        val share = menu.addShare()
-        menu.addExportMenu()
+        val pinnedToStatus = menu.addPinnedToStatus(MenuItem.SHOW_AS_ACTION_NEVER)
+        val share = menu.addShare(MenuItem.SHOW_AS_ACTION_NEVER)
+        menu.addExportMenu(MenuItem.SHOW_AS_ACTION_NEVER)
+        menu.addDelete(MenuItem.SHOW_AS_ACTION_NEVER)
         model.actionMode.count.observeCountAndPinned(activity, share, pinned, pinnedToStatus)
     }
 
@@ -170,7 +175,14 @@ class ModelFolderObserver(
         onCountChange: ((Int) -> Unit)? = null,
     ) {
         collectIn(lifecycleOwner) { count ->
-            activity.binding.ActionMode.title = count.toString()
+            // Only the count is displayed (M3), the full text is announced to accessibility
+            // services
+            activity.binding.ActionMode.apply {
+                title = count.toString()
+                val description = activity.getQuantityString(R.plurals.notes_selected, count)
+                contentDescription = description
+                if (count > 0) announceForAccessibility(description)
+            }
             onCountChange?.invoke(count)
             share.isVisible = count == 1
         }

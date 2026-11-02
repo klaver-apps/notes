@@ -1,6 +1,10 @@
 <resources>
 
-    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
+    <!--
+        Base theme shared by light and dark mode: colors come from values/colors.xml and
+        values-night/colors.xml. API specific attributes are added in values-v27/themes.xml.
+    -->
+    <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/md_theme_primary</item>
         <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
@@ -50,15 +54,31 @@
 
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
-
-        <item name="navigationViewStyle">@style/NavigationView</item>
-        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
-
-        <item name="android:textColorLink">?attr/colorOnSurface</item>
-        <item name="android:textColorHighlight">?attr/colorOnSurface</item>
-        <item name="cursorColor">?attr/colorOnSurface</item>
-
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
         <item name="android:windowBackground">?attr/colorSurface</item>
+
+        <!-- Depth comes from tonal surface colors, not from elevation overlays -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
+        <item name="extendedFloatingActionButtonStyle">@style/ExtendedFloatingActionButton</item>
+    </style>
+
+    <style name="AppTheme" parent="Base.AppTheme" />
+
+    <!--
+        "AMOLED" (pure black) variant of the dark theme, applied on top of the app theme when
+        the corresponding preference is enabled and the dark mode is active.
+    -->
+    <style name="ThemeOverlay.App.Amoled" parent="">
+        <item name="android:colorBackground">@color/amoled_surface</item>
+        <item name="colorSurface">@color/amoled_surface</item>
+        <item name="colorSurfaceDim">@color/amoled_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/amoled_surface</item>
+        <item name="colorSurfaceContainerLow">@color/amoled_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/amoled_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/amoled_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/amoled_surfaceContainerHighest</item>
+        <item name="colorOutlineVariant">@color/amoled_outlineVariant</item>
     </style>
 
     <style name="NavigationView" parent="Widget.Material3.NavigationView">
@@ -85,6 +105,30 @@
         <item name="android:drawablePadding">8dp</item>
     </style>
 
+    <!-- List item preview displayed inside a note card -->
+    <style name="CardListItem" parent="Widget.AppCompat.TextView">
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textIsSelectable">false</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <!-- Metadata (reminder, attachments, date) displayed at the bottom of a note card -->
+    <style name="CardMeta" parent="Widget.AppCompat.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">24dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textIsSelectable">false</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
     <style name="TextView.Clickable" parent="Widget.AppCompat.TextView">
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -100,13 +144,18 @@
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
     </style>
 
+    <!-- Header of a (collapsible) section of the settings -->
     <style name="PreferenceHeader" parent="Widget.AppCompat.TextView">
         <item name="android:paddingEnd">16dp</item>
         <item name="android:paddingTop">16dp</item>
         <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingBottom">8dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textAppearance">?attr/textAppearanceSubtitle2</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
     </style>
 
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">
@@ -128,9 +177,12 @@
     </style>
 
     <style name="ModalBottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.None</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
         <item name="behavior_draggable">true</item>
     </style>
+
+    <style name="ExtendedFloatingActionButton" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary" />
 
     <style name="FloatingActionButtonPrimary" parent="Widget.Material3.FloatingActionButton.Primary">
         <item name="android:backgroundTint">?attr/colorPrimary</item>
@@ -139,7 +191,7 @@
 
     <style name="RoundedTextInput">
         <item name="boxBackgroundMode">filled</item>
-        <item name="boxBackgroundColor">?attr/colorSecondaryContainer</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="boxStrokeWidth">0dp</item>
         <item name="boxStrokeWidthFocused">0dp</item>
         <item name="hintEnabled">false</item>
@@ -159,7 +211,7 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:textAppearance">?attr/textAppearanceLabelSmall</item>
-        <item name="chipMinTouchTargetSize">20dp</item>
+        <item name="chipMinTouchTargetSize">48dp</item>
         <item name="chipIcon">@drawable/notifications</item>
         <item name="chipIconSize">20dp</item>
         <item name="textStartPadding">4dp</item>

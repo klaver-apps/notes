@@ -1,6 +1,7 @@
 package com.philkes.notallyx.presentation.view.note.action
 
 import android.app.Dialog
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,11 +11,13 @@ import android.widget.LinearLayout
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.TextViewCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.bottomsheet.BottomSheetDragHandleView
 import com.philkes.notallyx.databinding.BottomSheetActionBinding
 import com.philkes.notallyx.presentation.dp
 import com.philkes.notallyx.presentation.getColorFromAttr
@@ -54,19 +57,31 @@ open class ActionBottomSheet(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                     )
                 orientation = LinearLayout.VERTICAL
-                setPadding(8.dp, 18.dp, 8.dp, 8.dp)
+                setPadding(8.dp, 0, 8.dp, 8.dp)
             }
         scrollView.addView(layout)
+        // M3 drag handle
+        layout.addView(
+            BottomSheetDragHandleView(requireContext()).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+            }
+        )
+        createHeaderView(inflater, layout)?.let { layout.addView(it) }
+        val dangerColor = requireContext().getColorFromAttr(androidx.appcompat.R.attr.colorError)
         actions.forEach { action ->
             if (action.showDividerAbove) {
                 val divider =
                     View(context).apply {
                         layoutParams =
                             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
-                                .apply { setMargins(8.dp, 0, 8.dp, 8.dp) }
+                                .apply { setMargins(8.dp, 4.dp, 8.dp, 8.dp) }
                         setBackgroundColor(
                             context.getColorFromAttr(
-                                com.google.android.material.R.attr.colorOnSurfaceVariant
+                                com.google.android.material.R.attr.colorOutlineVariant
                             )
                         )
                     }
@@ -84,6 +99,13 @@ open class ActionBottomSheet(
                         }
                     }
                     isSelected = action.isSelected
+                    if (action.isDanger) {
+                        setTextColor(dangerColor)
+                        TextViewCompat.setCompoundDrawableTintList(
+                            this,
+                            ColorStateList.valueOf(dangerColor),
+                        )
+                    }
                 }
             layout.addView(textView)
         }
@@ -138,6 +160,9 @@ open class ActionBottomSheet(
         return dialog
     }
 
+    /** Optional view displayed at the top of the sheet, below the drag handle. */
+    protected open fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup): View? = null
+
     fun hide() {
         (dialog as? BottomSheetDialog)?.behavior?.state = STATE_HIDDEN
     }
@@ -155,6 +180,8 @@ data class Action(
     val label: String? = null,
     val showDividerAbove: Boolean = false,
     val isSelected: Boolean = false,
+    /** Destructive action, displayed with the error color. */
+    val isDanger: Boolean = false,
     /**
      * On click callback.
      *

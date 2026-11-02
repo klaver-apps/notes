@@ -33,7 +33,7 @@
                     android:inputType="textFilter"
                     android:paddingTop="10dp"
                     android:paddingBottom="10dp"
-                    android:textAppearance="?attr/textAppearanceBody1"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:visibility="gone" />
 
                 <TextView
@@ -45,11 +45,23 @@
                     android:paddingBottom="10dp"
                     android:paddingEnd="10dp"
                     android:textIsSelectable="false"
-                    android:textAppearance="?attr/textAppearanceBody1"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
                     android:visibility="gone" />
             </LinearLayout>
 
         </com.google.android.material.appbar.MaterialToolbar>
+
+        <!-- Displayed in read-only mode, tapping it switches back to edit mode -->
+        <com.google.android.material.chip.Chip
+            android:id="@+id/ReadOnlyChip"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:text="@string/read_only_chip"
+            android:visibility="gone"
+            app:chipIcon="@drawable/menu_book"
+            tools:visibility="visible" />
 
         <me.zhanghai.android.fastscroll.FastScrollNestedScrollView
             android:id="@+id/ScrollView"
@@ -111,10 +123,10 @@
                     android:imeOptions="actionNext"
                     android:inputType="textMultiLine|textCapSentences"
                     android:paddingStart="24dp"
-                    android:paddingTop="16dp"
+                    android:paddingTop="12dp"
                     android:paddingEnd="24dp"
-                    android:paddingBottom="8dp"
-                    android:textAppearance="?attr/textAppearanceHeadline6" />
+                    android:paddingBottom="4dp"
+                    android:textAppearance="?attr/textAppearanceTitleLarge" />
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
@@ -146,6 +158,7 @@
                         android:textColor="?android:textColorHint"
                         android:alpha="@fraction/alpha_secondary"
                         android:maxLines="1"
+                        android:visibility="gone"
                         tools:ignore="MissingConstraints" />
 
                     <com.google.android.material.chip.Chip
@@ -167,6 +180,39 @@
                     android:layout_height="wrap_content"
                     />
 
+                <!-- Lists only: progress of the checked items -->
+                <LinearLayout
+                    android:id="@+id/ListProgressLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="24dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="24dp"
+                    android:visibility="gone">
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/ListProgress"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:importantForAccessibility="no"
+                        app:indicatorTrackGapSize="0dp"
+                        app:trackCornerRadius="2dp"
+                        app:trackStopIndicatorSize="0dp"
+                        app:trackThickness="4dp" />
+
+                    <TextView
+                        android:id="@+id/ListProgressText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:textAppearance="?attr/textAppearanceLabelMedium"
+                        android:textIsSelectable="false"
+                        tools:text="3 of 8" />
+                </LinearLayout>
+
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/LabelGroup"
                     android:layout_width="match_parent"
@@ -174,13 +220,9 @@
                     android:paddingStart="24dp"
                     android:paddingTop="8dp"
                     android:paddingEnd="24dp"
-                    android:paddingBottom="8dp"
-                    android:alpha="@fraction/alpha_secondary" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?android:attr/listDivider" />
+                    android:paddingBottom="4dp"
+                    app:chipSpacingHorizontal="6dp"
+                    app:chipSpacingVertical="6dp" />
 
                 <com.philkes.notallyx.presentation.view.misc.StylableEditTextWithHistory
                     android:id="@+id/EnterBody"
@@ -191,7 +233,7 @@
                     android:hint="@string/note"
                     android:inputType="textMultiLine|textCapSentences"
                     android:paddingStart="24dp"
-                    android:paddingTop="16dp"
+                    android:paddingTop="8dp"
                     android:paddingEnd="24dp"
                     android:textAppearance="?attr/textAppearanceBodyLarge" />
 
@@ -213,15 +255,58 @@
                     android:layout_height="wrap_content"
                     android:drawablePadding="12dp"
                     android:gravity="center_vertical"
-                    android:paddingStart="20dp"
-                    android:paddingTop="12dp"
+                    android:minHeight="48dp"
+                    android:paddingStart="60dp"
+                    android:paddingTop="8dp"
                     android:paddingEnd="20dp"
-                    android:paddingBottom="12dp"
+                    android:paddingBottom="8dp"
                     android:text="@string/add_item"
-                    android:textAppearance="?attr/textAppearanceSubtitle2"
-                    android:textColor="?android:textColorHint"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textColor="?attr/colorPrimary"
                     android:textIsSelectable="false"
                     app:drawableStartCompat="@drawable/add" />
+
+                <!-- Collapsible section header of the checked items, see EditListActivity -->
+                <LinearLayout
+                    android:id="@+id/CheckedHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="14dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        android:id="@+id/CheckedHeaderChevron"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/chevron_right" />
+
+                    <TextView
+                        android:id="@+id/CheckedHeaderText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textIsSelectable="false"
+                        tools:text="3 checked items" />
+
+                    <ImageButton
+                        android:id="@+id/CheckedHeaderMore"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/checked_items_options"
+                        android:src="@drawable/more_horiz" />
+                </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/CheckedListView"
@@ -244,7 +329,7 @@
                     android:paddingEnd="24dp"
                     android:paddingBottom="12dp"
                     android:text="@string/audio_recordings"
-                    android:textAppearance="?attr/textAppearanceSubtitle2" />
+                    android:textAppearance="?attr/textAppearanceTitleSmall" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/AudioRecyclerView"
@@ -282,17 +367,29 @@
                 android:orientation="horizontal"
                 >
             </LinearLayout>
+            <!-- Last modification time, see EditActivity.updateModifiedStamp() -->
             <LinearLayout
                 android:id="@+id/BottomAppBarCenter"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/BottomAppBarLeft"
+                app:layout_constraintEnd_toStartOf="@id/BottomAppBarRight"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:orientation="horizontal"
-                android:gravity="center_horizontal"
+                android:gravity="center"
                 >
+                <TextView
+                    android:id="@+id/ModifiedStamp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.72"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingHorizontal="4dp"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
+                    android:textIsSelectable="false"
+                    tools:text="Modified 14:32" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/BottomAppBarRight"

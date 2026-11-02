@@ -11,20 +11,33 @@
 
         <TextView
             style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/appearance" />
 
         <include
-            android:id="@+id/View"
+            android:id="@+id/Theme"
+            layout="@layout/preference_segmented" />
+
+        <include
+            android:id="@+id/AmoledBlack"
             layout="@layout/preference" />
 
         <include
-            android:id="@+id/Theme"
+            android:id="@+id/DynamicColors"
             layout="@layout/preference" />
+
+        <include
+            android:id="@+id/View"
+            layout="@layout/preference_segmented" />
 
         <include
             android:id="@+id/DateFormatOverview"
+            layout="@layout/preference" />
+
+        <include
+            android:id="@+id/ShowDateOnCards"
             layout="@layout/preference" />
 
         <include
@@ -39,10 +52,6 @@
             android:id="@+id/TextSizeOverview"
             layout="@layout/preference_seekbar" />
 
-        <include
-            android:id="@+id/ShowSearchInTopBar"
-            layout="@layout/preference" />
-
         <View
           android:layout_width="match_parent"
           android:layout_height="1dp"
@@ -50,6 +59,7 @@
 
         <TextView
           style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:text="@string/behaviour" />
@@ -85,6 +95,7 @@
 
         <TextView
             style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/content_density" />
@@ -120,6 +131,7 @@
 
         <TextView
             style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/backup" />
@@ -147,6 +159,7 @@
 
         <TextView
           style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:text="@string/auto_backup" />
@@ -186,6 +199,7 @@
 
         <TextView
             style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/security" />
@@ -209,6 +223,7 @@
 
         <TextView
           style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:text="@string/settings" />
@@ -252,6 +267,7 @@
 
         <TextView
             style="@style/PreferenceHeader"
+            android:tag="@string/settings_section_tag"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/about" />

@@ -15,14 +15,24 @@
       app:leftLayout="@+id/IndentSpace"
       >
 
-        <Space
+        <!-- Indentation of child items, with a vertical line linking them to their parent -->
+        <FrameLayout
             android:id="@+id/IndentSpace"
-            android:layout_width="20dp"
+            android:layout_width="32dp"
             android:layout_height="match_parent"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minHeight="0dp"
-            android:gravity="center"/>
+            android:minHeight="0dp">
+
+            <View
+                android:id="@+id/IndentLine"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="4dp"
+                android:layout_marginBottom="6dp"
+                android:alpha="0.25"
+                android:background="?attr/colorOutlineVariant" />
+        </FrameLayout>
 
         <RelativeLayout
           android:layout_width="match_parent"
@@ -82,7 +92,7 @@
         android:visibility="invisible"
         android:minWidth="48dp"
         android:minHeight="48dp"
-        app:srcCompat="@drawable/delete"
+        app:srcCompat="@drawable/close"
         app:tint="?attr/colorControlNormal" />
 
 </RelativeLayout>

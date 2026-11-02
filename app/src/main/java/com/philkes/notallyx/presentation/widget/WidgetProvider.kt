@@ -320,22 +320,28 @@ class WidgetProvider : AppWidgetProvider() {
             color: String,
             preferences: NotallyXPreferences,
         ): Pair<Int, Int> {
+            // Widgets are rendered with the application context, which does not follow the
+            // in-app night mode: derive it from the theme preference instead.
+            val darkMode = isWidgetInDarkMode(preferences)
             val backgroundColor =
                 if (color == BaseNote.COLOR_DEFAULT) {
                     val id =
-                        when (preferences.theme.value) {
-                            Theme.DARK -> R.color.ContainerDark
-                            Theme.SUPER_DARK -> R.color.ContainerSuperDark
-                            Theme.LIGHT -> R.color.ContainerLight
-                            Theme.FOLLOW_SYSTEM -> {
-                                if (isSystemInDarkMode()) R.color.ContainerDark
-                                else R.color.ContainerLight
-                            }
+                        when {
+                            !darkMode -> R.color.ContainerLight
+                            preferences.amoledBlack.value -> R.color.ContainerSuperDark
+                            else -> R.color.ContainerDark
                         }
                     ContextCompat.getColor(this, id)
-                } else extractColor(color)
+                } else extractColor(color, darkMode)
             return Pair(backgroundColor, getContrastFontColor(backgroundColor))
         }
+
+        private fun Context.isWidgetInDarkMode(preferences: NotallyXPreferences) =
+            when (preferences.theme.value) {
+                Theme.DARK -> true
+                Theme.LIGHT -> false
+                Theme.FOLLOW_SYSTEM -> isSystemInDarkMode()
+            }
 
         private fun openActivity(context: Context, originalIntent: Intent, clazz: Class<*>) {
             val id = originalIntent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0)

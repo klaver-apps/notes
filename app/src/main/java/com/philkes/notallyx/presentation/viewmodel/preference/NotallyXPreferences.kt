@@ -13,7 +13,9 @@ import com.philkes.notallyx.data.model.BaseNote
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.philkes.notallyx.utils.backup.importPreferences
+import com.philkes.notallyx.utils.deserializeEnums
 import com.philkes.notallyx.utils.getExternalBackupsDirectory
+import com.philkes.notallyx.utils.serializeEnums
 import com.philkes.notallyx.utils.toCamelCase
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,8 +34,19 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
         )
     }
 
-    val theme = createEnumPreference(preferences, "theme", Theme.FOLLOW_SYSTEM, R.string.theme)
-    val useDynamicColors = BooleanPreference("useDynamicColors", preferences, false)
+    /**
+     * Dark is the default theme for new installations only: existing installations that never
+     * changed the theme keep following the system (see [migratePreferences]).
+     */
+    val theme = createEnumPreference(preferences, "theme", Theme.DARK, R.string.theme)
+    val amoledBlack = BooleanPreference("amoledBlack", preferences, false, R.string.amoled_black)
+    val useDynamicColors =
+        BooleanPreference(
+            "useDynamicColors",
+            preferences,
+            false,
+            R.string.theme_use_dynamic_colors,
+        )
     val textSizeNoteEditor =
         FloatPreference(
             "textSizeNoteEditor",
@@ -130,19 +143,17 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
             false,
             R.string.labels_hidden_in_overview_title,
         )
+    /** Indices of the sections collapsed by the user in the settings. */
+    val settingsCollapsedSections =
+        StringSetPreference("settingsCollapsedSections", preferences, setOf())
+    val showDateOnCards =
+        BooleanPreference("showDateOnCards", preferences, false, R.string.show_date_on_cards)
     val imagesHiddenInOverview =
         BooleanPreference(
             "imagesHiddenInOverview",
             preferences,
             false,
             R.string.images_hidden_in_overview_title,
-        )
-    val alwaysShowSearchBar =
-        BooleanPreference(
-            "alwaysShowSearchBar",
-            preferences,
-            false,
-            R.string.always_show_search_bar,
         )
     val maxLabels =
         IntPreference(
@@ -237,9 +248,13 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
 
     fun getSafeEditNoteActivityTopActions(): List<EditAction> {
         return editNoteActivityTopActions.value.let { actions ->
-            if (actions.size != 3) {
-                editNoteActivityTopActions.save(DEFAULT_EDIT_NOTE_TOP_ACTIONS)
-                DEFAULT_EDIT_NOTE_TOP_ACTIONS
+            if (actions.size != EDIT_NOTE_TOP_ACTIONS_COUNT) {
+                val safeActions =
+                    (actions + DEFAULT_EDIT_NOTE_TOP_ACTIONS)
+                        .distinct()
+                        .take(EDIT_NOTE_TOP_ACTIONS_COUNT)
+                editNoteActivityTopActions.save(safeActions)
+                safeActions
             } else {
                 actions
             }
@@ -253,6 +268,67 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
     val dataSchemaId = IntPreference("dataSchemaId", preferences, 0, 0, Integer.MAX_VALUE)
 
     val defaultNoteColor = StringPreference("defaultNoteColor", preferences, BaseNote.COLOR_DEFAULT)
+
+    init {
+        migratePreferences(isFreshInstall = preferences.all.isEmpty())
+    }
+
+    /**
+     * Migrates stored preference values to the current preferences schema
+     * ([LATEST_PREFERENCES_SCHEMA]). Runs silently on startup and after importing preferences, so
+     * that values from older versions (or older exported JSON files) stay compatible.
+     *
+     * @param isFreshInstall whether there are no preferences stored yet (new installation).
+     */
+    internal fun migratePreferences(isFreshInstall: Boolean) {
+        val schemaId = preferences.getInt(PREFERENCES_SCHEMA_KEY, 0)
+        if (schemaId >= LATEST_PREFERENCES_SCHEMA) {
+            return
+        }
+        preferences.edit(commit = true) {
+            if (schemaId < 1) {
+                // 1: "dark-first" redesign
+                val storedTheme = preferences.getString(theme.key, null)
+                when {
+                    storedTheme == null && !isFreshInstall ->
+                        // Existing installation that never changed the theme: keep following the
+                        // system, the new DARK default only applies to new installations
+                        putString(theme.key, Theme.FOLLOW_SYSTEM.name.toCamelCase())
+                    storedTheme != null && storedTheme.isLegacySuperDarkTheme() -> {
+                        putString(theme.key, Theme.DARK.name.toCamelCase())
+                        putBoolean(amoledBlack.key, true)
+                    }
+                }
+                // The search bar is now always displayed in the notes overview
+                remove(LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY)
+                // The editor top bar now has 2 configurable actions (+ "more options"), all the
+                // other actions are available in the "more options" sheet
+                preferences.getString(editNoteActivityTopActions.key, null)?.let { stored ->
+                    val actions =
+                        try {
+                            EditAction::class.java.deserializeEnums(stored)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    if (actions == null || actions == LEGACY_DEFAULT_EDIT_NOTE_TOP_ACTIONS) {
+                        remove(editNoteActivityTopActions.key)
+                    } else {
+                        putString(
+                            editNoteActivityTopActions.key,
+                            actions.take(EDIT_NOTE_TOP_ACTIONS_COUNT).serializeEnums(),
+                        )
+                    }
+                }
+            }
+            putInt(PREFERENCES_SCHEMA_KEY, LATEST_PREFERENCES_SCHEMA)
+        }
+        theme.refresh()
+        amoledBlack.refresh()
+        editNoteActivityTopActions.refresh()
+    }
+
+    private fun String.isLegacySuperDarkTheme() =
+        this == LEGACY_SUPER_DARK_THEME || this == LEGACY_SUPER_DARK_THEME_NAME
 
     fun setDataSchemaId(value: Int) {
         preferences.edit(true) { putInt(dataSchemaId.key, value) }
@@ -330,11 +406,19 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
         return jsonObject.toString(4)
     }
 
-    fun import(context: Context, uri: Uri) =
-        context.importPreferences(uri, preferences.edit(), importExportIgnored).also { reload() }
+    fun import(context: Context, uri: Uri): Boolean {
+        // Preferences exported by older versions do not contain the schema id, they are migrated
+        // after being imported
+        val editor = preferences.edit().remove(PREFERENCES_SCHEMA_KEY)
+        val success = context.importPreferences(uri, editor, importExportIgnored)
+        migratePreferences(isFreshInstall = false)
+        reload()
+        return success
+    }
 
     fun reset() {
         preferences.edit().clear().commit()
+        migratePreferences(isFreshInstall = true)
         try {
             encryptedPreferences.edit().clear().apply()
         } catch (_: Exception) {}
@@ -376,12 +460,15 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
                 backupOnSave,
                 autoSaveAfterIdleTime,
                 imagesHiddenInOverview,
+                showDateOnCards,
+                settingsCollapsedSections,
                 autoRemoveDeletedNotesAfterDays,
                 editNoteActivityTopActions,
                 editNoteActivityBottomAction,
                 defaultNoteColor,
                 defaultListNoteViewMode,
-                alwaysShowSearchBar,
+                theme,
+                amoledBlack,
                 biometricLock,
                 biometricLockEncryptsDb,
             )
@@ -394,8 +481,23 @@ class NotallyXPreferences private constructor(private val context: ContextWrappe
         const val START_VIEW_DEFAULT = ""
         const val START_VIEW_UNLABELED = "com.philkes.notallyx.startview.UNLABELED"
 
-        val DEFAULT_EDIT_NOTE_TOP_ACTIONS =
+        /** See [migratePreferences]. */
+        internal const val PREFERENCES_SCHEMA_KEY = "preferencesSchemaId"
+        internal const val LATEST_PREFERENCES_SCHEMA = 1
+        internal const val LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY = "alwaysShowSearchBar"
+        private const val LEGACY_SUPER_DARK_THEME = "superDark"
+        private const val LEGACY_SUPER_DARK_THEME_NAME = "SUPER_DARK"
+
+        /** Amount of configurable actions in the top bar of the editor. */
+        const val EDIT_NOTE_TOP_ACTIONS_COUNT = 2
+        val DEFAULT_EDIT_NOTE_TOP_ACTIONS = listOf(EditAction.PIN, EditAction.REMINDERS)
+        internal val LEGACY_DEFAULT_EDIT_NOTE_TOP_ACTIONS =
             listOf(EditAction.SEARCH, EditAction.REMINDERS, EditAction.PIN)
+
+        /**
+         * No longer displayed: the bottom bar of the editor has fixed actions since the redesign,
+         * the preference is kept for backward compatibility of exported settings.
+         */
         val DEFAULT_EDIT_NOTE_BOTTOM_ACTION = EditAction.TOGGLE_VIEW_MODE
 
         @Volatile private var instance: NotallyXPreferences? = null

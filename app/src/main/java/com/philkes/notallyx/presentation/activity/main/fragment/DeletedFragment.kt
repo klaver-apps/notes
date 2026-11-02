@@ -37,5 +37,9 @@ class DeletedFragment : NotesFragment() {
 
     override fun getBackground() = R.drawable.delete
 
+    override fun getEmptyTitle() = getString(R.string.empty_deleted_title)
+
+    override fun getEmptyMessage() = getString(R.string.empty_deleted_message)
+
     override fun getFlow() = deletedViewModel.deletedNotes
 }

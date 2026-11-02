@@ -22,6 +22,8 @@ class DisplayLabelFragment : NotesFragment() {
 
     override fun getBackground() = R.drawable.label
 
+    override fun getEmptyTitle() = getString(R.string.empty_label_title)
+
     override fun getFlow(): Flow<List<Item>> {
         label =
             requireNotNull(

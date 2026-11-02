@@ -10,12 +10,12 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.Spanned
+import android.text.format.DateUtils
 import android.text.style.URLSpan
 import android.util.Log
 import android.view.MenuItem
 import android.view.View
 import android.view.View.GONE
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.VISIBLE
 import android.view.inputmethod.InputMethodManager
@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.philkes.notallyx.R
+import com.philkes.notallyx.data.model.Folder
 import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
 import com.philkes.notallyx.data.model.generateBaseNote
@@ -47,8 +48,8 @@ import com.philkes.notallyx.presentation.addIconButton
 import com.philkes.notallyx.presentation.bindLabels
 import com.philkes.notallyx.presentation.collectIn
 import com.philkes.notallyx.presentation.displayEditLabelDialog
-import com.philkes.notallyx.presentation.displayFormattedTimestamp
 import com.philkes.notallyx.presentation.extractColor
+import com.philkes.notallyx.presentation.format
 import com.philkes.notallyx.presentation.getQuantityString
 import com.philkes.notallyx.presentation.hideKeyboard
 import com.philkes.notallyx.presentation.isLightColor
@@ -69,9 +70,10 @@ import com.philkes.notallyx.presentation.view.note.preview.PreviewFileAdapter
 import com.philkes.notallyx.presentation.view.note.preview.PreviewImageAdapter
 import com.philkes.notallyx.presentation.viewmodel.edit.EditActivityViewModel
 import com.philkes.notallyx.presentation.viewmodel.edit.NoteModel
+import com.philkes.notallyx.presentation.viewmodel.preference.DateFormat
 import com.philkes.notallyx.presentation.viewmodel.preference.EditAction
 import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
-import com.philkes.notallyx.presentation.viewmodel.preference.NotesSortBy
+import com.philkes.notallyx.presentation.viewmodel.preference.TimeFormat
 import com.philkes.notallyx.presentation.viewmodel.preference.displaySmallerSize
 import com.philkes.notallyx.presentation.viewmodel.preference.editBodySize
 import com.philkes.notallyx.presentation.viewmodel.preference.editTitleSize
@@ -87,6 +89,7 @@ import com.philkes.notallyx.utils.log
 import com.philkes.notallyx.utils.textMaxLengthFilter
 import com.philkes.notallyx.utils.wrapWithChooser
 import java.io.File
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,6 +164,10 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         updateModel()
         return notallyModel.saveNote(checkAutoSave).also {
             WidgetProvider.sendBroadcast(application, longArrayOf(it))
+            // Also called from a background thread when the app crashes
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                updateModifiedStamp()
+            }
         }
     }
 
@@ -295,6 +302,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             // height is consistent.
             // A common approach is to set the bottom margin of your main content
             // to the height of the BottomAppBar + the nav bar inset.
+            // No translation needed for the keyboard: BottomAppBar already pads itself with the
+            // bottom window insets (IME included), so its content stays right above the keyboard
             val navBarBottom = systemBarsInsets.bottom
 
             // Option A: Set padding on the ScrollView inside main_content_layout
@@ -422,7 +431,9 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     protected open fun resetToolbars() {
         binding.Toolbar.setNavigationOnClickListener { finish() }
         updateTopActions(preferences.getSafeEditNoteActivityTopActions())
-        updateBottomActions(preferences.editNoteActivityBottomAction.value)
+        binding.ReadOnlyChip.setOnClickListener {
+            actionHandler.handleAction(EditAction.TOGGLE_VIEW_MODE)
+        }
     }
 
     private var searchJob: Job? = null
@@ -529,31 +540,30 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         binding.Toolbar.setControlsContrastColorForAllViews(colorInt, overwriteBackground = false)
     }
 
+    /**
+     * Bottom bar: attach, (formatting,) color | last modification time | undo, redo. "Jump to
+     * top/bottom" is available with the fast scroller of the content.
+     */
     protected open fun initBottomMenu() {
         binding.BottomAppBarLeft.apply {
             removeAllViews()
-            addIconButton(R.string.adding_files, R.drawable.add, colorInt, marginStart = 0) {
-                AddBottomSheet(actionHandler, colorInt)
-                    .show(supportFragmentManager, AddBottomSheet.TAG)
+            addIconButton(R.string.adding_files, R.drawable.add_circle, colorInt, marginStart = 0) {
+                openAddBottomSheet()
+            }
+            addIconButton(R.string.change_color, R.drawable.change_color, colorInt) {
+                actionHandler.handleAction(EditAction.CHANGE_COLOR)
             }
         }
-        binding.BottomAppBarCenter.apply {
+        binding.BottomAppBarCenter.visibility = VISIBLE
+        updateModifiedStamp()
+        binding.BottomAppBarRight.apply {
             removeAllViews()
-            jumpToTop =
-                addIconButton(
-                    R.string.jump_to_top,
-                    R.drawable.vertical_align_top,
-                    colorInt,
-                    marginStart = 0,
-                ) {
-                    binding.ScrollView.apply { post { fullScroll(View.FOCUS_UP) } }
-                }
             undo =
                 addIconButton(
                         R.string.undo,
                         R.drawable.undo,
                         colorInt,
-                        marginStart = 2,
+                        marginStart = 0,
                         onLongClick = {
                             try {
                                 changeHistory.undoAll()
@@ -593,79 +603,52 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                         }
                     }
                     .apply { isEnabled = changeHistory.canRedo.value }
-            jumpToBottom =
-                addIconButton(
-                    R.string.jump_to_bottom,
-                    R.drawable.vertical_align_bottom,
-                    colorInt,
-                    marginStart = 2,
-                ) {
-                    binding.ScrollView.apply {
-                        post {
-                            val lastChild: View? = binding.ScrollView.getChildAt(0)
-                            if (lastChild != null) {
-                                val bottom: Int =
-                                    lastChild.bottom + binding.ScrollView.paddingBottom
-                                binding.ScrollView.smoothScrollTo(0, bottom)
-                            } else {
-                                fullScroll(View.FOCUS_DOWN)
-                            }
-                        }
-                    }
-                }
-            updateJumpButtonsVisibility()
         }
-        updateBottomActions(preferences.editNoteActivityBottomAction.value)
         setBottomAppBarColor(colorInt)
     }
 
-    protected open fun openMoreOptionsBottomSheet() {
-        val topActions = preferences.getSafeEditNoteActivityTopActions()
-        val bottomAction = preferences.editNoteActivityBottomAction.value
+    protected open fun openAddBottomSheet() {
+        AddBottomSheet(actionHandler, colorInt).show(supportFragmentManager, AddBottomSheet.TAG)
+    }
 
-        MoreNoteBottomSheet(notallyModel, colorInt, actionHandler, topActions, bottomAction)
+    /** Displays the last modification time ("Modified 14:32") in the bottom bar. */
+    protected fun updateModifiedStamp() {
+        val timestamp = notallyModel.modifiedTimestamp
+        val dateFormat = preferences.dateFormatNoteView.value
+        val timeFormat = preferences.timeFormatNoteView.value
+        binding.ModifiedStamp.apply {
+            if (
+                notallyModel.id == 0L ||
+                    timestamp <= 0 ||
+                    (dateFormat == DateFormat.NONE && timeFormat == TimeFormat.NONE)
+            ) {
+                visibility = GONE
+                return
+            }
+            visibility = VISIBLE
+            val date = Date(timestamp)
+            text =
+                if (DateUtils.isToday(timestamp) && timeFormat != TimeFormat.NONE) {
+                    getString(R.string.modified_at, timeFormat.format(date))
+                } else {
+                    getString(
+                        R.string.modified_on,
+                        date.format(dateFormat, timeFormat, ensureFullFormat = true),
+                    )
+                }
+        }
+    }
+
+    protected open fun openMoreOptionsBottomSheet() {
+        MoreNoteBottomSheet(notallyModel, actionHandler)
             .show(supportFragmentManager, MoreNoteBottomSheet.TAG)
     }
 
-    private fun updateBottomActions(bottomAction: EditAction) {
-        binding.BottomAppBarRight.apply {
-            removeAllViews()
-
-            addBottomAction(bottomAction)
-            addIconButton(
-                R.string.tap_for_more_options,
-                R.drawable.more_vert,
-                colorInt,
-                marginStart = 0,
-            ) {
-                openMoreOptionsBottomSheet()
-            }
-        }
-    }
-
-    fun ViewGroup.addBottomAction(action: EditAction) {
-        val (title, icon) =
-            action.getTitleAndIcon(
-                notallyModel.pinned,
-                notallyModel.viewMode.value,
-                notallyModel.folder,
-                notallyModel.type,
-                notallyModel.isPinnedToStatus,
-            )
-        val button = addIconButton(title, icon, colorInt) { actionHandler.handleAction(action) }
-
-        // Try to get the view for long click
-        post {
-            button.setOnLongClickListener {
-                showActionSelectionDialog(action, index = 0, isBottomBar = true)
-                true
-            }
-        }
-    }
-
     fun updateToggleViewMode() {
-        updateTopActions(preferences.editNoteActivityTopActions.value)
-        updateBottomActions(preferences.editNoteActivityBottomAction.value)
+        updateTopActions(preferences.getSafeEditNoteActivityTopActions())
+        val readOnly = notallyModel.viewMode.value == NoteViewMode.READ_ONLY
+        binding.ReadOnlyChip.isVisible = readOnly
+        bindLabels()
     }
 
     abstract fun configureUI()
@@ -711,46 +694,34 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 }
             }
             launch {
-                preferences.editNoteActivityTopActions.flow.collect { topActions ->
-                    updateTopActions(topActions)
-                }
-            }
-            launch {
-                preferences.editNoteActivityBottomAction.flow.collect { bottomAction ->
-                    updateBottomActions(bottomAction)
+                preferences.editNoteActivityTopActions.flow.collect { _ ->
+                    updateTopActions(preferences.getSafeEditNoteActivityTopActions())
                 }
             }
         }
     }
 
     open fun setStateFromModel(savedInstanceState: Bundle?) {
-        val (date, datePrefixResId) =
-            when (preferences.notesSorting.value.sortedBy) {
-                NotesSortBy.CREATION_DATE -> Pair(notallyModel.timestamp, R.string.creation_date)
-                NotesSortBy.MODIFIED_DATE ->
-                    Pair(notallyModel.modifiedTimestamp, R.string.modified_date)
-                else -> Pair(null, null)
-            }
-        binding.Date.apply {
-            displayFormattedTimestamp(
-                date,
-                preferences.dateFormatNoteView.value,
-                preferences.timeFormatNoteView.value,
-                datePrefixResId,
-            )
-            setTextSizeSp(notallyModel.textSize.displaySmallerSize)
-        }
+        // The modification time is displayed in the bottom bar instead of below the title
+        binding.Date.visibility = GONE
         binding.EnterTitle.setText(notallyModel.title)
         bindLabels()
         setColor()
+        updateModifiedStamp()
     }
 
-    private fun bindLabels() {
+    /** Labels as tonal tags, followed by a "+" tag to change them (in edit mode). */
+    internal fun bindLabels() {
         binding.LabelGroup.bindLabels(
             notallyModel.labels,
             notallyModel.textSize,
             paddingTop = true,
             colorInt,
+            large = true,
+            onAdd =
+                if (canEdit && notallyModel.folder != Folder.DELETED) {
+                    { actionHandler.handleAction(EditAction.LABELS) }
+                } else null,
             onClick = { label ->
                 val bundle = Bundle()
                 bundle.putString(EXTRA_DISPLAYED_LABEL, label)
@@ -962,6 +933,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             MainListView.setBackgroundColor(colorInt)
             CheckedListView.setBackgroundColor(colorInt)
             EditNoteReminderChip.setControlsContrastColorForAllViews(colorInt)
+            ReadOnlyChip.setControlsContrastColorForAllViews(colorInt)
         }
         setTopActionBarColor(colorInt)
         setBottomAppBarColor(colorInt)
@@ -1019,8 +991,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     }
 
     fun bindPinned() {
-        updateTopActions(preferences.editNoteActivityTopActions.value)
-        updateBottomActions(preferences.editNoteActivityBottomAction.value)
+        updateTopActions(preferences.getSafeEditNoteActivityTopActions())
     }
 
     protected fun updateTopActions(topActions: List<EditAction>, changeable: Boolean = true) {
@@ -1047,6 +1018,15 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                         }
                     }
                 }
+            }
+            // All actions are available in the "more options" sheet
+            add(
+                R.string.tap_for_more_options,
+                R.drawable.more_vert,
+                MenuItem.SHOW_AS_ACTION_ALWAYS,
+                itemId = MORE_OPTIONS_ITEM_ID,
+            ) {
+                openMoreOptionsBottomSheet()
             }
         }
         setTopActionBarColor(colorInt)
@@ -1090,6 +1070,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     companion object {
         private const val TAG = "EditActivity"
+        private const val MORE_OPTIONS_ITEM_ID = 100
         const val REQUEST_AUDIO_PERMISSION = 36
 
         const val EXTRA_SELECTED_BASE_NOTE = "notallyx.intent.extra.SELECTED_BASE_NOTE"

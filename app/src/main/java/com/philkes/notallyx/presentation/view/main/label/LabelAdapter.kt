@@ -36,7 +36,13 @@ class LabelAdapter(private val listener: LabelListener) :
     }
 }
 
-data class LabelData(val value: String, var visibleInNavigation: Boolean, val order: Int)
+data class LabelData(
+    val value: String,
+    var visibleInNavigation: Boolean,
+    val order: Int,
+    /** Amount of notes (not archived nor deleted) having this label. */
+    val noteCount: Int = 0,
+)
 
 private object DiffCallback : DiffUtil.ItemCallback<LabelData>() {
 

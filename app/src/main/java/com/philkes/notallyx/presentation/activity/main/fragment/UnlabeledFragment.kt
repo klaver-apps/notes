@@ -20,6 +20,8 @@ class UnlabeledFragment : NotesFragment() {
 
     override fun getBackground() = R.drawable.label_off
 
+    override fun getEmptyTitle() = getString(R.string.empty_unlabeled_title)
+
     override fun getFlow(): Flow<List<Item>> {
         return unlabeledViewModel.unlabeledNotes
     }

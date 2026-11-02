@@ -1,13 +1,23 @@
 package com.philkes.notallyx.presentation.activity.note
 
+import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.Menu
 import android.view.View
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedList
+import com.philkes.notallyx.R
+import com.philkes.notallyx.data.model.BaseNote
 import com.philkes.notallyx.data.model.ListItem
 import com.philkes.notallyx.data.model.NoteViewMode
 import com.philkes.notallyx.data.model.Type
+import com.philkes.notallyx.presentation.getColorFromAttr
+import com.philkes.notallyx.presentation.getContrastFontColor
+import com.philkes.notallyx.presentation.getQuantityString
 import com.philkes.notallyx.presentation.hideKeyboardOnFocusedItem
+import com.philkes.notallyx.presentation.setCompoundDrawableTint
 import com.philkes.notallyx.presentation.setOnNextAction
 import com.philkes.notallyx.presentation.showKeyboardOnFocusedItem
 import com.philkes.notallyx.presentation.view.note.action.MoreListBottomSheet
@@ -22,9 +32,10 @@ import com.philkes.notallyx.presentation.view.note.listitem.setItems
 import com.philkes.notallyx.presentation.view.note.listitem.sorting.SortedItemsList
 import com.philkes.notallyx.presentation.view.note.listitem.splitByChecked
 import com.philkes.notallyx.presentation.view.note.listitem.toMutableList
-import com.philkes.notallyx.presentation.viewmodel.preference.NotallyXPreferences
+import com.philkes.notallyx.presentation.viewmodel.preference.EditListAction
 import com.philkes.notallyx.presentation.viewmodel.preference.autoSortByCheckedEnabled
 import com.philkes.notallyx.presentation.viewmodel.preference.callback
+import com.philkes.notallyx.presentation.withAlpha
 import com.philkes.notallyx.utils.findAllOccurrences
 import com.philkes.notallyx.utils.indices
 import com.philkes.notallyx.utils.mapIndexedSuspended
@@ -72,6 +83,7 @@ class EditListActivity : EditActivity(Type.LIST) {
             }
         }
 
+        outState.putBoolean(EXTRA_CHECKED_EXPANDED, checkedExpanded)
         super.onSaveInstanceState(outState)
     }
 
@@ -91,18 +103,7 @@ class EditListActivity : EditActivity(Type.LIST) {
     }
 
     override fun openMoreOptionsBottomSheet() {
-        val prefs = NotallyXPreferences.getInstance(this@EditListActivity)
-        val topActions = prefs.getSafeEditNoteActivityTopActions()
-        val bottomAction = prefs.editNoteActivityBottomAction.value
-
-        MoreListBottomSheet(
-                notallyModel,
-                colorInt,
-                actionHandler,
-                listActionHandler,
-                topActions,
-                bottomAction,
-            )
+        MoreListBottomSheet(notallyModel, actionHandler, listActionHandler)
             .show(supportFragmentManager, MoreListBottomSheet.TAG)
     }
 
@@ -190,6 +191,7 @@ class EditListActivity : EditActivity(Type.LIST) {
         if (selectedItemPos == -1 && adapterChecked != null) {
             selectedItemPos = adapterChecked!!.selectHighlight(resultPos)
             if (selectedItemPos != -1) {
+                if (!checkedExpanded) setCheckedSectionExpanded(true)
                 binding.CheckedListView.scrollToItemPosition(selectedItemPos)
             }
         } else if (selectedItemPos != -1) {
@@ -216,7 +218,89 @@ class EditListActivity : EditActivity(Type.LIST) {
     override fun setupListeners() {
         super.setupListeners()
         binding.AddItem.setOnClickListener { listManager.add() }
+        binding.CheckedHeader.setOnClickListener { setCheckedSectionExpanded(!checkedExpanded) }
+        binding.CheckedHeaderMore.setOnClickListener { view ->
+            PopupMenu(this, view).apply {
+                menu.add(Menu.NONE, 0, 0, R.string.uncheck_all_items)
+                menu.add(Menu.NONE, 1, 1, R.string.delete_checked_items)
+                setOnMenuItemClickListener { item ->
+                    listActionHandler.handleAction(
+                        if (item.itemId == 0) EditListAction.UNCHECK_ALL
+                        else EditListAction.DELETE_CHECKED
+                    )
+                    true
+                }
+                show()
+            }
+        }
     }
+
+    /** Whether the section of the checked items is expanded, remembered per note. */
+    private var checkedExpanded = false
+
+    private fun setCheckedSectionExpanded(expanded: Boolean) {
+        checkedExpanded = expanded
+        if (expanded) expandedCheckedSections.add(notallyModel.id)
+        else expandedCheckedSections.remove(notallyModel.id)
+        updateCheckedSection()
+    }
+
+    private fun updateCheckedSection() {
+        val checkedCount = itemsChecked?.size() ?: 0
+        val showSection = adapterChecked != null && checkedCount > 0
+        binding.CheckedHeader.isVisible = showSection
+        binding.CheckedListView.isVisible = showSection && checkedExpanded
+        if (showSection) {
+            binding.CheckedHeaderText.text =
+                getQuantityString(R.plurals.checked_items_count, checkedCount)
+            binding.CheckedHeaderChevron.rotation = if (checkedExpanded) 90f else 0f
+            binding.CheckedHeader.contentDescription =
+                "${binding.CheckedHeaderText.text}, ${
+                    getString(if (checkedExpanded) R.string.expanded else R.string.collapsed)
+                }"
+        }
+    }
+
+    /** Progress of the checked items, displayed below the title. */
+    private fun updateListProgress() {
+        val uncheckedList = adapter?.items ?: return
+        val checkedInChecked = itemsChecked?.size() ?: 0
+        val total = uncheckedList.size + checkedInChecked
+        val checked = uncheckedList.count { it.checked } + checkedInChecked
+        binding.ListProgressLayout.isVisible = total > 0
+        binding.ListProgress.apply {
+            max = total.coerceAtLeast(1)
+            setProgressCompat(checked, false)
+        }
+        binding.ListProgressText.text = getString(R.string.list_progress, checked, total)
+        binding.ListProgressText.contentDescription =
+            getString(R.string.checked_items_progress, checked, total)
+        updateCheckedSection()
+    }
+
+    private val listChangesObserver =
+        object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() = postUpdate()
+
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = postUpdate()
+
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) =
+                postUpdate()
+
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = postUpdate()
+
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = postUpdate()
+
+            override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) =
+                postUpdate()
+
+            private fun postUpdate() {
+                binding.ListProgressLayout.removeCallbacks(updateListProgressRunnable)
+                binding.ListProgressLayout.post(updateListProgressRunnable)
+            }
+        }
+
+    private val updateListProgressRunnable = Runnable { updateListProgress() }
 
     override fun setStateFromModel(savedInstanceState: Bundle?) {
         super.setStateFromModel(savedInstanceState)
@@ -273,6 +357,12 @@ class EditListActivity : EditActivity(Type.LIST) {
         }
         listManager.init(adapter!!, itemsChecked, adapterChecked)
         binding.MainListView.adapter = adapter
+        adapter?.registerAdapterDataObserver(listChangesObserver)
+        adapterChecked?.registerAdapterDataObserver(listChangesObserver)
+        checkedExpanded =
+            savedInstanceState?.getBoolean(EXTRA_CHECKED_EXPANDED)
+                ?: expandedCheckedSections.contains(notallyModel.id)
+        updateListProgress()
 
         savedInstanceState?.let {
             val itemPos = it.getInt(EXTRA_ITEM_POS, -1)
@@ -300,11 +390,33 @@ class EditListActivity : EditActivity(Type.LIST) {
         super.setColor()
         adapter?.setBackgroundColor(colorInt)
         adapterChecked?.setBackgroundColor(colorInt)
+        val controlsColor = getContrastFontColor(colorInt)
+        val isDefaultColor = notallyModel.color == BaseNote.COLOR_DEFAULT
+        // "Add item" and the progress use the primary color on notes without color
+        val accentColor =
+            if (isDefaultColor) getColorFromAttr(androidx.appcompat.R.attr.colorPrimary)
+            else controlsColor
+        binding.AddItem.apply {
+            setTextColor(accentColor)
+            setCompoundDrawableTint(accentColor)
+        }
+        binding.ListProgress.apply {
+            setIndicatorColor(if (isDefaultColor) accentColor else controlsColor.withAlpha(0.75f))
+            trackColor = controlsColor.withAlpha(0.14f)
+        }
+        binding.ListProgressText.setTextColor(controlsColor.withAlpha(0.72f))
+        binding.CheckedHeaderChevron.imageTintList =
+            ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
+        binding.CheckedHeaderText.setTextColor(controlsColor.withAlpha(0.72f))
     }
 
     companion object {
         private const val EXTRA_ITEM_POS = "notallyx.intent.extra.ITEM_POS"
         private const val EXTRA_SELECTION_START = "notallyx.intent.extra.EXTRA_SELECTION_START"
         private const val EXTRA_SELECTION_END = "notallyx.intent.extra.EXTRA_SELECTION_END"
+        private const val EXTRA_CHECKED_EXPANDED = "notallyx.intent.extra.CHECKED_EXPANDED"
+
+        /** Notes whose checked items section has been expanded (collapsed by default). */
+        private val expandedCheckedSections = mutableSetOf<Long>()
     }
 }

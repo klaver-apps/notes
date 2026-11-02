@@ -9,6 +9,7 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.contrib.DrawerActions
+import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -79,7 +80,9 @@ class LabelsFragmentTest : UiTestBase() {
             )
         labelListItem.check(matches(withText("label")))
 
-        R.id.EditButton.byId().perform(click())
+        // Rename and delete are in the "more" menu of each label
+        R.id.MoreButton.byId().perform(click())
+        onView(withText(R.string.rename)).inRoot(isPlatformPopup()).perform(click())
         R.id.EditText.byId(withText("label")).perform(replaceText("label1"))
         R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
         onLabelItem("label1").check(matches(withText("label1")))
@@ -93,8 +96,9 @@ class LabelsFragmentTest : UiTestBase() {
         //        waitUntilSucceeds {    R.id.MainListView.byId().checkPositionHasText(1, "label2")
         // }
         waitUntilSucceeds {
-            R.id.MainListView.byId().onPositionView(0, withId(R.id.DeleteButton)).perform(click())
+            R.id.MainListView.byId().onPositionView(0, withId(R.id.MoreButton)).perform(click())
         }
+        onView(withText(R.string.delete)).inRoot(isPlatformPopup()).perform(click())
 
         R.string.delete.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
 

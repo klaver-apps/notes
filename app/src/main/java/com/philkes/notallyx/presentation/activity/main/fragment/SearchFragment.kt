@@ -56,7 +56,8 @@ class SearchFragment : NotesFragment() {
             }
             launch {
                 model.searchResults?.isLoading?.collect { isLoading ->
-                    binding?.ImageView?.isVisible = !isLoading && model.searchResults.isEmpty
+                    binding?.EmptyState?.isVisible = !isLoading && model.searchResults.isEmpty
+                    binding?.EmptyTitle?.text = getEmptyTitle()
                     binding?.LoadingProgress?.isVisible = isLoading
                 }
             }
@@ -64,6 +65,10 @@ class SearchFragment : NotesFragment() {
     }
 
     override fun getBackground() = R.drawable.search
+
+    override fun getEmptyTitle() =
+        if (model.keyword.isBlank()) getString(R.string.empty_search_no_keyword)
+        else getString(R.string.empty_search_title, model.keyword)
 
     override fun getFlow() = model.searchResults!!.results
 

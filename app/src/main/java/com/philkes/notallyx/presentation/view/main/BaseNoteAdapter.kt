@@ -52,7 +52,13 @@ class BaseNoteAdapter(
             is BaseNote -> {
                 (holder as BaseNoteVH).apply {
                     setSearchKeyword(searchKeyword)
-                    bind(item, imageRoot, selectedIds.contains(item.id), preferences.sortedBy)
+                    bind(
+                        item,
+                        imageRoot,
+                        selectedIds.contains(item.id),
+                        preferences.sortedBy,
+                        selectedIds.isNotEmpty(),
+                    )
                 }
             }
         }
@@ -153,8 +159,13 @@ class BaseNoteAdapter(
     }
 
     private fun handleCheck(holder: RecyclerView.ViewHolder, position: Int) {
-        val baseNote = list[position] as BaseNote
-        (holder as BaseNoteVH).updateCheck(selectedIds.contains(baseNote.id), baseNote.color)
+        // Headers are not selectable
+        val baseNote = list[position] as? BaseNote ?: return
+        (holder as? BaseNoteVH)?.updateCheck(
+            selectedIds.contains(baseNote.id),
+            baseNote.color,
+            selectedIds.isNotEmpty(),
+        )
     }
 
     private fun <T> SortedList<T>.toList(): List<T> {

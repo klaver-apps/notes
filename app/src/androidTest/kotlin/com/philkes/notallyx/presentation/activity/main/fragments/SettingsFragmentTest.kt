@@ -9,7 +9,6 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
-import androidx.test.espresso.Espresso.onData
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
@@ -24,6 +23,7 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -53,6 +53,7 @@ import com.philkes.notallyx.test.navigateTo
 import com.philkes.notallyx.test.onDisplayView
 import com.philkes.notallyx.test.onPositionView
 import com.philkes.notallyx.test.waitUntil
+import com.philkes.notallyx.test.waitUntilSettingsSwitch
 import com.philkes.notallyx.test.waitUntilSettingsValue
 import com.philkes.notallyx.test.waitUntilSucceeds
 import com.philkes.notallyx.utils.backup.ON_SAVE_BACKUP_FILE
@@ -67,7 +68,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.hamcrest.Matchers.allOf
-import org.hamcrest.Matchers.anything
 import org.hamcrest.Matchers.`is`
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,17 +137,12 @@ class SettingsFragmentTest : UiTestBase() {
 
         navigateTo(R.id.Settings)
 
-        onView(withId(R.id.View)).perform(scrollTo(), click())
-        val viewSettingOption =
-            onData(anything())
-                .inAdapterView(withId(androidx.appcompat.R.id.select_dialog_listview))
-                .atPosition(1)
-        viewSettingOption.perform(click())
+        // "View" is a segmented button
+        onView(allOf(withText(R.string.grid), isDescendantOfA(withId(R.id.View))))
+            .perform(scrollTo(), click())
 
-        onView(withId(R.id.ShowSearchInTopBar)).perform(scrollTo(), click())
-        val showSearchEnabledOption =
-            onDisplayView(allOf(withId(R.id.EnabledButton), withText(R.string.enabled)))
-        showSearchEnabledOption.perform(click())
+        // Boolean preferences are switches: tapping the row toggles them
+        onView(withId(R.id.ShowDateOnCards)).perform(scrollTo(), click())
 
         onView(withId(R.id.NotesSortOrder)).perform(scrollTo(), click())
         onDisplayView(withText(R.string.ascending)).perform(click())
@@ -164,10 +159,10 @@ class SettingsFragmentTest : UiTestBase() {
         saveBackupPasswordButton.perform(scrollTo(), click())
 
         onView(withId(R.id.SecureFlag)).perform(scrollTo(), click())
-        R.id.EnabledButton.byId().perform(click())
+        waitUntilSettingsSwitch(R.id.SecureFlag, true)
 
         onView(withId(R.id.SecureFlag)).perform(scrollTo(), click())
-        R.id.DisabledButton.byId().perform(click())
+        waitUntilSettingsSwitch(R.id.SecureFlag, false)
 
         enableDataInPublic()
 
@@ -183,15 +178,15 @@ class SettingsFragmentTest : UiTestBase() {
 
         onView(withId(R.id.ResetSettings)).perform(scrollTo(), click())
         R.string.reset_settings.byText(withId(android.R.id.button1)).perform(click())
-        waitUntilSettingsValue(R.id.ShowSearchInTopBar, R.string.disabled)
+        waitUntilSettingsSwitch(R.id.ShowDateOnCards, false)
         waitUntilSettingsValue(R.id.BiometricLock, R.string.disabled)
-        waitUntilSettingsValue(R.id.DataInPublicFolder, R.string.disabled)
+        waitUntilSettingsSwitch(R.id.DataInPublicFolder, false)
 
         onView(withId(R.id.ImportSettings)).perform(scrollTo(), click())
         R.string.import_action.byText(withId(android.R.id.button1)).perform(click())
 
-        waitUntilSettingsValue(R.id.ShowSearchInTopBar, R.string.enabled)
-        waitUntilSettingsValue(R.id.DataInPublicFolder, R.string.disabled)
+        waitUntilSettingsSwitch(R.id.ShowDateOnCards, true)
+        waitUntilSettingsSwitch(R.id.DataInPublicFolder, false)
         waitUntilSettingsValue(R.id.BiometricLock, R.string.disabled)
 
         navigateTo(R.id.Notes)

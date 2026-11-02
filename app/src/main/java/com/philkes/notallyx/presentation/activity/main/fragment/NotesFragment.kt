@@ -80,7 +80,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding?.ImageView?.setImageResource(getBackground())
+        binding?.setEmptyState(getBackground(), getEmptyTitle(), getEmptyMessage())
 
         setupAdapter()
         setupRecyclerView()
@@ -213,10 +213,8 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     activity?.showKeyboard(this)
                     notesAdapter?.setSearchKeyword(model.keyword)
                 } else {
-                    // In other fragments, respect the preference
-                    val alwaysShowSearchBar = model.preferences.alwaysShowSearchBar.value
-                    binding?.EnterSearchKeywordLayout?.visibility =
-                        if (alwaysShowSearchBar) View.VISIBLE else View.GONE
+                    // In other fragments the search is opened from the top bar
+                    binding?.EnterSearchKeywordLayout?.visibility = View.GONE
                     setText("")
                     clearFocus()
                     activity?.hideKeyboard(this)
@@ -275,6 +273,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
                         labelTagsHiddenInOverview.value,
                         imagesHiddenInOverview.value,
                         notesSorting.value.sortedBy,
+                        showDateOnCards.value,
                     ),
                     model.imageRoot,
                     this@NotesFragment,
@@ -293,6 +292,13 @@ abstract class NotesFragment : Fragment(), ItemListener {
         binding?.MainListView?.apply {
             adapter = notesAdapter
             setHasFixedSize(false)
+            addOnScrollListener(
+                object : RecyclerView.OnScrollListener() {
+                    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                        (activity as? MainActivity)?.onNotesScrolled(dy)
+                    }
+                }
+            )
         }
         model.actionMode.addListener = { notesAdapter?.notifyDataSetChanged() }
         if (activity is MainActivity) {
@@ -318,7 +324,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
                         lastSubmittedList = list
                         notesAdapter?.submitList(list)
                     }
-                    binding?.ImageView?.isVisible = list.isEmpty()
+                    binding?.EmptyState?.isVisible = list.isEmpty()
                     onListSubmitted()
                 }
             }
@@ -327,6 +333,16 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     if (notesSort != currentAppliedSort) {
                         currentAppliedSort = notesSort
                         notesAdapter?.setNotesSort(notesSort)
+                    }
+                }
+            }
+            launch {
+                // Not selected notes are dimmed while selecting
+                var wasEnabled = model.actionMode.isEnabled()
+                model.actionMode.enabled.collect { enabled ->
+                    if (enabled != wasEnabled) {
+                        wasEnabled = enabled
+                        notesAdapter?.let { it.notifyItemRangeChanged(0, it.itemCount, 0) }
                     }
                 }
             }
@@ -346,10 +362,23 @@ abstract class NotesFragment : Fragment(), ItemListener {
 
     private fun setupRecyclerView() {
         binding?.MainListView?.layoutManager =
-            if (model.preferences.notesView.value == NotesView.GRID) {
-                StaggeredGridLayoutManager(2, RecyclerView.VERTICAL)
-            } else LinearLayoutManager(requireContext())
+            createLayoutManager(model.preferences.notesView.value)
+        // The view can be toggled from the search bar of the notes overview
+        viewLifecycleOwner.repeatOnLifecycleScope {
+            model.preferences.notesView.flow.collect { notesView ->
+                val listView = binding?.MainListView ?: return@collect
+                val isGrid = listView.layoutManager is StaggeredGridLayoutManager
+                if (isGrid != (notesView == NotesView.GRID)) {
+                    listView.layoutManager = createLayoutManager(notesView)
+                }
+            }
+        }
     }
+
+    private fun createLayoutManager(notesView: NotesView): RecyclerView.LayoutManager =
+        if (notesView == NotesView.GRID) {
+            StaggeredGridLayoutManager(2, RecyclerView.VERTICAL)
+        } else LinearLayoutManager(requireContext())
 
     private fun goToActivity(activity: Class<*>, baseNote: BaseNote) {
         val intent = Intent(requireContext(), activity)
@@ -364,6 +393,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
     }
 
     abstract fun getBackground(): Int
+
+    /** Title of the empty state, displayed when there is no note. */
+    abstract fun getEmptyTitle(): String
+
+    /** Optional explanation displayed below [getEmptyTitle]. */
+    open fun getEmptyMessage(): String? = null
 
     /** Whether the list should scroll to newly inserted items (e.g. a newly created note). */
     protected open fun shouldScrollToInsertedItems() = true
@@ -381,4 +416,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
         private const val EXTRA_SCROLL_POS = "notallyx.intent.extra.SCROLL_POS"
         private const val EXTRA_SCROLL_OFFSET = "notallyx.intent.extra.SCROLL_OFFSET"
     }
+}
+
+/** Updates the empty state (icon, title and optional message) of the notes list. */
+internal fun FragmentNotesBinding.setEmptyState(iconResId: Int, title: String, message: String?) {
+    ImageView.setImageResource(iconResId)
+    EmptyTitle.text = title
+    EmptyMessage.text = message
+    EmptyMessage.isVisible = !message.isNullOrEmpty()
 }
