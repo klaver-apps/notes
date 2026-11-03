@@ -3,7 +3,6 @@ package com.klaver.notes.utils.backup
 import android.app.NotificationManager
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.work.CoroutineWorker
@@ -82,9 +81,7 @@ class CleanupMissingAttachmentsWorker(appContext: Context, params: WorkerParamet
     private fun postCompletionNotification(totalRemoved: Int, affectedNotes: Int) {
         val ctx = ContextWrapper(applicationContext)
         val manager = ctx.getSystemService<NotificationManager>() ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createChannelIfNotExists(WORKER_NOTIFICATION_CHANNEL_ID)
-        }
+        manager.createChannelIfNotExists(WORKER_NOTIFICATION_CHANNEL_ID)
         val notification =
             NotificationCompat.Builder(ctx, WORKER_NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(R.drawable.delete)

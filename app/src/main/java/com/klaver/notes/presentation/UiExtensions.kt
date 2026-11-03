@@ -18,7 +18,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
@@ -173,12 +172,7 @@ fun String.applySpans(representations: List<SpanRepresentation>): Editable {
     return editable
 }
 
-fun createBoldSpan() =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        StyleSpan(Typeface.BOLD, 700)
-    } else {
-        StyleSpan(Typeface.BOLD)
-    }
+fun createBoldSpan() = StyleSpan(Typeface.BOLD, 700)
 
 /**
  * Adjusts or removes spans based on the selection range.
@@ -289,9 +283,7 @@ fun ViewGroup.addIconButton(
             setImageResource(drawable)
             val titleText = context.getString(title)
             contentDescription = titleText
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                tooltipText = titleText
-            }
+            tooltipText = titleText
             val outValue = TypedValue()
             context.theme.resolveAttribute(android.R.attr.actionBarItemBackground, outValue, true)
             setBackgroundResource(outValue.resourceId)
@@ -559,21 +551,17 @@ fun Activity.checkNotificationPermission(
     alarmPermissionResultLauncher: ActivityResultLauncher<Intent>? = null,
     onSuccess: () -> Unit,
 ) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        val permission = Manifest.permission.POST_NOTIFICATIONS
-        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-            if (shouldShowRequestPermissionRationale(permission)) {
-                this.alertDialogBuilder()
-                    .setMessage(R.string.please_grant_app_notification)
-                    .setCancelButton()
-                    .setPositiveButton(R.string.continue_) { _, _ ->
-                        requestPermissions(arrayOf(permission), requestCode)
-                    }
-                    .show()
-            } else requestPermissions(arrayOf(permission), requestCode)
-        } else if (alsoCheckAlarmPermission)
-            checkAlarmPermission(alarmPermissionResultLauncher, onSuccess)
-        else onSuccess()
+    val permission = Manifest.permission.POST_NOTIFICATIONS
+    if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+        if (shouldShowRequestPermissionRationale(permission)) {
+            this.alertDialogBuilder()
+                .setMessage(R.string.please_grant_app_notification)
+                .setCancelButton()
+                .setPositiveButton(R.string.continue_) { _, _ ->
+                    requestPermissions(arrayOf(permission), requestCode)
+                }
+                .show()
+        } else requestPermissions(arrayOf(permission), requestCode)
     } else if (alsoCheckAlarmPermission)
         checkAlarmPermission(alarmPermissionResultLauncher, onSuccess)
     else onSuccess()
@@ -583,25 +571,23 @@ fun Activity.checkAlarmPermission(
     resultLauncher: ActivityResultLauncher<Intent>?,
     onSuccess: () -> Unit,
 ) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (getSystemService<AlarmManager>()!!.canScheduleExactAlarms()) {
-            onSuccess()
-        } else {
-            this.alertDialogBuilder()
-                .setMessage(R.string.please_grant_app_alarm)
-                .setCancelButton()
-                .setPositiveButton(R.string.continue_) { _, _ ->
-                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                    intent.data = Uri.parse("package:$packageName")
-                    if (resultLauncher != null) {
-                        resultLauncher.launch(intent)
-                    } else {
-                        startActivity(intent)
-                    }
+    if (getSystemService<AlarmManager>()!!.canScheduleExactAlarms()) {
+        onSuccess()
+    } else {
+        this.alertDialogBuilder()
+            .setMessage(R.string.please_grant_app_alarm)
+            .setCancelButton()
+            .setPositiveButton(R.string.continue_) { _, _ ->
+                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                intent.data = Uri.parse("package:$packageName")
+                if (resultLauncher != null) {
+                    resultLauncher.launch(intent)
+                } else {
+                    startActivity(intent)
                 }
-                .show()
-        }
-    } else onSuccess()
+            }
+            .show()
+    }
 }
 
 fun Activity.setEnabledSecureFlag(enabled: Boolean) {
@@ -873,14 +859,10 @@ fun View.setControlsColorForAllViews(
 
 fun TextView.setSelectionHandleColor(@ColorInt color: Int) {
     try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            textSelectHandleLeft?.withTint(color)?.let { setTextSelectHandleLeft(it) }
-            textSelectHandleRight?.withTint(color)?.let { setTextSelectHandleRight(it) }
-            textSelectHandle?.withTint(color)?.let { setTextSelectHandle(it) }
-            textCursorDrawable?.let { DrawableCompat.setTint(it, color) }
-        } else {
-            setSelectHandleColor(color)
-        }
+        textSelectHandleLeft?.withTint(color)?.let { setTextSelectHandleLeft(it) }
+        textSelectHandleRight?.withTint(color)?.let { setTextSelectHandleRight(it) }
+        textSelectHandle?.withTint(color)?.let { setTextSelectHandle(it) }
+        textCursorDrawable?.let { DrawableCompat.setTint(it, color) }
     } catch (_: Exception) {}
 }
 

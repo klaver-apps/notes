@@ -3,7 +3,6 @@ package com.klaver.notes.utils.audio
 import android.app.Service
 import android.content.Intent
 import android.media.MediaRecorder
-import android.os.Build
 import android.os.SystemClock
 import com.klaver.notes.utils.audio.Status.PAUSED
 import com.klaver.notes.utils.audio.Status.RECORDING
@@ -21,10 +20,7 @@ class AudioRecordService : Service() {
     private lateinit var recorder: MediaRecorder
 
     override fun onCreate() {
-        recorder =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                MediaRecorder(this)
-            } else MediaRecorder()
+        recorder = MediaRecorder(this)
 
         recorder.apply {
             setAudioSource(MediaRecorder.AudioSource.MIC)

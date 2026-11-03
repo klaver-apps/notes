@@ -20,7 +20,6 @@ import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.ColorInt
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -540,7 +539,6 @@ fun DocumentFolder.createFileSafe(
 val DocumentFile.nameWithoutExtension: String?
     get() = name?.substringBeforeLast(".")
 
-@RequiresApi(Build.VERSION_CODES.O)
 fun NotificationManager.createChannelIfNotExists(
     channelId: String,
     importance: Int = NotificationManager.IMPORTANCE_DEFAULT,
@@ -595,19 +593,15 @@ private fun toReadable(uriPath: String): String {
         .replaceFirst("/storage/emulated/0/", "Internal Storage/")
 }
 
-val isBeforeVanillaIceCream
-    get() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-
 /** Source: https://stackoverflow.com/a/79286411/9748566 */
 @Suppress("Deprecation")
 fun Activity.changeStatusAndNavigationBarColor(@ColorInt color: Int) {
     window.statusBarColor = color
     window.navigationBarColor = color
-    if (!isBeforeVanillaIceCream) {
-        window.decorView.setBackgroundColor(color)
-        window.insetsController?.hide(android.view.WindowInsets.Type.statusBars())
-        window.insetsController?.show(android.view.WindowInsets.Type.statusBars())
-    }
+    // Android 15+ (minSdk 36) : la barre d'état est dessinée sur le fond de la fenêtre
+    window.decorView.setBackgroundColor(color)
+    window.insetsController?.hide(android.view.WindowInsets.Type.statusBars())
+    window.insetsController?.show(android.view.WindowInsets.Type.statusBars())
 }
 
 fun Activity.resetApplication() {

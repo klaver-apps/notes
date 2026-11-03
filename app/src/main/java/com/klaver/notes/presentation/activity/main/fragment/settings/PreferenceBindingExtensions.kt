@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.method.PasswordTransformationMethod
@@ -426,9 +425,7 @@ fun PreferenceSeekbarBinding.setup(
 ) {
     Title.apply {
         setText(titleResId)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            tooltipResId?.let { tooltipText = context.getString(tooltipResId) }
-        }
+        tooltipResId?.let { tooltipText = context.getString(tooltipResId) }
     }
     val valueInBoundaries = (if (value < min) min else if (value > max) max else value).toFloat()
     Slider.apply {

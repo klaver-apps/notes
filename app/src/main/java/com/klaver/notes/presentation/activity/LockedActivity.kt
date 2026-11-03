@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Intent
 import android.database.sqlite.SQLiteBlobTooBigException
-import android.os.Build
 import android.os.Bundle
 import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
@@ -161,11 +160,7 @@ abstract class LockedActivity<T : ViewBinding> : BaseSimpleActivity() {
 
     private fun hasToAuthenticateWithBiometric(): Boolean {
         return ContextCompat.getSystemService(this, KeyguardManager::class.java)?.let {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
-                (it.isDeviceLocked || notesApplication.locked.value)
-            } else {
-                false
-            }
+            (it.isDeviceLocked || notesApplication.locked.value)
         } ?: false
     }
 

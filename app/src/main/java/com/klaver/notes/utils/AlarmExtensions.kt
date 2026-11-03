@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.content.getSystemService
@@ -103,7 +102,4 @@ private fun Context.createReminderAlarmIntent(noteId: Long, reminderId: Long): P
     )
 }
 
-fun Context.canScheduleAlarms() =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        getSystemService<AlarmManager>()?.canScheduleExactAlarms() == true
-    } else true
+fun Context.canScheduleAlarms() = getSystemService<AlarmManager>()?.canScheduleExactAlarms() == true

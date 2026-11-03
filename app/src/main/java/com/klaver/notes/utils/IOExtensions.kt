@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
@@ -240,15 +239,9 @@ fun File.write(bytes: ByteArray) {
 }
 
 fun File.rename(newName: String): Boolean {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val source = toPath()
-        val destination = source.resolveSibling(newName)
-        Files.move(source, destination)
-        true // If move failed, an exception would have been thrown
-    } else {
-        val destination = resolveSibling(newName)
-        renameTo(destination)
-    }
+    val source = toPath()
+    Files.move(source, source.resolveSibling(newName))
+    return true // If move failed, an exception would have been thrown
 }
 
 fun File.clearDirectory() {
@@ -446,17 +439,15 @@ private fun getDirectory(dir: File, name: String): File {
 }
 
 private fun File.createDirectory() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        try {
-            Files.createDirectories(toPath())
-        } catch (e: FileAlreadyExistsException) {
-            if (!isDirectory)
-                throw IOException(
-                    "Creating directory '${toPath()}' did not work because a file with that name already exists and was not properly deleted",
-                    e,
-                )
-        }
-    } else mkdirs()
+    try {
+        Files.createDirectories(toPath())
+    } catch (e: FileAlreadyExistsException) {
+        if (!isDirectory)
+            throw IOException(
+                "Creating directory '${toPath()}' did not work because a file with that name already exists and was not properly deleted",
+                e,
+            )
+    }
 }
 
 private fun Context.getEmptyFolder(name: String): File {

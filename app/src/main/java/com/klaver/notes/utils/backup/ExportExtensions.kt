@@ -11,7 +11,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
-import android.os.Build
 import android.print.PdfPrintListener
 import android.print.printPdf
 import android.provider.OpenableColumns
@@ -722,12 +721,10 @@ suspend fun ContextWrapper.exportAsZip(
         if (sourceMd5 == null || targetMd5 == null || !targetMd5.contentEquals(sourceMd5)) {
             log(TAG, stackTrace = "Exported zipFile '$fileUri' has wrong MD5 hash!")
             if (retryOnFail) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    try {
-                        contentResolver.delete(fileUri, null)
-                    } catch (e: Exception) {
-                        log(TAG, msg = "Deleting $fileUri failed", throwable = e)
-                    }
+                try {
+                    contentResolver.delete(fileUri, null)
+                } catch (e: Exception) {
+                    log(TAG, msg = "Deleting $fileUri failed", throwable = e)
                 }
                 zipFile.file.delete()
                 log(TAG, stackTrace = "Retrying to export ZIP to $fileUri...")
@@ -882,9 +879,7 @@ private fun backupAttachmentFile(
 
 private fun ContextWrapper.postSkippedAttachmentsNotification(missingAttachments: List<String>) {
     getSystemService<NotificationManager>()?.let { manager ->
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
-        }
+        manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
         val maxToShow = 10
         val lines = missingAttachments.take(maxToShow)
         val more = missingAttachments.size - lines.size
@@ -1121,9 +1116,7 @@ fun Context.exportPreferences(preferences: NotesPreferences, uri: Uri): Boolean 
 private fun ContextWrapper.tryPostErrorNotification(e: Throwable) {
     fun postErrorNotification(e: Throwable) {
         getSystemService<NotificationManager>()?.let { manager ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
-            }
+            manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
             val bugIntent =
                 try {
                     createReportBugIntent(
