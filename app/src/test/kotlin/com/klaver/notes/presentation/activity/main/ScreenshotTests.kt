@@ -178,18 +178,20 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/settings/00_initial.png"
                 )
-            // Each category has its own page
-            SettingsCategory.entries.forEachIndexed { index, category ->
-                scenario.openSettingsCategory(category)
-                scenario.scrollAndScreenshotScrollView(
-                    R.id.NestedScrollView,
-                    {
-                        "${ScreenshotTests::class.java.simpleName}/settings/${"%02d".format(index + 1)}_${category.name.lowercase()}_${"%02d".format(it)}.png"
-                    },
-                )
-                scenario.onActivity { activity -> activity.navController().popBackStack() }
-                ShadowLooper.idleMainLooper()
-            }
+            // Each category of Notes has its own page; Appearance and About open screens of Commons
+            SettingsCategory.entries
+                .filter { it != SettingsCategory.APPEARANCE && it != SettingsCategory.ABOUT }
+                .forEachIndexed { index, category ->
+                    scenario.openSettingsCategory(category)
+                    scenario.scrollAndScreenshotScrollView(
+                        R.id.NestedScrollView,
+                        {
+                            "${ScreenshotTests::class.java.simpleName}/settings/${"%02d".format(index + 1)}_${category.name.lowercase()}_${"%02d".format(it)}.png"
+                        },
+                    )
+                    scenario.onActivity { activity -> activity.navController().popBackStack() }
+                    ShadowLooper.idleMainLooper()
+                }
         }
     }
 
@@ -484,8 +486,8 @@ class ScreenshotTests {
         ActivityScenario.launch<MainActivity>(settingsIntent).use { scenario ->
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/05_settings.png")
-            scenario.openSettingsCategory(SettingsCategory.APPEARANCE)
-            onView(isRoot()).captureRoboImage("$folder/08_settings_appearance.png")
+            scenario.openSettingsCategory(SettingsCategory.DISPLAY)
+            onView(isRoot()).captureRoboImage("$folder/08_settings_display.png")
             // Choices open in a menu anchored to the row
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.CardDensity).performClick()
