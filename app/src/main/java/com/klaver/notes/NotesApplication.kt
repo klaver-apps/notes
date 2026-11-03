@@ -14,7 +14,7 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
-import com.klaver.commons.FossifyApp
+import com.klaver.commons.KlaverApp
 import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
@@ -56,7 +56,7 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
-class NotesApplication : FossifyApp(), Application.ActivityLifecycleCallbacks {
+class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
 
     private val applicationScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var preferences: NotesPreferences
