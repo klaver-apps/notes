@@ -412,7 +412,7 @@ Implémenté sur la branche `redesign/dark-first` (non commité au moment de la 
 | H4 | ✅ Dates + 3 tuiles (Rechercher, Partager…, Rappel…) + 3 groupes ; dans la Corbeille : Rechercher, Partager…, Exporter… puis Restaurer / Supprimer définitivement… | `MoreNoteBottomSheet`, `MoreListBottomSheet` |
 | H5 | ✅ « Aa » toujours actif ; sans sélection, snackbar « Sélectionnez du texte… » avec l'action « Sélectionner le mot » | `EditNoteActivity` |
 | H6 | ✅ Désépingler, Désarchiver, Afficher/Retirer de la barre d'état, « … » sur les actions suivies d'un écran, « Libellés » partout en français, « Clair » | `strings.xml` (EN/FR) |
-| H7 | ✅ Filets sous la barre du haut et au-dessus de la barre du bas, visibles seulement quand le contenu défile dessous | `EditActivity.updateBarDividers` |
+| H7 | ✅ Filet sous la barre du haut, visible seulement quand le contenu défile dessous ; filet au-dessus de la barre du bas, visible seulement avec la rangée de couleurs | `EditActivity.updateBarDividers`, `EditActivity.toggleColorPalette` |
 | H8 | ✅ Heure au format 12/24 h du système, dates au format de la langue ; « Langue et notifications » ouvre la fiche de l'app dans les réglages Android | `systemTimeFormat()`, `DateFormat.MEDIUM`, `SettingsRootFragment` |
 | H9 | ✅ Fréquence et nombre de sauvegardes visibles seulement si la sauvegarde périodique est active ; « Sauvegarder maintenant… » en tête | `fragment_settings.xml`, `SettingsFragment.setupPeriodicBackup` |
 | H10 | ✅ Page racine (Apparence, Notes et listes, Sauvegardes, Confidentialité, À propos) + « Langue et notifications » + « Avancé » ; une page par catégorie | `SettingsRootFragment`, `SettingsCategory`, `navigation.xml` |
