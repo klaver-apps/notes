@@ -593,7 +593,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     setFabType(Type.entries.firstOrNull { it.name == tab } ?: Type.NOTE)
                 }
             }
-            launch { preferences.notesView.flow.collect { invalidateOptionsMenu() } }
         }
     }
 
@@ -1033,12 +1032,11 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val currentDestinationId = navController.currentDestination?.id
         if (currentDestinationId == R.id.Notes) {
-            // The search bar replaces the search icon, it offers the "View" menu instead. Its icon
-            // shows the current layout
-            val isGrid = preferences.notesView.value == NotesView.GRID
+            // The search bar replaces the search icon, it offers the "View" menu instead, with the
+            // sort icon of the other apps (File Manager)
             menu
                 .add(Menu.NONE, ACTION_TOGGLE_VIEW, Menu.NONE, R.string.view_and_sort)
-                .setIcon(if (isGrid) R.drawable.grid_view else R.drawable.view_agenda)
+                .setIcon(R.drawable.sort)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         } else if (!ACTIVITES_WITHOUT_SEARCH.contains(currentDestinationId)) {
             // If in Search fragment, show X icon instead of search icon
