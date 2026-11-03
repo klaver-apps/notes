@@ -8,14 +8,16 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
-import com.google.android.material.color.DynamicColors
-import com.google.android.material.color.DynamicColorsOptions
+import com.klaver.commons.FossifyApp
+import com.klaver.commons.helpers.THEME_MODE_AUTO
+import com.klaver.commons.helpers.THEME_MODE_DARK
+import com.klaver.commons.helpers.THEME_MODE_LIGHT
+import com.klaver.commons.helpers.applyArdoiseThemeMode
 import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
@@ -58,7 +60,7 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
-class NotesApplication : Application(), Application.ActivityLifecycleCallbacks {
+class NotesApplication : FossifyApp(), Application.ActivityLifecycleCallbacks {
 
     private val applicationScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var preferences: NotesPreferences
@@ -79,34 +81,19 @@ class NotesApplication : Application(), Application.ActivityLifecycleCallbacks {
         CaocConfig.Builder.create().customCrashDataCollector(PidCrashDataCollector()).apply()
         registerActivityLifecycleCallbacks(this)
         preferences = NotesPreferences.getInstance(this)
-        // Registered once, the preference is checked for each created activity: toggling it
-        // only requires recreating the activity, not restarting the application
-        DynamicColors.applyToActivitiesIfAvailable(
-            this,
-            DynamicColorsOptions.Builder()
-                .setPrecondition { _, _ -> preferences.useDynamicColors.value }
-                .build(),
-        )
-        if (!preferences.useDynamicColors.value) {
-            setTheme(R.style.AppTheme)
-        }
         if (isTestRunner()) return
         restorePinnedNotifications()
 
         applicationScope.launch {
             preferences.theme.flow.withPrevious().collect { (oldTheme, theme) ->
-                when (theme) {
-                    Theme.DARK ->
-                        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-
-                    Theme.LIGHT ->
-                        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-
-                    Theme.FOLLOW_SYSTEM ->
-                        AppCompatDelegate.setDefaultNightMode(
-                            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                        )
-                }
+                // Clair / sombre appliqué par Commons (UiModeManager), comme Réglages › Apparence
+                applyArdoiseThemeMode(
+                    when (theme) {
+                        Theme.DARK -> THEME_MODE_DARK
+                        Theme.LIGHT -> THEME_MODE_LIGHT
+                        Theme.FOLLOW_SYSTEM -> THEME_MODE_AUTO
+                    }
+                )
                 if (oldTheme != null) {
                     WidgetProvider.updateWidgets(
                         this@NotesApplication,

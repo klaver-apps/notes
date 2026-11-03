@@ -24,7 +24,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isInvisible
@@ -283,7 +282,6 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     }
 
     private fun configureEdgeToEdgeInsets() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainContentLayout) { view, insets ->
             val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -443,6 +441,16 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         binding.EnterTitle.setCanEdit(true)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Commons (EdgeToEdgeActivity.onResume) remet les icônes des barres système sur la couleur
+        // de fond de
+        // l'app à chaque retour : elles suivent ici la couleur de la note
+        if (colorInt != -1) {
+            window.setLightStatusAndNavBar(colorInt.isLightColor())
+        }
+    }
+
     override fun onDestroy() {
         autoSaveHandler.removeCallbacks(autoSaveRunnable)
         super.onDestroy()
@@ -458,7 +466,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
-        permissions: Array<out String>,
+        permissions: Array<String>,
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)

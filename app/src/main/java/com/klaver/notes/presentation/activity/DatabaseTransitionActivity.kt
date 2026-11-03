@@ -5,14 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.klaver.commons.extensions.applyArdoiseThemeOverlays
 import com.klaver.notes.NotesApplication
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
 import com.klaver.notes.databinding.ActivityDatabaseTransitionBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
-import com.klaver.notes.presentation.applyAppTheme
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
@@ -42,9 +43,12 @@ class DatabaseTransitionActivity : AppCompatActivity() {
     private val preferences: NotesPreferences by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Pas de BaseSimpleActivity ici (écran de transition de la base) : surcouches Ardoise à la
+        // main
+        applyArdoiseThemeOverlays()
         super.onCreate(savedInstanceState)
+        WindowCompat.enableEdgeToEdge(window)
         val notesApplication = application as NotesApplication
-        applyAppTheme(preferences)
 
         val binding = ActivityDatabaseTransitionBinding.inflate(layoutInflater)
         setContentView(binding.root)

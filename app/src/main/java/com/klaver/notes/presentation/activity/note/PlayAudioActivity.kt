@@ -12,7 +12,6 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -101,7 +100,6 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
     private fun configureEdgeToEdgeInsets() {
         // 1. Enable edge-to-edge display for the activity window.
         // This makes the content draw behind the system bars (status bar and navigation bar).
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // 4. Apply window insets to specific views to prevent content from being obscured.
         // Set an OnApplyWindowInsetsListener on the root layout.

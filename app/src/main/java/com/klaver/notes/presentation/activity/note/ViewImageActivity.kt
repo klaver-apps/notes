@@ -10,7 +10,6 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -109,7 +108,6 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
 
     private fun configureEdgeToEdgeInsets() {
         // 1. Enable edge-to-edge display for the activity window.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // 2. Apply window insets to specific views to prevent content from being obscured.
         // Use binding to access your views.

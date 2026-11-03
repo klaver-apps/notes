@@ -136,7 +136,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        // Robolectric en SDK 36 (minSdk de Commons) lit les descripteurs de fichiers internes du JDK
+        // Robolectric en SDK 36 (minSdk de Commons) lit les descripteurs de fichiers internes du
+        // JDK
         unitTests.all {
             it.jvmArgs(
                 "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",

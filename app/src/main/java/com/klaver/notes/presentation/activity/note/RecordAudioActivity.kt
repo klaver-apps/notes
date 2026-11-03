@@ -8,7 +8,6 @@ import android.os.IBinder
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
@@ -89,7 +88,6 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
 
     private fun configureEdgeToEdgeInsets() {
         // 1. Enable edge-to-edge display for the activity window.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // 3. Apply window insets to specific views to prevent content from being obscured.
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->

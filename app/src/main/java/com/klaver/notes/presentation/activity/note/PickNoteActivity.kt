@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -88,7 +87,6 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
 
     private fun configureEdgeToEdgeInsets() {
         // 1. Enable edge-to-edge display for the activity window.
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // 3. Apply window insets to specific views to prevent content from being obscured.
         // Set an OnApplyWindowInsetsListener on the root layout.
