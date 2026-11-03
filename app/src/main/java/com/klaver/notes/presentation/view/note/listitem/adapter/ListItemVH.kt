@@ -12,6 +12,7 @@ import android.widget.EditText
 import android.widget.TextView.INVISIBLE
 import android.widget.TextView.VISIBLE
 import androidx.annotation.ColorInt
+import androidx.core.view.doOnNextLayout
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.NO_POSITION
@@ -263,14 +264,22 @@ class ListItemVH(
         }
     }
 
+    /** Whether the item is indented (child), i.e. its left drawer is open. */
+    private var indented = false
+
     private fun updateSwipe(open: Boolean, canSwipe: Boolean) {
+        indented = open
         binding.SwipeLayout.apply {
             intercept = canSwipe
-            post {
-                if (open) {
-                    openDrawer(DIRECTION_LEFT, false, false)
-                } else {
-                    closeDrawer(DIRECTION_LEFT, false, false)
+            // Applied right away (not posted) so that child items are indented from their first
+            // frame. Before its first layout, the drawer keeps an opening for its first layout
+            if (open) {
+                openDrawer(DIRECTION_LEFT, false, false)
+            } else {
+                closeDrawer(DIRECTION_LEFT, false, false)
+                // ...which a closing can't cancel: closed again once laid out, before drawing
+                if (!isLaidOut) {
+                    doOnNextLayout { if (!indented) closeDrawer(DIRECTION_LEFT, false, false) }
                 }
             }
         }

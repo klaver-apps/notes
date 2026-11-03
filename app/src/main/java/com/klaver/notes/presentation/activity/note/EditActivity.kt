@@ -23,6 +23,7 @@ import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
@@ -414,6 +415,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             AutoTransition().setDuration(200).setInterpolator(FastOutSlowInInterpolator()),
         )
         binding.ColorPalette.isVisible = show
+        // The thin line on top of the bottom bar separates it from the color row only
+        binding.BottomAppBarDivider.isInvisible = !show
         colorPaletteBackCallback.isEnabled = show
     }
 
@@ -726,7 +729,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     protected open fun setupAdditionalListeners() {
         initEditor()
-        // A thin line separates the bars from the content only while content scrolls below them
+        // A thin line separates the top bar from the content only while content scrolls below it
         binding.ScrollView.setOnScrollChangeListener { _, _, _, _, _ -> updateBarDividers() }
         binding.ScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBarDividers()
@@ -735,7 +738,6 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     private fun updateBarDividers() {
         binding.ToolbarDivider.isInvisible = !binding.ScrollView.canScrollVertically(-1)
-        binding.BottomAppBarDivider.isInvisible = !binding.ScrollView.canScrollVertically(1)
     }
 
     open fun setStateFromModel(savedInstanceState: Bundle?) {
@@ -970,11 +972,6 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             CheckedListView.setBackgroundColor(colorInt)
             EditNoteReminderChip.setControlsContrastColorForAllViews(colorInt)
         }
-        // Note sans couleur : barres sur le jeton Ardoise `bar` ; sinon, la couleur de la note
-        val barColor =
-            if (noteModel.color == BaseNote.COLOR_DEFAULT)
-                getColorFromAttr(CommonsR.attr.ardoiseBar)
-            else colorInt
         setTopActionBarColor(barColor)
         setBottomAppBarColor(barColor)
         if (::fileAdapter.isInitialized) fileAdapter.setColor(colorInt)
@@ -1078,11 +1075,16 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         setTopActionBarColor(barColor)
     }
 
-    /** Note sans couleur : barres sur le jeton Ardoise `bar` ; sinon, la couleur de la note. */
+    /**
+     * Note sans couleur : barres sur le jeton Ardoise `bar` ; sinon, la couleur de la note. Le
+     * jeton est translucide : il est composé sur le fond de la note pour être opaque, sinon les
+     * calques peints l'un sur l'autre (barre du bas et son contenu, palette) n'ont pas la même
+     * teinte.
+     */
     protected val barColor: Int
         get() =
             if (noteModel.color == BaseNote.COLOR_DEFAULT)
-                getColorFromAttr(CommonsR.attr.ardoiseBar)
+                ColorUtils.compositeColors(getColorFromAttr(CommonsR.attr.ardoiseBar), colorInt)
             else colorInt
 
     fun setupEditNoteReminderChip() {

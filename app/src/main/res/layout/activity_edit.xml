@@ -414,7 +414,7 @@
                 android:orientation="horizontal"
                 >
             </LinearLayout>
-            <!-- Visible only while content scrolls below the bar, see EditActivity -->
+            <!-- Visible only while the color row is shown above the bar, see EditActivity -->
             <View
                 android:id="@+id/BottomAppBarDivider"
                 android:layout_width="0dp"
