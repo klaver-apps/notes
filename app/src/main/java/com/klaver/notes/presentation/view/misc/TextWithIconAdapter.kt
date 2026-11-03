@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.TextView
+import androidx.core.widget.TextViewCompat
 import com.klaver.notes.presentation.dp
 
 class TextWithIconAdapter<T>(
@@ -24,6 +25,8 @@ class TextWithIconAdapter<T>(
             }
             val item = getItem(position)!!
             setCompoundDrawablesRelativeWithIntrinsicBounds(getIconResId(item), 0, 0, 0)
+            // Symboles Ardoise blancs : teintés comme le texte
+            TextViewCompat.setCompoundDrawableTintList(this, textColors)
             setPaddingRelative(30.dp, paddingTop, paddingEnd, paddingBottom)
             text = getText(item)
             compoundDrawablePadding = 10.dp

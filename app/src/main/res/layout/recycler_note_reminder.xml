@@ -47,7 +47,8 @@
     android:maxLines="1"
     android:clickable="false"
     android:textAppearance="@style/TextAppearance.Ardoise.Body"
-    app:drawableStartCompat="@drawable/notifications" />
+    app:drawableStartCompat="@drawable/notifications"
+    app:drawableTint="?attr/colorControlNormal"/>
 
   <TextView
     android:id="@+id/OpenNote"
@@ -58,6 +59,7 @@
     android:padding="@dimen/ardoise_space_2"
     android:gravity="end"
     android:textAppearance="@style/TextAppearance.Ardoise.Body"
-    app:drawableStartCompat="@drawable/text_file" />
+    app:drawableStartCompat="@drawable/text_file"
+    app:drawableTint="?attr/colorControlNormal"/>
 
 </LinearLayout>

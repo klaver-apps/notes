@@ -74,6 +74,7 @@ import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.showToast
+import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.misc.AnchoredMenu
 import com.klaver.notes.presentation.view.misc.withArrowIcons
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
@@ -1020,6 +1021,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     }
                 }
             }
+    }
+
+    /** Icônes du menu (y compris celles des fragments) teintées comme les contrôles du thème. */
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        val result = super.onPrepareOptionsMenu(menu)
+        menu.tintIcons(this)
+        return result
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

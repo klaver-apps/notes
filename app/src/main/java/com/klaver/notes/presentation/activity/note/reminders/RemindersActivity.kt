@@ -38,6 +38,7 @@ import com.klaver.notes.presentation.removeBackgroundInsets
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showAndFocus
+import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.main.reminder.ReminderAdapter
 import com.klaver.notes.presentation.view.main.reminder.ReminderListener
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel
@@ -162,6 +163,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
         binding.Toolbar.apply {
             setNavigationOnClickListener { finish() }
             menu.add(R.string.add_reminder, R.drawable.add) { showDatePickerDialog() }
+            menu.tintIcons(context)
         }
     }
 

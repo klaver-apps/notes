@@ -261,7 +261,8 @@
                     android:textAppearance="@style/TextAppearance.Ardoise.Body"
                     android:textColor="?attr/colorPrimary"
                     android:textIsSelectable="false"
-                    app:drawableStartCompat="@drawable/add" />
+                    app:drawableStartCompat="@drawable/add"
+                    app:drawableTint="?attr/colorControlNormal"/>
 
                 <!-- Collapsible section header of the checked items, see EditListActivity -->
                 <LinearLayout
@@ -284,7 +285,8 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/chevron_right" />
+                        android:src="@drawable/chevron_right"
+                        app:tint="?attr/colorControlNormal"/>
 
                     <TextView
                         android:id="@+id/CheckedHeaderText"

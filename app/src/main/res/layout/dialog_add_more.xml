@@ -18,7 +18,8 @@
     android:text="@string/add_images"
     app:drawableStartCompat="@drawable/add_images"
     app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent" />
+    app:layout_constraintTop_toTopOf="parent"
+    app:drawableTint="?attr/colorControlNormal"/>
 
   <TextView
     android:id="@+id/AttachFile"
@@ -28,7 +29,8 @@
     android:text="@string/attach_file"
     app:drawableStartCompat="@drawable/text_file"
     app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent" />
+    app:layout_constraintTop_toTopOf="parent"
+    app:drawableTint="?attr/colorControlNormal"/>
 
   <TextView
     android:id="@+id/RecordAudio"
@@ -38,6 +40,7 @@
     android:text="@string/record_audio"
     app:drawableStartCompat="@drawable/record_audio"
     app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toTopOf="parent" />
+    app:layout_constraintTop_toTopOf="parent"
+    app:drawableTint="?attr/colorControlNormal"/>
 
 </LinearLayout>

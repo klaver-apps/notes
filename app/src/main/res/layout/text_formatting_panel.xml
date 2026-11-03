@@ -126,13 +126,15 @@
                 android:id="@+id/FormatLink"
                 style="@style/TextFormattingAction"
                 android:text="@string/action_link"
-                app:drawableStartCompat="@drawable/link" />
+                app:drawableStartCompat="@drawable/link"
+                app:drawableTint="?attr/colorControlNormal"/>
 
             <TextView
                 android:id="@+id/FormatClear"
                 style="@style/TextFormattingAction"
                 android:text="@string/clear_formatting"
-                app:drawableStartCompat="@drawable/format_clear" />
+                app:drawableStartCompat="@drawable/format_clear"
+                app:drawableTint="?attr/colorControlNormal"/>
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

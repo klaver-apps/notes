@@ -34,7 +34,8 @@
             android:layout_margin="6dp"
             android:src="@drawable/star_rate_filled"
             android:visibility="gone"
-            android:contentDescription="@string/text_default" />
+            android:contentDescription="@string/text_default"
+            app:tint="?attr/colorControlNormal"/>
     </com.google.android.material.card.MaterialCardView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

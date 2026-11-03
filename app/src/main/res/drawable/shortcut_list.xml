@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raccourci du lanceur : symbole Ardoise « checklist » (blanc) sur la couleur de l'icône de l'app -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ardoise_ic_checklist"
+            android:inset="30%" />
+    </foreground>
+</adaptive-icon>
