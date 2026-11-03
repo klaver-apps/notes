@@ -33,7 +33,6 @@
     <string name="auto_backup_on_save_hint">Po włączeniu tej opcji kopia zapasowa („NotallyX_AutoBackup.zip”) jest automatycznie tworzona w skonfigurowanym „Folderze kopii zapasowych” za każdym razem, gdy zapisywana jest notatka.\nPamiętaj, że może mieć to wpływ na wydajność</string>
     <string name="auto_backup_skipped_files">Pominięto %1$d brakujących dodanych plików/obrazów</string>
     <string name="auto_backups_folder">Folder kopii zapasowych</string>
-    <string name="auto_backups_folder_hint">Folder, w którym będą przechowywane wszystkie automatyczne kopie zapasowe.</string>
     <string name="auto_backups_folder_rechoose">Musisz ponownie wybrać folder kopii zapasowych, aby Notes miał uprawnienia do zapisu w nim.\nMożesz także nacisnąć Anuluj, aby pominąć importowanie zawartości folderu kopii zapasowych</string>
     <string name="auto_backups_folder_set">Najpierw skonfiguruj folder kopii zapasowych powyżej</string>
     <string name="auto_remove_deleted_notes">Automatycznie trwale usuwaj skasowane notatki po </string>
@@ -58,8 +57,6 @@
     <string name="biometrics_no_support">Brak dostępnych funkcji biometrycznych dla tego urządzenia</string>
     <string name="biometrics_not_setup">Dane biometryczne/PIN nie zostały jeszcze skonfigurowane dla Twojego urządzenia</string>
     <string name="biometrics_setup_failure">Nie udało się skonfigurować blokady biometrycznej/PIN-u</string>
-    <string name="biometrics_setup_failure_decrypt">Nie udało się odszyfrować bazy danych.\nUżyj „%1$s”, aby zgłosić błąd\n</string>
-    <string name="biometrics_setup_failure_encrypt">Nie udało się zaszyfrować bazy danych.\nUżyj „%1$s”, aby zgłosić błąd\n</string>
     <string name="biometrics_setup_success">Włączono blokadę biometryczną/PIN</string>
     <string name="bold">Pogrubienie</string>
     <string name="calculating">Obliczanie…</string>
@@ -102,10 +99,6 @@
     <string name="convert_to_list_note">Zamień na listę</string>
     <string name="convert_to_text_note">Zamień na notatkę</string>
     <string name="copied_link">Skopiowano link do schowka</string>
-    <string name="crash_export_backup">Niestety eksport kopii zapasowej nie powiódł się.\nMożesz użyć przycisku „”%1$s w celu zgłoszenia awarii lub spróbować wyeksportować plik bazy danych w formacie surowym (SQLite) za pomocą przycisku „%2$s”. Plik ten będzie zawierał wyłącznie treść notatek, bez załączników. Jeśli jednak operacja się powiedzie, możesz zaimportować go z powrotem, korzystając z opcji „Importuj z innych aplikacji”.</string>
-    <string name="crash_export_backup_failed">Niestety, eksportowanie kopii zapasowej nie powiodło się.\nUżyj przycisku „%1$s”, aby zgłosić awarię\n</string>
-    <string name="crash_export_backup_message">Możesz spróbować utworzyć kopię zapasową swoich notatek, klikając „%1$s”.\nTo może się nie udać, jeśli awaria spowodowała uszkodzenie danych. W takim przypadku użyj przycisku „%2$s”, aby zgłosić awarię.\n</string>
-    <string name="crash_export_raw_backup_failed">Niestety nie udało się wyeksportować bazy danych z punktem kontrolnym.\nW katalogu „\'%1$s\'” udało się utworzyć jedynie kopię surowych plików bazy danych. Proszę użyć przycisku „\'%2$s\'”, aby zgłosić awarię</string>
     <string name="crash_message">Wystąpił nieoczekiwany błąd.\nPrzepraszam za niedogodności.</string>
     <string name="create_github_issue">Otwórz problem na GitHubie</string>
     <string name="creation_date">Utworzono</string>
@@ -228,7 +221,6 @@
     <string name="insert_an_sd_card_audio">Włóż kartę SD, aby nagrać dźwięk</string>
     <string name="insert_an_sd_card_files">Włóż kartę SD, aby dodać pliki</string>
     <string name="insert_an_sd_card_images">Włóż kartę SD, aby dodać obrazy</string>
-    <string name="install_a_browser">Zainstaluj przeglądarkę, aby móc otworzyć ten odnośnik</string>
     <string name="install_an_email">Zainstaluj aplikację do obsługi e-maili, aby móc wysłać opinię</string>
     <string name="invalid_backup">Niewłaściwy plik kopii zapasowej</string>
     <string name="invalid_evernote">Wybrano niewłaściwy plik Evernote ENEX</string>
@@ -327,8 +319,6 @@
     <string name="repetition">Powtarzanie</string>
     <string name="repetition_custom">Niestandardowe powtarzanie</string>
     <string name="repetition_value_hint">Liczba</string>
-    <string name="report_bug">Zgłoś błąd</string>
-    <string name="report_bug_stacktrace_too_long">Dzienniki awarii są zbyt długie, aby automatycznie wypełnić zgłoszenie na GitHubie, dlatego zostały skopiowane do schowka.\nPo kliknięciu „%1$s” otworzy się przeglądarka, aby utworzyć zgłoszenie na GitHubie dla Twojej awarii. Pamiętaj, aby wkleić automatycznie skopiowane dzienniki awarii do pola „(Optional) Relevant log output” w zgłoszeniu na GitHubie. </string>
     <string name="report_crash">Zgłoś błąd z dziennikami awarii</string>
     <string name="reset_settings">Przywróć ustawienia</string>
     <string name="reset_settings_message">Wszystkie ustawienia zostaną zresetowane do wartości domyślnych</string>

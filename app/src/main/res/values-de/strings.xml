@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Ist dies aktiviert, wird jedesmal wenn eine Notiz verlassen wird autom. ein Backup (\"NotallyX_AutoBackup.zip\") im \"Backups Ordner\" erstellt.\nDies kann die App-Performance beeinträchtigen</string>
     <string name="auto_backup_skipped_files">%1$d fehlende angehängte Dateien/Bilder übersprungen</string>
     <string name="auto_backups_folder">Backups Ordner</string>
-    <string name="auto_backups_folder_hint">Ordner in dem alle autom. Backups erstellt werden</string>
     <string name="auto_backups_folder_rechoose">Der Backups Ordner muss erneut ausgewählt werden, damit Notes Schreibrechte dafür erhält.\nÜber Abbrechen kann der Import dieser Einstellung übersprungen werden.</string>
     <string name="auto_backups_folder_set">Stelle erst ein Backups Ordner ein</string>
     <string name="auto_remove_deleted_notes">Entferne gelöschte Notizen permanent nach</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Dein Geräte verfügt über keine biometrischen Features</string>
     <string name="biometrics_not_setup">Biometrie/PIN wurde für dein Gerät noch nicht eingerichtet</string>
     <string name="biometrics_setup_failure">Biometrie/PIN Setup ist fehlgeschlagen</string>
-    <string name="biometrics_setup_failure_decrypt">Entschlüsseln der Datenbank fehlgeschlagen\nBitte nutzte ‘%1$s’ um den Fehler zu melden</string>
-    <string name="biometrics_setup_failure_encrypt">Verschlüsseln der Datenbank fehlgeschlagen\nBitte nutzte ‘%1$s’ um den Fehler zu melden</string>
     <string name="biometrics_setup_success">Biometrische/PIN Sperre aktiviert</string>
     <string name="bold">Fett</string>
     <string name="calculating">Berechne…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Zu Liste konvertieren</string>
     <string name="convert_to_text_note">Zu Text-Notiz konvertieren</string>
     <string name="copied_link">Link kopiert</string>
-    <string name="crash_export_backup">Leider hat der Backup-Export nicht geklappt. Du kannst über \'%1$s\' den Crash melden oder versuchen die rohen Datenbank-Dateien über \'%2$s\' zu exportieren. Es werden nur Notizen-Inhalte exportiert, keine Anhänge. Sollte das funktionieren kannst du die Notzien über die Import-Funktion wieder importieren.</string>
-    <string name="crash_export_backup_failed">Exportieren des Backups fehlgeschlagen.\nBitte nutze den \'%1$s\' Button um den Fehler zu melden</string>
-    <string name="crash_export_backup_message">Du kannst versuchen ein Backup deiner Notizen über \'%1$s\' zu erstellen.\nDies könnte fehlschlagen wenn der Fehler zu korrupten Daten geführt hat. In diesem Fall, benutze bitte den ‘%2$s’ Button um den Fehler zu melden</string>
-    <string name="crash_export_raw_backup_failed">Leider hat der Datenbank-Checkpoint Export nicht geklappt. Nur eine Kopie der rohen Datenbank-Dateien konnte in \'%1$s\' erstellt werden. Bitte nutze \'%2$s\' um den Crash zu melden</string>
     <string name="crash_message">Ein unerwarteter Fehler ist aufgetreten.\nEntschuldigung für die Unannehmlichkeiten.\n</string>
     <string name="create_github_issue">Github Issue erstellen</string>
     <string name="creation_date">Erstellt</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Lege eine SD-Karte ein um Sprachnotizen aufzunehmen</string>
     <string name="insert_an_sd_card_files">SD-Karte einlegen, um Dateien hinzuzufügen</string>
     <string name="insert_an_sd_card_images">SD-Karte einlegen, um Bilder hinzuzufügen</string>
-    <string name="install_a_browser">Installiere einen Browser, um diesen Link zu öffnen</string>
     <string name="install_an_email">Installiere eine E-Mail-App zum Senden von Feedback</string>
     <string name="invalid_backup">Ungültige Backup</string>
     <string name="invalid_evernote">Ungültige Evernote ENEX Datei ausgewählt</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Wiederholung</string>
     <string name="repetition_custom">Benutzer. Wiederholung</string>
     <string name="repetition_value_hint">Wert</string>
-    <string name="report_bug">Bug melden</string>
-    <string name="report_bug_stacktrace_too_long">Die Crash Logs sind  zu lang um sie automatisch im Github issue zu befüllen, daher wurden die Crash logs kopiert.\nWenn du auf ‘%1$s’ klickst, öffnet sich ein Browser um ein Github issue für deinen Fehler anzulegen. Es ist wichtig, dass du die automatisch kopierten Logs in das Feld ‘(Optional) Relevant log output’ des Github issues kopierst.</string>
     <string name="report_crash">Bug mit Crash logs melden</string>
     <string name="reset_settings">Einstellungen zurücksetzen</string>
     <string name="reset_settings_message">Alle Einstellungen werden auf ihre Default-Werte zurückgesetzt</string>

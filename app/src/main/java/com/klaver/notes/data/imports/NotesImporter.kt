@@ -196,42 +196,36 @@ enum class ImportSource(
     val displayNameResId: Int,
     val mimeType: String,
     val helpTextResId: Int,
-    val documentationUrl: String?,
     val iconResId: Int,
 ) : Display {
     GOOGLE_KEEP(
         R.string.google_keep,
         MIME_TYPE_ZIP,
         R.string.google_keep_help,
-        "https://support.google.com/keep/answer/10017039",
         R.drawable.icon_google_keep,
     ),
     EVERNOTE(
         R.string.evernote,
         "*/*", // 'application/enex+xml' is not recognized
         R.string.evernote_help,
-        "https://help.evernote.com/hc/en-us/articles/209005557-Export-notes-and-notebooks-as-ENEX-or-HTML",
         R.drawable.icon_evernote,
     ),
     QUILLPAD(
         R.string.quillpad,
         MIME_TYPE_ZIP,
         R.string.quillpad_help,
-        "https://quillpad.github.io/",
         R.drawable.icon_quillpad,
     ),
     PLAIN_TEXT(
         R.string.plain_text_files,
         FOLDER_OR_FILE_MIMETYPE,
         R.string.plain_text_files_help,
-        null,
         R.drawable.text_file,
     ),
     JSON(
         R.string.json_files,
         FOLDER_OR_FILE_MIMETYPE,
         R.string.json_files_help,
-        null,
         R.drawable.file_json,
     );
 

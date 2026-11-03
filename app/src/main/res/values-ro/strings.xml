@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Prin activarea acestei opțiuni, o copie de rezervă („NotallyX_AutoBackup.zip”) este creată automat în dosarul configurat „Copii de rezervă” de fiecare dată când ieși dintr-o notă.\nReține că acest lucru ar putea afecta performanța.</string>
     <string name="auto_backup_skipped_files">S-au omis fișierele/imaginile atașate lipsă%1$d</string>
     <string name="auto_backups_folder">Dosar copii de rezervă</string>
-    <string name="auto_backups_folder_hint">Dosarul în care vor fi stocate toate copiile de rezervă automate.</string>
     <string name="auto_backups_folder_rechoose">Trebuie să alegi din nou dosarul Copii de rezervă, astfel încât Notes să aibă permisiunea de a scrie în el.\nDe asemenea, poți apăsa pe Anulare pentru a omite importul din dosarul Copii de rezervă.</string>
     <string name="auto_backups_folder_set">Configurează mai întâi un dosar pentru copiile de rezervă</string>
     <string name="auto_remove_deleted_notes">Ștergerea automată și definitivă a notelor șterse după</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Nu sunt disponibile funcții biometrice pe acest dispozitiv</string>
     <string name="biometrics_not_setup">Datele biometrice/PIN-ul nu sunt încă configurate pe dispozitiv</string>
     <string name="biometrics_setup_failure">Nu s-a reușit configurarea blocării biometrice/cu cod PIN</string>
-    <string name="biometrics_setup_failure_decrypt">Decriptarea bazei de date a eșuat.\nVă rugăm să utilizați \'%1$s\' pentru a raporta eroarea</string>
-    <string name="biometrics_setup_failure_encrypt">Criptarea bazei de date a eșuat.\nVă rugăm să utilizați \'%1$s\' pentru a raporta eroarea</string>
     <string name="biometrics_setup_success">Blocarea biometrică/cu PIN a fost activată</string>
     <string name="bold">Aldin</string>
     <string name="calculating">Calculare…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Conversie în listă</string>
     <string name="convert_to_text_note">Conversie în notă text</string>
     <string name="copied_link">Link copiat în clipboard</string>
-    <string name="crash_export_backup">Din păcate, exportul copiei de rezervă a eșuat.\nPuteți folosi butonul „”%1$s pentru a raporta eroarea sau puteți încerca să exportați fișierul brut al bazei de date (SQLite) prin „%2$s”. Acesta va include doar conținutul notelor, fără atașamente. Însă, dacă operațiunea are succes, îl puteți importa înapoi prin opțiunea „Import din alte aplicații”.</string>
-    <string name="crash_export_backup_failed">Din păcate, exportarea copiei de rezervă a eșuat.\nVă rugăm să folosiți butonul „\'%1$s\'” pentru a raporta eroarea</string>
-    <string name="crash_export_backup_message">Puteți încerca să creați o copie de rezervă a notițelor dvs. făcând clic pe „%1$s”.\nEste posibil ca această operațiune să eșueze dacă blocarea a dus la deteriorarea sau coruperea datelor. În acest caz, vă rugăm să utilizați butonul „”%2$s pentru a raporta blocarea</string>
-    <string name="crash_export_raw_backup_failed">Din păcate, exportul bazei de date salvate la punctele de control a eșuat.\nS-a putut crea doar o copie a fișierelor brute ale bazei de date în „%1$s”. Vă rugăm să utilizați butonul „”%2$s pentru a raporta eroarea</string>
     <string name="crash_message">A apărut o eroare neașteptată.\nNe cerem scuze pentru neplăcerile create.</string>
     <string name="create_github_issue">Creează o problemă Github</string>
     <string name="creation_date">Creat</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Introdu un card SD pentru a înregistra audio</string>
     <string name="insert_an_sd_card_files">Introdu un card SD pentru a adăuga fișiere</string>
     <string name="insert_an_sd_card_images">Introdu un card SD pentru a adăuga imagini</string>
-    <string name="install_a_browser">Instalează un browser pentru a deschide acest link</string>
     <string name="install_an_email">Instalează o aplicație de e-mail pentru a trimite feedback</string>
     <string name="invalid_backup">Backup invalid</string>
     <string name="invalid_evernote">Fișier ENEX Evernote nevalid</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Repetare</string>
     <string name="repetition_custom">Repetare personalizată</string>
     <string name="repetition_value_hint">Valoare</string>
-    <string name="report_bug">Raportează eroare</string>
-    <string name="report_bug_stacktrace_too_long">Jurnalele de eroare sunt prea lungi pentru a fi completate automat în problema de pe GitHub, de aceea acestea au fost copiate în clipboard.\nCând dai clic pe %1$s„”, browserul tău se va deschide pentru a crea o problemă pe GitHub referitoare la eroarea ta.Este important să lipiți jurnalele de erori copiate automat în câmpul „(Opțional) Ieșire relevantă din jurnal” al raportului de pe GitHub.</string>
     <string name="report_crash">Raportează o eroare cu jurnalele de erori</string>
     <string name="reset_settings">Resetează Setările</string>
     <string name="reset_settings_message">Toate setările vor fi resetate la valorile implicite</string>

@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Ha ezt engedélyezed, akkor a beállított „Biztonsági másolatok mappa” mappában automatikusan létrejön egy biztonsági másolat („NotallyX_AutoBackup.zip”) minden alkalommal, amikor kilépsz egy jegyzetből.\nFigyelj arra, hogy ez befolyásolhatja a rendszer teljesítményét</string>
     <string name="auto_backup_skipped_files">Kihagyva: %1$dhiányzó csatolt fájlok/képek</string>
     <string name="auto_backups_folder">Biztonsági másolatok mappa</string>
-    <string name="auto_backups_folder_hint">Az a mappa, amelyben az összes automatikus biztonsági másolat tárolásra kerül.\nHa a biztonsági másolatokhoz felhőalapú tárhelyet vagy WebDAV-ot szeretne használni, kérjük, olvassa el a dokumentációt (kattintson a „” %1$sgombra)</string>
     <string name="auto_backups_folder_rechoose">Újra kell választania a „Backups Folder” mappát, hogy a Notes írási jogosultsággal rendelkezzen abban.\nA „Mégse” gombra kattintva kihagyhatja a „Backups Folder” értékének importálását</string>
     <string name="auto_backups_folder_set">Először hozzon létre egy „Backups” nevű mappát</string>
     <string name="auto_remove_deleted_notes">A törölt jegyzetek automatikus, végleges eltávolítása a következő időpont után:</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Ezen a készüléken nincsenek biometrikus azonosító jellemzők</string>
     <string name="biometrics_not_setup">A biometrikus azonosítás és a PIN-kód még nincs beállítva az eszközödön</string>
     <string name="biometrics_setup_failure">A biometrikus/PIN-zár beállítása nem sikerült</string>
-    <string name="biometrics_setup_failure_decrypt">Az adatbázis visszafejtése sikertelen volt.\nKérjük, a hiba jelentéséhez használja a \'%1$s\' karaktert</string>
-    <string name="biometrics_setup_failure_encrypt">Az adatbázis titkosítása sikertelen volt.\nKérjük, a „\'%1$s\'” karaktert használja a hiba jelentéséhez</string>
     <string name="biometrics_setup_success">A biometrikus/PIN-zár engedélyezve van</string>
     <string name="bold">Félkövér</string>
     <string name="calculating">Számítás folyamatban…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Lista formátumba konvertálás</string>
     <string name="convert_to_text_note">Átalakítás szöveges jegyzetté</string>
     <string name="copied_link">A linket a vágólapra másoltam</string>
-    <string name="crash_export_backup">Sajnos a biztonsági másolat exportálása nem sikerült.\nA „”%1$s gombbal jelentheted a hibát, vagy megpróbálhatod exportálni a nyers adatbázis-fájlt (SQLite) a „”%2$s gomb segítségével. Ez csak a jegyzetek tartalmát fogja tartalmazni, mellékleteket nem. Ha azonban sikerül, akkor az „Importálás más alkalmazásokból” opcióval vissza tudod importálni.</string>
-    <string name="crash_export_backup_failed">Sajnos a biztonsági másolat exportálása nem sikerült.\nKérjük, a „”%1$s gomb segítségével jelentsd be a rendszerleállást</string>
-    <string name="crash_export_backup_message">Kattintson a „”%1$s gombra, és megpróbálhat biztonsági másolatot készíteni a jegyzeteiről.\nEz azonban sikertelen lehet, ha a rendszerleállás az adatok megsérülését vagy megrongálódását okozta. Ilyen esetben kérjük, használja a „”%2$s gombot a rendszerleállás bejelentéséhez</string>
-    <string name="crash_export_raw_backup_failed">Sajnos az ellenőrzőponttal ellátott adatbázis exportálása nem sikerült.\nA „”%1$s könyvtárban csak a nyers adatbázis-fájlok másolata készülhetett el. Kérjük, a „”%2$s gomb segítségével jelentsd be a rendszerleállást</string>
     <string name="crash_message">Váratlan hiba történt.\nElnézést a kellemetlenségért.</string>
     <string name="create_github_issue">GitHub-probléma létrehozása</string>
     <string name="creation_date">Létrehozva</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Helyezzen be egy SD-kártyát a hangfelvételhez</string>
     <string name="insert_an_sd_card_files">Helyezzen be egy SD-kártyát a fájlok hozzáadásához</string>
     <string name="insert_an_sd_card_images">Helyezzen be egy SD-kártyát a képek hozzáadásához</string>
-    <string name="install_a_browser">Telepítsen egy böngészőt a link megnyitásához</string>
     <string name="install_an_email">Telepítsen egy e-mail alkalmazást, hogy visszajelzést küldhessen</string>
     <string name="invalid_backup">Érvénytelen biztonsági másolat</string>
     <string name="invalid_evernote">Érvénytelen Evernote ENEX-fájl került megadásra</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Ismétlés</string>
     <string name="repetition_custom">Egyéni ismétlés</string>
     <string name="repetition_value_hint">Érték</string>
-    <string name="report_bug">Hiba jelentése</string>
-    <string name="report_bug_stacktrace_too_long">A rendszerleállási naplófájlok túl hosszúak ahhoz, hogy automatikusan kitöltsék velük a GitHub-problémajegyzetet, ezért a rendszerleállási naplófájlokat a vágólapra másoltuk.\nHa a „” %1$sgombra kattintasz, a böngésződ megnyílik, és létrehozhatod a rendszerleállásodhoz tartozó GitHub-problémajegyzetet.Fontos, hogy az automatikusan másolt összeomlási naplófájlokat beillessze a GitHub-probléma „(Opcionális) Releváns naplóbejegyzés” mezőjébe.</string>
     <string name="report_crash">Hiba jelentése a rendszerleállási naplófájlokkal</string>
     <string name="reset_settings">Beállítások visszaállítása</string>
     <string name="reset_settings_message">Az összes beállítás visszaáll az alapértelmezett értékre</string>

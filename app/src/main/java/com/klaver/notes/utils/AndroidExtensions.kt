@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentResolver
@@ -27,6 +26,7 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
@@ -40,7 +40,6 @@ import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.getQuantityString
-import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.utils.backup.FILE_TIMESTAMP_FORMAT
@@ -52,7 +51,6 @@ import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.io.PrintWriter
-import java.net.URLEncoder
 import java.text.DateFormat
 import java.util.Date
 
@@ -179,12 +177,7 @@ private fun PrintWriter.printBuildInfos(timeString: String) {
     this.println("Android : " + Build.VERSION.SDK_INT)
 }
 
-fun Fragment.showErrorDialog(
-    throwable: Throwable,
-    titleResId: Int,
-    message: String,
-    originalStacktrace: String? = null,
-) {
+fun Fragment.showErrorDialog(throwable: Throwable, titleResId: Int, message: String) {
     val stacktrace = throwable.stackTraceToString()
     val layout =
         DialogErrorBinding.inflate(layoutInflater, null, false).apply {
@@ -196,11 +189,7 @@ fun Fragment.showErrorDialog(
         .alertDialogBuilder()
         .setTitle(titleResId)
         .setView(layout.root)
-        .setPositiveButton(R.string.report_bug) { dialog, _ ->
-            dialog.cancel()
-            reportBug(originalStacktrace ?: throwable.stackTraceToString())
-        }
-        .setCancelButton()
+        .setPositiveButton(CommonsR.string.close, null)
         .show()
 }
 
@@ -222,7 +211,6 @@ fun Activity.showErrorDialog(
     throwable: Throwable,
     titleResId: Int,
     message: String,
-    originalStacktrace: String? = null,
     neutralButtonTextResId: Int? = null,
     neutralButtonClickListener: DialogInterface.OnClickListener? = null,
 ): AlertDialog? {
@@ -237,12 +225,8 @@ fun Activity.showErrorDialog(
         .apply {
             setTitle(titleResId)
             setView(layout.root)
-            setPositiveButton(R.string.report_bug) { dialog, _ ->
-                dialog.cancel()
-                reportBug(originalStacktrace ?: throwable.stackTraceToString())
-            }
+            setPositiveButton(CommonsR.string.close, null)
             neutralButtonTextResId?.let { setNeutralButton(it, neutralButtonClickListener) }
-            setCancelButton()
         }
         .show()
 }
@@ -326,62 +310,6 @@ fun Fragment.getExtraBooleanFromBundleOrIntent(
         key,
         activity?.intent?.getBooleanExtra(key, defaultValue) ?: defaultValue,
     )
-}
-
-private fun Context.showConfirmCrashLogTooLong() {
-    this.alertDialogBuilder()
-        .setMessage(
-            getString(R.string.report_bug_stacktrace_too_long, getString(R.string.continue_))
-        )
-        .setPositiveButton(R.string.continue_) { _, _ -> reportBug("<PASTE CRASH LOGS HERE>") }
-        .setCancelButton()
-        .show()
-}
-
-fun Context.reportBug(stackTrace: String?) {
-    catchNoBrowserInstalled {
-        try {
-            startActivity(createReportBugIntent(stackTrace))
-        } catch (_: IllegalArgumentException) {
-            copyToClipBoard(stackTrace!!)
-            showConfirmCrashLogTooLong()
-        }
-    }
-}
-
-fun Fragment.reportBug(stackTrace: String?) {
-    requireContext().reportBug(stackTrace)
-}
-
-fun Context.catchNoBrowserInstalled(callback: () -> Unit) {
-    try {
-        callback()
-    } catch (exception: ActivityNotFoundException) {
-        showToast(R.string.install_a_browser)
-    }
-}
-
-fun Context.createReportBugIntent(
-    stackTrace: String?,
-    title: String? = null,
-    body: String? = null,
-): Intent {
-    fun String?.asQueryParam(paramName: String): String {
-        return this?.let { "&$paramName=${URLEncoder.encode(this, "UTF-8")}" } ?: ""
-    }
-
-    val url =
-        "https://github.com/Crustack/NotallyX/issues/new?labels=bug&projects=&template=bug_report.yml${
-            title.asQueryParam("title")
-        }&version=${BuildConfig.VERSION_NAME}&android-version=${Build.VERSION.SDK_INT}${
-            stackTrace.asQueryParam("logs")
-        }${
-            body.asQueryParam("what-happened")
-        }"
-    if (url.length > 2000) {
-        throw IllegalArgumentException("Given stacktrace is too long to build a valid URL!")
-    }
-    return Intent(Intent.ACTION_VIEW, url.toUri()).wrapWithChooser(this)
 }
 
 fun Context.viewFile(uri: Uri, mimeType: String) {

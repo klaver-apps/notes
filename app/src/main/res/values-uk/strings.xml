@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Якщо ввімкнути цей параметр, резервна копія («NotallyX_AutoBackup.zip») автоматично створюватиметься у вибраній папці щоразу при виході з нотатки.\nЗверніть увагу: це може вплинути на продуктивність пристрою</string>
     <string name="auto_backup_skipped_files">Пропущено відсутніх вкладень (файлів/зображень): %1$d</string>
     <string name="auto_backups_folder">Папка резервних копій</string>
-    <string name="auto_backups_folder_hint">Папка, у якій зберігатимуться всі автоматичні резервні копії.\nЯкщо ви хочете використовувати хмарне сховище або WebDAV, ознайомтеся з документацією (натисніть \"%1$s\")</string>
     <string name="auto_backups_folder_rechoose">Потрібно заново вибрати папку резервних копій, щоб Notes мав дозвіл на запис у неї.\nВи також можете натиснути «Скасувати», щоб пропустити імпорт налаштувань папки</string>
     <string name="auto_backups_folder_set">Спочатку виберіть папку резервних копій вище</string>
     <string name="auto_remove_deleted_notes">Автоматично видаляти нотатки назавжди через</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">На цьому пристрої немає біометричних функцій</string>
     <string name="biometrics_not_setup">Біометрія або PIN-код ще не налаштовані на вашому пристрої</string>
     <string name="biometrics_setup_failure">Не вдалося налаштувати блокування за біометрією або PIN-кодом</string>
-    <string name="biometrics_setup_failure_decrypt">Не вдалося розшифрувати базу даних.\nБудь ласка, скористайтеся \'%1$s\', щоб повідомити про помилку</string>
-    <string name="biometrics_setup_failure_encrypt">Не вдалося зашифрувати базу даних.\nБудь ласка, скористайтеся \'%1$s\', щоб повідомити про помилку</string>
     <string name="biometrics_setup_success">Блокування за біометрією або PIN-кодом увімкнено</string>
     <string name="bold">Напівжирний</string>
     <string name="calculating">Обчислення…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Перетворити на список</string>
     <string name="convert_to_text_note">Перетворити на текстову нотатку</string>
     <string name="copied_link">Посилання скопійовано</string>
-    <string name="crash_export_backup">На жаль, не вдалося експортувати резервну копію. \nВи можете скористатися кнопкою \'%1$s\', щоб повідомити про збій, або спробувати експортувати необроблений файл бази даних (SQLite) за допомогою \'%2$s\'. Він міститиме лише вміст нотаток, без вкладень. Але якщо експорт завершиться успішно, ви зможете імпортувати його назад через опцію «Імпорт з інших додатків».</string>
-    <string name="crash_export_backup_failed">На жаль, не вдалося експортувати резервну копію.\nБудь ласка, скористайтеся кнопкою \'%1$s\', щоб повідомити про помилку</string>
-    <string name="crash_export_backup_message">Ви можете спробувати створити резервну копію своїх нотаток, натиснувши \'%1$s\'.\nЦе може не спрацювати, якщо збій призвів до пошкодження даних. У такому разі, будь ласка, скористайтеся кнопкою \'%2$s\', щоб повідомити про помилку</string>
-    <string name="crash_export_raw_backup_failed">На жаль, експорт бази даних із контрольною точкою не вдався.\nУ папці %1$s«» вдалося створити лише копію вихідних файлів бази даних. Будь ласка, скористайтеся кнопкою «»%2$s для повідомлення про збій</string>
     <string name="crash_message">Сталася неочікувана помилка.\nПерепрошуємо за незручності.</string>
     <string name="create_github_issue">Повідомити про проблему на GitHub</string>
     <string name="creation_date">Створено</string>
@@ -216,7 +209,6 @@
     <string name="insert_an_sd_card_audio">Вставте SD-карту, щоб записати аудіо</string>
     <string name="insert_an_sd_card_files">Вставте SD-карту, щоб додати файли</string>
     <string name="insert_an_sd_card_images">Вставте SD-карту, щоб додати зображення</string>
-    <string name="install_a_browser">Встановіть браузер, щоб відкрити це посилання</string>
     <string name="install_an_email">Встановіть поштовий додаток, щоб надіслати відгук</string>
     <string name="invalid_backup">Некоректна резервна копія</string>
     <string name="invalid_evernote">Надано некоректний файл Evernote ENEX</string>
@@ -319,8 +311,6 @@
     <string name="repetition">Повторення</string>
     <string name="repetition_custom">Налаштувати повторення</string>
     <string name="repetition_value_hint">Значення</string>
-    <string name="report_bug">Повідомити про помилку</string>
-    <string name="report_bug_stacktrace_too_long">Журнали збоїв занадто довгі для автоматичного заповнення форми GitHub, тому їх було скопійовано в буфер обміну. Коли ви натиснете \'%1$s\', у браузері відкриється сторінка для створення повідомлення про помилку в GitHub. Важливо, щоб ви вставили автоматично скопійовані журнали у поле \'(Optional) Relevant log output\' field.</string>
     <string name="report_crash">Повідомити про помилку з журналами збоїв</string>
     <string name="reset_settings">Скинути налаштування</string>
     <string name="reset_settings_message">Усі налаштування будуть скинуті до їхніх значень за замовчуванням</string>

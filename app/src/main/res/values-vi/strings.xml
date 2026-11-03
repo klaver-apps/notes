@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Bật chế độ này, một bản sao lưu (\"NotallyX_AutoBackup.zip\") được tự động tạo ra trong phần \"Thư mục sao lưu\" đã cài đặt mỗi khi thoát khỏi một ghi chú.\nChú ý điều này có thể ảnh hưởng hiệu suất hoạt động ứng dụng</string>
     <string name="auto_backup_skipped_files">Bỏ qua %1$d tệp/ảnh đính kèm bị thiếu</string>
     <string name="auto_backups_folder">Thư mục sao lưu</string>
-    <string name="auto_backups_folder_hint">Thư mục chứa các bản sao lưu.\nNếu bạn muốn dùng lưu trữ đám mây/WebDAV, hãy đọc hướng dẫn (ấn \"%1$s\")</string>
     <string name="auto_backups_folder_rechoose">Bạn phải chọn lại Thư mục sao lưu, Notes cần được cho phép ghi dữ liệu vào đó.\nBạn cũng có thể ấn Hủy để bỏ qua việc nhập thông tin Thư mục sao lưu</string>
     <string name="auto_backups_folder_set">Cài đặt một Thư mục sao lưu ở trên trước</string>
     <string name="auto_remove_deleted_notes">Tự động bỏ vĩnh viễn các ghi chú đã xóa</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Tính năng sinh trắc học không khả dụng trên thiết bị này</string>
     <string name="biometrics_not_setup">Sinh trắc học/mã số trên thiết bị này chưa được thiết lập</string>
     <string name="biometrics_setup_failure">Thiết lập sinh trắc học/mã số thất bại</string>
-    <string name="biometrics_setup_failure_decrypt">Giải mã cơ sở dữ liệu thất bại.\nHãy dùng \'%1$s\' để báo cáo lỗi</string>
-    <string name="biometrics_setup_failure_encrypt">Mã hóa cơ sở dữ liệu thất bại.\nHãy dùng \'%1$s\' để báo cáo lỗi</string>
     <string name="biometrics_setup_success">Khóa sinh trắc học/mã số đã bật</string>
     <string name="bold">Đậm</string>
     <string name="calculating">Đang xử lý…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Chuyển đổi thành mục liệt kê</string>
     <string name="convert_to_text_note">Chuyển đổi thành ghi chú văn bản</string>
     <string name="copied_link">Liên kết đã lưu vào bộ nhớ đệm</string>
-    <string name="crash_export_backup">Rất tiếc, quá trình xuất bản sao lưu đã thất bại.\nBạn có thể nhấn nút \'%1$s\' để báo cáo sự cố hoặc thử xuất tệp cơ sở dữ liệu thô (SQLite) qua \'%2$s\'. Tệp này sẽ chỉ chứa nội dung ghi chú, không bao gồm tệp đính kèm. Tuy nhiên, nếu quá trình này thành công, bạn có thể nhập lại tệp đó qua tùy chọn “Nhập từ các ứng dụng khác”.</string>
-    <string name="crash_export_backup_failed">Thật đáng tiếc, xuất bản sao lưu đã thất bại..\nHãy dùng nút \'%1$s\' để báo cáo lỗi</string>
-    <string name="crash_export_backup_message">Bạn có thể thử tạo một bản sao lưu ghi chú bằng cách ấn \'%1$s\'.\nNó có thể thất bại nếu dẫn tới dữ liệu bị hỏng. Trong trường đó, hãy dùng nút \'%2$s\' để báo cáo lỗi</string>
-    <string name="crash_export_raw_backup_failed">Rất tiếc, quá trình xuất cơ sở dữ liệu đã được lưu lại điểm kiểm tra đã thất bại.\nChỉ có thể tạo bản sao của các tệp cơ sở dữ liệu thô tại \'%1$s\'. Vui lòng nhấp vào nút \'%2$s\' để báo cáo sự cố</string>
     <string name="crash_message">Đã có lỗi xảy ra.\nThành thật xin lỗi.</string>
     <string name="create_github_issue">Tạo một báo lỗi Github</string>
     <string name="creation_date">Đã tạo</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Gắn thẻ SD để ghi âm thanh</string>
     <string name="insert_an_sd_card_files">Gắn thẻ SD để thêm tệp</string>
     <string name="insert_an_sd_card_images">Gắn thẻ SD để thêm hình ảnh</string>
-    <string name="install_a_browser">Cài đặt một trình duyệt để mở link này</string>
     <string name="install_an_email">Cài đặt một ứng dụng email để gửi phản hồi</string>
     <string name="invalid_backup">Bản sao lưu không hợp lệ</string>
     <string name="invalid_evernote">Tệp Evernote ENEX không hợp lệ</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Lặp lại</string>
     <string name="repetition_custom">Thiết lập lặp lại</string>
     <string name="repetition_value_hint">Giá trị</string>
-    <string name="report_bug">Báo lỗi</string>
-    <string name="report_bug_stacktrace_too_long">Ghi chú lỗi quá dài để nhập vào Github, vì vậy ghi chú lỗi được lưu vào bộ nhớ đệm.\nKhi bạn ấn \'%1$s\', trình duyệt sẽ mở trang báo lỗi Github. Bạn cần dán ghi chú lỗi vào mục \"Thông tin liên quan\" trên trang báo lỗi của Github.</string>
     <string name="report_crash">Báo lỗi với ghi chú</string>
     <string name="reset_settings">Thiết lập lại cài đặt</string>
     <string name="reset_settings_message">Tất cả các cài đặt sẽ được thiết lập lại theo giá trị mặc định</string>

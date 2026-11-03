@@ -67,21 +67,8 @@
 
     <fragment
         android:id="@+id/Settings"
-        android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsRootFragment"
-        android:label="" />
-
-    <!-- One category of the settings, see SettingsCategory -->
-    <fragment
-        android:id="@+id/SettingsCategory"
         android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment"
-        android:label="">
-        <argument
-            android:name="category"
-            app:argType="string" />
-        <argument
-            android:name="title"
-            app:argType="string" />
-    </fragment>
+        android:label="" />
 
     <fragment
         android:id="@+id/Search"

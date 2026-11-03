@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">この機能を有効にすると、ノートを閉じるたびに、設定された「バックアップフォルダ」にバックアップ（「NotallyX_AutoBackup.zip」）が自動的に作成されます。\nこれによりパフォーマンスに影響が出る可能性がある点にご注意ください。</string>
     <string name="auto_backup_skipped_files">スキップ　添付ファイル／画像%1$dが見つかりません</string>
     <string name="auto_backups_folder">「バックアップ」フォルダ</string>
-    <string name="auto_backups_folder_hint">すべての自動バックアップが保存されるフォルダです。\nバックアップにクラウドストレージやWebDAVを使用する場合は、ドキュメントをお読みください（「%1$s」をクリックしてください）。</string>
     <string name="auto_backups_folder_rechoose">Notes がバックアップフォルダへの書き込み権限を持てるように、バックアップフォルダを再選択する必要があります。\n「キャンセル」を押して、バックアップフォルダの値のインポートをスキップすることもできます。</string>
     <string name="auto_backups_folder_set">まず、その上に「Backups」フォルダを作成してください</string>
     <string name="auto_remove_deleted_notes">削除されたメモを、以下の期間経過後に自動的に完全に削除する</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">このデバイスには生体認証機能がありません</string>
     <string name="biometrics_not_setup">お使いの端末では、生体認証およびPINがまだ設定されていません</string>
     <string name="biometrics_setup_failure">生体認証／PINロックの設定に失敗しました</string>
-    <string name="biometrics_setup_failure_decrypt">データベースの復号に失敗しました。\nエラーを報告するには「\'%1$s\'」を使用してください</string>
-    <string name="biometrics_setup_failure_encrypt">データベースの暗号化に失敗しました。\nエラーを報告するには「\'%1$s\'」を使用してください</string>
     <string name="biometrics_setup_success">生体認証／PINロックが有効になりました</string>
     <string name="bold">太字</string>
     <string name="calculating">計算中…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">リストに変換</string>
     <string name="convert_to_text_note">テキストメモに変換</string>
     <string name="copied_link">リンクをクリップボードにコピーしました</string>
-    <string name="crash_export_backup">残念ながら、バックアップのエクスポートに失敗しました。\n「%1$s」ボタンを使用してクラッシュを報告するか、「%2$s」から生のデータベースファイル（SQLite）をエクスポートしてみてください。この場合、メモの内容のみが含まれ、添付ファイルは含まれません。ただし、エクスポートに成功した場合は、「他のアプリからインポート」オプションを使用して、そのファイルを再びインポートすることができます。</string>
-    <string name="crash_export_backup_failed">残念ながら、バックアップのエクスポートに失敗しました。\n「%1$s」ボタンをクリックして、この不具合を報告してください。</string>
-    <string name="crash_export_backup_message">「%1$s」をクリックして、ノートのバックアップを作成してみてください。\nクラッシュによってデータが破損している場合は、バックアップの作成に失敗する可能性があります。その場合は、「%2$s」ボタンを使用してクラッシュを報告してください。</string>
-    <string name="crash_export_raw_backup_failed">残念ながら、チェックポイントされたデータベースのエクスポートに失敗しました。\n「\'%1$s\'」には、生のデータベースファイルのコピーしか作成できませんでした。クラッシュを報告するには、「\'%2$s\'」ボタンをご利用ください。</string>
     <string name="crash_message">予期せぬエラーが発生しました。\nご迷惑をおかけして申し訳ありません。</string>
     <string name="create_github_issue">GitHubのイシューを作成する</string>
     <string name="creation_date">作成日</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">音声録音を行うには、SDカードを挿入してください</string>
     <string name="insert_an_sd_card_files">SDカードを挿入してファイルを追加する</string>
     <string name="insert_an_sd_card_images">SDカードを挿入して画像を追加する</string>
-    <string name="install_a_browser">このリンクを開くには、ブラウザをインストールしてください</string>
     <string name="install_an_email">フィードバックを送信するためにメールアプリをインストールしてください</string>
     <string name="invalid_backup">無効なバックアップ</string>
     <string name="invalid_evernote">指定されたEvernote ENEXファイルが無効です</string>
@@ -307,8 +299,6 @@
     <string name="repetition">繰り返し</string>
     <string name="repetition_custom">カスタム繰り返し</string>
     <string name="repetition_value_hint">値</string>
-    <string name="report_bug">バグを報告する</string>
-    <string name="report_bug_stacktrace_too_long">クラッシュログは長すぎるため、GitHubのイシューに自動的に事前入力することはできません。そのため、クラッシュログはクリップボードにコピーされました。\n「%1$s」をクリックすると、ブラウザが開き、そのクラッシュに関するGitHubのイシューを作成できます。自動的にコピーされたクラッシュログを、GitHubイシューの「（任意）関連するログ出力」フィールドに貼り付けることが重要です。</string>
     <string name="report_crash">クラッシュログを添付してバグを報告する</string>
     <string name="reset_settings">設定をリセット</string>
     <string name="reset_settings_message">すべての設定がデフォルト値にリセットされます</string>

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Settings of one category (see SettingsCategory): only the section of the displayed category is
-  visible. The root page with the categories is fragment_settings_root.xml. Les lignes sont groupées
-  en encarts (Widget.Ardoise.SettingsGroup, DS-028) sous des en-têtes SettingsSectionLabelStyle de Commons.
+  Réglages sur une seule page, comme les apps Fossify forkées (Messages, Contacts…) : des en-têtes
+  SettingsSectionLabelStyle de Commons, puis les lignes groupées en encarts (Widget.Ardoise.SettingsGroup).
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/NestedScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -17,25 +15,63 @@
         android:orientation="vertical"
         android:paddingBottom="@dimen/ardoise_space_6">
 
-        <!-- Title of the category, below the toolbar (which only has the back button) -->
+        <!-- Large title below the toolbar (which has no title on this page) -->
         <TextView
-            android:id="@+id/CategoryTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
             android:paddingStart="@dimen/ardoise_space_5"
             android:paddingEnd="@dimen/ardoise_space_5"
             android:paddingBottom="@dimen/ardoise_space_2"
-            android:textAppearance="@style/TextAppearance.Ardoise.Title" />
+            android:text="@string/settings"
+            android:textAppearance="@style/TextAppearance.Ardoise.LargeTitle" />
+
+        <!-- ============ Colors (Réglages › Apparence de Commons) ============ -->
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/color_customization" />
+
+        <LinearLayout
+            style="@style/Widget.Ardoise.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/Appearance"
+                style="@style/Preference"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/appearance" />
+        </LinearLayout>
+
+        <!-- ============ General (language and notifications: system settings of the app) ============ -->
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/general_settings" />
+
+        <LinearLayout
+            style="@style/Widget.Ardoise.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/SystemSettings"
+                style="@style/Preference"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/language_and_notifications" />
+        </LinearLayout>
 
         <!-- ============ Display (text size, cards) ============ -->
         <LinearLayout
             android:id="@+id/SectionDisplay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:orientation="vertical">
 
             <TextView
                 style="@style/SettingsSectionLabelStyle"
@@ -191,14 +227,17 @@
         </LinearLayout>
 
         <!-- ============ Notes & lists ============ -->
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/notes_and_lists" />
+
         <LinearLayout
             android:id="@+id/SectionNotes"
             style="@style/Widget.Ardoise.SettingsGroup"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/ardoise_space_4"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:layout_height="wrap_content">
 
             <include
                 android:id="@+id/StartView"
@@ -222,9 +261,13 @@
             android:id="@+id/SectionBackups"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingsSectionLabelStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/backups" />
 
             <!-- The most useful action first, with the state of the last backup -->
             <com.google.android.material.button.MaterialButton
@@ -245,9 +288,7 @@
                 android:paddingStart="@dimen/ardoise_space_4"
                 android:paddingTop="@dimen/ardoise_space_1"
                 android:paddingEnd="@dimen/ardoise_space_4"
-                android:paddingBottom="@dimen/ardoise_space_2"
-                android:visibility="gone"
-                tools:visibility="visible" />
+                android:paddingBottom="@dimen/ardoise_space_2" />
 
             <LinearLayout
                 style="@style/Widget.Ardoise.SettingsGroup"
@@ -318,14 +359,17 @@
         </LinearLayout>
 
         <!-- ============ Privacy ============ -->
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/privacy" />
+
         <LinearLayout
             android:id="@+id/SectionPrivacy"
             style="@style/Widget.Ardoise.SettingsGroup"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/ardoise_space_4"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:layout_height="wrap_content">
 
             <include
                 android:id="@+id/BiometricLock"
@@ -336,45 +380,23 @@
                 layout="@layout/preference" />
         </LinearLayout>
 
-        <!-- ============ Help and diagnostics (logs, crashes) ============ -->
-        <LinearLayout
-            android:id="@+id/SectionHelp"
-            style="@style/Widget.Ardoise.SettingsGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/ardoise_space_4"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:id="@+id/ViewLogs"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/view_logs" />
-
-            <TextView
-                android:id="@+id/ViewCrashLogs"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/view_crash_logs" />
-        </LinearLayout>
-
         <!-- ============ Advanced ============ -->
         <LinearLayout
             android:id="@+id/SectionAdvanced"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingsSectionLabelStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/advanced" />
 
             <LinearLayout
                 style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/ardoise_space_4">
+                android:layout_height="wrap_content">
 
                 <include
                     android:id="@+id/DataInPublicFolder"

@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Når du aktiverer denne funksjonen, opprettes det automatisk en sikkerhetskopi («NotallyX_AutoBackup.zip») i den konfigurerte «Sikkerhetskopimappen» hver gang du lukker et notat.\nVær oppmerksom på at dette kan påvirke ytelsen</string>
     <string name="auto_backup_skipped_files">Oversprang manglende%1$d vedlegg/bilder</string>
     <string name="auto_backups_folder">Sikkerhetskopimappen</string>
-    <string name="auto_backups_folder_hint">Mappen der alle automatiske sikkerhetskopier skal lagres.\nHvis du ønsker å bruke skylagring/WebDAV til sikkerhetskopiene dine, må du lese dokumentasjonen (klikk på %1$s«»)</string>
     <string name="auto_backups_folder_rechoose">Du må velge en ny sikkerhetskopimappe, slik at Notes får skrivetilgang til den.\nDu kan også trykke på «Avbryt» for å hoppe over importen av verdien for sikkerhetskopimappen</string>
     <string name="auto_backups_folder_set">Opprett først en «Backups»-mappe</string>
     <string name="auto_remove_deleted_notes">Fjern slettede notater automatisk og permanent etter</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Denne enheten har ingen biometriske funksjoner</string>
     <string name="biometrics_not_setup">Biometriske opplysninger/PIN-kode er ikke konfigurert for enheten din ennå</string>
     <string name="biometrics_setup_failure">Det gikk ikke å konfigurere biometrisk lås/PIN-lås</string>
-    <string name="biometrics_setup_failure_decrypt">Dekrypteringen av databasen mislyktes.\nBruk \'%1$s\' for å rapportere feilen</string>
-    <string name="biometrics_setup_failure_encrypt">Krypteringen av databasen mislyktes.\nBruk \'%1$s\' for å rapportere feilen</string>
     <string name="biometrics_setup_success">Biometrisk lås/PIN-lås er aktivert</string>
     <string name="bold">Fet</string>
     <string name="calculating">Beregner…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Konverter til liste</string>
     <string name="convert_to_text_note">Konverter til tekstnotat</string>
     <string name="copied_link">Koblingen er kopiert til utklippstavlen</string>
-    <string name="crash_export_backup">Dessverre mislyktes eksporten av sikkerhetskopien.\nDu kan bruke \'%1$s\'-knappen for å rapportere feilen eller prøve å eksportere den rå databasefilen (SQLite) via \'%2$s\'. Den vil bare inneholde innholdet i notatene, ikke vedlegg. Men hvis det lykkes, kan du importere den tilbake via alternativet «Importer fra andre apper».</string>
-    <string name="crash_export_backup_failed">Dessverre mislyktes eksporten av sikkerhetskopien.\nBruk \'%1$s\' -knappen for å rapportere feilen</string>
-    <string name="crash_export_backup_message">Du kan prøve å ta en sikkerhetskopi av notatene dine ved å klikke på «%1$s».\nDette kan mislykkes hvis programkrasjet har ført til ødelagte eller korrupte data. I så fall ber vi deg bruke %2$s«»-knappen for å rapportere programkrasjet</string>
-    <string name="crash_export_raw_backup_failed">Dessverre mislyktes eksporten av databasen med sikkerhetskopieringspunkter.\nDet var kun mulig å opprette en kopi av de ubehandlede databasefilene i \'%1$s\'. Bruk \'%2$s\'-knappen for å rapportere feilen</string>
     <string name="crash_message">Det oppstod en uventet feil.\nBeklager ulempen.</string>
     <string name="create_github_issue">Opprett en Github-sak</string>
     <string name="creation_date">Opprettet</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Sett inn et SD-kort for å ta opp lyd</string>
     <string name="insert_an_sd_card_files">Sett inn et SD-kort for å legge til filer</string>
     <string name="insert_an_sd_card_images">Sett inn et SD-kort for å legge til bilder</string>
-    <string name="install_a_browser">Installer en nettleser for å åpne lenken</string>
     <string name="install_an_email">Installer en e-postapp for å sende en tilbakemelding</string>
     <string name="invalid_backup">Ugyldig sikkerhetskopi</string>
     <string name="invalid_evernote">Det er oppgitt en ugyldig Evernote ENEX-fil</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Gjentakelse</string>
     <string name="repetition_custom">Tilpasset repetisjon</string>
     <string name="repetition_value_hint">Verdi</string>
-    <string name="report_bug">Rapporter feil</string>
-    <string name="report_bug_stacktrace_too_long">Krasjloggene er for lange til å kunne fylles inn automatisk i GitHub-saken, og derfor er de kopiert til utklippstavlen din.\nNår du klikker på %1$s«», åpnes nettleseren din slik at du kan opprette en GitHub-sak for krasjet ditt.Det er viktig at du limer inn de automatisk kopierte krasjloggene i feltet «(Valgfritt) Relevant loggutskrift» i GitHub-saken.</string>
     <string name="report_crash">Rapporter feil med krasjlogger</string>
     <string name="reset_settings">Tilbakestill innstillinger</string>
     <string name="reset_settings_message">Alle innstillinger vil bli tilbakestilt til standardverdiene</string>

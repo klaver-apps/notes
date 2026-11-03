@@ -1096,7 +1096,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
         private const val SEARCH_BAR_VERTICAL_MARGIN = 4
         private const val SCROLL_THRESHOLD = 8
-        val ACTIVITES_WITHOUT_SEARCH =
-            setOf(R.id.Settings, R.id.SettingsCategory, R.id.Reminders, R.id.Labels)
+        val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Reminders, R.id.Labels)
     }
 }

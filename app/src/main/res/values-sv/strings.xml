@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Om du aktiverar denna funktion skapas automatiskt en säkerhetskopia (”NotallyX_AutoBackup.zip”) i den konfigurerade ”säkerhetskopieringsmappen” varje gång du stänger en anteckning.\nTänk på att detta kan påverka prestandan</string>
     <string name="auto_backup_skipped_files">Hoppade över  saknade%1$d bifogade filer/bilder</string>
     <string name="auto_backups_folder">Mappen ”Backups”</string>
-    <string name="auto_backups_folder_hint">Mapp där alla automatiska säkerhetskopior kommer att sparas.\nOm du vill använda molnlagring/WebDAV för dina säkerhetskopior, läs dokumentationen (klicka på %1$s””)</string>
     <string name="auto_backups_folder_rechoose">Du måste välja en ny säkerhetskopieringsmapp så att Notes får behörighet att skriva till den.\nDu kan också klicka på ”Avbryt” för att hoppa över importen av värdet för säkerhetskopieringsmappen</string>
     <string name="auto_backups_folder_set">Skapa först en mapp för säkerhetskopior</string>
     <string name="auto_remove_deleted_notes">Ta automatiskt bort raderade anteckningar permanent efter</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Det finns inga biometriska funktioner på den här enheten</string>
     <string name="biometrics_not_setup">Biometriska uppgifter/PIN-kod har ännu inte konfigurerats för din enhet</string>
     <string name="biometrics_setup_failure">Det gick inte att ställa in biometrisk låsning/PIN-kodslåsning</string>
-    <string name="biometrics_setup_failure_decrypt">Det gick inte att dekryptera databasen.\nAnvänd \'%1$s\' för att rapportera felet</string>
-    <string name="biometrics_setup_failure_encrypt">Krypteringen av databasen misslyckades.\nAnvänd \'%1$s\' för att rapportera felet</string>
     <string name="biometrics_setup_success">Biometrisk låsning/PIN-kod har aktiverats</string>
     <string name="bold">Fet</string>
     <string name="calculating">Beräknar…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Konvertera till lista</string>
     <string name="convert_to_text_note">Konvertera till textanteckning</string>
     <string name="copied_link">Länken har kopierats till urklipp</string>
-    <string name="crash_export_backup">Tyvärr gick det inte att exportera säkerhetskopian.\nDu kan använda knappen \'%1$s\' för att rapportera felet eller försöka exportera den obearbetade databasfilen (SQLite) via \'%2$s\'. Den kommer endast att innehålla anteckningarnas innehåll, inga bilagor. Men om det lyckas kan du importera den tillbaka via alternativet ”Importera från andra appar”.</string>
-    <string name="crash_export_backup_failed">Tyvärr gick det inte att exportera säkerhetskopian.\nAnvänd knappen \'%1$s\' för att rapportera felet</string>
-    <string name="crash_export_backup_message">Du kan försöka skapa en säkerhetskopia av dina anteckningar genom att klicka på ”%1$s”.\nDetta kan misslyckas om kraschen har lett till skadade eller korrupta data. I så fall ber vi dig använda knappen %2$s”” för att rapportera kraschen</string>
-    <string name="crash_export_raw_backup_failed">Tyvärr gick det inte att exportera databasen med kontrollpunkter.\nDet gick endast att skapa en kopia av de obearbetade databasfilerna i \'%1$s\'. Använd knappen \'%2$s\' för att rapportera felet</string>
     <string name="crash_message">Ett oväntat fel har uppstått.\nVi ber om ursäkt för besväret.</string>
     <string name="create_github_issue">Skapa ett GitHub-ärende</string>
     <string name="creation_date">Skapad</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Sätt i ett SD-kort för att spela in ljud</string>
     <string name="insert_an_sd_card_files">Sätt i ett SD-kort för att lägga till filer</string>
     <string name="insert_an_sd_card_images">Sätt i ett SD-kort för att lägga till bilder</string>
-    <string name="install_a_browser">Installera en webbläsare för att öppna den här länken</string>
     <string name="install_an_email">Installera en e-postapp för att skicka synpunkter</string>
     <string name="invalid_backup">Ogiltig säkerhetskopia</string>
     <string name="invalid_evernote">Ogiltig Evernote ENEX-fil angiven</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Upprepning</string>
     <string name="repetition_custom">Anpassad repetition</string>
     <string name="repetition_value_hint">Värde</string>
-    <string name="report_bug">Rapportera fel</string>
-    <string name="report_bug_stacktrace_too_long">Kraschloggarna är för långa för att automatiskt kunna fyllas i i GitHub-ärendet, därför har de kopierats till ditt urklipp.\nNär du klickar på %1$s”” öppnas din webbläsare så att du kan skapa ett GitHub-ärende för ditt kraschfel.Det är viktigt att du klistrar in de automatiskt kopierade kraschloggarna i fältet ”(Valfritt) Relevant loggutdata” i GitHub-ärendet.</string>
     <string name="report_crash">Rapportera fel med kraschloggar</string>
     <string name="reset_settings">Återställ inställningar</string>
     <string name="reset_settings_message">Alla inställningar återställs till standardvärdena</string>

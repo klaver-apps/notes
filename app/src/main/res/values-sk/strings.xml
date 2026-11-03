@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Ak túto funkciu povolíte, pri každom zatvorení poznámky sa automaticky vytvorí záloha („NotallyX_AutoBackup.zip“) v nakonfigurovanom „priečinku so zálohami“.\nMajte na pamäti, že to môže ovplyvniť výkon</string>
     <string name="auto_backup_skipped_files">Preskočené – chýbajúce%1$d priložené súbory/obrázky</string>
     <string name="auto_backups_folder">Zložka záloh</string>
-    <string name="auto_backups_folder_hint">Zložka, v ktorej budú uložené všetky automatické zálohy.\nAk chcete na zálohovanie použiť cloudové úložisko alebo WebDAV, prečítajte si prosím dokumentáciu (kliknite na „“%1$s)</string>
     <string name="auto_backups_folder_rechoose">Musíte znovu vybrať priečinok „Backups Folder“, aby mal program Notes oprávnenie na zápis do neho.\nMôžete tiež stlačiť tlačidlo „Zrušiť“, ak chcete preskočiť import hodnoty priečinka „Backups Folder“</string>
     <string name="auto_backups_folder_set">Najskôr vytvorte zložku „Backups“</string>
     <string name="auto_remove_deleted_notes">Automaticky trvalo odstrániť zmazané poznámky po</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Toto zariadenie neponúka žiadne biometrické funkcie</string>
     <string name="biometrics_not_setup">Biometrické údaje/PIN ešte nie sú pre vaše zariadenie nastavené</string>
     <string name="biometrics_setup_failure">Nepodarilo sa nastaviť biometrické/PIN zabezpečenie</string>
-    <string name="biometrics_setup_failure_decrypt">Dešifrovanie databázy sa nepodarilo.\nNa nahlásenie chyby použite \'%1$s\'</string>
-    <string name="biometrics_setup_failure_encrypt">Šifrovanie databázy sa nepodarilo.\nNa nahlásenie chyby použite \'%1$s\'</string>
     <string name="biometrics_setup_success">Bolo aktivované biometrické/PIN uzamknutie</string>
     <string name="bold">Tučné</string>
     <string name="calculating">Vypočítava sa…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Previesť na zoznam</string>
     <string name="convert_to_text_note">Previesť na textovú poznámku</string>
     <string name="copied_link">Odkaz bol skopírovaný do schránky</string>
-    <string name="crash_export_backup">Export zálohy sa, žiaľ, nepodaril.\nPomocou tlačidla „\'%1$s\'“ môžete nahlásiť chybu alebo sa pokúsiť exportovať surový súbor databázy (SQLite) cez „\'%2$s\'“. Bude obsahovať len text poznámok, bez príloh. Ak sa však export podarí, môžete ho importovať späť prostredníctvom možnosti „Importovať z iných aplikácií“.</string>
-    <string name="crash_export_backup_failed">Bohužiaľ, export zálohy sa nepodaril.\nNa nahlásenie chyby použite tlačidlo „\'%1$s\'“</string>
-    <string name="crash_export_backup_message">Môžete sa pokúsiť vytvoriť zálohu svojich poznámok kliknutím na „%1$s“.\nToto sa však nemusí podariť, ak havária viedla k poškodeniu alebo neúplnosti údajov. V takom prípade prosím použite tlačidlo „“%2$s, aby ste nahlásili haváriu</string>
-    <string name="crash_export_raw_backup_failed">Bohužiaľ sa export databázy so záložnými bodmi nepodaril.\nV adresári \'%1$s\' sa podarilo vytvoriť iba kópiu surových súborov databázy. Na nahlásenie chyby použite tlačidlo \'%2$s\'.</string>
     <string name="crash_message">Došlo k neočakávanej chybe.\nOspravedlňujeme sa za spôsobené nepríjemnosti.</string>
     <string name="create_github_issue">Vytvoriť úlohu na GitHub-e</string>
     <string name="creation_date">Vytvorené</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Vložte SD kartu na nahrávanie zvuku</string>
     <string name="insert_an_sd_card_files">Vložte SD kartu, aby ste pridali súbory</string>
     <string name="insert_an_sd_card_images">Vložte SD kartu, aby ste pridali obrázky</string>
-    <string name="install_a_browser">Nainštalujte si prehliadač, aby ste mohli otvoriť tento odkaz</string>
     <string name="install_an_email">Nainštalujte si e-mailovú aplikáciu, aby ste mohli poslať spätnú väzbu</string>
     <string name="invalid_backup">Neplatná záloha</string>
     <string name="invalid_evernote">Bol poskytnutý neplatný súbor Evernote ENEX</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Opakovanie</string>
     <string name="repetition_custom">Vlastné opakovanie</string>
     <string name="repetition_value_hint">Hodnota</string>
-    <string name="report_bug">Nahlásiť chybu</string>
-    <string name="report_bug_stacktrace_too_long">Protokoly o zlyhaní sú príliš dlhé na to, aby sa do hlásenia na GitHub automaticky vyplnili, preto boli skopírované do vašej schránky.\nPo kliknutí na%1$s „“ sa otvorí váš prehliadač, kde budete môcť vytvoriť hlásenie na GitHub týkajúce sa vášho zlyhania.Je dôležité, aby ste automaticky skopírované protokoly o zlyhaní vložili do poľa „(Voliteľné) Relevantný výstup protokolu“ v hlásení na GitHub-e.</string>
     <string name="report_crash">Nahlásiť chybu spolu s protokolmi o zlyhaní</string>
     <string name="reset_settings">Obnoviť nastavenia</string>
     <string name="reset_settings_message">Všetky nastavenia sa obnovia na predvolené hodnoty</string>

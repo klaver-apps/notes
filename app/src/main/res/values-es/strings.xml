@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Al habilitar esta opción, se crea automáticamente una copia de seguridad (\"NotallyX_AutoBackup.zip\") en la \"Directorio de copias de seguridad\" configurada cada vez que se guarda una nota.\nTenga en cuenta que esto puede afectar el rendimiento.</string>
     <string name="auto_backup_skipped_files">Omitido %1$d ficheros o imágenes adjuntas ausentes</string>
     <string name="auto_backups_folder">Directorio de copias de seguridad</string>
-    <string name="auto_backups_folder_hint">Carpeta donde se guardan las copias de seguridad automáticas.</string>
     <string name="auto_backups_folder_rechoose">Debe volver a elegir su directorio de copias de seguridad para que Notes tenga permiso para escribir en ella.\nTambién puede presionar Cancelar para omitir la importación del valor del directorio de copias de seguridad</string>
     <string name="auto_backups_folder_set">Establece primero la carpeta de copia en opción anterior</string>
     <string name="auto_remove_deleted_notes">Eliminar automáticamente las notas borradas de forma permanente después de</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Este dispositivo no dispone de características biométricas</string>
     <string name="biometrics_not_setup">No está justada todavía la biometría/PIN para su dispositivo</string>
     <string name="biometrics_setup_failure">Fallo al configurar el bloqueo biométrico/PIN</string>
-    <string name="biometrics_setup_failure_decrypt">Fallo en el descifrado de la base de datos.\nPor favor, use ‘%1$s’ para informar del error</string>
-    <string name="biometrics_setup_failure_encrypt">Fallo en el cifrado de la base de datos.\nPor favor, use ‘%1$s’ para informar del error</string>
     <string name="biometrics_setup_success">El bloqueo biométrico/PIN ha sido habilitado</string>
     <string name="bold">Negritas</string>
     <string name="calculating">Calculando…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Convertir en lista</string>
     <string name="convert_to_text_note">Convertir en nota de texto</string>
     <string name="copied_link">Enlace copiado al portapapeles</string>
-    <string name="crash_export_backup">Lamentablemente, la exportación de la copia de seguridad falló.\nPuede usar el botón \'%1$s\' para informar del error o intentar exportar el archivo de base de datos (SQLite) mediante \'%2$s\'. Solo incluirá el contenido de las notas, sin adjuntos. Si la exportación se realiza correctamente, puede importarla de nuevo mediante la opción «Importar desde otras aplicaciones».</string>
-    <string name="crash_export_backup_failed">Lamentablemente, falló la exportación del backup.\nPor favor, use el botón ‘%1$s’ para informar del fallo.</string>
-    <string name="crash_export_backup_message">Puede intentar crear un backup de sus notas pinchando en ‘%1$s’.\nEsto podría fallar si el fallo provocó la pérdida o corrupción de datos. En ese caso, utiliza el botón «%2$s» para informar del fallo.</string>
-    <string name="crash_export_raw_backup_failed">Lamentablemente, no se ha podido exportar la base de datos guardada en un punto de control.\nSolo se ha podido crear una copia de los archivos sin procesar de la base de datos en «%1$s». Utiliza el botón «»%2$s para informar del fallo.</string>
     <string name="crash_message">Se produjo un error inesperado.\nDisculpe las molestias.</string>
     <string name="create_github_issue">Crear incidente en Github</string>
     <string name="creation_date">Creado</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Insertar tarjeta SD para grabar audio</string>
     <string name="insert_an_sd_card_files">Insertar tarjeta SD para añadir ficheros</string>
     <string name="insert_an_sd_card_images">Insertar tarjeta SD para añadir imágenes</string>
-    <string name="install_a_browser">Instala un navegador para abrir este enlace</string>
     <string name="install_an_email">Instale una aplicación de correo electrónico para enviar comentarios</string>
     <string name="invalid_backup">Copia de seguridad inválida</string>
     <string name="invalid_evernote">Fichero ENEX de Evernote no válido</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Repetición</string>
     <string name="repetition_custom">Repetición personalizada</string>
     <string name="repetition_value_hint">Valor</string>
-    <string name="report_bug">Informar error</string>
-    <string name="report_bug_stacktrace_too_long">Los registros de fallos son demasiado extensos para rellenar automáticamente el ticket de GitHub, por lo que se han copiado al portapapeles.\nAl hacer clic en «%1$s», se abrirá tu navegador para crear un ticket de GitHub para el fallo. Es importante que pegues los registros de fallos copiados automáticamente en el campo «(Opcional) Salida de registro relevante» del ticket de GitHub.\n</string>
     <string name="report_crash">Informar de error con traza de ejecución</string>
     <string name="reset_settings">Restablecer ajustes</string>
     <string name="reset_settings_message">Todos los ajustes serán restablecidos a su valor por defecto</string>

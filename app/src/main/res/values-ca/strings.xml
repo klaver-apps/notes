@@ -30,7 +30,6 @@
     <string name="auto_backup_on_save_hint">En activar aquesta opció, una còpia de seguretat (\"NotallyX_AutoBackup.zip\") es crea automàticament en la carpeta de còpies de seguretat configurada en sortir d’una nota.\nTingues en compte que pot afectar al rendiment</string>
     <string name="auto_backup_skipped_files">%1$d fitxers/imatges no trobats s’han saltat</string>
     <string name="auto_backups_folder">Carpeta de còpies de seguretat</string>
-    <string name="auto_backups_folder_hint">Carpeta en la que es guardaran les còpies de seguretat automàtiques\nSi vols utilitzar emmagatzematge al núvol/WebDAV per les teves copies llegeix la documentació (click \"%1$s\")</string>
     <string name="auto_backups_folder_rechoose">Es necessari tornar a triar la carpeta de còpies de seguretat així Notes te permís per escriure-hi.\nTambé pots prémer cancel·lar per importar el valor d’aquesta</string>
     <string name="auto_backups_folder_set">Configura una carpeta de còpies de seguretat abans</string>
     <string name="auto_remove_deleted_notes">Elimina automàticament les notes eliminades de manera permanent després de</string>
@@ -55,8 +54,6 @@
     <string name="biometrics_no_support">No hi ha cap característica biomètrica disponible en aquest dispositiu.</string>
     <string name="biometrics_not_setup">La biometria/el PIN encara no estan configurats al teu dispositiu.</string>
     <string name="biometrics_setup_failure">Impossible d\'establir el bloqueig biomètric/PIN</string>
-    <string name="biometrics_setup_failure_decrypt">La decriptació de la base de dades ha fallat. Si us plau, utilitzeu \'\'\'%1$s per informar de l\'error.</string>
-    <string name="biometrics_setup_failure_encrypt">La xifratge de la base de dades ha fallat. Si us plau, utilitzeu \'\'\'%1$s per informar de l\'error.</string>
     <string name="biometrics_setup_success">El bloqueig biomètric/PIN s\'ha activat</string>
     <string name="bold">Negreta</string>
     <string name="calculating">Calculant...</string>
@@ -97,10 +94,6 @@
     <string name="convert_to_list_note">Converteix a llista</string>
     <string name="convert_to_text_note">Transforma el text en nota</string>
     <string name="copied_link">Enllaç copiat al portaretalls</string>
-    <string name="crash_export_backup">Malauradament, l\'exportació de la còpia de seguretat ha fallat. Pots fer servir el botó \"%1$s\" per informar de la caiguda o provar d\'exportar el fitxer de base de dades en brut (SQLite) mitjançant \"%2$s\". Només inclourà el contingut de les notes, sense adjunts. Però si té èxit, podràs importar-lo de nou mitjançant l\'opció Importar des d\'altres aplicacions.</string>
-    <string name="crash_export_backup_failed">Malauradament, l\'exportació de la còpia de seguretat ha fallat. Si us plau, utilitzeu el botó \'\'\'%1$s per informar de la caiguda.</string>
-    <string name="crash_export_backup_message">Podeu intentar crear una còpia de seguretat de les vostres notes fent clic a \'%1$s\'\nAixò podria fallar si la caiguda del sistema ha provocat dades trencades o corruptes. En aquest cas, utilitzeu el botó \'%2$s\' per informar de la caiguda del sistema</string>
-    <string name="crash_export_raw_backup_failed">Malauradament, l\'exportació de la base de dades amb punt de control ha fallat. Només es va poder crear una còpia dels fitxers bruts de la base de dades a \'\'%1$s\'. Si us plau, utilitzeu el botó \'\'%2$s\' per informar de la caiguda.</string>
     <string name="crash_message">S\'ha produït un error inesperat. Disculpeu les molèsties.</string>
     <string name="create_github_issue">Crea un problema a GitHub</string>
     <string name="creation_date">Creat</string>
@@ -215,7 +208,6 @@
     <string name="insert_an_sd_card_audio">Inseriu una targeta SD per gravar àudio</string>
     <string name="insert_an_sd_card_files">Inseriu una targeta SD per afegir fitxers</string>
     <string name="insert_an_sd_card_images">Inseriu una targeta SD per afegir imatges</string>
-    <string name="install_a_browser">Instal·la un navegador per obrir aquest enllaç</string>
     <string name="install_an_email">Instal·la una aplicació de correu electrònic per enviar comentaris</string>
     <string name="invalid_backup">Còpia de seguretat invàlida</string>
     <string name="invalid_evernote">S\'ha proporcionat un fitxer Evernote ENEX invàlid</string>
@@ -310,8 +302,6 @@
     <string name="repetition">Repetició</string>
     <string name="repetition_custom">Repetició personalitzada</string>
     <string name="repetition_value_hint">Valor</string>
-    <string name="report_bug">Reporta un error</string>
-    <string name="report_bug_stacktrace_too_long">Els registres de crashen són massa llargs per omplir automàticament l\'issue de Github amb ells, per tant s\'han copiat al teu portapapers. Quan facis clic a \'\'%1$s, s\'obrirà el teu navegador per crear un issue de Github per al teu crashen.És important que enganxeu els registres de crasheny automàticament copiats al camp «(Opcional) Sortida de registre rellevant» de l\'issue de GitHub.</string>
     <string name="report_crash">Informa d\'un error amb registres de bloqueig</string>
     <string name="reset_settings">Restaurat la configuració de fàbrica</string>
     <string name="reset_settings_message">Tots els paràmetres es restabliran al seu valor per defecte.</string>

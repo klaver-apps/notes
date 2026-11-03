@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Ao ativar esta opção, é criada automaticamente uma cópia de segurança («NotallyX_AutoBackup.zip») na «Pasta de Cópias de Segurança» configurada sempre que se sair de uma nota.\nTenha em atenção que isto poderá afetar o desempenho</string>
     <string name="auto_backup_skipped_files">Ignorados: ficheiros/imagens anexados em falta%1$d</string>
     <string name="auto_backups_folder">Pasta «Backups»</string>
-    <string name="auto_backups_folder_hint">Pasta na qual serão guardadas todas as cópias de segurança automáticas.\nSe pretender utilizar o armazenamento na nuvem/WebDAV para as suas cópias de segurança, consulte a documentação (clique em %1$s«»)</string>
     <string name="auto_backups_folder_rechoose">Tem de voltar a selecionar a sua pasta de cópias de segurança para que o Notes tenha permissão para gravar nessa pasta.\nTambém pode clicar em «Cancelar» para ignorar a importação do valor da pasta de cópias de segurança</string>
     <string name="auto_backups_folder_set">Crie primeiro uma pasta chamada «Backups»</string>
     <string name="auto_remove_deleted_notes">Eliminar automaticamente e de forma definitiva as Notas eliminadas após</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Este dispositivo não dispõe de funcionalidades biométricas</string>
     <string name="biometrics_not_setup">A biometria/o PIN ainda não estão configurados no seu dispositivo</string>
     <string name="biometrics_setup_failure">Não foi possível configurar o bloqueio biométrico/por PIN</string>
-    <string name="biometrics_setup_failure_decrypt">A descodificação da base de dados falhou.\nPor favor, utilize \'%1$s\' para comunicar o erro</string>
-    <string name="biometrics_setup_failure_encrypt">A encriptação da base de dados falhou.\nPor favor, utilize \'%1$s\' para comunicar o erro</string>
     <string name="biometrics_setup_success">O bloqueio biométrico/por PIN foi ativado</string>
     <string name="bold">Negrito</string>
     <string name="calculating">A calcular…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Converter em lista</string>
     <string name="convert_to_text_note">Converter em nota de texto</string>
     <string name="copied_link">Link copiado para a área de transferência</string>
-    <string name="crash_export_backup">Infelizmente, a exportação da cópia de segurança falhou.\nPode utilizar o botão \'%1$s\' para comunicar a falha ou tentar exportar o ficheiro da base de dados em formato bruto (SQLite) através de \'%2$s\'. Este incluirá apenas o conteúdo das notas, sem anexos. No entanto, se a exportação for bem-sucedida, poderá importá-lo novamente através da opção «Importar de outras aplicações».</string>
-    <string name="crash_export_backup_failed">Infelizmente, a exportação da cópia de segurança falhou.\nUtilize o botão \'%1$s\' para comunicar a falha</string>
-    <string name="crash_export_backup_message">Pode tentar criar uma cópia de segurança das suas notas clicando em «%1$s».\nEsta operação poderá falhar se a falha do programa tiver causado danos ou corrupção nos dados. Nesse caso, utilize o botão %2$s«» para comunicar a falha do programa</string>
-    <string name="crash_export_raw_backup_failed">Infelizmente, a exportação da base de dados com ponto de verificação falhou.\nApenas foi possível criar uma cópia dos ficheiros brutos da base de dados em «%1$s». Utilize o botão «»%2$s para comunicar a falha</string>
     <string name="crash_message">Ocorreu um erro inesperado.\nLamentamos o inconveniente.</string>
     <string name="create_github_issue">Criar uma issue no GitHub</string>
     <string name="creation_date">Criado</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Insira um cartão SD para gravar áudio</string>
     <string name="insert_an_sd_card_files">Insira um cartão SD para adicionar ficheiros</string>
     <string name="insert_an_sd_card_images">Insira um cartão SD para adicionar imagens</string>
-    <string name="install_a_browser">Instale um navegador para abrir esta ligação</string>
     <string name="install_an_email">Instale uma aplicação de e-mail para enviar comentários</string>
     <string name="invalid_backup">Cópia de segurança inválida</string>
     <string name="invalid_evernote">Foi fornecido um ficheiro ENEX do Evernote inválido</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Repetição</string>
     <string name="repetition_custom">Repetição personalizada</string>
     <string name="repetition_value_hint">Valor</string>
-    <string name="report_bug">Comunicar um erro</string>
-    <string name="report_bug_stacktrace_too_long">Os registos de falha são demasiado longos para preencher automaticamente a questão no GitHub com o seu conteúdo; por isso, foram copiados para a sua área de transferência.\nQuando clicar em%1$s «», o seu navegador irá abrir-se para criar uma questão no GitHub relativa à sua falha.É importante que cole os registos de falha copiados automaticamente no campo «(Opcional) Saída de registo relevante» do ticket do GitHub.</string>
     <string name="report_crash">Comunicar um erro com os registos de falhas</string>
     <string name="reset_settings">Redefinir definições</string>
     <string name="reset_settings_message">Todas as definições serão repostas para os seus valores predefinidos</string>

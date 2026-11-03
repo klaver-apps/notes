@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">عند تفعيل هذا الخيار، سيتم إنشاء نسخة احتياطية تلقائيًا (NotallyX_AutoBackup.zip\") في مجلد النسخ الاحتياطية المحدد عند الخروج من أي ملاحظة.</string>
     <string name="auto_backup_skipped_files">تم تخطي %1$d من الملفات/الصور المرفقة المفقودة</string>
     <string name="auto_backups_folder">مجلد النسخ الاحتياطية</string>
-    <string name="auto_backups_folder_hint">المجلد الذي سيتم حفظ جميع النسخ الاحتياطية التلقائية فيه.\nإذا كنت ترغب في استخدام التخزين السحابي/WebDAV لنسخك الاحتياطية، يرجى قراءة الوثائق (اضغط \" %1$s\")</string>
     <string name="auto_backups_folder_rechoose">تحتاج إلى إعادة اختيار مجلد النسخ الاحتياطية حتى يتمكن Notes من الكتابة فيه.\nيمكنك أيضًا الضغط على إلغاء لتخطي استيراد مجلد النسخ الاحتياطية</string>
     <string name="auto_backups_folder_set">قم بإعداد مجلد النسخ الاحتياطية أعلاه أولًا</string>
     <string name="auto_remove_deleted_notes">إزالة الملاحظات المحذوفة نهائيًا تلقائيًا</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">لا تتوفر ميزات القياسات الحيوية على هذا الجهاز</string>
     <string name="biometrics_not_setup">لم يتم إعداد القياسات الحيوية/‏PIN على جهازك بعد</string>
     <string name="biometrics_setup_failure">فشل إعداد قفل القياسات الحيوية/‏PIN</string>
-    <string name="biometrics_setup_failure_decrypt">فشل فك تشفير قاعدة البيانات.\nيرجى استخدام \'%1$s\' للإبلاغ عن الخطأ</string>
-    <string name="biometrics_setup_failure_encrypt">فشل تشفير قاعدة البيانات.\nيرجى استخدام \'%1$s\' للإبلاغ عن الخطأ</string>
     <string name="biometrics_setup_success">تم تفعيل قفل القياسات الحيوية/‏PIN</string>
     <string name="bold">عريض</string>
     <string name="calculating">جارٍ الحساب…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">تحويل إلى قائمة</string>
     <string name="convert_to_text_note">تحويل إلى ملاحظة نصية</string>
     <string name="copied_link">تم نسخ الرابط إلى الحافظة</string>
-    <string name="crash_export_backup">للأسف، فشل تصدير النسخة الاحتياطية.\nيمكنك استخدام الزر \'%1$s\' للإبلاغ عن الأعطال أو محاولة تصدير ملف قاعدة البيانات الخام (SQLite) عبر \'%2$s\'. وسيتضمن هذا الملف محتويات الملاحظات فقط، دون المرفقات. ولكن في حال نجاح العملية، يمكنك استيراده مرة أخرى عبر خيار «الاستيراد من تطبيقات أخرى».</string>
-    <string name="crash_export_backup_failed">للأسف، فشل تصدير النسخة الاحتياطية.\nيرجى استخدام زر \'%1$s\' للإبلاغ عن العطل.</string>
-    <string name="crash_export_backup_message">يمكنك محاولة إنشاء نسخة احتياطية من ملاحظاتك بالنقر على \'%1$s\'.\nقد يفشل ذلك إذا أدى العطل إلى تلف البيانات. في هذه الحالة، يرجى استخدام زر \'%2$s\' للإبلاغ عن العطل</string>
-    <string name="crash_export_raw_backup_failed">للأسف، فشل تصدير قاعدة البيانات التي تم حفظها في نقاط التحقق.\nلم يتمكن النظام سوى من إنشاء نسخة من ملفات قاعدة البيانات الأولية في «%1$s». يرجى استخدام زر «»%2$s للإبلاغ عن هذا العطل</string>
     <string name="crash_message">حدث خطأ غير متوقع.\nنعتذر عن الإزعاج.</string>
     <string name="create_github_issue">إنشاء مشكلة على GitHub</string>
     <string name="creation_date">تم الإنشاء</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">أدخل بطاقة SD لتسجيل الصوت</string>
     <string name="insert_an_sd_card_files">أدخل بطاقة SD لإضافة ملفات</string>
     <string name="insert_an_sd_card_images">أدخل بطاقة SD لإضافة صور</string>
-    <string name="install_a_browser">ثبّت متصفحًا لفتح هذا الرابط</string>
     <string name="install_an_email">ثبّت تطبيقا للبريد الإلكتروني لإرسال الملاحظات</string>
     <string name="invalid_backup">نسخة احتياطية غير صالحة</string>
     <string name="invalid_evernote">تم تقديم ملف ENEX غير صالح من \"Evernote\"</string>
@@ -307,8 +299,6 @@
     <string name="repetition">التكرار</string>
     <string name="repetition_custom">تكرار مخصص</string>
     <string name="repetition_value_hint">القيمة</string>
-    <string name="report_bug">الإبلاغ عن خطأ</string>
-    <string name="report_bug_stacktrace_too_long">سجلات الأعطال طويلة جدًا بحيث لا يمكن ملء نموذج مشكلة GitHub تلقائيًا بها، لذلك تم نسخ سجلات الأعطال إلى الحافظة.\nعند النقر على ‘%1$s’ سيتم فتح المتصفح لإنشاء مشكلة (Issue) على GitHub الخاصة بالعطل. من المهم لصق سجلات الأعطال المنسوخة تلقائيًا في حقل ‘(اختياري) سجل السجلات ذات الصلة’ داخل مشكلة GitHub.</string>
     <string name="report_crash">الإبلاغ عن خطأ مع سجلات الأعطال</string>
     <string name="reset_settings">إعادة تعيين الإعدادات</string>
     <string name="reset_settings_message">سيتم إعادة تعيين جميع الإعدادات إلى قيمها الافتراضية</string>

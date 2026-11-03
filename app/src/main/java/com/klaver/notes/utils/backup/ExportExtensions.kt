@@ -57,7 +57,6 @@ import com.klaver.notes.utils.ZipVerificationException
 import com.klaver.notes.utils.copyToLarge
 import com.klaver.notes.utils.createChannelIfNotExists
 import com.klaver.notes.utils.createFileSafe
-import com.klaver.notes.utils.createReportBugIntent
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
@@ -1117,21 +1116,6 @@ private fun ContextWrapper.tryPostErrorNotification(e: Throwable) {
     fun postErrorNotification(e: Throwable) {
         getSystemService<NotificationManager>()?.let { manager ->
             manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
-            val bugIntent =
-                try {
-                    createReportBugIntent(
-                        e.stackTraceToString(),
-                        title = "Auto Backup failed",
-                        body = "Error occurred during auto backup, see logs below",
-                    )
-                } catch (e: IllegalArgumentException) {
-                    createReportBugIntent(
-                        stackTrace =
-                            "PLEASE PASTE YOUR NOTALLYX LOGS FILE CONTENT HERE (Error Notification -> 'View Logs')",
-                        title = "Auto Backup failed",
-                        body = "Error occurred during auto backup, see logs below.",
-                    )
-                }
             val notificationBuilder =
                 NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.error)
@@ -1155,16 +1139,6 @@ private fun ContextWrapper.tryPostErrorNotification(e: Throwable) {
                             Intent(this, MainActivity::class.java).apply {
                                 putExtra(MainActivity.EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
                             },
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
-                    )
-                    .addAction(
-                        R.drawable.error,
-                        getString(R.string.report_bug),
-                        PendingIntent.getActivity(
-                            this,
-                            0,
-                            bugIntent,
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                         ),
                     )
