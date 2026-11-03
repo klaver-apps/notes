@@ -336,58 +336,29 @@
                 layout="@layout/preference" />
         </LinearLayout>
 
-        <!-- ============ About ============ -->
+        <!-- ============ Help and diagnostics (logs, crashes) ============ -->
         <LinearLayout
-            android:id="@+id/SectionAbout"
+            android:id="@+id/SectionHelp"
+            style="@style/Widget.Ardoise.SettingsGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginTop="@dimen/ardoise_space_4"
             android:visibility="gone"
             tools:visibility="visible">
 
-            <LinearLayout
-                style="@style/Widget.Ardoise.SettingsGroup"
+            <TextView
+                android:id="@+id/ViewLogs"
+                style="@style/Preference"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/ardoise_space_4">
-
-                <TextView
-                    android:id="@+id/Documentation"
-                    style="@style/Preference"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/documentation" />
-
-                <TextView
-                    android:id="@+id/SourceCode"
-                    style="@style/Preference"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/source_code" />
-
-                <TextView
-                    android:id="@+id/Donate"
-                    style="@style/Preference"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/donate" />
-
-                <TextView
-                    android:id="@+id/HelpAndDiagnostics"
-                    style="@style/Preference"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/help_and_diagnostics" />
-            </LinearLayout>
+                android:text="@string/view_logs" />
 
             <TextView
-                android:id="@+id/VersionText"
-                style="@style/SettingsTextValueStyle"
+                android:id="@+id/ViewCrashLogs"
+                style="@style/Preference"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="start"
-                android:padding="@dimen/ardoise_space_4"
-                android:paddingStart="@dimen/ardoise_space_5" />
+                android:text="@string/view_crash_logs" />
         </LinearLayout>
 
         <!-- ============ Advanced ============ -->

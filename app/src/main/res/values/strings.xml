@@ -551,7 +551,14 @@
     <string name="settings_notes_summary">Start screen, lists, bin</string>
     <string name="settings_backups_summary">Automatic, restore</string>
     <string name="settings_privacy_summary">Lock, screenshots</string>
-    <string name="settings_about_summary">Help, source code</string>
+    <string name="settings_about_summary">Version, licenses, FAQ</string>
+    <string name="version_with_commons" translatable="false">%1$s · Commons %2$s</string>
+    <string name="faq_backups_title">Where are my backups saved?</string>
+    <string name="faq_backups_text">In the folder chosen in Settings › Backups. A backup is a ZIP file with your notes, their attachments, the theme and the accent color. It can be protected with a password.</string>
+    <string name="faq_restore_title">How do I restore a backup?</string>
+    <string name="faq_restore_text">Open Settings › Backups › Restore a backup and choose the ZIP file. Notes already in the app are kept.</string>
+    <string name="faq_biometric_title">What does the biometric lock protect?</string>
+    <string name="faq_biometric_text">The app asks for your fingerprint, face or device PIN when it opens. If you also encrypt the database, its key is protected by the lock: keep a backup, a forgotten lock cannot be bypassed.</string>
     <string name="settings_advanced_summary">Settings, data</string>
     <string name="language_and_notifications">Language and notifications</string>
     <string name="version_number">Version %1$s</string>
