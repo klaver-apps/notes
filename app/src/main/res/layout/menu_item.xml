@@ -4,8 +4,8 @@
     style="@style/TextView.Clickable"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:drawablePadding="16dp"
+    android:drawablePadding="@dimen/ardoise_space_4"
     android:gravity="center_vertical"
-    android:padding="16dp"
-    android:textAppearance="?attr/textAppearanceTitleSmall"
+    android:padding="@dimen/ardoise_space_4"
+    android:textAppearance="@style/TextAppearance.Ardoise.Label"
     app:drawableTint="?attr/colorOnSurface" />

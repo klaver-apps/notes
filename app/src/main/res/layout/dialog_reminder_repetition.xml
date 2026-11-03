@@ -10,8 +10,8 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:paddingTop="2dp"
-      android:paddingStart="16dp"
-      android:paddingEnd="16dp">
+      android:paddingStart="@dimen/ardoise_space_4"
+      android:paddingEnd="@dimen/ardoise_space_4">
 
     <RadioButton
         android:id="@+id/None"

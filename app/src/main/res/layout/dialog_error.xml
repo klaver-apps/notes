@@ -13,7 +13,7 @@
       android:scrollHorizontally="false"
       android:singleLine="false"
       android:gravity="center"
-      android:padding="4dp"
+      android:padding="@dimen/ardoise_space_1"
       android:textIsSelectable="true"
       android:textSize="14sp"
       android:textStyle="bold"
@@ -37,7 +37,7 @@
           android:layout_width="0dp"
           android:layout_height="match_parent"
           android:ellipsize="none"
-          android:padding="8dp"
+          android:padding="@dimen/ardoise_space_2"
           android:scrollbars="vertical|horizontal"
           android:scrollHorizontally="false"
           android:singleLine="false"
@@ -59,6 +59,6 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:visibility="gone"
-      android:padding="8dp"
+      android:padding="@dimen/ardoise_space_2"
       android:textSize="14sp" />
 </LinearLayout>

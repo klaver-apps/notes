@@ -3,19 +3,19 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
-    android:paddingStart="24dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="24dp"
-    android:paddingBottom="12dp">
+    android:paddingStart="@dimen/ardoise_space_6"
+    android:paddingTop="@dimen/ardoise_space_3"
+    android:paddingEnd="@dimen/ardoise_space_6"
+    android:paddingBottom="@dimen/ardoise_space_3">
 
     <TextView
         android:id="@+id/Date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="@dimen/ardoise_space_2"
         android:layout_toStartOf="@id/Length"
-        android:textAppearance="?attr/textAppearanceBodyMedium" />
+        android:textAppearance="@style/TextAppearance.Ardoise.Subtext" />
 
     <TextView
         android:id="@+id/Length"
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
         android:layout_centerVertical="true"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
         android:textColor="?attr/colorControlNormal" />
 
 </RelativeLayout>

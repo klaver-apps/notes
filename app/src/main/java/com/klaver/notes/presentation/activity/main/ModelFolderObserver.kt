@@ -5,6 +5,7 @@ import android.view.MenuItem
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.snackbar.Snackbar
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.dialogs.ConfirmationDialog
@@ -23,7 +24,6 @@ import com.klaver.notes.presentation.movedToResId
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.undoSnackbarAnchor
 import com.klaver.notes.presentation.view.main.ColorBottomSheet
-import com.klaver.notes.presentation.view.misc.tristatecheckbox.TriStateCheckBox
 import com.klaver.notes.presentation.view.misc.tristatecheckbox.setMultiChoiceTriStateItems
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
@@ -325,14 +325,14 @@ class ModelFolderObserver(
             labels
                 .map { label ->
                     if (baseNotes.all { it.labels.contains(label) }) {
-                        TriStateCheckBox.State.CHECKED
+                        MaterialCheckBox.STATE_CHECKED
                     } else if (baseNotes.any { it.labels.contains(label) }) {
-                        TriStateCheckBox.State.PARTIALLY_CHECKED
+                        MaterialCheckBox.STATE_INDETERMINATE
                     } else {
-                        TriStateCheckBox.State.UNCHECKED
+                        MaterialCheckBox.STATE_UNCHECKED
                     }
                 }
-                .toTypedArray()
+                .toIntArray()
 
         activity
             .alertDialogBuilder()
@@ -342,16 +342,18 @@ class ModelFolderObserver(
                 checkedPositions[idx] = state
             }
             .setPositiveButton(CommonsR.string.save) { _, _ ->
-                val checkedLabels = checkedPositions.mapIndexedNotNull { index, checked ->
-                    if (checked == TriStateCheckBox.State.CHECKED) {
-                        labels[index]
-                    } else null
-                }
-                val uncheckedLabels = checkedPositions.mapIndexedNotNull { index, checked ->
-                    if (checked == TriStateCheckBox.State.UNCHECKED) {
-                        labels[index]
-                    } else null
-                }
+                val checkedLabels =
+                    checkedPositions.toList().mapIndexedNotNull { index, checked ->
+                        if (checked == MaterialCheckBox.STATE_CHECKED) {
+                            labels[index]
+                        } else null
+                    }
+                val uncheckedLabels =
+                    checkedPositions.toList().mapIndexedNotNull { index, checked ->
+                        if (checked == MaterialCheckBox.STATE_UNCHECKED) {
+                            labels[index]
+                        } else null
+                    }
                 val updatedBaseNotesLabels = baseNotes.map { baseNote ->
                     val noteLabels = baseNote.labels.toMutableList()
                     checkedLabels.forEach { checkedLabel ->

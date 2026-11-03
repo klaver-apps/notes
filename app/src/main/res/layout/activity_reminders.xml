@@ -27,6 +27,6 @@
         android:layout_below="@id/Toolbar"
         android:gravity="center"
         android:text="@string/empty_reminders"
-        android:textAppearance="?attr/textAppearanceBodyMedium" />
+        android:textAppearance="@style/TextAppearance.Ardoise.Subtext" />
 
 </RelativeLayout>

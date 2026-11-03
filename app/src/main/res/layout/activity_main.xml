@@ -21,7 +21,7 @@
             android:id="@+id/Toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:contentInsetEnd="16dp"
+            app:contentInsetEnd="@dimen/ardoise_space_4"
             app:contentInsetStartWithNavigation="0dp">
 
             <EditText
@@ -38,28 +38,31 @@
                 android:importantForAutofill="no"
                 android:inputType="textFilter"
                 android:maxLines="1"
-                android:paddingStart="4dp"
-                android:paddingEnd="4dp"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:paddingStart="@dimen/ardoise_space_1"
+                android:paddingEnd="@dimen/ardoise_space_1"
+                android:textAppearance="@style/TextAppearance.Ardoise.Body"
                 android:textColor="?attr/colorOnSurface"
                 android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
 
         </com.google.android.material.appbar.MaterialToolbar>
 
-        <!-- Contextual top app bar displayed while notes are selected -->
+        <!--
+            Barre du mode sélection, habillée comme l'ActionMode de Commons (Messages) : surface avec un bord
+            surface-edge, compteur en TextAppearance.Ardoise.Title, icônes et bouton « Fermer » en ink.
+        -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/ActionMode"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="?attr/actionBarSize"
             android:layout_below="@id/Toolbar"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/contextual_bar_background"
+            android:background="@drawable/ardoise_action_mode_background"
             android:visibility="gone"
-            app:navigationContentDescription="@string/cancel"
-            app:navigationIcon="@drawable/close"
-            app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
+            app:navigationContentDescription="@string/close"
+            app:navigationIcon="@drawable/ardoise_ic_close"
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:titleTextAppearance="@style/TextAppearance.Ardoise.Title"
+            app:titleTextColor="?attr/colorOnSurface" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/NavHostFragment"
@@ -77,8 +80,8 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_alignParentBottom="true"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginEnd="@dimen/ardoise_space_4"
+            android:layout_marginBottom="@dimen/ardoise_space_4"
             android:text="@string/new_note"
             app:icon="@drawable/edit" />
 
@@ -90,9 +93,9 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:maxWidth="320dp"
-        android:paddingTop="12dp"
+        android:paddingTop="@dimen/ardoise_space_3"
         app:itemIconTint="@color/navigation_view_item"
         app:itemTextColor="@color/navigation_view_item"
         android:fitsSystemWindows="true"
-        app:drawerLayoutCornerSize="16dp" />
+        app:drawerLayoutCornerSize="@dimen/ardoise_radius_lg" />
 </androidx.drawerlayout.widget.DrawerLayout>

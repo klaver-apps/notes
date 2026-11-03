@@ -7,14 +7,20 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.klaver.notes.databinding.ChoiceItemTriStateBinding
 import com.klaver.notes.presentation.dp
 
+/**
+ * Liste à cases à trois états ([MaterialCheckBox.STATE_UNCHECKED],
+ * [MaterialCheckBox.STATE_CHECKED], [MaterialCheckBox.STATE_INDETERMINATE]), habillées par le thème
+ * de Commons.
+ */
 fun AlertDialog.Builder.setMultiChoiceTriStateItems(
     context: Context,
     items: Array<String>,
-    checkedStates: Array<TriStateCheckBox.State>,
-    onMultiChoiceClickListener: (index: Int, state: TriStateCheckBox.State) -> Unit,
+    checkedStates: IntArray,
+    onMultiChoiceClickListener: (index: Int, state: Int) -> Unit,
 ): AlertDialog.Builder {
 
     val adapter = TriStateListAdapter(context, items, checkedStates, onMultiChoiceClickListener)
@@ -31,8 +37,8 @@ fun AlertDialog.Builder.setMultiChoiceTriStateItems(
 private class TriStateListAdapter(
     private val context: Context,
     private val items: Array<String>,
-    private val checkedStates: Array<TriStateCheckBox.State>,
-    private val onItemClick: (index: Int, state: TriStateCheckBox.State) -> Unit,
+    private val checkedStates: IntArray,
+    private val onItemClick: (index: Int, state: Int) -> Unit,
 ) : RecyclerView.Adapter<TriStateListAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -43,14 +49,17 @@ private class TriStateListAdapter(
         val item = items[position]
         holder.bind(item, checkedStates[position])
         val onClickListener = OnClickListener {
-            holder.binding.CheckBox.toggleState()
-            onItemClick(holder.bindingAdapterPosition, holder.binding.CheckBox.state)
-            notifyItemChanged(holder.bindingAdapterPosition)
+            val position = holder.bindingAdapterPosition
+            // Partiellement cochée -> décochée, comme une case cochée
+            val newState =
+                if (checkedStates[position] == MaterialCheckBox.STATE_UNCHECKED) {
+                    MaterialCheckBox.STATE_CHECKED
+                } else MaterialCheckBox.STATE_UNCHECKED
+            checkedStates[position] = newState
+            onItemClick(position, newState)
+            notifyItemChanged(position)
         }
-        holder.binding.apply {
-            Layout.setOnClickListener(onClickListener)
-            CheckBox.setOnClickListener(onClickListener)
-        }
+        holder.binding.Layout.setOnClickListener(onClickListener)
     }
 
     override fun getItemCount(): Int = items.size
@@ -58,8 +67,8 @@ private class TriStateListAdapter(
     inner class ViewHolder(val binding: ChoiceItemTriStateBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: String, state: TriStateCheckBox.State) {
-            binding.CheckBox.setState(state, true)
+        fun bind(item: String, state: Int) {
+            binding.CheckBox.checkedState = state
             binding.Text.text = item
         }
     }

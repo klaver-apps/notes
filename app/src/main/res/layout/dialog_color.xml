@@ -3,20 +3,20 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
+    android:paddingTop="@dimen/ardoise_space_2"
+    android:paddingBottom="@dimen/ardoise_space_2"
+    android:paddingStart="@dimen/ardoise_space_4"
+    android:paddingEnd="@dimen/ardoise_space_4"
   >
     <TextView
       android:id="@+id/Message"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:paddingStart="8dp"
-      android:paddingEnd="8dp"
+      android:paddingStart="@dimen/ardoise_space_2"
+      android:paddingEnd="@dimen/ardoise_space_2"
       android:layout_alignParentTop="true"
       android:layout_centerHorizontal="true"
-      android:layout_marginBottom="4dp"
+      android:layout_marginBottom="@dimen/ardoise_space_1"
       />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -27,7 +27,7 @@
         android:layout_centerHorizontal="true"
         android:clipToPadding="false"
         android:scrollIndicators="top"
-        android:paddingBottom="8dp"
+        android:paddingBottom="@dimen/ardoise_space_2"
         app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
         app:spanCount="4" />
 

@@ -4,20 +4,20 @@
     android:layout_height="wrap_content"
     android:background="#FFFFFF"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="@dimen/ardoise_space_4">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
-        android:paddingBottom="16dp"
+        android:paddingBottom="@dimen/ardoise_space_4"
         android:text="Taylor’s albums"
         android:textAppearance="@style/TextAppearance.MaterialComponents.Body1" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="16dp"
+        android:paddingBottom="@dimen/ardoise_space_4"
         android:text="Sun 4 June 2023"
         android:textAppearance="@style/TextAppearance.MaterialComponents.Body2"
         android:textColor="#99000000" />

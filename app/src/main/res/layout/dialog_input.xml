@@ -3,7 +3,7 @@
     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="16dp">
+    android:padding="@dimen/ardoise_space_4">
 
     <com.google.android.material.textfield.TextInputEditText
         android:id="@+id/EditText"

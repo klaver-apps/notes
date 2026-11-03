@@ -29,6 +29,7 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.TextViewCompat
@@ -46,6 +47,8 @@ import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.transition.platform.MaterialFade
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.appLaunched
+import com.klaver.commons.helpers.ArdoiseColor
+import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
@@ -303,8 +306,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             updateToolbarMargins()
 
             binding.ActionMode.apply {
-                (layoutParams as ViewGroup.MarginLayoutParams).topMargin =
-                    systemBarsInsets.top + 4.dp
+                (layoutParams as ViewGroup.MarginLayoutParams).topMargin = systemBarsInsets.top
                 requestLayout()
             }
 
@@ -358,7 +360,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         isSearchBarMode = enabled
         binding.Toolbar.apply {
             if (enabled) {
-                setBackgroundResource(R.drawable.search_bar_background)
+                setBackgroundResource(CommonsR.drawable.search_menu_background)
             } else background = null
         }
         binding.EnterSearchKeyword.isVisible = enabled
@@ -882,7 +884,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         val folderObserver = ModelFolderObserver(this, menu, notesFragmentModel)
         repeatOnLifecycleScope {
             launch {
-                notesFragmentModel.folder.collect { folder -> folderObserver.onChanged(folder) }
+                notesFragmentModel.folder.collect { folder ->
+                    folderObserver.onChanged(folder)
+                    // Icônes de la barre de sélection en ink, comme l'ActionMode de Commons
+                    val ink = getArdoiseColor(ArdoiseColor.INK)
+                    menu.forEach { it.icon?.mutate()?.setTint(ink) }
+                    binding.ActionMode.overflowIcon?.mutate()?.setTint(ink)
+                }
             }
         }
         notesFragmentModel.actionMode.loading.collectIn(this@MainActivity) { loading ->

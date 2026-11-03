@@ -3,19 +3,21 @@
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:orientation="horizontal"
-  android:paddingStart="24dp"
-  android:paddingEnd="16dp"
-  android:paddingTop="4dp"
-  android:paddingBottom="4dp"
+  android:paddingStart="@dimen/ardoise_space_6"
+  android:paddingEnd="@dimen/ardoise_space_4"
+  android:paddingTop="@dimen/ardoise_space_1"
+  android:paddingBottom="@dimen/ardoise_space_1"
   android:gravity="center_vertical">
 
-  <com.klaver.notes.presentation.view.misc.tristatecheckbox.TriStateCheckBox
+  <!-- Case à trois états Material, habillée par le thème de Commons (MyCheckboxStyle) -->
+  <com.google.android.material.checkbox.MaterialCheckBox
     android:id="@+id/CheckBox"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
-    android:layout_marginEnd="8dp"
-    android:theme="@style/AppTheme" />
+    android:layout_marginEnd="@dimen/ardoise_space_2"
+    android:clickable="false"
+    android:focusable="false" />
 
   <TextView
     android:id="@+id/Text"
@@ -23,6 +25,6 @@
     android:layout_height="wrap_content"
     android:layout_weight="1"
     android:layout_gravity="center_vertical"
-    android:textAppearance="?textAppearanceBodyMedium"/>
+    android:textAppearance="@style/TextAppearance.Ardoise.Subtext"/>
 
 </LinearLayout>

@@ -6,9 +6,9 @@
   android:layout_height="wrap_content"
   android:baselineAligned="false"
   android:orientation="horizontal"
-  android:layout_marginBottom="4dp"
-  android:layout_marginTop="4dp"
-  android:padding="8dp"
+  android:layout_marginBottom="@dimen/ardoise_space_1"
+  android:layout_marginTop="@dimen/ardoise_space_1"
+  android:padding="@dimen/ardoise_space_2"
   android:weightSum="1">
 
   <LinearLayout
@@ -24,7 +24,7 @@
       android:layout_gravity="center_vertical"
       android:maxLines="1"
       android:clickable="false"
-      android:textAppearance="?attr/textAppearanceBodyLarge" />
+      android:textAppearance="@style/TextAppearance.Ardoise.Body" />
     <TextView
       android:id="@+id/NextNotification"
       android:layout_width="wrap_content"
@@ -33,7 +33,7 @@
       android:layout_gravity="center_vertical"
       android:maxLines="1"
       android:clickable="false"
-      android:textAppearance="?attr/textAppearanceBodySmall" />
+      android:textAppearance="@style/TextAppearance.Ardoise.Caption" />
 
   </LinearLayout>
 
@@ -43,10 +43,10 @@
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical|end"
     android:gravity="end"
-    android:drawablePadding="4dp"
+    android:drawablePadding="@dimen/ardoise_space_1"
     android:maxLines="1"
     android:clickable="false"
-    android:textAppearance="?attr/textAppearanceBodyLarge"
+    android:textAppearance="@style/TextAppearance.Ardoise.Body"
     app:drawableStartCompat="@drawable/notifications" />
 
   <TextView
@@ -54,10 +54,10 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical|end"
-    android:layout_marginStart="8dp"
-    android:padding="8dp"
+    android:layout_marginStart="@dimen/ardoise_space_2"
+    android:padding="@dimen/ardoise_space_2"
     android:gravity="end"
-    android:textAppearance="?attr/textAppearanceBodyLarge"
+    android:textAppearance="@style/TextAppearance.Ardoise.Body"
     app:drawableStartCompat="@drawable/text_file" />
 
 </LinearLayout>

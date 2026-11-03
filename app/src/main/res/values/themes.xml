@@ -26,42 +26,42 @@
     <!-- Style toggle of the "Aa" panel of the editor (bold, italic, …) -->
     <style name="TextFormattingToggle" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_height">@dimen/ardoise_touch_min</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">3dp</item>
-        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:layout_marginStart">@dimen/ardoise_space_1</item>
+        <item name="android:layout_marginEnd">@dimen/ardoise_space_1</item>
         <item name="android:checkable">true</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="iconGravity">textStart</item>
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">@dimen/ardoise_radius_md</item>
     </style>
 
     <!-- "Link…" and "Clear formatting" in the compact "Aa" panel (with the keyboard open) -->
     <style name="TextFormattingIconAction" parent="Widget.Material3.Button.IconButton">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_height">@dimen/ardoise_touch_min</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">3dp</item>
-        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:layout_marginStart">@dimen/ardoise_space_1</item>
+        <item name="android:layout_marginEnd">@dimen/ardoise_space_1</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="iconGravity">textStart</item>
         <item name="iconTint">@color/text_formatting_icon_action</item>
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">@dimen/ardoise_radius_md</item>
     </style>
 
     <!-- Action of the "Aa" panel of the editor ("Link…", "Clear formatting") -->
     <style name="TextFormattingAction" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">44dp</item>
+        <item name="android:minHeight">@dimen/ardoise_touch_min</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
-        <item name="android:drawablePadding">14dp</item>
+        <item name="android:paddingStart">@dimen/ardoise_space_3</item>
+        <item name="android:paddingEnd">@dimen/ardoise_space_3</item>
+        <item name="android:drawablePadding">@dimen/ardoise_space_3</item>
         <item name="android:background">?attr/selectableItemBackground</item>
-        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Body</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
     </style>
@@ -72,12 +72,12 @@
 
     <!-- List item preview displayed inside a note card -->
     <style name="CardListItem" parent="Widget.AppCompat.TextView">
-        <item name="android:drawablePadding">8dp</item>
-        <item name="android:paddingBottom">3dp</item>
+        <item name="android:drawablePadding">@dimen/ardoise_space_2</item>
+        <item name="android:paddingBottom">@dimen/ardoise_space_1</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
         <item name="android:textIsSelectable">false</item>
-        <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Subtext</item>
         <item name="android:gravity">center_vertical</item>
     </style>
 
@@ -85,12 +85,12 @@
     <style name="CardMeta" parent="Widget.AppCompat.TextView">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">24dp</item>
+        <item name="android:minHeight">@dimen/ardoise_icon</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:drawablePadding">4dp</item>
+        <item name="android:drawablePadding">@dimen/ardoise_space_1</item>
         <item name="android:maxLines">1</item>
         <item name="android:textIsSelectable">false</item>
-        <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Caption</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
@@ -109,31 +109,31 @@
     </style>
 
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">
-        <item name="android:drawablePadding">8dp</item>
-        <item name="android:drawableStart">@drawable/checkbox_outline_16</item>
+        <item name="android:drawablePadding">@dimen/ardoise_space_2</item>
+        <item name="android:drawableStart">@drawable/ardoise_ic_check_box_outline_blank</item>
         <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Body2</item>
     </style>
 
     <style name="BottomSheetText" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:padding">8dp</item>
-        <item name="android:drawablePadding">16dp</item>
+        <item name="android:padding">@dimen/ardoise_space_2</item>
+        <item name="android:drawablePadding">@dimen/ardoise_space_4</item>
         <item name="android:clickable">true</item>
-        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:layout_marginBottom">@dimen/ardoise_space_2</item>
     </style>
 
     <style name="ReminderChip" parent="Widget.Ardoise.Chip.Assist">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginStart">@dimen/ardoise_space_3</item>
         <item name="android:visibility">gone</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="chipIcon">@drawable/notifications</item>
-        <item name="textStartPadding">4dp</item>
-        <item name="textEndPadding">4dp</item>
+        <item name="textStartPadding">@dimen/ardoise_space_1</item>
+        <item name="textEndPadding">@dimen/ardoise_space_1</item>
         <item name="closeIconVisible">false</item>
         <item name="closeIcon">@drawable/repetition</item>
-        <item name="closeIconSize">16dp</item>
+        <item name="closeIconSize">@dimen/ardoise_icon_small</item>
     </style>
     <!-- Boutons − / + du compteur des réglages (pas d'équivalent dans Commons) -->
     <style name="StepperButton" parent="@style/Widget.Material3.Button.Icon">
