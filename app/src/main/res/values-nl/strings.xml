@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Over</string>
     <string name="add_images">Afbeeldingen toevoegen</string>
     <string name="add_item">Item toevoegen</string>
     <string name="add_label">Label toevoegen</string>
@@ -10,14 +9,12 @@
     <string name="all">Alles</string>
     <string name="always_show_search_bar">Zoekbalk altijd uitgevouwen weergeven</string>
     <string name="always_show_search_bar_hint">Als je deze optie inschakelt, wordt de zoekbalk altijd in de lay-out weergegeven in plaats van dat er een zoekpictogram in de bovenste balk wordt gebruikt</string>
-    <string name="appearance">Uiterlijk</string>
     <string name="archive">Archiveren</string>
     <string name="archived">Gearchiveerd</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Gearchiveerde %1$d notitie</item>
         <item quantity="other">Gearchiveerde %1$d notities</item>
     </plurals>
-    <string name="ascending">Oplopend</string>
     <string name="attach_file">Bestand bijvoegen</string>
     <plurals name="attachments">
         <item quantity="one">Bijlage</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Notitie automatisch opslaan na een bepaalde inactiviteitsduur</string>
     <string name="auto_sort_by_checked">Sorteer de aangevinkte items tot het einde</string>
     <string name="auto_sort_by_checked_timestamp">Geselecteerde items sorteren op tijdstip van selectie</string>
-    <string name="back">Terug</string>
     <string name="backup">Back-up</string>
     <string name="backup_password">Backup Wachtwoord</string>
     <string name="backup_password_hint">Door dit in te stellen, worden alle toekomstige backup ZIP-bestanden versleuteld en met een wachtwoord beschermd</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Biometrische/PIN-vergrendeling is ingeschakeld</string>
     <string name="bold">Vetgedrukt</string>
     <string name="calculating">Berekenen…</string>
-    <string name="cancel">Annuleren</string>
     <plurals name="cant_add_files">
         <item quantity="one">Kan %1$d bestand niet toevoegen</item>
         <item quantity="other">Kan %1$d bestanden niet toevoegen</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Kan bestand niet laden. Dit kan verplaatst of verwijderd zijn</string>
     <string name="cant_load_image">Kan afbeelding niet laden. Deze is mogelijk verplaatst of verwijderd</string>
     <string name="cant_open_link">Kan link niet openen</string>
-    <string name="change_color">Kleur wijzigen</string>
     <string name="change_color_default_message">Het ★ geeft de standaardkleur voor nieuwe notities aan.</string>
     <string name="change_color_message">Kies een kleur of maak een nieuwe kleur aan.\nJe kunt een kleur ook bewerken door er lang op te drukken.</string>
     <string name="change_note">Wijzig Notitie</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Opruimen</string>
     <string name="cleanup_finished_summary">Ontbrekende%1$d bijlagen uit de notities%2$d verwijderd</string>
     <string name="cleanup_finished_title">Opruimwerkzaamheden voltooid</string>
-    <string name="clear">Wissen</string>
     <string name="clear_data">Wis Gegevens</string>
     <string name="clear_data_message">Alle notities, afbeeldingen, bestanden en audio’s worden permanent verwijderd</string>
     <string name="clear_formatting">Opmaak wissen</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Omzetten naar lijst</string>
     <string name="convert_to_text_note">Omzetten naar tekstnotitie</string>
     <string name="copied_link">Link naar klembord gekopieerd</string>
-    <string name="copy">Kopiëren</string>
     <string name="crash_export_backup">Helaas is het exporteren van de back-up mislukt.\nJe kunt de knop \'%1$s\' gebruiken om de storing te melden of proberen het onbewerkte databasebestand (SQLite) via \'%2$s\' te exporteren. Hierin wordt alleen de inhoud van de notities opgenomen, zonder bijlagen. Maar als dit lukt, kun je het bestand weer importeren via de optie \'Importeren vanuit andere apps\'.</string>
     <string name="crash_export_backup_failed">Helaas is het exporteren van de back-up mislukt.\nGebruik de \'%1$s\' knop om de storing te melden</string>
     <string name="crash_export_backup_message">Je kunt proberen een back-up van je notities te maken door op \'%1$s\' te klikken.\nDit kan mislukken als de crash tot beschadigde of corrupte gegevens heeft geleid. Gebruik in dat geval de knop \'%2$s\' om de crash te melden</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">Er is een onverwachte fout opgetreden.\nOnze excuses voor het ongemak.</string>
     <string name="create_github_issue">Meld een bug op GitHub</string>
     <string name="creation_date">Gemaakt</string>
-    <string name="custom">Op maat</string>
     <string name="daily">Dagelijks</string>
     <string name="dark">Donker</string>
     <string name="data_in_public">Gegevens opslaan in de openbare map</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Past de geselecteerde datum- en tijdnotatie toe in het Notes-overzicht</string>
     <string name="date_format_note_view">Weergave van datum- en tijdnotatie</string>
     <string name="date_format_overview">Overzicht van datum- en tijdnotaties</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Dag</item>
         <item quantity="other">Dagen</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">Database ontcijferen via biometrische gegevens</string>
     <string name="default_color_hint">Dit is de standaardkleur voor nieuwe notities. Om dit te wijzigen, stel je een andere kleur in als standaard.</string>
     <string name="default_list_note_view_mode">Standaardweergavemodus voor lijsten en notities</string>
-    <string name="delete">Verwijderen</string>
     <string name="delete_all">Alles verwijderen</string>
     <string name="delete_all_notes">Alle notities verwijderen\?</string>
     <string name="delete_audio_recording_forever">Audio-opname definitief verwijderen\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">Bestanden verwijderen</string>
     <string name="deleting_images">Afbeeldingen verwijderen</string>
-    <string name="descending">Aflopend</string>
     <string name="disable">Uitschakelen</string>
     <string name="disable_data_in_public">Gegevens terugzetten naar de interne map</string>
     <string name="disable_lock_description">Dit ontsleutelt ook de database</string>
     <string name="disable_lock_title">Vergrendeling uitschakelen via Biometrisch/PIN</string>
     <string name="disabled">Uitgeschakeld</string>
     <string name="disallow_screenshots">Screenshots verbieden</string>
-    <string name="discard">Verwerpen</string>
     <string name="display_text">Te weergeven tekst</string>
     <string name="documentation">Documentatie</string>
-    <string name="donate">Doneer</string>
     <string name="drag_handle">Handvat</string>
     <string name="duplicate">Duplicaat</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d duplicaat</item>
         <item quantity="other">%1$d dubbele vermeldingen</item>
     </plurals>
-    <string name="edit">Bewerken</string>
     <string name="edit_color">Kleur bewerken</string>
     <string name="edit_label">Label bewerken</string>
     <string name="edit_link">Link bewerken</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">EXPERIMENTEEL: Standaard wordt de database niet versleuteld wanneer de vergrendeling wordt ingeschakeld. Je kunt desgewenst de versleuteling van de database inschakelen. Dit kan worden gecombineerd met de optie \'data in public\' om de database in een openbare map te plaatsen, maar dan wel versleuteld. Houd er rekening mee dat de versleuteling van de database nog niet stabiel is.</string>
     <string name="encrypt_database_via_biometric">Database versleutelen via biometrische gegevens</string>
     <string name="encrypting_database_biometric">Database versleutelen via biometrische gegevens</string>
-    <string name="error">Fout</string>
+    <string name="error_title">Fout</string>
     <string name="error_loading_data">Er is een fout opgetreden bij het laden van bepaalde gegevens uit de database. Beschadigde notities worden niet weergegeven.\nJe kunt de database opschonen (door beschadigde notities te verwijderen) met behulp van \'%1$s\'</string>
     <string name="error_while_renaming_file">Fout bij het hernoemen van bestand</string>
     <string name="error_while_renaming_image">Fout bij het hernoemen van afbeelding</string>
@@ -192,7 +178,6 @@
     <string name="export">Exporteren</string>
     <string name="export_backup">Exporteer backup</string>
     <string name="export_database">Database exporteren</string>
-    <string name="export_settings">Instellingen exporteren</string>
     <string name="export_settings_failure">Het exporteren van de instellingen is mislukt. Heb je een ongeldig pad gekozen\?</string>
     <string name="export_settings_message">Alle instellingen worden geëxporteerd naar een JSON-bestand, dat kan worden gebruikt om opgeslagen instellingen opnieuw te importeren.\n\nLet op: dit geldt niet voor versleutelde instellingen, zoals het wachtwoord voor de automatische back-up of de biometrische versleutelingssleutel</string>
     <string name="export_settings_success">Instellingen zijn succesvol geëxporteerd</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">Back-up exporteren</string>
     <string name="extracted_files">Bestanden geëxtraheerd</string>
-    <string name="filter">Filteren</string>
-    <string name="folder">Map</string>
     <string name="follow_system">Volg systeeminstellingen</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Om je notities van Google Keep te importeren, moet je je Google Takeout ZIP-bestand downloaden. Selecteer alleen \"Keep\" gegevens.\n\nAls je al een Takeout ZIP-bestand hebt, klik dan op Importeren en kies het ZIP-bestand.</string>
-    <string name="grid">Raster</string>
     <string name="help">Hulp</string>
     <string name="hours">Openingstijden</string>
     <string name="image_format_not_supported">Afbeeldingsformaat niet ondersteund</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">Als je backup niet met een wachtwoord is beschermd, druk dan gewoon op Importeren; voer anders het juiste wachtwoord in.</string>
     <string name="import_from_notally">Om vanuit Notally te importeren, gebruik je gewoon \"%1$s\" in plaats van</string>
     <string name="import_other">Importeer vanuit andere app</string>
-    <string name="import_settings">Instellingen importeren</string>
     <string name="import_settings_failure">Het importeren van de instellingen is mislukt. Heb je het juiste bestand gekozen\?</string>
     <string name="import_settings_message">Om instellingen te importeren, kiest u een geldig Notes-instellingenbestand in JSON-formaat</string>
     <string name="import_settings_success">Instellingen succesvol geïmporteerd</string>
@@ -252,13 +233,11 @@
     <string name="labels">Labels</string>
     <string name="labels_hidden_in_overview">Als je deze optie inschakelt, worden de labels van de notities in het overzicht verborgen</string>
     <string name="labels_hidden_in_overview_title">Labels verbergen in het overzicht</string>
-    <string name="large">Groot</string>
     <string name="last_used">Laatst gebruikt</string>
     <string name="libraries">Bibliotheken</string>
     <string name="light">Licht</string>
     <string name="link">Link</string>
     <string name="link_note">Koppel Notitie</string>
-    <string name="list">Lijst</string>
     <string name="list_item_auto_sort">Lijstitems sorteren</string>
     <string name="locked">Vergrendeld</string>
     <string name="make_default">Als standaard instellen</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">Maximale labels weergeven in Navigatie</string>
     <string name="max_lines_to_display">Maximaal aantal regels in notitie</string>
     <string name="max_lines_to_display_title">Maximaal aantal regels in titel</string>
-    <string name="medium">Gemiddeld</string>
     <string name="migrating_data">Gegevens worden overgezet…</string>
     <string name="migration_moving_attachments">Hulpstukken verplaatsen…</string>
     <string name="migration_splitting_notes">Grote bankbiljetten in stukken knippen…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">Database verplaatsen naar een externe map</string>
     <string name="moving_database_to_internal">Database verplaatsen naar interne map</string>
     <string name="new_color">Nieuwe kleur</string>
-    <string name="next">Volgende</string>
     <string name="no_auto_sort">Niet automatisch sorteren</string>
-    <string name="none">Geen</string>
     <string name="not_exists">\'%1$s\' bestaat niet</string>
     <string name="note">Notitie</string>
     <string name="note_text_too_long_truncated">Tekst te lang, ingekort tot  %1$dtekens</string>
     <string name="note_too_big_truncating">Opmerking is te groot om op te slaan; deze is ingekort tot  %1$stekens (oorspronkelijk: %2$s)</string>
-    <string name="notes">Notities</string>
     <plurals name="notes">
         <item quantity="one">Opmerking</item>
         <item quantity="other">Opmerkingen</item>
@@ -311,7 +286,7 @@
     <string name="others">Anderen</string>
     <string name="pause">Pauzeren</string>
     <string name="paused">Geplaatst op pauze</string>
-    <string name="pin">Vastmaken</string>
+    <string name="pin_note">Vastmaken</string>
     <string name="pin_to_status_bar">Aan de statusbalk vastzetten</string>
     <string name="pinned">Vastgemaakt</string>
     <string name="plain_text_files">Markdown-/platte-tekstbestanden</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">Geef Notes toestemming om audio op te nemen. Opnames verlaten nooit je apparaat</string>
     <string name="please_grant_app_notification">Geef Notes alstublieft toestemming om meldingen te versturen</string>
     <string name="please_grant_app_notification_auto_backup">Als een automatische back-up mislukt, kun je hiervan een melding ontvangen, mits je Notes toestemming hebt gegeven om meldingen te versturen</string>
-    <string name="previous">Vorige</string>
     <string name="quillpad_help">Om je notities uit Quillpad te importeren, moet je je Quillpad-notities exporteren als een .ZIP-back-upbestand. Open hiervoor Quillpad, ga naar Instellingen &gt; Back-up &gt; Een back-up maken en sla het .ZIP-bestand op je telefoon op. \n\nAls je al een Quillpad-back-upbestand (.ZIP) hebt, klik je op ‘Importeren’ en selecteer je het bestand.</string>
     <string name="rate">Beoordeel deze app</string>
     <string name="read_only">Alleen-lezen</string>
     <string name="ready_to_record">Klaar om op te nemen</string>
-    <string name="record_audio">Audio opnemen</string>
     <string name="recording">Opnemen…</string>
-    <string name="redo">Opnieuw doen</string>
     <string name="reimport_database">Database opnieuw importeren</string>
     <string name="reimport_database_failed">Het opnieuw importeren van de database is mislukt</string>
     <string name="reimport_database_message">Je kunt nu proberen de onbewerkte database opnieuw te importeren. Hierbij wordt de huidige beschadigde database verwijderd (er wordt een back-up opgeslagen in \'Android/media/com.klaver.notes/logs\') en wordt vervolgens geprobeerd de onbewerkte database te importeren, waarbij beschadigde notities indien mogelijk worden overgeslagen</string>
@@ -351,29 +323,21 @@
         <item quantity="other">Herstelde %1$d notities</item>
     </plurals>
     <string name="resume">Hervatten</string>
-    <string name="save">Opslaan</string>
     <string name="save_recording">Opname opslaan\?</string>
     <string name="save_to_device">Opslaan op apparaat</string>
     <string name="saved_to_device">Opgeslagen op apparaat</string>
     <string name="saved_to_app">Opgeslagen in Notes</string>
-    <string name="search">Zoeken</string>
-    <string name="security">Beveiliging</string>
-    <string name="select_all">Alles selecteren</string>
     <string name="select_labels">Selecteer labels</string>
     <string name="select_note">Selecteer notitie</string>
     <string name="send_feedback">Stuur feedback</string>
     <string name="set_as_default_color">Als standaardkleur instellen\?</string>
     <string name="set_as_default_color_message">Stelt deze kleur in als standaardkleur voor nieuwe notities</string>
-    <string name="settings">Instellingen</string>
-    <string name="share">Delen</string>
     <string name="single_file">Eén bestand</string>
     <string name="single_note_or_list">Enkele notitie of lijst</string>
-    <string name="skip">Overslaan</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Overgeslagen  %1$sbeschadigd Notitie</item>
         <item quantity="other">Overgeslagen of %1$sbeschadigde notities</item>
     </plurals>
-    <string name="small">Klein</string>
     <string name="something_went_wrong">Er is iets fout gegaan. Probeer het opnieuw.</string>
     <string name="something_went_wrong_audio">Er is iets fout gegaan. De audio-opname kan zijn verplaatst of verwijderd.\n\nFout: (%1$d, %2$d)</string>
     <string name="sort_direction">Sorteer volgorde</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">Tekstgrootte (notitie-editor)</string>
     <string name="text_size_overview">Tekstgrootte (overzicht)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Thema</string>
     <string name="theme_use_dynamic_colors">De kleuren van de achtergrond van het systeem gebruiken</string>
     <string name="time">Tijd</string>
     <string name="time_24h">24 uur</string>
     <string name="time_am_pm">\'s ochtends/\'s avonds</string>
     <string name="time_format_note_view">Tijdnotatie Opmerking Weergave</string>
     <string name="time_format_overview">Overzicht van tijdnotaties</string>
-    <string name="title">Titel</string>
     <string name="to_pin_note_status_bar">Om een notitie aan de statusbalk vast te zetten, moet je Notes toestemming geven om meldingen te versturen. Tik op Instellingen &gt; Toestemmingen en schakel ‘Meldingen’ in.</string>
     <string name="to_record_audio">Om audio op te nemen, geef Notes toegang tot je microfoon. Tik op Instellingen &gt; Machtigingen en zet Microfoon aan</string>
     <string name="unarchive">De-archiveren</string>
@@ -408,11 +370,10 @@
         <item quantity="other">De-gearchiveerde %1$d notities</item>
     </plurals>
     <string name="uncheck_all_items">Selectie opheffen van alle items</string>
-    <string name="undo">Ongedaan maken</string>
     <string name="unknown_error">Onbekende fout</string>
     <string name="unknown_name">Onbekende naam</string>
     <string name="unlabeled">Zonder label</string>
-    <string name="unlock">Ontgrendel via Biometrisch/PIN</string>
+    <string name="unlock_biometric">Ontgrendel via Biometrisch/PIN</string>
     <string name="unlock_with_biometrics_not_setup">U hebt de biometrische vergrendeling eerder ingeschakeld, maar biometrische gegevens/PIN zijn niet meer geconfigureerd voor uw apparaat.\n\nAls u de biometrische vergrendeling wilt uitschakelen, drukt u op ’Uitschakelen’; anders stelt u biometrische gegevens/PIN in voor uw apparaat</string>
     <string name="unpin">Losmaken</string>
     <string name="unpin_from_status_bar">Ontkoppelen van de statusbalk</string>

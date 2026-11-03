@@ -8,6 +8,7 @@ import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Type
@@ -36,7 +37,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
      * Dark is the default theme for new installations only: existing installations that never
      * changed the theme keep following the system (see [migratePreferences]).
      */
-    val theme = createEnumPreference(preferences, "theme", Theme.DARK, R.string.theme)
+    val theme = createEnumPreference(preferences, "theme", Theme.DARK, CommonsR.string.theme)
     val amoledBlack = BooleanPreference("amoledBlack", preferences, false, R.string.amoled_black)
     val useDynamicColors =
         BooleanPreference(

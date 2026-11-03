@@ -55,7 +55,7 @@ import org.robolectric.shadows.ShadowLog
  * early when a codec is in use.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [35], shadows = [ShadowContextImplMedia::class])
+@Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class NotesDatabaseCorruptionTest {
 

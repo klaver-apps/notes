@@ -24,6 +24,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.databinding.ChoiceItemBinding
 import com.klaver.notes.databinding.DialogDatetimeFormatBinding
@@ -196,7 +197,7 @@ fun PreferenceBinding.setup(
         MaterialAlertDialogBuilder(context)
             .setTitle(preference.titleResId)
             .setView(layout.root)
-            .setPositiveButton(R.string.save) { dialog, _ ->
+            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
                 dialog.cancel()
                 val newSortBy = layout.NotesSortByRadioGroup.checkedTag() as NotesSortBy
                 val newSortDirection =
@@ -406,13 +407,13 @@ fun PreferenceBinding.setupBackupPassword(
         MaterialAlertDialogBuilder(context)
             .setTitle(preference.titleResId)
             .setView(layout.root)
-            .setPositiveButton(R.string.save) { dialog, _ ->
+            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
                 dialog.cancel()
                 val updatedPassword = layout.InputText.text.toString()
                 onSave(updatedPassword)
             }
             .setCancelButton()
-            .setNeutralButton(R.string.clear) { dialog, _ ->
+            .setNeutralButton(CommonsR.string.clear) { dialog, _ ->
                 dialog.cancel()
                 onSave(PASSWORD_EMPTY)
             }
@@ -442,7 +443,7 @@ fun PreferenceBinding.setupBackupsFolder(
 
         root.setOnClickListener {
             MenuDialog(context)
-                .add(R.string.clear) { onDisable() }
+                .add(CommonsR.string.clear) { onDisable() }
                 .add(R.string.choose_another_folder) { chooseBackupFolder() }
                 .show()
         }
@@ -705,7 +706,7 @@ fun PreferenceBinding.setupStartView(
 ) {
     val values =
         listOf(
-            context.getString(R.string.notes) to START_VIEW_DEFAULT,
+            context.getString(CommonsR.string.notes) to START_VIEW_DEFAULT,
             context.getString(R.string.unlabeled) to START_VIEW_UNLABELED,
         ) + (labels ?: emptyList()).map { it to it }
     setupChoice(
@@ -771,7 +772,7 @@ fun PreferenceBinding.setupDateTimeFormat(
         MaterialAlertDialogBuilder(context)
             .setTitle(titleResId)
             .setView(layout.root)
-            .setPositiveButton(R.string.save) { dialog, _ ->
+            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
                 dialog.cancel()
                 onSave(selectedDate, selectedTime)
                 updateValueText()

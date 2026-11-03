@@ -7,6 +7,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.BaseNote
@@ -41,7 +42,7 @@ class ModelFolderObserver(
         menu.clear()
 
         menu.add(
-            R.string.select_all,
+            CommonsR.string.select_all,
             R.drawable.select_all,
             showAsAction =
                 if (value == Folder.NOTES) MenuItem.SHOW_AS_ACTION_NEVER
@@ -95,12 +96,12 @@ class ModelFolderObserver(
         }
         menu.addExportMenu()
         menu.addChangeColor()
-        val share = menu.add(R.string.share, R.drawable.share) { share() }
+        val share = menu.add(CommonsR.string.share, R.drawable.share) { share() }
         model.actionMode.count.observeCount(activity, share)
     }
 
     private fun Menu.addPinned(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
-        return add(R.string.pin, R.drawable.pin, showAsAction) {}
+        return add(R.string.pin_note, R.drawable.pin, showAsAction) {}
     }
 
     private fun Menu.addPinnedToStatus(
@@ -114,7 +115,7 @@ class ModelFolderObserver(
     }
 
     private fun Menu.addChangeColor(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
-        return add(R.string.change_color, R.drawable.change_color, showAsAction) {
+        return add(CommonsR.string.change_color, R.drawable.change_color, showAsAction) {
             // Show color as selected only if all selected notes have the same color
             val currentColor =
                 model.actionMode.selectedNotes.values
@@ -154,11 +155,13 @@ class ModelFolderObserver(
     }
 
     private fun Menu.addDelete(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
-        return add(R.string.delete, R.drawable.delete, showAsAction) { moveNotes(Folder.DELETED) }
+        return add(CommonsR.string.delete, R.drawable.delete, showAsAction) {
+            moveNotes(Folder.DELETED)
+        }
     }
 
     private fun Menu.addShare(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
-        return add(R.string.share, R.drawable.share, showAsAction) { share() }
+        return add(CommonsR.string.share, R.drawable.share, showAsAction) { share() }
     }
 
     private fun Menu.addExportMenu(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
@@ -208,7 +211,7 @@ class ModelFolderObserver(
         observeCount(lifecycleOwner, share) {
             val baseNotes = model.actionMode.selectedNotes.values
             if (baseNotes.any { !it.pinned }) {
-                pinned.setTitle(R.string.pin).setIcon(R.drawable.pin).onClick {
+                pinned.setTitle(R.string.pin_note).setIcon(R.drawable.pin).onClick {
                     model.pinBaseNotes(true)
                 }
             } else {
@@ -252,7 +255,7 @@ class ModelFolderObserver(
                     activity.getQuantityString(folderTo.movedToResId(), ids.size),
                     Snackbar.LENGTH_SHORT,
                 )
-                .apply { setAction(R.string.undo) { model.moveBaseNotes(ids, folderFrom) } }
+                .apply { setAction(CommonsR.string.undo) { model.moveBaseNotes(ids, folderFrom) } }
                 .show()
         } catch (_: Exception) {
             model.actionMode.setLoading(false)
@@ -268,8 +271,8 @@ class ModelFolderObserver(
         val count = model.actionMode.selectedNotes.size
         MaterialAlertDialogBuilder(activity)
             .setTitle(activity.getQuantityString(R.plurals.delete_notes_forever_title, count))
-            .setMessage(R.string.cannot_be_undone)
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setMessage(R.string.delete_forever_consequence)
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 val removedNotes = model.actionMode.selectedNotes.values.toList()
                 activity.lifecycleScope.launch {
                     val deletedNotes = model.deleteSelectedBaseNotes()
@@ -282,7 +285,7 @@ class ModelFolderObserver(
                             Snackbar.LENGTH_SHORT,
                         )
                         .apply {
-                            setAction(R.string.undo) { model.saveNotes(removedNotes) }
+                            setAction(CommonsR.string.undo) { model.saveNotes(removedNotes) }
                             addCallback(
                                 object : Snackbar.Callback() {
                                     override fun onDismissed(
@@ -339,7 +342,7 @@ class ModelFolderObserver(
             .setMultiChoiceTriStateItems(activity, labels, checkedPositions) { idx, state ->
                 checkedPositions[idx] = state
             }
-            .setPositiveButton(R.string.save) { _, _ ->
+            .setPositiveButton(CommonsR.string.save) { _, _ ->
                 val checkedLabels = checkedPositions.mapIndexedNotNull { index, checked ->
                     if (checked == TriStateCheckBox.State.CHECKED) {
                         labels[index]

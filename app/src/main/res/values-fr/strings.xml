@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">À propos</string>
     <string name="add_images">Ajouter des images</string>
     <string name="add_item">Ajouter un élément</string>
     <string name="add_label">Ajouter un libellé</string>
@@ -11,14 +10,12 @@
     <string name="all">Tous</string>
     <string name="always_show_search_bar">Toujours afficher la barre de recherche étendue</string>
     <string name="always_show_search_bar_hint">En activant cette option, la barre de recherche sera toujours affichée dans l’interface, au lieu d\'utiliser une icône de recherche dans la barre supérieure</string>
-    <string name="appearance">Apparence</string>
     <string name="archive">Archiver</string>
     <string name="archived">Éléments archivés</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">%1$d note archivée</item>
         <item quantity="other">%1$d notes archivées</item>
     </plurals>
-    <string name="ascending">Croissant</string>
     <string name="attach_file">Joindre un fichier</string>
     <plurals name="attachments">
         <item quantity="one">Pièce jointe</item>
@@ -41,7 +38,6 @@
     <string name="auto_save_after_idle_time">Enregistrer la note après un temps d’inactivité défini</string>
     <string name="auto_sort_by_checked">Trier les éléments cochés à la fin</string>
     <string name="auto_sort_by_checked_timestamp">Trier les éléments cochés par date de sélection</string>
-    <string name="back">Retour</string>
     <string name="backup">Sauvegarde</string>
     <string name="backup_password">Mot de passe des sauvegardes</string>
     <string name="backup_password_hint">En activant cette option, tous les futurs fichiers ZIP de sauvegarde seront chiffrés et protégés par un mot de passe</string>
@@ -64,7 +60,6 @@
     <string name="biometrics_setup_success">Le verrouillage biométrique/code PIN a été activé</string>
     <string name="bold">Gras</string>
     <string name="calculating">Calcul…</string>
-    <string name="cancel">Annuler</string>
     <plurals name="cant_add_files">
         <item quantity="one">%1$d fichier n\'a pas pu être ajouté</item>
         <item quantity="other">%1$d fichiers n\'ont pas pu être ajoutés</item>
@@ -78,7 +73,6 @@
     <string name="cant_load_file">Chargement impossible. Le fichier a peut-être été déplacé ou supprimé.</string>
     <string name="cant_load_image">Impossible de charger l\'image. Elle a peut-être été déplacée ou supprimée.</string>
     <string name="cant_open_link">Ouverture du lien impossible</string>
-    <string name="change_color">Changer la couleur</string>
     <string name="change_color_default_message">Le symbole ★ indique la couleur par défaut des nouvelles notes.</string>
     <string name="change_color_message">Choisissez une couleur ou créez-en une nouvelle.\nVous pouvez également modifier une couleur en la maintenant appuyée.</string>
     <string name="change_note">Changer de note</string>
@@ -90,7 +84,6 @@
     <string name="clean_up">Nettoyage</string>
     <string name="cleanup_finished_summary">%1$d pièces jointes manquantes ont été supprimées de %2$d notes</string>
     <string name="cleanup_finished_title">Nettoyage terminé</string>
-    <string name="clear">Effacer</string>
     <string name="clear_data">Supprimer les données</string>
     <string name="clear_data_message">Toutes les notes, images, fichiers et audios seront supprimés définitivement</string>
     <string name="clear_formatting">Supprimer le formatage</string>
@@ -102,7 +95,6 @@
     <string name="convert_to_list_note">Convertir en liste</string>
     <string name="convert_to_text_note">Convertir en note simple</string>
     <string name="copied_link">Lien copié dans le presse-papier</string>
-    <string name="copy">Copier</string>
     <string name="crash_export_backup">Malheureusement, l\'exportation de la sauvegarde a échoué.\nVous pouvez utiliser le bouton «%1$s » pour signaler le problème ou essayer d\'exporter le fichier de base de données brut (SQLite) via «%2$s ». Seul le contenu des notes sera inclus, sans les pièces jointes. Mais si l\'opération aboutit, vous pourrez le réimporter via l\'option « Importer depuis d\'autres applications ».</string>
     <string name="crash_export_backup_failed">Malheureusement, l\'exportation de la sauvegarde a échoué.\nVeuillez utiliser le bouton \'%1$s\' pour signaler le plantage</string>
     <string name="crash_export_backup_message">Vous pouvez essayer de créer une sauvegarde de vos notes en cliquant sur \'%1$s\'.\nCela peut échouer si le plantage a entraîné des données corrompues ou endommagées. Dans ce cas, veuillez utiliser le bouton \'%2$s\' pour signaler le plantage</string>
@@ -110,7 +102,6 @@
     <string name="crash_message">Une erreur inattendue s\'est produite.\nDésolé pour le désagrément.</string>
     <string name="create_github_issue">Créer une issue Github</string>
     <string name="creation_date">Crée</string>
-    <string name="custom">Personnalisé</string>
     <string name="daily">Tous les jours</string>
     <string name="dark">Sombre</string>
     <string name="data_in_public">Stocker les données sur le dossier public</string>
@@ -122,7 +113,7 @@
     <string name="date_format_hint">Applique le format de date sélectionné dans la vue d’ensemble</string>
     <string name="date_format_note_view">Affichage des notes sur le format de date et d\'heure</string>
     <string name="date_format_overview">Présentation des formats de date et d\'heure</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Jour</item>
         <item quantity="other">Jours</item>
     </plurals>
@@ -130,7 +121,6 @@
     <string name="decrypting_database_biometric">Décryptage d\'une base de données par des moyens biométriques</string>
     <string name="default_color_hint">Il s\'agit de la couleur par défaut des nouvelles notes. Pour la modifier, définissez une autre couleur comme couleur par défaut.</string>
     <string name="default_list_note_view_mode">Mode d\'affichage par défaut « Liste-Note »</string>
-    <string name="delete">Supprimer</string>
     <string name="delete_all">Tout supprimer</string>
     <string name="delete_all_notes">Supprimer toutes les notes \?</string>
     <string name="delete_audio_recording_forever">Supprimer définitivement l\'enregistrement \?</string>
@@ -150,24 +140,20 @@
     </plurals>
     <string name="deleting_files">Suppression des fichiers</string>
     <string name="deleting_images">Suppression des images</string>
-    <string name="descending">Décroissant</string>
     <string name="disable">Désactiver</string>
     <string name="disable_data_in_public">Replacer les données dans le stockage interne</string>
     <string name="disable_lock_description">La base de donnée sera aussi décryptée</string>
     <string name="disable_lock_title">Désactiver le verrouillage biométrique/code PIN</string>
     <string name="disabled">Désactivé</string>
     <string name="disallow_screenshots">Bloquer les captures d’écran</string>
-    <string name="discard">Supprimer</string>
     <string name="display_text">Texte à afficher</string>
     <string name="documentation">Documentation</string>
-    <string name="donate">Faire un don</string>
     <string name="drag_handle">Poignée de glissement</string>
     <string name="duplicate">Dupliquer</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d note dupliquée</item>
         <item quantity="other">%1$d notes dupliquées</item>
     </plurals>
-    <string name="edit">Modifier</string>
     <string name="edit_color">Éditer la couleur</string>
     <string name="edit_label">Modifier le libellé</string>
     <string name="edit_link">Éditer le lien</string>
@@ -183,7 +169,7 @@
     <string name="encrypt_database_advice">EXPÉRIMENTAL : Par défaut, l\'activation du verrouillage n\'entraîne pas le chiffrement de la base de données. Vous pouvez, si vous le souhaitez, activer le chiffrement de la base de données, ce qui peut être utilisé conjointement avec l\'option « data in public » pour que la base de données se trouve dans un dossier public, tout en restant chiffrée. Sachez toutefois que le chiffrement de la base de données n\'est pas encore stable.</string>
     <string name="encrypt_database_via_biometric">Chiffrer une base de données à l\'aide de données biométriques</string>
     <string name="encrypting_database_biometric">Chiffrement d\'une base de données à l\'aide de données biométriques</string>
-    <string name="error">Erreur</string>
+    <string name="error_title">Erreur</string>
     <string name="error_loading_data">Une erreur s\'est produite lors du chargement de certaines données depuis la base de données. Les notes endommagées ne s\'afficheront pas.\nVous pouvez nettoyer la base de données (en supprimant les notes endommagées) à l\'aide de «%1$s »</string>
     <string name="error_while_renaming_file">Erreur lors du renommage du fichier</string>
     <string name="error_while_renaming_image">Erreur lors du renommage de l\'image</string>
@@ -193,7 +179,6 @@
     <string name="export">Exporter</string>
     <string name="export_backup">Exporter la sauvegarde</string>
     <string name="export_database">Exporter la base de données</string>
-    <string name="export_settings">Exporter les paramètres</string>
     <string name="export_settings_failure">Échec de l\'exportation des paramètres, avez-vous choisi un chemin invalide \?</string>
     <string name="export_settings_message">Tous les paramètres seront exportés dans un fichier JSON, qui pourra être utilisé pour réimporter les paramètres enregistrés.\n\nVeuillez noter que cela n\'inclut pas les paramètres chiffrés, tels que le mot de passe de sauvegarde automatique ou la clé de chiffrement biométrique.</string>
     <string name="export_settings_success">Paramètres exportés avec succès</string>
@@ -204,12 +189,9 @@
     </plurals>
     <string name="exporting_backup">Exportation de la sauvegarde</string>
     <string name="extracted_files">Fichiers extraits</string>
-    <string name="filter">Filtrer</string>
-    <string name="folder">Dossier</string>
     <string name="follow_system">En fonction du système</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Pour importer vos notes depuis Google Keep, vous devez télécharger votre fichier ZIP Google Takeout. Sélectionnez uniquement les données \"Conserver\". Cliquez sur \"Aide\" pour plus d\'information.\n\nSi vous possédez déjà un fichier ZIP Google Takeout, cliquez sur \"Importer\" et choisissez le fichier ZIP.</string>
-    <string name="grid">Grille</string>
     <string name="help">Aide</string>
     <string name="hours">Heures</string>
     <string name="image_format_not_supported">Format d\'image non supporté</string>
@@ -220,7 +202,6 @@
     <string name="import_backup_password_hint">Si votre sauvegarde n\'est pas protégée par mot de passe, cliquez seulement sur \"Importer une sauvegarde\", sinon entrez le mot de passe correspondant.</string>
     <string name="import_from_notally">Pour importer depuis Notally, il suffit d\'utiliser «%1$s » à la place</string>
     <string name="import_other">Importer des notes depuis une application externe</string>
-    <string name="import_settings">Importer les paramètres</string>
     <string name="import_settings_failure">Échec de l\'importation des paramètres, avez-vous choisi le bon fichier \?</string>
     <string name="import_settings_message">Pour importer les paramètres, veuillez sélectionner un fichier JSON de paramètres Notes valide</string>
     <string name="import_settings_success">Paramètres importés avec succès</string>
@@ -253,13 +234,11 @@
     <string name="labels">Libellés</string>
     <string name="labels_hidden_in_overview">En activant cette option, les libellés des notes seront masqués dans la vue d\'ensemble</string>
     <string name="labels_hidden_in_overview_title">Masquer les libellés dans la vue d\'ensemble</string>
-    <string name="large">Grande</string>
     <string name="last_used">Dernière utilisation</string>
     <string name="libraries">Bibliothèques</string>
     <string name="light">Clair</string>
     <string name="link">Lien</string>
     <string name="link_note">Lier une note</string>
-    <string name="list">Liste</string>
     <string name="lists">Listes</string>
     <string name="list_item_auto_sort">Tri des éléments des listes</string>
     <string name="locked">Verrouillé</string>
@@ -271,7 +250,6 @@
     <string name="max_labels_to_display">Nombre maximum de libellés à afficher dans le panneau de navigation</string>
     <string name="max_lines_to_display">Nombre maximum de lignes à afficher pour une note</string>
     <string name="max_lines_to_display_title">Nombre maximum de lignes à afficher pour un titre</string>
-    <string name="medium">Moyenne</string>
     <string name="migrating_data">Migration des données… </string>
     <string name="migration_moving_attachments">Déplacement des pièces jointes…</string>
     <string name="migration_splitting_notes">Division des notes trop volumineuses…</string>
@@ -288,14 +266,11 @@
     <string name="moving_database_to_external">Déplacement de la base de données vers un dossier externe</string>
     <string name="moving_database_to_internal">Déplacement de la base de données vers un dossier interne</string>
     <string name="new_color">Nouvelle couleur</string>
-    <string name="next">Suivant</string>
     <string name="no_auto_sort">Aucun tri automatique</string>
-    <string name="none">Aucune </string>
     <string name="not_exists">\'%1$s\' n’existe pas</string>
     <string name="note">Note</string>
     <string name="note_text_too_long_truncated">Texte trop long, tronqué à %1$d caractères</string>
     <string name="note_too_big_truncating">La note est trop volumineuse pour être sauvegardée ; elle a été tronquée à %1$s caractères (au lieu de %2$s)</string>
-    <string name="notes">Notes</string>
     <plurals name="notes">
         <item quantity="one">Remarque</item>
         <item quantity="other">Remarques</item>
@@ -313,7 +288,7 @@
     <string name="others">Autres</string>
     <string name="pause">Pause</string>
     <string name="paused">En pause</string>
-    <string name="pin">Épingler</string>
+    <string name="pin_note">Épingler</string>
     <string name="pin_to_status_bar">Épingler dans les notifications</string>
     <string name="pinned">Épinglé</string>
     <string name="plain_text_files">Markdown/Fichiers texte bruts</string>
@@ -323,14 +298,11 @@
     <string name="please_grant_app_audio">Veuillez accorder à Notes l\'autorisation d\'enregistrer de l\'audio. Les enregistrements ne quittent jamais votre appareil.</string>
     <string name="please_grant_app_notification">Veuillez autoriser Notes à envoyer des notifications</string>
     <string name="please_grant_app_notification_auto_backup">Si une sauvegarde automatique échoue, vous pouvez recevoir une notification en accordant à Notes l\'autorisation d\'envoyer des notifications</string>
-    <string name="previous">Précédent</string>
     <string name="quillpad_help">Pour importer vos notes depuis Quillpad, vous devez exporter vos notes Quillpad sous la forme d’un fichier de sauvegarde .ZIP. Pour ce faire, ouvrez Quillpad, accédez à Paramètres &gt; Sauvegarde &gt; Créer une sauvegarde, puis enregistrez le fichier .ZIP sur votre téléphone. \n\nSi vous disposez déjà d’un fichier ZIP de sauvegarde Quillpad, cliquez sur « Importer » et sélectionnez-le.</string>
     <string name="rate">Noter cette application</string>
     <string name="read_only">Lecture seule</string>
     <string name="ready_to_record">Prêt à enregistrer</string>
-    <string name="record_audio">Enregistrer un audio</string>
     <string name="recording">Enregistrement en cours…</string>
-    <string name="redo">Rétablir</string>
     <string name="reimport_database">Réimporter la base de données</string>
     <string name="reimport_database_failed">Échec de la réimportation de la base de données</string>
     <string name="reimport_database_message">Vous pouvez désormais essayer de réimporter la base de données brute. Cette opération supprime la base de données corrompue actuelle (une sauvegarde sera conservée dans le répertoire « Android/media/com.klaver.notes/logs ») puis tente d\'importer la base de données brute en ignorant, si possible, les notes corrompues.</string>
@@ -353,29 +325,21 @@
         <item quantity="other">%1$d notes restaurées</item>
     </plurals>
     <string name="resume">Reprendre</string>
-    <string name="save">Sauvegarder</string>
     <string name="save_recording">Sauvegarder l\'enregistrement \?</string>
     <string name="save_to_device">Sauvegarder sur l\'appareil</string>
     <string name="saved_to_device">Sauvegardé sur l\'appareil</string>
     <string name="saved_to_app">Sauvegardé dans Notes</string>
-    <string name="search">Rechercher</string>
-    <string name="security">Sécurité</string>
-    <string name="select_all">Sélectionner tout</string>
     <string name="select_labels">Sélectionner des libellés</string>
     <string name="select_note">Sélectionnez une note</string>
     <string name="send_feedback">Envoyer des commentaires</string>
     <string name="set_as_default_color">Définir comme couleur par défaut \?</string>
     <string name="set_as_default_color_message">Définit cette couleur comme couleur par défaut pour les nouvelles notes</string>
-    <string name="settings">Paramètres</string>
-    <string name="share">Partager</string>
     <string name="single_file">Fichier unique</string>
     <string name="single_note_or_list">Note ou liste unique</string>
-    <string name="skip">Passer</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Note ignorée ou %1$scorrompue</item>
         <item quantity="other">Notes ignorées ou %1$sendommagées</item>
     </plurals>
-    <string name="small">Petite</string>
     <string name="something_went_wrong">Quelque chose a mal tourné. Veuillez réessayer.</string>
     <string name="something_went_wrong_audio">Une erreur est survenue. l\'enregistrement audio a peut-être été déplacé ou supprimé.\n\nErreur : (%1$d, %2$d)</string>
     <string name="sort_direction">Ordre de tri</string>
@@ -394,14 +358,12 @@
     <string name="text_size_note_editor">Taille du texte (éditeur de notes)</string>
     <string name="text_size_overview">Taille du texte (aperçu)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Thème</string>
     <string name="theme_use_dynamic_colors">Utiliser les couleurs de fond d’écran du système</string>
     <string name="time">Heure</string>
     <string name="time_24h">24 h</string>
     <string name="time_am_pm">matin/après-midi</string>
     <string name="time_format_note_view">Format de l\'heure - Affichage des notes</string>
     <string name="time_format_overview">Présentation du format d\'heure</string>
-    <string name="title">Titre</string>
     <string name="to_pin_note_status_bar">Pour épingler une note dans la barre d\'état, autorisez Notes à envoyer des notifications. Appuyez sur « Paramètres » &gt; « Autorisations » et activez les notifications.</string>
     <string name="to_record_audio">Pour enregistrer de l\'audio, autorisez Notes à accéder à votre microphone. Cliquez sur Paramètres &gt; Autorisations et activez le microphone.</string>
     <string name="unarchive">Désarchiver</string>
@@ -410,11 +372,10 @@
         <item quantity="other">%1$d notes désarchivées</item>
     </plurals>
     <string name="uncheck_all_items">Décocher tous les éléments</string>
-    <string name="undo">Annuler</string>
     <string name="unknown_error">Erreur inconnue</string>
     <string name="unknown_name">Nom inconnu</string>
     <string name="unlabeled">Sans libellé</string>
-    <string name="unlock">Déverrouiller par biométrie/code PIN</string>
+    <string name="unlock_biometric">Déverrouiller par biométrie/code PIN</string>
     <string name="unlock_with_biometrics_not_setup">Vous avez précédemment activé le verrouillage biométrique, mais les données biométriques/le code PIN ne sont plus configurés sur votre appareil.\n\nSi vous souhaitez désactiver le verrouillage biométrique, appuyez sur Désactiver, sinon configurez les données biométriques/le code PIN pour votre appareil</string>
     <string name="unpin">Désépingler</string>
     <string name="unpin_from_status_bar">Retirer des notifications</string>
@@ -496,16 +457,14 @@
     </plurals>
     <string name="list_progress">%1$d sur %2$d</string>
     <string name="other_colors">Autres couleurs…</string>
-    <string name="default_color">Couleur par défaut</string>
+    <string name="note_color_default">Couleur par défaut</string>
     <string name="expanded">déplié</string>
     <string name="collapsed">replié</string>
-    <string name="home">Accueil</string>
+    <string name="home_page">Accueil</string>
     <string name="edit_labels">Modifier les libellés</string>
     <string name="new_label">Nouveau libellé</string>
-    <string name="rename">Renommer</string>
     <string name="hide_in_navigation">Masquer du tiroir</string>
     <string name="show_in_navigation">Afficher dans le tiroir</string>
-    <string name="more_options">Plus d\'options</string>
     <string name="label_options">Options de « %1$s »</string>
     <string name="label_hidden_in_navigation">%1$s · masqué du tiroir</string>
     <plurals name="notes_count">
@@ -535,7 +494,7 @@
         <item quantity="other">Supprimer les %1$d éléments cochés ?</item>
     </plurals>
     <string name="empty_bin">Vider la corbeille…</string>
-    <string name="cannot_be_undone">Cette action est définitive. Les images, fichiers et enregistrements de ces notes sont aussi supprimés.</string>
+    <string name="delete_forever_consequence">Cette action est définitive. Les images, fichiers et enregistrements de ces notes sont aussi supprimés.</string>
     <plurals name="delete_notes_forever_title">
         <item quantity="one">Supprimer cette note définitivement ?</item>
         <item quantity="many">Supprimer %1$d notes définitivement ?</item>
@@ -547,7 +506,6 @@
         <item quantity="other">Supprimer définitivement les %1$d notes de la corbeille ?</item>
     </plurals>
     <string name="view_and_sort">Affichage et tri</string>
-    <string name="sort_by">Trier par</string>
     <string name="sort_creation_date">Date de création</string>
     <string name="sort_modified_date">Date de modification</string>
     <string name="sort_info_title">par titre</string>
@@ -561,10 +519,7 @@
     <string name="sort_palette_order">Ordre de la palette</string>
     <string name="sort_reverse_order">Ordre inverse</string>
     <string name="header_with_info">%1$s · %2$s</string>
-    <string name="today">Aujourd\'hui</string>
-    <string name="tomorrow">Demain</string>
     <string name="this_week">Cette semaine</string>
-    <string name="later">Plus tard</string>
     <string name="text_size">Taille du texte</string>
     <string name="text_size_preview_title">Pâte à crêpes</string>
     <string name="text_size_preview_body">250 g de farine, 4 œufs, 50 cl de lait, une pincée de sel…</string>
@@ -594,7 +549,6 @@
     <string name="clear_data_action">Effacer toutes les données…</string>
     <string name="clear_data_title">Effacer toutes les données ?</string>
     <string name="notes_and_lists">Notes et listes</string>
-    <string name="backups">Sauvegardes</string>
     <string name="privacy">Confidentialité</string>
     <string name="advanced">Avancé</string>
     <string name="settings_appearance_summary">Thème, texte, cartes</string>
@@ -604,9 +558,8 @@
     <string name="settings_about_summary">Aide, code source</string>
     <string name="settings_advanced_summary">Paramètres, données</string>
     <string name="language_and_notifications">Langue et notifications</string>
-    <string name="app_version">Version %1$s</string>
+    <string name="version_number">Version %1$s</string>
     <string name="last_backup">Dernière sauvegarde : %1$s</string>
-    <string name="never">Jamais</string>
     <string name="after_duration">Après %1$s</string>
     <string name="labels_in_drawer">Libellés dans le tiroir…</string>
     <string name="action_link">Lien…</string>
@@ -616,7 +569,6 @@
     <string name="card_preview_tag_2">Livres</string>
     <string name="backup_frequency">Fréquence</string>
     <string name="backups_to_keep">Conserver</string>
-    <string name="every_day">Chaque jour</string>
     <string name="every_week">Chaque semaine</string>
     <string name="every_month">Chaque mois</string>
     <string name="every_n_days">Tous les %1$d jours</string>

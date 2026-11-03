@@ -2,7 +2,6 @@ package com.klaver.notes.presentation.widget
 
 import android.content.res.ColorStateList
 import android.graphics.Paint
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -122,31 +121,19 @@ class WidgetFactory(
             }
         return view.apply {
             val (_, controlsColor) = app.extractWidgetColors(list.color, preferences)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setListItemTextView(item, R.id.CheckBox, controlsColor)
-                setCompoundButtonChecked(R.id.CheckBox, item.checked)
-                val checkIntent = getWidgetCheckedChangeIntent(list.id, index)
-                setOnCheckedChangeResponse(
-                    R.id.CheckBox,
-                    RemoteViews.RemoteResponse.fromFillInIntent(checkIntent),
-                )
-                setColorStateList(
-                    R.id.CheckBox,
-                    "setButtonTintList",
-                    ColorStateList.valueOf(controlsColor),
-                )
-            } else {
-                setListItemTextView(item, R.id.CheckBoxText, controlsColor)
-                setImageViewResource(
-                    R.id.CheckBox,
-                    if (item.checked) R.drawable.checkbox_fill else R.drawable.checkbox_outline,
-                )
-                setOnClickFillInIntent(
-                    R.id.LinearLayout,
-                    getWidgetCheckedChangeIntent(list.id, index),
-                )
-                setImageViewColor(R.id.CheckBox, controlsColor)
-            }
+            // minSdk 36 : case à cocher interactive des widgets (API 31+)
+            setListItemTextView(item, R.id.CheckBox, controlsColor)
+            setCompoundButtonChecked(R.id.CheckBox, item.checked)
+            val checkIntent = getWidgetCheckedChangeIntent(list.id, index)
+            setOnCheckedChangeResponse(
+                R.id.CheckBox,
+                RemoteViews.RemoteResponse.fromFillInIntent(checkIntent),
+            )
+            setColorStateList(
+                R.id.CheckBox,
+                "setButtonTintList",
+                ColorStateList.valueOf(controlsColor),
+            )
             setTextViewsTextColor(listOf(R.id.Title), controlsColor)
         }
     }

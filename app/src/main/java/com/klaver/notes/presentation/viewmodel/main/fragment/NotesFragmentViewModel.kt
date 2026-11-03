@@ -7,6 +7,7 @@ import android.print.PdfPrintListener
 import android.view.View
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.viewModelScope
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.moveBaseNotes
@@ -177,8 +178,8 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
                     id = 0L,
                     title =
                         if (original.title.isNotEmpty())
-                            "${original.title} (${app.getString(R.string.copy)})"
-                        else app.getString(R.string.copy),
+                            "${original.title} (${app.getString(CommonsR.string.copy)})"
+                        else app.getString(CommonsR.string.copy),
                     timestamp = now,
                     modifiedTimestamp = now,
                 )

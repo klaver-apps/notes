@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">O aplikaciji</string>
     <string name="add_images">Dodaj slike</string>
     <string name="add_item">Dodaj element seznama</string>
     <string name="add_label">Ustvari novo oznako</string>
@@ -10,14 +9,12 @@
     <string name="all">Vse</string>
     <string name="always_show_search_bar">Vedno prikaži razširjeno iskalno polje</string>
     <string name="always_show_search_bar_hint">Če to omogočite, se bo v postavitvi vedno prikazovalo iskalno polje, namesto da bi se v zgornji vrstici uporabljala ikona za iskanje</string>
-    <string name="appearance">Videz</string>
     <string name="archive">Arhiviraj</string>
     <string name="archived">Arhiv</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Arhivirana  %1$dopomba</item>
         <item quantity="other">Arhivirane  %1$dzapiske</item>
     </plurals>
-    <string name="ascending">Vzpon</string>
     <string name="attach_file">Priloži datoteko</string>
     <plurals name="attachments">
         <item quantity="one">Priloga</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Samodejno shranjevanje opombe po določenem času neaktivnosti</string>
     <string name="auto_sort_by_checked">Premešaj označene elemente na konec</string>
     <string name="auto_sort_by_checked_timestamp">Razvrsti izbrane elemente po času izbire</string>
-    <string name="back">Nazaj</string>
     <string name="backup">Varnostno kopiranje</string>
     <string name="backup_password">Rezervno geslo</string>
     <string name="backup_password_hint">Če to nastavite, bodo vse prihodnje ZIP-datoteke z varnostnimi kopijami šifrirane in zaščitene z geslom</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Biometrična/PIN-zaklep je omogočen</string>
     <string name="bold">Krepko</string>
     <string name="calculating">Izračun…</string>
-    <string name="cancel">Prekliči</string>
     <plurals name="cant_add_files">
         <item quantity="one">%1$dDatoteke ni mogoče dodati</item>
         <item quantity="other">%1$dDatotek ni mogoče dodati</item>
@@ -79,7 +74,6 @@
     <string name="cant_load_file">Datoteke ni mogoče naložiti. Morda je bila premaknjena ali izbrisana.</string>
     <string name="cant_load_image">Slike ni mogoče odpreti. Morda je bila premaknjena ali izbrisana.</string>
     <string name="cant_open_link">Povezave ni mogoče odpreti</string>
-    <string name="change_color">Spremeni barvo</string>
     <string name="change_color_default_message">Zvezdica ★ označuje privzeto barvo za nove opombe.</string>
     <string name="change_color_message">Izberite barvo ali ustvarite novo.\nBarvo lahko uredite tudi tako, da jo dolgo pritisnete.</string>
     <string name="change_note">Opomba o spremembi</string>
@@ -91,7 +85,6 @@
     <string name="clean_up">Pospravljanje</string>
     <string name="cleanup_finished_summary">Iz opomb%2$d sem odstranil manjkajoče%1$d priloge</string>
     <string name="cleanup_finished_title">Čiščenje je končano</string>
-    <string name="clear">Izbriši</string>
     <string name="clear_data">Izbriši podatke</string>
     <string name="clear_data_message">Vse opombe, slike, datoteke in zvočne datoteke bodo trajno izbrisane</string>
     <string name="clear_formatting">Počisti oblikovanje</string>
@@ -103,7 +96,6 @@
     <string name="convert_to_list_note">Pretvori v seznam</string>
     <string name="convert_to_text_note">Pretvori v besedilno opombo</string>
     <string name="copied_link">Povezava je bila kopirana v odložišče</string>
-    <string name="copy">Kopiraj</string>
     <string name="crash_export_backup">Na žalost izvoz varnostne kopije ni uspel.\nZ gumbom \'%1$s\' lahko prijavite napako ali poskusite izvoziti surovo datoteko baze podatkov (SQLite) prek \'%2$s\'. Ta bo vsebovala le vsebino zapiskov, brez prilog. Če pa vam to uspe, jo lahko ponovno uvozite prek možnosti »Uvoz iz drugih aplikacij«.</string>
     <string name="crash_export_backup_failed">Na žalost izvoz varnostne kopije ni uspel.\nZa poročanje o napaki uporabite gumb \'%1$s\'.</string>
     <string name="crash_export_backup_message">Poskusite lahko ustvariti varnostno kopijo svojih zapiskov s klikom na gumb »%1$s«.\nTo morda ne bo uspelo, če je zaradi sesutja prišlo do poškodovanih ali pokvarjenih podatkov. V tem primeru uporabite gumb »«%2$s, da prijavite sesutje.</string>
@@ -111,7 +103,6 @@
     <string name="crash_message">Prišlo je do nepričakovane napake.\nOpravičujemo se za nevšečnosti.</string>
     <string name="create_github_issue">Ustvari zahtevek na GitHubu</string>
     <string name="creation_date">Ustvarjeno</string>
-    <string name="custom">Po meri</string>
     <string name="daily">Dnevno</string>
     <string name="dark">Temno</string>
     <string name="data_in_public">Shranjevanje podatkov v javni mapi</string>
@@ -123,7 +114,7 @@
     <string name="date_format_hint">V pregledu opomb se uporabi izbrani format datuma in časa</string>
     <string name="date_format_note_view">Opomba o formatu datuma in časa – Pogled</string>
     <string name="date_format_overview">Pregled formatov datuma in časa</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Dan</item>
         <item quantity="other">Dnevi</item>
     </plurals>
@@ -131,7 +122,6 @@
     <string name="decrypting_database_biometric">Dešifriranje baze podatkov s pomočjo biometričnih podatkov</string>
     <string name="default_color_hint">To je privzeta barva za nove opombe. Če jo želite spremeniti, kot privzeto nastavite drugo barvo.</string>
     <string name="default_list_note_view_mode">Privzeti način prikaza seznama in opomb</string>
-    <string name="delete">Izbriši</string>
     <string name="delete_all">Izbriši vse</string>
     <string name="delete_all_notes">Izbriši vse zapiske\?</string>
     <string name="delete_audio_recording_forever">Ali naj zvočni posnetek trajno izbrišem\?</string>
@@ -151,24 +141,20 @@
     </plurals>
     <string name="deleting_files">Brisanje datotek</string>
     <string name="deleting_images">Brisanje slik</string>
-    <string name="descending">Padanje</string>
     <string name="disable">Onemogoči</string>
     <string name="disable_data_in_public">Premakni podatke nazaj v notranjo mapo</string>
     <string name="disable_lock_description">S tem se bo tudi dešifrirala baza podatkov</string>
     <string name="disable_lock_title">Onemogoči zaklepanje z biometričnim podatkom/PIN-kodo</string>
     <string name="disabled">Invalidi</string>
     <string name="disallow_screenshots">Prepreči zajemanje zaslona</string>
-    <string name="discard">Zavrni</string>
     <string name="display_text">Besedilo za prikaz</string>
     <string name="documentation">Dokumentacija</string>
-    <string name="donate">Naredite donacijo</string>
     <string name="drag_handle">Ročica za vlečenje</string>
     <string name="duplicate">Podvajanje</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d podvajanje</item>
         <item quantity="other">%1$d podvojene vnosi</item>
     </plurals>
-    <string name="edit">Uredi</string>
     <string name="edit_color">Uredi barvo</string>
     <string name="edit_label">Uredi oznako</string>
     <string name="edit_link">Uredi povezavo</string>
@@ -184,7 +170,7 @@
     <string name="encrypt_database_advice">POSKUSNO: Privzeto vklop zaklepa ne šifrira baze podatkov. Po želji lahko vklopite šifriranje baze podatkov, kar lahko uporabite v kombinaciji z možnostjo »podatki v javni mapi«, da bo baza podatkov shranjena v javni mapi, vendar šifrirana. Upoštevajte, da šifriranje baze podatkov še ni stabilno.</string>
     <string name="encrypt_database_via_biometric">Šifriranje baze podatkov z biometričnimi podatki</string>
     <string name="encrypting_database_biometric">Šifriranje baze podatkov s pomočjo biometričnih podatkov</string>
-    <string name="error">Napaka</string>
+    <string name="error_title">Napaka</string>
     <string name="error_loading_data">Pri nalaganju nekaterih podatkov iz baze podatkov je prišlo do napake. Poškodovane opombe se ne bodo prikazale.\nBazo podatkov lahko počistite (izbrišete poškodovane opombe) z uporabo \'%1$s\'</string>
     <string name="error_while_renaming_file">Napaka pri preimenovanju datoteke</string>
     <string name="error_while_renaming_image">Napaka pri preimenovanju slike</string>
@@ -194,7 +180,6 @@
     <string name="export">Izvozi</string>
     <string name="export_backup">Izvozi kopijo podatkov</string>
     <string name="export_database">Izvoz baze podatkov</string>
-    <string name="export_settings">Nastavitve izvoza</string>
     <string name="export_settings_failure">Izvoz nastavitev ni uspel. Ali ste morda izbrali napačno pot\?</string>
     <string name="export_settings_message">Vse nastavitve bodo izvožene v datoteko JSON, ki jo je mogoče uporabiti za ponovni uvoz shranjenih nastavitev.\n\nUpoštevajte, da to ne vključuje šifriranih nastavitev, kot sta geslo za samodejno varnostno kopiranje ali biometrični šifrirni ključ</string>
     <string name="export_settings_success">Nastavitve so bile uspešno izvožene</string>
@@ -205,12 +190,9 @@
     </plurals>
     <string name="exporting_backup">Izvažanje varnostne kopije</string>
     <string name="extracted_files">Izpakirane datoteke</string>
-    <string name="filter">Filter</string>
-    <string name="folder">Mapa</string>
     <string name="follow_system">Privzeto v sistemu</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Da bi uvozili svoje zapiske iz Google Keep, morate prenesti ZIP-datoteko iz storitve Google Takeout. Izberite samo podatke iz »Keep«. Za več informacij kliknite »Pomoč«. \n\nČe že imate ZIP-datoteko iz storitve Takeout, kliknite »Uvozi« in izberite ZIP-datoteko.</string>
-    <string name="grid">Mreža</string>
     <string name="help">Pomoč</string>
     <string name="hours">Delovni čas</string>
     <string name="image_format_not_supported">Ta vrsta slike ni podprta</string>
@@ -221,7 +203,6 @@
     <string name="import_backup_password_hint">Če vaša varnostna kopija ni zaščitena z geslom, preprosto kliknite »Uvozi«, sicer pa vnesite pravilno geslo.</string>
     <string name="import_from_notally">Za uvoz iz Notallyja preprosto uporabite »«%1$s namesto tega</string>
     <string name="import_other">Uvoz opomb iz druge aplikacije</string>
-    <string name="import_settings">Uvoz nastavitev</string>
     <string name="import_settings_failure">Uvoz nastavitev ni uspel. Ali ste izbrali pravo datoteko\?</string>
     <string name="import_settings_message">Če želite uvoziti nastavitve, izberite veljavno datoteko JSON z nastavitvami Notes</string>
     <string name="import_settings_success">Nastavitve so bile uspešno uvožene</string>
@@ -254,13 +235,11 @@
     <string name="labels">Oznake</string>
     <string name="labels_hidden_in_overview">Če to omogočite, se bodo oznake opomb v pregledu skrile</string>
     <string name="labels_hidden_in_overview_title">Skrij oznake v pregledu</string>
-    <string name="large">Velika</string>
     <string name="last_used">Zadnja uporaba</string>
     <string name="libraries">Knjižnice</string>
     <string name="light">Svetlo</string>
     <string name="link">Povezava</string>
     <string name="link_note">Opomba k povezavi</string>
-    <string name="list">Seznam</string>
     <string name="list_item_auto_sort">Razvrsti elemente na seznamu</string>
     <string name="locked">Zaklenjeno</string>
     <string name="make_default">Nastavi kot privzeto</string>
@@ -271,7 +250,6 @@
     <string name="max_labels_to_display">Največje število oznak, ki se prikažejo v navigaciji</string>
     <string name="max_lines_to_display">Največje število prikazanih vrstic v zapiskih</string>
     <string name="max_lines_to_display_title">Največje število prikazanih vrstic v naslovih zapiskov</string>
-    <string name="medium">Srednja</string>
     <string name="migrating_data">Prenos podatkov…</string>
     <string name="migration_moving_attachments">Premikanje priključkov…</string>
     <string name="migration_splitting_notes">Razrez prevelikih bankovcev…</string>
@@ -288,14 +266,11 @@
     <string name="moving_database_to_external">Premestitev baze podatkov v zunanjo mapo</string>
     <string name="moving_database_to_internal">Premestitev baze podatkov v notranjo mapo</string>
     <string name="new_color">Nova barva</string>
-    <string name="next">Naprej</string>
     <string name="no_auto_sort">Brez samodejnega razvrščanja</string>
-    <string name="none">Brez</string>
     <string name="not_exists">\'%1$s\' ne obstaja</string>
     <string name="note">Zapisek</string>
     <string name="note_text_too_long_truncated">Besedilo je predolgo, skrajšano na  znakov%1$d</string>
     <string name="note_too_big_truncating">Opomba je prevelika za shranjevanje, zato je bila skrajšana na  %1$sznakov (prej: %2$s)</string>
-    <string name="notes">Zapiski</string>
     <plurals name="notes">
         <item quantity="one">Opomba</item>
         <item quantity="other">Opombe</item>
@@ -313,7 +288,7 @@
     <string name="others">Drugi</string>
     <string name="pause">Premor</string>
     <string name="paused">Zaustavljeno</string>
-    <string name="pin">Pripni</string>
+    <string name="pin_note">Pripni</string>
     <string name="pin_to_status_bar">Pripni na vrstico stanja</string>
     <string name="pinned">Pripeto</string>
     <string name="plain_text_files">Datoteke v formatu Markdown/golo besedilo</string>
@@ -323,14 +298,11 @@
     <string name="please_grant_app_audio">Prosimo, dodelite aplikaciji Notes dovoljenje za snemanje zvoka. Posnetki nikoli ne zapustijo vaše naprave.</string>
     <string name="please_grant_app_notification">Prosimo, dodelite aplikaciji Notes dovoljenje za pošiljanje obvestil</string>
     <string name="please_grant_app_notification_auto_backup">Če samodejno varnostno kopiranje ni uspešno, lahko prejmete obvestilo, če aplikaciji Notes dodelite dovoljenje za pošiljanje obvestil</string>
-    <string name="previous">Prejšnja</string>
     <string name="quillpad_help">Da bi uvozili svoje zapiske iz aplikacije Quillpad, morate te izvoziti kot varnostno kopijo v obliki datoteke .ZIP. Za to odprite aplikacijo Quillpad, pojdite v Nastavitve &gt; Varnostna kopija &gt; Ustvari varnostno kopijo in datoteko .ZIP shranite na svoj telefon. \n\nČe že imate varnostno kopijo Quillpada v obliki datoteke .ZIP, kliknite Uvozi in jo izberite.</string>
     <string name="rate">Oceni aplikacijo</string>
     <string name="read_only">Samo za branje</string>
     <string name="ready_to_record">Pripravljeni za snemanje</string>
-    <string name="record_audio">Snemanje zvoka</string>
     <string name="recording">Snemanje…</string>
-    <string name="redo">Ponovi</string>
     <string name="reimport_database">Ponovni uvoz baze podatkov</string>
     <string name="reimport_database_failed">Ponovni uvoz baze podatkov ni uspel</string>
     <string name="reimport_database_message">Zdaj lahko poskusite ponovno uvoziti surovo bazo podatkov. Pri tem se izbriše trenutna poškodovana baza podatkov (varnostna kopija bo shranjena v mapi »Android/media/com.klaver.notes/logs«), nato pa se poskuša uvoziti surova baza podatkov, pri čemer se po možnosti preskočijo poškodovane beležke.</string>
@@ -353,29 +325,21 @@
         <item quantity="other">Obnovljene  %1$dopombe</item>
     </plurals>
     <string name="resume">Nadaljuj</string>
-    <string name="save">Shrani</string>
     <string name="save_recording">Shraniti posnetek\?</string>
     <string name="save_to_device">Shrani v napravo</string>
     <string name="saved_to_device">Shranjeno v napravo</string>
     <string name="saved_to_app">Shranjeno v Notes</string>
-    <string name="search">Iskanje</string>
-    <string name="security">Varnost</string>
-    <string name="select_all">Izberi vse</string>
     <string name="select_labels">Izberi oznake</string>
     <string name="select_note">Izbira zapiska</string>
     <string name="send_feedback">Pošlji povratne informacije</string>
     <string name="set_as_default_color">Nastavi kot privzeto barvo\?</string>
     <string name="set_as_default_color_message">To barvo nastavi kot privzeto za nove opombe</string>
-    <string name="settings">Nastavitve</string>
-    <string name="share">Deli</string>
     <string name="single_file">En sam datotek</string>
     <string name="single_note_or_list">Posamezen zapisek ali seznam</string>
-    <string name="skip">Preskoči</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Preskočena  %1$spoškodovana opomba</item>
         <item quantity="other">Preskočene  %1$spoškodovane opombe</item>
     </plurals>
-    <string name="small">Majhna</string>
     <string name="something_went_wrong">Prišlo je do napake. Prosimo poskusite ponovno.</string>
     <string name="something_went_wrong_audio">Nastala je napaka. Zvočni posnetek je bil morda premaknjen ali izbrisan.\n\nNapaka: (%1$d, %2$d)</string>
     <string name="sort_direction">Smer razvrščanja</string>
@@ -394,14 +358,12 @@
     <string name="text_size_note_editor">Velikost pisave (urejevalnik zapiskov)</string>
     <string name="text_size_overview">Velikost pisave (pregled)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Uporabi barve ozadja sistema</string>
     <string name="time">Čas</string>
     <string name="time_24h">24 ur</string>
     <string name="time_am_pm">zjutraj/popoldne</string>
     <string name="time_format_note_view">Oblika časa Opomba Pogled</string>
     <string name="time_format_overview">Pregled oblik prikazovanja časa</string>
-    <string name="title">Naslov</string>
     <string name="to_pin_note_status_bar">Če želite opombo pripeti na vrstico stanja, morate aplikaciji Notes omogočiti pošiljanje obvestil. Tapnite Nastavitve &gt; Dovoljenja in omogočite obvestila.</string>
     <string name="to_record_audio">Če želite posneti zvok, omogočite aplikaciji Notes dostop do mikrofona. Tapnite Nastavitve &gt; Dovoljenja in vklopite možnost Mikrofon.</string>
     <string name="unarchive">Vzemi iz arhiva</string>
@@ -410,11 +372,10 @@
         <item quantity="other">Nearhivirane  %1$dzapiske</item>
     </plurals>
     <string name="uncheck_all_items">Odkljukajte vse elemente</string>
-    <string name="undo">Razveljavi</string>
     <string name="unknown_error">Neznana napaka</string>
     <string name="unknown_name">Neznano ime</string>
     <string name="unlabeled">Brez oznake</string>
-    <string name="unlock">Odkleni z biometričnim podatkom/PIN-kodo</string>
+    <string name="unlock_biometric">Odkleni z biometričnim podatkom/PIN-kodo</string>
     <string name="unlock_with_biometrics_not_setup">Biometrično zaklepanje ste že prej omogočili, vendar za vašo napravo ni več nastavljena biometrija/PIN.\n\nČe želite onemogočiti biometrično zaklepanje, pritisnite »Onemogoči«, sicer pa nastavite biometrijo/PIN za vašo napravo</string>
     <string name="unpin">Odpni</string>
     <string name="unpin_from_status_bar">Odpravi pritrditev iz vrstice stanja</string>

@@ -12,6 +12,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.getNoteIdFromUrl
@@ -229,14 +230,14 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
                         getString(R.string.open_note),
                         getString(R.string.remove_link),
                         getString(R.string.change_note),
-                        getString(R.string.edit),
+                        getString(CommonsR.string.edit),
                     )
                 } else {
                     arrayOf(
                         getString(R.string.open_link),
-                        getString(R.string.copy),
+                        getString(CommonsR.string.copy),
                         getString(R.string.remove_link),
-                        getString(R.string.edit),
+                        getString(CommonsR.string.edit),
                     )
                 }
             MaterialAlertDialogBuilder(this)

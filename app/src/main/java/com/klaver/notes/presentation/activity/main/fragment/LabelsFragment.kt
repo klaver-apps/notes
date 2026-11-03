@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.databinding.DialogInputBinding
@@ -159,7 +160,7 @@ class LabelsFragment : Fragment(), LabelListener {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.labels_in_drawer)
             .setView(layout.root)
-            .setPositiveButton(R.string.save) { _, _ ->
+            .setPositiveButton(CommonsR.string.save) { _, _ ->
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     preference.save(newValue)
                 }
@@ -243,7 +244,7 @@ class LabelsFragment : Fragment(), LabelListener {
             .setTitle(R.string.add_label)
             .setView(dialogBinding.root)
             .setCancelButton()
-            .setPositiveButton(R.string.save) { dialog, _ ->
+            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
                 val value = dialogBinding.EditText.text.toString().trim()
                 if (value.isNotEmpty()) {
                     model.insertLabel(value) { success: Boolean ->
@@ -272,7 +273,7 @@ class LabelsFragment : Fragment(), LabelListener {
                     requireContext().getQuantityString(R.plurals.delete_label_impact, noteCount)
                 } else getString(R.string.your_notes_associated)
             )
-            .setPositiveButton(R.string.delete) { _, _ -> model.deleteLabel(value) }
+            .setPositiveButton(CommonsR.string.delete) { _, _ -> model.deleteLabel(value) }
             .setCancelButton()
             .show()
     }

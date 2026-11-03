@@ -6,6 +6,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedList
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ListItem
@@ -106,7 +107,7 @@ class EditListActivity : EditActivity(Type.LIST) {
             .setTitle(getQuantityString(R.plurals.delete_checked_items_title, count))
             .setMessage(R.string.delete_checked_items_message)
             .setCancelButton()
-            .setPositiveButton(R.string.delete) { _, _ -> onConfirm() }
+            .setPositiveButton(CommonsR.string.delete) { _, _ -> onConfirm() }
             .show()
     }
 

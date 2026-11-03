@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Om</string>
     <string name="add_images">Legg til bilder</string>
     <string name="add_item">Legg til element</string>
     <string name="add_label">Legg til etikett</string>
@@ -10,14 +9,12 @@
     <string name="all">Alle</string>
     <string name="always_show_search_bar">Vis alltid søkefeltet i utvidet tilstand</string>
     <string name="always_show_search_bar_hint">Hvis du aktiverer denne funksjonen, vil søkefeltet alltid vises i oppsettet, i stedet for at det brukes et søkeikon i toppfeltet</string>
-    <string name="appearance">Utseende</string>
     <string name="archive">Arkivér</string>
     <string name="archived">Arkiv</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Arkivert  notat%1$d</item>
         <item quantity="other">Arkiverte %1$dnotater</item>
     </plurals>
-    <string name="ascending">Stigende</string>
     <string name="attach_file">Legg ved fil</string>
     <plurals name="attachments">
         <item quantity="one">Vedlegg</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Lagre notatet automatisk etter en angitt inaktivitetstid</string>
     <string name="auto_sort_by_checked">Sorter merkede elementer til slutten</string>
     <string name="auto_sort_by_checked_timestamp">Sorter merkede elementer etter tidspunkt for merking</string>
-    <string name="back">Tilbake</string>
     <string name="backup">Sikkerhetskopiering</string>
     <string name="backup_password">Reservepassord</string>
     <string name="backup_password_hint">Hvis du aktiverer denne innstillingen, vil alle fremtidige ZIP-filer med sikkerhetskopier bli kryptert og passordbeskyttet</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Biometrisk lås/PIN-lås er aktivert</string>
     <string name="bold">Fet</string>
     <string name="calculating">Beregner…</string>
-    <string name="cancel">Avbryt</string>
     <plurals name="cant_add_files">
         <item quantity="one">Kan ikke legge til %1$dfil</item>
         <item quantity="other">Kan ikke legge til %1$dfiler</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Kan ikke laste inn filen. Den kan ha blitt flyttet eller slettet</string>
     <string name="cant_load_image">Kan ikke laste inn bildet. Det kan ha blitt flyttet eller slettet</string>
     <string name="cant_open_link">Kan ikke åpne lenken</string>
-    <string name="change_color">Endre farge</string>
     <string name="change_color_default_message">★ angir standardfargen for nye notater.</string>
     <string name="change_color_message">Velg en farge eller lag en ny.\nDu kan også redigere en farge ved å trykke lenge på den.</string>
     <string name="change_note">Endringsmerknad</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Rydd opp</string>
     <string name="cleanup_finished_summary">Fjernet manglende%1$d vedlegg fra %2$dnotatene</string>
     <string name="cleanup_finished_title">Oppryddingen er fullført</string>
-    <string name="clear">Tøm</string>
     <string name="clear_data">Slett data</string>
     <string name="clear_data_message">Alle notater, bilder, filer og lydfiler vil bli slettet permanent</string>
     <string name="clear_formatting">Fjern formatering</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Konverter til liste</string>
     <string name="convert_to_text_note">Konverter til tekstnotat</string>
     <string name="copied_link">Koblingen er kopiert til utklippstavlen</string>
-    <string name="copy">Kopier</string>
     <string name="crash_export_backup">Dessverre mislyktes eksporten av sikkerhetskopien.\nDu kan bruke \'%1$s\'-knappen for å rapportere feilen eller prøve å eksportere den rå databasefilen (SQLite) via \'%2$s\'. Den vil bare inneholde innholdet i notatene, ikke vedlegg. Men hvis det lykkes, kan du importere den tilbake via alternativet «Importer fra andre apper».</string>
     <string name="crash_export_backup_failed">Dessverre mislyktes eksporten av sikkerhetskopien.\nBruk \'%1$s\' -knappen for å rapportere feilen</string>
     <string name="crash_export_backup_message">Du kan prøve å ta en sikkerhetskopi av notatene dine ved å klikke på «%1$s».\nDette kan mislykkes hvis programkrasjet har ført til ødelagte eller korrupte data. I så fall ber vi deg bruke %2$s«»-knappen for å rapportere programkrasjet</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">Det oppstod en uventet feil.\nBeklager ulempen.</string>
     <string name="create_github_issue">Opprett en Github-sak</string>
     <string name="creation_date">Opprettet</string>
-    <string name="custom">Tilpasset</string>
     <string name="daily">Daglig</string>
     <string name="dark">Mørkt</string>
     <string name="data_in_public">Lagre data i en offentlig mappe</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Bruker det valgte dato- og klokkeslettformatet i Notes-oversikten</string>
     <string name="date_format_note_view">Visning av merknad om dato- og klokkeslettformat</string>
     <string name="date_format_overview">Oversikt over dato- og klokkeslettformater</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Dag</item>
         <item quantity="other">Dager</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">Dekryptering av database ved hjelp av biometri</string>
     <string name="default_color_hint">Dette er standardfargen for nye notater. For å endre den, må du velge en annen farge som standardfarge</string>
     <string name="default_list_note_view_mode">Standard visningsmodus for liste-notat</string>
-    <string name="delete">Slett</string>
     <string name="delete_all">Slett alle</string>
     <string name="delete_all_notes">Vil du slette alle notatene\?</string>
     <string name="delete_audio_recording_forever">Slette lydopptaket for godt\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">Slette filer</string>
     <string name="deleting_images">Sletter bilder</string>
-    <string name="descending">Nedadgående</string>
     <string name="disable">Deaktiver</string>
     <string name="disable_data_in_public">Flytt dataene tilbake til den interne mappen</string>
     <string name="disable_lock_description">Dette vil også dekryptere databasen</string>
     <string name="disable_lock_title">Deaktiver lås via biometrisk autentisering/PIN-kode</string>
     <string name="disabled">Deaktivert</string>
     <string name="disallow_screenshots">Forby skjermbilder</string>
-    <string name="discard">Kast</string>
     <string name="display_text">Tekst som skal vises</string>
     <string name="documentation">Dokumentasjon</string>
-    <string name="donate">Gi et bidrag</string>
     <string name="drag_handle">Drahåndtak</string>
     <string name="duplicate">Duplikat</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d duplikat</item>
         <item quantity="other">%1$d duplikater</item>
     </plurals>
-    <string name="edit">Rediger</string>
     <string name="edit_color">Rediger farge</string>
     <string name="edit_label">Rediger etikett</string>
     <string name="edit_link">Rediger lenke</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">EKSPERIMENTELT: Som standard fører ikke aktivering av låsen til at databasen krypteres. Du kan eventuelt aktivere kryptering av databasen, noe som kan brukes sammen med alternativet «data in public» for å plassere databasen i en offentlig mappe, men i kryptert form. Vær oppmerksom på at databasekryptering foreløpig ikke er stabil.</string>
     <string name="encrypt_database_via_biometric">Krypter database ved hjelp av biometri</string>
     <string name="encrypting_database_biometric">Kryptering av database ved hjelp av biometri</string>
-    <string name="error">Feil</string>
+    <string name="error_title">Feil</string>
     <string name="error_loading_data">Det oppstod en feil under innlasting av data fra databasen. Skadede notater vil ikke vises.\nDu kan rydde opp i databasen (slette skadede notater) ved å bruke \'%1$s\'</string>
     <string name="error_while_renaming_file">Feil ved omdøping av fil</string>
     <string name="error_while_renaming_image">Feil under endring av bildenavn</string>
@@ -192,7 +178,6 @@
     <string name="export">Eksportér</string>
     <string name="export_backup">Eksportér sikkerhetskopi</string>
     <string name="export_database">Eksporter database</string>
-    <string name="export_settings">Eksportinnstillinger</string>
     <string name="export_settings_failure">Det gikk ikke å eksportere innstillingene. Har du valgt en ugyldig sti\?</string>
     <string name="export_settings_message">Alle innstillinger vil bli eksportert til en JSON-fil, som kan brukes til å importere lagrede innstillinger på nytt.\n\nVær oppmerksom på at dette ikke omfatter krypterte innstillinger som passordet for automatisk sikkerhetskopiering eller den biometriske krypteringsnøkkelen</string>
     <string name="export_settings_success">Innstillingene er eksportert</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">Eksporterer sikkerhetskopi</string>
     <string name="extracted_files">Filer pakket ut</string>
-    <string name="filter">Filtrér</string>
-    <string name="folder">Mappe</string>
     <string name="follow_system">Følg systemet</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">For å importere notatene dine fra Google Keep må du laste ned ZIP-filen fra Google Takeout. Velg kun dataene under «Keep». Klikk på «Hjelp» for å få mer informasjon.\n\nHvis du allerede har en ZIP-fil fra Takeout, klikker du på «Importer» og velger ZIP-filen.</string>
-    <string name="grid">Rutenett</string>
     <string name="help">Hjelp</string>
     <string name="hours">Åpningstider</string>
     <string name="image_format_not_supported">Bildeformatet er ikke støttet</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">Hvis sikkerhetskopien din ikke er passordbeskyttet, trykker du bare på «Importer»; ellers må du oppgi riktig passord.</string>
     <string name="import_from_notally">For å importere fra Notally, bruk ganske enkelt \"%1$s\" i stedet</string>
     <string name="import_other">Importer notater fra en annen app</string>
-    <string name="import_settings">Importer innstillinger</string>
     <string name="import_settings_failure">Det gikk ikke å importere innstillingene. Har du valgt riktig fil\?</string>
     <string name="import_settings_message">For å importere innstillinger må du velge en gyldig Notes-innstillingsfil i JSON-format</string>
     <string name="import_settings_success">Innstillingene er importert</string>
@@ -252,13 +233,11 @@
     <string name="labels">Etiketter</string>
     <string name="labels_hidden_in_overview">Hvis du aktiverer denne funksjonen, vil etikettene på notatene bli skjult i oversikten</string>
     <string name="labels_hidden_in_overview_title">Skjul etiketter i oversikten</string>
-    <string name="large">Stor</string>
     <string name="last_used">Sist brukt</string>
     <string name="libraries">Tredjepartsbiblioteker</string>
     <string name="light">Lyst</string>
     <string name="link">Lenke</string>
     <string name="link_note">Merknad til lenken</string>
-    <string name="list">Liste</string>
     <string name="list_item_auto_sort">Sorter listeelementer</string>
     <string name="locked">Låst</string>
     <string name="make_default">Angi som standard</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">Maks antall etiketter som skal vises i navigasjonen</string>
     <string name="max_lines_to_display">Maks antall linjer å vise fra notater</string>
     <string name="max_lines_to_display_title">Maks antall linjer som skal vises i tittelen</string>
-    <string name="medium">Middels</string>
     <string name="migrating_data">Overfører data…</string>
     <string name="migration_moving_attachments">Flytting av redskaper…</string>
     <string name="migration_splitting_notes">Deling av sedler som er for store…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">Flytte databasen til en ekstern mappe</string>
     <string name="moving_database_to_internal">Flytte databasen til en intern mappe</string>
     <string name="new_color">Ny farge</string>
-    <string name="next">Neste</string>
     <string name="no_auto_sort">Ingen automatisk sortering</string>
-    <string name="none">Ikke vis</string>
     <string name="not_exists">\'%1$s\' finnes ikke</string>
     <string name="note">Notat</string>
     <string name="note_text_too_long_truncated">Teksten er for lang og er avkortet til  tegn%1$d</string>
     <string name="note_too_big_truncating">Merk: Teksten er for lang til å lagres, den ble avkortet til  %1$stegn (opprinnelig: %2$s)</string>
-    <string name="notes">Notater</string>
     <plurals name="notes">
         <item quantity="one">Merknad</item>
         <item quantity="other">Merknader</item>
@@ -311,7 +286,7 @@
     <string name="others">Annet</string>
     <string name="pause">Pause</string>
     <string name="paused">På pause</string>
-    <string name="pin">Fest</string>
+    <string name="pin_note">Fest</string>
     <string name="pin_to_status_bar">Fest til statuslinjen</string>
     <string name="pinned">Festet</string>
     <string name="plain_text_files">Markdown-/ren tekst-filer</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">Vennligst gi Notes tillatelse til å ta opp lyd. Opptakene forlater aldri enheten din</string>
     <string name="please_grant_app_notification">Vennligst gi Notes tillatelse til å sende varsler</string>
     <string name="please_grant_app_notification_auto_backup">Hvis en automatisk sikkerhetskopiering mislykkes, kan du motta et varsel, forutsatt at du gir Notes tillatelse til å sende varsler</string>
-    <string name="previous">Forrige</string>
     <string name="quillpad_help">For å importere notatene dine fra Quillpad må du eksportere Quillpad-notatene som en .ZIP-sikkerhetskopifil. For å gjøre dette må du åpne Quillpad, gå til Innstillinger &gt; Sikkerhetskopi &gt; Opprett sikkerhetskopi, og lagre .ZIP-filen på telefonen din. \n\nHvis du allerede har en .ZIP-sikkerhetskopifil fra Quillpad, klikker du på «Importer» og velger den.</string>
     <string name="rate">Vurder denne appen</string>
     <string name="read_only">Skrivebeskyttet</string>
     <string name="ready_to_record">Klar til å ta opp</string>
-    <string name="record_audio">Ta opp lyd</string>
     <string name="recording">Tar opp…</string>
-    <string name="redo">Gjenta</string>
     <string name="reimport_database">Importer database på nytt</string>
     <string name="reimport_database_failed">Reimport av database mislyktes</string>
     <string name="reimport_database_message">Du kan nå prøve å importere rådatabasen på nytt. Dette sletter den nåværende ødelagte databasen (en sikkerhetskopi vil bli lagret i «Android/media/com.klaver.notes/logs») og forsøker deretter å importere rådatabasen ved å hoppe over ødelagte notater hvis mulig</string>
@@ -351,29 +323,21 @@
         <item quantity="other">Restaurerte %1$dnotater</item>
     </plurals>
     <string name="resume">Gjenoppta</string>
-    <string name="save">Lagre</string>
     <string name="save_recording">Lagre opptaket\?</string>
     <string name="save_to_device">Lagre til enheten</string>
     <string name="saved_to_device">Lagret til enheten</string>
     <string name="saved_to_app">Lagret i Notes</string>
-    <string name="search">Søk</string>
-    <string name="security">Sikkerhet</string>
-    <string name="select_all">Velg alt</string>
     <string name="select_labels">Velg etiketter</string>
     <string name="select_note">Velg notat</string>
     <string name="send_feedback">Send tilbakemelding</string>
     <string name="set_as_default_color">Angi som standardfarge\?</string>
     <string name="set_as_default_color_message">Angir denne fargen som standardfarge for nye notater</string>
-    <string name="settings">Innstillinger</string>
-    <string name="share">Del</string>
     <string name="single_file">Enkeltfil</string>
     <string name="single_note_or_list">Enkelt notat eller liste</string>
-    <string name="skip">Hopp over</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Oversprungen  %1$sskadet notat</item>
         <item quantity="other">Oversprungne eller %1$sødelagte notater</item>
     </plurals>
-    <string name="small">Liten</string>
     <string name="something_went_wrong">Noe gikk galt. Prøv igjen.</string>
     <string name="something_went_wrong_audio">Det oppstod en feil. Lydopptaket kan ha blitt flyttet eller slettet.\n\nFeil: (%1$d, %2$d)</string>
     <string name="sort_direction">Sorteringsretning</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">Skriftstørrelse (notatredigering)</string>
     <string name="text_size_overview">Skriftstørrelse (oversikt)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Bruk fargene fra systemets bakgrunnsbilde</string>
     <string name="time">Tid</string>
     <string name="time_24h">24 timer</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Tidsformat Merk Visning</string>
     <string name="time_format_overview">Oversikt over tidsformater</string>
-    <string name="title">Tittel</string>
     <string name="to_pin_note_status_bar">For å feste en notat til statuslinjen må du gi Notes tillatelse til å sende varsler. Trykk på Innstillinger &gt; Tillatelser og gi tillatelse til varsler</string>
     <string name="to_record_audio">For å ta opp lyd må du gi Notes tilgang til mikrofonen din. Trykk på Innstillinger &gt; Tillatelser og slå på Mikrofon</string>
     <string name="unarchive">Fjern fra arkivet</string>
@@ -408,11 +370,10 @@
         <item quantity="other">Ikke-arkiverte %1$dnotater</item>
     </plurals>
     <string name="uncheck_all_items">Fjern merket for alle elementene</string>
-    <string name="undo">Angre</string>
     <string name="unknown_error">Ukjent feil</string>
     <string name="unknown_name">Ukjent navn</string>
     <string name="unlabeled">Umerket</string>
-    <string name="unlock">Lås opp med biometrisk autentisering/PIN-kode</string>
+    <string name="unlock_biometric">Lås opp med biometrisk autentisering/PIN-kode</string>
     <string name="unlock_with_biometrics_not_setup">Du har tidligere aktivert biometrisk låsing, men biometriske opplysninger/PIN-kode er ikke lenger konfigurert for enheten din.\n\nHvis du ønsker å deaktivere biometrisk låsing, trykker du på «Deaktiver». Ellers må du konfigurere biometriske opplysninger/PIN-kode for enheten din.</string>
     <string name="unpin">Løsne</string>
     <string name="unpin_from_status_bar">Fjern fra statuslinjen</string>

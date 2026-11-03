@@ -9,12 +9,12 @@ import org.apache.commons.configuration2.PropertiesConfiguration
 import org.apache.commons.configuration2.io.FileHandler
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.ksp)
+    alias(commonsLibs.plugins.android)
+    alias(commonsLibs.plugins.parcelize)
+    alias(commonsLibs.plugins.ksp)
     alias(libs.plugins.firebase.testlab)
     alias(libs.plugins.ktfmt)
-    alias(libs.plugins.kotlin.serialization)
+    alias(commonsLibs.plugins.kotlinSerialization)
     alias(libs.plugins.translations.converter)
     alias(libs.plugins.auto.translation)
     alias(libs.plugins.roborazzi)
@@ -23,12 +23,12 @@ plugins {
 
 android {
     namespace = "com.klaver.notes"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk = commonsLibs.versions.app.build.compileSDKVersion.get().toInt()
     ndkVersion = libs.versions.ndk.get()
     defaultConfig {
         applicationId = "com.klaver.notes"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
+        minSdk = commonsLibs.versions.app.build.minimumSDK.get().toInt()
+        targetSdk = commonsLibs.versions.app.build.targetSDK.get().toInt()
         versionCode = project.findProperty("app.versionCode").toString().toInt()
         versionName = project.findProperty("app.versionName").toString()
         androidResources {
@@ -134,7 +134,16 @@ android {
             )
     }
 
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric en SDK 36 (minSdk de Commons) lit les descripteurs de fichiers internes du JDK
+        unitTests.all {
+            it.jvmArgs(
+                "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                "--add-opens=java.base/java.io=ALL-UNNAMED",
+            )
+        }
+    }
 }
 
 androidComponents {
@@ -360,6 +369,7 @@ roborazzi {
 }
 
 dependencies {
+    implementation(libs.klaver.commons)
     implementation(libs.androidx.documentfile)
     implementation(libs.bundles.navigation)
     implementation(libs.androidx.preference)
@@ -368,13 +378,13 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.sqlite)
     implementation(libs.androidx.work)
-    implementation(libs.androidx.biometric)
+    implementation(commonsLibs.androidx.biometric.ktx)
     implementation(libs.customactivityoncrash)
     implementation(libs.subsampling.scale.image.view)
     implementation(libs.glide)
     implementation(libs.swipe.drawer)
     implementation(libs.colorpickerview)
-    implementation(libs.material)
+    implementation(commonsLibs.material)
     implementation(libs.jsr305)
     implementation(libs.fastscroll)
     implementation(libs.zip4j)
@@ -423,3 +433,6 @@ dependencies {
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
 }
+
+// Garde-fous du suivi de Commons (BuildConfig.COMMONS_REV, checkCommonsClean, tagCommons)
+apply(from = "../../commons/gradle/klaver-app.gradle")

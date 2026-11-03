@@ -378,7 +378,7 @@ fun Reminder.toRepetitionText(context: Context): String {
         return if (isLastDayOfMonth)
             context.getString(
                 R.string.of_the_month_last,
-                context.getQuantityStringPlain(R.plurals.days, 1),
+                context.getQuantityStringPlain(R.plurals.days_unit, 1),
             )
         else context.getString(R.string.of_the_month, "$dayOfMonth.")
     }
@@ -416,7 +416,8 @@ private fun RepetitionTimeUnit.toText(context: Context): String {
         when (this) {
             RepetitionTimeUnit.MINUTES -> R.string.minutes
             RepetitionTimeUnit.HOURS -> R.string.hours
-            RepetitionTimeUnit.DAYS -> return context.getQuantityStringPlain(R.plurals.days, 10)
+            RepetitionTimeUnit.DAYS ->
+                return context.getQuantityStringPlain(R.plurals.days_unit, 10)
             RepetitionTimeUnit.WEEKS -> R.string.weeks
             RepetitionTimeUnit.MONTHS -> R.string.months
             RepetitionTimeUnit.YEARS -> R.string.years

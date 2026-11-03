@@ -14,6 +14,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.test.UiTestBase
@@ -60,7 +61,7 @@ class EditTextPlainActivityTest : UiTestBase() {
         val expectedContent = "Original file content - appended text"
         R.id.EnterBody.byId().typeTextAtEnd(appendText)
 
-        R.string.save.byContentDescription().perform(click())
+        CommonsR.string.save.byContentDescription().perform(click())
 
         // assertToastDisplayed(R.string.saved_to_device)
         waitUntil { testFile.readText() == expectedContent }

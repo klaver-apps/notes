@@ -31,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.refreshStatusBarPin
@@ -138,16 +139,16 @@ class SettingsFragmentTest : UiTestBase() {
         navigateTo(R.id.Settings)
 
         // "View" is a segmented button
-        onView(allOf(withText(R.string.grid), isDescendantOfA(withId(R.id.View))))
+        onView(allOf(withText(CommonsR.string.grid), isDescendantOfA(withId(R.id.View))))
             .perform(scrollTo(), click())
 
         // Boolean preferences are switches: tapping the row toggles them
         onView(withId(R.id.ShowDateOnCards)).perform(scrollTo(), click())
 
         onView(withId(R.id.NotesSortOrder)).perform(scrollTo(), click())
-        onDisplayView(withText(R.string.ascending)).perform(click())
+        onDisplayView(withText(CommonsR.string.ascending)).perform(click())
         val saveSortOrderButton =
-            onDisplayView(allOf(withId(android.R.id.button1), withText(R.string.save)))
+            onDisplayView(allOf(withId(android.R.id.button1), withText(CommonsR.string.save)))
         saveSortOrderButton.perform(scrollTo(), click())
 
         onView(withId(R.id.BackupPassword)).perform(scrollTo(), click())
@@ -155,7 +156,7 @@ class SettingsFragmentTest : UiTestBase() {
             onDisplayView(allOf(withId(R.id.InputText), withContentDescription("Input")))
         backupPasswordInput.perform(replaceText("1234"), closeSoftKeyboard())
         val saveBackupPasswordButton =
-            onDisplayView(allOf(withId(android.R.id.button1), withText(R.string.save)))
+            onDisplayView(allOf(withId(android.R.id.button1), withText(CommonsR.string.save)))
         saveBackupPasswordButton.perform(scrollTo(), click())
 
         onView(withId(R.id.SecureFlag)).perform(scrollTo(), click())
@@ -240,7 +241,7 @@ class SettingsFragmentTest : UiTestBase() {
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, click()))
         R.string.tap_for_more_options.byContentDescription().perform(click())
         R.string.delete_forever.byText().perform(click())
-        R.string.delete.byText(withId(android.R.id.button1)).perform(click())
+        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Settings)
@@ -306,12 +307,12 @@ class SettingsFragmentTest : UiTestBase() {
         assertLogAppeared("ExportExtensions", "Finished backup ")
 
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
-        R.string.delete.byContentDescription().perform(click())
+        CommonsR.string.delete.byContentDescription().perform(click())
         onView(withText("Test Foo")).check(doesNotExist())
         navigateTo(R.id.Deleted)
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
         R.string.delete_forever.byContentDescription().perform(click())
-        R.string.delete.byText(withId(android.R.id.button1)).perform(click())
+        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Settings)

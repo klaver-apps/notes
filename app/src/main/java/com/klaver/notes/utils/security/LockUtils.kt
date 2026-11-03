@@ -5,6 +5,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import javax.crypto.Cipher
@@ -29,7 +30,7 @@ fun showBiometricOrPinPrompt(
                             BiometricManager.Authenticators.DEVICE_CREDENTIAL
                     )
                 } else {
-                    setNegativeButtonText(context.getString(R.string.cancel))
+                    setNegativeButtonText(context.getString(CommonsR.string.cancel))
                     setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                 }
             }

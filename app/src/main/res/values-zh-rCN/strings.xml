@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">关于</string>
     <string name="add_images">添加图片</string>
     <string name="add_item">添加项目</string>
     <string name="add_label">添加标签</string>
@@ -10,14 +9,12 @@
     <string name="all">所有</string>
     <string name="always_show_search_bar">始终显示展开的搜索栏</string>
     <string name="always_show_search_bar_hint">启用后，将始终在布局中显示搜索栏而不是用顶栏中的搜索图标进行展示</string>
-    <string name="appearance">外观</string>
     <string name="archive">存档</string>
     <string name="archived">已存档</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">存档了 %1$d 则笔记</item>
         <item quantity="other">存档了 %1$d 则笔记</item>
     </plurals>
-    <string name="ascending">升序</string>
     <string name="attach_file">附件文件</string>
     <plurals name="attachments">
         <item quantity="one">附件</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">在指定的空闲时间后自动保存笔记</string>
     <string name="auto_sort_by_checked">将勾选项目排到末尾</string>
     <string name="auto_sort_by_checked_timestamp">根据勾选时间排列勾选项顺序</string>
-    <string name="back">返回</string>
     <string name="backup">备份</string>
     <string name="backup_password">备份密码</string>
     <string name="backup_password_hint">如果设置密码，未来备份的ZIP压缩包都会被加密且受密码保护。</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">已启用生物特征/PIN锁</string>
     <string name="bold">粗体</string>
     <string name="calculating">计算中…</string>
-    <string name="cancel">取消</string>
     <plurals name="cant_add_files">
         <item quantity="one">无法添加 %1$d 个文件</item>
         <item quantity="other">无法添加 %1$d 个文件</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">无法加载文件。它可能已被移动或删除</string>
     <string name="cant_load_image">无法加载图片。它可能已被移动或删除</string>
     <string name="cant_open_link">打不开链接</string>
-    <string name="change_color">更改色彩</string>
     <string name="change_color_default_message">★  标记新笔记的默认颜色。</string>
     <string name="change_color_message">挑个颜色或创建一个新颜色。你也可以长按颜色来进行编辑</string>
     <string name="change_note">更改笔记</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">清理</string>
     <string name="cleanup_finished_summary">从 %2$d 则笔记中删除了 %1$d  个缺失的附件</string>
     <string name="cleanup_finished_title">清理完毕</string>
-    <string name="clear">清除</string>
     <string name="clear_data">清除数据</string>
     <string name="clear_data_message">所有笔记、图像、文件和音频都将永久删除</string>
     <string name="clear_formatting">清除格式</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">转换到清单</string>
     <string name="convert_to_text_note">转换到文本笔记</string>
     <string name="copied_link">链接已复制到剪贴板</string>
-    <string name="copy">复制</string>
     <string name="crash_export_backup">导出备份不幸失败。可用  \'%1$s\' 按钮报告崩溃或尝试通过“%2$s”导出原始数据库文件（SQLite）。它只包含笔记内容，没有附件。但如果成功，你可以通过从其他应用导选项把笔记导入回来。</string>
     <string name="crash_export_backup_failed">导出备份不幸失败。请用  \'%1$s\' 按钮报告崩溃</string>
     <string name="crash_export_backup_message">你可以单击  \'%1$s\' 试着创建笔记备份。如果崩溃造成数据损坏/破坏，创建备份可能失败。如果出现这种情况，用  \'%2$s\' 按钮报告崩溃</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">发生了意外错误。抱歉造成不便。</string>
     <string name="create_github_issue">在Github创建问题</string>
     <string name="creation_date">创建时间</string>
-    <string name="custom">自定义</string>
     <string name="daily">每天</string>
     <string name="dark">深</string>
     <string name="data_in_public">在公共文件夹中存储数据</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">将所选日期格式应用于笔记概览</string>
     <string name="date_format_note_view">日期时间格式笔记视图</string>
     <string name="date_format_overview">日期时间格式概览</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">天</item>
         <item quantity="other">天</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">通过生物识别技术解密数据库</string>
     <string name="default_color_hint">这是新笔记的默认颜色。要更改它，请让另一个颜色成为默认颜色</string>
     <string name="default_list_note_view_mode">默认清单笔记视图模式</string>
-    <string name="delete">删除</string>
     <string name="delete_all">删除全部</string>
     <string name="delete_all_notes">删除全部笔记？</string>
     <string name="delete_audio_recording_forever">永久删除录音？</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">正在删除文件</string>
     <string name="deleting_images">正在删除图片</string>
-    <string name="descending">降序</string>
     <string name="disable">停用</string>
     <string name="disable_data_in_public">将数据移回内部文件夹</string>
     <string name="disable_lock_description">这也会解密数据库</string>
     <string name="disable_lock_title">停用生物特征/PIN锁</string>
     <string name="disabled">禁用</string>
     <string name="disallow_screenshots">禁止截屏</string>
-    <string name="discard">取消</string>
     <string name="display_text">要展示的我呢本</string>
     <string name="documentation">文档</string>
-    <string name="donate">捐赠</string>
     <string name="drag_handle">拖动处理</string>
     <string name="duplicate">重复项</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d 个重复项</item>
         <item quantity="other">%1$d 个重复项</item>
     </plurals>
-    <string name="edit">编辑</string>
     <string name="edit_color">编辑颜色</string>
     <string name="edit_label">编辑标签</string>
     <string name="edit_link">编辑链接</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">实验性功能：默认情况下，启用锁定功能不会对数据库进行加密。您可以选择启用数据库加密功能，该功能可与“data in public”选项结合使用，使数据库位于公共文件夹中但保持加密状态。请注意，数据库加密功能目前尚不稳定。</string>
     <string name="encrypt_database_via_biometric">通过生物识别技术加密数据库</string>
     <string name="encrypting_database_biometric">通过生物识别技术对数据库进行加密</string>
-    <string name="error">出错</string>
+    <string name="error_title">出错</string>
     <string name="error_loading_data">从数据库加载一些数据时出错。无法显示损坏的笔记。可用“%1$s”清理（删除损坏的笔记）数据库</string>
     <string name="error_while_renaming_file">重命名文件时出错</string>
     <string name="error_while_renaming_image">重命名图片时出错</string>
@@ -192,7 +178,6 @@
     <string name="export">导出</string>
     <string name="export_backup">导出备份</string>
     <string name="export_database">导出数据库</string>
-    <string name="export_settings">导出设置</string>
     <string name="export_settings_failure">未能导出设置，你选择的路径有效吗？</string>
     <string name="export_settings_message">所有设置都导出为 JSON 文件，该文件可用于重新导所存储的设置。请注意，这个文件中并不包含已加密的设置，如自动备份密码或生物特征加密密钥</string>
     <string name="export_settings_success">成功地导出了设置</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">正在导出备份</string>
     <string name="extracted_files">已提取文件</string>
-    <string name="filter">过滤</string>
-    <string name="folder">文件夹</string>
     <string name="follow_system">系统主题</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">为了从 Google Keep 导入笔记，你必须下载 Google Takeout ZIP 文件。只选中”Keep\"数据即可。单击“帮助”获取更多信息。如果你已经有 Takeout ZIP 文件，单击“导入”并选中 这个 ZIP 文件</string>
-    <string name="grid">网格</string>
     <string name="help">帮助</string>
     <string name="hours">小时</string>
     <string name="image_format_not_supported">不支持该图片格式</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">如果你的备份文件没有密码保护，按下“导入”即可。如有，请输入正确的密码。</string>
     <string name="import_from_notally">要从 Notally 导入，请使用\" %1$s\" </string>
     <string name="import_other">从其它APP导入笔记</string>
-    <string name="import_settings">导入设置</string>
     <string name="import_settings_failure">导入设置失败，选对文件了吗？</string>
     <string name="import_settings_message">为了导入设置，请选择有效的 Notes 设置 JSON 文件</string>
     <string name="import_settings_success">成功地导入了设置</string>
@@ -252,13 +233,11 @@
     <string name="labels">标签</string>
     <string name="labels_hidden_in_overview">启用本选项后，概览中将看不到笔记的标签</string>
     <string name="labels_hidden_in_overview_title">在概览中隐藏标签</string>
-    <string name="large">大</string>
     <string name="last_used">上次使用</string>
     <string name="libraries">库</string>
     <string name="light">浅</string>
     <string name="link">链接</string>
     <string name="link_note">关联笔记</string>
-    <string name="list">列表</string>
     <string name="list_item_auto_sort">对清单项目排序</string>
     <string name="locked">已锁定</string>
     <string name="make_default">成为默认色</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">导航显示的最多标签数量</string>
     <string name="max_lines_to_display">笔记最多显示几行</string>
     <string name="max_lines_to_display_title">标题最多显示行数</string>
-    <string name="medium">中</string>
     <string name="migrating_data">迁移数据中…</string>
     <string name="migration_moving_attachments">移动附件中…</string>
     <string name="migration_splitting_notes">正在分割过大的笔记…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">将数据库移动到外部文件夹</string>
     <string name="moving_database_to_internal">将数据库移动到内部文件夹</string>
     <string name="new_color">新颜色</string>
-    <string name="next">下一个</string>
     <string name="no_auto_sort">无账户</string>
-    <string name="none">无</string>
     <string name="not_exists">%1$s\' 不存在</string>
     <string name="note">笔记</string>
     <string name="note_text_too_long_truncated">文本过长，缩短到了 %1$d 个字符</string>
     <string name="note_too_big_truncating">笔记过大无法保存。被缩短到 %1$s 个字符（先前为：%2$s 个）</string>
-    <string name="notes">笔记</string>
     <plurals name="notes">
         <item quantity="one">笔记</item>
         <item quantity="other">笔记</item>
@@ -311,7 +286,7 @@
     <string name="others">其他</string>
     <string name="pause">暂停</string>
     <string name="paused">已暂停</string>
-    <string name="pin">置于顶部</string>
+    <string name="pin_note">置于顶部</string>
     <string name="pin_to_status_bar">固定到状态栏</string>
     <string name="pinned">已置顶</string>
     <string name="plain_text_files">Markdown/纯文本文件</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">请授予 Notes 录音权限。录音永远不会离开你的设备</string>
     <string name="please_grant_app_notification">请授予 Notes 发送通知的权限</string>
     <string name="please_grant_app_notification_auto_backup">如果自动备份失败，你会收到一则通知（前提是你授予了 Notes 发送通知的权限）</string>
-    <string name="previous">前一个</string>
     <string name="quillpad_help">要从 Quillpad 导入笔记，必须将 Quillpad 笔记导出为 .ZIP 备份文件。具体步骤为打开 Quillpad，转到设置&gt;备份&gt;创建备份，在手机上保存 .ZIP 。\n\n如果已经有 Quillpad 的 .ZIP 备份文件，单击导入并选中该文件。</string>
     <string name="rate">给应用打分</string>
     <string name="read_only">只读</string>
     <string name="ready_to_record">准备好录音了</string>
-    <string name="record_audio">录音</string>
     <string name="recording">录音中…</string>
-    <string name="redo">重做</string>
     <string name="reimport_database">重新导入数据库</string>
     <string name="reimport_database_failed">重新导入数据库失败</string>
     <string name="reimport_database_message">现在可以试着重新导入原始数据库。这将删除当前损坏的数据库（会在 Android/media/com.klaver.notes/logs 中存储一个备份），之后跳过损坏的笔记（如有可能）试着导入原始数据库</string>
@@ -351,29 +323,21 @@
         <item quantity="other">还原了 %1$d 则笔记</item>
     </plurals>
     <string name="resume">继续</string>
-    <string name="save">保存</string>
     <string name="save_recording">保存录音？</string>
     <string name="save_to_device">保存到设备</string>
     <string name="saved_to_device">已保存到设备</string>
     <string name="saved_to_app">已保存至 Notes</string>
-    <string name="search">搜索</string>
-    <string name="security">安全</string>
-    <string name="select_all">全选</string>
     <string name="select_labels">选择标签</string>
     <string name="select_note">选择笔记</string>
     <string name="send_feedback">发送反馈</string>
     <string name="set_as_default_color">设为默认色？</string>
     <string name="set_as_default_color_message">将此颜色设为新笔记的默认色</string>
-    <string name="settings">设置</string>
-    <string name="share">分享</string>
     <string name="single_file">单个文件</string>
     <string name="single_note_or_list">单条笔记</string>
-    <string name="skip">跳过</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">跳过了 %1$s 则损坏的笔记</item>
         <item quantity="other">跳过了 %1$s 则损坏的笔记</item>
     </plurals>
-    <string name="small">小</string>
     <string name="something_went_wrong">出错了。请重试。</string>
     <string name="something_went_wrong_audio">出错了。录音文件可能已被移走或删除。错误：(%1$d, %2$d)</string>
     <string name="sort_direction">排列方向</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">文本大小（笔记编辑器）</string>
     <string name="text_size_overview">文本大小（概述）</string>
     <string name="text_size_preview">乱数假文</string>
-    <string name="theme">主题</string>
     <string name="theme_use_dynamic_colors">使用系统的壁纸颜色</string>
     <string name="time">使用系统壁纸颜色</string>
     <string name="time_24h">24 小时</string>
     <string name="time_am_pm">时间</string>
     <string name="time_format_note_view">时间格式笔记视图</string>
     <string name="time_format_overview">时间格式概览</string>
-    <string name="title">标题</string>
     <string name="to_pin_note_status_bar">要固定笔记到状态栏，请允许本应用发送通知。轻按系统设置&gt;权限，允许通知</string>
     <string name="to_record_audio">要录音，请允许 Notes 访问你的麦克风。轻按“设置”&gt;“权限”，打开麦克风</string>
     <string name="unarchive">取消存档</string>
@@ -408,11 +370,10 @@
         <item quantity="other">恢复了 %1$d 则已存档的笔记</item>
     </plurals>
     <string name="uncheck_all_items">取消选中所有项目</string>
-    <string name="undo">撤销</string>
     <string name="unknown_error">未知错误</string>
     <string name="unknown_name">未知名称</string>
     <string name="unlabeled">未加标签</string>
-    <string name="unlock">通过生物特征/PIN解除锁定</string>
+    <string name="unlock_biometric">通过生物特征/PIN解除锁定</string>
     <string name="unlock_with_biometrics_not_setup">你先前已启用了生物特征锁，但生物特征/PIN目前在你的设备上没有配置好。如果你希望停用生物特征锁，请按下“停用”，不然请为你的设备配置生物特征/PIN</string>
     <string name="unpin">取消固定</string>
     <string name="unpin_from_status_bar">取消状态栏固定</string>

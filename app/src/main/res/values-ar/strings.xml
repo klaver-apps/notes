@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">حول التطبيق</string>
     <string name="add_images">إضافة صور</string>
     <string name="add_item">إضافة عنصر</string>
     <string name="add_label">إضافة تسمية</string>
@@ -10,14 +9,12 @@
     <string name="all">الكل</string>
     <string name="always_show_search_bar">إظهار شريط البحث موسعا دائمًا</string>
     <string name="always_show_search_bar_hint">عند تفعيل هذا الخيار، سيظهر شريط البحث دائمًا في الواجهة بدلًا من استخدام أيقونة البحث في الشريط العلوي</string>
-    <string name="appearance">المظهر</string>
     <string name="archive">الأرشيف</string>
     <string name="archived">مؤرشف</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">مؤرشف %1$d ملاحظة</item>
         <item quantity="other">مؤرشف %1$d ملاحظات</item>
     </plurals>
-    <string name="ascending">تصاعدي</string>
     <string name="attach_file">إرفاق ملف</string>
     <plurals name="attachments">
         <item quantity="one">المرفق</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">حفظ الملاحظة تلقائيًا بعد مدة سكون محددة</string>
     <string name="auto_sort_by_checked">نقل العناصر المحددة إلى النهاية</string>
     <string name="auto_sort_by_checked_timestamp">ترتيب العناصر المحددة حسب وقت التحديد</string>
-    <string name="back">رجوع</string>
     <string name="backup">نسخة احتياطية</string>
     <string name="backup_password">كلمة المرور للنسخة الاحتياطية</string>
     <string name="backup_password_hint">عند تعيين هذا، سيتم تشفير جميع ملفات النسخ الاحتياطية المستقبلية (ZIP) وحمايتها بكلمة مرور</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">تم تفعيل قفل القياسات الحيوية/‏PIN</string>
     <string name="bold">عريض</string>
     <string name="calculating">جارٍ الحساب…</string>
-    <string name="cancel">إلغاء</string>
     <plurals name="cant_add_files">
         <item quantity="one">تعذرت إضافة %1$d ملف</item>
         <item quantity="other">تعذرت إضافة %1$d ملفات</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">تعذر تحميل الملف. ربما تم نقله أو حذفه</string>
     <string name="cant_load_image">تعذر تحميل الصورة. ربما تم نقلها أو حذفها</string>
     <string name="cant_open_link">تعذر فتح الرابط</string>
-    <string name="change_color">تغيير اللون</string>
     <string name="change_color_default_message">العلامة ★ تشير إلى اللون الافتراضي للملاحظات الجديدة</string>
     <string name="change_color_message">اختر لونًا أو أنشئ لونًا جديدًا.\nيمكنك أيضًا تعديل اللون بالضغط المطول عليه.</string>
     <string name="change_note">تغيير الملاحظة</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">تنظيف</string>
     <string name="cleanup_finished_summary">تمت إزالة %1$d من المرفقات المفقودة من %2$d ملاحظات</string>
     <string name="cleanup_finished_title">اكتمل التنظيف</string>
-    <string name="clear">مسح</string>
     <string name="clear_data">مسح البيانات</string>
     <string name="clear_data_message">سيتم حذف جميع الملاحظات ,الصور ,الملفات , و التسجيلات الصوتية نهائيًا</string>
     <string name="clear_formatting">مسح التنسيق</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">تحويل إلى قائمة</string>
     <string name="convert_to_text_note">تحويل إلى ملاحظة نصية</string>
     <string name="copied_link">تم نسخ الرابط إلى الحافظة</string>
-    <string name="copy">نسخ</string>
     <string name="crash_export_backup">للأسف، فشل تصدير النسخة الاحتياطية.\nيمكنك استخدام الزر \'%1$s\' للإبلاغ عن الأعطال أو محاولة تصدير ملف قاعدة البيانات الخام (SQLite) عبر \'%2$s\'. وسيتضمن هذا الملف محتويات الملاحظات فقط، دون المرفقات. ولكن في حال نجاح العملية، يمكنك استيراده مرة أخرى عبر خيار «الاستيراد من تطبيقات أخرى».</string>
     <string name="crash_export_backup_failed">للأسف، فشل تصدير النسخة الاحتياطية.\nيرجى استخدام زر \'%1$s\' للإبلاغ عن العطل.</string>
     <string name="crash_export_backup_message">يمكنك محاولة إنشاء نسخة احتياطية من ملاحظاتك بالنقر على \'%1$s\'.\nقد يفشل ذلك إذا أدى العطل إلى تلف البيانات. في هذه الحالة، يرجى استخدام زر \'%2$s\' للإبلاغ عن العطل</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">حدث خطأ غير متوقع.\nنعتذر عن الإزعاج.</string>
     <string name="create_github_issue">إنشاء مشكلة على GitHub</string>
     <string name="creation_date">تم الإنشاء</string>
-    <string name="custom">مخصص</string>
     <string name="daily">يومي</string>
     <string name="dark">داكن</string>
     <string name="data_in_public">تخزين البيانات في المجلد العام</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">يطبق تنسيق التاريخ والوقت المحدد في عرض الملاحظات</string>
     <string name="date_format_note_view">تنسيق التاريخ والوقت في عرض الملاحظة</string>
     <string name="date_format_overview">تنسيق التاريخ والوقت في العرض العام</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">يوم</item>
         <item quantity="other">أيام</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">فك تشفير قاعدة البيانات باستخدام تقنية القياسات الحيوية</string>
     <string name="default_color_hint">هذا هو اللون الافتراضي للملاحظات الجديدة. لتغييره، عيّن لونًا آخر كافتراضي</string>
     <string name="default_list_note_view_mode">وضع عرض الملاحظات (قائمة) الافتراضي</string>
-    <string name="delete">حذف</string>
     <string name="delete_all">حذف الكل</string>
     <string name="delete_all_notes">هل تريد حذف جميع الملاحظات؟</string>
     <string name="delete_audio_recording_forever">هل تريد حذف التسجيل الصوتي نهائيًا؟</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">جارٍ حذف الملفات</string>
     <string name="deleting_images">جارٍ حذف الصور</string>
-    <string name="descending">تنازلي</string>
     <string name="disable">تعطيل</string>
     <string name="disable_data_in_public">نقل البيانات مرة أخرى إلى المجلد الداخلي</string>
     <string name="disable_lock_description">سيؤدي ذلك أيضًا إلى فك تشفير قاعدة البيانات</string>
     <string name="disable_lock_title">تعطيل القفل باستخدام البصمة/رمز PIN</string>
     <string name="disabled">معطّل</string>
     <string name="disallow_screenshots">منع لقطات الشاشة</string>
-    <string name="discard">تجاهل</string>
     <string name="display_text">النص المراد عرضه</string>
     <string name="documentation">التوثيق</string>
-    <string name="donate">التبرع</string>
     <string name="drag_handle">مقبض السحب</string>
     <string name="duplicate">تكرار</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d نسخة مكررة</item>
         <item quantity="other">%1$d نسخ مكررة</item>
     </plurals>
-    <string name="edit">تحرير</string>
     <string name="edit_color">تعديل اللون</string>
     <string name="edit_label">تعديل التصنيف</string>
     <string name="edit_link">تعديل الرابط</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">تجريبي: بشكل افتراضي، لا يؤدي تمكين القفل إلى تشفير قاعدة البيانات. يمكنك اختيارياً تمكين تشفير قاعدة البيانات، وهو ما يمكن استخدامه بالاقتران مع الخيار «البيانات في المجلد العام» لوضع قاعدة البيانات في مجلد عام، ولكن بشكل مشفر. يرجى العلم بأن تشفير قاعدة البيانات ليس مستقراً بعد.</string>
     <string name="encrypt_database_via_biometric">تشفير قاعدة البيانات باستخدام تقنية القياسات الحيوية</string>
     <string name="encrypting_database_biometric">تشفير قاعدة البيانات باستخدام تقنية القياسات الحيوية</string>
-    <string name="error">خطأ</string>
+    <string name="error_title">خطأ</string>
     <string name="error_loading_data">حدث خطأ أثناء تحميل بعض البيانات من قاعدة البيانات. لن يتم عرض الملاحظات التالفة.\nيمكنك تنظيف قاعدة البيانات (حذف الملاحظات التالفة) باستخدام \'%1$s\'</string>
     <string name="error_while_renaming_file">حدث خطأ أثناء إعادة تسمية الملف</string>
     <string name="error_while_renaming_image">حدث خطأ أثناء إعادة تسمية الصورة</string>
@@ -192,7 +178,6 @@
     <string name="export">تصدير</string>
     <string name="export_backup">تصدير النسخة الاحتياطية</string>
     <string name="export_database">تصدير قاعدة البيانات</string>
-    <string name="export_settings">تصدير الإعدادات</string>
     <string name="export_settings_failure">فشل تصدير الإعدادات، هل اخترت مسارًا غير صالح؟</string>
     <string name="export_settings_message">سيتم تصدير جميع الإعدادات إلى ملف JSON، والذي يمكن استخدامه لإعادة استيراد الإعدادات المحفوظة.\n\nيرجى ملاحظة أن هذا لا يشمل الإعدادات المشفرة مثل كلمة المرور للنسخ الاحتياطي التلقائي أو مفتاح التشفير البيومتري</string>
     <string name="export_settings_success">تم تصدير الإعدادات بنجاح</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">جارٍ تصدير النسخة الاحتياطية</string>
     <string name="extracted_files">تم استخراج الملفات</string>
-    <string name="filter">تصفية</string>
-    <string name="folder">مجلد</string>
     <string name="follow_system">اتباع إعدادات النظام</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">لاستيراد ملاحظاتك من Google Keep، يجب تنزيل ملف ZIP من Google Takeout. حدّد فقط بيانات \"Keep\". انقر على \"مساعدة\" لمزيد من المعلومات.\n\nإذا كان لديك بالفعل ملف Takeout ZIP، انقر على \"استيراد\" واختر ملف ZIP.</string>
-    <string name="grid">شبكة</string>
     <string name="help">مساعدة</string>
     <string name="hours">ساعات</string>
     <string name="image_format_not_supported">تنسيق الصورة غير مدعوم</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">إذا لم تكن النسخة الاحتياطية محمية بكلمة مرور، فقط اضغط على \"استيراد\"، وإلا أدخل كلمة المرور الصحيحة.</string>
     <string name="import_from_notally">للاستيراد من Notally، ما عليك سوى استخدام \"%1$s\" بدلاً من ذلك</string>
     <string name="import_other">استيراد الملاحظات من تطبيق آخر</string>
-    <string name="import_settings">استيراد الإعدادات</string>
     <string name="import_settings_failure">فشل استيراد الإعدادات، هل اخترت الملف الصحيح؟</string>
     <string name="import_settings_message">لاستيراد الإعدادات، يرجى اختيار ملف JSON صالح لإعدادات التطبيق</string>
     <string name="import_settings_success">تم استيراد الإعدادات بنجاح</string>
@@ -252,13 +233,11 @@
     <string name="labels">التسميات</string>
     <string name="labels_hidden_in_overview">بتفعيل هذا الخيار، سيتم إخفاء تسميات الملاحظات في العرض العام\n</string>
     <string name="labels_hidden_in_overview_title">إخفاء التسميات في العرض العام</string>
-    <string name="large">كبير</string>
     <string name="last_used">الأحدث استخدامًا</string>
     <string name="libraries">المكتبات</string>
     <string name="light">فاتح</string>
     <string name="link">رابط</string>
     <string name="link_note">ربط ملاحظة</string>
-    <string name="list">قائمة</string>
     <string name="list_item_auto_sort">فرز عناصر القائمة</string>
     <string name="locked">مقفل</string>
     <string name="make_default">تعيين كافتراضي</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">الحد الأقصى لعدد التسميات المعروضة في لوحة التنقل</string>
     <string name="max_lines_to_display">الحد الأقصى لعدد الأسطر المعروضة في الملاحظة</string>
     <string name="max_lines_to_display_title">الحد الأقصى لعدد الأسطر المعروضة في العنوان</string>
-    <string name="medium">متوسط</string>
     <string name="migrating_data">جارٍ ترحيل البيانات…</string>
     <string name="migration_moving_attachments">جارٍ نقل المرفقات…</string>
     <string name="migration_splitting_notes">جارٍ تقسيم الملاحظات كبيرة الحجم…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">نقل قاعدة البيانات إلى مجلد خارجي</string>
     <string name="moving_database_to_internal">نقل قاعدة البيانات إلى مجلد داخلي</string>
     <string name="new_color">لون جديد</string>
-    <string name="next">التالي</string>
     <string name="no_auto_sort">بدون فرز تلقائي</string>
-    <string name="none">لا شيء</string>
     <string name="not_exists">%1$s\' غير موجود</string>
     <string name="note">ملاحظة</string>
     <string name="note_text_too_long_truncated">النص طويل جدًا، تم اقتطاعه إلى  %1$d حرفًا</string>
     <string name="note_too_big_truncating">الملاحظة كبيرة جدًا للحفظ، تم اقتطاعها إلى  %1$s حرفًا (كانت: %2$s)</string>
-    <string name="notes">ملاحظات</string>
     <plurals name="notes">
         <item quantity="one">ملاحظة</item>
         <item quantity="other">ملاحظات</item>
@@ -311,7 +286,7 @@
     <string name="others">أخرى</string>
     <string name="pause">إيقاف مؤقت</string>
     <string name="paused">متوقف مؤقتًا</string>
-    <string name="pin">تثبيت</string>
+    <string name="pin_note">تثبيت</string>
     <string name="pin_to_status_bar">تثبيت في شريط الحالة</string>
     <string name="pinned">مثبّت</string>
     <string name="plain_text_files">ملفات Markdown / نص عادي</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">يرجى منح Notes الإذن لتسجيل الصوت. التسجيلات لا تغادر جهازك أبدًا</string>
     <string name="please_grant_app_notification">يرجى منح Notes الإذن لإرسال الإشعارات</string>
     <string name="please_grant_app_notification_auto_backup">في حال فشل النسخ الاحتياطي التلقائي، يمكنك تلقي إشعار عند منح التطبيق إذن الإشعارات</string>
-    <string name="previous">السابق</string>
     <string name="quillpad_help">لاستيراد ملاحظاتك من Quillpad، يجب عليك تصدير ملاحظات Quillpad كملف نسخ احتياطي بتنسيق .ZIP. للقيام بذلك، افتح تطبيق Quillpad، وانتقل إلى «الإعدادات» &gt; «النسخ الاحتياطي» &gt; «إنشاء نسخة احتياطية»، ثم احفظ ملف .ZIP على هاتفك. \n\nإذا كان لديك بالفعل ملف نسخ احتياطي بتنسيق .ZIP من Quillpad، فانقر على «استيراد» واختر الملف.</string>
     <string name="rate">تقييم هذا التطبيق</string>
     <string name="read_only">للقراءة فقط</string>
     <string name="ready_to_record">جاهز للتسجيل</string>
-    <string name="record_audio">تسجيل الصوت</string>
     <string name="recording">جارٍ التسجيل…</string>
-    <string name="redo">إعادة</string>
     <string name="reimport_database">إعادة استيراد قاعدة البيانات</string>
     <string name="reimport_database_failed">فشل إعادة استيراد قاعدة البيانات</string>
     <string name="reimport_database_message">يمكنك الآن محاولة إعادة استيراد قاعدة البيانات الأولية. سيؤدي ذلك إلى حذف قاعدة البيانات التالفة الحالية (سيتم تخزين نسخة احتياطية في المجلد \'Android/media/com.klaver.notes/logs\') ثم محاولة استيراد قاعدة البيانات الأولية مع تخطي الملاحظات التالفة إن أمكن</string>
@@ -351,29 +323,21 @@
         <item quantity="other">تمت استعادة %1$d ملاحظات</item>
     </plurals>
     <string name="resume">استئناف</string>
-    <string name="save">حفظ</string>
     <string name="save_recording">حفظ التسجيل؟</string>
     <string name="save_to_device">حفظ على الجهاز</string>
     <string name="saved_to_device">تم الحفظ على الجهاز</string>
     <string name="saved_to_app">تم الحفظ في Notes</string>
-    <string name="search">بحث</string>
-    <string name="security">الأمان</string>
-    <string name="select_all">تحديد الكل</string>
     <string name="select_labels">تحديد التسميات</string>
     <string name="select_note">تحديد الملاحظة</string>
     <string name="send_feedback">إرسال ملاحظات</string>
     <string name="set_as_default_color">تعيين كلون افتراضي؟</string>
     <string name="set_as_default_color_message">عيّن هذا اللون كافتراضي للملاحظات الجديدة</string>
-    <string name="settings">الإعدادات</string>
-    <string name="share">مشاركة</string>
     <string name="single_file">ملف واحد</string>
     <string name="single_note_or_list">ملاحظة واحدة أو قائمة واحدة</string>
-    <string name="skip">تخطي</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">تم تخطي الملاحظة %1$sالتالفة</item>
         <item quantity="other">تم تخطي الملاحظات %1$sالتالفة</item>
     </plurals>
-    <string name="small">صغير</string>
     <string name="something_went_wrong">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
     <string name="something_went_wrong_audio">حدث خطأ ما. قد يكون تسجيل الصوت قد تم نقله أو حذفه.\n\nالخطأ: (%1$d، %2$d)</string>
     <string name="sort_direction">اتجاه الترتيب</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">حجم النص (محرر الملاحظات)</string>
     <string name="text_size_overview">حجم النص (عرض النظرة العامة)</string>
     <string name="text_size_preview">نص تجريبي (Lorem ipsum dolor sit)</string>
-    <string name="theme">المظهر</string>
     <string name="theme_use_dynamic_colors">استخدام ألوان خلفية النظام</string>
     <string name="time">الوقت</string>
     <string name="time_24h">24 ساعة</string>
     <string name="time_am_pm">ص/م</string>
     <string name="time_format_note_view">تنسيق الوقت في عرض الملاحظات</string>
     <string name="time_format_overview">تنسيق الوقت في عرض النظرة العامة</string>
-    <string name="title">العنوان</string>
     <string name="to_pin_note_status_bar">لتثبيت ملاحظة في شريط الحالة، يجب السماح لـ Notes بإرسال الإشعارات. انتقل إلى الإعدادات &gt; الأذونات وفعّل الإشعارات</string>
     <string name="to_record_audio">لتسجيل الصوت، يجب السماح لـ Notes بالوصول إلى الميكروفون. انتقل إلى الإعدادات &gt; الأذونات وفعّل الميكروفون</string>
     <string name="unarchive">إلغاء الأرشفة</string>
@@ -408,11 +370,10 @@
         <item quantity="other">تم إلغاء أرشفة %1$d ملاحظات</item>
     </plurals>
     <string name="uncheck_all_items">إلغاء تحديد جميع العناصر</string>
-    <string name="undo">تراجع</string>
     <string name="unknown_error">خطأ غير معروف</string>
     <string name="unknown_name">اسم غير معروف</string>
     <string name="unlabeled">بدون تصنيف</string>
-    <string name="unlock">فتح القفل باستخدام البصمة/رمز PIN</string>
+    <string name="unlock_biometric">فتح القفل باستخدام البصمة/رمز PIN</string>
     <string name="unlock_with_biometrics_not_setup">لقد قمت سابقًا بتمكين القفل البيومتري، لكن البصمة/رمز PIN غير مُعدّين على جهازك حاليًا.\n\nإذا كنت ترغب في تعطيل القفل البيومتري اضغط تعطيل، وإلا قم بإعداد البصمة/رمز PIN على جهازك</string>
     <string name="unpin">إلغاء التثبيت</string>
     <string name="unpin_from_status_bar">إلغاء التثبيت من شريط الحالة</string>

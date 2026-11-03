@@ -32,6 +32,7 @@ import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.google.android.material.textview.MaterialTextView
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.cancelAutoRemoveOldDeletedNotes
 import com.klaver.notes.data.imports.Display
@@ -248,7 +249,7 @@ class SettingsFragment : Fragment() {
                                         .setMessage(
                                             R.string.please_grant_app_notification_auto_backup
                                         )
-                                        .setNegativeButton(R.string.skip, null)
+                                        .setNegativeButton(CommonsR.string.skip, null)
                                         .setPositiveButton(R.string.continue_) { _, _ ->
                                             it.requestPermissions(arrayOf(permission), 0)
                                         }
@@ -625,11 +626,11 @@ class SettingsFragment : Fragment() {
     }
 
     private fun autoEmptyBinLabel(days: Int): String =
-        if (days == 0) getString(R.string.never)
+        if (days == 0) getString(CommonsR.string.never)
         else
             getString(
                 R.string.after_duration,
-                "$days ${requireContext().getQuantityStringPlain(R.plurals.days, days).lowercase()}",
+                "$days ${requireContext().getQuantityStringPlain(R.plurals.days_unit, days).lowercase()}",
             )
 
     private fun NotesPreferences.setupBackup(binding: FragmentSettingsBinding) {
@@ -782,8 +783,8 @@ class SettingsFragment : Fragment() {
 
     private fun backupPeriodLabel(days: Int): String =
         when (days) {
-            0 -> getString(R.string.never)
-            1 -> getString(R.string.every_day)
+            0 -> getString(CommonsR.string.never)
+            1 -> getString(CommonsR.string.every_day)
             7 -> getString(R.string.every_week)
             30 -> getString(R.string.every_month)
             else -> getString(R.string.every_n_days, days)
@@ -862,7 +863,7 @@ class SettingsFragment : Fragment() {
                                     .setTitle(selectedImportSource.displayNameResId)
                                     .setItems(
                                         arrayOf(
-                                            getString(R.string.folder),
+                                            getString(CommonsR.string.folder),
                                             getString(R.string.single_file),
                                         )
                                     ) { _, which ->
@@ -919,7 +920,7 @@ class SettingsFragment : Fragment() {
                             }
                         }
                     }
-                    .setNeutralButton(R.string.cancel) { dialog, _ -> dialog.cancel() }
+                    .setNeutralButton(CommonsR.string.cancel) { dialog, _ -> dialog.cancel() }
                     .showAndFocus(allowFullSize = true)
             }
             .setCancelButton()
@@ -1130,7 +1131,7 @@ class SettingsFragment : Fragment() {
                 val pInfo =
                     requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
                 val version = pInfo.versionName
-                VersionText.text = getString(R.string.app_version, version)
+                VersionText.text = getString(R.string.version_number, version)
             } catch (_: PackageManager.NameNotFoundException) {}
         }
     }
@@ -1143,7 +1144,7 @@ class SettingsFragment : Fragment() {
                     "${getString(R.string.view_crash_logs)}: ${externalCrashesDirectory.absolutePath}"
                 )
                 .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.copy) { _, _ ->
+                .setNeutralButton(CommonsR.string.copy) { _, _ ->
                     context.copyToClipBoard(externalCrashesDirectory.absolutePath)
                 }
                 .show()
@@ -1222,7 +1223,7 @@ class SettingsFragment : Fragment() {
                     showToast(R.string.biometrics_setup_success)
                 }
             }
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(CommonsR.string.cancel, null)
             .show()
     }
 
@@ -1267,7 +1268,7 @@ class SettingsFragment : Fragment() {
                 exportBackupActivityResultLauncher.launch(intent)
             }
             .setNeutralButton(R.string.continue_) { _, _ -> onContinue() }
-            .setNegativeButton(R.string.cancel, null)
+            .setNegativeButton(CommonsR.string.cancel, null)
             .show()
     }
 

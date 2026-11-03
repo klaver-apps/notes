@@ -5,6 +5,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
@@ -32,8 +33,8 @@ class DeletedFragment : NotesFragment() {
         if (count == 0) return
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(requireContext().getQuantityString(R.plurals.empty_bin_title, count))
-            .setMessage(R.string.cannot_be_undone)
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setMessage(R.string.delete_forever_consequence)
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 deletedViewModel.deleteAllTrashedBaseNotes()
             }
             .setCancelButton()

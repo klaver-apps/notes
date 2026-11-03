@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">關於</string>
     <string name="add_images">添加圖片</string>
     <string name="add_item">新增項目</string>
     <string name="add_label">新增標籤</string>
@@ -10,14 +9,12 @@
     <string name="all">全部</string>
     <string name="always_show_search_bar">始終顯示展開狀態的搜尋列</string>
     <string name="always_show_search_bar_hint">啟用此功能後，搜尋列將始終顯示在版面上，而非在頂部工具列中使用搜尋圖示</string>
-    <string name="appearance">外觀</string>
     <string name="archive">封存</string>
     <string name="archived">已封存</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">已封存 %1$d 筆筆記</item>
         <item quantity="other">已封存 %1$d 筆筆記</item>
     </plurals>
-    <string name="ascending">升序</string>
     <string name="attach_file">附件</string>
     <plurals name="attachments">
         <item quantity="one">附件</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">在指定的空閒時間後自動儲存筆記</string>
     <string name="auto_sort_by_checked">將選取的項目排列到最後</string>
     <string name="auto_sort_by_checked_timestamp">依勾選時間對已勾選的項目進行排序</string>
-    <string name="back">返回</string>
     <string name="backup">備份</string>
     <string name="backup_password">備份密碼</string>
     <string name="backup_password_hint">如果設定密碼，未來備份的zip資料都會被加密且受密碼保護</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">生物辨識/PIN 鎖已啟用</string>
     <string name="bold">粗體</string>
     <string name="calculating">計算中…</string>
-    <string name="cancel">取消</string>
     <plurals name="cant_add_files">
         <item quantity="one">無法新增 %1$d 文件</item>
         <item quantity="other">無法新增 %1$d 文件</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">無法載入檔案。可能已經被移動或刪除</string>
     <string name="cant_load_image">無法載入圖片。可能已經被移動或刪除</string>
     <string name="cant_open_link">無法打開連結</string>
-    <string name="change_color">改變顏色</string>
     <string name="change_color_default_message">★ 標示的是新筆記的預設顏色。</string>
     <string name="change_color_message">你也可以透過長按來編輯顏色</string>
     <string name="change_note">變更筆記</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">清理</string>
     <string name="cleanup_finished_summary">已從筆記%2$d中移除遺失%1$d的附件</string>
     <string name="cleanup_finished_title">清理工作已完成</string>
-    <string name="clear">清除</string>
     <string name="clear_data">清除資料</string>
     <string name="clear_data_message">所有筆記、圖片、檔案、音訊將永遠刪除</string>
     <string name="clear_formatting">清除格式</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">轉換到清單</string>
     <string name="convert_to_text_note">轉換到文字筆記</string>
     <string name="copied_link">連結已複製至剪貼簿</string>
-    <string name="copy">複製</string>
     <string name="crash_export_backup">很遺憾，備份匯出失敗了。\n您可以使用「%1$s」按鈕回報此異常狀況，或嘗試透過「%2$s」匯出原始資料庫檔案（SQLite）。該檔案僅包含筆記內容，不包含附件。但若匯出成功，您可以透過「從其他應用程式匯入」選項將其匯入回應用程式中。</string>
     <string name="crash_export_backup_failed">很遺憾，備份匯出失敗了。\n請使用 \'%1$s\' 按鈕回報此異常狀況</string>
     <string name="crash_export_backup_message">您可以點擊「%1$s」來嘗試備份您的筆記。\n如果當機導致資料損毀或損壞，此操作可能會失敗。若發生這種情況，請使用「%2$s」按鈕回報當機</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">發生意外錯誤。 抱歉造成不便。</string>
     <string name="create_github_issue">創建 Github 問題</string>
     <string name="creation_date">建立時間</string>
-    <string name="custom">客製化</string>
     <string name="daily">每天</string>
     <string name="dark">深色</string>
     <string name="data_in_public">將資料儲存在公共資料夾中</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">在筆記概覽中套用選定的日期格式</string>
     <string name="date_format_note_view">日期與時間格式說明檢視</string>
     <string name="date_format_overview">日期與時間格式概覽</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">天</item>
         <item quantity="other">天</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">透過生物辨識解密資料庫</string>
     <string name="default_color_hint">這是新筆記的預設顏色。若要變更此顏色，請將另一種顏色設為預設色</string>
     <string name="default_list_note_view_mode">預設的清單-筆記檢視模式</string>
-    <string name="delete">刪除</string>
     <string name="delete_all">刪除全部</string>
     <string name="delete_all_notes">刪除全部筆記\?</string>
     <string name="delete_audio_recording_forever">永久刪除筆記\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">正在刪除文件</string>
     <string name="deleting_images">正在刪除圖片</string>
-    <string name="descending">降序</string>
     <string name="disable">停用</string>
     <string name="disable_data_in_public">將數據移回內部資料夾</string>
     <string name="disable_lock_description">這也會解密資料庫</string>
     <string name="disable_lock_title">停用生物辨識/PIN</string>
     <string name="disabled">禁用</string>
     <string name="disallow_screenshots">禁止截圖</string>
-    <string name="discard">取消</string>
     <string name="display_text">要顯示的文字</string>
     <string name="documentation">文件</string>
-    <string name="donate">捐贈</string>
     <string name="drag_handle">拖動處理</string>
     <string name="duplicate">重複</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d 重複</item>
         <item quantity="other">%1$d 重複項目</item>
     </plurals>
-    <string name="edit">編輯</string>
     <string name="edit_color">編輯顏色</string>
     <string name="edit_label">編輯標籤</string>
     <string name="edit_link">編輯連結</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">實驗性功能：預設情況下，啟用鎖定功能並不會對資料庫進行加密。您可以選擇性地啟用資料庫加密功能，並可與「data in public」選項搭配使用，使資料庫存放於公共資料夾中，同時保持加密狀態。請注意，資料庫加密功能目前尚未穩定。</string>
     <string name="encrypt_database_via_biometric">透過生物辨識加密資料庫</string>
     <string name="encrypting_database_biometric">透過生物辨識技術加密資料庫</string>
-    <string name="error">錯誤</string>
+    <string name="error_title">錯誤</string>
     <string name="error_loading_data">從資料庫載入部分資料時發生錯誤。損壞的筆記將不會顯示。\n您可以使用 \'%1$s\' 來清理（刪除損壞的筆記）資料庫。</string>
     <string name="error_while_renaming_file">重新命名檔案時發生錯誤</string>
     <string name="error_while_renaming_image">重新命名圖片時發生錯誤</string>
@@ -192,7 +178,6 @@
     <string name="export">匯出</string>
     <string name="export_backup">匯出備份</string>
     <string name="export_database">匯出資料庫</string>
-    <string name="export_settings">匯出設定</string>
     <string name="export_settings_failure">匯出設定失敗，您是否選擇了無效的路徑？</string>
     <string name="export_settings_message">所有設定都將匯出到 JSON 文件，可用於重新匯入已儲存的設定。請注意，這不包括自動備份密碼或生物識別加密金鑰等加密設定</string>
     <string name="export_settings_success">成功匯出設定</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">匯出備份</string>
     <string name="extracted_files">提取的文件</string>
-    <string name="filter">過濾</string>
-    <string name="folder">資料夾</string>
     <string name="follow_system">跟隨系統</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">為了從 Google Keep匯入您的筆記，您必須下載您的 Google Takeout ZIP 文件。僅選擇“Keep”資料。點擊幫助以獲取更多資訊。 如果您已經有 Takeout ZIP 文件，請點擊匯入並選擇 ZIP 文件。</string>
-    <string name="grid">網格</string>
     <string name="help">幫助</string>
     <string name="hours">小時</string>
     <string name="image_format_not_supported">不支持的圖片格式</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">如果您的備份沒有密碼保護，只需按匯入，否則請輸入正確的密碼。</string>
     <string name="import_from_notally">若要從 Notally 匯入，只需改用 \"%1$s\" 即可</string>
     <string name="import_other">從其他APP匯入筆記</string>
-    <string name="import_settings">匯入設定</string>
     <string name="import_settings_failure">匯入設定失敗，您是否選擇了正確的檔案？</string>
     <string name="import_settings_message">為了匯入設定，請選擇有效的 Notes 設定 JSON 檔案</string>
     <string name="import_settings_success">成功匯入設定</string>
@@ -252,13 +233,11 @@
     <string name="labels">標籤</string>
     <string name="labels_hidden_in_overview">啟用此功能後，筆記的標籤將在概覽中隱藏</string>
     <string name="labels_hidden_in_overview_title">隱藏概覽中的標籤</string>
-    <string name="large">大</string>
     <string name="last_used">最後使用時間</string>
     <string name="libraries">庫</string>
     <string name="light">亮</string>
     <string name="link">連結</string>
     <string name="link_note">連結筆記</string>
-    <string name="list">清單</string>
     <string name="list_item_auto_sort">對清單進行排列</string>
     <string name="locked">已鎖定</string>
     <string name="make_default">設為預設值</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">導航欄最多可顯示的標簽數</string>
     <string name="max_lines_to_display">筆記最多可顯示的行數</string>
     <string name="max_lines_to_display_title">標題最多顯示行數</string>
-    <string name="medium">中</string>
     <string name="migrating_data">正在遷移資料……</string>
     <string name="migration_moving_attachments">正在移動附件……</string>
     <string name="migration_splitting_notes">拆分面額過大的鈔票……</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">將資料庫移至外部資料夾</string>
     <string name="moving_database_to_internal">將資料庫移至內部資料夾</string>
     <string name="new_color">新顏色</string>
-    <string name="next">下一個</string>
     <string name="no_auto_sort">不自動排列</string>
-    <string name="none">無</string>
     <string name="not_exists">「\'%1$s\'」不存在</string>
     <string name="note">筆記</string>
     <string name="note_text_too_long_truncated">文字過長，已截斷為  個字元%1$d</string>
     <string name="note_too_big_truncating">該筆記過大而無法儲存，已截斷為  個字元%1$s（原為：%2$s）</string>
-    <string name="notes">筆記</string>
     <plurals name="notes">
         <item quantity="one">註</item>
         <item quantity="other">註釋</item>
@@ -311,7 +286,7 @@
     <string name="others">其他</string>
     <string name="pause">暫停</string>
     <string name="paused">已暫停</string>
-    <string name="pin">置頂</string>
+    <string name="pin_note">置頂</string>
     <string name="pin_to_status_bar">釘選至狀態列</string>
     <string name="pinned">已置頂</string>
     <string name="plain_text_files">Markdown/純文字檔案</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">請授予 Notes 錄製音訊的權限。錄音永遠不會離開你的設備</string>
     <string name="please_grant_app_notification">請授予 Notes 傳送通知的權限</string>
     <string name="please_grant_app_notification_auto_backup">如果自動備份失敗，您將收到通知（如果您授予 Notes 發送通知的權限）</string>
-    <string name="previous">先前的</string>
     <string name="quillpad_help">若要從 Quillpad 匯入您的筆記，您必須將 Quillpad 筆記匯出為 .ZIP 備份檔案。操作方法如下：開啟 Quillpad，前往「設定」&gt;「備份」&gt;「建立備份」，並將 .ZIP 檔案儲存至您的手機中。 \n\n如果您已經有 Quillpad 的 .ZIP 備份檔案，請點擊「匯入」並選擇該檔案。</string>
     <string name="rate">評價此應用</string>
     <string name="read_only">唯讀</string>
     <string name="ready_to_record">準備錄音</string>
-    <string name="record_audio">錄音</string>
     <string name="recording">錄音中…</string>
-    <string name="redo">重做</string>
     <string name="reimport_database">重新匯入資料庫</string>
     <string name="reimport_database_failed">重新匯入資料庫失敗</string>
     <string name="reimport_database_message">現在您可以嘗試重新匯入原始資料庫。此操作會刪除當前已損毀的資料庫（備份檔將儲存於 \'Android/media/com.klaver.notes/logs\' 目錄中），並在可能的情況下跳過損毀的筆記，嘗試匯入原始資料庫。</string>
@@ -351,29 +323,21 @@
         <item quantity="other">還原了 %1$d 條筆記</item>
     </plurals>
     <string name="resume">恢復</string>
-    <string name="save">保存</string>
     <string name="save_recording">保存錄音\?</string>
     <string name="save_to_device">保存到設備</string>
     <string name="saved_to_device">已保存到設備</string>
     <string name="saved_to_app">已保存到Notes</string>
-    <string name="search">搜尋</string>
-    <string name="security">安全性</string>
-    <string name="select_all">全選</string>
     <string name="select_labels">選擇標籤</string>
     <string name="select_note">選擇筆記</string>
     <string name="send_feedback">傳送回饋</string>
     <string name="set_as_default_color">設為預設顏色嗎？</string>
     <string name="set_as_default_color_message">將此顏色設定為新筆記的預設顏色</string>
-    <string name="settings">設定</string>
-    <string name="share">分享</string>
     <string name="single_file">單一檔案</string>
     <string name="single_note_or_list">單條筆記或清單</string>
-    <string name="skip">跳過</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">已跳過  損壞%1$s的筆記</item>
         <item quantity="other">已跳過  損壞%1$s的筆記</item>
     </plurals>
-    <string name="small">小</string>
     <string name="something_went_wrong">發生錯誤。請重試</string>
     <string name="something_went_wrong_audio">出現錯誤。錄音可能已被移動或刪除。錯誤：（%1$d，%2$d）</string>
     <string name="sort_direction">排列方向</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">字體大小（筆記編輯器）</string>
     <string name="text_size_overview">文字大小（概述）</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">主題</string>
     <string name="theme_use_dynamic_colors">使用系統桌布配色</string>
     <string name="time">時間</string>
     <string name="time_24h">24小時</string>
     <string name="time_am_pm">上午／下午</string>
     <string name="time_format_note_view">時間格式 註解 檢視</string>
     <string name="time_format_overview">時間格式 概覽</string>
-    <string name="title">標題</string>
     <string name="to_pin_note_status_bar">若要將備忘錄釘選至狀態列，請允許 Notes 傳送通知。點選「設定」&gt;「權限」，並啟用「通知」</string>
     <string name="to_record_audio">要開始錄音，請允許 Notes存取您的麥克風。點擊“設定”&gt;“權限”，然後開啟“麥克風”</string>
     <string name="unarchive">取消封存</string>
@@ -408,11 +370,10 @@
         <item quantity="other">還原了 %1$d 條已封存的筆記</item>
     </plurals>
     <string name="uncheck_all_items">取消選取的所有項目</string>
-    <string name="undo">撤銷</string>
     <string name="unknown_error">未知錯誤</string>
     <string name="unknown_name">未知名稱</string>
     <string name="unlabeled">未加標籤</string>
-    <string name="unlock">透過生物辨識/PIN 解鎖</string>
+    <string name="unlock_biometric">透過生物辨識/PIN 解鎖</string>
     <string name="unlock_with_biometrics_not_setup">您之前已啟用生物辨識鎖，但您的裝置不再設定生物辨識/PIN碼。 如果您希望停用生物辨識鎖，請按“停用”，否則請為您的裝置設定生物辨識/PIN碼</string>
     <string name="unpin">取消置頂</string>
     <string name="unpin_from_status_bar">從狀態列取消固定</string>

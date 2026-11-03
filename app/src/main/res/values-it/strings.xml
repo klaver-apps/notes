@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Informazioni</string>
     <string name="add_images">Aggiungi immagini</string>
     <string name="add_item">Aggiungi elemento</string>
     <string name="add_label">Aggiungi etichetta</string>
@@ -10,14 +9,12 @@
     <string name="all">Tutto</string>
     <string name="always_show_search_bar">Mostra sempre la barra di ricerca espansa</string>
     <string name="always_show_search_bar_hint">Abilitando questa opzione, la barra di ricerca sarà sempre visibile nel layout invece di usare un’icona di ricerca nella barra superiore</string>
-    <string name="appearance">Aspetto</string>
     <string name="archive">Archivia</string>
     <string name="archived">Archivio</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Archiviata %1$d nota</item>
         <item quantity="other">Archiviate %1$d note</item>
     </plurals>
-    <string name="ascending">Crescente</string>
     <string name="attach_file">Allega file</string>
     <plurals name="attachments">
         <item quantity="one">Allegato</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Salva automaticamente la nota dopo il tempo di inattività specificato</string>
     <string name="auto_sort_by_checked">Metti gli elementi spuntati in fondo</string>
     <string name="auto_sort_by_checked_timestamp">Ordina gli elementi spuntati in base all’orario di spunta</string>
-    <string name="back">Indietro</string>
     <string name="backup">Backup</string>
     <string name="backup_password">Password del backup</string>
     <string name="backup_password_hint">Impostandola, tutti i prossimi ZIP di backup verranno crittografati e protetti da password</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Il blocco Biometrico/PIN è stato attivato</string>
     <string name="bold">Grassetto</string>
     <string name="calculating">Calcolo in corso…</string>
-    <string name="cancel">Annulla</string>
     <plurals name="cant_add_files">
         <item quantity="one">Impossibile aggiungere %1$d file</item>
         <item quantity="other">Impossibile aggiungere %1$d file</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Impossibile caricare il file. Potrebbe essere stato spostato o cancellato</string>
     <string name="cant_load_image">Impossibile caricare l’immagine. Potrebbe essere stata spostata o cancellata</string>
     <string name="cant_open_link">Impossibile aprire il link</string>
-    <string name="change_color">Cambia colore</string>
     <string name="change_color_default_message">Il simbolo ★ indica il colore predefinito per le nuove note.</string>
     <string name="change_color_message">Seleziona un colore oppure creane uno.\nPuoi anche modificare un colore tenendolo premuto.</string>
     <string name="change_note">Cambia nota</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Pulizia</string>
     <string name="cleanup_finished_summary">Rimossi %1$d allegati mancanti da %2$d note</string>
     <string name="cleanup_finished_title">Pulizia completata</string>
-    <string name="clear">Cancella</string>
     <string name="clear_data">Cancella dati</string>
     <string name="clear_data_message">Tutte le Note, Immagini, File, Audio saranno eliminati definitivamente</string>
     <string name="clear_formatting">Cancella formattazione</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Converti in lista</string>
     <string name="convert_to_text_note">Converti in nota di testo</string>
     <string name="copied_link">Link copiato negli appunti</string>
-    <string name="copy">Copia</string>
     <string name="crash_export_backup">Purtroppo l’esportazione del backup non è riuscita.\nPuoi usare il pulsante \'%1$s\' per segnalare l’errore oppure provare a esportare il file grezzo del database (SQLite) tramite \'%2$s\'. Includerà solo il contenuto delle note, senza allegati. Se l’operazione riesce, potrai reimportarlo tramite l’opzione Importa da altre app.</string>
     <string name="crash_export_backup_failed">Purtroppo l’esportazione del backup non è riuscita.\nUsa il pulsante \'%1$s\' per segnalare l’errore</string>
     <string name="crash_export_backup_message">Puoi provare a creare un backup delle tue note toccando \'%1$s\'.\nQuesto potrebbe non riuscire se l’errore ha causato dati danneggiati o corrotti. In tal caso, usa il pulsante \'%2$s\' per segnalare l’errore</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">E’ avvenuto un errore inaspettato.\nCi dispiace per l’inconveniente.</string>
     <string name="create_github_issue">Crea una Issue su Github</string>
     <string name="creation_date">Creata</string>
-    <string name="custom">Personalizzato</string>
     <string name="daily">Giornaliera</string>
     <string name="dark">Scuro</string>
     <string name="data_in_public">Salvare i dati nella cartella pubblica</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Applica il formato data selezionato nella panoramica delle note</string>
     <string name="date_format_note_view">Formato data e ora nella vista nota</string>
     <string name="date_format_overview">Formato data e ora nella panoramica</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Giorno</item>
         <item quantity="other">Giorni</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">Decrittografia del database tramite dati biometrici</string>
     <string name="default_color_hint">Questo è il colore predefinito per le nuove note. Per cambiarlo, imposta un altro colore come predefinito</string>
     <string name="default_list_note_view_mode">Modalità di visualizzazione predefinita per le note-lista</string>
-    <string name="delete">Elimina</string>
     <string name="delete_all">Elimina tutto</string>
     <string name="delete_all_notes">Eliminare tutte le note\?</string>
     <string name="delete_audio_recording_forever">Eliminare la registrazione audio definitivamente\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">Eliminazione file in corso</string>
     <string name="deleting_images">Eliminazione immagini in corso</string>
-    <string name="descending">Decrescente</string>
     <string name="disable">Disabilita</string>
     <string name="disable_data_in_public">Riporta i dati nella memoria interna</string>
     <string name="disable_lock_description">Questo inoltre decritterà il database</string>
     <string name="disable_lock_title">Disattiva blocco con Biometria/PIN</string>
     <string name="disabled">Disattivato</string>
     <string name="disallow_screenshots">Blocca gli screenshot</string>
-    <string name="discard">Scarta</string>
     <string name="display_text">Testo da visualizzare</string>
     <string name="documentation">Documentazione</string>
-    <string name="donate">Fai una donazione</string>
     <string name="drag_handle">Trascina</string>
     <string name="duplicate">Duplica</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d duplicato</item>
         <item quantity="other">%1$d duplicati</item>
     </plurals>
-    <string name="edit">Modifica</string>
     <string name="edit_color">Modifica colore</string>
     <string name="edit_label">Modifica etichetta</string>
     <string name="edit_link">Modifica link</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">SPERIMENTALE: Per impostazione predefinita, l\'attivazione del blocco non comporta la crittografia del database. È possibile, se lo si desidera, abilitare la crittografia del database, che può essere utilizzata insieme all\'opzione \"data in public\" per collocare il database in una cartella pubblica, ma in forma crittografata. Si tenga presente che la crittografia del database non è ancora stabile.</string>
     <string name="encrypt_database_via_biometric">Crittografare il database tramite dati biometrici</string>
     <string name="encrypting_database_biometric">Crittografia del database tramite dati biometrici</string>
-    <string name="error">Errore</string>
+    <string name="error_title">Errore</string>
     <string name="error_loading_data">Errore durante il caricamento di alcuni dati dal database. Le note corrotte non verranno visualizzate.\nPuoi ripulire il database (eliminando le note corrotte) usando \'%1$s\'</string>
     <string name="error_while_renaming_file">Errore durante la rinomina del file</string>
     <string name="error_while_renaming_image">Errore durante la rinomina dell’immagine</string>
@@ -192,7 +178,6 @@
     <string name="export">Esporta</string>
     <string name="export_backup">Esporta backup</string>
     <string name="export_database">Esporta DB</string>
-    <string name="export_settings">Esporta Impostazioni</string>
     <string name="export_settings_failure">Esportazione delle impostazioni non riuscita, hai scelto un percorso non valido\?</string>
     <string name="export_settings_message">Tutte le Impostazioni verranno esportate in un file JSON, che potrà essere utilizzato per reimpostare le impostazioni salvate.\n\nTieni presente che ciò non include le impostazioni crittografate, come la password del backup automatico o la chiave di crittografia biometrica.</string>
     <string name="export_settings_success">Impostazioni esportate correttamente</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">Esportazione backup in corso</string>
     <string name="extracted_files">File estratti</string>
-    <string name="filter">Filtra</string>
-    <string name="folder">Cartella</string>
     <string name="follow_system">Predefinito di Sistema</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Per importare le note da Google Keep devi scaricare il tuo file ZIP di Google Takeout. Seleziona solo i dati \"Keep\". Clicca su Aiuto per ulteriori informazioni.\n\nSe hai già un file ZIP di Takeout, clicca Importa e selezionalo.</string>
-    <string name="grid">Griglia</string>
     <string name="help">Aiuto</string>
     <string name="hours">Ore</string>
     <string name="image_format_not_supported">Formato immagine non supportato</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">Se il tuo backup non è protetto da password premi semplicemente Importa, altrimenti inserisci la password corretta.</string>
     <string name="import_from_notally">Per importare da Notally, usa semplicemente \"%1$s\"</string>
     <string name="import_other">Importa note da altre app</string>
-    <string name="import_settings">Importa impostazioni</string>
     <string name="import_settings_failure">Importazione delle impostazioni non riuscita, hai scelto il file corretto\?</string>
     <string name="import_settings_message">Per importare le impostazioni, per favore scegli un file JSON valido dalle impostazioni di Notes</string>
     <string name="import_settings_success">Impostazioni importate correttamente</string>
@@ -252,13 +233,11 @@
     <string name="labels">Etichette</string>
     <string name="labels_hidden_in_overview">Abilitando questa opzione, le etichette delle note saranno nascoste nella panoramica.</string>
     <string name="labels_hidden_in_overview_title">Nascondi etichette nella panoramica</string>
-    <string name="large">Grande</string>
     <string name="last_used">Ultimo utilizzo</string>
     <string name="libraries">Librerie</string>
     <string name="light">Chiaro</string>
     <string name="link">Link</string>
     <string name="link_note">Collega nota</string>
-    <string name="list">Lista</string>
     <string name="list_item_auto_sort">Ordinamento degli elementi de Lista</string>
     <string name="locked">Bloccato</string>
     <string name="make_default">Imposta come predefinito</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">Numero massimo di etichette da mostrare nel pannello di navigazione</string>
     <string name="max_lines_to_display">Numero massimo di righe da mostrare nella nota</string>
     <string name="max_lines_to_display_title">Numero massimo di righe da mostrare nel titolo</string>
-    <string name="medium">Medio</string>
     <string name="migrating_data">Migrazione dati in corso…</string>
     <string name="migration_moving_attachments">Spostamento allegati in corso…</string>
     <string name="migration_splitting_notes">Suddivisione delle note troppo grandi in corso…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">Spostamento del database in una cartella esterna</string>
     <string name="moving_database_to_internal">Spostamento del database in una cartella interna</string>
     <string name="new_color">Nuovo colore</string>
-    <string name="next">Prossimo</string>
     <string name="no_auto_sort">Non ordinare</string>
-    <string name="none">Nessuno</string>
     <string name="not_exists">\'%1$s\' non esiste</string>
     <string name="note">Nota</string>
     <string name="note_text_too_long_truncated">Testo troppo lungo, troncato a %1$d caratteri</string>
     <string name="note_too_big_truncating">La nota è troppo grande per essere salvata, è stata troncata a %1$s caratteri (era: %2$s)</string>
-    <string name="notes">Note</string>
     <plurals name="notes">
         <item quantity="one">Nota</item>
         <item quantity="other">Note</item>
@@ -311,7 +286,7 @@
     <string name="others">Altro</string>
     <string name="pause">Pausa</string>
     <string name="paused">In pausa</string>
-    <string name="pin">Fissa in cima</string>
+    <string name="pin_note">Fissa in cima</string>
     <string name="pin_to_status_bar">Fissa nella barra di stato</string>
     <string name="pinned">Note fissate in cima</string>
     <string name="plain_text_files">File di Markdown/testo semplice</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">Per favore concedi a Notes il permesso di registrare audio. Le registrazioni non lasceranno mai il dispositivo</string>
     <string name="please_grant_app_notification">Per favore concedi a Notes il permesso per inviare notifiche</string>
     <string name="please_grant_app_notification_auto_backup">Se un backup automatico fallisce, puoi ricevere una notifica concedendo a Notes l\'autorizzazione per inviare notifiche</string>
-    <string name="previous">Precedente</string>
     <string name="quillpad_help">Per importare le tue note da Quillpad devi prima esportarle come file di backup .ZIP. Per farlo, apri Quillpad, vai su Impostazioni &gt; Backup &gt; Crea un backup, e salva il file .ZIP sul telefono. \n\nSe hai già un file di backup .ZIP di Quillpad, tocca Importa e selezionalo.</string>
     <string name="rate">Recensisci questa app</string>
     <string name="read_only">Sola lettura</string>
     <string name="ready_to_record">Pronto per registrare</string>
-    <string name="record_audio">Registra audio</string>
     <string name="recording">Registrazione…</string>
-    <string name="redo">Ripeti</string>
     <string name="reimport_database">Reimporta DB</string>
     <string name="reimport_database_failed">Reimportazione del database non riuscita</string>
     <string name="reimport_database_message">Ora puoi provare a reimportare il database grezzo. Questa operazione elimina il database corrotto attuale (una copia verrà salvata in \'Android/media/com.klaver.notes/logs\') e poi tenta di importare il database grezzo saltando, se possibile, le note corrotte</string>
@@ -351,29 +323,21 @@
         <item quantity="other">Ripristinate %1$d note</item>
     </plurals>
     <string name="resume">Riprendi</string>
-    <string name="save">Salva</string>
     <string name="save_recording">Salvare la registrazione\?</string>
     <string name="save_to_device">Salva sul dispositivo</string>
     <string name="saved_to_device">Salvata sul dispositivo</string>
     <string name="saved_to_app">Salvata su Notes</string>
-    <string name="search">Cerca</string>
-    <string name="security">Sicurezza</string>
-    <string name="select_all">Seleziona tutto</string>
     <string name="select_labels">Seleziona etichette</string>
     <string name="select_note">Seleziona nota</string>
     <string name="send_feedback">Invia Feedback</string>
     <string name="set_as_default_color">Impostare come colore predefinito\?</string>
     <string name="set_as_default_color_message">Imposta questo colore come predefinito per le nuove note</string>
-    <string name="settings">Impostazioni</string>
-    <string name="share">Condividi</string>
     <string name="single_file">File singolo</string>
     <string name="single_note_or_list">Nota o lista singola</string>
-    <string name="skip">Salta</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Saltata %1$s nota corrotta</item>
         <item quantity="other">Saltate %1$s note corrotte</item>
     </plurals>
-    <string name="small">Piccolo</string>
     <string name="something_went_wrong">Qualcosa è andato storto. Per favore riprova.</string>
     <string name="something_went_wrong_audio">Qualcosa è andato storto. La registrazione audio potrebbe essere stata spostata o rimossa.\n\nErrore : (%1$d, %2$d)</string>
     <string name="sort_direction">Senso di ordinamento</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">Dimensione testo (editor di note)</string>
     <string name="text_size_overview">Dimensioni testo (panoramica)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Usa i colori dello sfondo del sistema</string>
     <string name="time">Ora</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Formato ora nella vista nota</string>
     <string name="time_format_overview">Formato ora nella panoramica</string>
-    <string name="title">Titolo</string>
     <string name="to_pin_note_status_bar">Per fissare una nota nella barra di stato, consenti a Notes di inviare notifiche. Tocca Impostazioni &gt; Autorizzazioni e consenti le notifiche</string>
     <string name="to_record_audio">Per registrare audio, consenti a Notes di accedere al tuo microfono. Vai su Impostazioni &gt; Permessi e attiva il microfono</string>
     <string name="unarchive">Annulla Archiviazione</string>
@@ -408,11 +370,10 @@
         <item quantity="other">Annullata archiviazione di %1$d note</item>
     </plurals>
     <string name="uncheck_all_items">Rimuovi spunta a tutti gli elementi</string>
-    <string name="undo">Annulla</string>
     <string name="unknown_error">Errore sconosciuto</string>
     <string name="unknown_name">Nome sconosciuto</string>
     <string name="unlabeled">Senza etichetta</string>
-    <string name="unlock">Sblocca con Biometria/PIN</string>
+    <string name="unlock_biometric">Sblocca con Biometria/PIN</string>
     <string name="unlock_with_biometrics_not_setup">Hai precedentemente abilitato il blocco biometrico, ma la Biometria/PIN non sono più configurati sul tuo dispositivo.\n\nSe desideri disabilitare il blocco biometrico premi Disabilita, altrimenti configura le Biometria/PIN sul tuo dispositivo.</string>
     <string name="unpin">Non fissare in cima</string>
     <string name="unpin_from_status_bar">Rimuovi dalla barra di stato</string>

@@ -21,6 +21,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withParent
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.NotesApplication
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
@@ -115,7 +116,7 @@ class MainActivityTest : UiTestBase() {
             )
         labelDialogCheckBox.perform(click())
 
-        R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
+        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
 
         val noteLabelChip =
             onDisplayView(
@@ -304,7 +305,7 @@ class MainActivityTest : UiTestBase() {
         "Deleted Note".byText(checkDisplayed = false).check(doesNotExist())
 
         // 9. Cancel search to return to main notes list
-        R.string.cancel.byContentDescription().perform(click())
+        CommonsR.string.cancel.byContentDescription().perform(click())
         waitUntilSucceeds { "Work Meeting".byText().check(matches(isDisplayed())) }
 
         scenario.close()

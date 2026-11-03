@@ -12,6 +12,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.presentation.activity.main.MainActivity
@@ -49,7 +50,7 @@ class DeletedFragmentTest : UiTestBase() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
 
-        R.string.delete.byContentDescription().perform(click())
+        CommonsR.string.delete.byContentDescription().perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Deleted)
@@ -63,7 +64,7 @@ class DeletedFragmentTest : UiTestBase() {
         R.string.delete_all.byContentDescription().perform(click())
 
         val confirmDeleteAllButton =
-            onDisplayView(allOf(withId(android.R.id.button1), withText(R.string.delete)))
+            onDisplayView(allOf(withId(android.R.id.button1), withText(CommonsR.string.delete)))
         confirmDeleteAllButton.perform(scrollTo(), click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 

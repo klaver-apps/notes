@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Про додаток</string>
     <string name="add_images">Додати зображення</string>
     <string name="add_item">Додати пункт</string>
     <string name="add_label">Додати мітку</string>
@@ -10,14 +9,12 @@
     <string name="all">Усі</string>
     <string name="always_show_search_bar">Пошуковий рядок завжди розгорнутий</string>
     <string name="always_show_search_bar_hint">Рядок пошуку відображатиметься постійно, а не при натисканні на значок у верхній панелі</string>
-    <string name="appearance">Зовнішній вигляд</string>
     <string name="archive">Архівувати</string>
     <string name="archived">Архівовані</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Архівовано нотаток: %1$d</item>
         <item quantity="other">Архівовано нотаток: %1$d</item>
     </plurals>
-    <string name="ascending">За зростанням</string>
     <string name="attach_file">Прикріпити файл</string>
     <plurals name="attachments">
         <item quantity="one">Вкладення</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Автозбереження нотатки після вказаного часу бездіяльності</string>
     <string name="auto_sort_by_checked">Переносити відмічені пункти в кінець</string>
     <string name="auto_sort_by_checked_timestamp">Сортувати виконане за часом позначення</string>
-    <string name="back">Назад</string>
     <string name="backup">Резервне копіювання</string>
     <string name="backup_password">Пароль резервної копії</string>
     <string name="backup_password_hint">Якщо встановити цей параметр, усі майбутні ZIP-архіви резервних копій будуть зашифровані та захищені паролем</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Блокування за біометрією або PIN-кодом увімкнено</string>
     <string name="bold">Напівжирний</string>
     <string name="calculating">Обчислення…</string>
-    <string name="cancel">Скасувати</string>
     <plurals name="cant_add_files">
         <item quantity="one">Не вдалося додати стільки файлів: %1$d</item>
         <item quantity="other">Не вдалося додати стільки файлів: %1$d</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Не вдалося завантажити файл. Можливо, його перемістили або видалили</string>
     <string name="cant_load_image">Не вдалося завантажити зображення. Можливо, його перемістили або видалили</string>
     <string name="cant_open_link">Неможливо відкрити посилання</string>
-    <string name="change_color">Змінити колір</string>
     <string name="change_color_default_message">Значок ★ позначає колір за замовчуванням для нових нотаток.</string>
     <string name="change_color_message">Оберіть колір або додайте власний.\nЩоб змінити колір, натисніть і утримуйте його</string>
     <string name="change_note">Змінити нотатку</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Очистити</string>
     <string name="cleanup_finished_summary">Вилучено відсутні вкладення (%1$d) із нотаток (%2$d)</string>
     <string name="cleanup_finished_title">Очищення завершено</string>
-    <string name="clear">Очистити</string>
     <string name="clear_data">Очистити дані</string>
     <string name="clear_data_message">Усі нотатки, зображення, файли та аудіозаписи будуть видалені назавжди</string>
     <string name="clear_formatting">Очистити форматування</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Перетворити на список</string>
     <string name="convert_to_text_note">Перетворити на текстову нотатку</string>
     <string name="copied_link">Посилання скопійовано</string>
-    <string name="copy">Копія </string>
     <string name="crash_export_backup">На жаль, не вдалося експортувати резервну копію. \nВи можете скористатися кнопкою \'%1$s\', щоб повідомити про збій, або спробувати експортувати необроблений файл бази даних (SQLite) за допомогою \'%2$s\'. Він міститиме лише вміст нотаток, без вкладень. Але якщо експорт завершиться успішно, ви зможете імпортувати його назад через опцію «Імпорт з інших додатків».</string>
     <string name="crash_export_backup_failed">На жаль, не вдалося експортувати резервну копію.\nБудь ласка, скористайтеся кнопкою \'%1$s\', щоб повідомити про помилку</string>
     <string name="crash_export_backup_message">Ви можете спробувати створити резервну копію своїх нотаток, натиснувши \'%1$s\'.\nЦе може не спрацювати, якщо збій призвів до пошкодження даних. У такому разі, будь ласка, скористайтеся кнопкою \'%2$s\', щоб повідомити про помилку</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">Сталася неочікувана помилка.\nПерепрошуємо за незручності.</string>
     <string name="create_github_issue">Повідомити про проблему на GitHub</string>
     <string name="creation_date">Створено</string>
-    <string name="custom">Користувацький</string>
     <string name="daily">Щодня</string>
     <string name="dark">Темна</string>
     <string name="data_in_public">Зберігання даних у публічній папці</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Застосовує вибраний формат дати у списку нотаток</string>
     <string name="date_format_note_view">Формат дати й часу в нотатці</string>
     <string name="date_format_overview">Формат дати й часу в огляді нотаток</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="zero">Днів</item>
         <item quantity="one">День</item>
         <item quantity="two">Дні</item>
@@ -133,7 +124,6 @@
     <string name="decrypting_database_biometric">Розшифрування бази даних за допомогою біометричних даних</string>
     <string name="default_color_hint">Це колір за замовчуванням для нових нотаток. Щоб змінити його, зробіть інший колір стандартним.</string>
     <string name="default_list_note_view_mode">Режим перегляду списку за замовчуванням</string>
-    <string name="delete">Видалити</string>
     <string name="delete_all">Видалити все</string>
     <string name="delete_all_notes">Видалити всі нотатки\?</string>
     <string name="delete_audio_recording_forever">Видалити аудіозапис назавжди\?</string>
@@ -153,24 +143,20 @@
     </plurals>
     <string name="deleting_files">Видалення файлів</string>
     <string name="deleting_images">Видалення зображень</string>
-    <string name="descending">За спаданням</string>
     <string name="disable">Вимкнути</string>
     <string name="disable_data_in_public">Перемістити дані назад у внутрішню папку</string>
     <string name="disable_lock_description">Це також розшифрує базу даних</string>
     <string name="disable_lock_title">Вимкнути блокування за допомогою біометрії/PIN-коду</string>
     <string name="disabled">Вимкнено</string>
     <string name="disallow_screenshots">Заборонити скриншоти</string>
-    <string name="discard">Відкинути</string>
     <string name="display_text">Текст для відображення</string>
     <string name="documentation">Документація</string>
-    <string name="donate">Підтримати розробку</string>
     <string name="drag_handle">Перетягніть вручну</string>
     <string name="duplicate">Дублювати</string>
     <plurals name="duplicates">
         <item quantity="one">дублікатів: %1$d</item>
         <item quantity="other">дублікатів: %1$d</item>
     </plurals>
-    <string name="edit">Редагувати</string>
     <string name="edit_color">Змінити колір</string>
     <string name="edit_label">Редагувати мітку</string>
     <string name="edit_link">Редагувати посилання</string>
@@ -186,7 +172,7 @@
     <string name="encrypt_database_advice">ЕКСПЕРИМЕНТАЛЬНА ФУНКЦІЯ: За замовчуванням увімкнення блокування не призводить до шифрування бази даних. За бажанням можна увімкнути шифрування бази даних, яке можна використовувати разом з опцією «data in public», щоб база даних зберігалася у загальнодоступній папці, але була зашифрована. Зверніть увагу, що шифрування бази даних поки що не є стабільним.</string>
     <string name="encrypt_database_via_biometric">Шифрування бази даних за допомогою біометричних даних</string>
     <string name="encrypting_database_biometric">Шифрування бази даних за допомогою біометричних даних</string>
-    <string name="error">Помилка</string>
+    <string name="error_title">Помилка</string>
     <string name="error_loading_data">Помилка під час завантаження деяких даних із бази даних. Пошкоджені нотатки не відображатимуться. Ви можете очистити базу даних (видаливши пошкоджені нотатки) за допомогою \'%1$s\'</string>
     <string name="error_while_renaming_file">Помилка під час перейменування файлу</string>
     <string name="error_while_renaming_image">Помилка під час перейменування зображення</string>
@@ -196,7 +182,6 @@
     <string name="export">Експорт</string>
     <string name="export_backup">Експорт резервної копії</string>
     <string name="export_database">Експорт БД</string>
-    <string name="export_settings">Експорт налаштувань</string>
     <string name="export_settings_failure">Не вдалося експортувати налаштування. Можливо, ви обрали неправильний шлях.</string>
     <string name="export_settings_message">Усі налаштування будуть експортовані у файл JSON, який можна використовувати для повторного імпорту збережених параметрів.\n\nЗверніть увагу: сюди не входять зашифровані дані, як-от пароль автокопіювання або ключ біометричного шифрування.</string>
     <string name="export_settings_success">Налаштування успішно експортовано</string>
@@ -207,12 +192,9 @@
     </plurals>
     <string name="exporting_backup">Експорт резервної копії</string>
     <string name="extracted_files">Файли розпаковано</string>
-    <string name="filter">Фільтр</string>
-    <string name="folder">Папка</string>
     <string name="follow_system">Системна</string>
     <string name="google_keep">Імпортувати з Google Keep</string>
     <string name="google_keep_help">Щоб імпортувати нотатки з Google Keep, вам необхідно завантажити ZIP-файл із Google Takeout. Оберіть лише дані «Keep». Натисніть «Довідка», щоб дізнатися більше.\n\nЯкщо у вас вже є файл Takeout ZIP, натисніть «Імпортувати» та виберіть цей файл.</string>
-    <string name="grid">Сітка</string>
     <string name="help">Довідка</string>
     <string name="hours">Години</string>
     <string name="image_format_not_supported">Формат зображення не підтримується</string>
@@ -223,7 +205,6 @@
     <string name="import_backup_password_hint">Якщо ваша резервна копія не захищена паролем, просто натисніть «Імпортувати», інакше введіть правильний пароль.</string>
     <string name="import_from_notally">Щоб імпортувати з Notally, просто скористайтеся \"%1$s\"</string>
     <string name="import_other">Імпортувати нотатки з іншого додатка</string>
-    <string name="import_settings">Імпорт налаштувань</string>
     <string name="import_settings_failure">Не вдалося імпортувати налаштування. Можливо, вибрано некоректний файл.</string>
     <string name="import_settings_message">Щоб імпортувати налаштування, виберіть коректний JSON-файл налаштувань Notes.</string>
     <string name="import_settings_success">Налаштування успішно імпортовано</string>
@@ -256,13 +237,11 @@
     <string name="labels">Мітки</string>
     <string name="labels_hidden_in_overview">Якщо це увімкнути, мітки нотаток будуть приховані у списку перегляду</string>
     <string name="labels_hidden_in_overview_title">Приховати мітки в огляді нотаток</string>
-    <string name="large">Великий</string>
     <string name="last_used">Останнє використання</string>
     <string name="libraries">Бібліотеки</string>
     <string name="light">Світла</string>
     <string name="link">Посилання</string>
     <string name="link_note">Прив\'язати нотатку</string>
-    <string name="list">Список</string>
     <string name="list_item_auto_sort">Сортувати пункти списку</string>
     <string name="locked">Заблоковано</string>
     <string name="make_default">Встановити за замовчуванням</string>
@@ -273,7 +252,6 @@
     <string name="max_labels_to_display">Макс. кількість міток у навігації</string>
     <string name="max_lines_to_display">Макс. кількість рядків в нотатці</string>
     <string name="max_lines_to_display_title">Макс. кількість рядків у заголовку</string>
-    <string name="medium">Середній</string>
     <string name="migrating_data">Перенесення даних…</string>
     <string name="migration_moving_attachments">Перенесення вкладень…</string>
     <string name="migration_splitting_notes">Розділення надто великих нотаток…</string>
@@ -294,14 +272,11 @@
     <string name="moving_database_to_external">Переміщення бази даних у зовнішню папку</string>
     <string name="moving_database_to_internal">Переміщення бази даних у внутрішню папку</string>
     <string name="new_color">Новий колір</string>
-    <string name="next">Наступне</string>
     <string name="no_auto_sort">Без автосортування</string>
-    <string name="none">Немає</string>
     <string name="not_exists">%1$s\' не існує</string>
     <string name="note">Нотатка</string>
     <string name="note_text_too_long_truncated">Текст занадто довгий, скорочено до %1$d символів</string>
     <string name="note_too_big_truncating">Нотатка занадто велика для збереження, її було скорочено до %1$s символів (було: %2$s)</string>
-    <string name="notes">Нотатки</string>
     <plurals name="notes">
         <item quantity="zero">Нотаток</item>
         <item quantity="one">Нотатка</item>
@@ -323,7 +298,7 @@
     <string name="others">Інші</string>
     <string name="pause">Призупинити</string>
     <string name="paused">Призупинено</string>
-    <string name="pin">Закріпити</string>
+    <string name="pin_note">Закріпити</string>
     <string name="pin_to_status_bar">Закріпити в рядку стану</string>
     <string name="pinned">Закріплено</string>
     <string name="plain_text_files">Файли Markdown/Plain Text</string>
@@ -333,14 +308,11 @@
     <string name="please_grant_app_audio">Надайте Notes дозвіл на запис аудіо. Записи ніколи не залишають ваш пристрій</string>
     <string name="please_grant_app_notification">Надайте Notes дозвіл на надсилання сповіщень</string>
     <string name="please_grant_app_notification_auto_backup">Якщо автоматичне резервне копіювання не вдасться, ви можете отримати сповіщення, якщо надасте Notes дозвіл на надсилання сповіщень</string>
-    <string name="previous">Попередній</string>
     <string name="quillpad_help">Щоб імпортувати ваші Нотатки з Quillpad, ви повинні експортувати ваші Нотатки Quillpad як ZIP-файл резервної копії. Для цього відкрийте Quillpad, перейдіть у Налаштування &gt; Резервне копіювання &gt; Створити резервну копію та збережіть .ZIP на своєму телефоні.\nЯкщо у вас уже є ZIP-файл резервної копії Quillpad, натисніть Імпортувати та виберіть його.</string>
     <string name="rate">Оцініть цей додаток</string>
     <string name="read_only">Лише для читання</string>
     <string name="ready_to_record">Готовий до запису</string>
-    <string name="record_audio">Записати аудіо</string>
     <string name="recording">Запис…</string>
-    <string name="redo">Повторити</string>
     <string name="reimport_database">Реімпорт БД</string>
     <string name="reimport_database_failed">Помилка реімпорту бази даних</string>
     <string name="reimport_database_message">Тепер ви можете спробувати виконати реімпорт необробленої бази даних. Це видалить поточну пошкоджену базу даних (резервну копію буде збережено в «Android/media/com.klaver.notes/logs»), а потім спробує імпортувати необроблену базу даних, пропускаючи пошкоджені нотатки, якщо це можливо.</string>
@@ -363,29 +335,21 @@
         <item quantity="other">Відновлено нотаток: %1$d</item>
     </plurals>
     <string name="resume">Продовжити</string>
-    <string name="save">Зберегти</string>
     <string name="save_recording">Зберегти аудіозапис\?</string>
     <string name="save_to_device">Зберегти на пристрої</string>
     <string name="saved_to_device">Збережено на пристрій</string>
     <string name="saved_to_app">Збережено в Notes</string>
-    <string name="search">Пошук</string>
-    <string name="security">Безпека</string>
-    <string name="select_all">Вибрати все</string>
     <string name="select_labels">Вибрати мітки</string>
     <string name="select_note">Вибрати нотатку</string>
     <string name="send_feedback">Надіслати відгук</string>
     <string name="set_as_default_color">Встановити як колір за замовчуванням\?</string>
     <string name="set_as_default_color_message">Встановлює цей колір за замовчуванням для нових нотаток</string>
-    <string name="settings">Налаштування</string>
-    <string name="share">Поділитися</string>
     <string name="single_file">Одним файлом</string>
     <string name="single_note_or_list">Окрема нотатка або список</string>
-    <string name="skip">Пропустити</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Пропущено пошкоджених нотаток: %1$s</item>
         <item quantity="other">Пропущено пошкоджених нотаток: %1$s</item>
     </plurals>
-    <string name="small">Малий</string>
     <string name="something_went_wrong">Щось пішло не так. Спробуйте ще раз.</string>
     <string name="something_went_wrong_audio">Щось пішло не так. Можливо, аудіозапис переміщено або видалено.\n\nПомилка: (%1$d, %2$d)</string>
     <string name="sort_direction">Напрямок сортування</string>
@@ -404,14 +368,12 @@
     <string name="text_size_note_editor">Розмір тексту (редактор нотаток)</string>
     <string name="text_size_overview">Розмір тексту (огляд)</string>
     <string name="text_size_preview">Зразок розміру тексту</string>
-    <string name="theme">Тема</string>
     <string name="theme_use_dynamic_colors">Використовувати кольори системних шпалер</string>
     <string name="time">Час</string>
     <string name="time_24h">24-годинний</string>
     <string name="time_am_pm">12-годинний</string>
     <string name="time_format_note_view">Формат часу в нотатці</string>
     <string name="time_format_overview">Формат часу в огляді нотаток</string>
-    <string name="title">Назва</string>
     <string name="to_pin_note_status_bar">Щоб закріпити нотатку в рядку стану, дозвольте Notes надсилати сповіщення. Перейдіть у Налаштування &gt; Дозволи та дозвольте Сповіщення</string>
     <string name="to_record_audio">Щоб записувати аудіо, дозвольте застосунку Notes доступ до мікрофона. Торкніться Налаштування &gt; Дозволи та ввімкніть Мікрофон</string>
     <string name="unarchive">Розархівувати</string>
@@ -420,11 +382,10 @@
         <item quantity="other">Розархівовано нотаток: %1$d</item>
     </plurals>
     <string name="uncheck_all_items">Зняти позначки з усіх пунктів</string>
-    <string name="undo">Відмінити</string>
     <string name="unknown_error">Невідома помилка</string>
     <string name="unknown_name">Невідома назва</string>
     <string name="unlabeled">Без мітки</string>
-    <string name="unlock">Розблокувати за допомогою біометрії або PIN-коду</string>
+    <string name="unlock_biometric">Розблокувати за допомогою біометрії або PIN-коду</string>
     <string name="unlock_with_biometrics_not_setup">Ви раніше ввімкнули біометричне блокування, але біометрію або PIN-код на вашому пристрої не налаштовано.\n\nЯкщо ви хочете вимкнути біометричне блокування, натисніть «Вимкнути», інакше — налаштуйте біометрію або PIN-код на своєму пристрої.</string>
     <string name="unpin">Відкріпити</string>
     <string name="unpin_from_status_bar">Відкріпити з рядка стану</string>

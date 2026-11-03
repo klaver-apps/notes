@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.Audio
@@ -376,7 +377,7 @@ class NoteActionHandler(
     private fun deleteForever() {
         MaterialAlertDialogBuilder(activity)
             .setMessage(R.string.delete_note_forever)
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 activity.lifecycleScope.launch {
                     noteModel.deleteBaseNote()
                     activity.finishAfterDeleteForever()
@@ -526,7 +527,7 @@ fun Activity.handleRejection(msgResId: Int) {
     MaterialAlertDialogBuilder(this)
         .setMessage(msgResId)
         .setCancelButton()
-        .setPositiveButton(R.string.settings) { _, _ ->
+        .setPositiveButton(CommonsR.string.settings) { _, _ ->
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             intent.data = Uri.parse("package:${this.packageName}")
             startActivity(intent)

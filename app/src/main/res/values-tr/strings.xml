@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Hakkında</string>
     <string name="add_images">Resim ekle</string>
     <string name="add_item">Öge ekle</string>
     <string name="add_label">Etiket ekle</string>
@@ -10,14 +9,12 @@
     <string name="all">Tümü</string>
     <string name="always_show_search_bar">Arama çubuğunu her zaman genişletilmiş olarak göster</string>
     <string name="always_show_search_bar_hint">Bu seçeneği etkinleştirdiğinizde, üst çubukta bir arama simgesi yerine düzen içinde her zaman arama çubuğu görüntülenecektir</string>
-    <string name="appearance">Görünüm</string>
     <string name="archive">Arşivle</string>
     <string name="archived">Arşiv</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Arşivlenmiş %1$dnot</item>
         <item quantity="other">Arşivlenmiş %1$dnotlar</item>
     </plurals>
-    <string name="ascending">Artan</string>
     <string name="attach_file">Dosyayı ekle</string>
     <plurals name="attachments">
         <item quantity="one">Ek</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Belirtilen bekleme süresinin ardından notu otomatik olarak kaydet</string>
     <string name="auto_sort_by_checked">İşaretli öğeleri sonuna doğru sırala</string>
     <string name="auto_sort_by_checked_timestamp">İşaretlenen öğeleri işaretlenme tarihine göre sırala</string>
-    <string name="back">Geri</string>
     <string name="backup">Yedek</string>
     <string name="backup_password">Yedek Şifre</string>
     <string name="backup_password_hint">Bu ayarı yaptığınızda, bundan sonra oluşturulacak tüm yedekleme ZIP dosyaları şifrelenecek ve parola ile korunacaktır</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Biyometrik/PIN kilidi etkinleştirildi</string>
     <string name="bold">Kalın</string>
     <string name="calculating">Hesaplanıyor…</string>
-    <string name="cancel">İptal</string>
     <plurals name="cant_add_files">
         <item quantity="one">Dosya%1$d eklenemiyor</item>
         <item quantity="other">%1$dDosya eklenemiyor</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Dosya yüklenemiyor. Dosya taşınmış veya silinmiş olabilir.</string>
     <string name="cant_load_image">Resim yüklenemiyor. Resim taşınmış veya silinmiş olabilir.</string>
     <string name="cant_open_link">Bağlantı açılmadı</string>
-    <string name="change_color">Rengi değiştir</string>
     <string name="change_color_default_message">★ işareti, yeni notlar için varsayılan rengi gösterir.</string>
     <string name="change_color_message">Bir renk seçin veya yeni bir renk oluşturun.\nAyrıca, bir renge uzun basarak onu düzenleyebilirsiniz.</string>
     <string name="change_note">Değişiklik Notu</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Temizlik</string>
     <string name="cleanup_finished_summary">%2$dNotlardan eksik%1$d ekler kaldırıldı</string>
     <string name="cleanup_finished_title">Temizlik Tamamlandı</string>
-    <string name="clear">Temizle</string>
     <string name="clear_data">Verileri Sil</string>
     <string name="clear_data_message">Tüm notlar, resimler, dosyalar ve ses kayıtları kalıcı olarak silinecektir</string>
     <string name="clear_formatting">Biçimlendirmeyi temizle</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Listeye Dönüştür</string>
     <string name="convert_to_text_note">Metin Notuna Dönüştür</string>
     <string name="copied_link">Bağlantı panoya kopyalandı</string>
-    <string name="copy">Kopyala</string>
     <string name="crash_export_backup">Maalesef yedekleme işlemi başarısız oldu.\n‘’%1$s düğmesini kullanarak hatayı bildirebilir veya ‘’%2$s aracılığıyla ham veritabanı dosyasını (SQLite) dışa aktarmayı deneyebilirsiniz. Bu işlem yalnızca notların içeriğini içerecek, ekler dahil edilmeyecektir. Ancak işlem başarılı olursa, “Diğer uygulamalardan içe aktar” seçeneği aracılığıyla dosyayı geri içe aktarabilirsiniz.</string>
     <string name="crash_export_backup_failed">Maalesef yedekleme işlemi başarısız oldu.\nLütfen çökmeyi bildirmek için \'%1$s\' düğmesini kullanın</string>
     <string name="crash_export_backup_message">“”%1$s düğmesine tıklayarak notlarınızın yedeğini oluşturmayı deneyebilirsiniz.\nSistem çökmesi verilerin bozulmasına veya zarar görmesine yol açmışsa bu işlem başarısız olabilir. Böyle bir durumda, lütfen “”%2$s düğmesini kullanarak sistem çökmesini bildirin</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">Beklenmedik bir hata oluştu.\nYaşadığınız rahatsızlıktan dolayı özür dileriz.</string>
     <string name="create_github_issue">GitHub Sorunu Oluştur</string>
     <string name="creation_date">Oluşturuldu</string>
-    <string name="custom">Özel</string>
     <string name="daily">Günlük</string>
     <string name="dark">Koyu</string>
     <string name="data_in_public">Verileri ortak klasörde sakla</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Notlar Genel Bakışında seçilen tarih ve saat biçimini uygular</string>
     <string name="date_format_note_view">Tarih ve Saat Biçimi Notu Görünümü</string>
     <string name="date_format_overview">Tarih ve Saat Biçimi Genel Bakış</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Gün</item>
         <item quantity="other">Günler</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">Biyometrik yöntemle veritabanının şifresinin çözülmesi</string>
     <string name="default_color_hint">Bu, yeni notlar için varsayılan renktir. Bunu değiştirmek için başka bir rengi varsayılan olarak ayarlayın.</string>
     <string name="default_list_note_view_mode">Varsayılan Liste-Not Görüntüleme Modu</string>
-    <string name="delete">Sil</string>
     <string name="delete_all">Hepsini sil</string>
     <string name="delete_all_notes">Tüm notlar silinsin mi\?</string>
     <string name="delete_audio_recording_forever">Ses kaydını kalıcı olarak silmek mi\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">Dosyaları silme</string>
     <string name="deleting_images">Görüntüleri silme</string>
-    <string name="descending">Aşağı doğru</string>
     <string name="disable">Devre dışı bırak</string>
     <string name="disable_data_in_public">Verileri tekrar dahili klasöre taşı</string>
     <string name="disable_lock_description">Bu işlem aynı zamanda veritabanının şifresini de çözecektir</string>
     <string name="disable_lock_title">Biyometrik/PIN yoluyla kilidi devre dışı bırak</string>
     <string name="disabled">Engelli</string>
     <string name="disallow_screenshots">Ekran Görüntüsü Alınmasını Engelle</string>
-    <string name="discard">Sil</string>
     <string name="display_text">Görüntülenecek metin</string>
     <string name="documentation">Belgeler</string>
-    <string name="donate">Bağış Yapın</string>
     <string name="drag_handle">Sürükleme Tutamacı</string>
     <string name="duplicate">Yinelenen</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d mükerrer</item>
         <item quantity="other">%1$d yinelenenler</item>
     </plurals>
-    <string name="edit">Düzenle</string>
     <string name="edit_color">Rengi Düzenle</string>
     <string name="edit_label">Etiketi düzenle</string>
     <string name="edit_link">Bağlantıyı Düzenle</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">DENEME AMAÇLI: Varsayılan olarak, kilidi etkinleştirmek veritabanını şifrelemez. İsteğe bağlı olarak veritabanının şifrelenmesini etkinleştirebilirsiniz; bu, veritabanını genel bir klasörde tutmak, ancak şifreli hale getirmek için \'data in public\' seçeneğiyle birlikte kullanılabilir. Veritabanı şifrelemesinin henüz kararlı bir durumda olmadığını lütfen unutmayın.</string>
     <string name="encrypt_database_via_biometric">Veritabanını Biyometrik Yöntemle Şifreleme</string>
     <string name="encrypting_database_biometric">Biyometrik Yöntemle Veritabanını Şifreleme</string>
-    <string name="error">Hata</string>
+    <string name="error_title">Hata</string>
     <string name="error_loading_data">Veritabanından bazı veriler yüklenirken hata oluştu. Bozuk notlar görüntülenmeyecektir.\n\'%1$s\' komutunu kullanarak veritabanını temizleyebilirsiniz (bozuk notları silerek).</string>
     <string name="error_while_renaming_file">Dosya yeniden adlandırılırken hata oluştu</string>
     <string name="error_while_renaming_image">Resmi yeniden adlandırırken hata oluştu</string>
@@ -192,7 +178,6 @@
     <string name="export">Dışa aktar</string>
     <string name="export_backup">Dışarı aktar</string>
     <string name="export_database">Veritabanını Dışa Aktar</string>
-    <string name="export_settings">Ayarları Dışa Aktar</string>
     <string name="export_settings_failure">Ayarlar dışa aktarılamadı; geçersiz bir yol mu seçtiniz\?</string>
     <string name="export_settings_message">Tüm ayarlar bir JSON dosyasına aktarılacaktır; bu dosya, kaydedilmiş ayarları yeniden içe aktarmak için kullanılabilir.\n\nBunun, otomatik yedekleme şifresi veya biyometrik şifreleme anahtarı gibi şifrelenmiş ayarları içermediğini lütfen unutmayın.</string>
     <string name="export_settings_success">Ayarlar başarıyla dışa aktarıldı</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">Yedeklemeyi dışa aktarma</string>
     <string name="extracted_files">Dosyalar çıkarıldı</string>
-    <string name="filter">Süzgeç</string>
-    <string name="folder">Klasör</string>
     <string name="follow_system">Sistem varsayılanı</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Google Keep’teki notlarınızı içe aktarmak için Google Takeout ZIP dosyanızı indirmeniz gerekir. Yalnızca “Keep” verilerini seçin. Daha fazla bilgi almak için Yardım’a tıklayın.\n\nZaten bir Takeout ZIP dosyanız varsa, İçe Aktar’a tıklayın ve ZIP dosyasını seçin.</string>
-    <string name="grid">Izgara</string>
     <string name="help">Yardım</string>
     <string name="hours">Çalışma Saatleri</string>
     <string name="image_format_not_supported">Görüntü biçimi desteklenmiyor</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">Yedeklemeniz şifre korumalı değilse, doğrudan “İçe Aktar” düğmesine basın; aksi takdirde doğru şifreyi girin.</string>
     <string name="import_from_notally">Notally\'den içe aktarmak için bunun yerine \"\"%1$s\" kullanmanız yeterlidir</string>
     <string name="import_other">Diğer Uygulamadan Notları İçe Aktar</string>
-    <string name="import_settings">Ayarları İçe Aktar</string>
     <string name="import_settings_failure">Ayarlar içe aktarılamadı; doğru dosyayı seçtiniz mi\?</string>
     <string name="import_settings_message">Ayarları içe aktarmak için lütfen geçerli bir Notes ayarları JSON dosyası seçin</string>
     <string name="import_settings_success">Ayarlar başarıyla içe aktarıldı</string>
@@ -252,13 +233,11 @@
     <string name="labels">Etiketler</string>
     <string name="labels_hidden_in_overview">Bu seçeneği etkinleştirdiğinizde, notların etiketleri genel bakışta gizlenecektir</string>
     <string name="labels_hidden_in_overview_title">Genel Bakış\'ta Etiketleri Gizle</string>
-    <string name="large">Büyük</string>
     <string name="last_used">En Son Kullanım Tarihi</string>
     <string name="libraries">Kütüphaneler</string>
     <string name="light">Açık</string>
     <string name="link">Bağlantı</string>
     <string name="link_note">Bağlantı Notu</string>
-    <string name="list">Liste</string>
     <string name="list_item_auto_sort">Liste öğelerini sırala</string>
     <string name="locked">Kilitli</string>
     <string name="make_default">Varsayılan olarak ayarla</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">Gezinti menüsünde görüntülenecek en fazla etiket sayısı</string>
     <string name="max_lines_to_display">Notta görüntülenecek azami satır sayısı</string>
     <string name="max_lines_to_display_title">Başlıkta görüntülenecek en fazla satır sayısı</string>
-    <string name="medium">Orta</string>
     <string name="migrating_data">Veriler aktarılıyor…</string>
     <string name="migration_moving_attachments">Ek parçaların taşınması…</string>
     <string name="migration_splitting_notes">Büyük boyutlu banknotları bölmek…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">Veritabanını harici bir klasöre taşıma</string>
     <string name="moving_database_to_internal">Veritabanını dahili klasöre taşıma</string>
     <string name="new_color">Yeni Renk</string>
-    <string name="next">Sonraki</string>
     <string name="no_auto_sort">Otomatik Sıralama Yok</string>
-    <string name="none">Hiçbiri</string>
     <string name="not_exists">\'%1$s\' mevcut değil</string>
     <string name="note">Not</string>
     <string name="note_text_too_long_truncated">Metin çok uzun,  %1$dkarakterle kesildi</string>
     <string name="note_too_big_truncating">Not, kaydedilemeyecek kadar büyük olduğu için  %1$skarakter kadar kısaltıldı (eski hali: %2$s)</string>
-    <string name="notes">Notlar</string>
     <plurals name="notes">
         <item quantity="one">Not</item>
         <item quantity="other">Notlar</item>
@@ -311,7 +286,7 @@
     <string name="others">Diğerleri</string>
     <string name="pause">Duraklat</string>
     <string name="paused">Duraklatıldı</string>
-    <string name="pin">Sabitle</string>
+    <string name="pin_note">Sabitle</string>
     <string name="pin_to_status_bar">Durum çubuğuna sabitle</string>
     <string name="pinned">Sabitlendi</string>
     <string name="plain_text_files">Markdown/Düz Metin Dosyaları</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">Lütfen Notes’e ses kaydetme izni verin. Kayıtlar hiçbir zaman cihazınızdan dışarı çıkmaz</string>
     <string name="please_grant_app_notification">Lütfen Notes’e bildirim gönderme izni verin</string>
     <string name="please_grant_app_notification_auto_backup">Otomatik yedekleme işlemi başarısız olursa, Notes’e bildirim gönderme izni verdiğiniz takdirde bir bildirim alabilirsiniz</string>
-    <string name="previous">Önceki</string>
     <string name="quillpad_help">Quillpad’deki notlarınızı içe aktarmak için, Quillpad notlarınızı bir .ZIP yedekleme dosyası olarak dışa aktarmanız gerekir. Bunun için Quillpad’i açın, Ayarlar &gt; Yedekleme &gt; Yedek oluştur seçeneğine gidin ve .ZIP dosyasını telefonunuza kaydedin. \n\nZaten bir Quillpad Yedekleme .ZIP dosyanız varsa, İçe Aktar\'a tıklayın ve dosyayı seçin.</string>
     <string name="rate">Uygulamayı değerlendir</string>
     <string name="read_only">Yalnızca Okunur</string>
     <string name="ready_to_record">Kayda hazır</string>
-    <string name="record_audio">Ses kaydı yap</string>
     <string name="recording">Kayıt yapılıyor…</string>
-    <string name="redo">Tekrarla</string>
     <string name="reimport_database">Veritabanını Yeniden İçe Aktar</string>
     <string name="reimport_database_failed">Veritabanının yeniden içe aktarılması başarısız oldu</string>
     <string name="reimport_database_message">Artık ham veritabanını yeniden içe aktarmayı deneyebilirsiniz. Bu işlem, mevcut bozuk veritabanını siler (bir yedek, \'Android/media/com.klaver.notes/logs\' dizininde saklanacaktır) ve ardından mümkünse bozuk notları atlayarak ham veritabanını içe aktarmaya çalışır.</string>
@@ -351,29 +323,21 @@
         <item quantity="other">Yeniden düzenlenmiş %1$dnotlar</item>
     </plurals>
     <string name="resume">Devam et</string>
-    <string name="save">Kaydet</string>
     <string name="save_recording">Kaydı kaydetmek ister misiniz\?</string>
     <string name="save_to_device">Cihaza kaydet</string>
     <string name="saved_to_device">Cihaza kaydedildi</string>
     <string name="saved_to_app">Notes’ye kaydedildi</string>
-    <string name="search">Ara</string>
-    <string name="security">Güvenlik</string>
-    <string name="select_all">Tümünü Seç</string>
     <string name="select_labels">Etiketleri seçin</string>
     <string name="select_note">Notu seç</string>
     <string name="send_feedback">Geri Bildirim Gönder</string>
     <string name="set_as_default_color">Varsayılan renk olarak ayarla\?</string>
     <string name="set_as_default_color_message">Bu rengi yeni notlar için varsayılan renk olarak ayarlar</string>
-    <string name="settings">Ayarlar</string>
-    <string name="share">Paylaş</string>
     <string name="single_file">Tek Dosya</string>
     <string name="single_note_or_list">Tek bir not mu, yoksa liste mi\?</string>
-    <string name="skip">Atla</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Atlandı  %1$sbozuk Not</item>
         <item quantity="other">Atlanan  bozuk%1$s Notlar</item>
     </plurals>
-    <string name="small">Küçük</string>
     <string name="something_went_wrong">Bir terslik oldu. Lütfen tekrar deneyin.</string>
     <string name="something_went_wrong_audio">Bir sorun oluştu. Ses kaydı başka bir yere taşınmış veya silinmiş olabilir.\n\nHata: (%1$d, %2$d)</string>
     <string name="sort_direction">Sıralama Yönü</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">Metin boyutu (Not Düzenleyici)</string>
     <string name="text_size_overview">Metin boyutu (Genel bakış)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Sistemin duvar kağıdı renklerini kullan</string>
     <string name="time">Zaman</string>
     <string name="time_24h">24 saat</string>
     <string name="time_am_pm">sabah/akşam</string>
     <string name="time_format_note_view">Zaman biçimi Not Görünümü</string>
     <string name="time_format_overview">Zaman biçimi Genel Bakış</string>
-    <string name="title">Başlık</string>
     <string name="to_pin_note_status_bar">Bir notu durum çubuğuna sabitlemek için Notes’in bildirim göndermesine izin verin. Ayarlar &gt; İzinler seçeneğine dokunun ve Bildirimler seçeneğine izin verin</string>
     <string name="to_record_audio">Ses kaydı yapmak için Notes’e mikrofonunuza erişim izni verin. Ayarlar &gt; İzinler seçeneğine dokunun ve Mikrofon seçeneğini etkinleştirin</string>
     <string name="unarchive">Arşivden kaldır</string>
@@ -408,11 +370,10 @@
         <item quantity="other">Arşivlenmemiş %1$dnotlar</item>
     </plurals>
     <string name="uncheck_all_items">Tüm öğelerin işaretini kaldırın</string>
-    <string name="undo">Geri Al</string>
     <string name="unknown_error">Bilinmeyen hata</string>
     <string name="unknown_name">Bilinmeyen isim</string>
     <string name="unlabeled">Etiketsiz</string>
-    <string name="unlock">Biyometrik/PIN ile kilidi açma</string>
+    <string name="unlock_biometric">Biyometrik/PIN ile kilidi açma</string>
     <string name="unlock_with_biometrics_not_setup">Daha önce biyometrik kilidi etkinleştirmiştiniz, ancak cihazınız için biyometrik kimlik doğrulama/PIN artık ayarlanmış değil.\n\nBiyometrik kilidi devre dışı bırakmak istiyorsanız “Devre Dışı Bırak” düğmesine basın; aksi takdirde cihazınız için biyometrik kimlik doğrulama/PIN ayarlayın</string>
     <string name="unpin">Sabitlemeyi kaldır</string>
     <string name="unpin_from_status_bar">Durum çubuğundan sabitlemeyi kaldır</string>

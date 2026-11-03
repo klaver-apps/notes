@@ -10,6 +10,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.databinding.ActivityLabelBinding
 import com.klaver.notes.databinding.DialogInputBinding
@@ -108,7 +109,7 @@ class SelectLabelsActivity : LockedActivity<ActivityLabelBinding>() {
             .setTitle(R.string.add_label)
             .setView(binding.root)
             .setCancelButton()
-            .setPositiveButton(R.string.save) { dialog, _ ->
+            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
                 val value = binding.EditText.text.toString().trim()
                 if (value.isNotEmpty()) {
                     labelsViewModel.insertLabel(value) { success ->

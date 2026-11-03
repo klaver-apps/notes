@@ -11,12 +11,13 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Color
 import com.klaver.notes.data.model.ColorString
 import com.klaver.notes.databinding.DialogColorBinding
-import com.klaver.notes.databinding.DialogColorPickerBinding
+import com.klaver.notes.databinding.DialogNoteColorPickerBinding
 import com.klaver.notes.presentation.createTextView
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.extractColor
@@ -45,7 +46,7 @@ fun AppCompatActivity.showColorSelectDialog(
             add(0, BaseNote.COLOR_NEW)
             add(1, BaseNote.COLOR_DEFAULT)
         }
-    val dialog = MaterialAlertDialogBuilder(this).setTitle(R.string.change_color).create()
+    val dialog = MaterialAlertDialogBuilder(this).setTitle(CommonsR.string.change_color).create()
     lateinit var colorAdapter: ColorAdapter
     colorAdapter =
         ColorAdapter(
@@ -126,7 +127,7 @@ private fun AppCompatActivity.showEditColorDialog(
     var editTextChangedByUser = false
     var dialog: androidx.appcompat.app.AlertDialog? = null
     val binding =
-        DialogColorPickerBinding.inflate(layoutInflater).apply {
+        DialogNoteColorPickerBinding.inflate(layoutInflater).apply {
             BrightnessSlideBar.setSelectorDrawableRes(
                 com.skydoves.colorpickerview.R.drawable.colorpickerview_wheel
             )
@@ -199,7 +200,7 @@ private fun AppCompatActivity.showEditColorDialog(
         MaterialAlertDialogBuilder(this).run {
             setTitle(if (oldColor != null) R.string.edit_color else R.string.new_color)
             setView(binding.root)
-            setPositiveButton(R.string.save) { _, _ ->
+            setPositiveButton(CommonsR.string.save) { _, _ ->
                 val newColor = binding.ColorPicker.colorEnvelope.toColorString()
                 if (newColor == oldColor) {
                     callback(oldColor, null)
@@ -207,7 +208,7 @@ private fun AppCompatActivity.showEditColorDialog(
                     callback(newColor, oldColor)
                 }
             }
-            setNegativeButton(R.string.back) { _, _ ->
+            setNegativeButton(CommonsR.string.back) { _, _ ->
                 showColorSelectDialog(
                     colors.toSet(),
                     oldColor,
@@ -293,7 +294,7 @@ private fun AppCompatActivity.showDeleteColorDialog(
     val dialog =
         MaterialAlertDialogBuilder(this)
             .setCustomTitle(createTextView(R.string.delete_color_message))
-            .setNeutralButton(R.string.back) { _, _ ->
+            .setNeutralButton(CommonsR.string.back) { _, _ ->
                 showEditColorDialog(
                     colors,
                     oldColor,

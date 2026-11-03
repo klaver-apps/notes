@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedListAdapterCallback
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.google.android.material.snackbar.Snackbar
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
@@ -116,7 +117,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
                                 Snackbar.LENGTH_SHORT,
                             )
                             .apply {
-                                setAction(R.string.undo) {
+                                setAction(CommonsR.string.undo) {
                                     model.moveBaseNotes(longArrayOf(id), folderFrom)
                                 }
                             }

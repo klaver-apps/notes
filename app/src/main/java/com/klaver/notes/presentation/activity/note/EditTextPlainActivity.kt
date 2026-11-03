@@ -12,6 +12,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.addIconButton
@@ -170,7 +171,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         }
         binding.BottomAppBarRight.apply {
             removeAllViews()
-            addIconButton(R.string.save, R.drawable.save, colorInt) {
+            addIconButton(CommonsR.string.save, R.drawable.save, colorInt) {
                 originalFileUri.value?.let { uri -> saveToUri(uri) }
             }
             addIconButton(R.string.save_to_device, R.drawable.save_as, colorInt) {

@@ -17,6 +17,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withParent
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.presentation.activity.main.MainActivity
@@ -82,14 +83,14 @@ class LabelsFragmentTest : UiTestBase() {
 
         // Rename and delete are in the "more" menu of each label
         R.id.MoreButton.byId().perform(click())
-        onView(withText(R.string.rename)).inRoot(isPlatformPopup()).perform(click())
+        onView(withText(CommonsR.string.rename)).inRoot(isPlatformPopup()).perform(click())
         R.id.EditText.byId(withText("label")).perform(replaceText("label1"))
-        R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
+        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
         onLabelItem("label1").check(matches(withText("label1")))
 
         R.string.add_label.byContentDescription().perform(click())
         R.id.EditText.byId().perform(replaceText("label2"), closeSoftKeyboard())
-        R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
+        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
 
         // TODO: drag and drop is flaky
         //                dragAndDrop(By.text("label2"), By.text("label1"))
@@ -98,9 +99,9 @@ class LabelsFragmentTest : UiTestBase() {
         waitUntilSucceeds {
             R.id.MainListView.byId().onPositionView(0, withId(R.id.MoreButton)).perform(click())
         }
-        onView(withText(R.string.delete)).inRoot(isPlatformPopup()).perform(click())
+        onView(withText(CommonsR.string.delete)).inRoot(isPlatformPopup()).perform(click())
 
-        R.string.delete.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
+        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
 
         scenario.close()
     }

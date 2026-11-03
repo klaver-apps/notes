@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.Converters
@@ -168,7 +169,7 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
             }
         )
         binding.Toolbar.menu.apply {
-            add(R.string.share, R.drawable.share) {
+            add(CommonsR.string.share, R.drawable.share) {
                 val position = layoutManager.findFirstCompletelyVisibleItemPosition()
                 if (position != -1) {
                     val image = adapter.items[position]
@@ -182,7 +183,7 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
                     saveToDevice(image)
                 }
             }
-            add(R.string.delete, R.drawable.delete) {
+            add(CommonsR.string.delete, R.drawable.delete) {
                 val position = layoutManager.findFirstCompletelyVisibleItemPosition()
                 if (position != -1) {
                     delete(position, adapter)
@@ -251,7 +252,7 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
         MaterialAlertDialogBuilder(this)
             .setMessage(R.string.delete_image_forever)
             .setCancelButton()
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 val image = adapter.items.removeAt(position)
                 deletedImages.add(image)
                 adapter.notifyItemRemoved(position)

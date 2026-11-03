@@ -5,6 +5,7 @@ import android.view.Menu
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.databinding.RecyclerLabelBinding
 import com.klaver.notes.presentation.getQuantityString
@@ -24,7 +25,7 @@ class LabelVH(private val binding: RecyclerLabelBinding, listener: LabelListener
             }
             MoreButton.setOnClickListener { view ->
                 PopupMenu(view.context, view).apply {
-                    menu.add(Menu.NONE, MENU_RENAME, 0, R.string.rename)
+                    menu.add(Menu.NONE, MENU_RENAME, 0, CommonsR.string.rename)
                     menu.add(
                         Menu.NONE,
                         MENU_VISIBILITY,
@@ -32,7 +33,7 @@ class LabelVH(private val binding: RecyclerLabelBinding, listener: LabelListener
                         if (visibleInNavigation) R.string.hide_in_navigation
                         else R.string.show_in_navigation,
                     )
-                    menu.add(Menu.NONE, MENU_DELETE, 2, R.string.delete)
+                    menu.add(Menu.NONE, MENU_DELETE, 2, CommonsR.string.delete)
                     setOnMenuItemClickListener { item ->
                         when (item.itemId) {
                             MENU_RENAME -> listener.onEdit(absoluteAdapterPosition)

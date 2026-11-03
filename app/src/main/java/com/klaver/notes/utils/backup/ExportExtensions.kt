@@ -28,6 +28,7 @@ import androidx.work.ListenableWorker.Result
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
@@ -1141,7 +1142,7 @@ private fun ContextWrapper.tryPostErrorNotification(e: Throwable) {
                     )
                     .addAction(
                         R.drawable.settings,
-                        getString(R.string.settings),
+                        getString(CommonsR.string.settings),
                         PendingIntent.getActivity(
                             this,
                             0,

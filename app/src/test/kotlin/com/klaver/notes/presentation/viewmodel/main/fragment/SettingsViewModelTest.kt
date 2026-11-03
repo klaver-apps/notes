@@ -19,7 +19,7 @@ import org.robolectric.shadows.ShadowEnvironment
 import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [35], shadows = [ShadowContextImplMedia::class])
+@Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
 class SettingsViewModelTest {
 
     private lateinit var application: Application

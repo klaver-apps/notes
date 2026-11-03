@@ -46,6 +46,7 @@ import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.transition.platform.MaterialFade
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ConverterErrorReporter
@@ -150,7 +151,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             if (ConverterErrorReporter.activeDialogs.isEmpty()) {
                 showErrorDialog(
                         throwable,
-                        R.string.error,
+                        R.string.error_title,
                         getString(R.string.error_loading_data, getString(R.string.clean_up)),
                         neutralButtonTextResId = R.string.clean_up,
                         neutralButtonClickListener = { dialog, _ ->
@@ -431,7 +432,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             }
         binding.EnterSearchKeyword.setHint(
             when {
-                !searchesNotesOverview -> R.string.search
+                !searchesNotesOverview -> CommonsR.string.search
                 fabType == Type.LIST -> R.string.search_lists
                 else -> R.string.search_notes
             }
@@ -491,8 +492,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         AnchoredMenu(anchor)
             .segmented(
                 listOf(
-                    R.string.list to R.drawable.view_agenda,
-                    R.string.grid to R.drawable.grid_view,
+                    CommonsR.string.list to R.drawable.view_agenda,
+                    CommonsR.string.grid to R.drawable.grid_view,
                 ),
                 if (currentView == NotesView.GRID) 1 else 0,
             ) { index ->
@@ -500,7 +501,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 save { preferences.notesView.save(view) }
             }
             .divider()
-            .header(R.string.sort_by)
+            .header(CommonsR.string.sort_by)
             .apply {
                 NOTES_SORT_BY_MENU_ORDER.forEach { sortBy ->
                     item(getString(sortBy.labelResId), sortBy == currentSort.sortedBy) {
@@ -658,7 +659,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
      */
     private fun setupMenu() {
         binding.NavigationView.menu.apply {
-            add(0, R.id.Notes, 0, R.string.home).setCheckable(true).setIcon(R.drawable.home)
+            add(0, R.id.Notes, 0, R.string.home_page).setCheckable(true).setIcon(R.drawable.home)
             remindersMenuItem =
                 add(0, R.id.Reminders, 1, R.string.reminders)
                     .setCheckable(true)
@@ -672,7 +673,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             add(2, R.id.Deleted, CATEGORY_SYSTEM + 2, R.string.deleted)
                 .setCheckable(true)
                 .setIcon(R.drawable.delete)
-            add(3, R.id.Settings, CATEGORY_SYSTEM + 4, R.string.settings)
+            add(3, R.id.Settings, CATEGORY_SYSTEM + 4, CommonsR.string.settings)
                 .setCheckable(true)
                 .setIcon(R.drawable.settings)
         }
@@ -751,7 +752,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     private fun Menu.addStaticLabelsMenuItems(labelsCount: Int) {
         // Section header with an "Edit" action: opens the labels management
         add(1, R.id.Labels, CATEGORY_CONTAINER, sectionTitle(R.string.labels)).apply {
-            actionView = createNavigationTextView(isAction = true).apply { setText(R.string.edit) }
+            actionView =
+                createNavigationTextView(isAction = true).apply { setText(CommonsR.string.edit) }
             contentDescription = getString(R.string.edit_labels)
         }
         unlabeledMenuItem =
@@ -1010,7 +1012,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             // If in Search fragment, show X icon instead of search icon
             val isInSearchFragment = currentDestinationId == R.id.Search
             val iconRes = if (isInSearchFragment) R.drawable.close else R.drawable.search
-            val titleRes = if (isInSearchFragment) R.string.cancel else R.string.search
+            val titleRes =
+                if (isInSearchFragment) CommonsR.string.cancel else CommonsR.string.search
 
             menu
                 .add(Menu.NONE, ACTION_SEARCH, Menu.NONE, titleRes)

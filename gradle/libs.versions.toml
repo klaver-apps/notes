@@ -1,38 +1,29 @@
 [versions]
-# SDK / JVM
-compileSdk = "36"
-minSdk = "24"
-targetSdk = "36"
-jvmTarget = "1.8"
+# SDK, AGP, Kotlin, KSP, Material et Biometric : catalogue commonsLibs (../commons/gradle/libs.versions.toml)
 ndk = "29.0.13113456"
 
 # Plugins
-agp = "9.4.1"
-kotlin = "2.4.20"
-ksp = "2.3.12"
 ktfmt = "0.27.0"
 firebaseTestLab = "0.0.1-alpha13"
 roborazzi = "1.76.0"
 translationsConverter = "1.0.7"
 autoTranslation = "1.0.5"
-kotlinSerialization = "2.4.20"
 koin = "4.2.2"
 koinCompilerPlugin = "1.2.1"
 
 # Libraries
-navigation = "2.10.2"
+# 2.10 exige lifecycle 2.11, dont les artefacts Compose (tirés par Commons) exigent compileSdk 37
+navigation = "2.9.7"
 room = "2.8.5"
 preference = "1.2.1"
 securityCrypto = "1.1.0"
 sqlite = "2.7.1"
 work = "2.12.0"
-biometric = "1.1.0"
 customactivityoncrash = "2.4.0"
 subsamplingScaleImageView = "3.10.0"
 glide = "5.0.7"
 swipeDrawer = "1.6"
 colorpicker = "2.5.0"
-material = "1.14.0"
 jsr305 = "3.0.2"
 fastscroll = "1.3.0"
 zip4j = "2.11.6"
@@ -77,8 +68,10 @@ androidx-security-crypto = { group = "androidx.security", name = "security-crypt
 androidx-sqlite = { group = "androidx.sqlite", name = "sqlite-ktx", version.ref = "sqlite" }
 androidx-work = { group = "androidx.work", name = "work-runtime", version.ref = "work" }
 androidx-work-testing = { group = "androidx.work", name = "work-testing", version.ref = "work" }
-androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
+
+# Commons Klaver (composite build ../commons, voir settings.gradle.kts)
+klaver-commons = { module = "com.klaver:commons" }
 
 # Third-party
 customactivityoncrash = { group = "cat.ereza", name = "customactivityoncrash", version.ref = "customactivityoncrash" }
@@ -86,7 +79,6 @@ subsampling-scale-image-view = { group = "com.davemorrissey.labs", name = "subsa
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 swipe-drawer = { group = "cn.Leaqi", name = "SwipeDrawer", version.ref = "swipeDrawer" }
 colorpickerview = { group = "com.github.skydoves", name = "colorpickerview", version.ref = "colorpicker" }
-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 jsr305 = { group = "com.google.code.findbugs", name = "jsr305", version.ref = "jsr305" }
 fastscroll = { group = "me.zhanghai.android.fastscroll", name = "library", version.ref = "fastscroll" }
 zip4j = { group = "net.lingala.zip4j", name = "zip4j", version.ref = "zip4j" }
@@ -141,13 +133,9 @@ room = ["androidx-room-ktx", "androidx-room-runtime"]
 commonmark = ["commonmark", "commonmark-gfm-strikethrough"]
 
 [plugins]
-android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 firebase-testlab = { id = "com.google.firebase.testlab", version.ref = "firebaseTestLab" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmt" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinSerialization" }
 translations-converter = { id = "io.github.crustack.android-translations-converter", version.ref = "translationsConverter" }
 auto-translation = { id = "io.github.crustack.auto-translation", version.ref = "autoTranslation" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinCompilerPlugin" }

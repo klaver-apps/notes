@@ -1,5 +1,6 @@
 package com.klaver.notes.presentation.viewmodel.preference
 
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 
 /**
@@ -67,7 +68,7 @@ fun NotesPreferences.saveCardDensity(values: CardDensityValues) {
  * [NotesPreferences.dateFormatOverview].
  */
 enum class CardDate(val labelResId: Int) {
-    NONE(R.string.none),
+    NONE(CommonsR.string.none),
     RELATIVE(R.string.card_date_relative),
     FULL(R.string.card_date_full);
 

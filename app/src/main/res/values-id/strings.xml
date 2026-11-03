@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Tentang</string>
     <string name="add_images">Tambahkan gambar</string>
     <string name="add_item">Tambah Item</string>
     <string name="add_label">Tambah label</string>
@@ -10,14 +9,12 @@
     <string name="all">Semua</string>
     <string name="always_show_search_bar">Selalu tampilkan bilah pencarian dalam keadaan terbuka</string>
     <string name="always_show_search_bar_hint">Dengan mengaktifkan fitur ini, bilah pencarian akan selalu ditampilkan dalam tata letak, alih-alih menggunakan ikon pencarian di bilah atas</string>
-    <string name="appearance">Penampilan</string>
     <string name="archive">Arsipkan</string>
     <string name="archived">Diarsipkan</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Catatan%1$d yang telah diarsipkan</item>
         <item quantity="other">Catatan%1$d yang telah diarsipkan</item>
     </plurals>
-    <string name="ascending">Naik</string>
     <string name="attach_file">Lampirkan berkas</string>
     <plurals name="attachments">
         <item quantity="one">Lampiran</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Menyimpan catatan secara otomatis setelah waktu tidak aktif yang ditentukan</string>
     <string name="auto_sort_by_checked">Pindahkan item yang telah dicentang ke bagian akhir</string>
     <string name="auto_sort_by_checked_timestamp">Urutkan item yang telah dicentang berdasarkan waktu pencentangan</string>
-    <string name="back">Kembali</string>
     <string name="backup">Cadangan</string>
     <string name="backup_password">Kata Sandi Cadangan</string>
     <string name="backup_password_hint">Dengan mengatur opsi ini, semua berkas ZIP cadangan yang akan dibuat nantinya akan dienkripsi dan dilindungi kata sandi</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Kunci biometrik/PIN telah diaktifkan</string>
     <string name="bold">Tebal</string>
     <string name="calculating">Sedang menghitung…</string>
-    <string name="cancel">Batal</string>
     <plurals name="cant_add_files">
         <item quantity="one">Tidak bisa menambahkan file%1$d</item>
         <item quantity="other">Tidak bisa menambahkan %1$dberkas</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Tidak dapat memuat berkas. Mungkin berkas tersebut telah dipindahkan atau dihapus</string>
     <string name="cant_load_image">Gambar tidak dapat dimuat. Mungkin gambar tersebut telah dipindahkan atau dihapus</string>
     <string name="cant_open_link">Tidak bisa membuka tautan</string>
-    <string name="change_color">Ubah warna</string>
     <string name="change_color_default_message">Tanda ★ menandakan warna default untuk catatan baru.</string>
     <string name="change_color_message">Pilih warna atau buat warna baru.\nAnda juga bisa mengedit warna dengan menekan dan menahan warna tersebut.</string>
     <string name="change_note">Catatan Perubahan</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Pembersihan</string>
     <string name="cleanup_finished_summary">Menghapus lampiran yang hilang%1$d dari %2$dcatatan</string>
     <string name="cleanup_finished_title">Pembersihan Telah Selesai</string>
-    <string name="clear">Jelas</string>
     <string name="clear_data">Hapus Data</string>
     <string name="clear_data_message">Semua Catatan, Gambar, File, dan Audio akan dihapus secara permanen</string>
     <string name="clear_formatting">Hapus pemformatan</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Ubah menjadi Daftar</string>
     <string name="convert_to_text_note">Konversi ke Catatan Teks</string>
     <string name="copied_link">Tautan telah disalin ke papan klip</string>
-    <string name="copy">Salin</string>
     <string name="crash_export_backup">Sayangnya, proses ekspor cadangan gagal.\nAnda dapat menggunakan tombol \'%1$s\' untuk melaporkan masalah ini atau mencoba mengekspor berkas basis data mentah (SQLite) melalui \'%2$s\'. Berkas tersebut hanya akan berisi isi catatan, tanpa lampiran. Namun, jika berhasil, Anda dapat mengimpornya kembali melalui opsi \"Impor dari aplikasi lain\".</string>
     <string name="crash_export_backup_failed">Sayangnya, proses ekspor cadangan gagal.\nSilakan gunakan tombol \'%1$s\' untuk melaporkan kegagalan tersebut</string>
     <string name="crash_export_backup_message">Anda dapat mencoba membuat cadangan catatan Anda dengan mengklik \'\'\'%1$s\'.\nProses ini mungkin gagal jika crash tersebut menyebabkan data rusak atau korup. Jika demikian, silakan gunakan tombol \'\'\'\'%2$s untuk melaporkan crash tersebut</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">Telah terjadi kesalahan yang tidak terduga.\nMohon maaf atas ketidaknyamanan ini.</string>
     <string name="create_github_issue">Buat Masalah di GitHub</string>
     <string name="creation_date">Dibuat</string>
-    <string name="custom">Kustom</string>
     <string name="daily">Setiap hari</string>
     <string name="dark">Gelap</string>
     <string name="data_in_public">Menyimpan data di folder publik</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Menerapkan format tanggal dan waktu yang dipilih di Ikhtisar Catatan</string>
     <string name="date_format_note_view">Catatan Format Tanggal dan Waktu Tampilan</string>
     <string name="date_format_overview">Gambaran Umum Format Tanggal dan Waktu</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Hari</item>
         <item quantity="other">Hari</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">Mendekripsi basis data melalui biometrik</string>
     <string name="default_color_hint">Ini adalah warna default untuk catatan baru. Untuk mengubahnya, tentukan warna lain sebagai warna default</string>
     <string name="default_list_note_view_mode">Mode Tampilan Daftar-Catatan Default</string>
-    <string name="delete">Hapus</string>
     <string name="delete_all">Hapus semua</string>
     <string name="delete_all_notes">Hapus semua catatan\?</string>
     <string name="delete_audio_recording_forever">Hapus rekaman audio selamanya\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">Menghapus berkas</string>
     <string name="deleting_images">Menghapus gambar</string>
-    <string name="descending">Menurun</string>
     <string name="disable">Nonaktifkan</string>
     <string name="disable_data_in_public">Pindahkan data kembali ke folder internal</string>
     <string name="disable_lock_description">Hal ini juga akan mendekripsi basis data</string>
     <string name="disable_lock_title">Nonaktifkan kunci melalui Biometrik/PIN</string>
     <string name="disabled">Cacat</string>
     <string name="disallow_screenshots">Larang Pengambilan Tangkapan Layar</string>
-    <string name="discard">Buang</string>
     <string name="display_text">Teks yang akan ditampilkan</string>
     <string name="documentation">Dokumentasi</string>
-    <string name="donate">Berikan Donasi</string>
     <string name="drag_handle">Handel Seret</string>
     <string name="duplicate">Duplikat</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d duplikat</item>
         <item quantity="other">%1$d duplikat</item>
     </plurals>
-    <string name="edit">Sunting</string>
     <string name="edit_color">Edit Warna</string>
     <string name="edit_label">Sunting label</string>
     <string name="edit_link">Edit Tautan</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">EKSPERIMENTAL: Secara default, mengaktifkan kunci tidak akan mengenkripsi basis data. Anda dapat memilih untuk mengaktifkan enkripsi basis data, yang dapat digunakan bersamaan dengan opsi \'data in public\' agar basis data disimpan di folder publik, namun tetap terenkripsi. Perlu diperhatikan bahwa enkripsi basis data belum stabil.</string>
     <string name="encrypt_database_via_biometric">Mengenkripsi Basis Data Menggunakan Biometrik</string>
     <string name="encrypting_database_biometric">Mengenkripsi basis data melalui biometrik</string>
-    <string name="error">Kesalahan</string>
+    <string name="error_title">Kesalahan</string>
     <string name="error_loading_data">Terjadi kesalahan saat memuat beberapa data dari basis data. Catatan yang rusak tidak akan ditampilkan.\nAnda dapat membersihkan (menghapus catatan yang rusak) basis data dengan menggunakan \'%1$s\'</string>
     <string name="error_while_renaming_file">Terjadi kesalahan saat mengganti nama file</string>
     <string name="error_while_renaming_image">Terjadi kesalahan saat mengganti nama gambar</string>
@@ -192,7 +178,6 @@
     <string name="export">Ekspor</string>
     <string name="export_backup">Ekspor cadangan</string>
     <string name="export_database">Ekspor DB</string>
-    <string name="export_settings">Pengaturan Ekspor</string>
     <string name="export_settings_failure">Gagal mengekspor pengaturan, apakah Anda memilih jalur yang tidak valid\?</string>
     <string name="export_settings_message">Semua pengaturan akan diekspor ke berkas JSON, yang dapat digunakan untuk mengimpor kembali pengaturan yang telah disimpan.\n\nPerlu diperhatikan bahwa hal ini tidak mencakup pengaturan yang dienkripsi, seperti kata sandi pencadangan otomatis atau kunci enkripsi biometrik</string>
     <string name="export_settings_success">Pengaturan telah berhasil diekspor</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">Mengekspor cadangan</string>
     <string name="extracted_files">File telah diekstrak</string>
-    <string name="filter">Filter</string>
-    <string name="folder">Folder</string>
     <string name="follow_system">Ikuti sistem</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Untuk mengimpor Catatan Anda dari Google Keep, Anda harus mengunduh berkas ZIP Google Takeout. Pilih hanya data \"Keep\". Klik Bantuan untuk mendapatkan informasi lebih lanjut.\n\nJika Anda sudah memiliki berkas ZIP Takeout, klik Impor dan pilih berkas ZIP tersebut.</string>
-    <string name="grid">Kotak</string>
     <string name="help">Bantuan</string>
     <string name="hours">Jam Operasional</string>
     <string name="image_format_not_supported">Format gambar tidak didukung</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">Jika cadangan Anda tidak dilindungi kata sandi, cukup tekan \"Impor\"; sebaliknya, masukkan kata sandi yang benar.</string>
     <string name="import_from_notally">Untuk mengimpor dari Notally, cukup gunakan \"%1$s\" sebagai gantinya</string>
     <string name="import_other">Impor Catatan dari Aplikasi Lain</string>
-    <string name="import_settings">Impor Pengaturan</string>
     <string name="import_settings_failure">Gagal mengimpor pengaturan, apakah Anda sudah memilih file yang benar\?</string>
     <string name="import_settings_message">Untuk mengimpor pengaturan, silakan pilih berkas JSON pengaturan Notes yang valid</string>
     <string name="import_settings_success">Pengaturan telah berhasil diimpor</string>
@@ -252,13 +233,11 @@
     <string name="labels">Label</string>
     <string name="labels_hidden_in_overview">Dengan mengaktifkan fitur ini, label catatan akan disembunyikan di halaman ikhtisar</string>
     <string name="labels_hidden_in_overview_title">Sembunyikan Label di Halaman Ikhtisar</string>
-    <string name="large">Besar</string>
     <string name="last_used">Terakhir Digunakan</string>
     <string name="libraries">Pustaka</string>
     <string name="light">Terang</string>
     <string name="link">Tautan</string>
     <string name="link_note">Catatan Tautan</string>
-    <string name="list">Daftar</string>
     <string name="list_item_auto_sort">Urutkan item dalam daftar</string>
     <string name="locked">Terkunci</string>
     <string name="make_default">Jadikan sebagai pengaturan default</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">Jumlah maksimum label yang akan ditampilkan di Navigasi</string>
     <string name="max_lines_to_display">Baris maks yang ditampilkan dalam catatan</string>
     <string name="max_lines_to_display_title">Jumlah baris maksimum yang akan ditampilkan dalam judul</string>
-    <string name="medium">Sedang</string>
     <string name="migrating_data">Sedang memindahkan data…</string>
     <string name="migration_moving_attachments">Memindahkan lampiran…</string>
     <string name="migration_splitting_notes">Memotong uang kertas yang terlalu besar…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">Memindahkan basis data ke folder eksternal</string>
     <string name="moving_database_to_internal">Memindahkan basis data ke folder internal</string>
     <string name="new_color">Warna Baru</string>
-    <string name="next">Selanjutnya</string>
     <string name="no_auto_sort">Tanpa Autosort</string>
-    <string name="none">Tidak ada</string>
     <string name="not_exists">\'%1$s\' tidak ada</string>
     <string name="note">Catatan</string>
     <string name="note_text_too_long_truncated">Teks terlalu panjang, dipotong menjadi  %1$dkarakter</string>
     <string name="note_too_big_truncating">Catatan ini terlalu besar untuk disimpan, sehingga dipotong menjadi  %1$skarakter (sebelumnya: %2$s)</string>
-    <string name="notes">Catatan</string>
     <plurals name="notes">
         <item quantity="one">Catatan</item>
         <item quantity="other">Catatan</item>
@@ -311,7 +286,7 @@
     <string name="others">Lainnya</string>
     <string name="pause">Jeda</string>
     <string name="paused">Dijeda</string>
-    <string name="pin">Semat</string>
+    <string name="pin_note">Semat</string>
     <string name="pin_to_status_bar">Sematkan ke bilah status</string>
     <string name="pinned">Tersemat</string>
     <string name="plain_text_files">Berkas Markdown/Teks Biasa</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">Mohon berikan izin kepada Notes untuk merekam audio. Rekaman tidak akan pernah keluar dari perangkat Anda</string>
     <string name="please_grant_app_notification">Mohon berikan izin kepada Notes untuk mengirimkan pemberitahuan</string>
     <string name="please_grant_app_notification_auto_backup">Jika pencadangan otomatis gagal, Anda akan menerima pemberitahuan, asalkan Anda memberikan izin kepada Notes untuk mengirimkan pemberitahuan</string>
-    <string name="previous">Sebelumnya</string>
     <string name="quillpad_help">Untuk mengimpor Catatan Anda dari Quillpad, Anda harus mengekspor Catatan Quillpad Anda sebagai berkas cadangan .ZIP. Untuk melakukannya, buka Quillpad, buka Pengaturan &gt; Cadangan &gt; Buat cadangan, lalu simpan berkas .ZIP tersebut di ponsel Anda. \n\nJika Anda sudah memiliki file cadangan Quillpad berformat .ZIP, klik Impor dan pilih file tersebut.</string>
     <string name="rate">Nilai apl ini</string>
     <string name="read_only">Hanya Baca</string>
     <string name="ready_to_record">Siap merekam</string>
-    <string name="record_audio">Merekam audio</string>
     <string name="recording">Sedang merekam…</string>
-    <string name="redo">Ulangi</string>
     <string name="reimport_database">Impor Ulang DB</string>
     <string name="reimport_database_failed">Gagal mengimpor ulang basis data</string>
     <string name="reimport_database_message">Sekarang Anda dapat mencoba mengimpor ulang basis data mentah tersebut. Tindakan ini akan menghapus basis data yang rusak saat ini (salinan cadangan akan disimpan di \'Android/media/com.klaver.notes/logs\') dan kemudian mencoba mengimpor basis data mentah tersebut dengan melewati catatan yang rusak jika memungkinkan</string>
@@ -351,29 +323,21 @@
         <item quantity="other">Catatan%1$d yang telah dipulihkan</item>
     </plurals>
     <string name="resume">Daftar Riwayat Hidup</string>
-    <string name="save">Simpan</string>
     <string name="save_recording">Simpan rekaman\?</string>
     <string name="save_to_device">Simpan ke perangkat</string>
     <string name="saved_to_device">Disimpan ke perangkat</string>
     <string name="saved_to_app">Disimpan ke Notes</string>
-    <string name="search">Cari</string>
-    <string name="security">Keamanan</string>
-    <string name="select_all">Pilih Semua</string>
     <string name="select_labels">Pilih label</string>
     <string name="select_note">Pilih catatan</string>
     <string name="send_feedback">Kirim Masukan</string>
     <string name="set_as_default_color">Tetapkan sebagai warna default\?</string>
     <string name="set_as_default_color_message">Menetapkan warna ini sebagai warna default untuk catatan baru</string>
-    <string name="settings">Pengaturan</string>
-    <string name="share">Bagikan</string>
     <string name="single_file">Berkas Tunggal</string>
     <string name="single_note_or_list">Satu catatan atau daftar</string>
-    <string name="skip">Lewati</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Dilewati  Catatan %1$srusak</item>
         <item quantity="other">Catatan yang terlewat atau rusak%1$s</item>
     </plurals>
-    <string name="small">Kecil</string>
     <string name="something_went_wrong">Telah terjadi kesalahan. Silakan coba lagi.</string>
     <string name="something_went_wrong_audio">Terjadi kesalahan. Rekaman audio mungkin telah dipindahkan atau dihapus.\n\nKesalahan : (%1$d, %2$d)</string>
     <string name="sort_direction">Arah Penyortiran</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">Ukuran teks (Editor Catatan)</string>
     <string name="text_size_overview">Ukuran teks (Gambaran Umum)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Gunakan warna wallpaper sistem</string>
     <string name="time">Waktu</string>
     <string name="time_24h">24 jam</string>
     <string name="time_am_pm">pagi/sore</string>
     <string name="time_format_note_view">Format waktu Catatan Tampilan</string>
     <string name="time_format_overview">Gambaran Umum Format Waktu</string>
-    <string name="title">Judul</string>
     <string name="to_pin_note_status_bar">Untuk menyematkan catatan ke bilah status, izinkan Notes mengirimkan pemberitahuan. Ketuk Pengaturan &gt; Izin, lalu izinkan Pemberitahuan</string>
     <string name="to_record_audio">Untuk merekam audio, izinkan Notes mengakses mikrofon Anda. Ketuk Pengaturan &gt; Izin, lalu aktifkan Mikrofon</string>
     <string name="unarchive">Batal arsip</string>
@@ -408,11 +370,10 @@
         <item quantity="other">Catatan%1$d yang belum diarsipkan</item>
     </plurals>
     <string name="uncheck_all_items">Hapus centang pada semua item</string>
-    <string name="undo">Batal</string>
     <string name="unknown_error">Kesalahan yang tidak diketahui</string>
     <string name="unknown_name">Nama tidak diketahui</string>
     <string name="unlabeled">Tanpa label</string>
-    <string name="unlock">Buka kunci menggunakan biometrik/PIN</string>
+    <string name="unlock_biometric">Buka kunci menggunakan biometrik/PIN</string>
     <string name="unlock_with_biometrics_not_setup">Anda sebelumnya telah mengaktifkan kunci biometrik, namun fitur biometrik/PIN tidak lagi dikonfigurasi untuk perangkat Anda.\n\nJika Anda ingin menonaktifkan kunci biometrik, tekan \"Nonaktifkan\"; jika tidak, konfigurasikan fitur biometrik/PIN untuk perangkat Anda</string>
     <string name="unpin">Buang semat</string>
     <string name="unpin_from_status_bar">Lepaskan dari bilah status</string>

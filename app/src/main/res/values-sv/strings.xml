@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Om</string>
     <string name="add_images">Lägg till bilder</string>
     <string name="add_item">Lägg till objekt</string>
     <string name="add_label">Lägg till etikett</string>
@@ -10,14 +9,12 @@
     <string name="all">Alla</string>
     <string name="always_show_search_bar">Visa alltid sökfältet i utökat läge</string>
     <string name="always_show_search_bar_hint">Om du aktiverar den här inställningen kommer sökfältet alltid att visas i layouten istället för att man använder en söksymbol i den övre fältet</string>
-    <string name="appearance">Utseende</string>
     <string name="archive">Arkivera</string>
     <string name="archived">Arkiverad</string>
     <plurals name="archived_selected_notes">
         <item quantity="one">Arkiverad  %1$danteckning</item>
         <item quantity="other">Arkiverade  %1$danteckningar</item>
     </plurals>
-    <string name="ascending">Stigande</string>
     <string name="attach_file">Bifoga fil</string>
     <plurals name="attachments">
         <item quantity="one">Bilaga</item>
@@ -40,7 +37,6 @@
     <string name="auto_save_after_idle_time">Spara anteckningen automatiskt efter en angiven inaktivitetstid</string>
     <string name="auto_sort_by_checked">Sortera markerade poster till slutet</string>
     <string name="auto_sort_by_checked_timestamp">Sortera markerade poster efter tidpunkt för markering</string>
-    <string name="back">Tillbaka</string>
     <string name="backup">Säkerhetskopiering</string>
     <string name="backup_password">Reservlösenord</string>
     <string name="backup_password_hint">Om du aktiverar den här inställningen kommer alla framtida ZIP-filer med säkerhetskopior att krypteras och skyddas med lösenord</string>
@@ -63,7 +59,6 @@
     <string name="biometrics_setup_success">Biometrisk låsning/PIN-kod har aktiverats</string>
     <string name="bold">Fet</string>
     <string name="calculating">Beräknar…</string>
-    <string name="cancel">Avbryt</string>
     <plurals name="cant_add_files">
         <item quantity="one">Det går inte att lägga till %1$dfilen</item>
         <item quantity="other">Det går inte att lägga till %1$dfiler</item>
@@ -77,7 +72,6 @@
     <string name="cant_load_file">Det går inte att ladda filen. Den kan ha flyttats eller raderats.</string>
     <string name="cant_load_image">Det går inte att ladda bilden. Den kan ha flyttats eller tagits bort.</string>
     <string name="cant_open_link">Kan inte öppna länken</string>
-    <string name="change_color">Ändra färg</string>
     <string name="change_color_default_message">★ markerar standardfärgen för nya anteckningar.</string>
     <string name="change_color_message">Välj en färg eller skapa en ny.\nDu kan också redigera en färg genom att trycka länge på den.</string>
     <string name="change_note">Ändringsanmärkning</string>
@@ -89,7 +83,6 @@
     <string name="clean_up">Städa upp</string>
     <string name="cleanup_finished_summary">Tog bort  saknade%1$d bilagor från  %2$danteckningarna</string>
     <string name="cleanup_finished_title">Saneringen är klar</string>
-    <string name="clear">Rensa</string>
     <string name="clear_data">Rensa data</string>
     <string name="clear_data_message">Alla anteckningar, bilder, filer och ljudfiler kommer att raderas permanent</string>
     <string name="clear_formatting">Rensa formatering</string>
@@ -101,7 +94,6 @@
     <string name="convert_to_list_note">Konvertera till lista</string>
     <string name="convert_to_text_note">Konvertera till textanteckning</string>
     <string name="copied_link">Länken har kopierats till urklipp</string>
-    <string name="copy">Kopiera</string>
     <string name="crash_export_backup">Tyvärr gick det inte att exportera säkerhetskopian.\nDu kan använda knappen \'%1$s\' för att rapportera felet eller försöka exportera den obearbetade databasfilen (SQLite) via \'%2$s\'. Den kommer endast att innehålla anteckningarnas innehåll, inga bilagor. Men om det lyckas kan du importera den tillbaka via alternativet ”Importera från andra appar”.</string>
     <string name="crash_export_backup_failed">Tyvärr gick det inte att exportera säkerhetskopian.\nAnvänd knappen \'%1$s\' för att rapportera felet</string>
     <string name="crash_export_backup_message">Du kan försöka skapa en säkerhetskopia av dina anteckningar genom att klicka på ”%1$s”.\nDetta kan misslyckas om kraschen har lett till skadade eller korrupta data. I så fall ber vi dig använda knappen %2$s”” för att rapportera kraschen</string>
@@ -109,7 +101,6 @@
     <string name="crash_message">Ett oväntat fel har uppstått.\nVi ber om ursäkt för besväret.</string>
     <string name="create_github_issue">Skapa ett GitHub-ärende</string>
     <string name="creation_date">Skapad</string>
-    <string name="custom">Anpassad</string>
     <string name="daily">Dagligen</string>
     <string name="dark">Mörk</string>
     <string name="data_in_public">Spara data i en offentlig mapp</string>
@@ -121,7 +112,7 @@
     <string name="date_format_hint">Tillämpar det valda datum- och tidsformatet i översikten i Notes</string>
     <string name="date_format_note_view">Visning av anmärkningar om datum- och tidsformat</string>
     <string name="date_format_overview">Översikt över datum- och tidsformat</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Dag</item>
         <item quantity="other">Dagar</item>
     </plurals>
@@ -129,7 +120,6 @@
     <string name="decrypting_database_biometric">Dekryptering av databas med hjälp av biometri</string>
     <string name="default_color_hint">Det här är standardfärgen för nya anteckningar. Om du vill ändra den kan du ställa in en annan färg som standard</string>
     <string name="default_list_note_view_mode">Standardvisningsläge för list- och anteckningsvyn</string>
-    <string name="delete">Radera</string>
     <string name="delete_all">Ta bort allt</string>
     <string name="delete_all_notes">Ta bort alla anteckningar\?</string>
     <string name="delete_audio_recording_forever">Ta bort ljudinspelningen för alltid\?</string>
@@ -149,24 +139,20 @@
     </plurals>
     <string name="deleting_files">Radera filer</string>
     <string name="deleting_images">Ta bort bilder</string>
-    <string name="descending">Nedåt</string>
     <string name="disable">Inaktivera</string>
     <string name="disable_data_in_public">Flytta tillbaka data till den interna mappen</string>
     <string name="disable_lock_description">Detta kommer också att dekryptera databasen</string>
     <string name="disable_lock_title">Inaktivera låsning via biometrisk autentisering/PIN-kod</string>
     <string name="disabled">Funktionshindrade</string>
     <string name="disallow_screenshots">Förbjud skärmdumpar</string>
-    <string name="discard">Kasta</string>
     <string name="display_text">Text som ska visas</string>
     <string name="documentation">Dokumentation</string>
-    <string name="donate">Gör en donation</string>
     <string name="drag_handle">Grepphandtag</string>
     <string name="duplicate">Duplikat</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d dubblett</item>
         <item quantity="other">%1$d dubbletter</item>
     </plurals>
-    <string name="edit">Redigera</string>
     <string name="edit_color">Redigera färg</string>
     <string name="edit_label">Redigera etikett</string>
     <string name="edit_link">Redigera länk</string>
@@ -182,7 +168,7 @@
     <string name="encrypt_database_advice">EXPERIMENTELLT: Som standard krypteras inte databasen när låset aktiveras. Du kan valfritt aktivera kryptering av databasen, vilket kan användas tillsammans med alternativet ”data in public” för att placera databasen i en offentlig mapp, men i krypterad form. Tänk på att databaskryptering ännu inte är stabil.</string>
     <string name="encrypt_database_via_biometric">Kryptera databasen med biometrisk autentisering</string>
     <string name="encrypting_database_biometric">Kryptering av databasen med hjälp av biometri</string>
-    <string name="error">Fel</string>
+    <string name="error_title">Fel</string>
     <string name="error_loading_data">Ett fel uppstod vid inläsning av vissa data från databasen. Skadade anteckningar visas inte.\nDu kan rensa databasen (ta bort skadade anteckningar) genom att använda \'%1$s\'</string>
     <string name="error_while_renaming_file">Fel vid omdöpning av fil</string>
     <string name="error_while_renaming_image">Fel vid omdöpning av bild</string>
@@ -192,7 +178,6 @@
     <string name="export">Exportera</string>
     <string name="export_backup">Exportera säkerhetskopia</string>
     <string name="export_database">Exportera databasen</string>
-    <string name="export_settings">Exportera inställningar</string>
     <string name="export_settings_failure">Det gick inte att exportera inställningarna. Har du valt en ogiltig sökväg\?</string>
     <string name="export_settings_message">Alla inställningar exporteras till en JSON-fil, som kan användas för att importera sparade inställningar på nytt.\n\nObservera att detta inte omfattar krypterade inställningar, såsom lösenordet för automatisk säkerhetskopiering eller den biometriska krypteringsnyckeln</string>
     <string name="export_settings_success">Inställningarna har exporterats</string>
@@ -203,12 +188,9 @@
     </plurals>
     <string name="exporting_backup">Exportera säkerhetskopia</string>
     <string name="extracted_files">Filerna har extraherats</string>
-    <string name="filter">Filter</string>
-    <string name="folder">Mapp</string>
     <string name="follow_system">Följ systemet</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">För att importera dina anteckningar från Google Keep måste du ladda ner din ZIP-fil från Google Takeout. Välj endast data under ”Keep”. Klicka på Hjälp för mer information.\n\nOm du redan har en ZIP-fil från Takeout klickar du på Importera och väljer ZIP-filen.</string>
-    <string name="grid">Rutnät</string>
     <string name="help">Hjälp</string>
     <string name="hours">Öppettider</string>
     <string name="image_format_not_supported">Bildformatet stöds inte</string>
@@ -219,7 +201,6 @@
     <string name="import_backup_password_hint">Om din säkerhetskopia inte är lösenordsskyddad trycker du bara på ”Importera”, annars anger du rätt lösenord.</string>
     <string name="import_from_notally">För att importera från Notally använder du helt enkelt \"%1$s\" istället</string>
     <string name="import_other">Importera anteckningar från en annan app</string>
-    <string name="import_settings">Importera inställningar</string>
     <string name="import_settings_failure">Det gick inte att importera inställningarna. Har du valt rätt fil\?</string>
     <string name="import_settings_message">För att importera inställningar, välj en giltig JSON-fil med Notes-inställningar</string>
     <string name="import_settings_success">Inställningarna har importerats.</string>
@@ -252,13 +233,11 @@
     <string name="labels">Etiketter</string>
     <string name="labels_hidden_in_overview">Om du aktiverar den här inställningen döljs anteckningarnas etiketter i översikten</string>
     <string name="labels_hidden_in_overview_title">Dölj etiketter i översikten</string>
-    <string name="large">Stor</string>
     <string name="last_used">Senast använd</string>
     <string name="libraries">Tredjepartsbibliotek</string>
     <string name="light">Ljus</string>
     <string name="link">Länk</string>
     <string name="link_note">Länk – Anmärkning</string>
-    <string name="list">Lista</string>
     <string name="list_item_auto_sort">Sortera listobjekt</string>
     <string name="locked">Låst</string>
     <string name="make_default">Ange som standard</string>
@@ -269,7 +248,6 @@
     <string name="max_labels_to_display">Maximalt antal etiketter som ska visas i navigeringen</string>
     <string name="max_lines_to_display">Max antal rader att visa i anteckning</string>
     <string name="max_lines_to_display_title">Maximalt antal rader som ska visas i rubriken</string>
-    <string name="medium">Medium</string>
     <string name="migrating_data">Data överförs…</string>
     <string name="migration_moving_attachments">Flytt av redskap…</string>
     <string name="migration_splitting_notes">Att dela upp sedlar som är för stora…</string>
@@ -286,14 +264,11 @@
     <string name="moving_database_to_external">Flytta databasen till en extern mapp</string>
     <string name="moving_database_to_internal">Flytta databasen till en intern mapp</string>
     <string name="new_color">Ny färg</string>
-    <string name="next">Nästa</string>
     <string name="no_auto_sort">Ingen automatisk sortering</string>
-    <string name="none">Inget</string>
     <string name="not_exists">\'%1$s\' finns inte</string>
     <string name="note">Anteckning</string>
     <string name="note_text_too_long_truncated">Texten är för lång och har kortats ned till  tecken%1$d</string>
     <string name="note_too_big_truncating">Meddelandet är för stort för att sparas, det har kortats ned till  %1$stecken (ursprungligen: %2$s)</string>
-    <string name="notes">Anteckningar</string>
     <plurals name="notes">
         <item quantity="one">Anmärkning</item>
         <item quantity="other">Anmärkningar</item>
@@ -311,7 +286,7 @@
     <string name="others">Övrigt</string>
     <string name="pause">Paus</string>
     <string name="paused">Pausad</string>
-    <string name="pin">Fäst</string>
+    <string name="pin_note">Fäst</string>
     <string name="pin_to_status_bar">Fäst i statusfältet</string>
     <string name="pinned">Fästa</string>
     <string name="plain_text_files">Markdown-/ren textfiler</string>
@@ -321,14 +296,11 @@
     <string name="please_grant_app_audio">Vänligen bevilja Notes behörighet att spela in ljud. Inspelningarna lämnar aldrig din enhet</string>
     <string name="please_grant_app_notification">Vänligen ge Notes behörighet att skicka aviseringar</string>
     <string name="please_grant_app_notification_auto_backup">Om en automatisk säkerhetskopiering misslyckas kan du få ett meddelande, förutsatt att du ger Notes behörighet att skicka meddelanden</string>
-    <string name="previous">Föregående</string>
     <string name="quillpad_help">För att importera dina anteckningar från Quillpad måste du exportera dina Quillpad-anteckningar som en .ZIP-säkerhetskopia. För att göra det öppnar du Quillpad, går till Inställningar &gt; Säkerhetskopia &gt; Skapa en säkerhetskopia och sparar .ZIP-filen på din telefon. \n\nOm du redan har en .ZIP-säkerhetskopia från Quillpad klickar du på Importera och väljer den.</string>
     <string name="rate">Betygsätt denna app</string>
     <string name="read_only">Endast läsning</string>
     <string name="ready_to_record">Redo att spela in</string>
-    <string name="record_audio">Spela in ljud</string>
     <string name="recording">Spelar in…</string>
-    <string name="redo">Gör om</string>
     <string name="reimport_database">Importera databasen på nytt</string>
     <string name="reimport_database_failed">Återimporten av databasen misslyckades</string>
     <string name="reimport_database_message">Du kan nu försöka importera rådatabasen på nytt. Detta raderar den nuvarande skadade databasen (en säkerhetskopia sparas i \'Android/media/com.klaver.notes/logs\') och försöker sedan importera rådatabasen genom att hoppa över skadade anteckningar om möjligt.</string>
@@ -351,29 +323,21 @@
         <item quantity="other">Restaurerade  %1$danteckningar</item>
     </plurals>
     <string name="resume">Återuppta</string>
-    <string name="save">Spara</string>
     <string name="save_recording">Spara inspelningen\?</string>
     <string name="save_to_device">Spara till enhet</string>
     <string name="saved_to_device">Sparad till enhet</string>
     <string name="saved_to_app">Sparad till Notes</string>
-    <string name="search">Sök</string>
-    <string name="security">Säkerhet</string>
-    <string name="select_all">Markera allt</string>
     <string name="select_labels">Välj etiketter</string>
     <string name="select_note">Välj anteckning</string>
     <string name="send_feedback">Skicka synpunkter</string>
     <string name="set_as_default_color">Ställ in som standardfärg\?</string>
     <string name="set_as_default_color_message">Ställer in den här färgen som standard för nya anteckningar</string>
-    <string name="settings">Inställningar</string>
-    <string name="share">Dela</string>
     <string name="single_file">Enkelradig fil</string>
     <string name="single_note_or_list">Enskild anteckning eller lista</string>
-    <string name="skip">Hoppa över</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Utelämnad  %1$sskadad anteckning</item>
         <item quantity="other">Utelämnade  %1$sskadade anteckningar</item>
     </plurals>
-    <string name="small">Liten</string>
     <string name="something_went_wrong">Ett fel uppstod. Var vänligt försök igen.</string>
     <string name="something_went_wrong_audio">Något gick fel. Ljudinspelningen kan ha flyttats eller raderats.\n\nFel: (%1$d, %2$d)</string>
     <string name="sort_direction">Sorteringsriktning</string>
@@ -392,14 +356,12 @@
     <string name="text_size_note_editor">Textstorlek (anteckningsredigeraren)</string>
     <string name="text_size_overview">Textstorlek (Översikt)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Använd systemets bakgrundsbilder</string>
     <string name="time">Tid</string>
     <string name="time_24h">24 timmar</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Tidsformat – Visning av anteckningar</string>
     <string name="time_format_overview">Översikt över tidsformat</string>
-    <string name="title">Titel</string>
     <string name="to_pin_note_status_bar">För att fästa en anteckning i statusfältet måste du ge Notes tillstånd att skicka aviseringar. Tryck på Inställningar &gt; Behörigheter och godkänn Aviseringar</string>
     <string name="to_record_audio">För att spela in ljud måste du ge Notes åtkomst till din mikrofon. Tryck på Inställningar &gt; Behörigheter och aktivera Mikrofon</string>
     <string name="unarchive">Avarkivera</string>
@@ -408,11 +370,10 @@
         <item quantity="other">%1$dAnteckningar som inte är arkiverade</item>
     </plurals>
     <string name="uncheck_all_items">Avmarkera alla alternativ</string>
-    <string name="undo">Ångra</string>
     <string name="unknown_error">Okänt fel</string>
     <string name="unknown_name">Okänt namn</string>
     <string name="unlabeled">Utan etikett</string>
-    <string name="unlock">Lås upp med biometrisk autentisering/PIN-kod</string>
+    <string name="unlock_biometric">Lås upp med biometrisk autentisering/PIN-kod</string>
     <string name="unlock_with_biometrics_not_setup">Du har tidigare aktiverat biometrisk låsning, men biometriska uppgifter/PIN-kod är inte längre konfigurerade för din enhet.\n\nOm du vill inaktivera biometrisk låsning trycker du på Inaktivera, annars konfigurerar du biometriska uppgifter/PIN-kod för din enhet</string>
     <string name="unpin">Ta bort</string>
     <string name="unpin_from_status_bar">Ta bort från statusfältet</string>

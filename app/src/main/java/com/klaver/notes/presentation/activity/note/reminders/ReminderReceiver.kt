@@ -12,6 +12,7 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.moveBaseNotes
@@ -222,7 +223,7 @@ class ReminderReceiver : BroadcastReceiver() {
                         listOf(
                             NotificationCompat.Action(
                                 R.drawable.notification_delete,
-                                context.getString(R.string.delete),
+                                context.getString(CommonsR.string.delete),
                                 deleteNotePendingIntent,
                             )
                         ),

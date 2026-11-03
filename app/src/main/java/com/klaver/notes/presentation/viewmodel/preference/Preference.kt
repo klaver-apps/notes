@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.content.edit
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Type
@@ -316,8 +317,8 @@ class EncryptedPassphrasePreference(
 }
 
 enum class NotesView(override val textResId: Int) : StaticTextProvider {
-    LIST(R.string.list),
-    GRID(R.string.grid),
+    LIST(CommonsR.string.list),
+    GRID(CommonsR.string.grid),
 }
 
 /**
@@ -384,7 +385,7 @@ enum class DateFormat(val format: (Date) -> String, private val textHint: String
 
     override fun getText(context: Context): String {
         return when (this) {
-            NONE -> context.getString(R.string.none)
+            NONE -> context.getString(CommonsR.string.none)
             else -> oneDayAgo().format(this, TimeFormat.NONE) + textHint
         }
     }
@@ -400,7 +401,7 @@ enum class TimeFormat(val format: (Date) -> String) : TextProvider {
 
     override fun getText(context: Context): String {
         return when (this) {
-            NONE -> context.getString(R.string.none)
+            NONE -> context.getString(CommonsR.string.none)
             else -> oneDayAgo().format(dateFormat = DateFormat.NONE, timeFormat = this)
         }
     }
@@ -458,15 +459,15 @@ enum class BiometricLock(override val textResId: Int) : StaticTextProvider {
 }
 
 enum class EditAction(override val textResId: Int, val drawableResId: Int) : StaticTextProvider {
-    SEARCH(R.string.search, R.drawable.search),
-    PIN(R.string.pin, R.drawable.pin),
+    SEARCH(CommonsR.string.search, R.drawable.search),
+    PIN(R.string.pin_note, R.drawable.pin),
     REMINDERS(R.string.reminders, R.drawable.notifications),
     LABELS(R.string.labels, R.drawable.label),
-    CHANGE_COLOR(R.string.change_color, R.drawable.change_color),
+    CHANGE_COLOR(CommonsR.string.change_color, R.drawable.change_color),
     DUPLICATE(R.string.duplicate, R.drawable.content_copy),
     EXPORT(R.string.export, R.drawable.export),
-    SHARE(R.string.share, R.drawable.share),
-    DELETE(R.string.delete, R.drawable.delete),
+    SHARE(CommonsR.string.share, R.drawable.share),
+    DELETE(CommonsR.string.delete, R.drawable.delete),
     ARCHIVE(R.string.archive, R.drawable.archive),
     CONVERT(R.string.convert_to_list_note, R.drawable.convert_to_text),
     DELETE_FOREVER(R.string.delete_forever, R.drawable.delete),
@@ -492,7 +493,7 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
             }
         val title =
             when (this) {
-                PIN -> if (pinned) R.string.unpin else R.string.pin
+                PIN -> if (pinned) R.string.unpin else R.string.pin_note
                 PIN_TO_STATUS ->
                     if (isPinnedToStatus) R.string.unpin_from_status_bar
                     else R.string.pin_to_status_bar

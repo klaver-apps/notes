@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">O aplikacji</string>
     <string name="add_images">Dodaj obrazy</string>
     <string name="add_item">Dodaj element</string>
     <string name="add_label">Dodaj etykietę</string>
@@ -10,7 +9,6 @@
     <string name="all">Wszystkie</string>
     <string name="always_show_search_bar">Zawsze pokazuj rozwinięty pasek wyszukiwania</string>
     <string name="always_show_search_bar_hint">Po włączeniu tej opcji pasek wyszukiwania będzie zawsze widoczny w przeglądzie zamiast ikony wyszukiwania na górze</string>
-    <string name="appearance">Wygląd</string>
     <string name="archive">Zarchwizuj</string>
     <string name="archived">Zarchiwizowane</string>
     <plurals name="archived_selected_notes">
@@ -19,7 +17,6 @@
         <item quantity="many">Zarchiwizowano %1$d notatek</item>
         <item quantity="other">Zarchiwizowano %1$d notatek</item>
     </plurals>
-    <string name="ascending">Rosnąco</string>
     <string name="attach_file">Dodaj plik</string>
     <plurals name="attachments">
         <item quantity="one">Załącznik </item>
@@ -44,7 +41,6 @@
     <string name="auto_save_after_idle_time">Automatycznie zapisz notatkę po określonym czasie bezczynności</string>
     <string name="auto_sort_by_checked">Przenieś zaznaczone elementy na koniec</string>
     <string name="auto_sort_by_checked_timestamp">Sortuj zaznaczone elementy według czasu zaznaczenia</string>
-    <string name="back">Cofnij</string>
     <string name="backup">Kopia zapasowa</string>
     <string name="backup_password">Hasło kopii zapasowej</string>
     <string name="backup_password_hint">Po włączeniu tej opcji wszystkie przyszłe kopie zapasowe ZIP będą szyfrowane i chronione hasłem</string>
@@ -67,7 +63,6 @@
     <string name="biometrics_setup_success">Włączono blokadę biometryczną/PIN</string>
     <string name="bold">Pogrubienie</string>
     <string name="calculating">Obliczanie…</string>
-    <string name="cancel">Anuluj</string>
     <plurals name="cant_add_files">
         <item quantity="one">Nie można dodać %1$d pliku</item>
         <item quantity="few">Nie można dodać %1$d plików</item>
@@ -85,7 +80,6 @@
     <string name="cant_load_file">Nie można załadować pliku. Mógł zostać przeniesiony lub usunięty</string>
     <string name="cant_load_image">Nie można załadować obrazu. Mógł zostać przeniesiony lub usunięty</string>
     <string name="cant_open_link">Nie można otworzyć odnośnika</string>
-    <string name="change_color">Zmień kolor</string>
     <string name="change_color_default_message">Znak ★ oznacza domyślny kolor nowych notatek. </string>
     <string name="change_color_message">Wybierz kolor lub stwórz nowy.\nMożesz też edytować kolor, przytrzymując go.</string>
     <string name="change_note">Zmień notatkę</string>
@@ -97,7 +91,6 @@
     <string name="clean_up">Czyszczenie</string>
     <string name="cleanup_finished_summary">Usunięto %1$d brakujących załączników z %2$d notatek</string>
     <string name="cleanup_finished_title">Czyszczenie zakończone</string>
-    <string name="clear">Wyczyść</string>
     <string name="clear_data">Usuń dane</string>
     <string name="clear_data_message">Wszystkie notatki, obrazy, pliki i nagrania zostaną bezpowrotnie usunięte</string>
     <string name="clear_formatting">Usuń formatowanie</string>
@@ -109,7 +102,6 @@
     <string name="convert_to_list_note">Zamień na listę</string>
     <string name="convert_to_text_note">Zamień na notatkę</string>
     <string name="copied_link">Skopiowano link do schowka</string>
-    <string name="copy">Skopiuj</string>
     <string name="crash_export_backup">Niestety eksport kopii zapasowej nie powiódł się.\nMożesz użyć przycisku „”%1$s w celu zgłoszenia awarii lub spróbować wyeksportować plik bazy danych w formacie surowym (SQLite) za pomocą przycisku „%2$s”. Plik ten będzie zawierał wyłącznie treść notatek, bez załączników. Jeśli jednak operacja się powiedzie, możesz zaimportować go z powrotem, korzystając z opcji „Importuj z innych aplikacji”.</string>
     <string name="crash_export_backup_failed">Niestety, eksportowanie kopii zapasowej nie powiodło się.\nUżyj przycisku „%1$s”, aby zgłosić awarię\n</string>
     <string name="crash_export_backup_message">Możesz spróbować utworzyć kopię zapasową swoich notatek, klikając „%1$s”.\nTo może się nie udać, jeśli awaria spowodowała uszkodzenie danych. W takim przypadku użyj przycisku „%2$s”, aby zgłosić awarię.\n</string>
@@ -117,7 +109,6 @@
     <string name="crash_message">Wystąpił nieoczekiwany błąd.\nPrzepraszam za niedogodności.</string>
     <string name="create_github_issue">Otwórz problem na GitHubie</string>
     <string name="creation_date">Utworzono</string>
-    <string name="custom">Własne</string>
     <string name="daily">Dziennie</string>
     <string name="dark">Ciemny</string>
     <string name="data_in_public">Przechowuj dane w folderze publicznym</string>
@@ -129,7 +120,7 @@
     <string name="date_format_hint">Stosuje wybrany format daty w przeglądzie notatek</string>
     <string name="date_format_note_view">Format daty i godziny w widoku notatki</string>
     <string name="date_format_overview">Format daty i godziny w przeglądzie</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Dzień</item>
         <item quantity="few">Dni</item>
         <item quantity="many">Dni</item>
@@ -139,7 +130,6 @@
     <string name="decrypting_database_biometric">Odszyfrowywanie bazy danych za pomocą danych biometrycznych</string>
     <string name="default_color_hint">To jest domyślny kolor nowych notatek. Aby go zmienić, ustaw inny kolor jako domyślny</string>
     <string name="default_list_note_view_mode">Domyślny tryb widoku list i notatek</string>
-    <string name="delete">Usuń</string>
     <string name="delete_all">Usuń wszystkie</string>
     <string name="delete_all_notes">Usunąć wszystkie notatki\?</string>
     <string name="delete_audio_recording_forever">Usunąć nagranie bezpowrotnie\?</string>
@@ -161,24 +151,20 @@
     </plurals>
     <string name="deleting_files">Usuwanie plików</string>
     <string name="deleting_images">Usuwanie obrazów</string>
-    <string name="descending">Malejąco</string>
     <string name="disable">Wyłącz</string>
     <string name="disable_data_in_public">Przenieś dane z powrotem do folderu wewnętrznego</string>
     <string name="disable_lock_description">Spowoduje to również odszyfrowanie bazy danych</string>
     <string name="disable_lock_title">Wyłącz blokadę za pomocą biometrii/PIN-u</string>
     <string name="disabled">Wyłączono</string>
     <string name="disallow_screenshots">Blokuj zrzuty ekranu</string>
-    <string name="discard">Anuluj</string>
     <string name="display_text">Wyświetlany tekst</string>
     <string name="documentation">Dokumentacja</string>
-    <string name="donate">Przekaż darowiznę</string>
     <string name="drag_handle">Punkt zaczepienia</string>
     <string name="duplicate">Zduplikuj</string>
     <plurals name="duplicates">
         <item quantity="one">Zduplikowano %1$d</item>
         <item quantity="other">Zduplikowano %1$d</item>
     </plurals>
-    <string name="edit">Edytuj</string>
     <string name="edit_color">Edytuj kolor</string>
     <string name="edit_label">Edytuj etykietę</string>
     <string name="edit_link">Edytuj link</string>
@@ -194,7 +180,7 @@
     <string name="encrypt_database_advice">UWAGA: Domyślnie włączenie blokady nie powoduje szyfrowania bazy danych. Opcjonalnie można włączyć szyfrowanie bazy danych, co można połączyć z opcją „data in public”, aby baza danych znajdowała się w folderze publicznym, ale była zaszyfrowana. Należy pamiętać, że szyfrowanie bazy danych nie jest jeszcze w pełni stabilne.</string>
     <string name="encrypt_database_via_biometric">Szyfrowanie bazy danych za pomocą danych biometrycznych</string>
     <string name="encrypting_database_biometric">Szyfrowanie bazy danych za pomocą danych biometrycznych</string>
-    <string name="error">Błąd</string>
+    <string name="error_title">Błąd</string>
     <string name="error_loading_data">Wystąpił błąd podczas wczytywania niektórych danych z bazy danych. Uszkodzone notatki nie będą wyświetlane.\nMożesz oczyścić bazę danych (usuwając uszkodzone notatki) za pomocą \'%1$s\'</string>
     <string name="error_while_renaming_file">Błąd podczas zmiany nazwy pliku</string>
     <string name="error_while_renaming_image">Błąd podczas zmiany nazwy obrazu</string>
@@ -204,7 +190,6 @@
     <string name="export">Eksportuj</string>
     <string name="export_backup">Wykonaj kopię zapasową</string>
     <string name="export_database">Eksportuj bazę danych</string>
-    <string name="export_settings">Wykonaj kopię zapasową ustawień</string>
     <string name="export_settings_failure">Nie udało się wyeksportować ustawień. Wybrano właściwą ścieżkę\?</string>
     <string name="export_settings_message">Wszystkie ustawienia zostaną wyeksportowane do pliku JSON, którego będzie można użyć do przywrócenia zapisanych ustawień.\nPamiętaj, że nie obejmuje to zaszyfrowanych ustawień, takich jak hasło automatycznej kopii zapasowej lub klucz szyfrowania biometrycznego</string>
     <string name="export_settings_success">Pomyślnie wyeksportowano ustawienia</string>
@@ -217,12 +202,9 @@
     </plurals>
     <string name="exporting_backup">Wykonywanie kopii zapasowej</string>
     <string name="extracted_files">Rozpakowane pliki</string>
-    <string name="filter">Filtruj</string>
-    <string name="folder">Folder</string>
     <string name="follow_system">Systemowy</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Aby zaimportować notatki z Google Keep, musisz pobrać plik ZIP Google Takeout. Wybierz tylko dane „Keep”. Kliknij Pomoc, aby uzyskać więcej informacji.\nJeśli masz już plik ZIP Takeout, kliknij Przywracanie i wybierz plik ZIP.</string>
-    <string name="grid">Siatka</string>
     <string name="help">Pomoc</string>
     <string name="hours">Godzin</string>
     <string name="image_format_not_supported">Format obrazu nie jest obsługiwany</string>
@@ -233,7 +215,6 @@
     <string name="import_backup_password_hint">Jeśli kopia zapasowa nie jest chroniona hasłem, po prostu naciśnij Importuj, w przeciwnym razie wprowadź prawidłowe hasło.</string>
     <string name="import_from_notally">Aby zaimportować z Notally, po prostu użyj „%1$s”</string>
     <string name="import_other">Importuj notatki z innej aplikacji</string>
-    <string name="import_settings">Przywróć kopię zapasową ustawień</string>
     <string name="import_settings_failure">Nie udało się przywrócić ustawień. Wybrano właściwy plik\?</string>
     <string name="import_settings_message">Aby przywrócić ustawienia, wybierz właściwy plik JSON ustawień Notes</string>
     <string name="import_settings_success">Przywrócono ustawienia</string>
@@ -268,13 +249,11 @@
     <string name="labels">Etykieta</string>
     <string name="labels_hidden_in_overview">Po włączeniu tej opcji etykiety notatek będą ukryte w przeglądzie</string>
     <string name="labels_hidden_in_overview_title">Ukryj etykiety w przeglądzie</string>
-    <string name="large">Duży</string>
     <string name="last_used">Ostatnio używany</string>
     <string name="libraries">Biblioteki</string>
     <string name="light">Jasny</string>
     <string name="link">Odnośnik</string>
     <string name="link_note">Link do notatki</string>
-    <string name="list">Lista</string>
     <string name="list_item_auto_sort">Sortuj elementy listy</string>
     <string name="locked">Zablokowano</string>
     <string name="make_default">Ustaw jako domyślny</string>
@@ -285,7 +264,6 @@
     <string name="max_labels_to_display">Maksymalna ilość wyświetlanych etykiet w panelu nawigacyjnym</string>
     <string name="max_lines_to_display">Maksymalna ilość wyświetlanych linii w notatce</string>
     <string name="max_lines_to_display_title">Maksymalna ilość wyświetlanych linii w tytule</string>
-    <string name="medium">Średni</string>
     <string name="migrating_data">Migracja danych…</string>
     <string name="migration_moving_attachments">Przenoszenie załączników…</string>
     <string name="migration_splitting_notes">Rozdzielanie zbyt dużych notatek… </string>
@@ -304,14 +282,11 @@
     <string name="moving_database_to_external">Przenoszenie bazy danych do folderu zewnętrznego</string>
     <string name="moving_database_to_internal">Przenoszenie bazy danych do folderu wewnętrznego</string>
     <string name="new_color">Nowy kolor</string>
-    <string name="next">Dalej</string>
     <string name="no_auto_sort">Brak automatycznego sortowania</string>
-    <string name="none">Brak</string>
     <string name="not_exists">„%1$s” nie istnieje</string>
     <string name="note">Notatka</string>
     <string name="note_text_too_long_truncated">Za długi tekst, zmniejszono do %1$d znaków</string>
     <string name="note_too_big_truncating">Notatka jest za długa do zapisania, została zmniejszona do %1$s znaków (było: %2$s)</string>
-    <string name="notes">Notatki</string>
     <plurals name="notes">
         <item quantity="one">Notatka</item>
         <item quantity="few">Notatki</item>
@@ -331,7 +306,7 @@
     <string name="others">Pozostałe</string>
     <string name="pause">Zatrzymaj</string>
     <string name="paused">Zatrzymano</string>
-    <string name="pin">Przypnij</string>
+    <string name="pin_note">Przypnij</string>
     <string name="pin_to_status_bar">Przypnij do paska stanu</string>
     <string name="pinned">Przypięte</string>
     <string name="plain_text_files">Markdown/Zwykłe pliki tekstowe</string>
@@ -341,14 +316,11 @@
     <string name="please_grant_app_audio">Zezwól Notes na nagrywanie dźwięku. Nagrania nigdy nie opuszczą Twojego urządzenia</string>
     <string name="please_grant_app_notification">Zezwól Notes na wysyłanie powiadomień</string>
     <string name="please_grant_app_notification_auto_backup">Jeśli automatyczna kopia zapasowa nie powiedzie się, możesz otrzymać powiadomienie, jeśli zezwolisz Notes na wysyłanie powiadomień</string>
-    <string name="previous">Wstecz</string>
     <string name="quillpad_help">Aby zaimportować notatki z Quillpad, musisz wyeksportować notatki Quillpad jako plik kopii zapasowej .ZIP. Aby to zrobić, otwórz Quillpad, przejdź do Ustawienia &gt; Kopia zapasowa &gt; Utwórz kopię zapasową i zapisz plik .ZIP na telefonie.\nJeśli masz już plik .ZIP kopii zapasowej Quillpad, kliknij Importuj i wybierz go. </string>
     <string name="rate">Oceń aplikację</string>
     <string name="read_only">Tylko do odczytu</string>
     <string name="ready_to_record">Oczekiwanie na nagrywanie</string>
-    <string name="record_audio">Nagrywaj</string>
     <string name="recording">Nagrywanie…</string>
-    <string name="redo">Ponów</string>
     <string name="reimport_database">Ponowne zaimportowanie bazy danych</string>
     <string name="reimport_database_failed">Nie udało się ponownie zaimportować bazy danych</string>
     <string name="reimport_database_message">Możesz teraz spróbować ponownie zaimportować surową bazę danych. Spowoduje to usunięcie obecnej uszkodzonej bazy danych (kopia zapasowa zostanie zapisana w katalogu „Android/media/com.klaver.notes/logs”), a następnie podjętą zostanie próba zaimportowania surowej bazy danych z pominięciem uszkodzonych notatek, o ile to możliwe.</string>
@@ -373,29 +345,21 @@
         <item quantity="other">Przywrócono %1$d notatek</item>
     </plurals>
     <string name="resume">Wznów</string>
-    <string name="save">Zapisz</string>
     <string name="save_recording">Zapisać nagranie\?</string>
     <string name="save_to_device">Zapisz w urządzeniu</string>
     <string name="saved_to_device">Zapisano w urządzeniu</string>
     <string name="saved_to_app">Zapisano w Notes</string>
-    <string name="search">Szukaj</string>
-    <string name="security">Zabezpieczenie</string>
-    <string name="select_all">Wybierz wszystkie</string>
     <string name="select_labels">Wybierz etykiety</string>
     <string name="select_note">Wybierz notatkę</string>
     <string name="send_feedback">Wyślij opinię</string>
     <string name="set_as_default_color">Ustawić jako kolor domyślny\?</string>
     <string name="set_as_default_color_message">Ustawia ten kolor jako domyślny dla nowych notatek </string>
-    <string name="settings">Ustawienia</string>
-    <string name="share">Udostępnij</string>
     <string name="single_file">Pojedynczy plik</string>
     <string name="single_note_or_list">Pojedyncza notatka lub lista</string>
-    <string name="skip">Pomiń</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Pominięto  %1$suszkodzoną notatkę</item>
         <item quantity="other">Pominięto %1$suszkodzone notatki</item>
     </plurals>
-    <string name="small">Mały</string>
     <string name="something_went_wrong">Coś poszło nie tak. Spróbuj ponownie.</string>
     <string name="something_went_wrong_audio">Coś poszło nie tak. Nagranie audio mogło zostać przeniesione lub usunięte.\nBłąd: (%1$d, %2$d)</string>
     <string name="sort_direction">Kierunek sortowania</string>
@@ -414,14 +378,12 @@
     <string name="text_size_note_editor">Rozmiar tekstu (edytor notatek)</string>
     <string name="text_size_overview">Rozmiar tekstu (przegląd)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Motyw</string>
     <string name="theme_use_dynamic_colors">Użyj kolorów tapety systemu</string>
     <string name="time">Czas</string>
     <string name="time_24h">24-godzinny</string>
     <string name="time_am_pm">12-godzinny</string>
     <string name="time_format_note_view">Format czasu w widoku notatki</string>
     <string name="time_format_overview">Format czasu w przeglądzie</string>
-    <string name="title">Tytuł</string>
     <string name="to_pin_note_status_bar">Aby przypiąć notatkę do paska stanu zezwól Notes na wysyłanie powiadomień. Dotknij Ustawienia &gt; Uprawnienia i zezwól na Powiadomienia</string>
     <string name="to_record_audio">Aby nagrywać dźwięk, zezwól Notes na dostęp do swojego mikrofonu. Dotknij Ustawienia &gt; Uprawnienia i włącz Mikrofon</string>
     <string name="unarchive">Cofnij archiwizację</string>
@@ -432,11 +394,10 @@
         <item quantity="other">Odarchiwizowano %1$d notatek</item>
     </plurals>
     <string name="uncheck_all_items">Odznacz wszystkie elementy</string>
-    <string name="undo">Cofnij</string>
     <string name="unknown_error">Nieznany błąd</string>
     <string name="unknown_name">Nieznana nazwa</string>
     <string name="unlabeled">Bez etykiety</string>
-    <string name="unlock">Odblokuj za pomocą biometrii/PIN-u</string>
+    <string name="unlock_biometric">Odblokuj za pomocą biometrii/PIN-u</string>
     <string name="unlock_with_biometrics_not_setup">Włączono blokadę biometryczną, ale dane biometryczne/PIN nie są już skonfigurowane dla Twojego urządzenia.\nJeśli chcesz wyłączyć blokadę biometryczną, naciśnij Wyłącz, w przeciwnym razie skonfiguruj Biometrię/PIN dla swojego urządzenia</string>
     <string name="unpin">Odepnij</string>
     <string name="unpin_from_status_bar">Odepnij od paska stanu</string>

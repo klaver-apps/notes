@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Audio
 import com.klaver.notes.databinding.ActivityPlayAudioBinding
@@ -172,9 +173,9 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
         binding.Toolbar.setNavigationOnClickListener { onBackPressed() }
 
         binding.Toolbar.menu.apply {
-            add(R.string.share, R.drawable.share) { share() }
+            add(CommonsR.string.share, R.drawable.share) { share() }
             add(R.string.save_to_device, R.drawable.save) { saveToDevice() }
-            add(R.string.delete, R.drawable.delete) { delete() }
+            add(CommonsR.string.delete, R.drawable.delete) { delete() }
         }
     }
 
@@ -198,7 +199,7 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
         MaterialAlertDialogBuilder(this)
             .setMessage(R.string.delete_audio_recording_forever)
             .setCancelButton()
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 val intent = Intent()
                 intent.putExtra(EXTRA_AUDIO, audio)
                 setResult(RESULT_OK, intent)

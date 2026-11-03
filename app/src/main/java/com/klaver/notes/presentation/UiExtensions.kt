@@ -94,6 +94,7 @@ import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.imports.ImportProgress
 import com.klaver.notes.data.imports.ImportStage
@@ -650,7 +651,7 @@ fun Context.displayEditLabelDialog(
         .setView(dialogBinding.root)
         .setTitle(R.string.edit_label)
         .setCancelButton()
-        .setPositiveButton(R.string.save) { dialog, _ ->
+        .setPositiveButton(CommonsR.string.save) { dialog, _ ->
             val value = dialogBinding.EditText.text.toString().trim()
             if (value.isNotEmpty()) {
                 updateLabel(oldValue, value) { success ->
@@ -948,7 +949,7 @@ fun @receiver:ColorInt Int.getSlightContrastColor(): Int {
 }
 
 fun MaterialAlertDialogBuilder.setCancelButton(listener: DialogInterface.OnClickListener? = null) =
-    setNegativeButton(R.string.cancel, listener)
+    setNegativeButton(CommonsR.string.cancel, listener)
 
 fun Fragment.showDialog(
     messageResId: Int,
@@ -1361,7 +1362,7 @@ fun Chip.setupReminderChip(
 }
 
 fun Context.exportedText(notesAndAttachments: NotesAndAttachments) =
-    "${getString(R.string.exported)} ${notesAndAttachments.first} ${if(notesAndAttachments.first == 1) getString(R.string.note) else getString(R.string.notes)} (${notesAndAttachments.second} ${getQuantityString(R.plurals.attachments, notesAndAttachments.second)})"
+    "${getString(R.string.exported)} ${notesAndAttachments.first} ${if(notesAndAttachments.first == 1) getString(R.string.note) else getString(CommonsR.string.notes)} (${notesAndAttachments.second} ${getQuantityString(R.plurals.attachments, notesAndAttachments.second)})"
 
 /** @param othersInfo displayed next to the "Others" header, for example the current sort. */
 fun Context.createItemsFromNotes(list: List<BaseNote>, othersInfo: String? = null): List<Item> {

@@ -16,6 +16,7 @@ import android.view.LayoutInflater
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.databinding.DialogTextInput2Binding
@@ -353,7 +354,7 @@ class StylableEditTextWithHistory(context: Context, attrs: AttributeSet) :
         MaterialAlertDialogBuilder(context)
             .setView(layout.root)
             .setTitle(R.string.edit_link)
-            .setPositiveButton(R.string.save) { _, _ ->
+            .setPositiveButton(CommonsR.string.save) { _, _ ->
                 val displayTextAfter = layout.InputText1.text.toString()
                 val urlAfter = layout.InputText2.text.toString()
                 onSuccess.invoke(urlAfter, displayTextAfter)
@@ -365,7 +366,7 @@ class StylableEditTextWithHistory(context: Context, attrs: AttributeSet) :
             }
             .apply {
                 if (!isNoteUrl) {
-                    setNeutralButton(R.string.clear) { dialog, _ ->
+                    setNeutralButton(CommonsR.string.clear) { dialog, _ ->
                         dialog.cancel()
                         onSuccess.invoke(null, displayTextBefore)
                         onClose?.invoke()

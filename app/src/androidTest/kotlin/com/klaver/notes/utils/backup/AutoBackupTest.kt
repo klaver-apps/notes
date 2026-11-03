@@ -23,6 +23,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
 import com.klaver.notes.presentation.activity.main.MainActivity
@@ -150,7 +151,7 @@ class AutoBackupTest : UiTestBase() {
 
             waitUntilSucceeds { R.id.FilesPreview.byId().check(matches(isDisplayed())) }
             R.id.FilesPreview.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
-            R.string.delete.byText(withId(android.R.id.button1)).perform(click())
+            CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
 
             val lastModifiedBeforeSecondSave = backupZipFile.lastModified()
 

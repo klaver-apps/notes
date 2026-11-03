@@ -3,6 +3,7 @@ package com.klaver.notes.presentation.viewmodel.preference
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.Editor
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 
 class NotesSortPreference(sharedPreferences: SharedPreferences) :
@@ -42,12 +43,12 @@ class NotesSortPreference(sharedPreferences: SharedPreferences) :
 }
 
 enum class SortDirection(val textResId: Int, val iconResId: Int) {
-    ASC(R.string.ascending, R.drawable.arrow_upward),
-    DESC(R.string.descending, R.drawable.arrow_downward),
+    ASC(CommonsR.string.ascending, R.drawable.arrow_upward),
+    DESC(CommonsR.string.descending, R.drawable.arrow_downward),
 }
 
 enum class NotesSortBy(val textResId: Int, val iconResId: Int, val value: String) {
-    TITLE(R.string.title, R.drawable.sort_by_alpha, "autoSortByTitle"),
+    TITLE(CommonsR.string.title, R.drawable.sort_by_alpha, "autoSortByTitle"),
     CREATION_DATE(R.string.creation_date, R.drawable.calendar_add_on, "autoSortByCreationDate"),
     MODIFIED_DATE(R.string.modified_date, R.drawable.edit_calendar, "autoSortByModifiedDate"),
     COLOR(R.string.color, R.drawable.change_color, "autoSortByColor");
@@ -84,7 +85,7 @@ val NOTES_SORT_BY_MENU_ORDER =
 val NotesSortBy.labelResId: Int
     get() =
         when (this) {
-            NotesSortBy.TITLE -> R.string.title
+            NotesSortBy.TITLE -> CommonsR.string.title
             NotesSortBy.CREATION_DATE -> R.string.sort_creation_date
             NotesSortBy.MODIFIED_DATE -> R.string.sort_modified_date
             NotesSortBy.COLOR -> R.string.color

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.ColorString
 import com.klaver.notes.presentation.dp
@@ -35,7 +36,7 @@ class ColorBottomSheet(
         val header = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         header.addView(
             TextView(context).apply {
-                setText(R.string.change_color)
+                setText(CommonsR.string.change_color)
                 setTextAppearance(
                     com.google.android.material.R.style.TextAppearance_Material3_TitleMedium
                 )

@@ -152,7 +152,7 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                         val dialog =
                             showErrorDialog(
                                 e,
-                                R.string.error,
+                                R.string.error_title,
                                 e.message ?: "Database migration failed",
                             )
                         dialog?.setOnDismissListener { launchMainActivity() }

@@ -7,7 +7,7 @@ import com.klaver.notes.R
 import javax.crypto.Cipher
 
 class SystemBiometricAuthenticator(
-    private val titleResId: Int = R.string.unlock,
+    private val titleResId: Int = R.string.unlock_biometric,
     private val descriptionResId: Int? = null,
 ) : BiometricAuthenticator {
 

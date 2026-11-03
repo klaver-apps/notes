@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about">Quant a</string>
     <string name="add_images">Afegir imatges</string>
     <string name="add_item">Afegir element</string>
     <string name="add_label">Afegir una etiqueta</string>
@@ -10,7 +9,6 @@
     <string name="all">Tot</string>
     <string name="always_show_search_bar">Mostra sempre la barra de cerca</string>
     <string name="always_show_search_bar_hint">En activar aquesta opció la barra de cerca sempre es mostrarà enlloc de la icona de cerca</string>
-    <string name="appearance">Aparença</string>
     <string name="archive">Arxivar</string>
     <string name="archived">Arxivat</string>
     <plurals name="archived_selected_notes">
@@ -18,7 +16,6 @@
         <item quantity="one">Arxivat %1$d nota</item>
         <item quantity="other">Arxivat %1$d notes</item>
     </plurals>
-    <string name="ascending">Ascendent</string>
     <string name="attach_file">Adjuntar fitxer</string>
     <plurals name="attachments">
         <item quantity="one">Adjunt</item>
@@ -41,7 +38,6 @@
     <string name="auto_save_after_idle_time">Desar automàticament la nota després del temps d\'inactivitat especificat</string>
     <string name="auto_sort_by_checked">Mou els elements marcats al final</string>
     <string name="auto_sort_by_checked_timestamp">Ordena els elements marcats per temps</string>
-    <string name="back">Enrere</string>
     <string name="backup">Còpia de seguretat</string>
     <string name="backup_password">Contrasenya de la còpia de seguretat</string>
     <string name="backup_password_hint">En establir això, tots els ZIP de còpia de seguretat futurs estaran xifrats i protegits amb contrasenya.</string>
@@ -64,7 +60,6 @@
     <string name="biometrics_setup_success">El bloqueig biomètric/PIN s\'ha activat</string>
     <string name="bold">Negreta</string>
     <string name="calculating">Calculant...</string>
-    <string name="cancel">Cancel·lar</string>
     <plurals name="cant_add_files">
         <item quantity="zero">No s’ha pogut afegir cap fitxer</item>
         <item quantity="one">%1$d fitxer no es pot afegir</item>
@@ -80,7 +75,6 @@
     <string name="cant_load_file">No es pot trobar el fitxer. Comprova que no hagi set mogut o eliminat</string>
     <string name="cant_load_image">No es pot trobar la imatge. Comprova que no hagi set moguda o eliminada</string>
     <string name="cant_open_link">No es pot obrir l\'enllaç</string>
-    <string name="change_color">Canvia el color</string>
     <string name="change_color_default_message">La ★ marca el color per defecte per notes noves.</string>
     <string name="change_color_message">Tria un color o crea\'n un de nou. També pots editar un color mantenint-hi premut.</string>
     <string name="change_note">Canvia la nota</string>
@@ -92,7 +86,6 @@
     <string name="clean_up">Neteja</string>
     <string name="cleanup_finished_summary">S\'han eliminat els fitxers adjunts que faltaven%1$d de les %2$dnotes.</string>
     <string name="cleanup_finished_title">Neteja finalitzada</string>
-    <string name="clear">Esborra</string>
     <string name="clear_data">Esborra les dades</string>
     <string name="clear_data_message">Totes les notes, imatges, fitxers i àudios s\'eliminaran permanentment.</string>
     <string name="clear_formatting">Netejar el format</string>
@@ -104,7 +97,6 @@
     <string name="convert_to_list_note">Converteix a llista</string>
     <string name="convert_to_text_note">Transforma el text en nota</string>
     <string name="copied_link">Enllaç copiat al portaretalls</string>
-    <string name="copy">Copiar</string>
     <string name="crash_export_backup">Malauradament, l\'exportació de la còpia de seguretat ha fallat. Pots fer servir el botó \"%1$s\" per informar de la caiguda o provar d\'exportar el fitxer de base de dades en brut (SQLite) mitjançant \"%2$s\". Només inclourà el contingut de les notes, sense adjunts. Però si té èxit, podràs importar-lo de nou mitjançant l\'opció Importar des d\'altres aplicacions.</string>
     <string name="crash_export_backup_failed">Malauradament, l\'exportació de la còpia de seguretat ha fallat. Si us plau, utilitzeu el botó \'\'\'%1$s per informar de la caiguda.</string>
     <string name="crash_export_backup_message">Podeu intentar crear una còpia de seguretat de les vostres notes fent clic a \'%1$s\'\nAixò podria fallar si la caiguda del sistema ha provocat dades trencades o corruptes. En aquest cas, utilitzeu el botó \'%2$s\' per informar de la caiguda del sistema</string>
@@ -112,7 +104,6 @@
     <string name="crash_message">S\'ha produït un error inesperat. Disculpeu les molèsties.</string>
     <string name="create_github_issue">Crea un problema a GitHub</string>
     <string name="creation_date">Creat</string>
-    <string name="custom">Personalitzat</string>
     <string name="daily">Diàriament</string>
     <string name="dark">Fosc</string>
     <string name="data_in_public">Emmagatzema les dades en una carpeta publica</string>
@@ -124,7 +115,7 @@
     <string name="date_format_hint">Aplica el format de data i hora seleccionat a la vista general de Notes.</string>
     <string name="date_format_note_view">Format de data i hora | Nota | Visualització</string>
     <string name="date_format_overview">Visió general del format de data i hora</string>
-    <plurals name="days">
+    <plurals name="days_unit">
         <item quantity="one">Dia</item>
         <item quantity="other">Dies</item>
     </plurals>
@@ -132,7 +123,6 @@
     <string name="decrypting_database_biometric">Desxifratge de la base de dades mitjançant biometria</string>
     <string name="default_color_hint">Aquest és el color predeterminat per a les notes noves. Per canviar-lo, estableix un altre color com a predeterminat.</string>
     <string name="default_list_note_view_mode">Modo de visualització predeterminat de llista-nota</string>
-    <string name="delete">Esborrar</string>
     <string name="delete_all">Suprimeix-ho tot</string>
     <string name="delete_all_notes">Suprimir totes les notes\?</string>
     <string name="delete_audio_recording_forever">Eliminar gravació d\'àudio per sempre\?</string>
@@ -152,24 +142,20 @@
     </plurals>
     <string name="deleting_files">Esborrant fitxers</string>
     <string name="deleting_images">Esborrant imatges</string>
-    <string name="descending">Descendent</string>
     <string name="disable">Desactiva</string>
     <string name="disable_data_in_public">Mou les dades de nou a la carpeta interna</string>
     <string name="disable_lock_description">Això també descodificarà la base de dades.</string>
     <string name="disable_lock_title">Desactiva el bloqueig mitjançant biometria/PIN</string>
     <string name="disabled">Desactivat</string>
     <string name="disallow_screenshots">No permetre captures de pantalla</string>
-    <string name="discard">Descartar</string>
     <string name="display_text">Text a mostrar</string>
     <string name="documentation">Documentació</string>
-    <string name="donate">Fes una donació</string>
     <string name="drag_handle">Arrossega la nansa</string>
     <string name="duplicate">Duplicar</string>
     <plurals name="duplicates">
         <item quantity="one">%1$d duplicat</item>
         <item quantity="other">%1$d duplicats</item>
     </plurals>
-    <string name="edit">Editar</string>
     <string name="edit_color">Editar color</string>
     <string name="edit_label">Editar etiqueta</string>
     <string name="edit_link">Editar enllaç</string>
@@ -185,7 +171,7 @@
     <string name="encrypt_database_advice">EXPERIMENTAL: Per defecte, activar el bloqueig no xifra la base de dades. Opcionalment, podeu habilitar el xifratge de la base de dades, que es pot utilitzar conjuntament amb l\'opció «dades en públic» per tenir la base de dades en una carpeta pública però xifrada. Tingueu en compte que el xifratge de la base de dades encara no és estable.</string>
     <string name="encrypt_database_via_biometric">Xifrar la base de dades mitjançant biometria</string>
     <string name="encrypting_database_biometric">Xifrar una base de dades mitjançant la biometria</string>
-    <string name="error">Error</string>
+    <string name="error_title">Error</string>
     <string name="error_loading_data">Error en carregar alguns dades de la base de dades. Les notes corruptes no es mostraran. Pots netejar (eliminant les notes corruptes) la base de dades utilitzant \'%1$s\'.</string>
     <string name="error_while_renaming_file">Error en el canvi de nom del fitxer</string>
     <string name="error_while_renaming_image">Error en canviar el nom de la imatge</string>
@@ -195,7 +181,6 @@
     <string name="export">Exportar</string>
     <string name="export_backup">Exportar còpia de seguretat</string>
     <string name="export_database">Exporta BD</string>
-    <string name="export_settings">Exportar configuració</string>
     <string name="export_settings_failure">S\'ha fallat l\'exportació de la configuració, heu seleccionat un camí invàlid\?</string>
     <string name="export_settings_message">Tots els paràmetres s\'exportaran a un fitxer JSON, que es pot utilitzar per reimportar els paràmetres emmagatzemats. Tingueu en compte que això no inclou els paràmetres xifrats, com la contrasenya de còpia de seguretat automàtica o la clau de xifratge biomètric.</string>
     <string name="export_settings_success">Configuració exportada correctament</string>
@@ -206,12 +191,9 @@
     </plurals>
     <string name="exporting_backup">Exportant còpia de seguretat</string>
     <string name="extracted_files">Fitxers extrets</string>
-    <string name="filter">-</string>
-    <string name="folder">Carpeta </string>
     <string name="follow_system">Segueix el sistema</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Per importar les teves notes de Google Keep, has de descarregar el fitxer ZIP de Google Takeout. Selecciona només les dades de «Keep». Fes clic a «Ajuda» per obtenir més informació.  Si ja tens un fitxer ZIP de Takeout, fes clic a «Importa» i selecciona el fitxer ZIP.</string>
-    <string name="grid">Quadrícula</string>
     <string name="help">Ajuda</string>
     <string name="hours">Hores</string>
     <string name="image_format_not_supported">Format d’imatge no acceptat</string>
@@ -222,7 +204,6 @@
     <string name="import_backup_password_hint">Si la vostra còpia de seguretat no està protegida per contrasenya, simplement premeu Importar; si no, introduïu la contrasenya correcta.</string>
     <string name="import_from_notally">Per importar des de Notally, simplement utilitza \"%1$s\" en lloc de</string>
     <string name="import_other">Importar notes des d\'una altra aplicació</string>
-    <string name="import_settings">Importar configuració</string>
     <string name="import_settings_failure">S\'ha produït un error en importar la configuració. Heu seleccionat el fitxer correcte\?</string>
     <string name="import_settings_message">Per importar la configuració, si us plau, trieu un fitxer JSON de configuració de Notes vàlid.</string>
     <string name="import_settings_success">Configuració importada correctament</string>
@@ -255,13 +236,11 @@
     <string name="labels">Etiquetes</string>
     <string name="labels_hidden_in_overview">En habilitar això, les etiquetes de les notes s\'amagaran a la vista general.</string>
     <string name="labels_hidden_in_overview_title">Amagar les etiquetes a la vista general</string>
-    <string name="large">Gran</string>
     <string name="last_used">Últim utilitzat</string>
     <string name="libraries">Biblioteques</string>
     <string name="light">Clar</string>
     <string name="link">Enllaç</string>
     <string name="link_note">Enllaça nota</string>
-    <string name="list">Llista</string>
     <string name="list_item_auto_sort">Ordena els elements de la llista</string>
     <string name="locked">Bloquejat</string>
     <string name="make_default">Utilitzar per defecte</string>
@@ -272,7 +251,6 @@
     <string name="max_labels_to_display">Etiquetes màximes per mostrar a la navegació</string>
     <string name="max_lines_to_display">Màxim de línies a mostrar a la nota</string>
     <string name="max_lines_to_display_title">Màxim de línies per mostrar al títol</string>
-    <string name="medium">Mitjà</string>
     <string name="migrating_data">Migrant dades...</string>
     <string name="migration_moving_attachments">Mouent els connectors…</string>
     <string name="migration_splitting_notes">Dividint bitllets de gran valor…</string>
@@ -289,14 +267,11 @@
     <string name="moving_database_to_external">Mouent la base de dades a una carpeta externa</string>
     <string name="moving_database_to_internal">Mouent la base de dades a la carpeta interna</string>
     <string name="new_color">Nou color</string>
-    <string name="next">Següent</string>
     <string name="no_auto_sort">Ordenament automàtic desactivat</string>
-    <string name="none">Cap</string>
     <string name="not_exists">\'%1$s\' no existeix</string>
     <string name="note">Nota</string>
     <string name="note_text_too_long_truncated">Text massa llarg, retallat a %1$dcaràcters</string>
     <string name="note_too_big_truncating">La nota és massa gran per desar, s\'ha retallat a caràcters%1$s (era: %2$s)</string>
-    <string name="notes">Notes</string>
     <plurals name="notes">
         <item quantity="one">Nota</item>
         <item quantity="other">Notes</item>
@@ -314,7 +289,7 @@
     <string name="others">Altres</string>
     <string name="pause">Pausa</string>
     <string name="paused">Pausat</string>
-    <string name="pin">Fixar</string>
+    <string name="pin_note">Fixar</string>
     <string name="pin_to_status_bar">Fixar a la barra d\'estat</string>
     <string name="pinned">Fixada</string>
     <string name="plain_text_files">Fitxers Markdown/Text pla</string>
@@ -324,14 +299,11 @@
     <string name="please_grant_app_audio">Si us plau, atorga a Notes el permís per gravar àudio. Les gravacions mai no surten del teu dispositiu.</string>
     <string name="please_grant_app_notification">Per favor, atorga a Notes el permís per enviar notificacions.</string>
     <string name="please_grant_app_notification_auto_backup">Si una còpia de seguretat automàtica falla, pots rebre una notificació si li dones permís a Notes per enviar notificacions.</string>
-    <string name="previous">Anterior</string>
     <string name="quillpad_help">Per importar les teves notes de Quillpad, has d\'exportar-les com un fitxer de còpia de seguretat .ZIP. Per fer-ho, obre Quillpad, ves a Configuració &gt; Còpia de seguretat &gt; Crea una còpia de seguretat i desa el fitxer .ZIP al teu telèfon. \n\nSi ja tens un fitxer .ZIP de còpia de seguretat de Quillpad, fes clic a Importa i selecciona\'l.</string>
     <string name="rate">Valora aquesta aplicació</string>
     <string name="read_only">Només de lectura</string>
     <string name="ready_to_record">Llest per enregistrar</string>
-    <string name="record_audio">Enregistrar àudio</string>
     <string name="recording">Enregistrant...</string>
-    <string name="redo">Refer</string>
     <string name="reimport_database">Reimporta DB</string>
     <string name="reimport_database_failed">La reimportació de la base de dades ha fallat</string>
     <string name="reimport_database_message">Ara pots provar de reimportar la base de dades en brut. Això elimina la base de dades corrompuda actual (s\'emmagatzemarà una còpia de seguretat a \'Android/media/com.klaver.notes/logs\') i després intenta importar la base de dades en brut saltant-se les notes corrompudes si és possible.</string>
@@ -355,29 +327,21 @@
         <item quantity="other">%1$d notes restaurades</item>
     </plurals>
     <string name="resume">Continua</string>
-    <string name="save">Desar</string>
     <string name="save_recording">Desar grabació</string>
     <string name="save_to_device">Desar al dispositiu</string>
     <string name="saved_to_device">Desat al dispositiu</string>
     <string name="saved_to_app">Desat a Notes</string>
-    <string name="search">Cercar</string>
-    <string name="security">Seguretat</string>
-    <string name="select_all">Selecciona tot</string>
     <string name="select_labels">Selecciona etiquetes</string>
     <string name="select_note">Selecciona una nota</string>
     <string name="send_feedback">Envia els teus comentaris</string>
     <string name="set_as_default_color">Triar com a color per defecte\?</string>
     <string name="set_as_default_color_message">Estableix aquest color com a predeterminat per a les notes noves.</string>
-    <string name="settings">Paràmetres</string>
-    <string name="share">Comparteix</string>
     <string name="single_file">Fitxer únic</string>
     <string name="single_note_or_list">Nota única o llista</string>
-    <string name="skip">Saltar</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Nota %1$scorrupta omesa</item>
         <item quantity="other">Notes %1$scorruptes saltades</item>
     </plurals>
-    <string name="small">Petit</string>
     <string name="something_went_wrong">Alguna cosa ha anat malament. Torna-ho a provar.</string>
     <string name="something_went_wrong_audio">S\'ha produït un error. És possible que l\'enregistrament d\'àudio s\'hagi mogut o eliminat%1$d%2$d.</string>
     <string name="sort_direction">Direcció d’ordenament</string>
@@ -396,14 +360,12 @@
     <string name="text_size_note_editor">Mida del text (Editor de notes)</string>
     <string name="text_size_overview">Mida del text (Visió general)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme">Tema</string>
     <string name="theme_use_dynamic_colors">Utilitza els colors del fons d\'escriptori del sistema</string>
     <string name="time">Temps</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Format de temps Nota Vista</string>
     <string name="time_format_overview">Visió general del format de temps</string>
-    <string name="title">Títol</string>
     <string name="to_pin_note_status_bar">Per fixar una nota a la barra d\'estat, permet que Notes enviï notificacions. Toca Configuració &gt; Permisos i activa Notificacions.</string>
     <string name="to_record_audio">Per gravar àudio, permet a Notes accedir al teu micròfon. Toca Configuració &gt; Permisos i activa el micròfon.</string>
     <string name="unarchive">Desarxivar</string>
@@ -412,11 +374,10 @@
         <item quantity="other">%1$d notes desarxivades</item>
     </plurals>
     <string name="uncheck_all_items">Desmarca tots els elements</string>
-    <string name="undo">Desfés</string>
     <string name="unknown_error">Error desconegut</string>
     <string name="unknown_name">Nom desconegut</string>
     <string name="unlabeled">Sense etiqueta</string>
-    <string name="unlock">Desbloqueig mitjançant biomètrica/PIN</string>
+    <string name="unlock_biometric">Desbloqueig mitjançant biomètrica/PIN</string>
     <string name="unlock_with_biometrics_not_setup">Ja heu habilitat anteriorment el bloqueig biomètric, però la biomètrica/PIN ja no estan configurats al vostre dispositiu.  Si voleu desactivar el bloqueig biomètric, premeu Desactiva; si no, configureu la biomètrica/PIN al vostre dispositiu.</string>
     <string name="unpin">Desfixar</string>
     <string name="unpin_from_status_bar">Desenganxa de la barra d\'estat</string>

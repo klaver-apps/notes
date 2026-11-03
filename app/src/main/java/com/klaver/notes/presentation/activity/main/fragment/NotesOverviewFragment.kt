@@ -10,6 +10,7 @@ import android.text.style.StyleSpan
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Type
@@ -185,7 +186,7 @@ class NotesOverviewFragment : NotesFragment() {
 
     private fun Type.tabTitle() =
         when (this) {
-            Type.NOTE -> R.string.notes
+            Type.NOTE -> CommonsR.string.notes
             Type.LIST -> R.string.lists
         }
 

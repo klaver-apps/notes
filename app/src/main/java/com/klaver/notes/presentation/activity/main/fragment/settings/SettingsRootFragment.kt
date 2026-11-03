@@ -50,7 +50,7 @@ class SettingsRootFragment : Fragment() {
         try {
             val context = requireContext()
             val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-            binding.VersionText.text = getString(R.string.app_version, version)
+            binding.VersionText.text = getString(R.string.version_number, version)
         } catch (_: PackageManager.NameNotFoundException) {}
         return binding.root
     }

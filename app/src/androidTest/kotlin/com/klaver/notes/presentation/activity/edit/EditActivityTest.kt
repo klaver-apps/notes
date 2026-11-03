@@ -45,6 +45,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Color
@@ -98,13 +99,13 @@ class EditActivityTest : UiTestBase() {
         R.id.EnterBody.byId().perform(typeText("Body"), closeSoftKeyboard())
         R.id.EnterTitle.byId().perform(typeText("Test"), closeSoftKeyboard())
 
-        R.string.pin.byContentDescription().perform(click())
+        R.string.pin_note.byContentDescription().perform(click())
 
         // The color button of the bottom bar opens the colors dialog
-        R.string.change_color.byContentDescription().perform(click())
+        CommonsR.string.change_color.byContentDescription().perform(click())
         R.id.CardView.byId(withContentDescription(BaseNote.COLOR_NEW)).perform(click())
         R.id.CardView.byId(withContentDescription(Color.CORAL.toColorString())).perform(click())
-        R.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
+        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
 
         R.string.tap_for_more_options.byContentDescription().perform(click())
         onDisplayView(withText(R.string.action_labels)).perform(click())
@@ -197,7 +198,7 @@ class EditActivityTest : UiTestBase() {
         R.id.EnterBody.byId().perform(setSelection(start5, end5))
         R.string.action_link.byText().perform(click())
         R.id.InputText2.byId().perform(replaceText(url))
-        R.string.save.byText(withId(android.R.id.button1)).perform(click())
+        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(click())
         R.id.EnterBody.byId().check(matches(hasUrlSpan(start5, end5, url)))
 
         // Verify full text remains intact
@@ -410,14 +411,14 @@ class EditActivityTest : UiTestBase() {
         R.id.TakeNote.byId().perform(click())
 
         // Initially undo and redo should be disabled
-        R.string.undo.byContentDescription().check(matches(not(isEnabled())))
-        R.string.redo.byContentDescription().check(matches(not(isEnabled())))
+        CommonsR.string.undo.byContentDescription().check(matches(not(isEnabled())))
+        CommonsR.string.redo.byContentDescription().check(matches(not(isEnabled())))
 
         // Step 1: Perform first edit
         R.id.EnterBody.byId().typeTextAtEnd("A")
         R.id.EnterBody.byId().check(matches(withText("A")))
-        R.string.undo.byContentDescription().check(matches(isEnabled()))
-        R.string.redo.byContentDescription().check(matches(not(isEnabled())))
+        CommonsR.string.undo.byContentDescription().check(matches(isEnabled()))
+        CommonsR.string.redo.byContentDescription().check(matches(not(isEnabled())))
 
         // Step 2: Perform second edit
         R.id.EnterBody.byId().typeTextAtEnd("B")
@@ -428,29 +429,29 @@ class EditActivityTest : UiTestBase() {
         R.id.EnterBody.byId().check(matches(withText("ABC")))
 
         // 1. Single tap undo (reverts 3rd edit -> "AB")
-        R.string.undo.byContentDescription().perform(click())
+        CommonsR.string.undo.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(withText("AB")))
-        R.string.redo.byContentDescription().check(matches(isEnabled()))
+        CommonsR.string.redo.byContentDescription().check(matches(isEnabled()))
 
         // Single tap undo again (reverts 2nd edit -> "A")
-        R.string.undo.byContentDescription().perform(click())
+        CommonsR.string.undo.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(withText("A")))
 
         // 2. Single tap redo (restores 2nd edit -> "AB")
-        R.string.redo.byContentDescription().perform(click())
+        CommonsR.string.redo.byContentDescription().perform(click())
         R.id.EnterBody.byId().check(matches(withText("AB")))
 
         // 3. Long tap undo (undo all -> reverts back to initial state "")
-        R.string.undo.byContentDescription().perform(longClick())
+        CommonsR.string.undo.byContentDescription().perform(longClick())
         R.id.EnterBody.byId().check(matches(withText("")))
-        R.string.undo.byContentDescription().check(matches(not(isEnabled())))
-        R.string.redo.byContentDescription().check(matches(isEnabled()))
+        CommonsR.string.undo.byContentDescription().check(matches(not(isEnabled())))
+        CommonsR.string.redo.byContentDescription().check(matches(isEnabled()))
 
         // 4. Long tap redo (redo all -> restores back to latest state "ABC")
-        R.string.redo.byContentDescription().perform(longClick())
+        CommonsR.string.redo.byContentDescription().perform(longClick())
         R.id.EnterBody.byId().check(matches(withText("ABC")))
-        R.string.undo.byContentDescription().check(matches(isEnabled()))
-        R.string.redo.byContentDescription().check(matches(not(isEnabled())))
+        CommonsR.string.undo.byContentDescription().check(matches(isEnabled()))
+        CommonsR.string.redo.byContentDescription().check(matches(not(isEnabled())))
 
         scenario.close()
     }
@@ -615,7 +616,7 @@ class EditActivityTest : UiTestBase() {
             // Record audio
             createSampleAudioFile(tempAudioFile)
             R.string.add_item.byContentDescription().perform(click())
-            R.string.record_audio.byText().perform(click())
+            CommonsR.string.record_audio.byText().perform(click())
 
             // Wait until AudioRecyclerView becomes VISIBLE in layout
             waitUntilSucceeds {

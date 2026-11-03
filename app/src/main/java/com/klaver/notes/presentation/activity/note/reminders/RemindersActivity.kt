@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Repetition
@@ -283,7 +284,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.repetition)
                 .setView(dialogView.root)
-                .setPositiveButton(R.string.save) { _, _ ->
+                .setPositiveButton(CommonsR.string.save) { _, _ ->
                     val repetition =
                         when (dialogView.RepetitionOptions.checkedRadioButtonId) {
                             R.id.None -> null
@@ -297,7 +298,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                         }
                     onRepetitionSelected(repetition)
                 }
-                .setNegativeButton(R.string.back) { _, _ ->
+                .setNegativeButton(CommonsR.string.back) { _, _ ->
                     showTimePickerDialog(reminder, calendar)
                 }
                 .show()
@@ -334,9 +335,12 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
 
         val monthlyOptionText =
             if (isLastDayOfMonth) {
-                getString(R.string.of_the_month_last, getQuantityStringPlain(R.plurals.days, 1))
+                getString(
+                    R.string.of_the_month_last,
+                    getQuantityStringPlain(R.plurals.days_unit, 1),
+                )
             } else {
-                "$dayOfMonth. ${getString(R.string.of_the_month, getQuantityStringPlain(R.plurals.days, 1))}"
+                "$dayOfMonth. ${getString(R.string.of_the_month, getQuantityStringPlain(R.plurals.days_unit, 1))}"
             }
 
         val options =
@@ -381,7 +385,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                 onRepetitionSelected(repetition)
                 dialog.dismiss()
             }
-            .setNegativeButton(R.string.back) { dialog, _ ->
+            .setNegativeButton(CommonsR.string.back) { dialog, _ ->
                 dialog.dismiss()
                 showRepetitionDialog(
                     reminder,
@@ -416,7 +420,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.repetition_custom)
                 .setView(dialogView.root)
-                .setPositiveButton(R.string.save) { _, _ ->
+                .setPositiveButton(CommonsR.string.save) { _, _ ->
                     val value = dialogView.Value.text.toString().toIntOrNull() ?: 1
                     val selectedTimeUnit =
                         when (dialogView.TimeUnitGroup.checkedRadioButtonId) {
@@ -444,7 +448,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                 }
                 .setBackgroundInsetBottom(0)
                 .setBackgroundInsetTop(0)
-                .setNegativeButton(R.string.back) { dialog, _ ->
+                .setNegativeButton(CommonsR.string.back) { dialog, _ ->
                     dialog.dismiss()
                     showRepetitionDialog(
                         reminder,
@@ -481,7 +485,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                     systemTimeFormat(),
                     ensureFullFormat = true,)}\n${reminder.repetition?.toText(this) ?: getString(R.string.reminder_no_repetition)}"
             )
-            .setPositiveButton(R.string.delete) { _, _ ->
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 lifecycleScope.launch { model.removeReminder(reminder) }
             }
             .setCancelButton()

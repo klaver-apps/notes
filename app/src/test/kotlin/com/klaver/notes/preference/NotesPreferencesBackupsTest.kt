@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowEnvironment
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [35], shadows = [ShadowContextImplMedia::class])
+@Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
 class NotesPreferencesBackupsTest {
 
     private lateinit var application: Application

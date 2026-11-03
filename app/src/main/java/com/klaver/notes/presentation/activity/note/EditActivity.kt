@@ -39,6 +39,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.NoteViewMode
@@ -535,7 +536,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             menu.clear()
             search.nextMenuItem =
                 menu
-                    .add(R.string.previous, R.drawable.arrow_upward) {
+                    .add(CommonsR.string.previous, R.drawable.arrow_upward) {
                         val pos = search.resultPos.value
                         if (pos > 0) {
                             search.setResultPos(pos - 1)
@@ -546,7 +547,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                     .setEnabled(false)
             search.prevMenuItem =
                 menu
-                    .add(R.string.next, R.drawable.arrow_downward) {
+                    .add(CommonsR.string.next, R.drawable.arrow_downward) {
                         val pos = search.resultPos.value
                         if (pos < search.results.value - 1) {
                             search.setResultPos(pos + 1)
@@ -613,7 +614,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 openAddBottomSheet()
             }
             colorPaletteButton =
-                addIconButton(R.string.change_color, R.drawable.change_color, colorInt) {
+                addIconButton(CommonsR.string.change_color, R.drawable.change_color, colorInt) {
                     toggleColorPalette()
                 }
         }
@@ -622,7 +623,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             removeAllViews()
             undo =
                 addIconButton(
-                        R.string.undo,
+                        CommonsR.string.undo,
                         R.drawable.undo,
                         colorInt,
                         marginStart = 0,
@@ -645,7 +646,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
             redo =
                 addIconButton(
-                        R.string.redo,
+                        CommonsR.string.redo,
                         R.drawable.redo,
                         colorInt,
                         marginStart = 2,
@@ -865,7 +866,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 MaterialAlertDialogBuilder(this)
                     .setMessage(getString(R.string.delete_file, fileAttachment.originalName))
                     .setCancelButton()
-                    .setPositiveButton(R.string.delete) { _, _ ->
+                    .setPositiveButton(CommonsR.string.delete) { _, _ ->
                         noteModel.deleteFiles(arrayListOf(fileAttachment))
                     }
                     .show()

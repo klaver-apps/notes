@@ -40,6 +40,7 @@ import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.android.material.button.MaterialButton
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
@@ -87,7 +88,7 @@ import org.robolectric.shadows.ShadowLooper
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     manifest = Config.NONE,
-    sdk = [35],
+    sdk = [36],
     shadows = [ShadowContextImplMedia::class],
     qualifiers = RobolectricDeviceQualifiers.Pixel5,
 )
@@ -239,7 +240,7 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/labels/01_edit_label_dialog.png"
                 )
-            R.string.save
+            CommonsR.string.save
                 .byText(withId(android.R.id.button1))
                 .inRoot(isDialog())
                 .perform(scrollTo(), click())
@@ -270,7 +271,7 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/labels/04_delete_label_dialog.png"
                 )
-            R.string.delete
+            CommonsR.string.delete
                 .byText(withId(android.R.id.button1))
                 .inRoot(isDialog())
                 .perform(scrollTo(), click())
@@ -294,7 +295,7 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/labels/06_new_label_dialog.png"
                 )
-            R.string.save
+            CommonsR.string.save
                 .byText(withId(android.R.id.button1))
                 .inRoot(isDialog())
                 .perform(scrollTo(), click())
@@ -519,7 +520,7 @@ class ScreenshotTests {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/10_editor_note.png")
             // Color row above the bottom bar, ending with "Other colors…"
-            onView(withContentDescription(R.string.change_color)).perform(click())
+            onView(withContentDescription(CommonsR.string.change_color)).perform(click())
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/13_editor_colors.png")
             // Touching anywhere else closes it

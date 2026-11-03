@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation.view.note.action
 
 import androidx.annotation.ColorInt
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
 
@@ -23,7 +24,7 @@ class AddBottomSheet(handler: NoteActionHandler, @ColorInt color: Int?) :
                 },
             ) +
                 listOf(
-                    Action(R.string.record_audio, R.drawable.record_audio) { _ ->
+                    Action(CommonsR.string.record_audio, R.drawable.record_audio) { _ ->
                         actionHandler.recordAudio()
                         true
                     }

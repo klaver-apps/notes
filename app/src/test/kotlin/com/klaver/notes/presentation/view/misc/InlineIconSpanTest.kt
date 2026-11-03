@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [35], shadows = [ShadowContextImplMedia::class])
+@Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
 class InlineIconSpanTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

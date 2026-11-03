@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation.view.main.sorting
 
 import androidx.recyclerview.widget.RecyclerView
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Header
@@ -12,10 +13,10 @@ import java.util.Date
 
 /** Period of the next notification of a reminder, used to group the upcoming reminders. */
 enum class ReminderPeriod(val labelResId: Int) {
-    TODAY(R.string.today),
-    TOMORROW(R.string.tomorrow),
+    TODAY(CommonsR.string.today),
+    TOMORROW(CommonsR.string.tomorrow),
     THIS_WEEK(R.string.this_week),
-    LATER(R.string.later);
+    LATER(CommonsR.string.later);
 
     companion object {
         fun of(date: Date, now: Calendar = Calendar.getInstance()): ReminderPeriod {

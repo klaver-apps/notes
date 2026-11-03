@@ -63,7 +63,7 @@ fun LinearLayout.bindColorSwatches(
                 }
                 contentDescription =
                     when (color) {
-                        Color.DEFAULT -> context.getString(R.string.default_color)
+                        Color.DEFAULT -> context.getString(R.string.note_color_default)
                         null -> colorString
                         else -> color.name.lowercase().replaceFirstChar { it.uppercase() }
                     }

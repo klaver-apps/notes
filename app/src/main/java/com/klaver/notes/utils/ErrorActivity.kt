@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.R.string.auto_backup_failed
 import com.klaver.notes.R.string.crash_export_backup_failed
@@ -99,7 +100,7 @@ class ErrorActivity : AppCompatActivity() {
                                         )
                                     )
                                     .setPositiveButton(android.R.string.ok, null)
-                                    .setNeutralButton(R.string.copy) { _, _ ->
+                                    .setNeutralButton(CommonsR.string.copy) { _, _ ->
                                         copyToClipBoard(dumpFolder.absolutePath)
                                     }
                                     .show()

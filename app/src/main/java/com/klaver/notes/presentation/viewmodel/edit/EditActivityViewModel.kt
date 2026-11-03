@@ -6,6 +6,7 @@ import android.print.PdfPrintListener
 import android.view.View
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.viewModelScope
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.dao.CommonDao
 import com.klaver.notes.data.dao.LabelDao
@@ -113,8 +114,8 @@ class EditActivityViewModel(app: Application, preferences: NotesPreferences) :
                     id = 0L,
                     title =
                         if (original.title.isNotEmpty())
-                            "${original.title} (${app.getString(R.string.copy)})"
-                        else app.getString(R.string.copy),
+                            "${original.title} (${app.getString(CommonsR.string.copy)})"
+                        else app.getString(CommonsR.string.copy),
                     timestamp = now,
                     modifiedTimestamp = now,
                 )
