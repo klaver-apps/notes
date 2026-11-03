@@ -70,6 +70,7 @@ import com.klaver.notes.presentation.setTextSizeSp
 import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.setupReminderChip
 import com.klaver.notes.presentation.showKeyboard
+import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.misc.bindColorSwatches
 import com.klaver.notes.presentation.view.note.ErrorAdapter
 import com.klaver.notes.presentation.view.note.action.AddBottomSheet
@@ -677,7 +678,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                     }
                     .apply { isEnabled = changeHistory.canRedo.value }
         }
-        setBottomAppBarColor(colorInt)
+        setBottomAppBarColor(barColor)
     }
 
     protected open fun openAddBottomSheet() {
@@ -984,6 +985,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         binding.Toolbar.apply {
             backgroundTintList = ColorStateList.valueOf(color)
             setControlsContrastColorForAllViews(color)
+            // Symboles Ardoise blancs : teintés comme les autres contrôles de la barre
+            menu.tintIcons(context, getContrastFontColor(color))
         }
         setBarDividersColor(color)
     }
@@ -1072,8 +1075,15 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 openMoreOptionsBottomSheet()
             }
         }
-        setTopActionBarColor(colorInt)
+        setTopActionBarColor(barColor)
     }
+
+    /** Note sans couleur : barres sur le jeton Ardoise `bar` ; sinon, la couleur de la note. */
+    protected val barColor: Int
+        get() =
+            if (noteModel.color == BaseNote.COLOR_DEFAULT)
+                getColorFromAttr(CommonsR.attr.ardoiseBar)
+            else colorInt
 
     fun setupEditNoteReminderChip() {
         noteModel.originalNote?.let { note ->

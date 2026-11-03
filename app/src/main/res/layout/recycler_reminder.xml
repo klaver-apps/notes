@@ -25,7 +25,8 @@
       android:maxLines="1"
       android:layout_marginBottom="@dimen/ardoise_space_1"
       android:layout_marginTop="@dimen/ardoise_space_1"
-      android:textAppearance="@style/TextAppearance.Ardoise.Body" />
+      android:textAppearance="@style/TextAppearance.Ardoise.Body"
+      app:drawableTint="?attr/colorControlNormal"/>
 
     <TextView
       android:id="@+id/Repetition"
@@ -37,7 +38,8 @@
       app:drawableStartCompat="@drawable/schedule"
       android:maxLines="1"
       android:layout_marginBottom="@dimen/ardoise_space_1"
-      android:textAppearance="@style/TextAppearance.Ardoise.Body" />
+      android:textAppearance="@style/TextAppearance.Ardoise.Body"
+      app:drawableTint="?attr/colorControlNormal"/>
   </LinearLayout>
 
   <LinearLayout

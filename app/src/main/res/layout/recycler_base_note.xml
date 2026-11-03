@@ -55,7 +55,8 @@
                 app:drawableStartCompat="@drawable/image_14"
                 app:layout_constraintBottom_toBottomOf="@id/ImageView"
                 app:layout_constraintStart_toStartOf="@id/ImageView"
-                tools:text="3" />
+                tools:text="3"
+                app:drawableTint="?attr/colorControlNormal"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!-- Displayed instead of the image if it can not be loaded -->
@@ -65,7 +66,8 @@
             android:layout_height="48dp"
             android:contentDescription="@string/cant_load_image"
             android:scaleType="center"
-            android:src="@drawable/broken_image" />
+            android:src="@drawable/broken_image"
+            app:tint="?attr/colorControlNormal"/>
 
         <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
             android:id="@+id/Title"
@@ -221,13 +223,15 @@
                 android:clickable="true"
                 android:focusable="true"
                 app:drawableStartCompat="@drawable/notifications_16"
-                tools:text="sam. 9:00" />
+                tools:text="sam. 9:00"
+                app:drawableTint="?attr/colorControlNormal"/>
 
             <TextView
                 android:id="@+id/FilesMeta"
                 style="@style/CardMeta"
                 app:drawableStartCompat="@drawable/attach_file_16"
-                tools:text="2" />
+                tools:text="2"
+                app:drawableTint="?attr/colorControlNormal"/>
 
             <TextView
                 android:id="@+id/Date"

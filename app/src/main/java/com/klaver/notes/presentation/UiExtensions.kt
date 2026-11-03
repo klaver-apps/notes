@@ -70,6 +70,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.text.getSpans
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.forEach
 import androidx.core.view.marginBottom
 import androidx.core.view.marginTop
 import androidx.core.view.setPadding
@@ -264,6 +265,15 @@ fun Menu.add(
         }
     menuItem.setShowAsAction(showAsAction)
     return menuItem
+}
+
+/**
+ * Teinte les icônes d'un menu de barre d'outils : les symboles Ardoise sont blancs et prennent la
+ * couleur des contrôles du thème (colorControlNormal), ou [color].
+ */
+fun Menu.tintIcons(context: Context, @ColorInt color: Int? = null) {
+    val tint = color ?: context.getColorFromAttr(androidx.appcompat.R.attr.colorControlNormal)
+    forEach { item -> item.icon?.mutate()?.setTint(tint) }
 }
 
 fun ViewGroup.addIconButton(
@@ -1244,6 +1254,7 @@ fun ChipGroup.bindLabels(
             compoundDrawablePadding = 2.dp
             setTextSizeSp(labelSize - 1)
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.add_16, 0, 0, 0)
+            TextViewCompat.setCompoundDrawableTintList(this, textColors)
             text = context.getString(R.string.add_label_short)
             contentDescription = context.getString(R.string.add_label)
             TooltipCompat.setTooltipText(this, contentDescription)

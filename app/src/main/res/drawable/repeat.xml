@@ -1,9 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="16dp"
-    android:height="16dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#000000"
-        android:pathData="M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2v4z" />
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Symbole « repeat » d'Ardoise à la taille des métadonnées des cartes et des puces (notes_meta_icon) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="@dimen/notes_meta_icon"
+        android:height="@dimen/notes_meta_icon"
+        android:drawable="@drawable/ardoise_ic_repeat" />
+</layer-list>

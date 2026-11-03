@@ -183,7 +183,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
                 saveAsActivityResultLauncher.launch(intent)
             }
         }
-        setBottomAppBarColor(colorInt)
+        setBottomAppBarColor(barColor)
     }
 
     override fun setupAdditionalListeners() {}

@@ -214,7 +214,7 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
             removeView(textFormatMenu)
             addView(textFormatMenu, 1)
         }
-        setBottomAppBarColor(colorInt)
+        setBottomAppBarColor(barColor)
     }
 
     override fun openAddBottomSheet() {

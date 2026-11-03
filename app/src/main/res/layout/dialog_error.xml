@@ -51,7 +51,8 @@
         android:layout_height="40dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/copy"
-        android:src="@drawable/content_copy" />
+        android:src="@drawable/content_copy"
+        app:tint="?attr/colorControlNormal"/>
   </LinearLayout>
 
   <TextView

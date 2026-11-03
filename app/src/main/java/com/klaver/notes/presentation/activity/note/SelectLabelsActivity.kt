@@ -20,6 +20,7 @@ import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showAndFocus
 import com.klaver.notes.presentation.showToast
+import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.main.label.SelectableLabelAdapter
 import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -97,6 +98,7 @@ class SelectLabelsActivity : LockedActivity<ActivityLabelBinding>() {
         binding.Toolbar.apply {
             setNavigationOnClickListener { finish() }
             menu.add(R.string.add_label, R.drawable.add) { addLabel() }
+            menu.tintIcons(context)
         }
     }
 
