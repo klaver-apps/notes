@@ -11,11 +11,11 @@ import android.view.View.VISIBLE
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.addIconButton
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setOnNextAction
@@ -212,7 +212,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
                 originalFileUri.value = uri
                 showToast(R.string.saved_to_device)
             } catch (e: Exception) {
-                MaterialAlertDialogBuilder(this@EditTextPlainActivity)
+                this@EditTextPlainActivity.alertDialogBuilder()
                     .setTitle(R.string.something_went_wrong)
                     .setMessage(e.message)
                     .setCancelButton()

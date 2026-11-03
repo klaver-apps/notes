@@ -37,7 +37,6 @@ import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
@@ -53,6 +52,7 @@ import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.add
 import com.klaver.notes.presentation.addIconButton
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.bindLabels
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.displayEditLabelDialog
@@ -871,7 +871,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                         .wrapWithChooser(this@EditActivity)
                 startActivity(intent)
             }) { fileAttachment ->
-                MaterialAlertDialogBuilder(this)
+                this.alertDialogBuilder()
                     .setMessage(getString(R.string.delete_file, fileAttachment.originalName))
                     .setCancelButton()
                     .setPositiveButton(CommonsR.string.delete) { _, _ ->
@@ -923,7 +923,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 R.plurals.cant_add_files
             }
         val title = getQuantityString(message, errors.size)
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setTitle(title)
             .setView(recyclerView)
             .setCancelButton()

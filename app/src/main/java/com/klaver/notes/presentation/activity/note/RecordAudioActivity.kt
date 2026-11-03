@@ -9,11 +9,11 @@ import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.databinding.ActivityRecordAudioBinding
 import com.klaver.notes.presentation.activity.LockedActivity
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.utils.audio.AudioRecordService
@@ -74,7 +74,7 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
         cancelRecordCallback =
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    MaterialAlertDialogBuilder(this@RecordAudioActivity)
+                    this@RecordAudioActivity.alertDialogBuilder()
                         .setMessage(R.string.save_recording)
                         .setPositiveButton(CommonsR.string.save) { _, _ ->
                             stopRecording(service!!)

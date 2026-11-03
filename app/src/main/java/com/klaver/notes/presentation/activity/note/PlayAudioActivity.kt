@@ -14,13 +14,13 @@ import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Audio
 import com.klaver.notes.databinding.ActivityPlayAudioBinding
 import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.utils.audio.AudioPlayService
@@ -194,7 +194,7 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
     }
 
     private fun delete() {
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setMessage(R.string.delete_audio_recording_forever)
             .setCancelButton()
             .setPositiveButton(CommonsR.string.delete) { _, _ ->

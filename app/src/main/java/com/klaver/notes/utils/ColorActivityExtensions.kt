@@ -1,35 +1,26 @@
 package com.klaver.notes.utils
 
-import android.view.View
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.TooltipCompat
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.GridLayoutManager
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.dialogs.ColorPickerDialog
+import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
-import com.klaver.notes.data.model.Color
 import com.klaver.notes.data.model.ColorString
 import com.klaver.notes.databinding.DialogColorBinding
-import com.klaver.notes.databinding.DialogNoteColorPickerBinding
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.createTextView
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.extractColor
-import com.klaver.notes.presentation.repeatOnLifecycleScope
+import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setLightStatusAndNavBar
-import com.klaver.notes.presentation.showAndFocus
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.main.ColorAdapter
 import com.klaver.notes.presentation.view.misc.ItemListener
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
-import com.skydoves.colorpickerview.ColorEnvelope
-import com.skydoves.colorpickerview.listeners.ColorEnvelopeListener
 
 fun AppCompatActivity.showColorSelectDialog(
     colors: Set<ColorString>,
@@ -46,7 +37,7 @@ fun AppCompatActivity.showColorSelectDialog(
             add(0, BaseNote.COLOR_NEW)
             add(1, BaseNote.COLOR_DEFAULT)
         }
-    val dialog = MaterialAlertDialogBuilder(this).setTitle(CommonsR.string.change_color).create()
+    val dialog = this.alertDialogBuilder().setTitle(CommonsR.string.change_color).create()
     lateinit var colorAdapter: ColorAdapter
     colorAdapter =
         ColorAdapter(
@@ -78,21 +69,21 @@ fun AppCompatActivity.showColorSelectDialog(
                             showToast(R.string.default_color_hint)
                             return
                         } else {
-                            MaterialAlertDialogBuilder(this@showColorSelectDialog)
-                                .setTitle(R.string.set_as_default_color)
-                                .setMessage(R.string.set_as_default_color_message)
-                                .setPositiveButton(R.string.make_default) { _, _ ->
-                                    preferences.defaultNoteColor.save(oldColor)
-                                    colorAdapter.defaultColor = oldColor
-                                    colorAdapter.notifyItemRangeChanged(1, actualColors.size - 1)
-                                }
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .show()
+                            ConfirmationDialog(
+                                this@showColorSelectDialog,
+                                message = getString(R.string.set_as_default_color_message),
+                                positive = R.string.make_default,
+                                dialogTitle = getString(R.string.set_as_default_color),
+                            ) {
+                                preferences.defaultNoteColor.save(oldColor)
+                                colorAdapter.defaultColor = oldColor
+                                colorAdapter.notifyItemRangeChanged(1, actualColors.size - 1)
+                            }
                             return
                         }
                     }
                     dialog.dismiss()
-                    showEditColorDialog(
+                    showColorActionsDialog(
                         actualColors,
                         oldColor,
                         setNavigationbarLight,
@@ -114,6 +105,54 @@ fun AppCompatActivity.showColorSelectDialog(
     }
 }
 
+/**
+ * Actions on a color of the palette (long press): edit it with the color picker of Commons, make it
+ * the default color of new notes, or delete it.
+ */
+private fun AppCompatActivity.showColorActionsDialog(
+    colors: List<ColorString>,
+    oldColor: ColorString,
+    setNavigationbarLight: Boolean?,
+    callback: (selectedColor: ColorString, oldColor: ColorString?) -> Unit,
+    deleteCallback: (colorToDelete: ColorString, newColor: ColorString) -> Unit,
+) {
+    val preferences = NotesPreferences.getInstance(this)
+    val isDefault = oldColor == preferences.defaultNoteColor.value
+    val actions = buildList {
+        add(R.string.edit_color)
+        if (!isDefault) add(R.string.make_default)
+        add(CommonsR.string.delete)
+    }
+    alertDialogBuilder()
+        .setItems(actions.map { getString(it) }.toTypedArray()) { _, which ->
+            when (actions[which]) {
+                R.string.edit_color ->
+                    showEditColorDialog(
+                        colors,
+                        oldColor,
+                        setNavigationbarLight,
+                        callback,
+                        deleteCallback,
+                    )
+                R.string.make_default -> preferences.defaultNoteColor.save(oldColor)
+                else ->
+                    showDeleteColorDialog(
+                        colors,
+                        oldColor,
+                        setNavigationbarLight,
+                        callback,
+                        deleteCallback,
+                    )
+            }
+        }
+        .setCancelButton()
+        .show()
+}
+
+/**
+ * New color or edition of [oldColor]: color picker of Commons ([ColorPickerDialog]), which edits
+ * the stored (light) value of the note color, never its rendered dark variant.
+ */
 private fun AppCompatActivity.showEditColorDialog(
     colors: List<ColorString>,
     oldColor: ColorString?,
@@ -121,167 +160,26 @@ private fun AppCompatActivity.showEditColorDialog(
     callback: (selectedColor: ColorString, oldColor: ColorString?) -> Unit,
     deleteCallback: (colorToDelete: ColorString, newColor: ColorString) -> Unit,
 ) {
-    // The picker edits the stored (light) value, never its rendered dark variant
-    val selectedColor =
+    val initialColor =
         oldColor?.let { extractColor(it, darkMode = false) } ?: extractColor(BaseNote.COLOR_DEFAULT)
-    var editTextChangedByUser = false
-    var dialog: androidx.appcompat.app.AlertDialog? = null
-    val binding =
-        DialogNoteColorPickerBinding.inflate(layoutInflater).apply {
-            BrightnessSlideBar.setSelectorDrawableRes(
-                com.skydoves.colorpickerview.R.drawable.colorpickerview_wheel
+    ColorPickerDialog(this, initialColor) { wasPositivePressed, color ->
+        if (!wasPositivePressed) {
+            showColorSelectDialog(
+                colors.toSet(),
+                oldColor,
+                setNavigationbarLight,
+                callback,
+                deleteCallback,
             )
-            ColorPicker.apply {
-                BrightnessSlideBar.attachColorPickerView(ColorPicker)
-                attachBrightnessSlider(BrightnessSlideBar)
-                setInitialColor(selectedColor)
-                ColorPicker.postDelayed({ ColorPicker.selectByHsvColor(selectedColor) }, 100)
-                ColorCode.doAfterTextChanged { text ->
-                    val isValueChangedByUser = ColorCode.hasFocus()
-                    val hexCode = text.toString()
-                    if (isValueChangedByUser && hexCode.length == 6) {
-                        try {
-                            val color =
-                                this@showEditColorDialog.extractColor(
-                                    "#$hexCode",
-                                    darkMode = false,
-                                )
-                            editTextChangedByUser = true
-                            ColorPicker.selectByHsvColor(color)
-                        } catch (e: Exception) {}
-                    }
-                }
-                CopyCode.setOnClickListener { _ ->
-                    this@showEditColorDialog.copyToClipBoard(ColorCode.text)
-                }
-            }
-            Restore.setOnClickListener { ColorPicker.selectByHsvColor(selectedColor) }
-            oldColor?.let {
-                DeleteColor.apply {
-                    isVisible = true
-                    setOnClickListener {
-                        dialog?.dismiss()
-                        showDeleteColorDialog(
-                            colors,
-                            oldColor,
-                            setNavigationbarLight,
-                            callback,
-                            deleteCallback,
-                        )
-                    }
-                }
-            }
-
-            ExistingColors.apply {
-                val existingColors = Color.allColorStrings()
-                val colorAdapter =
-                    ColorAdapter(
-                        existingColors,
-                        null,
-                        null,
-                        object : ItemListener {
-                            override fun onClick(position: Int) {
-                                ColorPicker.selectByHsvColor(
-                                    this@showEditColorDialog.extractColor(
-                                        existingColors[position],
-                                        darkMode = false,
-                                    )
-                                )
-                            }
-
-                            override fun onLongClick(position: Int) {}
-                        },
-                    )
-                adapter = colorAdapter
-            }
+            return@ColorPickerDialog
         }
-    val preferences = NotesPreferences.getInstance(this@showEditColorDialog)
-    dialog =
-        MaterialAlertDialogBuilder(this).run {
-            setTitle(if (oldColor != null) R.string.edit_color else R.string.new_color)
-            setView(binding.root)
-            setPositiveButton(CommonsR.string.save) { _, _ ->
-                val newColor = binding.ColorPicker.colorEnvelope.toColorString()
-                if (newColor == oldColor) {
-                    callback(oldColor, null)
-                } else {
-                    callback(newColor, oldColor)
-                }
-            }
-            setNegativeButton(CommonsR.string.back) { _, _ ->
-                showColorSelectDialog(
-                    colors.toSet(),
-                    oldColor,
-                    setNavigationbarLight,
-                    callback,
-                    deleteCallback,
-                )
-            }
-            setNeutralButton(R.string.text_default, null)
-            showAndFocus(
-                allowFullSize = true,
-                onShowListener = {
-                    setNavigationbarLight?.let {
-                        window?.apply { setLightStatusAndNavBar(it, binding.root) }
-                    }
-                },
-                applyToPositiveButton = { positiveButton ->
-                    binding.apply {
-                        BrightnessSlideBar.setSelectorDrawableRes(
-                            com.skydoves.colorpickerview.R.drawable.colorpickerview_wheel
-                        )
-                        ColorPicker.setColorListener(
-                            ColorEnvelopeListener { color, _ ->
-                                TileView.setPaintColor(color.color)
-                                val colorString = color.toColorString()
-                                val isSaveEnabled =
-                                    colorString == oldColor || colorString !in colors
-                                positiveButton.isEnabled = isSaveEnabled
-                                ColorExistsText.visibility =
-                                    if (isSaveEnabled) View.GONE else View.VISIBLE
-                                if (!editTextChangedByUser) {
-                                    ColorCode.setText(color.hexCode.argbToRgbString())
-                                } else editTextChangedByUser = false
-                            }
-                        )
-                    }
-                },
-            )
-        }
-    val job = repeatOnLifecycleScope {
-        preferences.defaultNoteColor.flow.collect { defaultColor ->
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.apply {
-                val currentColor = binding.ColorPicker.colorEnvelope.toColorString()
-                val isDefaultColor = currentColor == defaultColor
-                setText(if (isDefaultColor) R.string.text_default else R.string.make_default)
-                if (!isDefaultColor) {
-                    TooltipCompat.setTooltipText(
-                        this,
-                        getString(R.string.set_as_default_color_message),
-                    )
-                    setOnClickListener {
-                        val newColor = binding.ColorPicker.colorEnvelope.toColorString()
-                        preferences.defaultNoteColor.save(newColor)
-                    }
-                } else {
-                    TooltipCompat.setTooltipText(this, getString(R.string.default_color_hint))
-                    setOnClickListener { performLongClick() }
-                }
-                (this as? MaterialButton)?.apply {
-                    icon =
-                        if (isDefaultColor)
-                            ContextCompat.getDrawable(
-                                this@showEditColorDialog,
-                                R.drawable.star_rate_filled,
-                            )
-                        else ContextCompat.getDrawable(this@showEditColorDialog, R.drawable.star)
-                    iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                    iconPadding = 0
-                }
-            }
+        val newColor = color.toColorString()
+        when {
+            newColor == oldColor -> callback(oldColor, null)
+            newColor in colors -> showToast(R.string.color_exists)
+            else -> callback(newColor, oldColor)
         }
     }
-    dialog.setOnDismissListener { job.cancel() }
 }
 
 private fun AppCompatActivity.showDeleteColorDialog(
@@ -292,7 +190,7 @@ private fun AppCompatActivity.showDeleteColorDialog(
     deleteCallback: (colorToDelete: String, newColor: String) -> Unit,
 ) {
     val dialog =
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setCustomTitle(createTextView(R.string.delete_color_message))
             .setNeutralButton(CommonsR.string.back) { _, _ ->
                 showEditColorDialog(
@@ -335,8 +233,7 @@ private fun AppCompatActivity.showDeleteColorDialog(
     }
 }
 
-private fun ColorEnvelope.toColorString(): ColorString {
-    return "#${hexCode.argbToRgbString()}"
-}
+/** Note colors are stored without alpha, as "#RRGGBB". */
+private fun Int.toColorString(): ColorString = String.format("#%06X", this and 0xFFFFFF)
 
 private fun ColorString.argbToRgbString(): ColorString = substring(2)

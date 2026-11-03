@@ -43,7 +43,6 @@ import androidx.navigation.navOptions
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.transition.platform.MaterialFade
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.appLaunched
@@ -63,6 +62,7 @@ import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
 import com.klaver.notes.presentation.activity.note.handleRejection
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.getColorFromAttr
@@ -269,7 +269,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     private fun showBiometricEncryptionWarningDialog() {
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setTitle(R.string.biometric_lock)
             .setMessage(R.string.biometric_encryption_experimental_warning)
             .setPositiveButton(R.string.decrypt) { _, _ ->

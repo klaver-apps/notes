@@ -30,10 +30,10 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.google.android.material.textview.MaterialTextView
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
 import com.klaver.notes.cancelAutoRemoveOldDeletedNotes
 import com.klaver.notes.data.imports.Display
@@ -48,6 +48,7 @@ import com.klaver.notes.databinding.PreferenceBinding
 import com.klaver.notes.databinding.PreferenceSeekbarBinding
 import com.klaver.notes.presentation.activity.DatabaseAction
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.extractColor
 import com.klaver.notes.presentation.format
@@ -249,7 +250,7 @@ class SettingsFragment : Fragment() {
                                     it.checkSelfPermission(permission) !=
                                         PackageManager.PERMISSION_GRANTED
                                 ) {
-                                    MaterialAlertDialogBuilder(it)
+                                    it.alertDialogBuilder()
                                         .setMessage(
                                             R.string.please_grant_app_notification_auto_backup
                                         )
@@ -328,7 +329,8 @@ class SettingsFragment : Fragment() {
                     setText(R.string.import_backup_password_hint)
                     visibility = View.VISIBLE
                 }
-                MaterialAlertDialogBuilder(requireContext())
+                requireContext()
+                    .alertDialogBuilder()
                     .setTitle(R.string.backup_password)
                     .setView(layout.root)
                     .setPositiveButton(R.string.import_backup) { dialog, _ ->
@@ -502,7 +504,8 @@ class SettingsFragment : Fragment() {
                 }
                 bind(preference.value)
             }
-        MaterialAlertDialogBuilder(context)
+        context
+            .alertDialogBuilder()
             .setTitle(R.string.card_density)
             .setView(ScrollView(context).apply { addView(layout) })
             .setPositiveButton(android.R.string.ok, null)
@@ -787,7 +790,8 @@ class SettingsFragment : Fragment() {
                     }
                 },
             )
-        MaterialAlertDialogBuilder(requireContext())
+        requireContext()
+            .alertDialogBuilder()
             .setTitle(R.string.choose_other_app)
             .setAdapter(
                 TextWithIconAdapter(
@@ -799,7 +803,8 @@ class SettingsFragment : Fragment() {
             ) { _, which ->
                 when (which) {
                     0 -> {
-                        MaterialAlertDialogBuilder(requireContext())
+                        requireContext()
+                            .alertDialogBuilder()
                             .setMessage(
                                 getString(
                                     R.string.import_from_notally,
@@ -828,13 +833,15 @@ class SettingsFragment : Fragment() {
                     }
                 }
                 selectedImportSource = ImportSource.entries[which - builtInImportItems.size]
-                MaterialAlertDialogBuilder(requireContext())
+                requireContext()
+                    .alertDialogBuilder()
                     .setMessage(selectedImportSource.helpTextResId)
                     .setPositiveButton(R.string.import_action) { dialog, _ ->
                         dialog.cancel()
                         when (selectedImportSource.mimeType) {
                             FOLDER_OR_FILE_MIMETYPE ->
-                                MaterialAlertDialogBuilder(requireContext())
+                                requireContext()
+                                    .alertDialogBuilder()
                                     .setTitle(selectedImportSource.displayNameResId)
                                     .setItems(
                                         arrayOf(
@@ -1018,12 +1025,15 @@ class SettingsFragment : Fragment() {
                 }
             }
             ClearData.setOnClickListener {
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.clear_data_title)
-                    .setMessage(R.string.clear_data_message)
-                    .setPositiveButton(R.string.delete_all) { _, _ -> model.deleteAll() }
-                    .setCancelButton()
-                    .show()
+                ConfirmationDialog(
+                    requireActivity(),
+                    message = getString(R.string.clear_data_message),
+                    positive = R.string.delete_all,
+                    dialogTitle = getString(R.string.clear_data_title),
+                    destructive = true,
+                ) {
+                    model.deleteAll()
+                }
             }
         }
     }
@@ -1040,7 +1050,8 @@ class SettingsFragment : Fragment() {
                         getString(R.string.view_logs),
                         getString(R.string.view_crash_logs),
                     )
-                MaterialAlertDialogBuilder(requireContext())
+                requireContext()
+                    .alertDialogBuilder()
                     .setTitle(R.string.help_and_diagnostics)
                     .setItems(options) { _, which ->
                         when (which) {
@@ -1114,7 +1125,8 @@ class SettingsFragment : Fragment() {
     private fun viewCrashes() {
         (requireContext() as ContextWrapper).let { context ->
             val externalCrashesDirectory = context.getExternalCrashesDirectory()
-            MaterialAlertDialogBuilder(context)
+            context
+                .alertDialogBuilder()
                 .setMessage(
                     "${getString(R.string.view_crash_logs)}: ${externalCrashesDirectory.absolutePath}"
                 )
@@ -1171,7 +1183,8 @@ class SettingsFragment : Fragment() {
         layout.addView(messageView)
         layout.addView(checkBox)
 
-        MaterialAlertDialogBuilder(requireContext())
+        requireContext()
+            .alertDialogBuilder()
             .setTitle(R.string.biometric_lock)
             .setView(layout)
             .setPositiveButton(R.string.continue_) { _, _ ->
@@ -1227,7 +1240,8 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showBiometricBackupAdvice(onContinue: () -> Unit) {
-        MaterialAlertDialogBuilder(requireContext())
+        requireContext()
+            .alertDialogBuilder()
             .setMessage(R.string.biometric_backup_advice)
             .setPositiveButton(R.string.export) { _, _ ->
                 // After export finishes, continue with biometric action

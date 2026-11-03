@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.extensions.baseConfig
 import com.klaver.commons.helpers.ACCENT_SYSTEM
 import com.klaver.commons.helpers.THEME_MODE_AUTO
@@ -23,6 +22,7 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
 import com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment.Companion.EXTRA_SHOW_IMPORT_BACKUPS_FOLDER
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.exportedText
 import com.klaver.notes.presentation.restartApplication
 import com.klaver.notes.presentation.setCancelButton
@@ -353,7 +353,8 @@ class SettingsViewModel(
         try {
             val backupFolderUri = backupFolder.toUri()
             var isPositiveButtonClicked = false
-            MaterialAlertDialogBuilder(context)
+            context
+                .alertDialogBuilder()
                 .setMessage(R.string.auto_backups_folder_rechoose)
                 .setCancelButton { _, _ -> cancelFolderSelection(oldBackupsFolder) }
                 .setOnDismissListener {

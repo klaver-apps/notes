@@ -15,7 +15,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
@@ -25,6 +24,7 @@ import com.klaver.notes.databinding.ActivityViewImageBinding
 import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.view.note.image.ImageAdapter
@@ -247,7 +247,7 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
     }
 
     private fun delete(position: Int, adapter: ImageAdapter) {
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setMessage(R.string.delete_image_forever)
             .setCancelButton()
             .setPositiveButton(CommonsR.string.delete) { _, _ ->

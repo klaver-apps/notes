@@ -15,7 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.applyArdoiseThemeOverlays
 import com.klaver.notes.R
@@ -24,6 +23,7 @@ import com.klaver.notes.R.string.crash_export_backup_failed
 import com.klaver.notes.R.string.report_bug
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.databinding.ActivityErrorBinding
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.exportedText
 import com.klaver.notes.presentation.restartApplication
 import com.klaver.notes.presentation.setCancelButton
@@ -96,7 +96,7 @@ class ErrorActivity : AppCompatActivity() {
                             visibility = View.VISIBLE
                             setOnClickListener { view ->
                                 // Show popup dialog with backup location details
-                                MaterialAlertDialogBuilder(this@ErrorActivity)
+                                this@ErrorActivity.alertDialogBuilder()
                                     .setMessage(
                                         getString(
                                             R.string.database_dump_created,
@@ -150,7 +150,7 @@ class ErrorActivity : AppCompatActivity() {
 
     private fun setupExportBackup(binding: ActivityErrorBinding, stacktrace: String?) {
         binding.ExportBackupButton.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
+            this.alertDialogBuilder()
                 .setMessage(
                     getString(
                         R.string.crash_export_backup_message,
@@ -280,7 +280,7 @@ class ErrorActivity : AppCompatActivity() {
                             application.showToast(
                                 "${getString(R.string.exported)} ${getString(R.string.database)}"
                             )
-                            MaterialAlertDialogBuilder(this@ErrorActivity)
+                            this@ErrorActivity.alertDialogBuilder()
                                 .apply {
                                     setTitle(R.string.database)
                                     setMessage(R.string.reimport_database_message)
@@ -322,7 +322,7 @@ class ErrorActivity : AppCompatActivity() {
                                                         backupProgress,
                                                     )
                                                 }
-                                            MaterialAlertDialogBuilder(this@ErrorActivity)
+                                            this@ErrorActivity.alertDialogBuilder()
                                                 .setMessage(
                                                     this@ErrorActivity.toMessage(importResult)
                                                 )

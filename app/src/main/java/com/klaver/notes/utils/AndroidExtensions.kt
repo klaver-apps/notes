@@ -28,7 +28,6 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
@@ -40,6 +39,7 @@ import com.klaver.notes.databinding.DialogErrorBinding
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showToast
@@ -193,7 +193,8 @@ fun Fragment.showErrorDialog(
             ExceptionDetails.text = stacktrace
             CopyButton.setOnClickListener { requireContext().copyToClipBoard(stacktrace) }
         }
-    MaterialAlertDialogBuilder(requireContext())
+    requireContext()
+        .alertDialogBuilder()
         .setTitle(titleResId)
         .setView(layout.root)
         .setPositiveButton(R.string.report_bug) { dialog, _ ->
@@ -233,7 +234,7 @@ fun Activity.showErrorDialog(
             ExceptionDetails.text = stacktrace
             CopyButton.setOnClickListener { copyToClipBoard(stacktrace) }
         }
-    return MaterialAlertDialogBuilder(this)
+    return this.alertDialogBuilder()
         .apply {
             setTitle(titleResId)
             setView(layout.root)
@@ -329,7 +330,7 @@ fun Fragment.getExtraBooleanFromBundleOrIntent(
 }
 
 private fun Context.showConfirmCrashLogTooLong() {
-    MaterialAlertDialogBuilder(this)
+    this.alertDialogBuilder()
         .setMessage(
             getString(R.string.report_bug_stacktrace_too_long, getString(R.string.continue_))
         )

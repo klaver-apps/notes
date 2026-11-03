@@ -15,8 +15,8 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.databinding.DialogInputBinding
@@ -26,6 +26,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
 import com.klaver.notes.presentation.activity.main.fragment.settings.setup
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.displayEditLabelDialog
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.repeatOnLifecycleScope
@@ -157,7 +158,8 @@ class LabelsFragment : Fragment(), LabelListener {
             newValue = value
         }
         layout.Slider.addOnChangeListener { _, value, _ -> newValue = value.toInt() }
-        MaterialAlertDialogBuilder(requireContext())
+        requireContext()
+            .alertDialogBuilder()
             .setTitle(R.string.labels_in_drawer)
             .setView(layout.root)
             .setPositiveButton(CommonsR.string.save) { _, _ ->
@@ -240,7 +242,8 @@ class LabelsFragment : Fragment(), LabelListener {
         val inflater = LayoutInflater.from(requireContext())
         val dialogBinding = DialogInputBinding.inflate(inflater)
 
-        MaterialAlertDialogBuilder(requireContext())
+        requireContext()
+            .alertDialogBuilder()
             .setTitle(R.string.add_label)
             .setView(dialogBinding.root)
             .setCancelButton()
@@ -266,16 +269,18 @@ class LabelsFragment : Fragment(), LabelListener {
 
     private fun confirmDeletion(value: String) {
         val noteCount = mainActivityViewModel.navigationCounts.value.labels[value] ?: 0
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.delete_label_named, value))
-            .setMessage(
+        ConfirmationDialog(
+            requireActivity(),
+            message =
                 if (noteCount > 0) {
                     requireContext().getQuantityString(R.plurals.delete_label_impact, noteCount)
-                } else getString(R.string.your_notes_associated)
-            )
-            .setPositiveButton(CommonsR.string.delete) { _, _ -> model.deleteLabel(value) }
-            .setCancelButton()
-            .show()
+                } else getString(R.string.your_notes_associated),
+            positive = CommonsR.string.delete,
+            dialogTitle = getString(R.string.delete_label_named, value),
+            destructive = true,
+        ) {
+            model.deleteLabel(value)
+        }
     }
 
     companion object {

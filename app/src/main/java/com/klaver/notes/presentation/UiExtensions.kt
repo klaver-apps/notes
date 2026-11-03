@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -95,6 +96,7 @@ import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.getAlertDialogBuilder
 import com.klaver.notes.R
 import com.klaver.notes.data.imports.ImportProgress
 import com.klaver.notes.data.imports.ImportStage
@@ -502,10 +504,7 @@ private fun <T : Progress> StateFlow<T?>.setupProgressDialog(
 ) {
     val dialogBinding = DialogProgressBinding.inflate(layoutInflater)
     val dialog =
-        MaterialAlertDialogBuilder(context)
-            .setView(dialogBinding.root)
-            .setCancelable(false)
-            .create()
+        context.alertDialogBuilder().setView(dialogBinding.root).setCancelable(false).create()
 
     viewLifecycleOwner.repeatOnLifecycleScope {
         collect { progress ->
@@ -553,7 +552,7 @@ fun Activity.checkNotificationPermission(
         val permission = Manifest.permission.POST_NOTIFICATIONS
         if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
             if (shouldShowRequestPermissionRationale(permission)) {
-                MaterialAlertDialogBuilder(this)
+                this.alertDialogBuilder()
                     .setMessage(R.string.please_grant_app_notification)
                     .setCancelButton()
                     .setPositiveButton(R.string.continue_) { _, _ ->
@@ -577,7 +576,7 @@ fun Activity.checkAlarmPermission(
         if (getSystemService<AlarmManager>()!!.canScheduleExactAlarms()) {
             onSuccess()
         } else {
-            MaterialAlertDialogBuilder(this)
+            this.alertDialogBuilder()
                 .setMessage(R.string.please_grant_app_alarm)
                 .setCancelButton()
                 .setPositiveButton(R.string.continue_) { _, _ ->
@@ -647,7 +646,7 @@ fun Context.displayEditLabelDialog(
 ) {
     val dialogBinding = DialogInputBinding.inflate(layoutInflater)
     dialogBinding.EditText.setText(oldValue)
-    MaterialAlertDialogBuilder(this)
+    this.alertDialogBuilder()
         .setView(dialogBinding.root)
         .setTitle(R.string.edit_label)
         .setCancelButton()
@@ -695,7 +694,23 @@ fun Date.format(
     }
 }
 
-fun MaterialAlertDialogBuilder.showAndFocus(
+/**
+ * Retire les marges autour d'un dialogue de Commons (MaterialAlertDialogBuilder sous le type
+ * [AlertDialog.Builder] de getAlertDialogBuilder), en hauteur et éventuellement en largeur.
+ */
+fun AlertDialog.Builder.removeBackgroundInsets(horizontal: Boolean = false): AlertDialog.Builder =
+    apply {
+        (this as? MaterialAlertDialogBuilder)?.apply {
+            setBackgroundInsetTop(0)
+            setBackgroundInsetBottom(0)
+            if (horizontal) {
+                setBackgroundInsetStart(0)
+                setBackgroundInsetEnd(0)
+            }
+        }
+    }
+
+fun AlertDialog.Builder.showAndFocus(
     viewToFocus: View? = null,
     selectAll: Boolean = false,
     allowFullSize: Boolean = false,
@@ -703,10 +718,7 @@ fun MaterialAlertDialogBuilder.showAndFocus(
     applyToPositiveButton: ((positiveButton: Button) -> Unit)? = null,
 ): AlertDialog {
     if (allowFullSize) {
-        setBackgroundInsetEnd(0)
-        setBackgroundInsetStart(0)
-        setBackgroundInsetBottom(0)
-        setBackgroundInsetTop(0)
+        removeBackgroundInsets(horizontal = true)
     }
     return create().apply {
         viewToFocus?.requestFocus()
@@ -965,7 +977,21 @@ fun @receiver:ColorInt Int.getSlightContrastColor(): Int {
     )
 }
 
-fun MaterialAlertDialogBuilder.setCancelButton(listener: DialogInterface.OnClickListener? = null) =
+/**
+ * Dialogue Ardoise de Commons ([getAlertDialogBuilder] : thème materialAlertDialogTheme
+ * d'AppTheme.Ardoise) depuis un contexte d'activité (fragment, vue, préférence).
+ */
+fun Context.alertDialogBuilder(): AlertDialog.Builder =
+    requireNotNull(findActivity()) { "Dialogs need an activity context" }.getAlertDialogBuilder()
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+
+fun AlertDialog.Builder.setCancelButton(listener: DialogInterface.OnClickListener? = null) =
     setNegativeButton(CommonsR.string.cancel, listener)
 
 fun Fragment.showDialog(
@@ -1012,7 +1038,7 @@ fun Context.showDialog(
     onNeutralButtonClickListener: DialogInterface.OnClickListener? = null,
     fullSize: Boolean = false,
 ) {
-    MaterialAlertDialogBuilder(this).apply {
+    this.alertDialogBuilder().apply {
         setMessage(messageResId)
         setPositiveButton(positiveButtonTextResId, onPositiveButtonClickListener)
         setCancelButton()
@@ -1033,7 +1059,7 @@ fun Context.showDialog(
     onNeutralButtonClickListener: DialogInterface.OnClickListener? = null,
     fullSize: Boolean = false,
 ) {
-    MaterialAlertDialogBuilder(this).apply {
+    this.alertDialogBuilder().apply {
         setMessage(message)
         setPositiveButton(positiveButtonTextResId, onPositiveButtonClickListener)
         setCancelButton()
