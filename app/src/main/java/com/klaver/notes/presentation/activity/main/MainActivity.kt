@@ -27,7 +27,6 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
@@ -47,6 +46,8 @@ import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.transition.platform.MaterialFade
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.appLaunched
+import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ConverterErrorReporter
@@ -141,6 +142,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
         setupActivityResultLaunchers()
 
+        // Commons : chemin de stockage, appId (À propos, export des réglages), compteur de
+        // lancements
+        appLaunched(BuildConfig.APPLICATION_ID)
         checkForMigrations(savedInstanceState)
 
         ConverterErrorReporter.errors.collectIn(this@MainActivity) { throwable ->
@@ -196,9 +200,22 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         // Observers are started in checkForMigrations -> proceed()
     }
 
+    override val hasSearchShortcut = true
+
+    /** Ctrl+F (clavier physique, BaseSimpleActivity) : ouvre la recherche, ou y remet le focus. */
+    override fun onSearchShortcut(): Boolean {
+        if (!::navController.isInitialized || notesFragmentModel.actionMode.enabled.value) {
+            return false
+        }
+        if (navController.currentDestination?.id != R.id.Search) {
+            openSearch()
+        }
+        return true
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
-        permissions: Array<out String>,
+        permissions: Array<String>,
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -275,7 +292,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     private fun configureEdgeToEdgeInsets() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
         val navHostFragment = binding.NavHostFragment
         ViewCompat.setOnApplyWindowInsetsListener(binding.RelativeLayout) { view, insets ->
             val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -1026,6 +1042,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            // BaseSimpleActivity ferme l'écran sur « home » : ici, c'est le tiroir ou le retour de
+            // la navigation
+            android.R.id.home -> onSupportNavigateUp()
             ACTION_TOGGLE_VIEW -> {
                 showViewOptionsMenu()
                 true

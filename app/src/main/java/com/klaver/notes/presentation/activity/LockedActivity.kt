@@ -10,13 +10,12 @@ import android.view.View.INVISIBLE
 import android.view.View.VISIBLE
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.viewbinding.ViewBinding
+import com.klaver.commons.activities.BaseSimpleActivity
 import com.klaver.notes.NotesApplication
 import com.klaver.notes.R
-import com.klaver.notes.presentation.applyAppTheme
 import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.progress.MigrationProgress
@@ -33,7 +32,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
-abstract class LockedActivity<T : ViewBinding> : AppCompatActivity() {
+/**
+ * Base des écrans de Notes : socle de Commons ([BaseSimpleActivity] : surcouches Ardoise de
+ * contraste et d'accent, recréation quand l'un d'eux change, edge-to-edge, Ctrl+F, permissions),
+ * plus le verrou biométrique de Notes, seul capable de protéger la clé de la base chiffrée.
+ * `AppLockActivity` de Commons reste inactive.
+ */
+abstract class LockedActivity<T : ViewBinding> : BaseSimpleActivity() {
+
+    init {
+        // Transition : le thème vient du manifeste (AppTheme de Notes), Commons n'y ajoute que ses
+        // surcouches
+        useDynamicTheme = false
+    }
 
     private lateinit var notesApplication: NotesApplication
     private lateinit var biometricAuthenticationActivityResultLauncher:
@@ -54,7 +65,6 @@ abstract class LockedActivity<T : ViewBinding> : AppCompatActivity() {
         setupGlobalExceptionHandler()
         initViewModel()
         notesApplication = (application as NotesApplication)
-        applyAppTheme(preferences)
         biometricAuthenticationActivityResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 if (result.resultCode == Activity.RESULT_OK) {

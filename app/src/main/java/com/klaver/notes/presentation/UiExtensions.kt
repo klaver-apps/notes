@@ -88,7 +88,6 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.shape.MaterialShapeDrawable
 import com.google.android.material.shape.ShapeAppearanceModel
@@ -117,7 +116,6 @@ import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
 import com.klaver.notes.presentation.viewmodel.preference.DateFormat
-import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
@@ -1097,23 +1095,6 @@ fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()
             val lightColor = android.graphics.Color.parseColor(color)
             if (darkMode) darkVariantOf(color, lightColor) else lightColor
         }
-    }
-}
-
-/**
- * Applies the app theme to this [Activity] according to the preferences: dynamic colors or
- * [R.style.AppTheme], plus the pure black overlay ([R.style.ThemeOverlay_App_Amoled]) when the
- * "AMOLED" preference is enabled and the activity is displayed in dark mode.
- *
- * Must be called in [Activity.onCreate] before the content view is set.
- */
-fun Activity.applyAppTheme(preferences: NotesPreferences) {
-    // Dynamic colors are applied by the callbacks registered in NotesApplication
-    if (!preferences.useDynamicColors.value || !DynamicColors.isDynamicColorAvailable()) {
-        theme.applyStyle(R.style.AppTheme, true)
-    }
-    if (preferences.amoledBlack.value && isSystemInDarkMode()) {
-        theme.applyStyle(R.style.ThemeOverlay_App_Amoled, true)
     }
 }
 

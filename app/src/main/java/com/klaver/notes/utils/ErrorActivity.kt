@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.applyArdoiseThemeOverlays
 import com.klaver.notes.R
 import com.klaver.notes.R.string.auto_backup_failed
 import com.klaver.notes.R.string.crash_export_backup_failed
@@ -58,6 +59,9 @@ class ErrorActivity : AppCompatActivity() {
     private val backupProgress = MutableStateFlow<Progress?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Écran de plantage (CustomActivityOnCrash) : AppCompatActivity, avec les surcouches
+        // Ardoise
+        applyArdoiseThemeOverlays()
         super.onCreate(savedInstanceState)
         val binding = ActivityErrorBinding.inflate(layoutInflater)
         setContentView(binding.root)

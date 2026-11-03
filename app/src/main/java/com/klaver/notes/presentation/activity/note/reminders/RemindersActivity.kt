@@ -13,7 +13,6 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -93,7 +92,6 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
     private fun configureEdgeToEdgeInsets() {
         // 1. Enable edge-to-edge display for the activity window.
         // This makes the content draw behind the system bars (status bar and navigation bar).
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // 4. Apply window insets to specific views to prevent content from being obscured.
 
@@ -141,7 +139,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
-        permissions: Array<out String>,
+        permissions: Array<String>,
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
