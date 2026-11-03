@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.Intent.ACTION_OPEN_DOCUMENT_TREE
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -22,13 +23,13 @@ import android.widget.ScrollView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
+import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.google.android.material.textview.MaterialTextView
@@ -39,6 +40,8 @@ import com.klaver.notes.data.imports.Display
 import com.klaver.notes.data.imports.FOLDER_OR_FILE_MIMETYPE
 import com.klaver.notes.data.imports.ImportSource
 import com.klaver.notes.data.imports.txt.APPLICATION_TEXT_MIME_TYPES
+import com.klaver.notes.data.model.Color
+import com.klaver.notes.data.model.toColorString
 import com.klaver.notes.databinding.DialogImportBinding
 import com.klaver.notes.databinding.FragmentSettingsBinding
 import com.klaver.notes.databinding.PreferenceBinding
@@ -46,7 +49,9 @@ import com.klaver.notes.databinding.PreferenceSeekbarBinding
 import com.klaver.notes.presentation.activity.DatabaseAction
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
 import com.klaver.notes.presentation.dp
+import com.klaver.notes.presentation.extractColor
 import com.klaver.notes.presentation.format
+import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.getQuantityStringPlain
 import com.klaver.notes.presentation.repeatOnLifecycleScope
@@ -59,7 +64,6 @@ import com.klaver.notes.presentation.showDialog
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.misc.TextWithIconAdapter
 import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
-import com.klaver.notes.presentation.viewmodel.preference.BasePreference
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.CardDate
 import com.klaver.notes.presentation.viewmodel.preference.CardDensity
@@ -72,7 +76,6 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Compa
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_MAX_MIN
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_PERIOD_DAYS_MIN
-import com.klaver.notes.presentation.viewmodel.preference.Theme
 import com.klaver.notes.presentation.viewmodel.preference.cardDensityValues
 import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
@@ -100,7 +103,6 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class SettingsFragment : Fragment() {
@@ -124,7 +126,7 @@ class SettingsFragment : Fragment() {
         get() =
             arguments?.getString(ARG_CATEGORY)?.let { name ->
                 SettingsCategory.entries.firstOrNull { it.name == name }
-            } ?: SettingsCategory.APPEARANCE
+            } ?: SettingsCategory.DISPLAY
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -136,9 +138,11 @@ class SettingsFragment : Fragment() {
         // Only the settings of the displayed category are set up
         model.preferences.apply {
             when (category) {
-                SettingsCategory.APPEARANCE -> {
-                    binding.SectionAppearance.isVisible = true
-                    setupAppearance(binding)
+                // Thème et accent : écran Apparence de Commons, ouvert depuis la page racine
+                SettingsCategory.APPEARANCE,
+                SettingsCategory.DISPLAY -> {
+                    binding.SectionDisplay.isVisible = true
+                    setupDisplay(binding)
                 }
                 SettingsCategory.NOTES -> {
                     binding.SectionNotes.isVisible = true
@@ -339,61 +343,10 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /**
-     * Applies a theme preference by recreating the activity (fast, keeps the navigation state)
-     * instead of restarting the whole application.
-     */
-    private fun <T> saveAndRecreate(preference: BasePreference<T>, value: T) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            withContext(Dispatchers.IO) { preference.save(value) }
-            activity?.recreate()
-        }
-    }
-
-    private fun NotesPreferences.setupAppearance(binding: FragmentSettingsBinding) {
+    /** Text size and cards: content settings of Notes (theme and accent are in Commons). */
+    private fun NotesPreferences.setupDisplay(binding: FragmentSettingsBinding) {
+        setupCardPreviewColors(binding)
         viewLifecycleOwner.repeatOnLifecycleScope {
-            launch {
-                theme.flow.collect { themeValue ->
-                    binding.Theme.setup(theme, themeValue, requireContext()) { newThemeValue ->
-                        // The night mode change recreates the activities (see NotesApplication)
-                        model.savePreference(theme, newThemeValue)
-                    }
-                }
-            }
-
-            launch {
-                useDynamicColors.flow.collect { value ->
-                    binding.DynamicColors.root.isVisible = DynamicColors.isDynamicColorAvailable()
-                    binding.DynamicColors.setup(
-                        useDynamicColors,
-                        value,
-                        requireContext(),
-                        layoutInflater,
-                    ) { enabled ->
-                        saveAndRecreate(useDynamicColors, enabled)
-                    }
-                }
-            }
-
-            launch {
-                combine(theme.flow, amoledBlack.flow) { themeValue, amoledValue ->
-                        Pair(themeValue, amoledValue)
-                    }
-                    .collect { (themeValue, amoledValue) ->
-                        binding.AmoledBlack.setup(
-                            amoledBlack,
-                            amoledValue,
-                            requireContext(),
-                            layoutInflater,
-                            R.string.amoled_black_hint,
-                            enabled = themeValue != Theme.LIGHT,
-                            disabledTextResId = R.string.amoled_black_disabled,
-                        ) { enabled ->
-                            saveAndRecreate(amoledBlack, enabled)
-                        }
-                    }
-            }
-
             launch { textSizeNoteEditor.flow.collect { value -> setupTextSize(binding, value) } }
 
             launch {
@@ -410,8 +363,8 @@ class SettingsFragment : Fragment() {
             }
 
             launch {
-                combine(showDateOnCards.flow, dateFormatOverview.flow) { show, format ->
-                        CardDate.of(show, format)
+                combine(showDateOnCards.flow, cardDateRelative.flow) { show, relative ->
+                        CardDate.of(show, relative)
                     }
                     .collect { cardDate -> setupCardDate(binding, cardDate) }
             }
@@ -450,6 +403,28 @@ class SettingsFragment : Fragment() {
 
     private var cardPreviewValues: CardDensityValues? = null
     private var cardPreviewDate = CardDate.NONE
+
+    /**
+     * The preview card is a note with the "Storm" color, its text follows the color of the note.
+     */
+    private fun setupCardPreviewColors(binding: FragmentSettingsBinding) {
+        val context = requireContext()
+        val noteColor = context.extractColor(Color.STORM.toColorString())
+        val textColor = context.getContrastFontColor(noteColor)
+        binding.CardPreview.setCardBackgroundColor(noteColor)
+        listOf(
+                binding.CardPreviewTitle,
+                binding.CardPreviewBody,
+                binding.CardPreviewTag1,
+                binding.CardPreviewTag2,
+                binding.CardPreviewDate,
+            )
+            .forEach { it.setTextColor(textColor) }
+        // Étiquettes : la couleur du texte à 12 %, comme les étiquettes des cartes
+        val tagColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColor, TAG_ALPHA))
+        binding.CardPreviewTag1.backgroundTintList = tagColor
+        binding.CardPreviewTag2.backgroundTintList = tagColor
+    }
 
     /** The preview card shows what the cards display with the current density and date. */
     private fun updateCardPreview(binding: FragmentSettingsBinding) {
@@ -1317,6 +1292,8 @@ class SettingsFragment : Fragment() {
     }
 
     companion object {
+        private const val TAG_ALPHA = 0x1F
+
         private const val TAG = "SettingsFragment"
         const val ARG_CATEGORY = "category"
         const val ARG_TITLE = "title"

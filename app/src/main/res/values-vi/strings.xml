@@ -102,7 +102,6 @@
     <string name="create_github_issue">Tạo một báo lỗi Github</string>
     <string name="creation_date">Đã tạo</string>
     <string name="daily">Hàng ngày</string>
-    <string name="dark">Tối</string>
     <string name="data_in_public">Lưu dữ liệu trên thư mục công cộng</string>
     <string name="data_in_public_message">Bật chế độ này, cơ sở dữ liệu và các tệp đính kèm trong ứng dụng sẽ được di chuyển đến thư mục công cộng (Android/media/com.klaver.notes). Kết hợp với các ứng dụng đồng bộ tệp, có thể được sử dụng để đồng bộ dữ liệu của Notes giữa nhiều thiết bị.</string>
     <string name="database">Cơ sở dữ liệu</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Định dạng ngày tháng</string>
     <string name="date_format_hint">Áp dụng định dạng ngày tháng đã chọn trong chế độ xem tổng quan ghi chú</string>
     <string name="date_format_note_view">Định dạng ngày tháng trong chế độ xem ghi chú</string>
-    <string name="date_format_overview">Định dạng ngày tháng trong chế độ xem tổng quan </string>
     <plurals name="days_unit">
         <item quantity="one">Ngày</item>
         <item quantity="other">Ngày</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Ẩn nhãn ở chế độ tổng quan</string>
     <string name="last_used">Lần dùng trước</string>
     <string name="libraries">Thư viện sử dụng</string>
-    <string name="light">Sáng</string>
     <string name="link">Liên kết</string>
     <string name="link_note">Liên kết ghi chú</string>
     <string name="list_item_auto_sort">Sắp xếp các danh sách</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Cỡ chữ (trình soạn thảo ghi chú)</string>
     <string name="text_size_overview">Cỡ chữ (tổng quan)</string>
     <string name="text_size_preview">Văn bản ví dụ</string>
-    <string name="theme_use_dynamic_colors">Dùng màu hình nền hệ thống</string>
     <string name="time">Thời gian</string>
     <string name="time_24h">24 giờ</string>
     <string name="time_am_pm">sáng/chiều</string>
     <string name="time_format_note_view">Định dạng thời gian trong chế độ xem ghi chú</string>
-    <string name="time_format_overview">Định dạng thời gian trong chế độ xem tổng quan</string>
     <string name="to_pin_note_status_bar">Để ghim một ghi chú lên thanh trạng thái, hãy cho phép Notes gửi thông báo. Ấn Cài đặt &gt; Quyền và cho phép Thông báo</string>
     <string name="to_record_audio">Để ghi âm, hãy cho phép Notes truy cập micro. Ấn Cài đặt &gt; Quyền và bật Micro</string>
     <string name="unarchive">Bỏ lưu trữ</string>

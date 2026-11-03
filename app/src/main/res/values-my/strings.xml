@@ -102,7 +102,6 @@
     <string name="create_github_issue">GitHub Issue ဖန်တီးပါ</string>
     <string name="creation_date">ဖန်တီးခဲ့သည်</string>
     <string name="daily">နေ့တိုင်း</string>
-    <string name="dark">အ​​မှောင်</string>
     <string name="data_in_public">ဒေတာကို အများပြည်သူ ဖိုလ်ဒါတွင် သိမ်းဆည်းပါ။</string>
     <string name="data_in_public_message">ဤအင်္ဂါရပ်ကို ဖွင့်ထားခြင်းဖြင့် အက်ပ်၏ အတွင်းဒေတာဘေ့စ်နှင့် ပူးတွဲထားသော ဖိုင်များအားလုံးကို အက်ပ်၏ public ဖိုလ်ဒါ (Android/media/com.klaver.notes) သို့ ရွှေ့ပြောင်းသွားမည်ဖြစ်သည်။ ဖိုင်ညှိနှိုင်းအက်ပ်များနှင့် တွဲဖက်အသုံးပြုခြင်းဖြင့် Notes ဒေတာများကို စက်ပစ္စည်းများအကြား ညှိနှိုင်းနိုင်ပါသည်။</string>
     <string name="database">ဒေတာဘေ့စ်</string>
@@ -111,7 +110,6 @@
     <string name="date_format">နေ့ရက်ပုံစံ</string>
     <string name="date_format_hint">Notes အနှစ်ချုပ်တွင် ရွေးချယ်ထားသော ရက်စွဲနှင့် အချိန် ဖော်မတ်ကို သုံးသည်။</string>
     <string name="date_format_note_view">ရက်စွဲနှင့်အချိန် ဖော်မတ် မှတ်ချက် ကြည့်ရန်</string>
-    <string name="date_format_overview">ရက်စွဲနှင့်အချိန် ဖော်မတ် အကျဉ်းချုပ်</string>
     <plurals name="days_unit">
         <item quantity="one">နေ့</item>
         <item quantity="other">ရက်များ</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">အနှစ်ချုပ်တွင် တံဆိပ်များကို ဖျောက်ရန်</string>
     <string name="last_used">နောက်ဆုံးအသုံးပြုခဲ့သည်</string>
     <string name="libraries">လိုက်ဘရီများ</string>
-    <string name="light">အလင်း</string>
     <string name="link">လင့်</string>
     <string name="link_note">လင့်ခ် မှတ်ချက်</string>
     <string name="list_item_auto_sort">စာရင်းအချက်အလက်များကို အဆင့်လိုက် စီရန်</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">ဖောင့်အရွယ်အစား (မှတ်စုတည်းဖြတ်သူ)</string>
     <string name="text_size_overview">စာသားအရွယ်အစား (ခြုံငုံသုံးသပ်ချက်)</string>
     <string name="text_size_preview">လိုရမ် အစ်စပမ် ဒိုလော ရစ်</string>
-    <string name="theme_use_dynamic_colors">စနစ်၏ နောက်ခံပုံအရောင်များကို အသုံးပြုပါ။</string>
     <string name="time">အချိန်</string>
     <string name="time_24h">၂၄ နာရီ</string>
     <string name="time_am_pm">မနက်/ည</string>
     <string name="time_format_note_view">အချိန်ဖော်မတ် မှတ်ချက် ကြည့်ရန်</string>
-    <string name="time_format_overview">အချိန်ဖော်မတ် အကျဉ်းချုပ်</string>
     <string name="to_pin_note_status_bar">စတိတ်စ်ဘားပေါ်တွင် မှတ်စုတစ်ခု ချိတ်ဆွဲရန် Notes ကို အသိပေးချက်များ ပို့ခွင့်ပြုပါ။ Settings &gt; Permissions သို့ သွားပြီး Notifications ကို ခွင့်ပြုပါ။</string>
     <string name="to_record_audio">အသံမှတ်တမ်းတင်ရန် Notes ကို မိုက်ခရိုဖုန်းသို့ ဝင်ရောက်ခွင့်ပြုပါ။   Settings &gt; Permissions ကို နှိပ်ပြီး Microphone ကို ဖွင့်ပါ။</string>
     <string name="unarchive">မသိမ်းဆည်း​တော့ပါ</string>

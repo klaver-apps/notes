@@ -104,7 +104,6 @@
     <string name="create_github_issue">Ustvari zahtevek na GitHubu</string>
     <string name="creation_date">Ustvarjeno</string>
     <string name="daily">Dnevno</string>
-    <string name="dark">Temno</string>
     <string name="data_in_public">Shranjevanje podatkov v javni mapi</string>
     <string name="data_in_public_message">Če to omogočite, se bodo notranja baza podatkov aplikacije in priložene datoteke preselile v javno mapo aplikacije (Android/media/com.klaver.notes). V kombinaciji z aplikacijami za sinhronizacijo datotek se to lahko uporabi za sinhronizacijo podatkov Notes med več napravami.</string>
     <string name="database">Podatkovna baza</string>
@@ -113,7 +112,6 @@
     <string name="date_format">Zapis datuma</string>
     <string name="date_format_hint">V pregledu opomb se uporabi izbrani format datuma in časa</string>
     <string name="date_format_note_view">Opomba o formatu datuma in časa – Pogled</string>
-    <string name="date_format_overview">Pregled formatov datuma in časa</string>
     <plurals name="days_unit">
         <item quantity="one">Dan</item>
         <item quantity="other">Dnevi</item>
@@ -237,7 +235,6 @@
     <string name="labels_hidden_in_overview_title">Skrij oznake v pregledu</string>
     <string name="last_used">Zadnja uporaba</string>
     <string name="libraries">Knjižnice</string>
-    <string name="light">Svetlo</string>
     <string name="link">Povezava</string>
     <string name="link_note">Opomba k povezavi</string>
     <string name="list_item_auto_sort">Razvrsti elemente na seznamu</string>
@@ -358,12 +355,10 @@
     <string name="text_size_note_editor">Velikost pisave (urejevalnik zapiskov)</string>
     <string name="text_size_overview">Velikost pisave (pregled)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Uporabi barve ozadja sistema</string>
     <string name="time">Čas</string>
     <string name="time_24h">24 ur</string>
     <string name="time_am_pm">zjutraj/popoldne</string>
     <string name="time_format_note_view">Oblika časa Opomba Pogled</string>
-    <string name="time_format_overview">Pregled oblik prikazovanja časa</string>
     <string name="to_pin_note_status_bar">Če želite opombo pripeti na vrstico stanja, morate aplikaciji Notes omogočiti pošiljanje obvestil. Tapnite Nastavitve &gt; Dovoljenja in omogočite obvestila.</string>
     <string name="to_record_audio">Če želite posneti zvok, omogočite aplikaciji Notes dostop do mikrofona. Tapnite Nastavitve &gt; Dovoljenja in vklopite možnost Mikrofon.</string>
     <string name="unarchive">Vzemi iz arhiva</string>

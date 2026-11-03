@@ -8,7 +8,12 @@ import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.baseConfig
+import com.klaver.commons.helpers.ACCENT_SYSTEM
+import com.klaver.commons.helpers.THEME_MODE_AUTO
+import com.klaver.commons.helpers.THEME_MODE_DARK
+import com.klaver.commons.helpers.THEME_MODE_LIGHT
+import com.klaver.commons.helpers.applyArdoiseThemeMode
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Type
@@ -33,19 +38,6 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         )
     }
 
-    /**
-     * Dark is the default theme for new installations only: existing installations that never
-     * changed the theme keep following the system (see [migratePreferences]).
-     */
-    val theme = createEnumPreference(preferences, "theme", Theme.DARK, CommonsR.string.theme)
-    val amoledBlack = BooleanPreference("amoledBlack", preferences, false, R.string.amoled_black)
-    val useDynamicColors =
-        BooleanPreference(
-            "useDynamicColors",
-            preferences,
-            false,
-            R.string.theme_use_dynamic_colors,
-        )
     val textSizeNoteEditor =
         FloatPreference(
             "textSizeNoteEditor",
@@ -57,21 +49,6 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         )
     val textSizeOverview =
         FloatPreference("textSizeOverview", preferences, 16f, 12f, 32f, R.string.text_size_overview)
-    val dateFormatOverview =
-        createEnumPreference(
-            preferences,
-            "dateFormatOverview",
-            DateFormat.DD_MM_YY_GER,
-            R.string.date_format_overview,
-        )
-    val timeFormatOverview =
-        createEnumPreference(
-            preferences,
-            "timeFormatOverview",
-            TimeFormat.NONE,
-            R.string.time_format_overview,
-        )
-
     val notesView = createEnumPreference(preferences, "view", NotesView.LIST, R.string.view)
     val notesSorting = NotesSortPreference(preferences)
     val startView =
@@ -122,6 +99,8 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         )
     val showDateOnCards =
         BooleanPreference("showDateOnCards", preferences, false, R.string.show_date_on_cards)
+    /** Date des cartes relative (« il y a 2 jours ») ou complète, au format du téléphone. */
+    val cardDateRelative = BooleanPreference(CARD_DATE_RELATIVE_KEY, preferences, false)
     val imagesHiddenInOverview =
         BooleanPreference(
             "imagesHiddenInOverview",
@@ -232,19 +211,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         }
         preferences.edit(commit = true) {
             if (schemaId < 1) {
-                // 1: "dark-first" redesign
-                val storedTheme = preferences.getString(theme.key, null)
-                when {
-                    storedTheme == null && !isFreshInstall ->
-                        // Existing installation that never changed the theme: keep following the
-                        // system, the new DARK default only applies to new installations
-                        putString(theme.key, Theme.FOLLOW_SYSTEM.name.toCamelCase())
-                    storedTheme != null && storedTheme.isLegacySuperDarkTheme() -> {
-                        putString(theme.key, Theme.DARK.name.toCamelCase())
-                        putBoolean(amoledBlack.key, true)
-                    }
-                }
-                // The search bar is now always displayed in the notes overview
+                // 1: "dark-first" redesign. The search bar is always displayed in the overview
                 remove(LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY)
             }
             if (schemaId < 2) {
@@ -252,14 +219,44 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 // mode no longer exists
                 LEGACY_REMOVED_KEYS_SCHEMA_2.forEach { remove(it) }
             }
+            if (schemaId < 3) {
+                // 3: Commons Klaver. Theme and accent are stored by Commons (baseConfig, Réglages ›
+                // Apparence); pure black and dynamic colors no longer exist (the accent follows the
+                // wallpaper by default); dates follow the format of the device
+                context.baseConfig.themeMode =
+                    legacyThemeMode(
+                        preferences.getString(LEGACY_THEME_KEY, null),
+                        isFreshInstall,
+                        schemaId,
+                    )
+                putBoolean(
+                    CARD_DATE_RELATIVE_KEY,
+                    preferences.getString(LEGACY_DATE_FORMAT_OVERVIEW_KEY, null) ==
+                        LEGACY_DATE_FORMAT_RELATIVE,
+                )
+                LEGACY_REMOVED_KEYS_SCHEMA_3.forEach { remove(it) }
+            }
             putInt(PREFERENCES_SCHEMA_KEY, LATEST_PREFERENCES_SCHEMA)
         }
-        theme.refresh()
-        amoledBlack.refresh()
+        cardDateRelative.refresh()
+        context.applyArdoiseThemeMode()
     }
 
-    private fun String.isLegacySuperDarkTheme() =
-        this == LEGACY_SUPER_DARK_THEME || this == LEGACY_SUPER_DARK_THEME_NAME
+    /**
+     * Theme mode of Commons for the theme stored by Notes before schema 3: dark, light or following
+     * the system ("superDark", former pure black, is dark). Without stored theme, a new
+     * installation follows the system, an existing one keeps the dark default of the redesign (or
+     * the system theme, for installations older than the redesign).
+     */
+    private fun legacyThemeMode(storedTheme: String?, isFreshInstall: Boolean, schemaId: Int) =
+        when (storedTheme) {
+            null -> if (isFreshInstall || schemaId < 1) THEME_MODE_AUTO else THEME_MODE_DARK
+            "light",
+            "LIGHT" -> THEME_MODE_LIGHT
+            "followSystem",
+            "FOLLOW_SYSTEM" -> THEME_MODE_AUTO
+            else -> THEME_MODE_DARK
+        }
 
     fun setDataSchemaId(value: Int) {
         preferences.edit(true) { putInt(dataSchemaId.key, value) }
@@ -322,6 +319,9 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
 
     fun toJsonString(): String {
         val jsonObject = JSONObject()
+        // Theme and accent are stored by Commons (Réglages › Apparence)
+        jsonObject.put(THEME_MODE_KEY, context.baseConfig.themeMode)
+        jsonObject.put(ACCENT_CHOICE_KEY, context.baseConfig.accentChoice)
         for ((key, value) in preferences.all) {
             if (key in importExportIgnored) {
                 continue
@@ -341,8 +341,34 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         val editor = preferences.edit().remove(PREFERENCES_SCHEMA_KEY)
         val success = context.importPreferences(uri, editor, importExportIgnored)
         migratePreferences(isFreshInstall = false)
+        importAppearance()
         reload()
         return success
+    }
+
+    /**
+     * Moves the theme and the accent of imported preferences (see [toJsonString]) to Commons and
+     * applies them.
+     */
+    private fun importAppearance() {
+        if (!preferences.contains(THEME_MODE_KEY) && !preferences.contains(ACCENT_CHOICE_KEY)) {
+            return
+        }
+        applyAppearance(
+            preferences.getInt(THEME_MODE_KEY, context.baseConfig.themeMode),
+            preferences.getInt(ACCENT_CHOICE_KEY, context.baseConfig.accentChoice),
+        )
+        preferences.edit(commit = true) {
+            remove(THEME_MODE_KEY)
+            remove(ACCENT_CHOICE_KEY)
+        }
+    }
+
+    /** Stores the theme and the accent in Commons and applies the theme (backups, import). */
+    fun applyAppearance(themeMode: Int, accentChoice: Int) {
+        context.baseConfig.themeMode = themeMode
+        context.baseConfig.accentChoice = accentChoice
+        context.applyArdoiseThemeMode()
     }
 
     fun reset() {
@@ -353,7 +379,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         } catch (_: Exception) {}
         backupsFolder.refresh()
         dataInPublicFolder.refresh()
-        theme.refresh()
+        applyAppearance(THEME_MODE_AUTO, ACCENT_SYSTEM)
         reload()
         startView.refresh()
     }
@@ -369,8 +395,6 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 backupsFolder,
                 textSizeNoteEditor,
                 textSizeOverview,
-                dateFormatOverview,
-                timeFormatOverview,
                 notesView,
                 notesSorting,
                 overviewTab,
@@ -388,10 +412,9 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 autoSaveAfterIdleTime,
                 imagesHiddenInOverview,
                 showDateOnCards,
+                cardDateRelative,
                 autoRemoveDeletedNotesAfterDays,
                 defaultNoteColor,
-                theme,
-                amoledBlack,
                 biometricLock,
                 biometricLockEncryptsDb,
             )
@@ -406,10 +429,26 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
 
         /** See [migratePreferences]. */
         internal const val PREFERENCES_SCHEMA_KEY = "preferencesSchemaId"
-        internal const val LATEST_PREFERENCES_SCHEMA = 2
+        internal const val LATEST_PREFERENCES_SCHEMA = 3
         internal const val LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY = "alwaysShowSearchBar"
-        private const val LEGACY_SUPER_DARK_THEME = "superDark"
-        private const val LEGACY_SUPER_DARK_THEME_NAME = "SUPER_DARK"
+        internal const val LEGACY_THEME_KEY = "theme"
+        internal const val LEGACY_DATE_FORMAT_OVERVIEW_KEY = "dateFormatOverview"
+        private const val LEGACY_DATE_FORMAT_RELATIVE = "relative"
+        internal const val CARD_DATE_RELATIVE_KEY = "cardDateRelative"
+
+        /** Keys of the theme and accent of Commons in exported preferences and backups. */
+        const val THEME_MODE_KEY = "themeMode"
+        const val ACCENT_CHOICE_KEY = "accentChoice"
+
+        /** Preferences removed by the schema 3 (see [migratePreferences]). */
+        internal val LEGACY_REMOVED_KEYS_SCHEMA_3 =
+            listOf(
+                LEGACY_THEME_KEY,
+                "amoledBlack",
+                "useDynamicColors",
+                LEGACY_DATE_FORMAT_OVERVIEW_KEY,
+                "timeFormatOverview",
+            )
 
         /** Preferences removed by the schema 2 (see [migratePreferences]). */
         internal val LEGACY_REMOVED_KEYS_SCHEMA_2 =

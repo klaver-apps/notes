@@ -41,6 +41,8 @@ import com.klaver.notes.presentation.view.main.createCallback
 import com.klaver.notes.presentation.view.misc.ItemListener
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
+import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
+import com.klaver.notes.presentation.viewmodel.preference.cardDate
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -215,8 +217,8 @@ abstract class NotesFragment : Fragment(), ItemListener {
             with(model.preferences) {
                 BaseNoteAdapter(
                     model.actionMode.selectedIds,
-                    dateFormatOverview.value,
-                    timeFormatOverview.value,
+                    cardDate.dateFormat,
+                    TimeFormat.NONE,
                     notesAdapterSortCallback(),
                     BaseNoteVHPreferences(
                         textSizeOverview.value,

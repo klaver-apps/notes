@@ -102,7 +102,6 @@
     <string name="create_github_issue">Crear incidente en Github</string>
     <string name="creation_date">Creado</string>
     <string name="daily">Diariamente</string>
-    <string name="dark">Oscuro</string>
     <string name="data_in_public">Guardar datos en carpeta pública</string>
     <string name="data_in_public_message">Al habilitar esta opción, la base de datos interna de la aplicación se moverá al directorio público de la aplicación (Android/media/com.klaver.notes).\nEn combinación con aplicaciones de sincronización de archivos, esta opción se puede utilizar para sincronizar datos de Notes entre varios dispositivos.</string>
     <string name="database">Base de datos</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Formato de fecha</string>
     <string name="date_format_hint">Aplica el formato de fecha seleccionado en la vista general de notas</string>
     <string name="date_format_note_view">Formato fecha y hora en vista de nota</string>
-    <string name="date_format_overview">Formato fecha y hora en vista de descripción</string>
     <plurals name="days_unit">
         <item quantity="one">Día</item>
         <item quantity="other">Días</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Ocultar etiquetas en vista general</string>
     <string name="last_used">Último utilizado</string>
     <string name="libraries">Bibliotecas</string>
-    <string name="light">Claro</string>
     <string name="link">Enlace</string>
     <string name="link_note">Nota de enlace</string>
     <string name="list_item_auto_sort">Ordenar lista de elementos</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Tamaño de texto (editor de notas)</string>
     <string name="text_size_overview">Tamaño de texto (descripción general)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Usar color de fondo del sistema</string>
     <string name="time">Hora</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Formato de hora en vista de nota</string>
-    <string name="time_format_overview">Formato de hora en vista de descripción</string>
     <string name="to_pin_note_status_bar">Para fijar una nota a la barra de estado, tienes que permitir que Notes envíe notificaciones. Toca Ajustes &gt; Permisos y permite las notificaciones.</string>
     <string name="to_record_audio">Para grabar audio, permita que Notes acceda a su micrófono. Pulsa Configuración &gt; Permisos y active el micrófono.</string>
     <string name="unarchive">Desarchivar</string>

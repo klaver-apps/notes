@@ -7,37 +7,34 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.text.TextUtils
 import android.text.method.PasswordTransformationMethod
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.LinearLayout
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.getProperBackgroundColor
+import com.klaver.commons.extensions.getProperPrimaryColor
+import com.klaver.commons.extensions.getProperTextColor
+import com.klaver.commons.views.MyMaterialSwitch
 import com.klaver.notes.R
 import com.klaver.notes.databinding.ChoiceItemBinding
-import com.klaver.notes.databinding.DialogDatetimeFormatBinding
 import com.klaver.notes.databinding.DialogNotesSortBinding
 import com.klaver.notes.databinding.DialogPreferenceBooleanBinding
 import com.klaver.notes.databinding.DialogTextInputBinding
 import com.klaver.notes.databinding.PreferenceBinding
 import com.klaver.notes.databinding.PreferenceSeekbarBinding
-import com.klaver.notes.databinding.PreferenceSegmentedBinding
 import com.klaver.notes.databinding.PreferenceStepperBinding
 import com.klaver.notes.presentation.checkedTag
 import com.klaver.notes.presentation.hideKeyboard
-import com.klaver.notes.presentation.select
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setTextSizeSp
 import com.klaver.notes.presentation.showAndFocus
@@ -48,7 +45,6 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.BooleanPreference
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
-import com.klaver.notes.presentation.viewmodel.preference.DateFormat
 import com.klaver.notes.presentation.viewmodel.preference.EnumPreference
 import com.klaver.notes.presentation.viewmodel.preference.FloatPreference
 import com.klaver.notes.presentation.viewmodel.preference.IntPreference
@@ -61,7 +57,6 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesSortPreference
 import com.klaver.notes.presentation.viewmodel.preference.SortDirection
 import com.klaver.notes.presentation.viewmodel.preference.StringPreference
 import com.klaver.notes.presentation.viewmodel.preference.TextProvider
-import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.utils.getDocumentFolder
 import com.klaver.notes.utils.security.AuthenticatorProvider
 import com.klaver.notes.utils.toReadablePath
@@ -212,47 +207,15 @@ fun PreferenceBinding.setup(
     }
 }
 
-/** Enum preference with a few values, displayed as a segmented button (e.g. theme, view). */
-inline fun <reified T> PreferenceSegmentedBinding.setup(
-    enumPreference: EnumPreference<T>,
-    value: T,
-    context: Context,
-    crossinline onSave: (newValue: T) -> Unit,
-) where T : Enum<T>, T : TextProvider {
-    Title.setText(enumPreference.titleResId!!)
-    ToggleGroup.clearOnButtonCheckedListeners()
-    ToggleGroup.removeAllViews()
-    T::class.java.enumConstants!!.forEach { entry ->
-        val button =
-            MaterialButton(
-                    context,
-                    null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle,
-                )
-                .apply {
-                    id = View.generateViewId()
-                    text = entry.getText(context)
-                    tag = entry
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                }
-        ToggleGroup.addView(
-            button,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+/** Interrupteur Ardoise de Commons (couleurs posées par setColors, comme dans Messages). */
+private fun PreferenceBinding.inflateSwitch(): MyMaterialSwitch =
+    (SwitchStub.inflate() as MyMaterialSwitch).apply {
+        setColors(
+            context.getProperTextColor(),
+            context.getProperPrimaryColor(),
+            context.getProperBackgroundColor(),
         )
-        if (entry == value) {
-            ToggleGroup.check(button.id)
-        }
     }
-    ToggleGroup.addOnButtonCheckedListener { group, checkedId, isChecked ->
-        if (isChecked) {
-            @Suppress("UNCHECKED_CAST") val newValue = group.findViewById<View>(checkedId).tag as T
-            if (newValue != value) {
-                onSave(newValue)
-            }
-        }
-    }
-}
 
 /**
  * Boolean preference displayed with a switch: tapping the row toggles it directly. [messageResId]
@@ -273,8 +236,7 @@ fun PreferenceBinding.setup(
     val summaryResId = if (enabled) messageResId else disabledTextResId ?: messageResId
     summaryResId?.let { Value.setText(it) }
     Value.isVisible = summaryResId != null
-    val switch =
-        root.findViewById<MaterialSwitch>(R.id.Switch) ?: SwitchStub.inflate() as MaterialSwitch
+    val switch = root.findViewById<MyMaterialSwitch>(R.id.Switch) ?: inflateSwitch()
     switch.apply {
         isChecked = value
         isEnabled = enabled
@@ -308,8 +270,7 @@ fun PreferenceBinding.setupSwitch(
     Title.text = title
     Value.text = summary
     Value.isVisible = summary != null
-    val switch =
-        root.findViewById<MaterialSwitch>(R.id.Switch) ?: SwitchStub.inflate() as MaterialSwitch
+    val switch = root.findViewById<MyMaterialSwitch>(R.id.Switch) ?: inflateSwitch()
     switch.apply {
         isChecked = checked
         isEnabled = enabled
@@ -715,69 +676,5 @@ fun PreferenceBinding.setupStartView(
         values.indexOfFirst { it.second == value }.coerceAtLeast(0),
     ) { index ->
         onSave(values[index].second)
-    }
-}
-
-fun PreferenceBinding.setupDateTimeFormat(
-    titleResId: Int,
-    datePreference: EnumPreference<DateFormat>,
-    timePreference: EnumPreference<TimeFormat>,
-    context: Context,
-    layoutInflater: LayoutInflater,
-    onSave: (dateFormat: DateFormat, timeFormat: TimeFormat) -> Unit,
-) {
-    Title.setText(titleResId)
-    val updateValueText = {
-        val dateText =
-            if (datePreference.value == DateFormat.NONE) ""
-            else datePreference.value.getText(context)
-        val timeText =
-            if (timePreference.value == TimeFormat.NONE) ""
-            else timePreference.value.getText(context)
-        Value.text =
-            when {
-                datePreference.value == DateFormat.NONE &&
-                    timePreference.value == TimeFormat.NONE ->
-                    datePreference.value.getText(context) // Shows "None"
-                datePreference.value == DateFormat.NONE -> timeText
-                timePreference.value == TimeFormat.NONE -> dateText
-                else -> "$dateText $timeText"
-            }
-    }
-    updateValueText()
-
-    root.setOnClickListener {
-        val layout = DialogDatetimeFormatBinding.inflate(layoutInflater, null, false)
-        var selectedDate = datePreference.value
-        var selectedTime = timePreference.value
-
-        val dateEntries = DateFormat.entries.map { it.getText(context) }.toTypedArray()
-        layout.DateSelectionBox.apply {
-            setSimpleItems(dateEntries)
-            select(selectedDate.getText(context))
-            setOnItemClickListener { _, _, position, _ ->
-                selectedDate = DateFormat.entries[position]
-            }
-        }
-
-        val timeEntries = TimeFormat.entries.map { it.getText(context) }.toTypedArray()
-        layout.TimeSelectionBox.apply {
-            setSimpleItems(timeEntries)
-            select(selectedTime.getText(context))
-            setOnItemClickListener { _, _, position, _ ->
-                selectedTime = TimeFormat.entries[position]
-            }
-        }
-
-        MaterialAlertDialogBuilder(context)
-            .setTitle(titleResId)
-            .setView(layout.root)
-            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
-                dialog.cancel()
-                onSave(selectedDate, selectedTime)
-                updateValueText()
-            }
-            .setCancelButton()
-            .showAndFocus(allowFullSize = true)
     }
 }

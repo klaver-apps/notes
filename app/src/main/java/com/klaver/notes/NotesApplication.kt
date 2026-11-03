@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -14,10 +15,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import com.klaver.commons.FossifyApp
-import com.klaver.commons.helpers.THEME_MODE_AUTO
-import com.klaver.commons.helpers.THEME_MODE_DARK
-import com.klaver.commons.helpers.THEME_MODE_LIGHT
-import com.klaver.commons.helpers.applyArdoiseThemeMode
 import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
@@ -26,7 +23,6 @@ import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
-import com.klaver.notes.presentation.viewmodel.preference.Theme
 import com.klaver.notes.presentation.viewmodel.preference.withPrevious
 import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.utils.AutoRemoveDeletedNotesWorker
@@ -81,27 +77,9 @@ class NotesApplication : FossifyApp(), Application.ActivityLifecycleCallbacks {
         CaocConfig.Builder.create().customCrashDataCollector(PidCrashDataCollector()).apply()
         registerActivityLifecycleCallbacks(this)
         preferences = NotesPreferences.getInstance(this)
+        lastNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         if (isTestRunner()) return
         restorePinnedNotifications()
-
-        applicationScope.launch {
-            preferences.theme.flow.withPrevious().collect { (oldTheme, theme) ->
-                // Clair / sombre appliqué par Commons (UiModeManager), comme Réglages › Apparence
-                applyArdoiseThemeMode(
-                    when (theme) {
-                        Theme.DARK -> THEME_MODE_DARK
-                        Theme.LIGHT -> THEME_MODE_LIGHT
-                        Theme.FOLLOW_SYSTEM -> THEME_MODE_AUTO
-                    }
-                )
-                if (oldTheme != null) {
-                    WidgetProvider.updateWidgets(
-                        this@NotesApplication,
-                        locked = preferences.isLockEnabled && locked.value,
-                    )
-                }
-            }
-        }
 
         applicationScope.launch {
             preferences.backupsFolder.flow.withPrevious().collect {
@@ -184,6 +162,21 @@ class NotesApplication : FossifyApp(), Application.ActivityLifecycleCallbacks {
                 }
             }
         }
+    }
+
+    private var lastNightMode: Int? = null
+
+    /**
+     * Thème choisi dans Réglages › Apparence (Commons) : le changement de mode clair / sombre
+     * arrive ici, les widgets sont redessinés avec le nouveau mode.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val nightMode = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (lastNightMode != null && lastNightMode != nightMode && !isTestRunner()) {
+            WidgetProvider.updateWidgets(this, locked = preferences.isLockEnabled && locked.value)
+        }
+        lastNightMode = nightMode
     }
 
     private fun folderChanged(folderBefore: String?, folderAfter: String): Boolean {

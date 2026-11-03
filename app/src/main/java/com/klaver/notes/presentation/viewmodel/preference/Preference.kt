@@ -321,16 +321,6 @@ enum class NotesView(override val textResId: Int) : StaticTextProvider {
     GRID(CommonsR.string.grid),
 }
 
-/**
- * App theme. The former `SUPER_DARK` value is migrated to [DARK] + [NotesPreferences.amoledBlack]
- * (see [NotesPreferences.migratePreferences]).
- */
-enum class Theme(override val textResId: Int) : StaticTextProvider {
-    LIGHT(R.string.light),
-    DARK(R.string.dark),
-    FOLLOW_SYSTEM(R.string.theme_system),
-}
-
 class ThreadLocalDateFormat(private val format: String, private val locale: Locale) {
     private val threadLocal =
         object : ThreadLocal<SimpleDateFormat>() {

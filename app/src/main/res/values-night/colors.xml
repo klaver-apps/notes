@@ -1,5 +1,0 @@
-<resources>
-    <!-- Card preview of the settings: "Storm" note color and its text -->
-    <color name="note_preview_storm">#2A4152</color>
-    <color name="note_preview_text">#E3E2E9</color>
-</resources>

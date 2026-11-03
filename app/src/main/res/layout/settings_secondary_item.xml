@@ -2,35 +2,36 @@
 <!-- Secondary row of the settings root page ("Advanced", system settings) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsHolderTextViewStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="56dp"
+    android:minHeight="@dimen/ardoise_row_min"
     android:orientation="horizontal"
-    android:paddingStart="24dp"
-    android:paddingEnd="20dp">
+    android:paddingTop="@dimen/ardoise_space_2"
+    android:paddingBottom="@dimen/ardoise_space_2">
 
     <ImageView
         android:id="@+id/Icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="@dimen/ardoise_icon"
+        android:layout_height="@dimen/ardoise_icon"
+        android:layout_marginStart="@dimen/ardoise_space_2"
+        android:layout_marginEnd="@dimen/ardoise_space_2"
         android:importantForAccessibility="no"
-        app:tint="?attr/colorOnSurfaceVariant" />
+        app:tint="?android:attr/textColorSecondary" />
 
     <TextView
         android:id="@+id/Title"
+        style="@style/SettingsTextLabelStyle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_weight="1"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        android:layout_marginStart="@dimen/ardoise_space_4"
+        android:layout_weight="1" />
 
     <ImageView
         android:id="@+id/Trailing"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
+        android:layout_width="@dimen/ardoise_icon_small"
+        android:layout_height="@dimen/ardoise_icon_small"
         android:importantForAccessibility="no"
-        app:tint="?attr/colorOnSurfaceVariant" />
+        app:tint="?android:attr/textColorSecondary" />
 </LinearLayout>

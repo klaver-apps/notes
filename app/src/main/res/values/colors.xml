@@ -3,8 +3,4 @@
     <color name="ContainerLight">#FAF8FF</color>
     <color name="ContainerDark">#1A1B21</color>
     <color name="ContainerSuperDark">#000000</color>
-
-    <!-- Card preview of the settings: "Storm" note color and its text -->
-    <color name="note_preview_storm">#AFCCDC</color>
-    <color name="note_preview_text">#1A1B21</color>
 </resources>

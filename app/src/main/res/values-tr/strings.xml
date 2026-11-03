@@ -102,7 +102,6 @@
     <string name="create_github_issue">GitHub Sorunu Oluştur</string>
     <string name="creation_date">Oluşturuldu</string>
     <string name="daily">Günlük</string>
-    <string name="dark">Koyu</string>
     <string name="data_in_public">Verileri ortak klasörde sakla</string>
     <string name="data_in_public_message">Bu özelliği etkinleştirdiğinizde, uygulamanın dahili veritabanı ve ekli dosyalar uygulamanın genel klasörüne (Android/media/com.klaver.notes) taşınacaktır. Dosya senkronizasyon uygulamalarıyla birlikte kullanıldığında, bu özellik Notes verilerini birden fazla cihaz arasında senkronize etmek için kullanılabilir.</string>
     <string name="database">Veritabanı</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Zaman biçimi</string>
     <string name="date_format_hint">Notlar Genel Bakışında seçilen tarih ve saat biçimini uygular</string>
     <string name="date_format_note_view">Tarih ve Saat Biçimi Notu Görünümü</string>
-    <string name="date_format_overview">Tarih ve Saat Biçimi Genel Bakış</string>
     <plurals name="days_unit">
         <item quantity="one">Gün</item>
         <item quantity="other">Günler</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Genel Bakış\'ta Etiketleri Gizle</string>
     <string name="last_used">En Son Kullanım Tarihi</string>
     <string name="libraries">Kütüphaneler</string>
-    <string name="light">Açık</string>
     <string name="link">Bağlantı</string>
     <string name="link_note">Bağlantı Notu</string>
     <string name="list_item_auto_sort">Liste öğelerini sırala</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Metin boyutu (Not Düzenleyici)</string>
     <string name="text_size_overview">Metin boyutu (Genel bakış)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Sistemin duvar kağıdı renklerini kullan</string>
     <string name="time">Zaman</string>
     <string name="time_24h">24 saat</string>
     <string name="time_am_pm">sabah/akşam</string>
     <string name="time_format_note_view">Zaman biçimi Not Görünümü</string>
-    <string name="time_format_overview">Zaman biçimi Genel Bakış</string>
     <string name="to_pin_note_status_bar">Bir notu durum çubuğuna sabitlemek için Notes’in bildirim göndermesine izin verin. Ayarlar &gt; İzinler seçeneğine dokunun ve Bildirimler seçeneğine izin verin</string>
     <string name="to_record_audio">Ses kaydı yapmak için Notes’e mikrofonunuza erişim izni verin. Ayarlar &gt; İzinler seçeneğine dokunun ve Mikrofon seçeneğini etkinleştirin</string>
     <string name="unarchive">Arşivden kaldır</string>

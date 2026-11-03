@@ -6,11 +6,15 @@ import android.net.Uri
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
+import com.klaver.commons.extensions.baseConfig
+import com.klaver.commons.helpers.ACCENT_SYSTEM
+import com.klaver.commons.helpers.THEME_MODE_AUTO
+import com.klaver.commons.helpers.THEME_MODE_DARK
+import com.klaver.commons.helpers.THEME_MODE_LIGHT
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.LATEST_PREFERENCES_SCHEMA
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.PREFERENCES_SCHEMA_KEY
-import com.klaver.notes.presentation.viewmodel.preference.Theme
 import com.klaver.notes.test.FakeAndroidKeyStore
 import java.io.File
 import org.assertj.core.api.Assertions.assertThat
@@ -34,6 +38,7 @@ class NotesPreferencesMigrationTest {
         application = ApplicationProvider.getApplicationContext()
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(application)
         sharedPreferences.edit(commit = true) { clear() }
+        application.getSharedPreferences("Prefs", 0).edit(commit = true) { clear() }
         NotesPreferences.clearInstance()
     }
 
@@ -45,51 +50,80 @@ class NotesPreferencesMigrationTest {
     private fun createPreferences() = NotesPreferences.getInstance(application)
 
     @Test
-    fun `new installation uses the dark theme by default`() {
-        val preferences = createPreferences()
+    fun `new installation follows the system theme`() {
+        createPreferences()
 
-        assertThat(preferences.theme.value).isEqualTo(Theme.DARK)
-        assertThat(preferences.amoledBlack.value).isFalse()
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_AUTO)
+        assertThat(application.baseConfig.accentChoice).isEqualTo(ACCENT_SYSTEM)
         assertThat(sharedPreferences.getInt(PREFERENCES_SCHEMA_KEY, 0))
             .isEqualTo(LATEST_PREFERENCES_SCHEMA)
     }
 
     @Test
-    fun `existing installation that never changed the theme keeps following the system`() {
+    fun `existing installation without stored theme keeps the dark default of the redesign`() {
+        sharedPreferences.edit(commit = true) {
+            putString("view", "grid")
+            putInt(PREFERENCES_SCHEMA_KEY, 2)
+        }
+
+        createPreferences()
+
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_DARK)
+    }
+
+    @Test
+    fun `installation older than the redesign without stored theme follows the system`() {
         sharedPreferences.edit(commit = true) { putString("view", "grid") }
 
-        val preferences = createPreferences()
+        createPreferences()
 
-        assertThat(preferences.theme.value).isEqualTo(Theme.FOLLOW_SYSTEM)
-        assertThat(preferences.amoledBlack.value).isFalse()
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_AUTO)
     }
 
     @Test
-    fun `existing theme choice is kept`() {
-        sharedPreferences.edit(commit = true) { putString("theme", "light") }
+    fun `stored themes are moved to Commons`() {
+        mapOf(
+                "dark" to THEME_MODE_DARK,
+                "light" to THEME_MODE_LIGHT,
+                "followSystem" to THEME_MODE_AUTO,
+                "superDark" to THEME_MODE_DARK,
+                "SUPER_DARK" to THEME_MODE_DARK,
+            )
+            .forEach { (stored, expected) ->
+                sharedPreferences.edit(commit = true) {
+                    clear()
+                    putString("theme", stored)
+                    putBoolean("amoledBlack", true)
+                    putBoolean("useDynamicColors", true)
+                    putInt(PREFERENCES_SCHEMA_KEY, 2)
+                }
+                NotesPreferences.clearInstance()
 
-        assertThat(createPreferences().theme.value).isEqualTo(Theme.LIGHT)
+                createPreferences()
+
+                assertThat(application.baseConfig.themeMode).isEqualTo(expected)
+                assertThat(sharedPreferences.contains("theme")).isFalse()
+                assertThat(sharedPreferences.contains("amoledBlack")).isFalse()
+                assertThat(sharedPreferences.contains("useDynamicColors")).isFalse()
+            }
     }
 
     @Test
-    fun `super dark theme is migrated to dark with pure black enabled`() {
-        sharedPreferences.edit(commit = true) { putString("theme", "superDark") }
+    fun `card date formats are replaced by the format of the device`() {
+        sharedPreferences.edit(commit = true) {
+            putString("theme", "dark")
+            putBoolean("showDateOnCards", true)
+            putString("dateFormatOverview", "relative")
+            putString("timeFormatOverview", "twentyFourH")
+            putInt(PREFERENCES_SCHEMA_KEY, 2)
+        }
 
         val preferences = createPreferences()
 
-        assertThat(preferences.theme.value).isEqualTo(Theme.DARK)
-        assertThat(preferences.amoledBlack.value).isTrue()
-        assertThat(sharedPreferences.getString("theme", null)).isEqualTo("dark")
-    }
-
-    @Test
-    fun `super dark theme stored as enum name is migrated as well`() {
-        sharedPreferences.edit(commit = true) { putString("theme", "SUPER_DARK") }
-
-        val preferences = createPreferences()
-
-        assertThat(preferences.theme.value).isEqualTo(Theme.DARK)
-        assertThat(preferences.amoledBlack.value).isTrue()
+        assertThat(preferences.cardDateRelative.value).isTrue()
+        assertThat(preferences.showDateOnCards.value).isTrue()
+        assertThat(sharedPreferences.contains("dateFormatOverview")).isFalse()
+        assertThat(sharedPreferences.contains("timeFormatOverview")).isFalse()
     }
 
     @Test
@@ -102,7 +136,7 @@ class NotesPreferencesMigrationTest {
         createPreferences()
 
         assertThat(sharedPreferences.contains(LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY)).isFalse()
-        assertThat(sharedPreferences.getString("theme", null)).isEqualTo("light")
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_LIGHT)
     }
 
     @Test
@@ -120,13 +154,15 @@ class NotesPreferencesMigrationTest {
     }
 
     @Test
-    fun `reset restores the dark default theme`() {
+    fun `reset restores the automatic theme and the wallpaper accent`() {
         sharedPreferences.edit(commit = true) { putString("theme", "light") }
         val preferences = createPreferences()
+        application.baseConfig.accentChoice = 2
 
         preferences.reset()
 
-        assertThat(preferences.theme.value).isEqualTo(Theme.DARK)
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_AUTO)
+        assertThat(application.baseConfig.accentChoice).isEqualTo(ACCENT_SYSTEM)
         assertThat(sharedPreferences.getInt(PREFERENCES_SCHEMA_KEY, 0))
             .isEqualTo(LATEST_PREFERENCES_SCHEMA)
     }
@@ -143,35 +179,31 @@ class NotesPreferencesMigrationTest {
         val success = preferences.import(application, Uri.fromFile(json))
 
         assertThat(success).isTrue()
-        assertThat(preferences.theme.value).isEqualTo(Theme.DARK)
-        assertThat(preferences.amoledBlack.value).isTrue()
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_DARK)
         assertThat(sharedPreferences.contains(LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY)).isFalse()
         assertThat(sharedPreferences.getInt(PREFERENCES_SCHEMA_KEY, 0))
             .isEqualTo(LATEST_PREFERENCES_SCHEMA)
     }
 
     @Test
-    fun `exported preferences can be imported again`() {
+    fun `exported preferences contain the theme and the accent of Commons`() {
         val preferences = createPreferences()
-        preferences.amoledBlack.refresh()
-        sharedPreferences.edit(commit = true) {
-            putString("theme", "dark")
-            putBoolean("amoledBlack", true)
-        }
+        application.baseConfig.themeMode = THEME_MODE_LIGHT
+        application.baseConfig.accentChoice = 3
         val json =
             File.createTempFile("preferences", ".json").apply {
                 writeText(preferences.toJsonString())
                 deleteOnExit()
             }
-        sharedPreferences.edit(commit = true) {
-            putString("theme", "light")
-            putBoolean("amoledBlack", false)
-        }
+        application.baseConfig.themeMode = THEME_MODE_DARK
+        application.baseConfig.accentChoice = ACCENT_SYSTEM
 
         preferences.import(application, Uri.fromFile(json))
 
-        assertThat(preferences.theme.value).isEqualTo(Theme.DARK)
-        assertThat(preferences.amoledBlack.value).isTrue()
+        assertThat(application.baseConfig.themeMode).isEqualTo(THEME_MODE_LIGHT)
+        assertThat(application.baseConfig.accentChoice).isEqualTo(3)
+        assertThat(sharedPreferences.contains(NotesPreferences.THEME_MODE_KEY)).isFalse()
+        assertThat(sharedPreferences.contains(NotesPreferences.ACCENT_CHOICE_KEY)).isFalse()
     }
 
     @Test

@@ -120,6 +120,7 @@ import com.klaver.notes.presentation.viewmodel.preference.DateFormat
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
+import com.klaver.notes.presentation.viewmodel.preference.systemTimeFormat
 import com.klaver.notes.utils.backup.NotesAndAttachments
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.changehistory.EditTextState
@@ -677,7 +678,7 @@ fun Date.format(
     val (effectiveDateFormat, effectiveTimeFormat) =
         if (ensureFullFormat && dateFormat != DateFormat.RELATIVE) {
             Pair(
-                dateFormat.takeIf { it != DateFormat.NONE } ?: DateFormat.DD_MM_YY_GER,
+                dateFormat.takeIf { it != DateFormat.NONE } ?: DateFormat.MEDIUM,
                 timeFormat.takeIf { it != TimeFormat.NONE } ?: TimeFormat.TWENTY_FOUR_H,
             )
         } else Pair(dateFormat, timeFormat)
@@ -1266,7 +1267,11 @@ fun TextView.setupReminderMeta(baseNote: BaseNote, dateFormat: DateFormat, timeF
         return
     }
     visibility = VISIBLE
-    text = mostRecentNotificationDate.format(dateFormat, timeFormat, ensureFullFormat = true)
+    // Format du téléphone (langue, 12 / 24 h) quand les cartes n'affichent pas de date
+    val effectiveTimeFormat =
+        if (timeFormat == TimeFormat.NONE) context.systemTimeFormat() else timeFormat
+    text =
+        mostRecentNotificationDate.format(dateFormat, effectiveTimeFormat, ensureFullFormat = true)
     contentDescription = context.getString(R.string.reminder_on, text)
     setCompoundDrawablesRelativeWithIntrinsicBounds(
         R.drawable.notifications_16,
@@ -1342,7 +1347,15 @@ fun Chip.setupReminderChip(
     }
     this.apply {
         visibility = VISIBLE
-        text = mostRecentNotificationDate.format(dateFormat, timeFormat, ensureFullFormat = true)
+        // Format du téléphone (langue, 12 / 24 h) quand les cartes n'affichent pas de date
+        val effectiveTimeFormat =
+            if (timeFormat == TimeFormat.NONE) context.systemTimeFormat() else timeFormat
+        text =
+            mostRecentNotificationDate.format(
+                dateFormat,
+                effectiveTimeFormat,
+                ensureFullFormat = true,
+            )
         textSize?.let {
             setTextSizeSp(it)
             chipIconSize =

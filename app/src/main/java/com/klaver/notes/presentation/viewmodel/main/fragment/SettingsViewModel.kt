@@ -8,6 +8,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.klaver.commons.extensions.baseConfig
+import com.klaver.commons.helpers.ACCENT_SYSTEM
+import com.klaver.commons.helpers.THEME_MODE_AUTO
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.BaseNoteDao
@@ -30,7 +33,6 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_DEFAULT
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_UNLABELED
-import com.klaver.notes.presentation.viewmodel.preference.Theme
 import com.klaver.notes.utils.backup.exportAsZip
 import com.klaver.notes.utils.backup.importRawDatabase
 import com.klaver.notes.utils.backup.importZip
@@ -260,8 +262,8 @@ class SettingsViewModel(
     suspend fun resetPreferences(callback: (restartRequired: Boolean) -> Unit) {
         val backupsFolder = preferences.backupsFolder.value
         val isThemeDefault =
-            preferences.theme.value == preferences.theme.defaultValue &&
-                !preferences.amoledBlack.value
+            app.baseConfig.themeMode == THEME_MODE_AUTO &&
+                app.baseConfig.accentChoice == ACCENT_SYSTEM
         if (preferences.dataInPublicFolder.value) {
             DatabaseTransitionActivity.disableDataInPublic(app, preferences)
         }
@@ -284,8 +286,7 @@ class SettingsViewModel(
         onFailure: () -> Unit,
     ) {
         val oldBackupsFolder = preferences.backupsFolder.value
-        val themeBefore = preferences.theme.value
-        val useDynamicColorsBefore = preferences.useDynamicColors.value
+        val themeBefore = app.baseConfig.themeMode to app.baseConfig.accentChoice
         val oldStartView = preferences.startView.value
 
         val success = preferences.import(context, uri)
@@ -293,7 +294,6 @@ class SettingsViewModel(
         finishImportPreferences(
             oldBackupsFolder,
             themeBefore,
-            useDynamicColorsBefore,
             oldStartView,
             context,
             askForUriPermissions,
@@ -306,20 +306,17 @@ class SettingsViewModel(
 
     private fun finishImportPreferences(
         oldBackupsFolder: String,
-        themeBefore: Theme,
-        useDynamicColorsBefore: Boolean,
+        themeBefore: Pair<Int, Int>,
         oldStartView: String,
         context: Context,
         askForUriPermissions: (uri: Uri) -> Unit,
         callback: () -> Unit,
     ) {
         val backupFolder = preferences.backupsFolder.getFreshValue()
-        val hasUseDynamicColorsChange =
-            useDynamicColorsBefore != preferences.useDynamicColors.getFreshValue()
         if (oldBackupsFolder != backupFolder) {
             showRefreshBackupsFolderAfterThemeChange = true
             previousBackupsFolder = oldBackupsFolder
-            if (themeBefore == preferences.theme.getFreshValue() && !hasUseDynamicColorsChange) {
+            if (themeBefore == (app.baseConfig.themeMode to app.baseConfig.accentChoice)) {
                 refreshBackupsFolder(
                     context,
                     backupFolder,
@@ -335,7 +332,6 @@ class SettingsViewModel(
         if (oldStartView != startView) {
             refreshStartView(startView, oldStartView)
         }
-        preferences.theme.refresh()
         callback()
         if (showRefreshBackupsFolderAfterThemeChange) {
             app.restartApplication(R.id.Settings, EXTRA_SHOW_IMPORT_BACKUPS_FOLDER to true)

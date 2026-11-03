@@ -102,7 +102,6 @@
     <string name="create_github_issue">Github Issue erstellen</string>
     <string name="creation_date">Erstellt</string>
     <string name="daily">Täglich</string>
-    <string name="dark">Dunkel</string>
     <string name="data_in_public">Daten in öffentlichen Ordner auslagern</string>
     <string name="data_in_public_message">Wird dies aktiviert, werden die app-interne Datenbank und angehängte Dateien in einen öffentlichen Ordner ausgelagert (Android/media/com.klaver.notes). In Kombination mit Datei-Synchronisations Apps kann dies genutzt werden um Notes Daten zwischen mehrere Geräte zu synchronisieren.</string>
     <string name="database">Datenbank</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Datumsformat</string>
     <string name="date_format_hint">Wendet ausgewähltes Datumsformat in Notizen-Übersicht an</string>
     <string name="date_format_note_view">Datumsformat Notizansicht</string>
-    <string name="date_format_overview">Datumsformat Übersicht</string>
     <plurals name="days_unit">
         <item quantity="one">Tag</item>
         <item quantity="other">Tage</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Verberge Labels in Übersicht</string>
     <string name="last_used">Zuletzt benutzt</string>
     <string name="libraries">Bibliotheken</string>
-    <string name="light">Hell</string>
     <string name="link">Link</string>
     <string name="link_note">Notiz verlinken</string>
     <string name="list_item_auto_sort">Listenelemente sortieren</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Textgröße (Notizeditor)</string>
     <string name="text_size_overview">Textgröße (Übersicht)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Systemhintergrundfarben verwenden</string>
     <string name="time">Zeit</string>
     <string name="time_24h">24 Std.</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Zeitformat Notizansicht</string>
-    <string name="time_format_overview">Zeitformat Übersicht</string>
     <string name="to_pin_note_status_bar">Um eine Notiz and die Statusleiste zu pinnen, erlaube Notes Benachrichtigungen zu senden. App Einstellungen &gt; Berechtigungen und erlaube Benachrichtigungen</string>
     <string name="to_record_audio">Um Sprachnotizen zu erstellen, braucht Notes Zugriff auf dein Mikrofon. Klicke Einstellunge &gt; Berechtigungen und aktiviere Mikrofon</string>
     <string name="unarchive">Archivierung aufheben</string>
