@@ -11,6 +11,8 @@
     <string name="always_show_search_bar">Always show search bar expanded</string>
     <string name="always_show_search_bar_hint">By enabling this, the search bar will always be shown in the layout instead of using a search icon in the top bar</string>
     <string name="app_name" translatable="false">Notes</string>
+    <!-- Grand titre de l'écran principal : le nom de l'app, sans le suffixe de la version bêta -->
+    <string name="app_title" translatable="false">Notes</string>
     <string name="archive">Archive</string>
     <string name="archived">Archived</string>
     <plurals name="archived_selected_notes">

@@ -12,6 +12,20 @@
         android:layout_height="match_parent">
 
         <!--
+            Grand titre Ardoise de Commons (comme Contacts), au-dessus de la barre de recherche : affiché
+            sur la vue d'ensemble et dans la recherche, il se replie quand la liste défile et revient en haut de
+            liste, voir MainActivity.setLargeTitleExpanded().
+        -->
+        <com.klaver.commons.views.ArdoiseLargeTitle
+            android:id="@+id/LargeTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:text="@string/app_title"
+            android:textColor="?attr/colorOnSurface"
+            android:visibility="gone" />
+
+        <!--
             On the notes overview and in the search this toolbar is displayed as a search bar
             (pill), see MainActivity.setSearchBarMode(). On the other screens it is a regular top
             app bar. The search field stays in place: tapping it on the overview opens the search
@@ -21,6 +35,7 @@
             android:id="@+id/Toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:layout_below="@id/LargeTitle"
             app:contentInsetEnd="@dimen/ardoise_space_4"
             app:contentInsetStartWithNavigation="0dp">
 

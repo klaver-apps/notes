@@ -247,7 +247,10 @@ abstract class NotesFragment : Fragment(), ItemListener {
             addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
                     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                        (activity as? MainActivity)?.onNotesScrolled(dy)
+                        (activity as? MainActivity)?.onNotesScrolled(
+                            dy,
+                            atTop = !recyclerView.canScrollVertically(-1),
+                        )
                     }
                 }
             )
