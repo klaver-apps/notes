@@ -16,7 +16,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Reminder
@@ -29,11 +28,13 @@ import com.klaver.notes.databinding.DialogReminderCustomRepetitionBinding
 import com.klaver.notes.databinding.DialogReminderRepetitionBinding
 import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.checkAlarmPermission
 import com.klaver.notes.presentation.checkNotificationPermission
 import com.klaver.notes.presentation.format
 import com.klaver.notes.presentation.getQuantityStringPlain
 import com.klaver.notes.presentation.initListView
+import com.klaver.notes.presentation.removeBackgroundInsets
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showAndFocus
@@ -279,7 +280,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             }
 
         val dialog =
-            MaterialAlertDialogBuilder(this)
+            this.alertDialogBuilder()
                 .setTitle(R.string.repetition)
                 .setView(dialogView.root)
                 .setPositiveButton(CommonsR.string.save) { _, _ ->
@@ -367,7 +368,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             }
         }
 
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setTitle(R.string.monthly)
             .setSingleChoiceItems(options, selectedIndex) { dialog, which ->
                 val repetition =
@@ -415,7 +416,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             }
 
         val dialog =
-            MaterialAlertDialogBuilder(this)
+            this.alertDialogBuilder()
                 .setTitle(R.string.repetition_custom)
                 .setView(dialogView.root)
                 .setPositiveButton(CommonsR.string.save) { _, _ ->
@@ -444,8 +445,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                         }
                     )
                 }
-                .setBackgroundInsetBottom(0)
-                .setBackgroundInsetTop(0)
+                .removeBackgroundInsets()
                 .setNegativeButton(CommonsR.string.back) { dialog, _ ->
                     dialog.dismiss()
                     showRepetitionDialog(
@@ -475,7 +475,7 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
         (!isNullOrEmpty() && toString().toIntOrNull()?.let { it > 0 } ?: false)
 
     private fun confirmDeletion(reminder: Reminder) {
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setTitle(R.string.delete_reminder_question)
             .setMessage(
                 "${reminder.dateTime.format(

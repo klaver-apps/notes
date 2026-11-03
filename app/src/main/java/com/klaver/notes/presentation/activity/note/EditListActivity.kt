@@ -5,12 +5,12 @@ import android.os.Bundle
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedList
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.doOnWindowFocus
 import com.klaver.notes.presentation.getColorFromAttr
 import com.klaver.notes.presentation.getContrastFontColor
@@ -103,7 +103,7 @@ class EditListActivity : EditActivity(Type.LIST) {
     private fun confirmDeleteCheckedItems(onConfirm: () -> Unit) {
         val count = checkedItemsCount
         if (count == 0) return
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setTitle(getQuantityString(R.plurals.delete_checked_items_title, count))
             .setMessage(R.string.delete_checked_items_message)
             .setCancelButton()

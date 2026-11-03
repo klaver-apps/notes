@@ -5,15 +5,16 @@ import android.view.MenuItem
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.checkNotificationPermission
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.getQuantityString
@@ -269,44 +270,46 @@ class ModelFolderObserver(
 
     internal fun deleteForever() {
         val count = model.actionMode.selectedNotes.size
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.getQuantityString(R.plurals.delete_notes_forever_title, count))
-            .setMessage(R.string.delete_forever_consequence)
-            .setPositiveButton(CommonsR.string.delete) { _, _ ->
-                val removedNotes = model.actionMode.selectedNotes.values.toList()
-                activity.lifecycleScope.launch {
-                    val deletedNotes = model.deleteSelectedBaseNotes()
-                    Snackbar.make(
-                            activity.findViewById(R.id.DrawerLayout),
-                            activity.getQuantityString(
-                                R.plurals.deleted_selected_notes,
-                                removedNotes.size,
-                            ),
-                            Snackbar.LENGTH_SHORT,
-                        )
-                        .apply {
-                            setAction(CommonsR.string.undo) { model.saveNotes(removedNotes) }
-                            addCallback(
-                                object : Snackbar.Callback() {
-                                    override fun onDismissed(
-                                        transientBottomBar: Snackbar?,
-                                        event: Int,
-                                    ) {
-                                        if (event != DISMISS_EVENT_ACTION) {
-                                            activity.deleteAttachments(
-                                                deletedNotes,
-                                                model.progress,
-                                            )
-                                        }
+        // Confirmation de Commons : seul « Supprimer » (en rouge) supprime définitivement
+        ConfirmationDialog(
+            activity,
+            message = activity.getString(R.string.delete_forever_consequence),
+            positive = CommonsR.string.delete,
+            dialogTitle = activity.getQuantityString(R.plurals.delete_notes_forever_title, count),
+            destructive = true,
+        ) {
+            val removedNotes = model.actionMode.selectedNotes.values.toList()
+            activity.lifecycleScope.launch {
+                val deletedNotes = model.deleteSelectedBaseNotes()
+                Snackbar.make(
+                        activity.findViewById(R.id.DrawerLayout),
+                        activity.getQuantityString(
+                            R.plurals.deleted_selected_notes,
+                            removedNotes.size,
+                        ),
+                        Snackbar.LENGTH_SHORT,
+                    )
+                    .apply {
+                        setAction(CommonsR.string.undo) { model.saveNotes(removedNotes) }
+                        addCallback(
+                            object : Snackbar.Callback() {
+                                override fun onDismissed(
+                                    transientBottomBar: Snackbar?,
+                                    event: Int,
+                                ) {
+                                    if (event != DISMISS_EVENT_ACTION) {
+                                        activity.deleteAttachments(
+                                            deletedNotes,
+                                            model.progress,
+                                        )
                                     }
                                 }
-                            )
-                        }
-                        .show()
-                }
+                            }
+                        )
+                    }
+                    .show()
             }
-            .setCancelButton()
-            .show()
+        }
     }
 
     internal fun label() {
@@ -336,7 +339,8 @@ class ModelFolderObserver(
                 }
                 .toTypedArray()
 
-        MaterialAlertDialogBuilder(activity)
+        activity
+            .alertDialogBuilder()
             .setTitle(R.string.labels)
             .setCancelButton()
             .setMultiChoiceTriStateItems(activity, labels, checkedPositions) { idx, state ->

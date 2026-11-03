@@ -4,18 +4,18 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View.OnClickListener
 import android.view.ViewGroup
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.notes.databinding.ChoiceItemTriStateBinding
 import com.klaver.notes.presentation.dp
 
-fun MaterialAlertDialogBuilder.setMultiChoiceTriStateItems(
+fun AlertDialog.Builder.setMultiChoiceTriStateItems(
     context: Context,
     items: Array<String>,
     checkedStates: Array<TriStateCheckBox.State>,
     onMultiChoiceClickListener: (index: Int, state: TriStateCheckBox.State) -> Unit,
-): MaterialAlertDialogBuilder {
+): AlertDialog.Builder {
 
     val adapter = TriStateListAdapter(context, items, checkedStates, onMultiChoiceClickListener)
     val recyclerView =

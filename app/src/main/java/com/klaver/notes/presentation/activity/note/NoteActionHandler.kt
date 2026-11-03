@@ -14,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
@@ -32,6 +31,7 @@ import com.klaver.notes.presentation.activity.note.PickNoteActivity.Companion.EX
 import com.klaver.notes.presentation.activity.note.PickNoteActivity.Companion.EXTRA_PICKED_NOTE_TYPE
 import com.klaver.notes.presentation.activity.note.SelectLabelsActivity.Companion.EXTRA_SELECTED_LABELS
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.bindLabels
 import com.klaver.notes.presentation.checkNotificationPermission
 import com.klaver.notes.presentation.isLightColor
@@ -375,7 +375,8 @@ class NoteActionHandler(
     }
 
     private fun deleteForever() {
-        MaterialAlertDialogBuilder(activity)
+        activity
+            .alertDialogBuilder()
             .setMessage(R.string.delete_note_forever)
             .setPositiveButton(CommonsR.string.delete) { _, _ ->
                 activity.lifecycleScope.launch {
@@ -410,7 +411,8 @@ class NoteActionHandler(
         val permission = Manifest.permission.RECORD_AUDIO
         if (activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
             if (activity.shouldShowRequestPermissionRationale(permission)) {
-                MaterialAlertDialogBuilder(activity)
+                activity
+                    .alertDialogBuilder()
                     .setMessage(R.string.please_grant_app_audio)
                     .setCancelButton()
                     .setPositiveButton(R.string.continue_) { _, _ ->
@@ -524,7 +526,7 @@ fun Activity.refreshStatusBarPin(note: BaseNote) {
 }
 
 fun Activity.handleRejection(msgResId: Int) {
-    MaterialAlertDialogBuilder(this)
+    this.alertDialogBuilder()
         .setMessage(msgResId)
         .setCancelButton()
         .setPositiveButton(CommonsR.string.settings) { _, _ ->

@@ -17,7 +17,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.klaver.commons.R as CommonsR
@@ -33,6 +32,7 @@ import com.klaver.notes.databinding.DialogTextInputBinding
 import com.klaver.notes.databinding.PreferenceBinding
 import com.klaver.notes.databinding.PreferenceSeekbarBinding
 import com.klaver.notes.databinding.PreferenceStepperBinding
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.checkedTag
 import com.klaver.notes.presentation.hideKeyboard
 import com.klaver.notes.presentation.setCancelButton
@@ -73,7 +73,8 @@ inline fun <reified T> PreferenceBinding.setup(
     val entries = enumEntries.map { it.getText(context) }.toTypedArray()
     val checked = enumEntries.indexOfFirst { it == value }
     root.setOnClickListener {
-        MaterialAlertDialogBuilder(context)
+        context
+            .alertDialogBuilder()
             .setTitle(enumPreference.titleResId)
             .setSingleChoiceItems(entries, checked) { dialog, which ->
                 dialog.cancel()
@@ -107,7 +108,8 @@ fun PreferenceBinding.setup(
     val checked = enumEntries.indexOfFirst { it == value }
 
     root.setOnClickListener {
-        MaterialAlertDialogBuilder(context)
+        context
+            .alertDialogBuilder()
             .setTitle(preference.titleResId)
             .setSingleChoiceItems(entries, checked) { dialog, which ->
                 dialog.cancel()
@@ -189,7 +191,8 @@ fun PreferenceBinding.setup(
             }
         }
 
-        MaterialAlertDialogBuilder(context)
+        context
+            .alertDialogBuilder()
             .setTitle(preference.titleResId)
             .setView(layout.root)
             .setPositiveButton(CommonsR.string.save) { dialog, _ ->
@@ -320,8 +323,7 @@ fun PreferenceBinding.setupPeriodicBackup(
                     DisabledButton.isChecked = true
                 }
             }
-        val dialog =
-            MaterialAlertDialogBuilder(context).setView(layout.root).setCancelButton().show()
+        val dialog = context.alertDialogBuilder().setView(layout.root).setCancelButton().show()
         layout.apply {
             EnabledButton.setOnClickListener {
                 dialog.cancel()
@@ -365,7 +367,8 @@ fun PreferenceBinding.setupBackupPassword(
             setText(R.string.backup_password_hint)
             visibility = View.VISIBLE
         }
-        MaterialAlertDialogBuilder(context)
+        context
+            .alertDialogBuilder()
             .setTitle(preference.titleResId)
             .setView(layout.root)
             .setPositiveButton(CommonsR.string.save) { dialog, _ ->

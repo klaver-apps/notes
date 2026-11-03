@@ -8,7 +8,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.databinding.ActivityLabelBinding
@@ -16,6 +15,7 @@ import com.klaver.notes.databinding.DialogInputBinding
 import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_LABELS
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showAndFocus
@@ -103,7 +103,7 @@ class SelectLabelsActivity : LockedActivity<ActivityLabelBinding>() {
     private fun addLabel() {
         val binding = DialogInputBinding.inflate(layoutInflater)
 
-        MaterialAlertDialogBuilder(this)
+        this.alertDialogBuilder()
             .setTitle(R.string.add_label)
             .setView(binding.root)
             .setCancelButton()

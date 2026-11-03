@@ -384,7 +384,6 @@ dependencies {
     implementation(libs.subsampling.scale.image.view)
     implementation(libs.glide)
     implementation(libs.swipe.drawer)
-    implementation(libs.colorpickerview)
     implementation(commonsLibs.material)
     implementation(libs.jsr305)
     implementation(libs.fastscroll)

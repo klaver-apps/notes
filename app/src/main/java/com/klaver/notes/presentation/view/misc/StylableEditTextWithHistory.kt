@@ -15,11 +15,11 @@ import android.view.ActionMode
 import android.view.LayoutInflater
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.content.ContextCompat
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.databinding.DialogTextInput2Binding
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.clone
 import com.klaver.notes.presentation.createTextWatcherWithHistory
 import com.klaver.notes.presentation.removeSelectionFromSpans
@@ -351,7 +351,8 @@ class StylableEditTextWithHistory(context: Context, attrs: AttributeSet) :
                 }
             }
 
-        MaterialAlertDialogBuilder(context)
+        context
+            .alertDialogBuilder()
             .setView(layout.root)
             .setTitle(R.string.edit_link)
             .setPositiveButton(CommonsR.string.save) { _, _ ->

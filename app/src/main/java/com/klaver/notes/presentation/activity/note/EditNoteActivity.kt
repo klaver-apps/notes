@@ -11,7 +11,6 @@ import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Type
@@ -19,6 +18,7 @@ import com.klaver.notes.data.model.getNoteIdFromUrl
 import com.klaver.notes.data.model.getNoteTypeFromUrl
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.presentation.addIconButton
+import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.doOnWindowFocus
 import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.showKeyboard
@@ -240,7 +240,7 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
                         getString(CommonsR.string.edit),
                     )
                 }
-            MaterialAlertDialogBuilder(this)
+            this.alertDialogBuilder()
                 .setTitle(
                     if (span.url.isNoteUrl())
                         "${getString(R.string.note)}: ${
