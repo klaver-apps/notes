@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.dialogs.ConfirmationDialog
+import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.BaseNote
@@ -20,6 +21,7 @@ import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.movedToResId
 import com.klaver.notes.presentation.setCancelButton
+import com.klaver.notes.presentation.undoSnackbarAnchor
 import com.klaver.notes.presentation.view.main.ColorBottomSheet
 import com.klaver.notes.presentation.view.misc.tristatecheckbox.TriStateCheckBox
 import com.klaver.notes.presentation.view.misc.tristatecheckbox.setMultiChoiceTriStateItems
@@ -251,13 +253,14 @@ class ModelFolderObserver(
             model.actionMode.setLoading(true)
             val folderFrom = model.actionMode.getFirstNote().folder
             val ids = model.moveBaseNotes(folderTo) { model.actionMode.setLoading(false) }
-            Snackbar.make(
-                    activity.findViewById(R.id.DrawerLayout),
-                    activity.getQuantityString(folderTo.movedToResId(), ids.size),
-                    Snackbar.LENGTH_SHORT,
-                )
-                .apply { setAction(CommonsR.string.undo) { model.moveBaseNotes(ids, folderFrom) } }
-                .show()
+            // Archivage, corbeille, restauration : « Annuler » de Commons (10 s au moins, au-dessus
+            // du FAB)
+            activity.showUndoSnackbar(
+                activity.getQuantityString(folderTo.movedToResId(), ids.size),
+                anchor = activity.undoSnackbarAnchor(),
+            ) {
+                model.moveBaseNotes(ids, folderFrom)
+            }
         } catch (_: Exception) {
             model.actionMode.setLoading(false)
         }
@@ -281,33 +284,25 @@ class ModelFolderObserver(
             val removedNotes = model.actionMode.selectedNotes.values.toList()
             activity.lifecycleScope.launch {
                 val deletedNotes = model.deleteSelectedBaseNotes()
-                Snackbar.make(
-                        activity.findViewById(R.id.DrawerLayout),
+                activity
+                    .showUndoSnackbar(
                         activity.getQuantityString(
                             R.plurals.deleted_selected_notes,
                             removedNotes.size,
                         ),
-                        Snackbar.LENGTH_SHORT,
-                    )
-                    .apply {
-                        setAction(CommonsR.string.undo) { model.saveNotes(removedNotes) }
-                        addCallback(
-                            object : Snackbar.Callback() {
-                                override fun onDismissed(
-                                    transientBottomBar: Snackbar?,
-                                    event: Int,
-                                ) {
-                                    if (event != DISMISS_EVENT_ACTION) {
-                                        activity.deleteAttachments(
-                                            deletedNotes,
-                                            model.progress,
-                                        )
-                                    }
+                        anchor = activity.undoSnackbarAnchor(),
+                    ) {
+                        model.saveNotes(removedNotes)
+                    }
+                    .addCallback(
+                        object : Snackbar.Callback() {
+                            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                                if (event != DISMISS_EVENT_ACTION) {
+                                    activity.deleteAttachments(deletedNotes, model.progress)
                                 }
                             }
-                        )
-                    }
-                    .show()
+                        }
+                    )
             }
         }
     }
