@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Semi-opaque badge displayed on top of images (always dark, independent of the theme) -->
+<!-- Badge sur les images d'une carte : voile Ardoise (scrim), toujours sombre quel que soit le thème -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#8C000000" />
-    <corners android:radius="10dp" />
+    <solid android:color="@color/ardoise_scrim" />
+    <corners android:radius="@dimen/ardoise_radius_sm" />
 </shape>

@@ -20,8 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
-            android:textAppearance="@style/TextAppearance.MaterialComponents.Body1"
+            android:textAppearance="@style/TextAppearance.Ardoise.Body.Emphasis"
             android:textColor="?android:textColorPrimary" />
 
         <ImageView
@@ -41,7 +40,7 @@
         android:layout_height="wrap_content"
         android:lineSpacingMultiplier="1.1"
         android:paddingBottom="@dimen/ardoise_space_4"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Body2"
+        android:textAppearance="@style/TextAppearance.Ardoise.Body"
         android:textColor="?android:textColorPrimary" />
 
 </LinearLayout>

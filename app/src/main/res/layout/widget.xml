@@ -21,7 +21,7 @@
         android:focusable="true"
         android:gravity="center"
         android:text="@string/select_note"
-        android:textAppearance="?attr/textAppearanceSubtitle2"
+        android:textAppearance="@style/TextAppearance.Ardoise.Label"
         android:textColor="?android:textColorPrimary" />
 
 </FrameLayout>

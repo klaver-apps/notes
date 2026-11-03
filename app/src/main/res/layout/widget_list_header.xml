@@ -20,9 +20,8 @@
             android:layout_width="match_parent"
             android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
             android:paddingBottom="@dimen/ardoise_space_4"
-            android:textAppearance="@style/TextAppearance.Ardoise.Body"
+            android:textAppearance="@style/TextAppearance.Ardoise.Body.Emphasis"
             android:textColor="?android:textColorPrimary" />
 
         <ImageView

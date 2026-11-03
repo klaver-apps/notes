@@ -7,10 +7,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
-import androidx.core.content.ContextCompat
+import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.baseConfig
 import com.klaver.commons.helpers.THEME_MODE_DARK
 import com.klaver.commons.helpers.THEME_MODE_LIGHT
@@ -325,16 +326,24 @@ class WidgetProvider : AppWidgetProvider() {
             // Widgets are rendered with the application context, which does not follow the
             // in-app night mode: derive it from the theme preference instead.
             val darkMode = isWidgetInDarkMode(preferences)
+            // Note sans couleur : jeton Ardoise `surface` du mode (clair / sombre) du widget
             val backgroundColor =
                 if (color == BaseNote.COLOR_DEFAULT) {
-                    val id =
-                        when {
-                            !darkMode -> R.color.ContainerLight
-                            else -> R.color.ContainerDark
-                        }
-                    ContextCompat.getColor(this, id)
+                    ardoiseColorFor(CommonsR.color.ardoise_surface, darkMode)
                 } else extractColor(color, darkMode)
             return Pair(backgroundColor, getContrastFontColor(backgroundColor))
+        }
+
+        /** Valeur d'un jeton de couleur Ardoise pour le mode clair ou sombre demandé. */
+        private fun Context.ardoiseColorFor(colorResId: Int, darkMode: Boolean): Int {
+            val configuration =
+                Configuration(resources.configuration).apply {
+                    uiMode =
+                        (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                            if (darkMode) Configuration.UI_MODE_NIGHT_YES
+                            else Configuration.UI_MODE_NIGHT_NO
+                }
+            return createConfigurationContext(configuration).getColor(colorResId)
         }
 
         @Suppress("UNUSED_PARAMETER")
