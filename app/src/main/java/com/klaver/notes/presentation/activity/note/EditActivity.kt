@@ -379,31 +379,30 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     /** Button of the bottom bar toggling [ActivityEditBinding.ColorPalette]. */
     private var colorPaletteButton: View? = null
 
-    /** Whether the current gesture started outside the color row, which closes at its end. */
-    private var closeColorPaletteAfterGesture = false
+    /** Whether the current gesture started outside the color row and closed it. */
+    private var swallowGesture = false
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        // Like a menu, the color row closes when touching anywhere else (the touch still reaches
-        // its target, e.g. to place the cursor in the text). Its own button keeps toggling it
+        // Like a menu, the color row closes when touching anywhere else, and that touch goes no
+        // further: it doesn't move the cursor nor open the keyboard. Its own button toggles it
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            closeColorPaletteAfterGesture =
+            swallowGesture =
                 ::binding.isInitialized &&
                     binding.ColorPalette.isVisible &&
                     !binding.ColorPalette.containsRawPoint(event) &&
                     colorPaletteButton?.containsRawPoint(event) != true
+            if (swallowGesture) toggleColorPalette(false)
         }
-        val handled = super.dispatchTouchEvent(event)
-        // Closed once the gesture ends: closing it on touch down would resize the content under
-        // the finger, and the tap would no longer place the cursor in the text
-        if (
-            closeColorPaletteAfterGesture &&
-                (event.actionMasked == MotionEvent.ACTION_UP ||
-                    event.actionMasked == MotionEvent.ACTION_CANCEL)
-        ) {
-            closeColorPaletteAfterGesture = false
-            toggleColorPalette(false)
+        if (swallowGesture) {
+            if (
+                event.actionMasked == MotionEvent.ACTION_UP ||
+                    event.actionMasked == MotionEvent.ACTION_CANCEL
+            ) {
+                swallowGesture = false
+            }
+            return true
         }
-        return handled
+        return super.dispatchTouchEvent(event)
     }
 
     private fun View.containsRawPoint(event: MotionEvent): Boolean {
