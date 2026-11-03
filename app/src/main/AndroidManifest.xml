@@ -21,17 +21,17 @@
         tools:node="replace" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
-    <!-- Apportés par Commons pour les apps Fossify, inutiles dans Notes -->
+    <!-- Apportés par Commons pour les autres apps Klaver, inutiles dans Notes -->
     <uses-permission
-        android:name="org.fossify.android.permission.WRITE_GLOBAL_SETTINGS"
+        android:name="com.klaver.android.permission.WRITE_GLOBAL_SETTINGS"
         tools:node="remove" />
 
     <queries>
         <package
-            android:name="org.fossify.thankyou"
+            android:name="com.klaver.thankyou"
             tools:node="remove" />
         <package
-            android:name="org.fossify.thankyou.debug"
+            android:name="com.klaver.thankyou.debug"
             tools:node="remove" />
     </queries>
 
@@ -75,7 +75,7 @@
         </activity>
 
         <receiver
-            android:name="com.klaver.commons.receivers.FossifyBroadcastReceiver"
+            android:name="com.klaver.commons.receivers.KlaverBroadcastReceiver"
             tools:node="remove" />
 
         <activity
