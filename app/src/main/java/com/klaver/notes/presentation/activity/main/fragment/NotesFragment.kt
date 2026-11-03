@@ -15,8 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedListAdapterCallback
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
-import com.google.android.material.snackbar.Snackbar
-import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
@@ -35,6 +34,7 @@ import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.movedToResId
 import com.klaver.notes.presentation.repeatOnLifecycleScope
+import com.klaver.notes.presentation.undoSnackbarAnchor
 import com.klaver.notes.presentation.view.main.BaseNoteAdapter
 import com.klaver.notes.presentation.view.main.BaseNoteVHPreferences
 import com.klaver.notes.presentation.view.main.createCallback
@@ -113,17 +113,13 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     if (id != null) {
                         val folderFrom = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_FROM)!!)
                         val folderTo = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_TO)!!)
-                        Snackbar.make(
-                                binding!!.root,
-                                requireContext().getQuantityString(folderTo.movedToResId(), 1),
-                                Snackbar.LENGTH_SHORT,
-                            )
-                            .apply {
-                                setAction(CommonsR.string.undo) {
-                                    model.moveBaseNotes(longArrayOf(id), folderFrom)
-                                }
-                            }
-                            .show()
+                        val activity = requireActivity()
+                        activity.showUndoSnackbar(
+                            activity.getQuantityString(folderTo.movedToResId(), 1),
+                            anchor = activity.undoSnackbarAnchor(),
+                        ) {
+                            model.moveBaseNotes(longArrayOf(id), folderFrom)
+                        }
                     }
                 }
             }

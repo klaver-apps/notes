@@ -96,6 +96,7 @@ import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.applyArdoiseStyle
 import com.klaver.commons.extensions.getAlertDialogBuilder
 import com.klaver.notes.R
 import com.klaver.notes.data.imports.ImportProgress
@@ -1096,8 +1097,18 @@ fun View.showSnackbar(
     onActionListener: View.OnClickListener? = null,
 ) =
     Snackbar.make(this, message, Snackbar.LENGTH_LONG)
-        .apply { actionResId?.let { setAction(it, onActionListener) } }
+        .apply {
+            actionResId?.let { setAction(it, onActionListener) }
+            // Snackbar Ardoise de Commons (inverse-surface, radius-md)
+            context.findActivity()?.let { applyArdoiseStyle(it) }
+        }
         .show()
+
+/**
+ * Vue au-dessus de laquelle afficher un snackbar « Annuler » : le FAB de l'écran principal s'il est
+ * visible.
+ */
+fun Activity.undoSnackbarAnchor(): View? = findViewById<View>(R.id.TakeNote)?.takeIf { it.isShown }
 
 fun Context.restartApplication(
     fragmentIdToOpen: Int? = null,
