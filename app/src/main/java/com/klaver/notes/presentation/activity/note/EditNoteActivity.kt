@@ -165,6 +165,11 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
             }
         }
 
+    /** The color row and the "Aa" panel take the same place: only one at a time. */
+    override fun onColorPaletteShown() {
+        setTextFormattingPanelShown(false)
+    }
+
     /** "Aa" is always available: it opens the formatting panel above the bottom bar. */
     private fun setTextFormattingPanelShown(shown: Boolean) {
         if (shown == textFormattingPanel.isShown) return
