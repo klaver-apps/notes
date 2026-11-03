@@ -15,7 +15,6 @@
     android:gravity="center"
     android:layout_gravity="center"
     android:text="@string/locked"
-    android:textSize="18sp"
-    />
+    android:textAppearance="@style/TextAppearance.Ardoise.Headline" />
 
 </FrameLayout>

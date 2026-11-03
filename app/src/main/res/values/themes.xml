@@ -108,10 +108,13 @@
         <item name="android:textAppearance">@style/TextAppearance.Ardoise.Body</item>
     </style>
 
+    <!-- Ligne de liste de l'aperçu du widget (sélecteur de widgets du lanceur), sur les jetons Ardoise -->
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">
         <item name="android:drawablePadding">@dimen/ardoise_space_2</item>
         <item name="android:drawableStart">@drawable/ardoise_ic_check_box_outline_blank</item>
-        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Body2</item>
+        <item name="android:drawableTint">@color/ardoise_ink_secondary</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Subtext</item>
+        <item name="android:textColor">@color/ardoise_ink</item>
     </style>
 
     <style name="BottomSheetText" parent="TextAppearance.Material3.BodyLarge">
