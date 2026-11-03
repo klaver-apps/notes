@@ -133,10 +133,7 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                             showErrorDialog(
                                 e,
                                 R.string.biometrics_setup_failure,
-                                getString(
-                                    R.string.biometrics_setup_failure_encrypt,
-                                    getString(R.string.report_bug),
-                                ),
+                                getString(R.string.biometrics_setup_failure_encrypt),
                             )
                         dialog?.setOnDismissListener { launchMainActivity() }
                     }
@@ -145,10 +142,7 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                             showErrorDialog(
                                 e,
                                 R.string.biometrics_setup_failure,
-                                getString(
-                                    R.string.biometrics_setup_failure_decrypt,
-                                    getString(R.string.report_bug),
-                                ),
+                                getString(R.string.biometrics_setup_failure_decrypt),
                             )
                         dialog?.setOnDismissListener { launchMainActivity() }
                     }

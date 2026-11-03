@@ -33,7 +33,6 @@
     <string name="auto_backup_on_save_hint">Pokud tuto možnost povolíte, záloha („NotallyX_AutoBackup.zip“) bude automaticky vytvořena ve zvoleném „Adresáři záloh“ pokaždé, když bude poznámka uložena. Mějte na paměti, že to může ovlivnit výkon</string>
     <string name="auto_backup_skipped_files">Přeskočeno %1$d chybějících souborů/obrázků </string>
     <string name="auto_backups_folder">Adresář pro zálohy</string>
-    <string name="auto_backups_folder_hint">Adresář pro uložení automatických záloh.</string>
     <string name="auto_backups_folder_rechoose">Vyberte znovu Adresář pro zálohy a udělte tak znovu Notes oprávnění do něj zapisovat.\nPro přeskočení můžete stisknout tlačítko Zrušit</string>
     <string name="auto_backups_folder_set">Nejprve nastavte adresář pro zálohy</string>
     <string name="auto_remove_deleted_notes">Trvale odstranit smazané poznámky po</string>
@@ -58,8 +57,6 @@
     <string name="biometrics_no_support">Na tomto zařízení nejsou biometrické funkce dostupné</string>
     <string name="biometrics_not_setup">Biometrické údaje/PIN ještě nejsou na tomto zařízení nastaveny</string>
     <string name="biometrics_setup_failure">Nepodařilo se nastavit biometrické/PIN zabezpečení </string>
-    <string name="biometrics_setup_failure_decrypt">Dešifrování databáze se nezdařilo.\nPro nahlášení chyby použijte \'%1$s\'.  </string>
-    <string name="biometrics_setup_failure_encrypt">Šifrování databáze se nezdařilo.\nPro nahlášení chyby použijte \'%1$s\'.  </string>
     <string name="biometrics_setup_success">Biometrický/PIN zámek byl aktivován </string>
     <string name="bold">Tučně</string>
     <string name="calculating">Probíhá výpočet…</string>
@@ -102,10 +99,6 @@
     <string name="convert_to_list_note">Převést na seznam</string>
     <string name="convert_to_text_note">Převést na textovou poznámku</string>
     <string name="copied_link">Odkaz zkopírován do schránky</string>
-    <string name="crash_export_backup">Export zálohy bohužel selhal.\nPomocí tlačítka „\'%1$s\'“ můžete nahlásit chybu nebo zkusit exportovat surový databázový soubor (SQLite) přes „\'%2$s\'“. Bude obsahovat pouze text poznámek, bez příloh. Pokud se však export podaří, můžete soubor importovat zpět pomocí možnosti „Importovat z jiných aplikací“.</string>
-    <string name="crash_export_backup_failed">Bohužel se nepodařilo exportovat zálohu.     \nK nahlášení pádu aplikace použijte tlačítko \'%1$s\'.</string>
-    <string name="crash_export_backup_message">Zálohu poznámek lze zkusit vytvořit kliknutím na \'%1$s\'.\nPokud pád aplikace způsobil poškození dat, záloha se nemusí podařit. V takovém případě použijte \'%2$s\' k nahlášení pádu. </string>
-    <string name="crash_export_raw_backup_failed">Bohužel se export databáze s kontrolními body nezdařil.\nV adresáři \'%1$s\' se podařilo vytvořit pouze kopii nezpracovaných databázových souborů. K nahlášení chyby použijte tlačítko \'%2$s\'.</string>
     <string name="crash_message">Došlo k neočekávané chybě. \nOmluvte prosím vzniklé nepříjemnosti. </string>
     <string name="create_github_issue">Vytvořit GitHub issue </string>
     <string name="creation_date">Datum vytvoření</string>
@@ -230,7 +223,6 @@
     <string name="insert_an_sd_card_audio">Vložte kartu SD a nahrajte zvukový záznam</string>
     <string name="insert_an_sd_card_files">Vložte kartu SD a přidejte soubory</string>
     <string name="insert_an_sd_card_images">Vložte kartu SD a přidejte obrázky</string>
-    <string name="install_a_browser">Pro otevření odkazu nainstalujte webový prohlížeč</string>
     <string name="install_an_email">Pro odeslání zpětné vazby nainstalujte e-mailového klienta</string>
     <string name="invalid_backup">Neplatný soubor zálohy</string>
     <string name="invalid_evernote">Poskytnut neplatný soubor Evernote ENEX</string>
@@ -331,8 +323,6 @@
     <string name="repetition">Opakování</string>
     <string name="repetition_custom">Vlastní opakování</string>
     <string name="repetition_value_hint">Hodnota</string>
-    <string name="report_bug">Nahlásit problém/chybu</string>
-    <string name="report_bug_stacktrace_too_long">Záznamy o pádu aplikace jsou příliš dlouhé, a proto je nelze automaticky vložit do GitHub issue. Byly tedy zkopírovány do schránky.\nPo kliknutí na \'%1$s\' se v prohlížeči otevře stránka pro vytvoření GitHub issue k tomuto pádu aplikace. Je důležité vložit automaticky zkopírované záznamy o pádu do pole \'(Optional) Relevant log output\' v GitHub issue. </string>
     <string name="report_crash">Nahlásit chybu spolu s protokoly o pádu.\n\n</string>
     <string name="reset_settings">Resetovat nastavení</string>
     <string name="reset_settings_message">Všechna nastavení budou obnovena na výchozí hodnotu.</string>

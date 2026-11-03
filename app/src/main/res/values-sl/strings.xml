@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Če to omogočite, se ob zaprtju vsake opombe samodejno ustvari varnostna kopija („NotallyX_AutoBackup.zip“) v nastavljeni „mapi za varnostne kopije“.\nUpoštevajte, da to lahko vpliva na zmogljivost programa</string>
     <string name="auto_backup_skipped_files">Preskočeno: %1$dmanjkajoče priložene datoteke/slike</string>
     <string name="auto_backups_folder">Mapa z varnostnimi kopijami</string>
-    <string name="auto_backups_folder_hint">Mapa, v kateri bodo shranjene vse samodejne varnostne kopije.\nČe želite za varnostne kopije uporabiti shranjevanje v oblaku/WebDAV, preberite dokumentacijo (kliknite „%1$s”)</string>
     <string name="auto_backups_folder_rechoose">Ponovno morate izbrati mapo za varnostne kopije, da bo imel Notes pravico do pisanja v njo.\nLahko tudi pritisnete gumb »Prekliči«, da preskočite uvoz vrednosti mape za varnostne kopije</string>
     <string name="auto_backups_folder_set">Najprej ustvarite mapo »Backups«</string>
     <string name="auto_remove_deleted_notes">Samodejno trajno izbriši izbrisane opombe po</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Na tej napravi ni na voljo nobenih biometričnih značilnosti</string>
     <string name="biometrics_not_setup">Biometrični podatki/PIN za vašo napravo še niso nastavljeni</string>
     <string name="biometrics_setup_failure">Nastavitev biometrične/PIN-zaklepne funkcije ni uspela</string>
-    <string name="biometrics_setup_failure_decrypt">Dešifriranje baze podatkov ni uspelo.\nZa poročanje o napaki uporabite \'%1$s\'</string>
-    <string name="biometrics_setup_failure_encrypt">Šifriranje baze podatkov ni uspelo.\nZa poročanje o napaki uporabite \'%1$s\'</string>
     <string name="biometrics_setup_success">Biometrična/PIN-zaklep je omogočen</string>
     <string name="bold">Krepko</string>
     <string name="calculating">Izračun…</string>
@@ -96,10 +93,6 @@
     <string name="convert_to_list_note">Pretvori v seznam</string>
     <string name="convert_to_text_note">Pretvori v besedilno opombo</string>
     <string name="copied_link">Povezava je bila kopirana v odložišče</string>
-    <string name="crash_export_backup">Na žalost izvoz varnostne kopije ni uspel.\nZ gumbom \'%1$s\' lahko prijavite napako ali poskusite izvoziti surovo datoteko baze podatkov (SQLite) prek \'%2$s\'. Ta bo vsebovala le vsebino zapiskov, brez prilog. Če pa vam to uspe, jo lahko ponovno uvozite prek možnosti »Uvoz iz drugih aplikacij«.</string>
-    <string name="crash_export_backup_failed">Na žalost izvoz varnostne kopije ni uspel.\nZa poročanje o napaki uporabite gumb \'%1$s\'.</string>
-    <string name="crash_export_backup_message">Poskusite lahko ustvariti varnostno kopijo svojih zapiskov s klikom na gumb »%1$s«.\nTo morda ne bo uspelo, če je zaradi sesutja prišlo do poškodovanih ali pokvarjenih podatkov. V tem primeru uporabite gumb »«%2$s, da prijavite sesutje.</string>
-    <string name="crash_export_raw_backup_failed">Na žalost izvoz baze podatkov s kontrolnimi točkami ni uspel.\nV mapi \'%1$s\' je bilo mogoče ustvariti le kopijo neobdelanih datotek baze podatkov. Za prijavo napake uporabite gumb \'%2$s\'.</string>
     <string name="crash_message">Prišlo je do nepričakovane napake.\nOpravičujemo se za nevšečnosti.</string>
     <string name="create_github_issue">Ustvari zahtevek na GitHubu</string>
     <string name="creation_date">Ustvarjeno</string>
@@ -214,7 +207,6 @@
     <string name="insert_an_sd_card_audio">Vstavite SD-kartico za snemanje zvoka</string>
     <string name="insert_an_sd_card_files">Vstavite SD-kartico, da dodate datoteke</string>
     <string name="insert_an_sd_card_images">Za dodajanje slik vstavite kartico SD</string>
-    <string name="install_a_browser">Za odpiranje povezave potrebujete brskalnik.</string>
     <string name="install_an_email">Za pošiljanje povratnih informacij potrebujete odjemalca e-pošte.</string>
     <string name="invalid_backup">Neveljavna varnostna kopija</string>
     <string name="invalid_evernote">Priložena je neveljavna datoteka Evernote ENEX</string>
@@ -309,8 +301,6 @@
     <string name="repetition">Ponovitev</string>
     <string name="repetition_custom">Ponovitev po meri</string>
     <string name="repetition_value_hint">Vrednost</string>
-    <string name="report_bug">Prijavi napako</string>
-    <string name="report_bug_stacktrace_too_long">Dnevniki napak so predolgi, da bi jih bilo mogoče samodejno vstaviti v vprašanje na GitHubu, zato so bili kopirani v vaš odložiščni blok.\nKo kliknete \'%1$s\', se bo v vašem brskalniku odprlo okno za ustvarjanje vprašanja na GitHubu glede vaše napake.Pomembno je, da samodejno kopirane dnevnike napak prilepite v polje »(Neobvezno) Ustrezni izpis dnevnika« v Githubovi zadevi.</string>
     <string name="report_crash">Prijavi napako z dnevniki sesutja</string>
     <string name="reset_settings">Ponastavi nastavitve</string>
     <string name="reset_settings_message">Vse nastavitve bodo ponastavljene na privzete vrednosti</string>

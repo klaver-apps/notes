@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Als je deze optie inschakelt, wordt er automatisch een back-up (\"NotallyX_AutoBackup.zip\") aangemaakt in de geconfigureerde \"Back-upmap\" telkens wanneer je een notitie sluit.\nHoud er rekening mee dat dit de prestaties kan beïnvloeden</string>
     <string name="auto_backup_skipped_files">Overgeslagen  %1$dontbrekende bijgevoegde bestanden/afbeeldingen</string>
     <string name="auto_backups_folder">Map ‘Back-ups’</string>
-    <string name="auto_backups_folder_hint">Map waarin alle automatische back-ups worden opgeslagen.\nAls je Cloud-Storage/WebDAV wilt gebruiken voor je back-ups, lees dan de documentatie (klik op %1$s„”)</string>
     <string name="auto_backups_folder_rechoose">Je moet je back-upmap opnieuw selecteren, zodat Notes schrijfrechten voor deze map heeft.\nJe kunt ook op ‘Annuleren’ klikken om het importeren van de waarde van de back-upmap over te slaan</string>
     <string name="auto_backups_folder_set">Maak eerst een map ‘Backups’ aan</string>
     <string name="auto_remove_deleted_notes">Verwijder verwijderde notities automatisch en definitief na</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Geen biometrische functies beschikbaar op dit apparaat</string>
     <string name="biometrics_not_setup">Biometrische/PIN-instellingen zijn nog niet ingesteld voor je apparaat</string>
     <string name="biometrics_setup_failure">Het instellen van de biometrische vergrendeling/PIN-vergrendeling is mislukt</string>
-    <string name="biometrics_setup_failure_decrypt">Het ontsleutelen van de database is mislukt.\nGebruik \'%1$s\' om de fout te melden</string>
-    <string name="biometrics_setup_failure_encrypt">Het versleutelen van de database is mislukt.\nGebruik \'%1$s\' om de fout te melden</string>
     <string name="biometrics_setup_success">Biometrische/PIN-vergrendeling is ingeschakeld</string>
     <string name="bold">Vetgedrukt</string>
     <string name="calculating">Berekenen…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Omzetten naar lijst</string>
     <string name="convert_to_text_note">Omzetten naar tekstnotitie</string>
     <string name="copied_link">Link naar klembord gekopieerd</string>
-    <string name="crash_export_backup">Helaas is het exporteren van de back-up mislukt.\nJe kunt de knop \'%1$s\' gebruiken om de storing te melden of proberen het onbewerkte databasebestand (SQLite) via \'%2$s\' te exporteren. Hierin wordt alleen de inhoud van de notities opgenomen, zonder bijlagen. Maar als dit lukt, kun je het bestand weer importeren via de optie \'Importeren vanuit andere apps\'.</string>
-    <string name="crash_export_backup_failed">Helaas is het exporteren van de back-up mislukt.\nGebruik de \'%1$s\' knop om de storing te melden</string>
-    <string name="crash_export_backup_message">Je kunt proberen een back-up van je notities te maken door op \'%1$s\' te klikken.\nDit kan mislukken als de crash tot beschadigde of corrupte gegevens heeft geleid. Gebruik in dat geval de knop \'%2$s\' om de crash te melden</string>
-    <string name="crash_export_raw_backup_failed">Helaas is het exporteren van de database met controlepunten mislukt.\nEr kon alleen een kopie van de onbewerkte databasebestanden worden gemaakt op \'%1$s\'. Gebruik de knop \'%2$s\' om de storing te melden</string>
     <string name="crash_message">Er is een onverwachte fout opgetreden.\nOnze excuses voor het ongemak.</string>
     <string name="create_github_issue">Meld een bug op GitHub</string>
     <string name="creation_date">Gemaakt</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Plaats een SD-kaart om audio op te nemen</string>
     <string name="insert_an_sd_card_files">Plaats een SD-kaart om bestanden toe te voegen</string>
     <string name="insert_an_sd_card_images">Plaats een SD-kaart om afbeeldingen toe te voegen</string>
-    <string name="install_a_browser">Installeer een browser om deze link te openen</string>
     <string name="install_an_email">Installeer een e-mail app om feedback te sturen</string>
     <string name="invalid_backup">Ongeldige back-up</string>
     <string name="invalid_evernote">Ongeldig Evernote ENEX-bestand opgegeven</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Herhaling</string>
     <string name="repetition_custom">Aangepaste herhaling</string>
     <string name="repetition_value_hint">Waarde</string>
-    <string name="report_bug">Bug melden</string>
-    <string name="report_bug_stacktrace_too_long">De crashlogs zijn te lang om automatisch in het GitHub-issue te worden ingevuld; daarom zijn de crashlogs naar je klembord gekopieerd.\nWanneer je op \'%1$s\' klikt, wordt je browser geopend om een GitHub-issue voor je crash aan te maken.Het is belangrijk dat u de automatisch gekopieerde crashlogs in het veld \'(Optioneel) Relevante loguitvoer\' van het GitHub-issue plakt.</string>
     <string name="report_crash">Een bug melden met crashlogs</string>
     <string name="reset_settings">Instellingen resetten</string>
     <string name="reset_settings_message">Alle instellingen worden teruggezet naar hun standaardwaarde</string>

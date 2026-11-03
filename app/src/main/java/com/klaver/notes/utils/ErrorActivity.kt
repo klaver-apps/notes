@@ -20,7 +20,6 @@ import com.klaver.commons.extensions.applyArdoiseThemeOverlays
 import com.klaver.notes.R
 import com.klaver.notes.R.string.auto_backup_failed
 import com.klaver.notes.R.string.crash_export_backup_failed
-import com.klaver.notes.R.string.report_bug
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.databinding.ActivityErrorBinding
 import com.klaver.notes.presentation.alertDialogBuilder
@@ -79,9 +78,8 @@ class ErrorActivity : AppCompatActivity() {
                 ExceptionDetails.text = stacktrace.lines().drop(1).joinToString("\n")
                 CopyButton.setOnClickListener { copyToClipBoard(stacktrace) }
             }
-            ReportButton.setOnClickListener { reportBug(stacktrace) }
             ViewLogsButton.setOnClickListener { viewLogs() }
-            setupExportBackup(binding, stacktrace)
+            setupExportBackup(binding)
         }
         val now = Date()
         lifecycleScope.launch(
@@ -148,15 +146,11 @@ class ErrorActivity : AppCompatActivity() {
         textView.movementMethod = LinkMovementMethod.getInstance()
     }
 
-    private fun setupExportBackup(binding: ActivityErrorBinding, stacktrace: String?) {
+    private fun setupExportBackup(binding: ActivityErrorBinding) {
         binding.ExportBackupButton.setOnClickListener {
             this.alertDialogBuilder()
                 .setMessage(
-                    getString(
-                        R.string.crash_export_backup_message,
-                        getString(R.string.continue_),
-                        getString(R.string.report_bug),
-                    )
+                    getString(R.string.crash_export_backup_message, getString(R.string.continue_))
                 )
                 .setPositiveButton(R.string.continue_) { _, _ ->
                     val intent =
@@ -192,10 +186,8 @@ class ErrorActivity : AppCompatActivity() {
                                 auto_backup_failed,
                                 getString(
                                     R.string.crash_export_backup,
-                                    getString(report_bug),
                                     getString(R.string.export_database),
                                 ),
-                                originalStacktrace = stacktrace,
                                 neutralButtonTextResId = R.string.export_database,
                                 neutralButtonClickListener = { _, _ ->
                                     val intent =
@@ -246,8 +238,7 @@ class ErrorActivity : AppCompatActivity() {
                             showErrorDialog(
                                 throwable,
                                 auto_backup_failed,
-                                getString(crash_export_backup_failed, getString(report_bug)),
-                                originalStacktrace = stacktrace,
+                                getString(crash_export_backup_failed),
                             )
                         }
                         lifecycleScope.launch(exceptionHandler) {
@@ -272,7 +263,6 @@ class ErrorActivity : AppCompatActivity() {
                                     getString(
                                         R.string.crash_export_raw_backup_failed,
                                         backupPath ?: "null",
-                                        getString(report_bug),
                                     ),
                                 )
                                 return@launch
@@ -291,12 +281,7 @@ class ErrorActivity : AppCompatActivity() {
                                                 showErrorDialog(
                                                     throwable,
                                                     R.string.reimport_database_failed,
-                                                    getString(
-                                                        crash_export_backup_failed,
-                                                        getString(report_bug),
-                                                    ),
-                                                    originalStacktrace =
-                                                        throwable.stackTraceToString(),
+                                                    getString(crash_export_backup_failed),
                                                 )
                                             }
                                         lifecycleScope.launch(exceptionHandler) {

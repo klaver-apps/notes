@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Dengan mengaktifkan fitur ini, salinan cadangan (\"NotallyX_AutoBackup.zip\") akan dibuat secara otomatis di \"Folder Cadangan\" yang telah dikonfigurasi setiap kali Anda menutup catatan.\nPerlu diperhatikan bahwa hal ini mungkin memengaruhi kinerja</string>
     <string name="auto_backup_skipped_files">Dilewati  berkas/gambar terlampir %1$dtidak ditemukan</string>
     <string name="auto_backups_folder">Folder Cadangan</string>
-    <string name="auto_backups_folder_hint">Folder tempat semua cadangan otomatis akan disimpan.\nJika Anda ingin menggunakan Penyimpanan Awan/WebDAV untuk cadangan Anda, silakan baca dokumentasinya (klik \"%1$s\")</string>
     <string name="auto_backups_folder_rechoose">Anda perlu memilih kembali Folder Cadangan agar Notes memiliki izin untuk menulis ke dalamnya.\nAnda juga dapat menekan tombol \"Batal\" untuk melewati proses impor nilai Folder Cadangan</string>
     <string name="auto_backups_folder_set">Buatlah folder \"Backups\" di atasnya terlebih dahulu</string>
     <string name="auto_remove_deleted_notes">Hapus Catatan yang telah dihapus secara permanen secara otomatis setelah</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Tidak ada fitur biometrik yang tersedia pada perangkat ini</string>
     <string name="biometrics_not_setup">Fitur biometrik/PIN belum diaktifkan untuk perangkat Anda</string>
     <string name="biometrics_setup_failure">Gagal mengatur kunci biometrik/PIN</string>
-    <string name="biometrics_setup_failure_decrypt">Proses dekripsi basis data gagal.\nSilakan gunakan \'%1$s\' untuk melaporkan kesalahan tersebut</string>
-    <string name="biometrics_setup_failure_encrypt">Enkripsi basis data gagal.\nSilakan gunakan \'%1$s\' untuk melaporkan kesalahan tersebut</string>
     <string name="biometrics_setup_success">Kunci biometrik/PIN telah diaktifkan</string>
     <string name="bold">Tebal</string>
     <string name="calculating">Sedang menghitung…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Ubah menjadi Daftar</string>
     <string name="convert_to_text_note">Konversi ke Catatan Teks</string>
     <string name="copied_link">Tautan telah disalin ke papan klip</string>
-    <string name="crash_export_backup">Sayangnya, proses ekspor cadangan gagal.\nAnda dapat menggunakan tombol \'%1$s\' untuk melaporkan masalah ini atau mencoba mengekspor berkas basis data mentah (SQLite) melalui \'%2$s\'. Berkas tersebut hanya akan berisi isi catatan, tanpa lampiran. Namun, jika berhasil, Anda dapat mengimpornya kembali melalui opsi \"Impor dari aplikasi lain\".</string>
-    <string name="crash_export_backup_failed">Sayangnya, proses ekspor cadangan gagal.\nSilakan gunakan tombol \'%1$s\' untuk melaporkan kegagalan tersebut</string>
-    <string name="crash_export_backup_message">Anda dapat mencoba membuat cadangan catatan Anda dengan mengklik \'\'\'%1$s\'.\nProses ini mungkin gagal jika crash tersebut menyebabkan data rusak atau korup. Jika demikian, silakan gunakan tombol \'\'\'\'%2$s untuk melaporkan crash tersebut</string>
-    <string name="crash_export_raw_backup_failed">Sayangnya, proses ekspor basis data yang telah disimpan dalam titik pemeriksaan gagal.\nHanya salinan berkas basis data mentah yang dapat dibuat di \'%1$s\'. Silakan gunakan tombol \'%2$s\' untuk melaporkan kegagalan tersebut</string>
     <string name="crash_message">Telah terjadi kesalahan yang tidak terduga.\nMohon maaf atas ketidaknyamanan ini.</string>
     <string name="create_github_issue">Buat Masalah di GitHub</string>
     <string name="creation_date">Dibuat</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Masukkan kartu SD untuk merekam audio</string>
     <string name="insert_an_sd_card_files">Masukkan kartu SD untuk menambahkan berkas</string>
     <string name="insert_an_sd_card_images">Masukkan kartu SD untuk menambahkan gambar</string>
-    <string name="install_a_browser">Pasang peramban untuk membuka tautan ini</string>
     <string name="install_an_email">Pasang aplikasi email untuk mengirimkan masukan</string>
     <string name="invalid_backup">Cadangan tidak valid</string>
     <string name="invalid_evernote">File Evernote ENEX yang diberikan tidak valid</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Pengulangan</string>
     <string name="repetition_custom">Pengulangan Sesuai Keinginan</string>
     <string name="repetition_value_hint">Nilai</string>
-    <string name="report_bug">Laporkan Bug</string>
-    <string name="report_bug_stacktrace_too_long">Log crash terlalu panjang untuk secara otomatis diisi ke dalam issue GitHub, oleh karena itu log crash tersebut telah disalin ke papan klip Anda.\nSaat Anda mengklik \'\'%1$s, browser Anda akan terbuka untuk membuat issue GitHub terkait crash tersebut.Penting bagi Anda untuk menempelkan log crash yang telah disalin secara otomatis ke kolom \'(Opsional) Output log yang relevan\' pada isu GitHub tersebut.</string>
     <string name="report_crash">Laporkan bug beserta log crash</string>
     <string name="reset_settings">Atur Ulang Pengaturan</string>
     <string name="reset_settings_message">Semua pengaturan akan dikembalikan ke nilai defaultnya</string>

@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Ενεργοποιώντας αυτή τη ρύθμιση, δημιουργείται αυτόματα ένα αντίγραφο ασφαλείας («NotallyX_AutoBackup.zip») στον καθορισμένο «Φάκελο αντιγράφων ασφαλείας» κάθε φορά που κλείνετε μια σημείωση.\nΛάβετε υπόψη ότι αυτό ενδέχεται να επηρεάσει την απόδοση</string>
     <string name="auto_backup_skipped_files">Παραλείφθηκαν  τα συνημμένα αρχεία/εικόνες που λείπουν%1$d</string>
     <string name="auto_backups_folder">Φάκελος «Αντίγραφα ασφαλείας»</string>
-    <string name="auto_backups_folder_hint">Φάκελος στον οποίο θα αποθηκεύονται όλα τα αυτόματα αντίγραφα ασφαλείας.\nΑν θέλετε να χρησιμοποιήσετε το Cloud-Storage/WebDAV για τα αντίγραφα ασφαλείας σας, διαβάστε την τεκμηρίωση (κάντε κλικ στο %1$s«»)</string>
     <string name="auto_backups_folder_rechoose">Πρέπει να επιλέξετε ξανά τον φάκελο «Backups», ώστε το Notes να έχει δικαιώματα εγγραφής σε αυτόν.\nΜπορείτε επίσης να πατήσετε «Ακύρωση» για να παραλείψετε την εισαγωγή της τιμής του φακέλου «Backups»</string>
     <string name="auto_backups_folder_set">Δημιουργήστε πρώτα έναν φάκελο «Backups»</string>
     <string name="auto_remove_deleted_notes">Αυτόματη οριστική διαγραφή των διαγραμμένων σημειώσεων μετά από</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Δεν υπάρχουν διαθέσιμα βιομετρικά χαρακτηριστικά σε αυτή τη συσκευή</string>
     <string name="biometrics_not_setup">Τα βιομετρικά στοιχεία/ο κωδικός PIN δεν έχουν ρυθμιστεί ακόμα για τη συσκευή σας</string>
     <string name="biometrics_setup_failure">Αποτυχία στη ρύθμιση του βιομετρικού κλειδώματος/κλειδώματος με PIN</string>
-    <string name="biometrics_setup_failure_decrypt">Η αποκρυπτογράφηση της βάσης δεδομένων απέτυχε.\nΠαρακαλώ χρησιμοποιήστε \'%1$s\' για να αναφέρετε το σφάλμα</string>
-    <string name="biometrics_setup_failure_encrypt">Η κρυπτογράφηση της βάσης δεδομένων απέτυχε.\nΠαρακαλώ χρησιμοποιήστε \'%1$s\' για να αναφέρετε το σφάλμα</string>
     <string name="biometrics_setup_success">Έχει ενεργοποιηθεί το βιομετρικό κλείδωμα/κλείδωμα με PIN</string>
     <string name="bold">Έντονα</string>
     <string name="calculating">Υπολογισμός…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Μετατροπή σε λίστα</string>
     <string name="convert_to_text_note">Μετατροπή σε σημείωση κειμένου</string>
     <string name="copied_link">Ο σύνδεσμος αντιγράφηκε στο πρόχειρο</string>
-    <string name="crash_export_backup">Δυστυχώς, η εξαγωγή του αντιγράφου ασφαλείας απέτυχε.\nΜπορείτε να χρησιμοποιήσετε το κουμπί \'%1$s\' για να αναφέρετε το σφάλμα ή να προσπαθήσετε να εξαγάγετε το αρχείο της βάσης δεδομένων σε μορφή raw (SQLite) μέσω του \'%2$s\'. Θα περιλαμβάνει μόνο το περιεχόμενο των σημειώσεων, χωρίς συνημμένα. Ωστόσο, αν η διαδικασία ολοκληρωθεί με επιτυχία, μπορείτε να το εισαγάγετε ξανά μέσω της επιλογής «Εισαγωγή από άλλες εφαρμογές».</string>
-    <string name="crash_export_backup_failed">Δυστυχώς, η εξαγωγή του αντιγράφου ασφαλείας απέτυχε.\nΠαρακαλώ χρησιμοποιήστε το κουμπί \'%1$s\' για να αναφέρετε το σφάλμα</string>
-    <string name="crash_export_backup_message">Μπορείτε να προσπαθήσετε να δημιουργήσετε ένα αντίγραφο ασφαλείας των σημειώσεών σας κάνοντας κλικ στο «%1$s».\nΗ διαδικασία αυτή ενδέχεται να αποτύχει αν η διακοπή λειτουργίας προκάλεσε ζημιά ή αλλοίωση των δεδομένων. Σε αυτή την περίπτωση, παρακαλούμε χρησιμοποιήστε το κουμπί «»%2$s για να αναφέρετε τη διακοπή λειτουργίας</string>
-    <string name="crash_export_raw_backup_failed">Δυστυχώς, η εξαγωγή της βάσης δεδομένων με σημεία ελέγχου απέτυχε.\nΔημιουργήθηκε μόνο ένα αντίγραφο των αρχείων της ακατέργαστης βάσης δεδομένων στο «%1$s». Παρακαλούμε χρησιμοποιήστε το κουμπί «»%2$s για να αναφέρετε το σφάλμα</string>
     <string name="crash_message">Παρουσιάστηκε ένα απροσδόκητο σφάλμα.\nΣυγγνώμη για την ταλαιπωρία.</string>
     <string name="create_github_issue">Δημιουργία ζητήματος στο GitHub</string>
     <string name="creation_date">Δημιουργήθηκε</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Τοποθετήστε μια κάρτα SD για να εγγράψετε ήχο</string>
     <string name="insert_an_sd_card_files">Τοποθετήστε μια κάρτα SD για να προσθέσετε αρχεία</string>
     <string name="insert_an_sd_card_images">Τοποθετήστε μια κάρτα SD για να προσθέσετε εικόνες</string>
-    <string name="install_a_browser">Εγκαταστήστε έναν περιηγητή για να ανοίξετε αυτόν τον σύνδεσμο</string>
     <string name="install_an_email">Εγκαταστήστε μια εφαρμογή email για να στείλετε τα σχόλιά σας</string>
     <string name="invalid_backup">Μη έγκυρο αντίγραφο ασφαλείας</string>
     <string name="invalid_evernote">Παρέχεται μη έγκυρο αρχείο Evernote ENEX</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Επανάληψη</string>
     <string name="repetition_custom">Προσαρμοσμένη επανάληψη</string>
     <string name="repetition_value_hint">Τιμή</string>
-    <string name="report_bug">Αναφορά σφάλματος</string>
-    <string name="report_bug_stacktrace_too_long">Τα αρχεία καταγραφής σφαλμάτων είναι πολύ μεγάλα για να συμπληρωθεί αυτόματα το issue στο GitHub με αυτά, γι’ αυτό τα αρχεία καταγραφής σφαλμάτων έχουν αντιγραφεί στο πρόχειρό σας.\nΌταν κάνετε κλικ στο %1$s«», θα ανοίξει ο περιηγητής σας για να δημιουργήσετε ένα issue στο GitHub για το σφάλμα σας.Είναι σημαντικό να επικολλήσετε τα αρχεία καταγραφής σφαλμάτων που αντιγράφηκαν αυτόματα στο πεδίο «(Προαιρετικό) Σχετική έξοδος καταγραφής» του ζητήματος στο GitHub.</string>
     <string name="report_crash">Αναφορά σφάλματος με αρχεία καταγραφής σφαλμάτων</string>
     <string name="reset_settings">Επαναφορά ρυθμίσεων</string>
     <string name="reset_settings_message">Όλες οι ρυθμίσεις θα επαναφερθούν στις προεπιλεγμένες τιμές τους</string>

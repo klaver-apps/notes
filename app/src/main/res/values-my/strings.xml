@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">ဤအင်္ဂါရပ်ကို ဖွင့်ထားခြင်းဖြင့် မှတ်စုမှ ထွက်တိုင်း သတ်မှတ်ထားသော \"Backups Folder\" တွင် \"NotallyX_AutoBackup.zip\" ဟု အမည်ပေးထားသော မိတ္တူသိမ်းဆည်းမှုကို အလိုအလျောက် ဖန်တီးပေးပါသည်။ ထိုကြောင့် စွမ်းဆောင်ရည်အပေါ် သက်ရောက်နိုင်ကြောင်း သတိပြုပါ။</string>
     <string name="auto_backup_skipped_files">ချိတ်ဆက်ထားသော ဖိုင်များ/ပုံများ %1$dမတွေ့ပါ</string>
     <string name="auto_backups_folder">ကော်ပီသိမ်းဆည်းထားသော ဖိုလ်ဒါ</string>
-    <string name="auto_backups_folder_hint">အလိုအလျောက် မိတ္တူသိမ်းဆည်းမှုများအားလုံးကို သိမ်းဆည်းမည့် ဖိုလ်ဒါ။\nသင့်မိတ္တူများအတွက် Cloud-Storage/WebDAV ကို အသုံးပြုလိုပါက၊ စာရွက်စာတမ်းများကို ဖတ်ရှုရန် (Cloud-Storage/WebDAV ကို%1$s နှိပ်ပါ)။</string>
     <string name="auto_backups_folder_rechoose">Notes သို့ ထိုဖိုလ်ဒါကို ရေးသားခွင့် ရရှိစေရန် သင့် Backups ဖိုလ်ဒါကို ပြန်ရွေးချယ်ရမည်။ Backups ဖိုလ်ဒါ တန်ဖိုးကို တင်သွင်းခြင်းကို ကျော်လွှားရန် \'Cancel\' ခလုတ်ကို နှိပ်နိုင်သည်။</string>
     <string name="auto_backups_folder_set">အရင်ဆုံး အထက်တွင် မိတ္တူသိမ်းဆည်းရန် ဖိုလ်ဒါ တစ်ခု ဖန်တီးပါ။</string>
     <string name="auto_remove_deleted_notes">ဖျက်ထားသော မှတ်စုများကို သတ်မှတ်ထားသော အချိန်အပြီးတွင် အလိုအလျောက် အမြဲတမ်း ဖယ်ရှားပါ။</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">ဤကိရိယာတွင် ဇီဝအချက်အလက် လုပ်ဆောင်ချက်များ မရရှိနိုင်ပါ။</string>
     <string name="biometrics_not_setup">သင့်စက်အတွက် ဘိုင်ယိုမက်ထရစ်/PIN များကို မတပ်ဆင်ရသေးပါ။</string>
     <string name="biometrics_setup_failure">ဘိုင်ယိုမက်ထရစ်/PIN လော့ခ် တပ်ဆင်ရန် မအောင်မြင်ပါ။</string>
-    <string name="biometrics_setup_failure_decrypt">ဒေတာဘေ့စ် ဖွင့်ခြင်း မအောင်မြင်ပါ။\nအမှားကို တင်ပြရန် \'\'\' %1$sကို အသုံးပြုပါ။</string>
-    <string name="biometrics_setup_failure_encrypt">ဒေတာဘေ့စ်ကို ကုဒ်ပြုလုပ်ရာတွင် မအောင်မြင်ပါ။\nအမှားကို တင်ပြရန် \'\'\' %1$sကို အသုံးပြုပါ။</string>
     <string name="biometrics_setup_success">ဘိုင်ယိုမက်ထရစ်/PIN သော့ခတ်မှုကို ဖွင့်ထားပါပြီ။</string>
     <string name="bold">စာထူ</string>
     <string name="calculating">တွက်ချက်နေသည်…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">စာရင်းအဖြစ်ပြောင်းပါ</string>
     <string name="convert_to_text_note">စာသားမှတ်စုအဖြစ်ပြောင်းပါ</string>
     <string name="copied_link">လင့်ခ်ကို ကလစ်ဘုတ်သို့ ကူးယူထားပါပြီ။</string>
-    <string name="crash_export_backup">မကောင်းပါဘူး၊ backup ကို တင်ပို့ရာတွင် မအောင်မြင်ခဲ့ပါဘူး။\nသင်သည် \'%1$s\' ခလုတ်ကို အသုံးပြု၍ ပျက်ကျမှုကို တင်ပြနိုင်ပြီး၊ \'%2$s\' မှတဆင့် raw ဒေတာဘေ့စ်ဖိုင် (SQLite) ကို ထုတ်ပို့ကြည့်နိုင်ပါသည်။ ထိုဖိုင်တွင် မှတ်စုအကြောင်းအရာများသာ ပါဝင်ပြီး ပူးတွဲဖိုင်များ မပါဝင်ပါ။ သို့သော် အောင်မြင်ပါက \'အခြားအက်ပ်များမှ တင်သွင်းခြင်း\' ရွေးချယ်မှုမှတဆင့် ပြန်လည်တင်သွင်းနိုင်ပါသည်။</string>
-    <string name="crash_export_backup_failed">မကံကောင်းစွာဖြင့်၊ မိတ္တူကူးယူမှုကို ထုတ်ပို့ရာတွင် မအောင်မြင်ခဲ့ပါသည်။\nကျရှုံးမှုကို အစီရင်ခံရန် \'\'\'%1$s ခလုတ်ကို အသုံးပြုပါ။</string>
-    <string name="crash_export_backup_message">သင်သည် \'%1$s\' ကို နှိပ်၍ မှတ်စုများ၏ မိတ္တူကူးယူရန် ကြိုးစားနိုင်ပါသည်။ ဒေတာပျက်စီးခြင်းကြောင့် မအောင်မြင်နိုင်ပါက \'%2$s\' ခလုတ်ကို နှိပ်၍ ပျက်ကျမှုကို တင်ပြပါ။</string>
-    <string name="crash_export_raw_backup_failed">မကောင်းစွာဖြင့်၊ checkpoint ဖြင့် သိမ်းဆည်းထားသော ဒေတာဘေ့စ်ကို တင်ပို့ရာတွင် မအောင်မြင်ခဲ့ပါသည်။\nဒေတာဘေ့စ်ဖိုင်များ၏ မူရင်းကော်ပီကိုသာ \'%1$s\' တွင် ဖန်တီးနိုင်ခဲ့ပါသည်။ ပျက်ကျမှုကို အစီရင်ခံရန် \'%2$s\' ခလုတ်ကို အသုံးပြုပါ။</string>
     <string name="crash_message">မမျှော်လင့်ထားသော အမှားတစ်ခု ဖြစ်ပေါ်ခဲ့ပါသည်။ အဆင်မပြေမှုအတွက် တောင်းပန်ပါသည်။</string>
     <string name="create_github_issue">GitHub Issue ဖန်တီးပါ</string>
     <string name="creation_date">ဖန်တီးခဲ့သည်</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">အသံမှတ်တမ်းတင်ရန် SD ကတ်ထည့်ပါ။</string>
     <string name="insert_an_sd_card_files">ဖိုင်များထည့်ရန် SD ကတ်ကို ထည့်ပါ။</string>
     <string name="insert_an_sd_card_images">ဓာတ်ပုံများထည့်ရန် SD ကတ်ထည့်ပါ။</string>
-    <string name="install_a_browser">လင့်ဖွင့်ရန် ဘ​ရောက်ဇာတစ်ခု အရင်သွင်းပါ။</string>
     <string name="install_an_email">တုံ့ပြန်ချက်​ပေးပို့ရန် အီး​မေးလ်အက်ပ် တစ်ခုအရင်သွင်းပါ</string>
     <string name="invalid_backup">အရန်သိမ်းဖိုင်မှားနေသည်။</string>
     <string name="invalid_evernote">မှားယွင်းသော Evernote ENEX ဖိုင် ပေးထားသည်</string>
@@ -307,8 +299,6 @@
     <string name="repetition">ထပ်ခါပြန်ခြင်း</string>
     <string name="repetition_custom">စိတ်ကြိုက် ထပ်ခါထပ်ခါ</string>
     <string name="repetition_value_hint">တန်ဖိုး</string>
-    <string name="report_bug">အမှားအကြောင်း တင်ပြပါ</string>
-    <string name="report_bug_stacktrace_too_long">crash logs များသည် အလိုအလျောက် Github issue တွင် ကြိုဖြည့်ရန်အတွက် အလွန်ရှည်လျားသောကြောင့်၊ ထို logs များကို သင့် clipboard သို့ ကူးယူထားပါသည်။\n\'\'%1$s ကို နှိပ်သောအခါ သင့် browser သည် ဖွင့်ကာ သင့် crash အတွက် Github issue အသစ်တစ်ခု ဖန်တီးပေးပါမည်။အလိုအလျောက်ကူးထားသော ဖျက်ကျမှုမှတ်တမ်းများကို Github issue ၏ \'(ရွေးချယ်နိုင်သည်) သက်ဆိုင်ရာ log ထုတ်လွှင့်ချက်\' ဆိုသည့် နေရာတွင် ကူးထည့်ခြင်းမှာ အရေးကြီးပါသည်။</string>
     <string name="report_crash">ပျက်ကျမှတ်တမ်းများနှင့်အတူ အမှားကို တင်ပြပါ။</string>
     <string name="reset_settings">ဆက်တင်များကို ပြန်လည်သတ်မှတ်ရန်</string>
     <string name="reset_settings_message">ဆက်တင်များအားလုံးကို မူလတန်ဖိုးသို့ ပြန်လည်သတ်မှတ်မည်။</string>

@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">启用本选项后，每当退出笔记时都会在所配置的”备份文件夹“中自动创建一个备份文件（”NotallyX_AutoBackup.zip）。请注意这可能影响性能</string>
     <string name="auto_backup_skipped_files">跳过了 %1$d 个缺失的附加文件/图片</string>
     <string name="auto_backups_folder">备份文件夹</string>
-    <string name="auto_backups_folder_hint">保存所有自动备份文件的文件夹。如果要对备份使用云存储/WebDAV，请阅读文档（单击“%1$s”）</string>
     <string name="auto_backups_folder_rechoose">你需要重新选择备份文件夹，这样 Notes 有写入它的权限。你也可以“取消”跳过导入备份文件夹的值</string>
     <string name="auto_backups_folder_set">先在上方设置备份文件夹</string>
     <string name="auto_remove_deleted_notes">多久后对已删除笔记自动采取永久删除操作</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">本设备上没有生物特征功能可用</string>
     <string name="biometrics_not_setup">你的设备还未设置生物特征/PIN认证</string>
     <string name="biometrics_setup_failure">设置生物特征/PIN 锁失败</string>
-    <string name="biometrics_setup_failure_decrypt">数据库解密失败。 请用  \'%1$s\' 报告错误</string>
-    <string name="biometrics_setup_failure_encrypt">数据库加密失败。请用  \'%1$s\' 报告错误</string>
     <string name="biometrics_setup_success">已启用生物特征/PIN锁</string>
     <string name="bold">粗体</string>
     <string name="calculating">计算中…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">转换到清单</string>
     <string name="convert_to_text_note">转换到文本笔记</string>
     <string name="copied_link">链接已复制到剪贴板</string>
-    <string name="crash_export_backup">导出备份不幸失败。可用  \'%1$s\' 按钮报告崩溃或尝试通过“%2$s”导出原始数据库文件（SQLite）。它只包含笔记内容，没有附件。但如果成功，你可以通过从其他应用导选项把笔记导入回来。</string>
-    <string name="crash_export_backup_failed">导出备份不幸失败。请用  \'%1$s\' 按钮报告崩溃</string>
-    <string name="crash_export_backup_message">你可以单击  \'%1$s\' 试着创建笔记备份。如果崩溃造成数据损坏/破坏，创建备份可能失败。如果出现这种情况，用  \'%2$s\' 按钮报告崩溃</string>
-    <string name="crash_export_raw_backup_failed">导出checkpointed数据库不幸失败。只能在“%1$s”创建原始数据库文件的副本。请使用“%2$s”按钮报告崩溃</string>
     <string name="crash_message">发生了意外错误。抱歉造成不便。</string>
     <string name="create_github_issue">在Github创建问题</string>
     <string name="creation_date">创建时间</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">插入 SD 卡来录音</string>
     <string name="insert_an_sd_card_files">插入 SD 卡来添加文件</string>
     <string name="insert_an_sd_card_images">插入 SD 卡来添加图片</string>
-    <string name="install_a_browser">安装浏览器打开此链接</string>
     <string name="install_an_email">安装电子邮件应用来发送反馈</string>
     <string name="invalid_backup">无效的备份</string>
     <string name="invalid_evernote">提供的 Evernote ENEX 文件无效</string>
@@ -307,8 +299,6 @@
     <string name="repetition">重复</string>
     <string name="repetition_custom">定制重复</string>
     <string name="repetition_value_hint">值</string>
-    <string name="report_bug">报告错误</string>
-    <string name="report_bug_stacktrace_too_long">崩溃日志过长无法自动用它预填充 Github Issue，因此已复制崩溃日志到剪贴板。单击  \'%1$s\' 时，程序会打开浏览器创建崩溃问题的 Github Issue。重要：请将自动复制的崩溃日志粘贴入 Github Issue 的  \'(Optional) Relevant log output\' 字段。</string>
     <string name="report_crash">报告问题/错误</string>
     <string name="reset_settings">重置设置</string>
     <string name="reset_settings_message">所有设置都将重置为默认值</string>

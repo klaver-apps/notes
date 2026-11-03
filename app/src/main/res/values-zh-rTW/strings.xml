@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">透過啟用此功能，每當儲存筆記時，都會在選擇的\"備份資料夾\"中自動建立備份(\"NotallyX_AutoBackup.zip\")。\n請注意這可能會影響效能</string>
     <string name="auto_backup_skipped_files">已跳過　缺少%1$d附件／圖片</string>
     <string name="auto_backups_folder">備份資料夾</string>
-    <string name="auto_backups_folder_hint">所有自動備份都儲存於其中的資料夾。</string>
     <string name="auto_backups_folder_rechoose">您需要重新選擇備份資料夾，以便 Notes 有權限寫入該資料夾。\n您也可以按取消跳過匯入備份資料夾</string>
     <string name="auto_backups_folder_set">首先設定上面的備份資料夾</string>
     <string name="auto_remove_deleted_notes">在以下情況後自動永久刪除已刪除的「備忘錄」</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">不支援生物辨識的設備</string>
     <string name="biometrics_not_setup">您的裝置尚未設定生物辨識/PIN碼</string>
     <string name="biometrics_setup_failure">無法設定生物辨識／PIN 碼鎖定</string>
-    <string name="biometrics_setup_failure_decrypt">資料庫解密失敗。\n請使用 \'%1$s\' 來回報此錯誤</string>
-    <string name="biometrics_setup_failure_encrypt">資料庫加密失敗。\n請使用 \'%1$s\' 來回報此錯誤</string>
     <string name="biometrics_setup_success">生物辨識/PIN 鎖已啟用</string>
     <string name="bold">粗體</string>
     <string name="calculating">計算中…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">轉換到清單</string>
     <string name="convert_to_text_note">轉換到文字筆記</string>
     <string name="copied_link">連結已複製至剪貼簿</string>
-    <string name="crash_export_backup">很遺憾，備份匯出失敗了。\n您可以使用「%1$s」按鈕回報此異常狀況，或嘗試透過「%2$s」匯出原始資料庫檔案（SQLite）。該檔案僅包含筆記內容，不包含附件。但若匯出成功，您可以透過「從其他應用程式匯入」選項將其匯入回應用程式中。</string>
-    <string name="crash_export_backup_failed">很遺憾，備份匯出失敗了。\n請使用 \'%1$s\' 按鈕回報此異常狀況</string>
-    <string name="crash_export_backup_message">您可以點擊「%1$s」來嘗試備份您的筆記。\n如果當機導致資料損毀或損壞，此操作可能會失敗。若發生這種情況，請使用「%2$s」按鈕回報當機</string>
-    <string name="crash_export_raw_backup_failed">很遺憾，匯出已建立檢查點的資料庫失敗了。\n僅能在 \'%1$s\' 處建立原始資料庫檔案的副本。請使用 \'%2$s\' 按鈕回報此當機狀況</string>
     <string name="crash_message">發生意外錯誤。 抱歉造成不便。</string>
     <string name="create_github_issue">創建 Github 問題</string>
     <string name="creation_date">建立時間</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">插入SD卡以錄音</string>
     <string name="insert_an_sd_card_files">插入SD卡以新增檔案</string>
     <string name="insert_an_sd_card_images">插入SD卡以新增圖片</string>
-    <string name="install_a_browser"> 安裝瀏覽器打開此連結</string>
     <string name="install_an_email">安裝電子信箱應用來傳送回饋</string>
     <string name="invalid_backup">無效的備份</string>
     <string name="invalid_evernote">提供的 Evernote ENEX 檔案無效</string>
@@ -307,8 +299,6 @@
     <string name="repetition">重複</string>
     <string name="repetition_custom">自訂重複次數</string>
     <string name="repetition_value_hint">價值</string>
-    <string name="report_bug">報告錯誤</string>
-    <string name="report_bug_stacktrace_too_long">由於當機日誌過長，無法自動預填至 GitHub 問題中，因此已將當機日誌複製到您的剪貼簿中。\n當您點擊「%1$s」時，瀏覽器將會開啟，以便為您的當機問題建立 GitHub 問題。請務必將自動複製的當機日誌貼上至 GitHub 問題的「（可選）相關日誌輸出」欄位中。</string>
     <string name="report_crash">使用崩潰日誌報告錯誤</string>
     <string name="reset_settings">重置設定</string>
     <string name="reset_settings_message">所有設定都將重設為預設值</string>

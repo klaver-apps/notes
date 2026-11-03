@@ -30,6 +30,7 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.google.android.material.textview.MaterialTextView
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.activities.BaseSimpleActivity
 import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
 import com.klaver.notes.cancelAutoRemoveOldDeletedNotes
@@ -83,12 +84,8 @@ import com.klaver.notes.scheduleAutoRemoveOldDeletedNotes
 import com.klaver.notes.utils.MIME_TYPE_JSON
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.backup.exportPreferences
-import com.klaver.notes.utils.copyToClipBoard
-import com.klaver.notes.utils.getExternalCrashesDirectory
 import com.klaver.notes.utils.getExtraBooleanFromBundleOrIntent
-import com.klaver.notes.utils.openExternalMediaFolder
 import com.klaver.notes.utils.security.AuthenticatorProvider
-import com.klaver.notes.utils.viewLogs
 import com.klaver.notes.utils.wrapWithChooser
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -114,54 +111,21 @@ class SettingsFragment : Fragment() {
 
     private lateinit var selectedImportSource: ImportSource
 
-    /** Category displayed by this page, see [SettingsCategory]. */
-    private val category: SettingsCategory
-        get() =
-            arguments?.getString(ARG_CATEGORY)?.let { name ->
-                SettingsCategory.entries.firstOrNull { it.name == name }
-            } ?: SettingsCategory.DISPLAY
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
         val binding = FragmentSettingsBinding.inflate(inflater)
-        binding.CategoryTitle.setText(category.titleResId)
-        // Only the settings of the displayed category are set up
+        setupGeneral(binding)
         model.preferences.apply {
-            when (category) {
-                // Thème et accent : écran Apparence de Commons, ouvert depuis la page racine
-                SettingsCategory.APPEARANCE,
-                SettingsCategory.DISPLAY -> {
-                    binding.SectionDisplay.isVisible = true
-                    setupDisplay(binding)
-                }
-                SettingsCategory.NOTES -> {
-                    binding.SectionNotes.isVisible = true
-                    setupNotesAndLists(binding)
-                }
-                SettingsCategory.BACKUPS -> {
-                    binding.SectionBackups.isVisible = true
-                    setupBackup(binding)
-                    setupAutoBackups(binding)
-                    setupBackupPassword(binding)
-                }
-                SettingsCategory.PRIVACY -> {
-                    binding.SectionPrivacy.isVisible = true
-                    setupSecurity(binding)
-                }
-                // À propos : écran de Commons, ouvert depuis la page racine
-                SettingsCategory.ABOUT,
-                SettingsCategory.HELP -> {
-                    binding.SectionHelp.isVisible = true
-                    setupHelp(binding)
-                }
-                SettingsCategory.ADVANCED -> {
-                    binding.SectionAdvanced.isVisible = true
-                    setupSettings(binding)
-                }
-            }
+            setupDisplay(binding)
+            setupNotesAndLists(binding)
+            setupBackup(binding)
+            setupAutoBackups(binding)
+            setupBackupPassword(binding)
+            setupSecurity(binding)
+            setupSettings(binding)
         }
         return binding.root
     }
@@ -176,15 +140,17 @@ class SettingsFragment : Fragment() {
                     EXTRA_SHOW_IMPORT_BACKUPS_FOLDER,
                     false,
                 )
-        // Handled once (the root page forwards it to the backups category)
+        // Handled once, then the page scrolls to the backups
         arguments?.remove(EXTRA_SHOW_IMPORT_BACKUPS_FOLDER)
-        showImportBackupsFolder.let {
-            if (it) {
-                model.refreshBackupsFolder(
-                    requireContext(),
-                    askForUriPermissions = ::askForUriPermissions,
-                )
-            }
+        activity?.intent?.removeExtra(EXTRA_SHOW_IMPORT_BACKUPS_FOLDER)
+        if (showImportBackupsFolder) {
+            val scrollView = view.findViewById<View>(R.id.NestedScrollView)
+            val backups = view.findViewById<View>(R.id.SectionBackups)
+            scrollView.post { scrollView.scrollTo(0, backups.top) }
+            model.refreshBackupsFolder(
+                requireContext(),
+                askForUriPermissions = ::askForUriPermissions,
+            )
         }
     }
 
@@ -881,17 +847,6 @@ class SettingsFragment : Fragment() {
                                 )
                         }
                     }
-                    .also {
-                        selectedImportSource.documentationUrl?.let<String, Unit> { docUrl ->
-                            it.setNegativeButton(R.string.help) { _, _ ->
-                                val intent =
-                                    Intent(Intent.ACTION_VIEW)
-                                        .apply { data = Uri.parse(docUrl) }
-                                        .wrapWithChooser(requireContext())
-                                startActivity(intent)
-                            }
-                        }
-                    }
                     .setNeutralButton(CommonsR.string.cancel) { dialog, _ -> dialog.cancel() }
                     .showAndFocus(allowFullSize = true)
             }
@@ -1029,48 +984,31 @@ class SettingsFragment : Fragment() {
     }
 
     /**
-     * Aide et diagnostic, propre à Notes : journal de l'app et plantages. Les liens vers le projet
-     * NotallyX d'origine (signalement, suggestions, avis, dons, documentation) ne sont plus
-     * proposés.
+     * Couleurs et réglages généraux, comme dans les apps Fossify forkées : Apparence de Commons,
+     * puis la page système de l'app (langue et notifications).
      */
-    private fun setupHelp(binding: FragmentSettingsBinding) {
-        binding.ViewLogs.setOnClickListener { (requireContext() as ContextWrapper).viewLogs() }
-        binding.ViewCrashLogs.setOnClickListener { viewCrashes() }
-    }
-
-    private fun viewCrashes() {
-        (requireContext() as ContextWrapper).let { context ->
-            val externalCrashesDirectory = context.getExternalCrashesDirectory()
-            context
-                .alertDialogBuilder()
-                .setMessage(
-                    "${getString(R.string.view_crash_logs)}: ${externalCrashesDirectory.absolutePath}"
-                )
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(CommonsR.string.copy) { _, _ ->
-                    context.copyToClipBoard(externalCrashesDirectory.absolutePath)
-                }
-                .show()
-            context.openExternalMediaFolder(externalCrashesDirectory)
+    private fun setupGeneral(binding: FragmentSettingsBinding) {
+        binding.Appearance.setOnClickListener {
+            (activity as? BaseSimpleActivity)?.startCustomizationActivity()
+        }
+        binding.SystemSettings.setOnClickListener {
+            val context = requireContext()
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData("package:${context.packageName}".toUri())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }
     }
 
     private fun displayChooseBackupFolderDialog() {
-        val hintText =
-            try {
-                getString(R.string.auto_backups_folder_hint, getString(R.string.documentation))
-            } catch (_: Exception) {
-                getString(R.string.auto_backups_folder_hint)
-            }
         showDialog(
-            hintText,
+            R.string.auto_backups_folder_hint,
             R.string.choose_folder,
             { _, _ ->
                 val intent = Intent(ACTION_OPEN_DOCUMENT_TREE).wrapWithChooser(requireContext())
                 chooseBackupFolderActivityResultLauncher.launch(intent)
             },
-            R.string.documentation,
-            { _, _ -> openDocsLink("features/backups#using-cloud-storagewebdav") },
             fullSize = true,
         )
     }
@@ -1194,16 +1132,6 @@ class SettingsFragment : Fragment() {
         )
     }
 
-    private fun openLink(link: String) {
-        val uri = link.toUri()
-        val intent = Intent(Intent.ACTION_VIEW, uri).wrapWithChooser(requireContext())
-        startActivity(intent)
-    }
-
-    private fun openDocsLink(docPath: String) {
-        openLink("https://crustack.github.io/NotallyX/docs/$docPath")
-    }
-
     private fun askForUriPermissions(uri: Uri) {
         chooseBackupFolderActivityResultLauncher.launch(
             Intent(ACTION_OPEN_DOCUMENT_TREE).apply {
@@ -1216,8 +1144,6 @@ class SettingsFragment : Fragment() {
         private const val TAG_ALPHA = 0x1F
 
         private const val TAG = "SettingsFragment"
-        const val ARG_CATEGORY = "category"
-        const val ARG_TITLE = "title"
 
         /** Choices of the frequency of the automatic backups, in days. */
         private val BACKUP_PERIOD_PRESETS = listOf(1, 7, 30)

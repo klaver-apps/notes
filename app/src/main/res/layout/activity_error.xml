@@ -145,17 +145,6 @@
                 app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/ReportButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/ardoise_space_2"
-                android:text="@string/report_bug"
-                app:icon="@drawable/link"
-                app:iconGravity="textStart"
-                app:strokeColor="?attr/colorPrimary"/>
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/ExportBackupButton"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"

@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Ao ativar essa opção, um backup (\"NotallyX_AutoBackup.zip\") será criado automaticamente na \"Pasta de Backups\" sempre que você sair de uma nota.\nIsso pode afetar o desempenho.</string>
     <string name="auto_backup_skipped_files">Ignorados: arquivos/imagens anexados %1$dausentes</string>
     <string name="auto_backups_folder">Pasta de Backups</string>
-    <string name="auto_backups_folder_hint">Pasta na qual todos os backups automáticos vão ser salvos.\nSe você quiser usar algum Cloud-Storage/WebDAV para seus Backups, por favor, leia a documentação (click \"%1$s\")</string>
     <string name="auto_backups_folder_rechoose">Você precisa selecionar novamente a pasta de backups para que o Notes tenha permissão de gravação.\nVocê também pode tocar em Cancelar para pular a importação do valor da pasta de backups.</string>
     <string name="auto_backups_folder_set">Primeiro defina uma pasta de backup acima</string>
     <string name="auto_remove_deleted_notes">Excluir automaticamente as notas excluídas de forma definitiva após</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Biometria não está disponível para esse dispositivo</string>
     <string name="biometrics_not_setup">Biometria/PIN ainda não está configurado para este dispositivo</string>
     <string name="biometrics_setup_failure">Falha ao configurar bloqueio biométrico/PIN</string>
-    <string name="biometrics_setup_failure_decrypt">Falha na descriptografia do banco de dados. Use \'%1$s\' para reportar o erro</string>
-    <string name="biometrics_setup_failure_encrypt">Falha na criptografia do banco de dados. Use \'%1$s\' para reportar o erro</string>
     <string name="biometrics_setup_success">Bloqueio biométrico/PIN ativado</string>
     <string name="bold">Negrito</string>
     <string name="calculating">Calculando…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Converter para Lista</string>
     <string name="convert_to_text_note">Converter para Nota de Texto</string>
     <string name="copied_link">Link copiado para a área de transferência</string>
-    <string name="crash_export_backup">Infelizmente, a exportação do backup falhou.\nVocê pode usar o botão \'%1$s\' para relatar a falha ou tentar exportar o arquivo bruto do banco de dados (SQLite) por meio de \'%2$s\'. Ele incluirá apenas o conteúdo das notas, sem anexos. Mas, se a exportação for bem-sucedida, você poderá importá-lo de volta por meio da opção “Importar de outros aplicativos”.</string>
-    <string name="crash_export_backup_failed">Infelizmente, a exportação do backup falhou. Por favor use o botão \'%1$s\' para reportar o crash</string>
-    <string name="crash_export_backup_message">Você pode tentar criar um backup de suas notas tocando em \'%1$s\'. Isso pode falhar se o crash levar a dados corrompidos. Nesse caso, use o botão \'%2$s\' para reportar o crash</string>
-    <string name="crash_export_raw_backup_failed">Infelizmente, não foi possível exportar o banco de dados com ponto de verificação.\nFoi possível criar apenas uma cópia dos arquivos brutos do banco de dados em \'%1$s\'. Use o botão \'%2$s\' para relatar a falha</string>
     <string name="crash_message">Ocorreu um erro inesperado. Desculpe o inconveniente.</string>
     <string name="create_github_issue">Criar Problema no Github</string>
     <string name="creation_date">Criado</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Insira um cartão SD para gravar áudio</string>
     <string name="insert_an_sd_card_files">Insira um cartão SD para adicionar arquivos</string>
     <string name="insert_an_sd_card_images">Insira um cartão SD para adicionar imagens</string>
-    <string name="install_a_browser">Instale um navegador para abrir este link</string>
     <string name="install_an_email">Instale um aplicativo de e-mail para enviar feedback</string>
     <string name="invalid_backup">Backup inválido</string>
     <string name="invalid_evernote">Arquivo Evernote ENEX fornecido é inválido</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Repetição</string>
     <string name="repetition_custom">Repetição personalizada</string>
     <string name="repetition_value_hint">Valor</string>
-    <string name="report_bug">Reportar Bug</string>
-    <string name="report_bug_stacktrace_too_long">Os logs de crash são muito longos para preencher automaticamente as issues do GitHub; portanto, os logs foram copiados para sua área de transferência. Ao clicar em \'%1$s\', seu navegador abrirá para criar uma issue no GitHub para seu crash. É importante que você cole os logs copiados no campo opcional \'(Optional) Relevant log output\'.</string>
     <string name="report_crash">Reportar bug com logs de crash</string>
     <string name="reset_settings">Redefinir configurações</string>
     <string name="reset_settings_message">Todas as configurações serão redefinidas para o valor padrão</string>

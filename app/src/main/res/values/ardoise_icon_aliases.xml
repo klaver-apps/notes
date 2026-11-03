@@ -33,7 +33,6 @@
     <item name="document_scanner" type="drawable">@drawable/ardoise_ic_document_scanner</item>
     <item name="edit" type="drawable">@drawable/ardoise_ic_edit</item>
     <item name="edit_calendar" type="drawable">@drawable/ardoise_ic_edit_calendar</item>
-    <item name="edit_note" type="drawable">@drawable/ardoise_ic_edit_note</item>
     <item name="error" type="drawable">@drawable/ardoise_ic_error</item>
     <item name="event" type="drawable">@drawable/ardoise_ic_event</item>
     <item name="expand_more" type="drawable">@drawable/ardoise_ic_keyboard_arrow_down</item>
@@ -51,14 +50,12 @@
     <item name="label_more" type="drawable">@drawable/ardoise_ic_new_label</item>
     <item name="label_off" type="drawable">@drawable/ardoise_ic_label_off</item>
     <item name="link" type="drawable">@drawable/ardoise_ic_link</item>
-    <item name="lock" type="drawable">@drawable/ardoise_ic_lock</item>
     <item name="more_horiz" type="drawable">@drawable/ardoise_ic_more_horiz</item>
     <item name="more_vert" type="drawable">@drawable/ardoise_ic_more_vert</item>
     <item name="notebook" type="drawable">@drawable/ardoise_ic_sticky_note_2</item>
     <item name="notebook_multiple" type="drawable">@drawable/ardoise_ic_note_stack</item>
     <item name="notification_delete" type="drawable">@drawable/ardoise_ic_notifications_off</item>
     <item name="notifications" type="drawable">@drawable/ardoise_ic_notifications</item>
-    <item name="open_in_new" type="drawable">@drawable/ardoise_ic_open_in_new</item>
     <item name="pin" type="drawable">@drawable/ardoise_ic_keep</item>
     <item name="pinboard" type="drawable">@drawable/ardoise_ic_keep_public</item>
     <item name="pinboard_filled" type="drawable">@drawable/ardoise_ic_keep_public_fill</item>
@@ -80,8 +77,6 @@
     <item name="star_rate_filled" type="drawable">@drawable/ardoise_ic_star_fill</item>
     <item name="text_file" type="drawable">@drawable/ardoise_ic_text_snippet</item>
     <item name="text_format" type="drawable">@drawable/ardoise_ic_text_fields</item>
-    <item name="translate" type="drawable">@drawable/ardoise_ic_translate</item>
-    <item name="tune" type="drawable">@drawable/ardoise_ic_tune</item>
     <item name="unarchive" type="drawable">@drawable/ardoise_ic_unarchive</item>
     <item name="undo" type="drawable">@drawable/ardoise_ic_undo</item>
     <item name="unpin" type="drawable">@drawable/ardoise_ic_keep_off</item>

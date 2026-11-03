@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Når denne funktion er aktiveret, oprettes der automatisk en sikkerhedskopi („NotallyX_AutoBackup.zip“) i den konfigurerede „Backups Folder“, hver gang man lukker en note.\nVær opmærksom på, at dette kan påvirke ydeevnen</string>
     <string name="auto_backup_skipped_files">Oversprunget – manglende%1$d vedhæftede filer/billeder</string>
     <string name="auto_backups_folder">Mappen »Backups«</string>
-    <string name="auto_backups_folder_hint">Mappe, hvor alle automatiske sikkerhedskopier gemmes.\nHvis du ønsker at bruge Cloud-Storage/WebDAV til dine sikkerhedskopier, bedes du læse vejledningen (klik på „%1$s”)</string>
     <string name="auto_backups_folder_rechoose">Du skal vælge en ny sikkerhedskopieringsmappe, så Notes har skrivetilladelse til den.\nDu kan også trykke på »Annuller« for at springe importen af værdien for sikkerhedskopieringsmappen over</string>
     <string name="auto_backups_folder_set">Opret først en mappe til sikkerhedskopier ovenfor</string>
     <string name="auto_remove_deleted_notes">Slet slette notater automatisk og permanent efter</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Denne enhed har ingen biometriske funktioner</string>
     <string name="biometrics_not_setup">Biometri/PIN-kode er endnu ikke konfigureret på din enhed</string>
     <string name="biometrics_setup_failure">Det lykkedes ikke at konfigurere biometrisk lås/PIN-lås</string>
-    <string name="biometrics_setup_failure_decrypt">Det lykkedes ikke at dekryptere databasen.\nBrug \'%1$s\' til at indberette fejlen</string>
-    <string name="biometrics_setup_failure_encrypt">Krypteringen af databasen mislykkedes.\nBrug \'%1$s\' til at rapportere fejlen</string>
     <string name="biometrics_setup_success">Biometrisk lås/PIN-lås er blevet aktiveret</string>
     <string name="bold">Fed</string>
     <string name="calculating">Beregner…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Konverter til liste</string>
     <string name="convert_to_text_note">Konverter til tekstnote</string>
     <string name="copied_link">Linket er kopieret til udklipsholderen</string>
-    <string name="crash_export_backup">Desværre mislykkedes eksporten af sikkerhedskopien.\nDu kan bruge knappen \'%1$s\' til at indberette fejlen eller prøve at eksportere den rå databasefil (SQLite) via \'%2$s\'. Den vil kun indeholde indholdet af notaterne, ikke vedhæftede filer. Men hvis det lykkes, kan du importere den tilbage via indstillingen »Importer fra andre apps«.</string>
-    <string name="crash_export_backup_failed">Desværre mislykkedes eksporten af sikkerhedskopien.\nBrug venligst knappen \'%1$s\' til at indberette nedbruddet</string>
-    <string name="crash_export_backup_message">Du kan prøve at lave en sikkerhedskopi af dine noter ved at klikke på \'%1$s\'.\nDette kan mislykkes, hvis nedbruddet har medført beskadigede eller ødelagte data. I så fald bedes du bruge knappen \'%2$s\' til at rapportere nedbruddet</string>
-    <string name="crash_export_raw_backup_failed">Desværre mislykkedes eksporten af den gemte database.\nDer kunne kun oprettes en kopi af de rå databasefiler i \'%1$s\'. Brug venligst knappen \'%2$s\' til at rapportere fejlen</string>
     <string name="crash_message">Der opstod en uventet fejl.\nVi beklager ulejligheden.</string>
     <string name="create_github_issue">Opret en Github-issue</string>
     <string name="creation_date">Oprettet</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Sæt et SD-kort i for at optage lyd</string>
     <string name="insert_an_sd_card_files">Indsæt et SD-kort for at tilføje filer</string>
     <string name="insert_an_sd_card_images">Indsæt et SD-kort for at tilføje billeder</string>
-    <string name="install_a_browser">Installer en browser for at åbne dette link</string>
     <string name="install_an_email">Installer en e-mail-app for at sende feedback</string>
     <string name="invalid_backup">Ugyldig sikkerhedskopi</string>
     <string name="invalid_evernote">Der er angivet en ugyldig Evernote ENEX-fil</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Gentagelse</string>
     <string name="repetition_custom">Brugerdefineret gentagelse</string>
     <string name="repetition_value_hint">Værdi</string>
-    <string name="report_bug">Rapporter fejl</string>
-    <string name="report_bug_stacktrace_too_long">Fejllogfilerne er for lange til automatisk at udfylde GitHub-issuet med dem, og derfor er fejllogfilerne blevet kopieret til dit udklipsholder.\nNår du klikker på \'%1$s\', åbnes din browser, så du kan oprette et GitHub-issue for din fejl.Det er vigtigt, at du indsætter de automatisk kopierede fejlrapporter i feltet \'(Valgfrit) Relevant logoutput\' i Github-sagen.</string>
     <string name="report_crash">Indberet fejl med nedbrudslogfiler</string>
     <string name="reset_settings">Nulstil indstillinger</string>
     <string name="reset_settings_message">Alle indstillinger vil blive nulstillet til deres standardværdier</string>

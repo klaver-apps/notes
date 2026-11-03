@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.EditText
 import androidx.annotation.IdRes
 import androidx.core.graphics.Insets
-import androidx.core.os.bundleOf
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -49,8 +48,6 @@ import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
 import com.klaver.notes.presentation.activity.main.fragment.LabelsFragment
-import com.klaver.notes.presentation.activity.main.fragment.settings.SettingsCategory
-import com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
@@ -178,20 +175,13 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/settings/00_initial.png"
                 )
-            // Each category of Notes has its own page; Appearance and About open screens of Commons
-            SettingsCategory.entries
-                .filter { it != SettingsCategory.APPEARANCE && it != SettingsCategory.ABOUT }
-                .forEachIndexed { index, category ->
-                    scenario.openSettingsCategory(category)
-                    scenario.scrollAndScreenshotScrollView(
-                        R.id.NestedScrollView,
-                        {
-                            "${ScreenshotTests::class.java.simpleName}/settings/${"%02d".format(index + 1)}_${category.name.lowercase()}_${"%02d".format(it)}.png"
-                        },
-                    )
-                    scenario.onActivity { activity -> activity.navController().popBackStack() }
-                    ShadowLooper.idleMainLooper()
-                }
+            // All the settings on one page, as in the forked Fossify apps
+            scenario.scrollAndScreenshotScrollView(
+                R.id.NestedScrollView,
+                {
+                    "${ScreenshotTests::class.java.simpleName}/settings/01_page_${"%02d".format(it)}.png"
+                },
+            )
         }
     }
 
@@ -486,8 +476,6 @@ class ScreenshotTests {
         ActivityScenario.launch<MainActivity>(settingsIntent).use { scenario ->
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/05_settings.png")
-            scenario.openSettingsCategory(SettingsCategory.DISPLAY)
-            onView(isRoot()).captureRoboImage("$folder/08_settings_display.png")
             // Choices open in a menu anchored to the row
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.CardDensity).performClick()
@@ -570,25 +558,6 @@ class ScreenshotTests {
                 .setVisible(WindowInsetsCompat.Type.ime(), visible)
                 .build()
         ViewCompat.dispatchApplyWindowInsets(findViewById(R.id.main_content_layout), insets)
-    }
-
-    private fun MainActivity.navController() =
-        (supportFragmentManager.findFragmentById(R.id.NavHostFragment) as NavHostFragment)
-            .navController
-
-    private fun ActivityScenario<MainActivity>.openSettingsCategory(category: SettingsCategory) {
-        onActivity { activity ->
-            activity
-                .navController()
-                .navigate(
-                    R.id.SettingsCategory,
-                    bundleOf(
-                        SettingsFragment.ARG_CATEGORY to category.name,
-                        SettingsFragment.ARG_TITLE to activity.getString(category.titleResId),
-                    ),
-                )
-        }
-        ShadowLooper.idleMainLooper()
     }
 
     private fun ActivityScenario<MainActivity>.labelsFragment(action: (LabelsFragment) -> Unit) {

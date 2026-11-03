@@ -74,13 +74,6 @@
 
         </activity>
 
-        <!-- Écrans de Commons : À propos (licences et FAQ sont déclarées par Commons) -->
-        <activity
-            android:name="com.klaver.commons.activities.AboutActivity"
-            android:exported="false"
-            android:label="@string/about"
-            android:parentActivityName=".presentation.activity.main.MainActivity" />
-
         <receiver
             android:name="com.klaver.commons.receivers.FossifyBroadcastReceiver"
             tools:node="remove" />

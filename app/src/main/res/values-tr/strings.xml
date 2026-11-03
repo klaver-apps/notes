@@ -29,7 +29,6 @@
     <string name="auto_backup_on_save_hint">Bu özelliği etkinleştirdiğinizde, bir nottan her çıktığınızda yapılandırılmış “Yedekleme Klasörü”nde otomatik olarak bir yedek (“NotallyX_AutoBackup.zip”) oluşturulur.\nBunun performansı etkileyebileceğini lütfen unutmayın</string>
     <string name="auto_backup_skipped_files">Atlandı  ekli dosyalar/resimler %1$deksik</string>
     <string name="auto_backups_folder">Yedekler Klasörü</string>
-    <string name="auto_backups_folder_hint">Tüm otomatik yedeklemelerin depolanacağı klasör.\nYedeklemeleriniz için Bulut Depolama/WebDAV kullanmak istiyorsanız, lütfen belgeleri okuyun (\"%1$s\" düğmesine tıklayın)</string>
     <string name="auto_backups_folder_rechoose">Notes’in Yedekleme Klasörüne yazma iznine sahip olması için bu klasörü yeniden seçmeniz gerekir.\nYedekleme Klasörü değerini içe aktarmayı atlamak için “İptal” düğmesine de basabilirsiniz</string>
     <string name="auto_backups_folder_set">Öncelikle “Yedeklemeler” klasörünü oluşturun</string>
     <string name="auto_remove_deleted_notes">Silinen Notları şu süreden sonra otomatik olarak kalıcı olarak sil</string>
@@ -54,8 +53,6 @@
     <string name="biometrics_no_support">Bu cihazda biyometrik özellik bulunmamaktadır</string>
     <string name="biometrics_not_setup">Cihazınızda biyometrik kimlik doğrulama ve PIN henüz ayarlanmamıştır</string>
     <string name="biometrics_setup_failure">Biyometrik/PIN kilidi kurulamadı</string>
-    <string name="biometrics_setup_failure_decrypt">Veritabanının şifresinin çözülmesi başarısız oldu.\nHatayı bildirmek için lütfen \'%1$s\' kullanın</string>
-    <string name="biometrics_setup_failure_encrypt">Veritabanının şifrelenmesi başarısız oldu.\nHatayı bildirmek için lütfen \'%1$s\' kullanın</string>
     <string name="biometrics_setup_success">Biyometrik/PIN kilidi etkinleştirildi</string>
     <string name="bold">Kalın</string>
     <string name="calculating">Hesaplanıyor…</string>
@@ -94,10 +91,6 @@
     <string name="convert_to_list_note">Listeye Dönüştür</string>
     <string name="convert_to_text_note">Metin Notuna Dönüştür</string>
     <string name="copied_link">Bağlantı panoya kopyalandı</string>
-    <string name="crash_export_backup">Maalesef yedekleme işlemi başarısız oldu.\n‘’%1$s düğmesini kullanarak hatayı bildirebilir veya ‘’%2$s aracılığıyla ham veritabanı dosyasını (SQLite) dışa aktarmayı deneyebilirsiniz. Bu işlem yalnızca notların içeriğini içerecek, ekler dahil edilmeyecektir. Ancak işlem başarılı olursa, “Diğer uygulamalardan içe aktar” seçeneği aracılığıyla dosyayı geri içe aktarabilirsiniz.</string>
-    <string name="crash_export_backup_failed">Maalesef yedekleme işlemi başarısız oldu.\nLütfen çökmeyi bildirmek için \'%1$s\' düğmesini kullanın</string>
-    <string name="crash_export_backup_message">“”%1$s düğmesine tıklayarak notlarınızın yedeğini oluşturmayı deneyebilirsiniz.\nSistem çökmesi verilerin bozulmasına veya zarar görmesine yol açmışsa bu işlem başarısız olabilir. Böyle bir durumda, lütfen “”%2$s düğmesini kullanarak sistem çökmesini bildirin</string>
-    <string name="crash_export_raw_backup_failed">Maalesef, kontrol noktası oluşturulmuş veritabanının dışa aktarılması başarısız oldu.\n\'%1$s\' konumunda yalnızca ham veritabanı dosyalarının bir kopyası oluşturulabildi. Arızayı bildirmek için lütfen \'%2$s\' düğmesini kullanın</string>
     <string name="crash_message">Beklenmedik bir hata oluştu.\nYaşadığınız rahatsızlıktan dolayı özür dileriz.</string>
     <string name="create_github_issue">GitHub Sorunu Oluştur</string>
     <string name="creation_date">Oluşturuldu</string>
@@ -212,7 +205,6 @@
     <string name="insert_an_sd_card_audio">Ses kaydı yapmak için bir SD kart takın</string>
     <string name="insert_an_sd_card_files">Dosya eklemek için bir SD kart takın</string>
     <string name="insert_an_sd_card_images">Görüntü eklemek için bir SD kart takın</string>
-    <string name="install_a_browser">Bu bağlantıyı açmak için bir tarayıcı yükleyin</string>
     <string name="install_an_email">Geri bildirim göndermek için bir e-posta uygulaması yükleyin</string>
     <string name="invalid_backup">Geçersiz yedekleme</string>
     <string name="invalid_evernote">Geçersiz bir Evernote ENEX dosyası sağlandı</string>
@@ -307,8 +299,6 @@
     <string name="repetition">Tekrar</string>
     <string name="repetition_custom">Özel Tekrar</string>
     <string name="repetition_value_hint">Değer</string>
-    <string name="report_bug">Hatayı Bildir</string>
-    <string name="report_bug_stacktrace_too_long">Çökme günlükleri, GitHub sorun bildirimini otomatik olarak önceden doldurmak için çok uzun olduğundan, çökme günlükleri panonuza kopyalanmıştır.%1$sn“” seçeneğine tıkladığınızda, tarayıcınız açılacak ve çökme olayınız için bir GitHub sorun bildirimi oluşturulacaktır.Otomatik olarak kopyalanan çökme günlüklerini Github sorun bildiriminin \'(İsteğe bağlı) İlgili günlük çıktısı\' alanına yapıştırmanız önemlidir.</string>
     <string name="report_crash">Çökme günlükleriyle birlikte hatayı bildir</string>
     <string name="reset_settings">Ayarları Sıfırla</string>
     <string name="reset_settings_message">Tüm ayarlar varsayılan değerlerine sıfırlanacaktır</string>

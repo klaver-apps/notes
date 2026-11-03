@@ -31,7 +31,7 @@
     <string name="auto_backup_on_save_hint">By enabling this, a backup (\"NotallyX_AutoBackup.zip\") is automatically created in the configured \"Backups Folder\" whenever a note is exited.\nBe aware this might affect performance</string>
     <string name="auto_backup_skipped_files">Skipped %1$d missing attached files/images</string>
     <string name="auto_backups_folder">Backups Folder</string>
-    <string name="auto_backups_folder_hint">Folder in which all auto backups will be stored in.\nIf you want to use Cloud-Storage/WebDAV for your backups, please read the docs (click \"%1$s\")</string>
+    <string name="auto_backups_folder_hint">Folder in which all auto backups will be stored.</string>
     <string name="auto_backups_folder_rechoose">You need to re-choose your Backups Folder so that Notes has permission to write to it.\nYou can also press cancel to skip importing Backups Folder value</string>
     <string name="auto_backups_folder_set">Set up a Backups Folder above first</string>
     <string name="auto_remove_deleted_notes">Auto remove deleted Notes permanently after</string>
@@ -56,8 +56,8 @@
     <string name="biometrics_no_support">No biometric features available on this device</string>
     <string name="biometrics_not_setup">Biometrics/PIN are not setup for your device yet</string>
     <string name="biometrics_setup_failure">Failed to setup Biometric/PIN lock</string>
-    <string name="biometrics_setup_failure_decrypt">Decryption of the database failed.\nPlease use \'%1$s\' to report the error</string>
-    <string name="biometrics_setup_failure_encrypt">Encryption of the database failed.\nPlease use \'%1$s\' to report the error</string>
+    <string name="biometrics_setup_failure_decrypt">Decryption of the database failed.</string>
+    <string name="biometrics_setup_failure_encrypt">Encryption of the database failed.</string>
     <string name="biometrics_setup_success">Biometric/PIN lock has been enabled</string>
     <string name="bold">Bold</string>
     <string name="calculating">Calculating…</string>
@@ -97,10 +97,10 @@
     <string name="convert_to_text_note">Convert to Text Note</string>
     <string name="copied_link">Copied Link to Clipboard</string>
     <string name="count" translatable="false">%1$d / %2$d</string>
-    <string name="crash_export_backup">Unfortunately, exporting the backup failed.\nYou can use \'%1$s\' button to report the crash or try to export the raw database file (SQLite) via \'%2$s\'. It will only include notes contents, no attachments. But if it succeeds you can import it back via the Import from other apps option.</string>
-    <string name="crash_export_backup_failed">Unfortunately, exporting the backup failed.\nPlease use the \'%1$s\' button to report the crash</string>
-    <string name="crash_export_backup_message">You can try to create a backup of your notes by clicking \'%1$s\'.\nThis might fail if the crash lead to broken/corrupted data. In that case, please use the \'%2$s\' button to report the crash</string>
-    <string name="crash_export_raw_backup_failed">Unfortunately, exporting the checkpointed database failed.\nOnly a copy of the raw database files could be created at \'%1$s\'. Please use the \'%2$s\' button to report the crash</string>
+    <string name="crash_export_backup">Unfortunately, exporting the backup failed.\nYou can try to export the raw database file (SQLite) via \'%1$s\'. It will only include notes contents, no attachments. But if it succeeds you can import it back via the Import from other apps option.</string>
+    <string name="crash_export_backup_failed">Unfortunately, exporting the backup failed.</string>
+    <string name="crash_export_backup_message">You can try to create a backup of your notes by clicking \'%1$s\'.\nThis might fail if the crash led to broken or corrupted data.</string>
+    <string name="crash_export_raw_backup_failed">Unfortunately, exporting the checkpointed database failed.\nOnly a copy of the raw database files could be created at \'%1$s\'.</string>
     <string name="crash_message">An unexpected error occurred.\nSorry for the inconvenience.</string>
     <string name="create_github_issue">Create Github Issue</string>
     <string name="creation_date">Created</string>
@@ -215,7 +215,6 @@
     <string name="insert_an_sd_card_audio">Insert an SD card to record audio</string>
     <string name="insert_an_sd_card_files">Insert an SD card to add files</string>
     <string name="insert_an_sd_card_images">Insert an SD card to add images</string>
-    <string name="install_a_browser">Install a browser to open this link</string>
     <string name="install_an_email">Install an email app to send feedback</string>
     <string name="invalid_backup">Invalid backup</string>
     <string name="invalid_evernote">Invalid Evernote ENEX File provided</string>
@@ -314,8 +313,6 @@
     <string name="repetition">Repetition</string>
     <string name="repetition_custom">Custom Repetition</string>
     <string name="repetition_value_hint">Value</string>
-    <string name="report_bug">Report Bug</string>
-    <string name="report_bug_stacktrace_too_long">The crash logs are too long to automatically pre-fill the Github issue with it, therefore the crash logs have been copied to your clipboard.\nWhen you click \'%1$s\', your browser will open to create a Github issue for your crash.It is important that you paste the automatically copied crash logs into the Github issue\'s \'(Optional) Relevant log output\' field.</string>
     <string name="report_crash">Report bug with crash logs</string>
     <string name="reset_settings">Reset Settings</string>
     <string name="reset_settings_message">All Settings will be reset to their default value</string>
@@ -535,7 +532,6 @@
     <string name="backup_now">Back up now…</string>
     <string name="restore_backup">Restore a backup…</string>
     <string name="import_from_other_app">Import from another app…</string>
-    <string name="help_and_diagnostics">Help and diagnostics</string>
     <string name="export_settings_action">Export settings…</string>
     <string name="import_settings_action">Import settings…</string>
     <string name="reset_settings_action">Reset settings…</string>
@@ -545,23 +541,7 @@
     <string name="notes_and_lists">Notes &amp; lists</string>
     <string name="privacy">Privacy</string>
     <string name="advanced">Advanced</string>
-    <string name="settings_appearance_summary">Theme and accent color</string>
-    <string name="settings_display">Display</string>
-    <string name="settings_display_summary">Text size, cards</string>
-    <string name="settings_notes_summary">Start screen, lists, bin</string>
-    <string name="settings_backups_summary">Automatic, restore</string>
-    <string name="settings_privacy_summary">Lock, screenshots</string>
-    <string name="settings_about_summary">Version, licenses, FAQ</string>
-    <string name="version_with_commons" translatable="false">%1$s · Commons %2$s</string>
-    <string name="faq_backups_title">Where are my backups saved?</string>
-    <string name="faq_backups_text">In the folder chosen in Settings › Backups. A backup is a ZIP file with your notes, their attachments, the theme and the accent color. It can be protected with a password.</string>
-    <string name="faq_restore_title">How do I restore a backup?</string>
-    <string name="faq_restore_text">Open Settings › Backups › Restore a backup and choose the ZIP file. Notes already in the app are kept.</string>
-    <string name="faq_biometric_title">What does the biometric lock protect?</string>
-    <string name="faq_biometric_text">The app asks for your fingerprint, face or device PIN when it opens. If you also encrypt the database, its key is protected by the lock: keep a backup, a forgotten lock cannot be bypassed.</string>
-    <string name="settings_advanced_summary">Settings, data</string>
     <string name="language_and_notifications">Language and notifications</string>
-    <string name="version_number">Version %1$s</string>
     <string name="last_backup">Last backup: %1$s</string>
     <string name="after_duration">After %1$s</string>
     <string name="labels_in_drawer">Labels in the drawer…</string>

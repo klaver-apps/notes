@@ -47,7 +47,6 @@
     <string name="import_backup">Importér sikkerheitskopi</string>
     <string name="importing_backup">Importerer sikkerheitskopi</string>
     <string name="insert_an_sd_card_images">Sett inn eit SD-kort for å legga til bilete</string>
-    <string name="install_a_browser">Installer ein nettlesar for å opna lenkja</string>
     <string name="install_an_email">Installer ein e-postapp for å senda ein tilbakemelding</string>
     <string name="invalid_backup">Ugyldeg sikkerheitskopi</string>
     <string name="invalid_image">Ugyldeg bilete</string>
