@@ -8,6 +8,7 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Paint
@@ -928,11 +929,28 @@ fun Drawable.withTint(@ColorInt color: Int): Drawable {
     return wrappedDrawable
 }
 
+/**
+ * Texte lisible sur une couleur de note : le jeton Ardoise `ink` du thème clair sur une note
+ * claire, celui du thème sombre sur une note foncée, quel que soit le thème de l'app.
+ */
 @ColorInt
-fun Context.getContrastFontColor(@ColorInt backgroundColor: Int): Int {
-    return if (backgroundColor.isLightColor()) ContextCompat.getColor(this, R.color.TextDark)
-    else ContextCompat.getColor(this, R.color.TextLight)
-}
+fun Context.getContrastFontColor(@ColorInt backgroundColor: Int): Int =
+    ardoiseInk(night = !backgroundColor.isLightColor())
+
+private val ardoiseInkCache = mutableMapOf<Boolean, Int>()
+
+@ColorInt
+private fun Context.ardoiseInk(night: Boolean): Int =
+    ardoiseInkCache.getOrPut(night) {
+        val configuration =
+            Configuration(resources.configuration).apply {
+                uiMode =
+                    (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                        if (night) Configuration.UI_MODE_NIGHT_YES
+                        else Configuration.UI_MODE_NIGHT_NO
+            }
+        createConfigurationContext(configuration).getColor(CommonsR.color.ardoise_ink)
+    }
 
 fun @receiver:ColorInt Int.isLightColor() = ColorUtils.calculateLuminance(this) > 0.5
 
@@ -1090,7 +1108,8 @@ fun Context.restartApplication(
 @ColorInt
 fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()): Int {
     return when (color) {
-        BaseNote.COLOR_DEFAULT -> return getColorFromAttr(R.attr.colorSurface)
+        BaseNote.COLOR_DEFAULT ->
+            return getColorFromAttr(com.google.android.material.R.attr.colorSurface)
         else -> {
             val lightColor = android.graphics.Color.parseColor(color)
             if (darkMode) darkVariantOf(color, lightColor) else lightColor

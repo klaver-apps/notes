@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Whether the system bars should use dark icons (light background) -->
-    <bool name="light_system_bars">true</bool>
-</resources>
