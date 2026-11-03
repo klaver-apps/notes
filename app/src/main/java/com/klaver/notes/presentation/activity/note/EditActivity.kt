@@ -39,6 +39,7 @@ import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
+import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
@@ -57,6 +58,7 @@ import com.klaver.notes.presentation.bindLabels
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.displayEditLabelDialog
 import com.klaver.notes.presentation.extractColor
+import com.klaver.notes.presentation.getColorFromAttr
 import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.isLightColor
@@ -967,8 +969,13 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             CheckedListView.setBackgroundColor(colorInt)
             EditNoteReminderChip.setControlsContrastColorForAllViews(colorInt)
         }
-        setTopActionBarColor(colorInt)
-        setBottomAppBarColor(colorInt)
+        // Note sans couleur : barres sur le jeton Ardoise `bar` ; sinon, la couleur de la note
+        val barColor =
+            if (noteModel.color == BaseNote.COLOR_DEFAULT)
+                getColorFromAttr(CommonsR.attr.ardoiseBar)
+            else colorInt
+        setTopActionBarColor(barColor)
+        setBottomAppBarColor(barColor)
         if (::fileAdapter.isInitialized) fileAdapter.setColor(colorInt)
         if (::audioAdapter.isInitialized) audioAdapter.setColor(colorInt)
     }

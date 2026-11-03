@@ -5,7 +5,7 @@
   android:layout_height="wrap_content"
   android:baselineAligned="false"
   android:orientation="horizontal"
-  android:layout_marginStart="8dp"
+  android:layout_marginStart="@dimen/ardoise_space_2"
   android:weightSum="1">
 
   <LinearLayout
@@ -18,32 +18,32 @@
       android:id="@+id/DateTime"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
+      android:layout_marginStart="@dimen/ardoise_space_2"
       android:layout_gravity="center_vertical"
-      android:drawablePadding="8dp"
+      android:drawablePadding="@dimen/ardoise_space_2"
       app:drawableStartCompat="@drawable/event"
       android:maxLines="1"
-      android:layout_marginBottom="4dp"
-      android:layout_marginTop="4dp"
-      android:textAppearance="?attr/textAppearanceBodyLarge" />
+      android:layout_marginBottom="@dimen/ardoise_space_1"
+      android:layout_marginTop="@dimen/ardoise_space_1"
+      android:textAppearance="@style/TextAppearance.Ardoise.Body" />
 
     <TextView
       android:id="@+id/Repetition"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
+      android:layout_marginStart="@dimen/ardoise_space_2"
       android:layout_gravity="center_vertical"
-      android:drawablePadding="8dp"
+      android:drawablePadding="@dimen/ardoise_space_2"
       app:drawableStartCompat="@drawable/schedule"
       android:maxLines="1"
-      android:layout_marginBottom="4dp"
-      android:textAppearance="?attr/textAppearanceBodyLarge" />
+      android:layout_marginBottom="@dimen/ardoise_space_1"
+      android:textAppearance="@style/TextAppearance.Ardoise.Body" />
   </LinearLayout>
 
   <LinearLayout
     android:layout_width="wrap_content"
     android:layout_height="match_parent"
-    android:layout_marginStart="16dp"
+    android:layout_marginStart="@dimen/ardoise_space_4"
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
@@ -51,8 +51,8 @@
       android:id="@+id/EditButton"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:padding="8dp"
+      android:layout_marginStart="@dimen/ardoise_space_2"
+      android:padding="@dimen/ardoise_space_2"
       android:background="?attr/selectableItemBackground"
       android:contentDescription="@string/edit"
       app:srcCompat="@drawable/edit"
@@ -62,8 +62,8 @@
       android:id="@+id/DeleteButton"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:padding="8dp"
+      android:layout_marginStart="@dimen/ardoise_space_2"
+      android:padding="@dimen/ardoise_space_2"
       android:background="?attr/selectableItemBackground"
       android:contentDescription="@string/delete"
       app:srcCompat="@drawable/delete"

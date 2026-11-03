@@ -28,7 +28,7 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="end"
                 android:layout_marginTop="6dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="@dimen/ardoise_space_1"
                 android:layout_marginBottom="6dp"
                 android:alpha="0.25"
                 android:background="?attr/colorOutlineVariant" />
@@ -49,8 +49,8 @@
               android:layout_alignParentStart="true"
               android:background="?attr/selectableItemBackground"
               android:contentDescription="@string/drag_handle"
-              android:padding="8dp"
-              app:srcCompat="@drawable/drag_handle"
+              android:padding="@dimen/ardoise_space_2"
+              app:srcCompat="@drawable/ardoise_ic_drag_indicator"
               app:tint="?attr/colorControlNormal" />
 
             <com.google.android.material.checkbox.MaterialCheckBox
@@ -67,8 +67,8 @@
               android:layout_height="wrap_content"
               android:minHeight="48dp"
               android:gravity="top|start"
-              android:paddingTop="8dp"
-              android:paddingBottom="8dp"
+              android:paddingTop="@dimen/ardoise_space_2"
+              android:paddingBottom="@dimen/ardoise_space_2"
               android:layout_alignParentTop="true"
               android:layout_toEndOf="@id/CheckBox"
               android:layout_alignParentEnd="true"
@@ -77,7 +77,7 @@
               android:imeOptions="actionNext"
               android:inputType="textMultiLine"
               android:layout_marginEnd="48dp"
-              android:textAppearance="?attr/textAppearanceBodyLarge" />
+              android:textAppearance="@style/TextAppearance.Ardoise.Body" />
         </RelativeLayout>
     </cn.leaqi.drawer.SwipeDrawer>
 

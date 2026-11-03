@@ -5,16 +5,16 @@
     <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:paddingTop="8dp"
-      android:paddingStart="24dp"
-      android:paddingEnd="24dp"
+      android:paddingTop="@dimen/ardoise_space_2"
+      android:paddingStart="@dimen/ardoise_space_6"
+      android:paddingEnd="@dimen/ardoise_space_6"
       android:orientation="vertical">
 
         <TextView
           android:id="@+id/Message"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:textAppearance="?attr/textAppearanceBodySmall"
+          android:textAppearance="@style/TextAppearance.Ardoise.Caption"
           android:visibility="gone" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -27,8 +27,8 @@
               android:id="@+id/InputText1"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:layout_marginTop="12dp"
-              android:paddingBottom="8dp"
+              android:layout_marginTop="@dimen/ardoise_space_3"
+              android:paddingBottom="@dimen/ardoise_space_2"
               android:minLines="1"
               android:maxLines="1"
               android:layout_gravity="center_horizontal"
@@ -42,14 +42,14 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-          android:layout_marginTop="16dp">
+          android:layout_marginTop="@dimen/ardoise_space_4">
 
             <EditText
               android:id="@+id/InputText2"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:layout_marginTop="12dp"
-              android:paddingBottom="8dp"
+              android:layout_marginTop="@dimen/ardoise_space_3"
+              android:paddingBottom="@dimen/ardoise_space_2"
               android:minLines="1"
               android:maxLines="1"
               android:layout_gravity="center_horizontal"

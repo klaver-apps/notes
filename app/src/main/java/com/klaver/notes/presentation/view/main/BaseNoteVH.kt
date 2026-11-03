@@ -1,5 +1,6 @@
 package com.klaver.notes.presentation.view.main
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
@@ -7,11 +8,13 @@ import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
@@ -22,6 +25,7 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import com.google.android.material.R as MaterialR
 import com.google.android.material.card.MaterialCardView
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.FileAttachment
@@ -52,7 +56,6 @@ import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
 import com.klaver.notes.presentation.withAlpha
-import com.klaver.notes.utils.isSystemInDarkMode
 import java.io.File
 
 data class BaseNoteVHPreferences(
@@ -117,14 +120,12 @@ class BaseNoteVH(
      */
     fun updateCheck(checked: Boolean, color: String, selectionActive: Boolean = checked) {
         binding.root.apply {
+            // Ardoise : cartes sans bordure ; contour d'accent à la sélection, bord surface-edge
+            // (visible
+            // seulement en contraste élevé) sinon
             strokeWidth =
-                when {
-                    checked -> 2.dp
-                    // Without color, cards are only outlined in light mode, in dark mode the tonal
-                    // difference with the background is enough
-                    color == BaseNote.COLOR_DEFAULT && !context.isSystemInDarkMode() -> 1.dp
-                    else -> 0
-                }
+                if (checked) 2.dp
+                else context.resources.getDimensionPixelSize(CommonsR.dimen.ardoise_line_width)
             isChecked = checked
             alpha = if (selectionActive && !checked) ALPHA_NOT_SELECTED else 1f
             stateDescription(checked)
@@ -176,13 +177,13 @@ class BaseNoteVH(
                 } else text = baseNote.title
             } else text = baseNote.title
 
-            setCompoundDrawablesWithIntrinsicBounds(
+            setCompoundDrawablesRelative(
                 if (baseNote.type == Type.LIST && preferences.maxItems < 1)
-                    R.drawable.checkbox_small
-                else 0,
-                0,
-                0,
-                0,
+                    context.smallIcon(CommonsR.drawable.ardoise_ic_checklist)
+                else null,
+                null,
+                null,
+                null,
             )
         }
         // The content directly follows the title, otherwise it starts at the top of the card
@@ -365,10 +366,7 @@ class BaseNoteVH(
             setStrokeColor(
                 ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                    intArrayOf(
-                        primary,
-                        context.getColorFromAttr(MaterialR.attr.colorOutlineVariant),
-                    ),
+                    intArrayOf(primary, context.getColorFromAttr(CommonsR.attr.ardoiseSurfaceEdge)),
                 )
             )
             checkedIconTint = ColorStateList.valueOf(primary)
@@ -489,12 +487,16 @@ class BaseNoteVH(
 
     private fun handleChecked(textView: TextView, checked: Boolean) {
         textView.apply {
-            setCompoundDrawablesRelativeWithIntrinsicBounds(
-                if (checked) R.drawable.checkbox_16 else R.drawable.checkbox_outline_16,
-                0,
-                0,
-                0,
+            setCompoundDrawablesRelative(
+                context.smallIcon(
+                    if (checked) CommonsR.drawable.ardoise_ic_check_box
+                    else CommonsR.drawable.ardoise_ic_check_box_outline_blank
+                ),
+                null,
+                null,
+                null,
             )
+            TextViewCompat.setCompoundDrawableTintList(this, textColors)
             paintFlags =
                 if (checked) paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 else paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
@@ -515,3 +517,10 @@ class BaseNoteVH(
         private const val SECONDARY_ALPHA = 0.72f
     }
 }
+
+/** Icône de Commons à la taille ardoise_icon_small, pour un TextView (aperçu des listes). */
+private fun Context.smallIcon(drawableResId: Int) =
+    ContextCompat.getDrawable(this, drawableResId)?.mutate()?.apply {
+        val size = resources.getDimensionPixelSize(CommonsR.dimen.ardoise_icon_small)
+        setBounds(0, 0, size, size)
+    }

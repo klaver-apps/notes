@@ -507,8 +507,8 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
 enum class EditListAction(override val textResId: Int, val drawableResId: Int) :
     StaticTextProvider {
     DELETE_CHECKED(R.string.delete_checked_items, R.drawable.delete_all),
-    CHECK_ALL(R.string.check_all_items, R.drawable.checkbox_checked),
-    UNCHECK_ALL(R.string.uncheck_all_items, R.drawable.checkbox_unchecked),
+    CHECK_ALL(R.string.check_all_items, CommonsR.drawable.ardoise_ic_check_box),
+    UNCHECK_ALL(R.string.uncheck_all_items, CommonsR.drawable.ardoise_ic_check_box_outline_blank),
 }
 
 object Constants {

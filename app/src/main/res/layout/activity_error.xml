@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/ardoise_space_6">
 
         <!-- Error Header -->
         <ImageView
@@ -24,10 +24,10 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/ardoise_space_4"
             android:gravity="center"
             android:text="@string/crash_message"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textAppearance="@style/TextAppearance.Ardoise.Body.Emphasis"
             android:textStyle="bold" />
 
 
@@ -36,10 +36,10 @@
             android:id="@+id/ExceptionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/ardoise_space_2"
             android:gravity="center"
             android:maxLines="2"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
             android:textIsSelectable="true"
             android:textStyle="bold"
             tools:text="java.lang.IllegalStateException:\nFAB not implemented" />
@@ -48,9 +48,8 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="180dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/ardoise_space_3"
             app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-            app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -69,7 +68,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="match_parent"
                         android:fontFamily="monospace"
-                        android:padding="12dp"
+                        android:padding="@dimen/ardoise_space_3"
                         android:textIsSelectable="true"
                         android:textSize="12sp"
                         tools:text="at com.klaver.notes.presentation.activity...\nat com.klaver.notes.presentation.activity..." />
@@ -81,7 +80,7 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:layout_gravity="top|end"
-                    android:layout_margin="4dp"
+                    android:layout_margin="@dimen/ardoise_space_1"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/copy"
                     android:src="@drawable/content_copy"
@@ -93,7 +92,7 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/ardoise_space_2"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -110,10 +109,10 @@
                 android:id="@+id/CrashLogsInfo"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="@dimen/ardoise_space_1"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/database_dump_created"
-                android:padding="4dp"
+                android:padding="@dimen/ardoise_space_1"
                 android:textStyle="bold"
                 android:src="@drawable/baseline_info_outline_24"
                 app:tint="?attr/colorPrimary"
@@ -131,10 +130,10 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="@dimen/ardoise_space_6"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp">
+            android:paddingHorizontal="@dimen/ardoise_space_4">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/RestartButton"
@@ -150,7 +149,7 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/ardoise_space_2"
                 android:text="@string/report_bug"
                 app:icon="@drawable/link"
                 app:iconGravity="textStart"
@@ -161,7 +160,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/ardoise_space_1"
                 android:text="@string/export_backup"
                 android:textColor="?attr/colorSecondary"/>
 
@@ -172,7 +171,7 @@
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/ardoise_space_1"
                 android:text="@string/view_logs"
                 android:textColor="?attr/colorSecondary"/>
 

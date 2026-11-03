@@ -8,8 +8,8 @@
     android:maxLines="1"
     android:ellipsize="end"
     android:minHeight="24dp"
-    android:paddingHorizontal="8dp"
+    android:paddingHorizontal="@dimen/ardoise_space_2"
     android:paddingVertical="3dp"
     android:textIsSelectable="false"
-    android:textAppearance="?attr/textAppearanceLabelMedium"
+    android:textAppearance="@style/TextAppearance.Ardoise.Caption"
     android:textColor="?attr/colorOnSurface" />
