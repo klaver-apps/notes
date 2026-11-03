@@ -41,8 +41,6 @@
     <string name="backup_password">Пароль для резервной копии</string>
     <string name="backup_password_hint">При включении этой функции все новые ZIP-архивы резервных копий буду зашифрованы и защищены паролем</string>
     <string name="backup_period_days">Интервал авторезервирования (в днях)</string>
-    <string name="backup_periodic">Периодические резервные копии</string>
-    <string name="backup_periodic_hint">При включении этой функции резервные копии будут автоматически сохраняться в указанную папку.\nФункция может не работать при включенном режиме энергосбережения</string>
     <string name="behaviour">Поведение</string>
     <string name="biometric_backup_advice">Перед отключением или включением биометрической блокировки рекомендуется экспортировать полную резервную копию всех заметок на случай, если шифрование с помощью биометрической блокировки не сработает</string>
     <string name="biometric_encryption_experimental_warning">Вы включили биометрическую блокировку, которая до сих пор также обеспечивала шифрование базы данных. В связи с возникшими у пользователей проблемами шифрование базы данных было помечено как ЭКСПЕРИМЕНТАЛЬНОЕ, и его использование осуществляется на ваш собственный риск.\n\nВы можете отключить шифрование базы данных, нажав «Расшифровать», или просто отключить и снова включить биометрическую блокировку в настройках без шифрования.</string>
@@ -328,7 +326,6 @@
     </plurals>
     <string name="something_went_wrong">Что-то пошло не так. Пожалуйста, повторите попытку</string>
     <string name="something_went_wrong_audio">Что-то пошло не так. Аудиозапись могла быть перемещена или удалена.\n\nОшибка: (%1$d, %2$d)</string>
-    <string name="sort_direction">Порядок сортировки</string>
     <string name="source_code">Исходный код</string>
     <string name="start">Старт</string>
     <string name="start_view">Стартовый экран</string>
@@ -343,7 +340,6 @@
     <string name="text_default">По умолчанию</string>
     <string name="text_size_note_editor">Размер текста (в редакторе заметок)</string>
     <string name="text_size_overview">Размер текста (обзор)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Время</string>
     <string name="time_24h">24 часа</string>
     <string name="time_am_pm">утро/вечер</string>

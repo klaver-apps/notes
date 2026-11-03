@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.Intent.ACTION_OPEN_DOCUMENT_TREE
 import android.content.pm.PackageManager
+import android.hardware.biometrics.BiometricManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -17,6 +18,7 @@ import android.widget.LinearLayout
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -25,8 +27,15 @@ import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_T
 import com.google.android.material.textview.MaterialTextView
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.activities.BaseSimpleActivity
+import com.klaver.commons.dialogs.RadioGroupDialog
+import com.klaver.commons.extensions.getProperBackgroundColor
+import com.klaver.commons.extensions.getProperPrimaryColor
+import com.klaver.commons.extensions.getProperTextColor
+import com.klaver.commons.helpers.MEDIUM_ALPHA
+import com.klaver.commons.models.RadioItem
 import com.klaver.notes.R
 import com.klaver.notes.databinding.DialogImportBinding
+import com.klaver.notes.databinding.DialogTextInputBinding
 import com.klaver.notes.databinding.FragmentSettingsBinding
 import com.klaver.notes.presentation.activity.DatabaseAction
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
@@ -38,8 +47,10 @@ import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.setupImportProgressDialog
+import com.klaver.notes.presentation.showAndFocus
 import com.klaver.notes.presentation.showDialog
 import com.klaver.notes.presentation.showToast
+import com.klaver.notes.presentation.view.misc.MenuDialog
 import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
@@ -51,8 +62,10 @@ import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup.Compani
 import com.klaver.notes.utils.MIME_TYPE_JSON
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.backup.exportPreferences
+import com.klaver.notes.utils.getDocumentFolder
 import com.klaver.notes.utils.getExtraBooleanFromBundleOrIntent
 import com.klaver.notes.utils.security.AuthenticatorProvider
+import com.klaver.notes.utils.toReadablePath
 import com.klaver.notes.utils.wrapWithChooser
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,6 +93,7 @@ class SettingsFragment : Fragment() {
     ): View {
         val binding = FragmentSettingsBinding.inflate(inflater)
         setupAppearance(binding)
+        setupSwitchColors(binding)
         model.preferences.apply {
             setupBackup(binding)
             setupAutoBackups(binding)
@@ -249,7 +263,7 @@ class SettingsFragment : Fragment() {
 
     private fun NotesPreferences.setupBackup(binding: FragmentSettingsBinding) {
         binding.apply {
-            ImportBackup.setOnClickListener {
+            ImportBackupHolder.setOnClickListener {
                 val intent =
                     Intent(Intent.ACTION_OPEN_DOCUMENT)
                         .apply {
@@ -260,7 +274,7 @@ class SettingsFragment : Fragment() {
                         .wrapWithChooser(requireContext())
                 importBackupActivityResultLauncher.launch(intent)
             }
-            ExportBackup.setOnClickListener {
+            ExportBackupHolder.setOnClickListener {
                 val intent =
                     Intent(Intent.ACTION_CREATE_DOCUMENT)
                         .apply {
@@ -277,17 +291,7 @@ class SettingsFragment : Fragment() {
 
     private fun NotesPreferences.setupAutoBackups(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
-            launch {
-                backupsFolder.flow.collect { value ->
-                    binding.BackupsFolder.setupBackupsFolder(
-                        value,
-                        requireContext(),
-                        ::displayChooseBackupFolderDialog,
-                    ) {
-                        model.disableBackups()
-                    }
-                }
-            }
+            launch { backupsFolder.flow.collect { value -> setupBackupsFolder(binding, value) } }
             launch {
                 combine(periodicBackups.flow, backupOnSave.flow, backupsFolder.flow) {
                         periodic,
@@ -320,9 +324,33 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /** Folder of the backups: its readable path, or "Tap to set up" when there is none. */
+    private fun setupBackupsFolder(binding: FragmentSettingsBinding, value: String) {
+        val context = requireContext()
+        binding.BackupsFolder.text =
+            if (value == EMPTY_PATH) {
+                getString(R.string.tap_to_set_up)
+            } else {
+                val uri = value.toUri()
+                val folder = context.getDocumentFolder(uri)
+                if (folder != null && folder.exists()) context.toReadablePath(uri)
+                else getString(R.string.cant_find_folder)
+            }
+        binding.BackupsFolderHolder.setOnClickListener {
+            if (value == EMPTY_PATH) {
+                displayChooseBackupFolderDialog()
+            } else {
+                MenuDialog(context)
+                    .add(CommonsR.string.clear) { model.disableBackups() }
+                    .add(R.string.choose_another_folder) { displayChooseBackupFolderDialog() }
+                    .show()
+            }
+        }
+    }
+
     /**
      * "Automatic backups": a switch whose options (frequency, amount kept, when leaving a note) are
-     * only displayed while it is enabled.
+     * only displayed while it is enabled. It needs a backups folder.
      */
     private fun NotesPreferences.setupAutomaticBackups(
         binding: FragmentSettingsBinding,
@@ -333,15 +361,11 @@ class SettingsFragment : Fragment() {
         val folderSet = folder != EMPTY_PATH
         val periodicEnabled = folderSet && periodic.periodInDays > 0
         val enabled = folderSet && (periodicEnabled || onSave)
-        binding.PeriodicBackups.setupSwitch(
-            getString(R.string.auto_backup),
-            getString(
-                if (folderSet) R.string.auto_backup_summary else R.string.auto_backups_folder_set
-            ),
-            enabled,
-            enabled = folderSet,
-        ) { enable ->
-            if (enable) {
+        binding.PeriodicBackups.isChecked = enabled
+        binding.PeriodicBackupsHint.isVisible = !folderSet
+        binding.PeriodicBackupsHolder.setRowEnabled(folderSet)
+        binding.PeriodicBackupsHolder.setOnClickListener {
+            if (!enabled) {
                 model.savePreference(
                     periodicBackups,
                     periodic.copy(
@@ -361,36 +385,43 @@ class SettingsFragment : Fragment() {
                 .filterNotNull()
                 .distinct()
                 .sorted() + 0
-        binding.BackupFrequency.setupChoice(
-            getString(R.string.backup_frequency),
-            periods.map { days -> Choice(backupPeriodLabel(days)) },
-            periods.indexOf(if (periodicEnabled) periodic.periodInDays else 0),
-        ) { index ->
-            model.savePreference(
-                periodicBackups,
-                periodic.copy(
-                    periodInDays = periods[index],
-                    maxBackups = periodic.maxBackups.coerceAtLeast(BACKUP_MAX_MIN),
-                ),
-            )
+        val currentPeriod = if (periodicEnabled) periodic.periodInDays else 0
+        binding.BackupFrequency.text = backupPeriodLabel(currentPeriod)
+        binding.BackupFrequencyHolder.setOnClickListener {
+            showRadioGroupDialog(
+                R.string.backup_frequency,
+                periods.map { days -> backupPeriodLabel(days) to days },
+                currentPeriod,
+            ) { days ->
+                model.savePreference(
+                    periodicBackups,
+                    periodic.copy(
+                        periodInDays = days,
+                        maxBackups = periodic.maxBackups.coerceAtLeast(BACKUP_MAX_MIN),
+                    ),
+                )
+            }
         }
+
         val amounts = (BACKUPS_TO_KEEP_PRESETS + periodic.maxBackups).distinct().sorted()
-        binding.BackupsToKeep.setupChoice(
-            getString(R.string.backups_to_keep),
-            amounts.map { amount ->
-                Choice(requireContext().getQuantityString(R.plurals.n_backups, amount))
-            },
-            amounts.indexOf(periodic.maxBackups),
-            enabled = periodicEnabled,
-        ) { index ->
-            model.savePreference(periodicBackups, periodic.copy(maxBackups = amounts[index]))
+        binding.BackupsToKeep.text =
+            requireContext().getQuantityString(R.plurals.n_backups, periodic.maxBackups)
+        binding.BackupsToKeepHolder.setRowEnabled(periodicEnabled)
+        binding.BackupsToKeepHolder.setOnClickListener {
+            showRadioGroupDialog(
+                R.string.backups_to_keep,
+                amounts.map { amount ->
+                    requireContext().getQuantityString(R.plurals.n_backups, amount) to amount
+                },
+                periodic.maxBackups,
+            ) { amount ->
+                model.savePreference(periodicBackups, periodic.copy(maxBackups = amount))
+            }
         }
-        binding.BackupOnSave.setupSwitch(
-            getString(R.string.backup_on_leaving_note),
-            null,
-            onSave,
-        ) { newValue ->
-            model.savePreference(backupOnSave, newValue)
+
+        binding.BackupOnSave.isChecked = onSave
+        binding.BackupOnSaveHolder.setOnClickListener {
+            model.savePreference(backupOnSave, !onSave)
         }
     }
 
@@ -403,52 +434,135 @@ class SettingsFragment : Fragment() {
             else -> getString(R.string.every_n_days, days)
         }
 
+    /** Choice of a value in the [RadioGroupDialog] of Commons, as in the other Klaver apps. */
+    private fun <T : Any> showRadioGroupDialog(
+        titleResId: Int,
+        choices: List<Pair<String, T>>,
+        current: T,
+        onSelect: (T) -> Unit,
+    ) {
+        val items =
+            choices.mapIndexedTo(ArrayList()) { index, (title, value) ->
+                RadioItem(index, title, value)
+            }
+        RadioGroupDialog(
+            requireActivity(),
+            items,
+            choices.indexOfFirst { it.second == current },
+            titleResId,
+        ) { value ->
+            @Suppress("UNCHECKED_CAST") val selected = value as T
+            if (selected != current) {
+                onSelect(selected)
+            }
+        }
+    }
+
+    /** A disabled row is dimmed and ignores touches. */
+    private fun View.setRowEnabled(enabled: Boolean) {
+        isEnabled = enabled
+        alpha = if (enabled) 1f else MEDIUM_ALPHA
+    }
+
     private fun NotesPreferences.setupBackupPassword(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
-            backupPassword.flow.collect { value ->
-                binding.BackupPassword.setupBackupPassword(
-                    backupPassword,
-                    value,
-                    requireContext(),
-                    layoutInflater,
-                ) { newValue ->
-                    model.savePreference(backupPassword, newValue)
+            backupPassword.flow.collect { password ->
+                binding.BackupPassword.apply {
+                    transformationMethod =
+                        if (password != PASSWORD_EMPTY) PasswordTransformationMethod.getInstance()
+                        else null
+                    text =
+                        if (password != PASSWORD_EMPTY) password
+                        else getString(R.string.tap_to_set_up)
+                }
+                binding.BackupPasswordHolder.setOnClickListener {
+                    showBackupPasswordDialog(password) { newValue ->
+                        model.savePreference(backupPassword, newValue)
+                    }
                 }
             }
         }
     }
 
+    private fun showBackupPasswordDialog(password: String, onSave: (String) -> Unit) {
+        val layout = DialogTextInputBinding.inflate(layoutInflater, null, false)
+        layout.InputText.apply {
+            if (password != PASSWORD_EMPTY) {
+                setText(password)
+            }
+            transformationMethod = PasswordTransformationMethod.getInstance()
+        }
+        layout.InputTextLayout.endIconMode = END_ICON_PASSWORD_TOGGLE
+        layout.Message.apply {
+            setText(R.string.backup_password_hint)
+            visibility = View.VISIBLE
+        }
+        requireContext()
+            .alertDialogBuilder()
+            .setTitle(R.string.backup_password)
+            .setView(layout.root)
+            .setPositiveButton(CommonsR.string.save) { dialog, _ ->
+                dialog.cancel()
+                onSave(layout.InputText.text.toString())
+            }
+            .setCancelButton()
+            .setNeutralButton(CommonsR.string.clear) { dialog, _ ->
+                dialog.cancel()
+                onSave(PASSWORD_EMPTY)
+            }
+            .showAndFocus(allowFullSize = true)
+    }
+
     private fun NotesPreferences.setupSecurity(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
-                combine(biometricLock.flow, biometricLockEncryptsDb.flow) { lock, _ -> lock }
-                    .collect { value ->
-                        binding.BiometricLock.setup(
-                            biometricLock,
-                            value,
-                            requireContext(),
-                            model,
-                            ::showEnableBiometricLock,
-                            ::showDisableBiometricLock,
-                            ::showBiometricsNotSetupDialog,
-                        )
+                combine(biometricLock.flow, biometricLockEncryptsDb.flow) { lock, encrypts ->
+                        lock to encrypts
+                    }
+                    .collect { (lock, encrypts) ->
+                        val enabled = lock == BiometricLock.ENABLED
+                        binding.BiometricLock.isChecked = enabled
+                        binding.BiometricLockEncryption.isVisible = enabled && encrypts
+                        binding.BiometricLockHolder.setOnClickListener {
+                            toggleBiometricLock(enable = !enabled)
+                        }
                     }
             }
             launch {
                 secureFlag.flow.collect { value ->
-                    binding.SecureFlag.setup(secureFlag, value, requireContext(), layoutInflater) {
-                        newValue ->
-                        model.savePreference(secureFlag, newValue)
-                        activity?.setEnabledSecureFlag(newValue)
+                    binding.SecureFlag.isChecked = value
+                    binding.SecureFlagHolder.setOnClickListener {
+                        model.savePreference(secureFlag, !value)
+                        activity?.setEnabledSecureFlag(!value)
                     }
                 }
+            }
+        }
+    }
+
+    /** Enables or disables the biometric lock, once the device can authenticate. */
+    private fun toggleBiometricLock(enable: Boolean) {
+        val context = requireContext()
+        val disable = {
+            model.savePreference(model.preferences.biometricLock, BiometricLock.DISABLED)
+        }
+        when (AuthenticatorProvider.instance.canAuthenticateWithBiometrics(context)) {
+            BiometricManager.BIOMETRIC_SUCCESS ->
+                if (enable) showEnableBiometricLock() else showDisableBiometricLock()
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
+                showToast(R.string.biometrics_no_support)
+                if (!enable) disable()
+            }
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                showBiometricsNotSetupDialog()
+                if (!enable) disable()
             }
         }
     }
 
     private fun NotesPreferences.setupSettings(binding: FragmentSettingsBinding) {
         binding.apply {
-            ImportSettings.setOnClickListener {
+            ImportSettingsHolder.setOnClickListener {
                 showDialog(
                     R.string.import_settings_message,
                     R.string.import_action,
@@ -465,7 +579,7 @@ class SettingsFragment : Fragment() {
                     },
                 )
             }
-            ExportSettings.setOnClickListener {
+            ExportSettingsHolder.setOnClickListener {
                 showDialog(
                     R.string.export_settings_message,
                     R.string.export,
@@ -482,7 +596,7 @@ class SettingsFragment : Fragment() {
                     },
                 )
             }
-            ResetSettings.setOnClickListener {
+            ResetSettingsHolder.setOnClickListener {
                 showDialog(
                     R.string.reset_settings_message,
                     R.string.reset_settings,
@@ -497,24 +611,13 @@ class SettingsFragment : Fragment() {
             }
             viewLifecycleOwner.repeatOnLifecycleScope {
                 dataInPublicFolder.flow.collect { value ->
-                    binding.DataInPublicFolder.setup(
-                        dataInPublicFolder,
-                        value,
-                        requireContext(),
-                        layoutInflater,
-                        R.string.data_in_public_message,
-                    ) { enabled ->
-                        if (enabled) {
-                            DatabaseTransitionActivity.start(
-                                requireActivity(),
-                                DatabaseAction.ENABLE_DATA_IN_PUBLIC,
-                            )
-                        } else {
-                            DatabaseTransitionActivity.start(
-                                requireActivity(),
-                                DatabaseAction.DISABLE_DATA_IN_PUBLIC,
-                            )
-                        }
+                    DataInPublicFolder.isChecked = value
+                    DataInPublicFolderHolder.setOnClickListener {
+                        DatabaseTransitionActivity.start(
+                            requireActivity(),
+                            if (value) DatabaseAction.DISABLE_DATA_IN_PUBLIC
+                            else DatabaseAction.ENABLE_DATA_IN_PUBLIC,
+                        )
                     }
                 }
             }
@@ -523,9 +626,28 @@ class SettingsFragment : Fragment() {
 
     /** Couleurs : Réglages › Apparence de Commons, comme dans les autres apps Klaver. */
     private fun setupAppearance(binding: FragmentSettingsBinding) {
-        binding.Appearance.setOnClickListener {
+        binding.AppearanceHolder.setOnClickListener {
             (activity as? BaseSimpleActivity)?.startCustomizationActivity()
         }
+    }
+
+    /** Colors of the switches of Commons (track and thumb on the accent), as in File-Manager. */
+    private fun setupSwitchColors(binding: FragmentSettingsBinding) {
+        val context = requireContext()
+        listOf(
+                binding.PeriodicBackups,
+                binding.BackupOnSave,
+                binding.BiometricLock,
+                binding.SecureFlag,
+                binding.DataInPublicFolder,
+            )
+            .forEach {
+                it.setColors(
+                    context.getProperTextColor(),
+                    context.getProperPrimaryColor(),
+                    context.getProperBackgroundColor(),
+                )
+            }
     }
 
     private fun displayChooseBackupFolderDialog() {

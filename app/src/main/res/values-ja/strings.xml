@@ -40,8 +40,6 @@
     <string name="backup_password">バックアップパスワード</string>
     <string name="backup_password_hint">これを設定すると、今後作成されるすべてのバックアップZIPファイルは暗号化され、パスワードで保護されるようになります</string>
     <string name="backup_period_days">自動バックアップの間隔（日数）</string>
-    <string name="backup_periodic">定期的なバックアップ</string>
-    <string name="backup_periodic_hint">これを有効にすると、設定された「バックアップ」フォルダにバックアップが自動的に作成されます。\n省電力モードが有効になっている場合、この機能は動作しない可能性があります。</string>
     <string name="behaviour">行動</string>
     <string name="biometric_backup_advice">生体認証ロックを無効化または有効化する前に、生体認証ロックによる暗号化が失敗した場合に備えて、すべてのメモの完全バックアップをエクスポートしておくことをお勧めします。</string>
     <string name="biometric_encryption_experimental_warning">生体認証ロックを有効にしましたが、これまではデータベースの暗号化も同時に行われていました。 ユーザーから不具合の報告があったため、データベースの暗号化機能は「実験的機能」としてマークされており、ご利用の際は自己責任で行ってください。\n\n「復号」をクリックしてデータベースの暗号化を無効にするか、設定で生体認証ロックを一度無効にしてから、暗号化なしで再度有効にすることで、データベースの暗号化を無効にすることができます。</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">不具合が発生しました やり直してください</string>
     <string name="something_went_wrong_audio">問題が発生しました。音声ファイルが移動または削除された可能性があります。\n\nエラー：(%1$d, %2$d)</string>
-    <string name="sort_direction">並べ替えの方向</string>
     <string name="source_code">ソースコード</string>
     <string name="start">開始</string>
     <string name="start_view">スタート画面</string>
@@ -334,7 +331,6 @@
     <string name="text_default">デフォルト</string>
     <string name="text_size_note_editor">文字サイズ（メモエディタ）</string>
     <string name="text_size_overview">文字サイズ（概要）</string>
-    <string name="text_size_preview">ロレム・イプサム・ドルール・シット</string>
     <string name="time">時間</string>
     <string name="time_24h">24時間</string>
     <string name="time_am_pm">午前／午後</string>

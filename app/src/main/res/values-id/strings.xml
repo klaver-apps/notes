@@ -40,8 +40,6 @@
     <string name="backup_password">Kata Sandi Cadangan</string>
     <string name="backup_password_hint">Dengan mengatur opsi ini, semua berkas ZIP cadangan yang akan dibuat nantinya akan dienkripsi dan dilindungi kata sandi</string>
     <string name="backup_period_days">Jangka waktu pencadangan otomatis dalam hari</string>
-    <string name="backup_periodic">Pencadangan Berkala</string>
-    <string name="backup_periodic_hint">Dengan mengaktifkan fitur ini, cadangan akan dibuat secara otomatis di Folder Cadangan yang telah dikonfigurasi.\nFitur ini mungkin tidak berfungsi jika mode hemat daya diaktifkan</string>
     <string name="behaviour">Perilaku</string>
     <string name="biometric_backup_advice">Disarankan untuk mengekspor cadangan lengkap dari semua catatan sebelum menonaktifkan atau mengaktifkan kunci biometrik, untuk berjaga-jaga jika enkripsi melalui kunci biometrik gagal</string>
     <string name="biometric_encryption_experimental_warning">Anda telah mengaktifkan kunci biometrik yang hingga saat ini juga mengenkripsi basis data. Karena adanya masalah yang dialami pengguna, enkripsi basis data telah ditandai sebagai EKSPERIMENTAL dan penggunaannya menjadi risiko Anda sendiri.\n\nAnda dapat menonaktifkan enkripsi basis data dengan mengklik \"Decrypt\", atau cukup menonaktifkan dan mengaktifkan kembali kunci biometrik di pengaturan tanpa enkripsi.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Telah terjadi kesalahan. Silakan coba lagi.</string>
     <string name="something_went_wrong_audio">Terjadi kesalahan. Rekaman audio mungkin telah dipindahkan atau dihapus.\n\nKesalahan : (%1$d, %2$d)</string>
-    <string name="sort_direction">Arah Penyortiran</string>
     <string name="source_code">Kode Sumber</string>
     <string name="start">Mulai</string>
     <string name="start_view">Tampilan Awal</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Standar</string>
     <string name="text_size_note_editor">Ukuran teks (Editor Catatan)</string>
     <string name="text_size_overview">Ukuran teks (Gambaran Umum)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Waktu</string>
     <string name="time_24h">24 jam</string>
     <string name="time_am_pm">pagi/sore</string>

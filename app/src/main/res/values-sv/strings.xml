@@ -40,8 +40,6 @@
     <string name="backup_password">Reservlösenord</string>
     <string name="backup_password_hint">Om du aktiverar den här inställningen kommer alla framtida ZIP-filer med säkerhetskopior att krypteras och skyddas med lösenord</string>
     <string name="backup_period_days">Period för automatisk säkerhetskopiering i dagar</string>
-    <string name="backup_periodic">Regelbundna säkerhetskopieringar</string>
-    <string name="backup_periodic_hint">Om du aktiverar den här inställningen skapas säkerhetskopior automatiskt i den konfigurerade mappen för säkerhetskopior.\nDetta kanske inte fungerar om du har energisparläget aktiverat</string>
     <string name="behaviour">Beteende</string>
     <string name="biometric_backup_advice">Det rekommenderas att man exporterar en fullständig säkerhetskopia av alla anteckningar innan man in- eller avaktiverar den biometriska låsfunktionen, för det fall att krypteringen via den biometriska låsfunktionen skulle misslyckas.</string>
     <string name="biometric_encryption_experimental_warning">Du har aktiverat biometrisk låsning, vilket hittills även har krypterat databasen. Eftersom användare har upplevt problem har databaskrypteringen markerats som EXPERIMENTELL och bör användas på egen risk.\n\nDu kan inaktivera databaskrypteringen genom att klicka på \"Dekryptera\", eller helt enkelt inaktivera och återaktivera det biometriska låset i inställningarna utan kryptering.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Ett fel uppstod. Var vänligt försök igen.</string>
     <string name="something_went_wrong_audio">Något gick fel. Ljudinspelningen kan ha flyttats eller raderats.\n\nFel: (%1$d, %2$d)</string>
-    <string name="sort_direction">Sorteringsriktning</string>
     <string name="source_code">Källkod</string>
     <string name="start">Start</string>
     <string name="start_view">Startvy</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Standard</string>
     <string name="text_size_note_editor">Textstorlek (anteckningsredigeraren)</string>
     <string name="text_size_overview">Textstorlek (Översikt)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Tid</string>
     <string name="time_24h">24 timmar</string>
     <string name="time_am_pm">am/pm</string>

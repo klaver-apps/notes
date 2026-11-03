@@ -52,8 +52,6 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
@@ -422,10 +420,6 @@ fun Folder.movedToResId(): Int {
         Folder.ARCHIVED -> R.plurals.archived_selected_notes
         Folder.NOTES -> R.plurals.restored_selected_notes
     }
-}
-
-fun RadioGroup.checkedTag(): Any? {
-    return this.findViewById<RadioButton?>(this.checkedRadioButtonId)?.tag
 }
 
 fun Context.showKeyboard(view: View) {

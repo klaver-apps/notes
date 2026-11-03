@@ -1,30 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Réglages sur une seule page, comme les apps Fossify forkées (Messages, Contacts…) : des en-têtes
-  SettingsSectionLabelStyle de Commons, puis les lignes groupées en encarts (Widget.Ardoise.SettingsGroup).
+  Réglages sur une seule page, sur le modèle de File-Manager : en-têtes SettingsSectionLabelStyle, lignes
+  SettingsHolder* de Commons (MyTextView, MyMaterialSwitch) groupées en encarts Widget.Ardoise.SettingsGroup.Divided,
+  notes Widget.Ardoise.SettingsGroupFooter. Le titre « Réglages » est dans la barre du haut.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/NestedScrollView"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:scrollbars="none">
 
     <LinearLayout
+        android:id="@+id/SettingsHolder"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingBottom="@dimen/ardoise_space_6">
-
-        <!-- Large title below the toolbar (which has no title on this page) -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:accessibilityHeading="true"
-            android:paddingStart="@dimen/ardoise_space_5"
-            android:paddingEnd="@dimen/ardoise_space_5"
-            android:paddingBottom="@dimen/ardoise_space_2"
-            android:text="@string/settings"
-            android:textAppearance="@style/TextAppearance.Ardoise.LargeTitle" />
 
         <!-- ============ Colors (Réglages › Apparence de Commons) ============ -->
         <TextView
@@ -32,18 +23,23 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/color_customization" />
-
         <LinearLayout
-            style="@style/Widget.Ardoise.SettingsGroup"
+            style="@style/Widget.Ardoise.SettingsGroup.Divided"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
-
-            <TextView
-                android:id="@+id/Appearance"
-                style="@style/Preference"
+            <RelativeLayout
+                android:id="@+id/AppearanceHolder"
+                style="@style/SettingsHolderTextViewOneLinerStyle"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/appearance" />
+                android:layout_height="wrap_content">
+
+                <com.klaver.commons.views.MyTextView
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/appearance" />
+            </RelativeLayout>
+
         </LinearLayout>
 
         <!-- ============ Backups ============ -->
@@ -58,67 +54,163 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/backups" />
-
-            <!-- The most useful action first, with the state of the last backup -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/ExportBackup"
-                style="@style/Widget.Material3.Button.TonalButton.Icon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/ardoise_space_4"
-                android:layout_marginTop="@dimen/ardoise_space_2"
-                android:text="@string/backup_now"
-                app:icon="@drawable/backup" />
-
-            <TextView
-                android:id="@+id/PeriodicBackupLastExecution"
-                style="@style/SettingsTextValueStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="@dimen/ardoise_space_4"
-                android:paddingTop="@dimen/ardoise_space_1"
-                android:paddingEnd="@dimen/ardoise_space_4"
-                android:paddingBottom="@dimen/ardoise_space_2" />
-
             <LinearLayout
-                style="@style/Widget.Ardoise.SettingsGroup"
+                style="@style/Widget.Ardoise.SettingsGroup.Divided"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/ardoise_space_2">
+                android:layout_height="wrap_content">
+                <RelativeLayout
+                    android:id="@+id/ExportBackupHolder"
+                    style="@style/SettingsHolderTextViewStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
-                <!-- Master switch of the automatic backups (periodic and/or when leaving a note) -->
-                <include
-                    android:id="@+id/PeriodicBackups"
-                    layout="@layout/preference" />
+                    <com.klaver.commons.views.MyTextView
+                        android:id="@+id/ExportBackupHolderLabel"
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/backup_now" />
 
-                <!-- Revealed only when the automatic backups are enabled -->
+                    <TextView
+                        android:id="@+id/PeriodicBackupLastExecution"
+                        style="@style/SettingsTextValueStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@+id/ExportBackupHolderLabel"
+                        android:visibility="gone" />
+                </RelativeLayout>
+
+                <RelativeLayout
+                    android:id="@+id/BackupsFolderHolder"
+                    style="@style/SettingsHolderTextViewStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.klaver.commons.views.MyTextView
+                        android:id="@+id/BackupsFolderHolderLabel"
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/auto_backups_folder" />
+
+                    <TextView
+                        android:id="@+id/BackupsFolder"
+                        style="@style/SettingsTextValueStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@+id/BackupsFolderHolderLabel" />
+                </RelativeLayout>
+
+                <RelativeLayout
+                    android:id="@+id/PeriodicBackupsHolder"
+                    style="@style/SettingsHolderSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.klaver.commons.views.MyMaterialSwitch
+                        android:id="@+id/PeriodicBackups"
+                        style="@style/SettingsSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/auto_backup" />
+
+                    <TextView
+                        android:id="@+id/PeriodicBackupsHint"
+                        style="@style/SettingsTextValueStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@+id/PeriodicBackups"
+                        android:text="@string/auto_backups_folder_set"
+                        android:visibility="gone" />
+                </RelativeLayout>
+
+                <!-- Revealed only while the automatic backups are enabled -->
                 <LinearLayout
                     android:id="@+id/PeriodicBackupsOptions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:divider="@drawable/settings_group_divider"
                     android:orientation="vertical"
-                    android:paddingStart="@dimen/ardoise_space_5">
+                    android:showDividers="middle">
+                    <RelativeLayout
+                        android:id="@+id/BackupFrequencyHolder"
+                        style="@style/SettingsHolderTextViewStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
 
-                    <include
-                        android:id="@+id/BackupFrequency"
-                        layout="@layout/preference" />
+                        <com.klaver.commons.views.MyTextView
+                            android:id="@+id/BackupFrequencyHolderLabel"
+                            style="@style/SettingsTextLabelStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/backup_frequency" />
 
-                    <include
-                        android:id="@+id/BackupsToKeep"
-                        layout="@layout/preference" />
+                        <TextView
+                            android:id="@+id/BackupFrequency"
+                            style="@style/SettingsTextValueStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_below="@+id/BackupFrequencyHolderLabel" />
+                    </RelativeLayout>
 
-                    <include
-                        android:id="@+id/BackupOnSave"
-                        layout="@layout/preference" />
+                    <RelativeLayout
+                        android:id="@+id/BackupsToKeepHolder"
+                        style="@style/SettingsHolderTextViewStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <com.klaver.commons.views.MyTextView
+                            android:id="@+id/BackupsToKeepHolderLabel"
+                            style="@style/SettingsTextLabelStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/backups_to_keep" />
+
+                        <TextView
+                            android:id="@+id/BackupsToKeep"
+                            style="@style/SettingsTextValueStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_below="@+id/BackupsToKeepHolderLabel" />
+                    </RelativeLayout>
+
+                    <RelativeLayout
+                        android:id="@+id/BackupOnSaveHolder"
+                        style="@style/SettingsHolderSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <com.klaver.commons.views.MyMaterialSwitch
+                            android:id="@+id/BackupOnSave"
+                            style="@style/SettingsSwitchStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/backup_on_leaving_note" />
+                    </RelativeLayout>
+
                 </LinearLayout>
 
-                <include
-                    android:id="@+id/BackupsFolder"
-                    layout="@layout/preference" />
+                <RelativeLayout
+                    android:id="@+id/BackupPasswordHolder"
+                    style="@style/SettingsHolderTextViewStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
-                <include
-                    android:id="@+id/BackupPassword"
-                    layout="@layout/preference" />
+                    <com.klaver.commons.views.MyTextView
+                        android:id="@+id/BackupPasswordHolderLabel"
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/backup_password" />
+
+                    <TextView
+                        android:id="@+id/BackupPassword"
+                        style="@style/SettingsTextValueStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@+id/BackupPasswordHolderLabel" />
+                </RelativeLayout>
+
             </LinearLayout>
 
             <TextView
@@ -126,42 +218,80 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/restore" />
-
             <LinearLayout
-                style="@style/Widget.Ardoise.SettingsGroup"
+                style="@style/Widget.Ardoise.SettingsGroup.Divided"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
-
-                <TextView
-                    android:id="@+id/ImportBackup"
-                    style="@style/Preference"
+                <RelativeLayout
+                    android:id="@+id/ImportBackupHolder"
+                    style="@style/SettingsHolderTextViewOneLinerStyle"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/restore_backup" />
+                    android:layout_height="wrap_content">
+
+                    <com.klaver.commons.views.MyTextView
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/restore_backup" />
+                </RelativeLayout>
 
             </LinearLayout>
         </LinearLayout>
 
         <!-- ============ Privacy ============ -->
-        <TextView
-            style="@style/SettingsSectionLabelStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/privacy" />
-
         <LinearLayout
             android:id="@+id/SectionPrivacy"
-            style="@style/Widget.Ardoise.SettingsGroup"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-            <include
-                android:id="@+id/BiometricLock"
-                layout="@layout/preference" />
+            <TextView
+                style="@style/SettingsSectionLabelStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/privacy" />
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup.Divided"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <RelativeLayout
+                    android:id="@+id/BiometricLockHolder"
+                    style="@style/SettingsHolderSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
-            <include
-                android:id="@+id/SecureFlag"
-                layout="@layout/preference" />
+                    <com.klaver.commons.views.MyMaterialSwitch
+                        android:id="@+id/BiometricLock"
+                        style="@style/SettingsSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/biometric_lock" />
+
+                    <TextView
+                        android:id="@+id/BiometricLockEncryption"
+                        style="@style/SettingsTextValueStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_below="@+id/BiometricLock"
+                        android:text="@string/biometric_lock_enabled_with_encryption"
+                        android:visibility="gone" />
+                </RelativeLayout>
+
+                <RelativeLayout
+                    android:id="@+id/SecureFlagHolder"
+                    style="@style/SettingsHolderSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.klaver.commons.views.MyMaterialSwitch
+                        android:id="@+id/SecureFlag"
+                        style="@style/SettingsSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/disallow_screenshots" />
+                </RelativeLayout>
+
+            </LinearLayout>
         </LinearLayout>
 
         <!-- ============ Advanced ============ -->
@@ -176,48 +306,79 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/advanced" />
-
             <LinearLayout
-                style="@style/Widget.Ardoise.SettingsGroup"
+                style="@style/Widget.Ardoise.SettingsGroup.Divided"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
+                <RelativeLayout
+                    android:id="@+id/DataInPublicFolderHolder"
+                    style="@style/SettingsHolderSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
-                <include
-                    android:id="@+id/DataInPublicFolder"
-                    layout="@layout/preference" />
+                    <com.klaver.commons.views.MyMaterialSwitch
+                        android:id="@+id/DataInPublicFolder"
+                        style="@style/SettingsSwitchStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/data_in_public" />
+                </RelativeLayout>
+
             </LinearLayout>
+            <TextView
+                style="@style/Widget.Ardoise.SettingsGroupFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/data_in_public_message" />
 
             <TextView
                 style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/settings" />
-
             <LinearLayout
-                style="@style/Widget.Ardoise.SettingsGroup"
+                style="@style/Widget.Ardoise.SettingsGroup.Divided"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
-
-                <TextView
-                    android:id="@+id/ExportSettings"
-                    style="@style/Preference"
+                <RelativeLayout
+                    android:id="@+id/ExportSettingsHolder"
+                    style="@style/SettingsHolderTextViewOneLinerStyle"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/export_settings_action" />
+                    android:layout_height="wrap_content">
 
-                <TextView
-                    android:id="@+id/ImportSettings"
-                    style="@style/Preference"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/import_settings_action" />
+                    <com.klaver.commons.views.MyTextView
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/export_settings_action" />
+                </RelativeLayout>
 
-                <TextView
-                    android:id="@+id/ResetSettings"
-                    style="@style/Preference"
+                <RelativeLayout
+                    android:id="@+id/ImportSettingsHolder"
+                    style="@style/SettingsHolderTextViewOneLinerStyle"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/reset_settings_action" />
+                    android:layout_height="wrap_content">
+
+                    <com.klaver.commons.views.MyTextView
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/import_settings_action" />
+                </RelativeLayout>
+
+                <RelativeLayout
+                    android:id="@+id/ResetSettingsHolder"
+                    style="@style/SettingsHolderTextViewOneLinerStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.klaver.commons.views.MyTextView
+                        style="@style/SettingsTextLabelStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/reset_settings_action" />
+                </RelativeLayout>
+
             </LinearLayout>
         </LinearLayout>
 

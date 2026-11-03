@@ -40,8 +40,6 @@
     <string name="backup_password">Palavra-passe de segurança</string>
     <string name="backup_password_hint">Ao definir esta opção, todos os ficheiros ZIP de cópia de segurança futuros serão encriptados e protegidos por palavra-passe</string>
     <string name="backup_period_days">Período de cópia de segurança automática em dias</string>
-    <string name="backup_periodic">Cópias de segurança periódicas</string>
-    <string name="backup_periodic_hint">Ao ativar esta opção, são criadas automaticamente cópias de segurança na pasta de cópias de segurança configurada.\nIsto poderá não funcionar se tiver o modo de poupança de energia ativado</string>
     <string name="behaviour">Comportamento</string>
     <string name="biometric_backup_advice">Recomenda-se exportar uma cópia de segurança completa de todas as notas antes de desativar ou ativar o bloqueio biométrico, para o caso de a encriptação através do bloqueio biométrico falhar</string>
     <string name="biometric_encryption_experimental_warning">Ativou o bloqueio biométrico, que até agora também encriptava a base de dados. Devido a problemas enfrentados pelos utilizadores, a encriptação da base de dados foi marcada como EXPERIMENTAL e deve ser utilizada por sua conta e risco.\n\nPode desativar a encriptação da base de dados clicando em «Desencriptar» ou, simplesmente, desativar e reativar o bloqueio biométrico nas definições sem encriptação.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Algo correu mal. Por favor, tente novamente.</string>
     <string name="something_went_wrong_audio">Ocorreu um erro. A gravação de áudio pode ter sido movida ou eliminada.\n\nErro: (%1$d, %2$d)</string>
-    <string name="sort_direction">Sentido da ordenação</string>
     <string name="source_code">Código-fonte</string>
     <string name="start">Início</string>
     <string name="start_view">Iniciar visualização</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Padrão</string>
     <string name="text_size_note_editor">Tamanho do texto (Editor de notas)</string>
     <string name="text_size_overview">Tamanho do texto (Visão geral)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Hora</string>
     <string name="time_24h">24 horas</string>
     <string name="time_am_pm">manhã/tarde</string>

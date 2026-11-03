@@ -44,8 +44,6 @@
     <string name="backup_password">Heslo záloh</string>
     <string name="backup_password_hint">Všechny budoucí zálohy ZIP budou zašifrované a chráněné heslem.</string>
     <string name="backup_period_days">Frekvence automatického zálohování v dnech</string>
-    <string name="backup_periodic">Periodické zálohy</string>
-    <string name="backup_periodic_hint">Pokud tuto možnost povolíte, zálohy budou automaticky vytvářeny ve zvoleném adresáři záloh. Nemusí to fungovat, pokud máte povolený úsporný režim</string>
     <string name="behaviour">Chování</string>
     <string name="biometric_backup_advice">Před povolením nebo vypnutím biometrického zámku se doporučuje exportovat úplnou zálohu všech poznámek, pro případ, že by šifrování přes biometrický zámek selhalo.</string>
     <string name="biometric_encryption_experimental_warning">Aktivovali jste biometrické zamykání, které dosud také šifrovalo databázi. Vzhledem k problémům, které uživatelé zaznamenali, bylo šifrování databáze označeno jako EXPERIMENTÁLNÍ a jeho používání je na vaše vlastní riziko.\n\nŠifrování databáze můžete deaktivovat kliknutím na „Dešifrovat“ nebo jednoduše deaktivovat a znovu aktivovat biometrické zamykání v nastavení bez šifrování.</string>
@@ -345,7 +343,6 @@
     </plurals>
     <string name="something_went_wrong">Něco se pokazilo. Zkuste to znovu.</string>
     <string name="something_went_wrong_audio">Něco se pokazilo. Zvukový záznam mohl být přesunut nebo smazán.\n\nError : (%1$d, %2$d)</string>
-    <string name="sort_direction">Směr řazení</string>
     <string name="source_code">Zdrojový kód</string>
     <string name="start">Spustit</string>
     <string name="start_view">Výchozí pohled</string>
@@ -360,7 +357,6 @@
     <string name="text_default">Výchozí</string>
     <string name="text_size_note_editor">Velikost písma (editor poznámek)</string>
     <string name="text_size_overview">Velikost písma (přehled)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Čas</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">dop./odp.</string>

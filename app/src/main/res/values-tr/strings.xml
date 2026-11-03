@@ -40,8 +40,6 @@
     <string name="backup_password">Yedek Şifre</string>
     <string name="backup_password_hint">Bu ayarı yaptığınızda, bundan sonra oluşturulacak tüm yedekleme ZIP dosyaları şifrelenecek ve parola ile korunacaktır</string>
     <string name="backup_period_days">Otomatik yedekleme aralığı (gün cinsinden)</string>
-    <string name="backup_periodic">Düzenli Yedeklemeler</string>
-    <string name="backup_periodic_hint">Bu seçeneği etkinleştirdiğinizde, yedeklemeler yapılandırılan Yedekleme Klasörüne otomatik olarak kaydedilir.\nGüç tasarrufu modu etkinse bu işlem çalışmayabilir</string>
     <string name="behaviour">Davranış</string>
     <string name="biometric_backup_advice">Biyometrik kilidin etkinleştirilmesi veya devre dışı bırakılması öncesinde, biyometrik kilit yoluyla şifreleme işleminin başarısız olması ihtimaline karşı, tüm notların tam bir yedeğinin alınması tavsiye edilir</string>
     <string name="biometric_encryption_experimental_warning">Şimdiye kadar veritabanını da şifreleyen biyometrik kilidi etkinleştirdiniz. Kullanıcıların yaşadığı sorunlar nedeniyle, veritabanı şifreleme özelliği DENEME amaçlı olarak işaretlenmiştir ve bu özelliği kullanmanızın riski size aittir.\n\n\"Şifreyi Çöz\" seçeneğine tıklayarak veritabanı şifrelemesini devre dışı bırakabilir veya ayarlardan biyometrik kilidi şifreleme olmadan devre dışı bırakıp yeniden etkinleştirebilirsiniz.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Bir terslik oldu. Lütfen tekrar deneyin.</string>
     <string name="something_went_wrong_audio">Bir sorun oluştu. Ses kaydı başka bir yere taşınmış veya silinmiş olabilir.\n\nHata: (%1$d, %2$d)</string>
-    <string name="sort_direction">Sıralama Yönü</string>
     <string name="source_code">Kaynak Kodu</string>
     <string name="start">Başla</string>
     <string name="start_view">Başlangıç Görünümü</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Varsayılan</string>
     <string name="text_size_note_editor">Metin boyutu (Not Düzenleyici)</string>
     <string name="text_size_overview">Metin boyutu (Genel bakış)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Zaman</string>
     <string name="time_24h">24 saat</string>
     <string name="time_am_pm">sabah/akşam</string>

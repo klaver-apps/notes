@@ -40,8 +40,6 @@
     <string name="backup_password">备份密码</string>
     <string name="backup_password_hint">如果设置密码，未来备份的ZIP压缩包都会被加密且受密码保护。</string>
     <string name="backup_period_days">自动备份周期/天</string>
-    <string name="backup_periodic">定期备份</string>
-    <string name="backup_periodic_hint">启用此选项后将自动在配置的备份文件夹中创建备份文件。如果你启用了节能模式，这可能无法正常工作</string>
     <string name="behaviour">行为</string>
     <string name="biometric_backup_advice">建议在禁用/开启生物特征锁前导出所有笔记的完整备份，以防通过生物特征锁的加密失败</string>
     <string name="biometric_encryption_experimental_warning">您已启用生物识别锁定功能，该功能此前还会对数据库进行加密。 由于部分用户遇到了问题，数据库加密功能已被标记为“实验性”功能，使用时请自行承担风险。\n\n您可以通过点击“解密”来禁用数据库加密，或者直接在设置中禁用并重新启用生物识别锁（此时不会进行加密）。</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">出错了。请重试。</string>
     <string name="something_went_wrong_audio">出错了。录音文件可能已被移走或删除。错误：(%1$d, %2$d)</string>
-    <string name="sort_direction">排列方向</string>
     <string name="source_code">源码</string>
     <string name="start">启动视图</string>
     <string name="start_view">启动视图</string>
@@ -334,7 +331,6 @@
     <string name="text_default">默认</string>
     <string name="text_size_note_editor">文本大小（笔记编辑器）</string>
     <string name="text_size_overview">文本大小（概述）</string>
-    <string name="text_size_preview">乱数假文</string>
     <string name="time">使用系统壁纸颜色</string>
     <string name="time_24h">24 小时</string>
     <string name="time_am_pm">时间</string>

@@ -40,8 +40,6 @@
     <string name="backup_password">Záložné heslo</string>
     <string name="backup_password_hint">Ak túto možnosť nastavíte, všetky budúce záložné súbory ZIP budú šifrované a chránené heslom</string>
     <string name="backup_period_days">Doba automatického zálohovania v dňoch</string>
-    <string name="backup_periodic">Pravidelné zálohovanie</string>
-    <string name="backup_periodic_hint">Ak túto funkciu povolíte, zálohy sa budú automaticky vytvárať v nakonfigurovanom priečinku „Backups“.\nTáto funkcia nemusí fungovať, ak máte zapnutý režim úspory energie</string>
     <string name="behaviour">Správanie</string>
     <string name="biometric_backup_advice">Odporúča sa pred deaktiváciou alebo aktiváciou biometrického zámku exportovať úplnú zálohu všetkých poznámok pre prípad, že by šifrovanie prostredníctvom biometrického zámku zlyhalo.</string>
     <string name="biometric_encryption_experimental_warning">Aktivovali ste biometrické uzamknutie, ktoré doteraz zároveň šifrovalo databázu. Vzhľadom na problémy, s ktorými sa používatelia stretávali, bolo šifrovanie databázy označené ako EXPERIMENTÁLNE a jeho používanie je na vlastné riziko.\n\nŠifrovanie databázy môžete deaktivovať kliknutím na „Dešifrovať“ alebo jednoducho deaktivovať a opäť aktivovať biometrické zamykanie v nastaveniach bez šifrovania.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Niečo sa pokazilo. Skúste to znova.</string>
     <string name="something_went_wrong_audio">Niečo sa nepodarilo. Zvukový záznam bol pravdepodobne presunutý alebo vymazaný.\n\nChyba: (%1$d, %2$d)</string>
-    <string name="sort_direction">Smer triedenia</string>
     <string name="source_code">Zdrojový kód</string>
     <string name="start">Začať</string>
     <string name="start_view">Začiatočná obrazovka</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Predvolené nastavenie</string>
     <string name="text_size_note_editor">Veľkosť textu (Editor poznámok)</string>
     <string name="text_size_overview">Veľkosť textu (Prehľad)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Čas</string>
     <string name="time_24h">24 hodín</string>
     <string name="time_am_pm">ráno/večer</string>

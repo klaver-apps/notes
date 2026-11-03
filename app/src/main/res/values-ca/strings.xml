@@ -41,8 +41,6 @@
     <string name="backup_password">Contrasenya de la còpia de seguretat</string>
     <string name="backup_password_hint">En establir això, tots els ZIP de còpia de seguretat futurs estaran xifrats i protegits amb contrasenya.</string>
     <string name="backup_period_days">Freqüència de les còpies de seguretat automàtica en dies</string>
-    <string name="backup_periodic">Copies de seguretat periòdiques</string>
-    <string name="backup_periodic_hint">En habilitar això, les còpies de seguretat es creen automàticament a la carpeta de còpies de seguretat configurada. Això pot no funcionar si teniu el mode d\'estalvi d\'energia activat.</string>
     <string name="behaviour">Comportament</string>
     <string name="biometric_backup_advice">Es recomana exportar una còpia de seguretat completa de totes les notes abans de desactivar o reactivar el bloqueig biomètric, per si la xifrada mitjançant el bloqueig biomètric falla.</string>
     <string name="biometric_encryption_experimental_warning">Heu habilitat el bloqueig biomètric que fins ara també xiflava la base de dades. A causa de problemes experimentats pels usuaris, el xifratge de la base de dades s\'ha marcat com a EXPERIMENTAL i s\'ha d\'utilitzar sota la vostra responsabilitat. Podeu desactivar el xifratge de la base de dades fent clic a «Desxifra», o simplement desactivar i tornar a activar el bloqueig biomètric a la configuració sense xifratge.</string>
@@ -323,7 +321,6 @@
     </plurals>
     <string name="something_went_wrong">Alguna cosa ha anat malament. Torna-ho a provar.</string>
     <string name="something_went_wrong_audio">S\'ha produït un error. És possible que l\'enregistrament d\'àudio s\'hagi mogut o eliminat%1$d%2$d.</string>
-    <string name="sort_direction">Direcció d’ordenament</string>
     <string name="source_code">Codi</string>
     <string name="start">Iniciar</string>
     <string name="start_view">Vista inicial</string>
@@ -338,7 +335,6 @@
     <string name="text_default">Per defecte</string>
     <string name="text_size_note_editor">Mida del text (Editor de notes)</string>
     <string name="text_size_overview">Mida del text (Visió general)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Temps</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>

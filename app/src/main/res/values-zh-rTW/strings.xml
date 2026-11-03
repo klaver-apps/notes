@@ -40,8 +40,6 @@
     <string name="backup_password">備份密碼</string>
     <string name="backup_password_hint">如果設定密碼，未來備份的zip資料都會被加密且受密碼保護</string>
     <string name="backup_period_days">自動備份週期/天</string>
-    <string name="backup_periodic">定期備份</string>
-    <string name="backup_periodic_hint">透過啟用此功能，將在選擇的備份資料夾中自動建立備份。\n如果啟用了省電模式，則可能不起作用</string>
     <string name="behaviour">行為</string>
     <string name="biometric_backup_advice">建議在啟用／停用生物辨識鎖之前，先將所有筆記的完整備份匯出，以防透過生物辨識鎖進行加密時發生失敗的情況</string>
     <string name="biometric_encryption_experimental_warning">您已啟用生物辨識鎖定功能，此功能迄今為止也會對資料庫進行加密。 由於部分使用者遇到問題，資料庫加密功能現已標記為「實驗性」，使用時請自行承擔風險。\n\n您可以點擊「解密」來停用資料庫加密，或者直接在設定中停用並重新啟用生物辨識鎖定功能（此時將不進行加密）。</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">發生錯誤。請重試</string>
     <string name="something_went_wrong_audio">出現錯誤。錄音可能已被移動或刪除。錯誤：（%1$d，%2$d）</string>
-    <string name="sort_direction">排列方向</string>
     <string name="source_code">原始碼</string>
     <string name="start">開始</string>
     <string name="start_view">預設啟動標籤</string>
@@ -334,7 +331,6 @@
     <string name="text_default">預設</string>
     <string name="text_size_note_editor">字體大小（筆記編輯器）</string>
     <string name="text_size_overview">文字大小（概述）</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">時間</string>
     <string name="time_24h">24小時</string>
     <string name="time_am_pm">上午／下午</string>

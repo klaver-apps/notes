@@ -43,8 +43,6 @@
     <string name="backup_password">Backup Password</string>
     <string name="backup_password_hint">By setting this, all future backup ZIPs will be encrypted and password-protected</string>
     <string name="backup_period_days">Auto backup period in days</string>
-    <string name="backup_periodic">Periodic Backups</string>
-    <string name="backup_periodic_hint">By enabling this, backups are automatically created in the configured Backups Folder.\nThis may not work if you have power saving mode enabled</string>
     <string name="behaviour">Behaviour</string>
     <string name="biometric_backup_advice">It is advised to export a full backup of all notes before dis-/enabling biometric lock, in case the encryption via biometric lock fails</string>
     <string name="biometric_encryption_experimental_warning">You have enabled biometric lock which up until now also encrypted the database. Due to users experiencing issues, the database encryption has been marked EXPERIMENTAL and should be used at your own risk.\n\nYou can disable database encryption by clicking \"Decrypt\", or simply disable and re-enable biometric lock in the settings without encryption.</string>
@@ -331,7 +329,6 @@
     </plurals>
     <string name="something_went_wrong">Something went wrong. Please try again.</string>
     <string name="something_went_wrong_audio">Something went wrong. The audio recording may have been moved or deleted.\n\nError : (%1$d, %2$d)</string>
-    <string name="sort_direction">Sort Direction</string>
     <string name="source_code">Source Code</string>
     <string name="start">Start</string>
     <string name="start_view">Start View</string>
@@ -346,7 +343,6 @@
     <string name="text_default">Default</string>
     <string name="text_size_note_editor">Text size (Note Editor)</string>
     <string name="text_size_overview">Text size (Overview)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Time</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>
@@ -516,7 +512,6 @@
     <string name="every_week">Every week</string>
     <string name="every_month">Every month</string>
     <string name="every_n_days">Every %1$d days</string>
-    <string name="auto_backup_summary">In the folder chosen below</string>
     <string name="backup_on_leaving_note">When leaving a note</string>
     <plurals name="n_backups">
         <item quantity="one">%1$d backup</item>

@@ -40,8 +40,6 @@
     <string name="backup_password">Rezervno geslo</string>
     <string name="backup_password_hint">Če to nastavite, bodo vse prihodnje ZIP-datoteke z varnostnimi kopijami šifrirane in zaščitene z geslom</string>
     <string name="backup_period_days">Obdobje samodejnega varnostnega kopiranja v dneh</string>
-    <string name="backup_periodic">Redna varnostna kopiranja</string>
-    <string name="backup_periodic_hint">Če to omogočite, se varnostne kopije samodejno ustvarjajo v nastavljeni mapi za varnostne kopije.\nTo morda ne bo delovalo, če imate vklopljen način varčevanja z energijo</string>
     <string name="behaviour">Vedenje</string>
     <string name="biometric_backup_advice">Priporočljivo je, da pred onemogočanjem oziroma omogočanjem biometrične zapore izvozite popolno varnostno kopijo vseh zapiskov, za primer, da šifriranje prek biometrične zapore ne bi uspelo</string>
     <string name="biometric_encryption_experimental_warning">Omogočili ste biometrično zaklepanje, ki je do sedaj šifriralo tudi bazo podatkov. Ker so uporabniki naleteli na težave, je bilo šifriranje baze podatkov označeno kot EKSPERIMENTALNO in ga uporabljate na lastno odgovornost.\n\nŠifriranje baze podatkov lahko onemogočite s klikom na »Dešifriraj« ali pa preprosto onemogočite in ponovno omogočite biometrično zaklepanje v nastavitvah brez šifriranja.</string>
@@ -321,7 +319,6 @@
     </plurals>
     <string name="something_went_wrong">Prišlo je do napake. Prosimo poskusite ponovno.</string>
     <string name="something_went_wrong_audio">Nastala je napaka. Zvočni posnetek je bil morda premaknjen ali izbrisan.\n\nNapaka: (%1$d, %2$d)</string>
-    <string name="sort_direction">Smer razvrščanja</string>
     <string name="source_code">Izvorna koda</string>
     <string name="start">Začetek</string>
     <string name="start_view">Začetni pogled</string>
@@ -336,7 +333,6 @@
     <string name="text_default">Privzeto</string>
     <string name="text_size_note_editor">Velikost pisave (urejevalnik zapiskov)</string>
     <string name="text_size_overview">Velikost pisave (pregled)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Čas</string>
     <string name="time_24h">24 ur</string>
     <string name="time_am_pm">zjutraj/popoldne</string>
