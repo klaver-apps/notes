@@ -76,14 +76,11 @@
     <string name="check_duplicates">Periksa apakah ada duplikat</string>
     <string name="choose_another_folder">Pilih folder lain</string>
     <string name="choose_folder">Pilih folder</string>
-    <string name="choose_other_app">Pilih aplikasi mana yang akan diimpor</string>
     <string name="clean_up">Pembersihan</string>
     <string name="cleanup_finished_summary">Menghapus lampiran yang hilang%1$d dari %2$dcatatan</string>
     <string name="cleanup_finished_title">Pembersihan Telah Selesai</string>
     <string name="clear_data">Hapus Data</string>
-    <string name="clear_data_message">Semua Catatan, Gambar, File, dan Audio akan dihapus secara permanen</string>
     <string name="clear_formatting">Hapus pemformatan</string>
-    <string name="cleared_data">Semua data telah dihapus</string>
     <string name="color">Warna</string>
     <string name="color_exists">Warna ini sudah ada!</string>
     <string name="content_density">Kerapatan konten</string>
@@ -185,12 +182,10 @@
     <string name="help">Bantuan</string>
     <string name="hours">Jam Operasional</string>
     <string name="image_format_not_supported">Format gambar tidak didukung</string>
-    <string name="images_hidden_in_overview">Dengan mengaktifkan fitur ini, gambar-gambar catatan akan disembunyikan di halaman ikhtisar</string>
     <string name="images_hidden_in_overview_title">Sembunyikan Gambar di Halaman Ringkasan</string>
     <string name="import_action">Impor</string>
     <string name="import_backup">Impor cadangan</string>
     <string name="import_backup_password_hint">Jika cadangan Anda tidak dilindungi kata sandi, cukup tekan \"Impor\"; sebaliknya, masukkan kata sandi yang benar.</string>
-    <string name="import_from_notally">Untuk mengimpor dari Notally, cukup gunakan \"%1$s\" sebagai gantinya</string>
     <string name="import_other">Impor Catatan dari Aplikasi Lain</string>
     <string name="import_settings_failure">Gagal mengimpor pengaturan, apakah Anda sudah memilih file yang benar\?</string>
     <string name="import_settings_message">Untuk mengimpor pengaturan, silakan pilih berkas JSON pengaturan Notes yang valid</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Label sudah ada</string>
     <string name="label_visibility">Sembunyikan/Tampilkan label di panel navigasi</string>
     <string name="labels">Label</string>
-    <string name="labels_hidden_in_overview">Dengan mengaktifkan fitur ini, label catatan akan disembunyikan di halaman ikhtisar</string>
     <string name="labels_hidden_in_overview_title">Sembunyikan Label di Halaman Ikhtisar</string>
     <string name="last_used">Terakhir Digunakan</string>
     <string name="libraries">Pustaka</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s bulan ini</string>
     <string name="of_the_month_last">Hari terakhir bulan ini%1$s</string>
-    <string name="off">Mati</string>
     <string name="open_link">Buka tautan</string>
     <string name="open_note">Catatan Terbuka</string>
     <string name="others">Lainnya</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Kirim Masukan</string>
     <string name="set_as_default_color">Tetapkan sebagai warna default\?</string>
     <string name="set_as_default_color_message">Menetapkan warna ini sebagai warna default untuk catatan baru</string>
-    <string name="single_file">Berkas Tunggal</string>
     <string name="single_note_or_list">Satu catatan atau daftar</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Dilewati  Catatan %1$srusak</item>

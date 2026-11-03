@@ -76,14 +76,11 @@
     <string name="check_duplicates">重複がないか確認する</string>
     <string name="choose_another_folder">別のフォルダを選択してください</string>
     <string name="choose_folder">フォルダを選択してください</string>
-    <string name="choose_other_app">インポート元のアプリを選択してください</string>
     <string name="clean_up">片付け</string>
     <string name="cleanup_finished_summary">%2$dノートから欠落%1$dしていた添付ファイルを削除しました</string>
     <string name="cleanup_finished_title">片付け完了</string>
     <string name="clear_data">データを消去</string>
-    <string name="clear_data_message">すべてのメモ、画像、ファイル、音声データは完全に削除されます</string>
     <string name="clear_formatting">書式を削除</string>
-    <string name="cleared_data">すべてのデータが消去されました</string>
     <string name="color">色</string>
     <string name="color_exists">この色はすでにあります！</string>
     <string name="content_density">プレビュー</string>
@@ -185,12 +182,10 @@
     <string name="help">ヘルプ</string>
     <string name="hours">営業時間</string>
     <string name="image_format_not_supported">この画像形式はサポートされていません</string>
-    <string name="images_hidden_in_overview">これを有効にすると、概要画面でメモの画像が表示されなくなります</string>
     <string name="images_hidden_in_overview_title">概要画面で画像を非表示にする</string>
     <string name="import_action">インポート</string>
     <string name="import_backup">バックアップを読み込む</string>
     <string name="import_backup_password_hint">バックアップにパスワード保護が設定されていない場合は、「インポート」をクリックしてください。パスワード保護が設定されている場合は、正しいパスワードを入力してください。</string>
-    <string name="import_from_notally">Notallyからインポートするには、代わりに「%1$s」を使用してください</string>
     <string name="import_other">他のアプリからメモをインポートする</string>
     <string name="import_settings_failure">設定のインポートに失敗しました。正しいファイルを選択しましたか？</string>
     <string name="import_settings_message">設定をインポートするには、有効な Notes 設定 JSON ファイルを選択してください</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">ラベルの存在</string>
     <string name="label_visibility">ナビゲーションパネルのラベルを非表示／表示にする</string>
     <string name="labels">ラベル</string>
-    <string name="labels_hidden_in_overview">これを有効にすると、概要画面でノートのラベルが表示されなくなります</string>
     <string name="labels_hidden_in_overview_title">概要画面でラベルを非表示にする</string>
     <string name="last_used">最終使用日</string>
     <string name="libraries">ライブラリ</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s 今月の</string>
     <string name="of_the_month_last">今%1$s月の最終日</string>
-    <string name="off">オフ</string>
     <string name="open_link">リンクを開く</string>
     <string name="open_note">メモを開く</string>
     <string name="others">その他</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">フィードバックを送信</string>
     <string name="set_as_default_color">デフォルトの色に設定する？</string>
     <string name="set_as_default_color_message">この色を新しいメモのデフォルトの色に設定します</string>
-    <string name="single_file">単一ファイル</string>
     <string name="single_note_or_list">単一のメモまたはリスト</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">スキップされた　破損%1$sしたノート</item>

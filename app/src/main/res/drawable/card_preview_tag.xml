@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Tonal tag of the card preview of the settings (teinté en code avec la couleur du texte de la note) -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <corners android:radius="@dimen/ardoise_radius_sm" />
-    <solid android:color="?attr/colorOnSurface" />
-</shape>

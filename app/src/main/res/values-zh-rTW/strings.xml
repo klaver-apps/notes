@@ -76,14 +76,11 @@
     <string name="check_duplicates">檢查是否有重複項目</string>
     <string name="choose_another_folder">選擇另一個資料夾</string>
     <string name="choose_folder">選擇資料夾</string>
-    <string name="choose_other_app">選擇要從哪個應用程式匯入</string>
     <string name="clean_up">清理</string>
     <string name="cleanup_finished_summary">已從筆記%2$d中移除遺失%1$d的附件</string>
     <string name="cleanup_finished_title">清理工作已完成</string>
     <string name="clear_data">清除資料</string>
-    <string name="clear_data_message">所有筆記、圖片、檔案、音訊將永遠刪除</string>
     <string name="clear_formatting">清除格式</string>
-    <string name="cleared_data">所有資料已清除</string>
     <string name="color">顏色</string>
     <string name="color_exists">此顏色已經存在</string>
     <string name="content_density">內容密度</string>
@@ -185,12 +182,10 @@
     <string name="help">幫助</string>
     <string name="hours">小時</string>
     <string name="image_format_not_supported">不支持的圖片格式</string>
-    <string name="images_hidden_in_overview">啟用此功能後，筆記的圖像將隱藏在概覽中。</string>
     <string name="images_hidden_in_overview_title">在概覽中隱藏圖片</string>
     <string name="import_action">匯入</string>
     <string name="import_backup">匯入備份</string>
     <string name="import_backup_password_hint">如果您的備份沒有密碼保護，只需按匯入，否則請輸入正確的密碼。</string>
-    <string name="import_from_notally">若要從 Notally 匯入，只需改用 \"%1$s\" 即可</string>
     <string name="import_other">從其他APP匯入筆記</string>
     <string name="import_settings_failure">匯入設定失敗，您是否選擇了正確的檔案？</string>
     <string name="import_settings_message">為了匯入設定，請選擇有效的 Notes 設定 JSON 檔案</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">標籤已存在</string>
     <string name="label_visibility">隱藏/顯示導覽面板中的標籤</string>
     <string name="labels">標籤</string>
-    <string name="labels_hidden_in_overview">啟用此功能後，筆記的標籤將在概覽中隱藏</string>
     <string name="labels_hidden_in_overview_title">隱藏概覽中的標籤</string>
     <string name="last_used">最後使用時間</string>
     <string name="libraries">庫</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s 本月</string>
     <string name="of_the_month_last">%1$s本月最後一天</string>
-    <string name="off">關閉</string>
     <string name="open_link">開啟連結</string>
     <string name="open_note">打開筆記</string>
     <string name="others">其他</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">傳送回饋</string>
     <string name="set_as_default_color">設為預設顏色嗎？</string>
     <string name="set_as_default_color_message">將此顏色設定為新筆記的預設顏色</string>
-    <string name="single_file">單一檔案</string>
     <string name="single_note_or_list">單條筆記或清單</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">已跳過  損壞%1$s的筆記</item>

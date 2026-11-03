@@ -76,14 +76,11 @@
     <string name="check_duplicates">Duplikate erkennen</string>
     <string name="choose_another_folder">Anderen Ordner wählen</string>
     <string name="choose_folder">Ordner wählen</string>
-    <string name="choose_other_app">Wähle von welcher App importiert werden soll</string>
     <string name="clean_up">Cleanup</string>
     <string name="cleanup_finished_summary">%1$d fehlende Anhänge für %2$d Notizen wurden entfernt</string>
     <string name="cleanup_finished_title">Cleanup abgeschlossen</string>
     <string name="clear_data">Alle Daten löschen</string>
-    <string name="clear_data_message">Alle Notizen, Bilder, Dateien und Sprachnotizen werden permanent gelöscht</string>
     <string name="clear_formatting">Normal</string>
-    <string name="cleared_data">Alle Daten erfolgreich geläscht</string>
     <string name="color">Farbe</string>
     <string name="color_exists">Diese Farbe existiert bereits!</string>
     <string name="content_density">Notizvorschau</string>
@@ -185,12 +182,10 @@
     <string name="help">Hilfe</string>
     <string name="hours">Stunden</string>
     <string name="image_format_not_supported">Bildformat nicht unterstützt</string>
-    <string name="images_hidden_in_overview">Ist dies aktiviert, werden die Bilder der Notizen in der Übersicht ausgeblendet</string>
     <string name="images_hidden_in_overview_title">Verberge Bilder in Übersicht</string>
     <string name="import_action">Import</string>
     <string name="import_backup">Backup importieren</string>
     <string name="import_backup_password_hint">Falls das Backup nicht passwortgeschützt ist, drücken Sie einfach auf Importieren, andernfalls geben Sie das richtige Passwort ein.</string>
-    <string name="import_from_notally">Um von Notally zu importieren, nutze  \"%1$s\"</string>
     <string name="import_other">Notizen von anderer App importieren</string>
     <string name="import_settings_failure">Import der Einstellungen fehlgeschlagen, wurde die richtige Datei ausgewählt\?</string>
     <string name="import_settings_message">Um Einstellungen zu importieren, wähle eine valide Notes JSON Datei aus </string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Label existiert bereits</string>
     <string name="label_visibility">Zeige/Verberge das Label in der Navigation</string>
     <string name="labels">Labels</string>
-    <string name="labels_hidden_in_overview">Ist dies aktiviert, werden die Labels der Notizen in der Übersicht ausgeblendet</string>
     <string name="labels_hidden_in_overview_title">Verberge Labels in Übersicht</string>
     <string name="last_used">Zuletzt benutzt</string>
     <string name="libraries">Bibliotheken</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s des Monats</string>
     <string name="of_the_month_last">Letzter %1$s des Monats</string>
-    <string name="off">Aus</string>
     <string name="open_link">Link öffnen</string>
     <string name="open_note">Notiz öffnen</string>
     <string name="others">Andere</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Feedback senden</string>
     <string name="set_as_default_color">Als Standardfarbe setzen\?</string>
     <string name="set_as_default_color_message">Diese Farbe als Standard für neue Notizen setzen</string>
-    <string name="single_file">Einzelne Datei</string>
     <string name="single_note_or_list">Einzelne Notiz oder Liste</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">%1$s beschädigte Notiz übersprungen</item>

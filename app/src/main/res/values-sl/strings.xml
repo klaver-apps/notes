@@ -78,14 +78,11 @@
     <string name="check_duplicates">Preveri, ali obstajajo podvojene vnosi</string>
     <string name="choose_another_folder">Izberite drugo mapo</string>
     <string name="choose_folder">Izberite mapo</string>
-    <string name="choose_other_app">Izberite, iz katere aplikacije želite uvoziti podatke</string>
     <string name="clean_up">Pospravljanje</string>
     <string name="cleanup_finished_summary">Iz opomb%2$d sem odstranil manjkajoče%1$d priloge</string>
     <string name="cleanup_finished_title">Čiščenje je končano</string>
     <string name="clear_data">Izbriši podatke</string>
-    <string name="clear_data_message">Vse opombe, slike, datoteke in zvočne datoteke bodo trajno izbrisane</string>
     <string name="clear_formatting">Počisti oblikovanje</string>
-    <string name="cleared_data">Vsi podatki so bili izbrisani</string>
     <string name="color">Barva</string>
     <string name="color_exists">Ta barva že obstaja!</string>
     <string name="content_density">Gostota vsebine</string>
@@ -187,12 +184,10 @@
     <string name="help">Pomoč</string>
     <string name="hours">Delovni čas</string>
     <string name="image_format_not_supported">Ta vrsta slike ni podprta</string>
-    <string name="images_hidden_in_overview">Če to omogočite, bodo slike opomb skrite v pregledu</string>
     <string name="images_hidden_in_overview_title">Skrij slike v pregledu</string>
     <string name="import_action">Uvoz</string>
     <string name="import_backup">Uvozi kopijo podatkov</string>
     <string name="import_backup_password_hint">Če vaša varnostna kopija ni zaščitena z geslom, preprosto kliknite »Uvozi«, sicer pa vnesite pravilno geslo.</string>
-    <string name="import_from_notally">Za uvoz iz Notallyja preprosto uporabite »«%1$s namesto tega</string>
     <string name="import_other">Uvoz opomb iz druge aplikacije</string>
     <string name="import_settings_failure">Uvoz nastavitev ni uspel. Ali ste izbrali pravo datoteko\?</string>
     <string name="import_settings_message">Če želite uvoziti nastavitve, izberite veljavno datoteko JSON z nastavitvami Notes</string>
@@ -223,7 +218,6 @@
     <string name="label_exists">Oznaka že obstaja</string>
     <string name="label_visibility">Skrij/prikaži oznako v navigacijskem panelu</string>
     <string name="labels">Oznake</string>
-    <string name="labels_hidden_in_overview">Če to omogočite, se bodo oznake opomb v pregledu skrile</string>
     <string name="labels_hidden_in_overview_title">Skrij oznake v pregledu</string>
     <string name="last_used">Zadnja uporaba</string>
     <string name="libraries">Knjižnice</string>
@@ -271,7 +265,6 @@
     </plurals>
     <string name="of_the_month">%1$s meseca</string>
     <string name="of_the_month_last">Zadnji dan v%1$s mesecu</string>
-    <string name="off">Izklopljeno</string>
     <string name="open_link">Odpri povezavo</string>
     <string name="open_note">Odprta opomba</string>
     <string name="others">Drugi</string>
@@ -321,7 +314,6 @@
     <string name="send_feedback">Pošlji povratne informacije</string>
     <string name="set_as_default_color">Nastavi kot privzeto barvo\?</string>
     <string name="set_as_default_color_message">To barvo nastavi kot privzeto za nove opombe</string>
-    <string name="single_file">En sam datotek</string>
     <string name="single_note_or_list">Posamezen zapisek ali seznam</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Preskočena  %1$spoškodovana opomba</item>

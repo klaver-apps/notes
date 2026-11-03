@@ -79,14 +79,11 @@
     <string name="check_duplicates">Comproveu si n\'hi ha de duplicats</string>
     <string name="choose_another_folder">Tria una altra carpeta</string>
     <string name="choose_folder">Tria una carpeta</string>
-    <string name="choose_other_app">Tria des de quina aplicació importar</string>
     <string name="clean_up">Neteja</string>
     <string name="cleanup_finished_summary">S\'han eliminat els fitxers adjunts que faltaven%1$d de les %2$dnotes.</string>
     <string name="cleanup_finished_title">Neteja finalitzada</string>
     <string name="clear_data">Esborra les dades</string>
-    <string name="clear_data_message">Totes les notes, imatges, fitxers i àudios s\'eliminaran permanentment.</string>
     <string name="clear_formatting">Netejar el format</string>
-    <string name="cleared_data">Totes les dades han set esborrades</string>
     <string name="color">Color</string>
     <string name="color_exists">Aquest color ja existeix!</string>
     <string name="content_density">Densitat del contingut</string>
@@ -188,12 +185,10 @@
     <string name="help">Ajuda</string>
     <string name="hours">Hores</string>
     <string name="image_format_not_supported">Format d’imatge no acceptat</string>
-    <string name="images_hidden_in_overview">En habilitar això, les imatges de les notes quedaran ocultes a la vista general.</string>
     <string name="images_hidden_in_overview_title">Amagar imatges a la vista general</string>
     <string name="import_action">Importa</string>
     <string name="import_backup">Importa còpia de seguretat</string>
     <string name="import_backup_password_hint">Si la vostra còpia de seguretat no està protegida per contrasenya, simplement premeu Importar; si no, introduïu la contrasenya correcta.</string>
-    <string name="import_from_notally">Per importar des de Notally, simplement utilitza \"%1$s\" en lloc de</string>
     <string name="import_other">Importar notes des d\'una altra aplicació</string>
     <string name="import_settings_failure">S\'ha produït un error en importar la configuració. Heu seleccionat el fitxer correcte\?</string>
     <string name="import_settings_message">Per importar la configuració, si us plau, trieu un fitxer JSON de configuració de Notes vàlid.</string>
@@ -224,7 +219,6 @@
     <string name="label_exists">L\'etiqueta ja existeix</string>
     <string name="label_visibility">Amaga/Mostra l\'etiqueta al panell de navegació</string>
     <string name="labels">Etiquetes</string>
-    <string name="labels_hidden_in_overview">En habilitar això, les etiquetes de les notes s\'amagaran a la vista general.</string>
     <string name="labels_hidden_in_overview_title">Amagar les etiquetes a la vista general</string>
     <string name="last_used">Últim utilitzat</string>
     <string name="libraries">Biblioteques</string>
@@ -272,7 +266,6 @@
     </plurals>
     <string name="of_the_month">%1$s del mes</string>
     <string name="of_the_month_last">Últim %1$sdel mes</string>
-    <string name="off">Apagar</string>
     <string name="open_link">Obrir enllaç</string>
     <string name="open_note">Obrir nota</string>
     <string name="others">Altres</string>
@@ -323,7 +316,6 @@
     <string name="send_feedback">Envia els teus comentaris</string>
     <string name="set_as_default_color">Triar com a color per defecte\?</string>
     <string name="set_as_default_color_message">Estableix aquest color com a predeterminat per a les notes noves.</string>
-    <string name="single_file">Fitxer únic</string>
     <string name="single_note_or_list">Nota única o llista</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Nota %1$scorrupta omesa</item>

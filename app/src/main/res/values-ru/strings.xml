@@ -79,14 +79,11 @@
     <string name="check_duplicates">Проверить наличие дубликатов</string>
     <string name="choose_another_folder">Выбрать другую папку</string>
     <string name="choose_folder">Выбрать папку</string>
-    <string name="choose_other_app">Выберите приложение для импорта</string>
     <string name="clean_up">Уборка</string>
     <string name="cleanup_finished_summary">Удалены отсутствующие%1$d вложения из %2$dзаметок</string>
     <string name="cleanup_finished_title">Очистка завершена</string>
     <string name="clear_data">Очистить данные</string>
-    <string name="clear_data_message">Все Заметки, Изображения, Файлы и Аудиозаписи будут навсегда удалены</string>
     <string name="clear_formatting">Стандартный стиль</string>
-    <string name="cleared_data">Все данные удалены</string>
     <string name="color">Цвет</string>
     <string name="color_exists">Этот цвет уже существует!</string>
     <string name="content_density">Плотность контента</string>
@@ -191,12 +188,10 @@
     <string name="help">Помощь</string>
     <string name="hours">Часов</string>
     <string name="image_format_not_supported">Формат изображения не поддерживается</string>
-    <string name="images_hidden_in_overview">Если эта функция включена, изображения заметок будут скрыты из общего списка.</string>
     <string name="images_hidden_in_overview_title">Скрыть изображения в общем списке</string>
     <string name="import_action">Импорт</string>
     <string name="import_backup">Импорт резервной копии</string>
     <string name="import_backup_password_hint">Если резервная копия не защищена паролем, нажмите \"Импорт\". В противном случае введите пароль.</string>
-    <string name="import_from_notally">Чтобы импортировать данные из Notally, просто используйте вместо \"%1$s\" этого «»</string>
     <string name="import_other">Импорт заметок из других приложений</string>
     <string name="import_settings_failure">Не удалось импортировать настройки. Вы выбрали правильный файл\?</string>
     <string name="import_settings_message">Для импорта настроек выберите корректный JSON-файл настроек Notes. </string>
@@ -228,7 +223,6 @@
     <string name="label_exists">Метка уже существует</string>
     <string name="label_visibility">Скрыть/показать метку в панели навигации</string>
     <string name="labels">Метки</string>
-    <string name="labels_hidden_in_overview">При включении этой функции метки заметок будут скрыты в общем списке</string>
     <string name="labels_hidden_in_overview_title">Скрывать метки в общем списке</string>
     <string name="last_used">Последнее использование</string>
     <string name="libraries">Библиотеки</string>
@@ -277,7 +271,6 @@
     </plurals>
     <string name="of_the_month">%1$s месяца</string>
     <string name="of_the_month_last">Последний день%1$s месяца</string>
-    <string name="off">Выкл.</string>
     <string name="open_link">Открыть ссылку</string>
     <string name="open_note">Открыть заметку</string>
     <string name="others">Другие</string>
@@ -328,7 +321,6 @@
     <string name="send_feedback">Сообщить о проблеме</string>
     <string name="set_as_default_color">Установить в качестве цвета по умолчанию\?</string>
     <string name="set_as_default_color_message">Устанавливает этот цвет в качестве цвета по умолчанию для новых заметок</string>
-    <string name="single_file">Один файл</string>
     <string name="single_note_or_list">Одна заметка или список</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Пропущено  %1$sповрежденная заметка</item>

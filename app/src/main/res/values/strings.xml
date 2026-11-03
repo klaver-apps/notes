@@ -81,14 +81,11 @@
     <string name="check_duplicates">Check for duplicates</string>
     <string name="choose_another_folder">Choose another folder</string>
     <string name="choose_folder">Choose folder</string>
-    <string name="choose_other_app">Choose which app to import from</string>
     <string name="clean_up">Clean Up</string>
     <string name="cleanup_finished_summary">Removed %1$d missing attachments from %2$d notes</string>
     <string name="cleanup_finished_title">Cleanup Finished</string>
     <string name="clear_data">Clear Data</string>
-    <string name="clear_data_message">All Notes, Images, Files, Audios will be permanently deleted</string>
     <string name="clear_formatting">Clear formatting</string>
-    <string name="cleared_data">All Data has been cleared</string>
     <string name="color">Color</string>
     <string name="color_exists">This color already exists!</string>
     <string name="content_density">Content density</string>
@@ -195,12 +192,10 @@
     <string name="help">Help</string>
     <string name="hours">Hours</string>
     <string name="image_format_not_supported">Image format not supported</string>
-    <string name="images_hidden_in_overview">By enabling this, the notes’ images will be hidden in the overview</string>
     <string name="images_hidden_in_overview_title">Hide Images in Overview</string>
     <string name="import_action">Import</string>
     <string name="import_backup">Import backup</string>
     <string name="import_backup_password_hint">If your backup is not password-protected simply press Import, otherwise enter the correct password.</string>
-    <string name="import_from_notally">To import from Notally, simply use \"%1$s\" instead</string>
     <string name="import_other">Import Notes from other App</string>
     <string name="import_settings_failure">Failed to import settings, did you choose the correct file\?</string>
     <string name="import_settings_message">In order to import settings, please choose a valid Notes settings JSON file</string>
@@ -231,7 +226,6 @@
     <string name="label_exists">Label exists</string>
     <string name="label_visibility">Hide/Show the label in the navigation panel</string>
     <string name="labels">Labels</string>
-    <string name="labels_hidden_in_overview">By enabling this, the notes’ labels will be hidden in the overview</string>
     <string name="labels_hidden_in_overview_title">Hide Labels in Overview</string>
     <string name="last_used">Last Used</string>
     <string name="libraries">Libraries</string>
@@ -266,8 +260,6 @@
     <string name="new_color">New Color</string>
     <string name="no_auto_sort">No Autosort</string>
     <string name="not_exists">\'%1$s\' does not exist</string>
-    <string name="notally" translatable="false">Notally</string>
-    <string name="raw_database" translatable="false">Notes Raw Database</string>
     <string name="note">Note</string>
     <string name="note_text_too_long_truncated">Text too long, truncated to %1$d characters</string>
     <string name="note_too_big_truncating">Note is too big to save, it was truncated to %1$s characters (was: %2$s)</string>
@@ -282,7 +274,6 @@
     </plurals>
     <string name="of_the_month">%1$s of the month</string>
     <string name="of_the_month_last">Last %1$s of the month</string>
-    <string name="off">Off</string>
     <string name="open_link">Open link</string>
     <string name="open_note">Open Note</string>
     <string name="others">Others</string>
@@ -333,7 +324,6 @@
     <string name="send_feedback">Send Feedback</string>
     <string name="set_as_default_color">Set as default color\?</string>
     <string name="set_as_default_color_message">Sets this color to be the default for new notes</string>
-    <string name="single_file">Single File</string>
     <string name="single_note_or_list">Single note or list</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Skipped %1$s corrupted Note</item>
@@ -511,45 +501,16 @@
     <string name="sort_reverse_order">Reverse order</string>
     <string name="header_with_info">%1$s · %2$s</string>
     <string name="this_week">This week</string>
-    <string name="text_size">Text size</string>
-    <string name="text_size_preview_title">Crêpe batter</string>
-    <string name="text_size_preview_body">250 g of flour, 4 eggs, 50 cl of milk, a pinch of salt…</string>
-    <string name="cards">Cards</string>
-    <string name="card_density">Card density</string>
-    <string name="density_compact">Compact</string>
-    <string name="density_compact_description">Title and 3 lines, without images or labels</string>
-    <string name="density_normal">Normal</string>
-    <string name="density_normal_description">Title, 8 lines, 4 list items, labels</string>
-    <string name="density_detailed">Detailed</string>
-    <string name="density_detailed_description">Title on 2 lines, 10 lines, images</string>
-    <string name="density_custom">Custom…</string>
-    <string name="density_custom_description">Adjust each element</string>
-    <string name="density_footer">The density sets what the cards of the overview display.</string>
-    <string name="date_on_cards">Date on cards</string>
-    <string name="card_date_relative">Relative</string>
-    <string name="card_date_relative_example">2 days ago</string>
-    <string name="card_date_full">Full</string>
     <string name="backup_now">Back up now…</string>
     <string name="restore_backup">Restore a backup…</string>
-    <string name="import_from_other_app">Import from another app…</string>
     <string name="export_settings_action">Export settings…</string>
     <string name="import_settings_action">Import settings…</string>
     <string name="reset_settings_action">Reset settings…</string>
-    <string name="data">Data</string>
-    <string name="clear_data_action">Delete all data…</string>
-    <string name="clear_data_title">Delete all data?</string>
-    <string name="notes_and_lists">Notes &amp; lists</string>
     <string name="privacy">Privacy</string>
     <string name="advanced">Advanced</string>
-    <string name="language_and_notifications">Language and notifications</string>
     <string name="last_backup">Last backup: %1$s</string>
-    <string name="after_duration">After %1$s</string>
     <string name="labels_in_drawer">Labels in the drawer…</string>
     <string name="action_link">Link…</string>
-    <string name="card_preview_title">Reading notes</string>
-    <string name="card_preview_body">Chapter 3: small habits beat motivation. Make the good behavior obvious, attractive, easy. Idea to try: put the book on the pillow every morning. Read chapter 5 on the environment again. Write down what worked at the end of the week.</string>
-    <string name="card_preview_tag_1">Personal</string>
-    <string name="card_preview_tag_2">Books</string>
     <string name="backup_frequency">Frequency</string>
     <string name="backups_to_keep">Keep</string>
     <string name="every_week">Every week</string>
@@ -557,10 +518,8 @@
     <string name="every_n_days">Every %1$d days</string>
     <string name="auto_backup_summary">In the folder chosen below</string>
     <string name="backup_on_leaving_note">When leaving a note</string>
-    <string name="modified_relative_example">Modified 2 days ago</string>
     <plurals name="n_backups">
         <item quantity="one">%1$d backup</item>
         <item quantity="other">%1$d backups</item>
     </plurals>
-    <string name="text_size_letter">A</string>
 </resources>

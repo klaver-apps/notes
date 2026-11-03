@@ -76,14 +76,11 @@
     <string name="check_duplicates">Verificar se há duplicatas</string>
     <string name="choose_another_folder">Escolher outra pasta</string>
     <string name="choose_folder">Escolher pasta</string>
-    <string name="choose_other_app">Escolha de qual aplicativo importar</string>
     <string name="clean_up">Limpeza</string>
     <string name="cleanup_finished_summary">Removi os anexos ausentes%1$d das notas%2$d</string>
     <string name="cleanup_finished_title">Limpeza concluída</string>
     <string name="clear_data">Limpar dados</string>
-    <string name="clear_data_message">Todas as notas, imagens, arquivos e áudios serão excluídos permanentemente</string>
     <string name="clear_formatting">Limpar formatação</string>
-    <string name="cleared_data">Todos os dados foram limpos</string>
     <string name="color">Cor</string>
     <string name="color_exists">Esta cor já existe!</string>
     <string name="content_density">Densidade do conteúdo</string>
@@ -185,12 +182,10 @@
     <string name="help">Ajuda</string>
     <string name="hours">Horas</string>
     <string name="image_format_not_supported">Formato de imagem não suportado</string>
-    <string name="images_hidden_in_overview">Ao ativar esta opção, as imagens das notas ficarão ocultas na visão geral</string>
     <string name="images_hidden_in_overview_title">Ocultar imagens na visão geral</string>
     <string name="import_action">Importar</string>
     <string name="import_backup">Importar backup</string>
     <string name="import_backup_password_hint">Se o seu backup não for protegido por senha, basta pressionar Importar, caso contrário, digite a senha correta.</string>
-    <string name="import_from_notally">Para importar do Notally, basta usar “”%1$s em vez disso</string>
     <string name="import_other">Importar notas de outro aplicativo</string>
     <string name="import_settings_failure">Falha ao importar configurações, você escolheu o arquivo correto\?</string>
     <string name="import_settings_message">Para importar configurações, escolha um arquivo JSON de configurações do Notes válido</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Essa etiqueta já existe</string>
     <string name="label_visibility">Ocultar/mostrar a etiqueta no painel de navegação</string>
     <string name="labels">Etiquetas</string>
-    <string name="labels_hidden_in_overview">Ao ativar esta opção, as etiquetas das notas ficarão ocultas na visão geral</string>
     <string name="labels_hidden_in_overview_title">Ocultar etiquetas na visão geral</string>
     <string name="last_used">Última utilização</string>
     <string name="libraries">Bibliotecas</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s do mês</string>
     <string name="of_the_month_last">Último dia do%1$s mês</string>
-    <string name="off">Desligado</string>
     <string name="open_link">Abrir link</string>
     <string name="open_note">Abrir nota</string>
     <string name="others">Outros</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Enviar feedback</string>
     <string name="set_as_default_color">Definir como cor padrão\?</string>
     <string name="set_as_default_color_message">Define essa cor como padrão para novas notas</string>
-    <string name="single_file">Arquivo único</string>
     <string name="single_note_or_list">Nota única ou lista</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Ignorada  nota %1$scorrompida</item>

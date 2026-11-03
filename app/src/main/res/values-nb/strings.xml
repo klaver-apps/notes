@@ -76,14 +76,11 @@
     <string name="check_duplicates">Sjekk om det finnes duplikater</string>
     <string name="choose_another_folder">Velg en annen mappe</string>
     <string name="choose_folder">Velg mappe</string>
-    <string name="choose_other_app">Velg hvilken app du vil importere fra</string>
     <string name="clean_up">Rydd opp</string>
     <string name="cleanup_finished_summary">Fjernet manglende%1$d vedlegg fra %2$dnotatene</string>
     <string name="cleanup_finished_title">Oppryddingen er fullført</string>
     <string name="clear_data">Slett data</string>
-    <string name="clear_data_message">Alle notater, bilder, filer og lydfiler vil bli slettet permanent</string>
     <string name="clear_formatting">Fjern formatering</string>
-    <string name="cleared_data">Alle data er slettet</string>
     <string name="color">Farge</string>
     <string name="color_exists">Denne fargen finnes allerede!</string>
     <string name="content_density">Innholdstetthet</string>
@@ -185,12 +182,10 @@
     <string name="help">Hjelp</string>
     <string name="hours">Åpningstider</string>
     <string name="image_format_not_supported">Bildeformatet er ikke støttet</string>
-    <string name="images_hidden_in_overview">Hvis du aktiverer denne funksjonen, vil bildene i notatene bli skjult i oversikten</string>
     <string name="images_hidden_in_overview_title">Skjul bilder i oversikten</string>
     <string name="import_action">Import</string>
     <string name="import_backup">Importér sikkerhetskopi</string>
     <string name="import_backup_password_hint">Hvis sikkerhetskopien din ikke er passordbeskyttet, trykker du bare på «Importer»; ellers må du oppgi riktig passord.</string>
-    <string name="import_from_notally">For å importere fra Notally, bruk ganske enkelt \"%1$s\" i stedet</string>
     <string name="import_other">Importer notater fra en annen app</string>
     <string name="import_settings_failure">Det gikk ikke å importere innstillingene. Har du valgt riktig fil\?</string>
     <string name="import_settings_message">For å importere innstillinger må du velge en gyldig Notes-innstillingsfil i JSON-format</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Etiketten finnes allerede</string>
     <string name="label_visibility">Skjul/vis etiketten i navigasjonspanelet</string>
     <string name="labels">Etiketter</string>
-    <string name="labels_hidden_in_overview">Hvis du aktiverer denne funksjonen, vil etikettene på notatene bli skjult i oversikten</string>
     <string name="labels_hidden_in_overview_title">Skjul etiketter i oversikten</string>
     <string name="last_used">Sist brukt</string>
     <string name="libraries">Tredjepartsbiblioteker</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s månedens</string>
     <string name="of_the_month_last">Siste  %1$si måneden</string>
-    <string name="off">Av</string>
     <string name="open_link">Åpne lenke</string>
     <string name="open_note">Åpne notat</string>
     <string name="others">Annet</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Send tilbakemelding</string>
     <string name="set_as_default_color">Angi som standardfarge\?</string>
     <string name="set_as_default_color_message">Angir denne fargen som standardfarge for nye notater</string>
-    <string name="single_file">Enkeltfil</string>
     <string name="single_note_or_list">Enkelt notat eller liste</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Oversprungen  %1$sskadet notat</item>

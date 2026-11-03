@@ -10,19 +10,6 @@
         <item name="android:textSelectHandle">@drawable/text_select_handle_hidden</item>
     </style>
 
-    <!-- Tag of the card preview of the settings -->
-    <style name="CardPreviewTag" parent="">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:gravity">center</item>
-        <item name="android:paddingStart">@dimen/ardoise_space_2</item>
-        <item name="android:paddingEnd">@dimen/ardoise_space_2</item>
-        <item name="android:paddingTop">@dimen/ardoise_space_1</item>
-        <item name="android:paddingBottom">@dimen/ardoise_space_1</item>
-        <item name="android:background">@drawable/card_preview_tag</item>
-        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Caption</item>
-    </style>
-
     <!-- Style toggle of the "Aa" panel of the editor (bold, italic, …) -->
     <style name="TextFormattingToggle" parent="Widget.Material3.Button.IconButton.Filled.Tonal">
         <item name="android:layout_width">0dp</item>
@@ -137,20 +124,6 @@
         <item name="closeIconVisible">false</item>
         <item name="closeIcon">@drawable/repetition</item>
         <item name="closeIconSize">@dimen/ardoise_icon_small</item>
-    </style>
-    <!-- Boutons − / + du compteur des réglages (pas d'équivalent dans Commons) -->
-    <style name="StepperButton" parent="@style/Widget.Material3.Button.Icon">
-        <item name="android:layout_width">@dimen/ardoise_control_md</item>
-        <item name="android:layout_height">@dimen/ardoise_control_md</item>
-    </style>
-    <style name="ShapeAppearance.Stepper.Left" parent="ShapeAppearance.Material3.MediumComponent">
-        <item name="cornerSizeTopRight">0dp</item>
-        <item name="cornerSizeBottomRight">0dp</item>
-    </style>
-
-    <style name="ShapeAppearance.Stepper.Right" parent="ShapeAppearance.Material3.MediumComponent">
-        <item name="cornerSizeTopLeft">0dp</item>
-        <item name="cornerSizeBottomLeft">0dp</item>
     </style>
 
 </resources>

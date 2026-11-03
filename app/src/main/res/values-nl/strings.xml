@@ -76,14 +76,11 @@
     <string name="check_duplicates">Controleer op dubbele vermeldingen</string>
     <string name="choose_another_folder">Kies een andere map</string>
     <string name="choose_folder">Kies een map</string>
-    <string name="choose_other_app">Kies welke app je wilt importeren</string>
     <string name="clean_up">Opruimen</string>
     <string name="cleanup_finished_summary">Ontbrekende%1$d bijlagen uit de notities%2$d verwijderd</string>
     <string name="cleanup_finished_title">Opruimwerkzaamheden voltooid</string>
     <string name="clear_data">Wis Gegevens</string>
-    <string name="clear_data_message">Alle notities, afbeeldingen, bestanden en audio’s worden permanent verwijderd</string>
     <string name="clear_formatting">Opmaak wissen</string>
-    <string name="cleared_data">Alle gegevens zijn gewist</string>
     <string name="color">Kleur</string>
     <string name="color_exists">Deze kleur bestaat al!</string>
     <string name="content_density">Inhoudsdichtheid</string>
@@ -185,12 +182,10 @@
     <string name="help">Hulp</string>
     <string name="hours">Openingstijden</string>
     <string name="image_format_not_supported">Afbeeldingsformaat niet ondersteund</string>
-    <string name="images_hidden_in_overview">Als je deze optie inschakelt, worden de afbeeldingen van de notities in het overzicht verborgen</string>
     <string name="images_hidden_in_overview_title">Afbeeldingen verbergen in het overzicht</string>
     <string name="import_action">Importeren</string>
     <string name="import_backup">Importeer backup</string>
     <string name="import_backup_password_hint">Als je backup niet met een wachtwoord is beschermd, druk dan gewoon op Importeren; voer anders het juiste wachtwoord in.</string>
-    <string name="import_from_notally">Om vanuit Notally te importeren, gebruik je gewoon \"%1$s\" in plaats van</string>
     <string name="import_other">Importeer vanuit andere app</string>
     <string name="import_settings_failure">Het importeren van de instellingen is mislukt. Heb je het juiste bestand gekozen\?</string>
     <string name="import_settings_message">Om instellingen te importeren, kiest u een geldig Notes-instellingenbestand in JSON-formaat</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Label bestaat al</string>
     <string name="label_visibility">Verberg/Toon het label in het navigatievenster</string>
     <string name="labels">Labels</string>
-    <string name="labels_hidden_in_overview">Als je deze optie inschakelt, worden de labels van de notities in het overzicht verborgen</string>
     <string name="labels_hidden_in_overview_title">Labels verbergen in het overzicht</string>
     <string name="last_used">Laatst gebruikt</string>
     <string name="libraries">Bibliotheken</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s van de maand</string>
     <string name="of_the_month_last">Laatste dag van%1$s de maand</string>
-    <string name="off">Uit</string>
     <string name="open_link">Link openen</string>
     <string name="open_note">Open Notitie</string>
     <string name="others">Anderen</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Stuur feedback</string>
     <string name="set_as_default_color">Als standaardkleur instellen\?</string>
     <string name="set_as_default_color_message">Stelt deze kleur in als standaardkleur voor nieuwe notities</string>
-    <string name="single_file">Eén bestand</string>
     <string name="single_note_or_list">Enkele notitie of lijst</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Overgeslagen  %1$sbeschadigd Notitie</item>

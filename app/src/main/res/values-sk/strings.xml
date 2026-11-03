@@ -76,14 +76,11 @@
     <string name="check_duplicates">Skontrolujte, či sa nevyskytujú duplicitné záznamy</string>
     <string name="choose_another_folder">Vyberte iný priečinok</string>
     <string name="choose_folder">Vyberte priečinok</string>
-    <string name="choose_other_app">Vyberte, z ktorej aplikácie chcete importovať</string>
     <string name="clean_up">Upratovanie</string>
     <string name="cleanup_finished_summary">Odstránili sme chýbajúce%1$d prílohy z %2$dpoznámok</string>
     <string name="cleanup_finished_title">Čistenie bolo dokončené</string>
     <string name="clear_data">Vymazať údaje</string>
-    <string name="clear_data_message">Všetky poznámky, obrázky, súbory a zvukové záznamy budú natrvalo vymazané</string>
     <string name="clear_formatting">Odstrániť formátovanie</string>
-    <string name="cleared_data">Všetky údaje boli vymazané</string>
     <string name="color">Farba</string>
     <string name="color_exists">Táto farba už existuje!</string>
     <string name="content_density">Hustota obsahu</string>
@@ -185,12 +182,10 @@
     <string name="help">Pomoc</string>
     <string name="hours">Otváracie hodiny</string>
     <string name="image_format_not_supported">Formát obrázku nie je podporovaný</string>
-    <string name="images_hidden_in_overview">Ak túto funkciu zapnete, obrázky poznámok sa v prehľade skryjú</string>
     <string name="images_hidden_in_overview_title">Skryť obrázky v prehľade</string>
     <string name="import_action">Importovať</string>
     <string name="import_backup">Načítať zálohu</string>
     <string name="import_backup_password_hint">Ak vaša záloha nie je chránená heslom, stačí kliknúť na tlačidlo Importovať; v opačnom prípade zadajte správne heslo.</string>
-    <string name="import_from_notally">Ak chcete importovať z Notally, stačí namiesto toho použiť „“%1$s</string>
     <string name="import_other">Importovať poznámky z inej aplikácie</string>
     <string name="import_settings_failure">Import nastavení sa nepodaril. Vybrali ste správny súbor\?</string>
     <string name="import_settings_message">Ak chcete načítať nastavenia, vyberte prosím platný súbor JSON s nastaveniami Notes</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Štítok už existuje</string>
     <string name="label_visibility">Skryť/zobraziť popisok v navigačnom paneli</string>
     <string name="labels">Štítky</string>
-    <string name="labels_hidden_in_overview">Ak túto funkciu zapnete, názvy poznámok sa v prehľade skryjú</string>
     <string name="labels_hidden_in_overview_title">Skryť štítky v prehľade</string>
     <string name="last_used">Naposledy použité</string>
     <string name="libraries">Knižnice</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s toho mesiaca</string>
     <string name="of_the_month_last">Posledný %1$sdeň mesiaca</string>
-    <string name="off">Vypnúť</string>
     <string name="open_link">Otvoriť odkaz</string>
     <string name="open_note">Otvoriť poznámku</string>
     <string name="others">Ostatné</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Poslať spätnú väzbu</string>
     <string name="set_as_default_color">Nastaviť ako predvolenú farbu\?</string>
     <string name="set_as_default_color_message">Nastaví túto farbu ako predvolenú pre nové poznámky</string>
-    <string name="single_file">Jeden súbor</string>
     <string name="single_note_or_list">Jedna poznámka alebo zoznam</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Preskočená  %1$spoškodená poznámka</item>

@@ -76,14 +76,11 @@
     <string name="check_duplicates">Ellenőrizze, hogy vannak-e duplikátumok</string>
     <string name="choose_another_folder">Válasszon egy másik mappát</string>
     <string name="choose_folder">Mappa kiválasztása</string>
-    <string name="choose_other_app">Válassza ki, melyik alkalmazásból szeretne importálni</string>
     <string name="clean_up">Takarítás</string>
     <string name="cleanup_finished_summary">Eltávolítottam %2$da jegyzetekből a hiányzó%1$d mellékleteket</string>
     <string name="cleanup_finished_title">A takarítás befejeződött</string>
     <string name="clear_data">Adatok törlése</string>
-    <string name="clear_data_message">Minden jegyzet, kép, fájl és hangfájl véglegesen törlésre kerül</string>
     <string name="clear_formatting">Formázás törlése</string>
-    <string name="cleared_data">Az összes adat törlésre került</string>
     <string name="color">Szín</string>
     <string name="color_exists">Ez a szín már létezik!</string>
     <string name="content_density">Tartalom sűrűsége</string>
@@ -185,12 +182,10 @@
     <string name="help">Segítség</string>
     <string name="hours">Nyitvatartási idő</string>
     <string name="image_format_not_supported">A képformátum nem támogatott</string>
-    <string name="images_hidden_in_overview">Ha ezt bekapcsolod, a jegyzetek képei el lesznek rejtve az áttekintésben</string>
     <string name="images_hidden_in_overview_title">Képek elrejtése az áttekintésben</string>
     <string name="import_action">Importálás</string>
     <string name="import_backup">Biztonsági másolat importálása</string>
     <string name="import_backup_password_hint">Ha a biztonsági másolat nincs jelszóval védve, egyszerűen nyomja meg az „Import” gombot; ellenkező esetben írja be a megfelelő jelszót.</string>
-    <string name="import_from_notally">A Notally-ból történő importáláshoz egyszerűen használja a „” %1$skaraktert helyette</string>
     <string name="import_other">Jegyzetek importálása egy másik alkalmazásból</string>
     <string name="import_settings_failure">A beállítások importálása nem sikerült. Biztosan a megfelelő fájlt választotta ki\?</string>
     <string name="import_settings_message">A beállítások importálásához kérjük, válasszon ki egy érvényes Notes beállítási JSON-fájlt</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">A címke már létezik</string>
     <string name="label_visibility">A címke elrejtése/megjelenítése a navigációs panelen</string>
     <string name="labels">Címkék</string>
-    <string name="labels_hidden_in_overview">Ha ezt bekapcsolod, a jegyzetek címkéi el lesznek rejtve az áttekintésben</string>
     <string name="labels_hidden_in_overview_title">Címkék elrejtése az áttekintésben</string>
     <string name="last_used">Utolsó használat</string>
     <string name="libraries">Könyvtárak</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s a hónap</string>
     <string name="of_the_month_last">A%1$s hónap utolsó napja</string>
-    <string name="off">Ki</string>
     <string name="open_link">Link megnyitása</string>
     <string name="open_note">Nyitott megjegyzés</string>
     <string name="others">Egyéb</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Visszajelzés küldése</string>
     <string name="set_as_default_color">Alapértelmezett színként beállítani\?</string>
     <string name="set_as_default_color_message">Ezt a színt állítja be az új jegyzetek alapértelmezett színének</string>
-    <string name="single_file">Egyetlen fájl</string>
     <string name="single_note_or_list">Egyetlen megjegyzés vagy lista</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Kihagyott  %1$ssérült megjegyzés</item>

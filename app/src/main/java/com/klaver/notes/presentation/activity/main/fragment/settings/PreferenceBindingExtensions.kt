@@ -1,21 +1,15 @@
 package com.klaver.notes.presentation.activity.main.fragment.settings
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.text.method.PasswordTransformationMethod
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
-import android.view.inputmethod.EditorInfo
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.klaver.commons.R as CommonsR
@@ -30,14 +24,11 @@ import com.klaver.notes.databinding.DialogPreferenceBooleanBinding
 import com.klaver.notes.databinding.DialogTextInputBinding
 import com.klaver.notes.databinding.PreferenceBinding
 import com.klaver.notes.databinding.PreferenceSeekbarBinding
-import com.klaver.notes.databinding.PreferenceStepperBinding
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.checkedTag
-import com.klaver.notes.presentation.hideKeyboard
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setTextSizeSp
 import com.klaver.notes.presentation.showAndFocus
-import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.misc.MenuDialog
 import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
@@ -46,10 +37,7 @@ import com.klaver.notes.presentation.viewmodel.preference.BooleanPreference
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.klaver.notes.presentation.viewmodel.preference.EnumPreference
 import com.klaver.notes.presentation.viewmodel.preference.FloatPreference
-import com.klaver.notes.presentation.viewmodel.preference.IntPreference
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
-import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_DEFAULT
-import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_UNLABELED
 import com.klaver.notes.presentation.viewmodel.preference.NotesSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesSortBy
 import com.klaver.notes.presentation.viewmodel.preference.NotesSortPreference
@@ -447,25 +435,6 @@ fun PreferenceSeekbarBinding.setup(
     }
 }
 
-fun PreferenceSeekbarBinding.setup(
-    preference: IntPreference,
-    context: Context,
-    value: Int = preference.value,
-    tooltipResId: Int? = null,
-    onChange: (newValue: Int) -> Unit,
-) {
-    setup(
-        value,
-        preference.titleResId!!,
-        preference.min,
-        preference.max,
-        context,
-        tooltipResId = tooltipResId,
-    ) { newValue ->
-        onChange(newValue)
-    }
-}
-
 fun PreferenceSeekbarBinding.setupTextSizePreference(
     preference: FloatPreference,
     context: Context,
@@ -500,181 +469,5 @@ fun PreferenceSeekbarBinding.setupTextSizePreference(
                 }
             }
         )
-    }
-}
-
-@SuppressLint("ClickableViewAccessibility")
-fun PreferenceStepperBinding.setup(
-    value: Int,
-    titleResId: Int,
-    min: Int,
-    max: Int,
-    context: Context,
-    enabled: Boolean = true,
-    labelFormatter: ((Int) -> String)? = null,
-    onChange: (newValue: Int) -> Unit,
-) {
-    val initialValue = value.coerceIn(min, max)
-    Title.setText(titleResId)
-    ValueInput.setText(labelFormatter?.invoke(initialValue) ?: initialValue.toString())
-    ValueInput.isEnabled = enabled
-
-    fun updateButtons(value: Int) {
-        MinusButton.isEnabled = enabled && value > min
-        PlusButton.isEnabled = enabled && value < max
-    }
-
-    updateButtons(initialValue)
-
-    val handler = Handler(Looper.getMainLooper())
-    fun updateValue(increment: Int, commit: Boolean): Boolean {
-        val newValue = (ValueInput.tag as? Int ?: initialValue) + increment
-        val valid = newValue in min..max
-        if (valid) {
-            ValueInput.tag = newValue
-            ValueInput.setText(labelFormatter?.invoke(newValue) ?: newValue.toString())
-            updateButtons(newValue)
-            if (commit) {
-                onChange(newValue)
-            }
-        }
-        ValueInput.clearFocus()
-        return valid
-    }
-
-    fun stepperRunnable(isIncrement: Boolean) =
-        object : Runnable {
-            override fun run() {
-                if (updateValue(if (isIncrement) 1 else -1, false)) {
-                    handler.postDelayed(this, 100)
-                }
-            }
-        }
-    var runnable: Runnable? = null
-    val startAutoIncrement = { isIncrement: Boolean ->
-        runnable?.let { handler.removeCallbacks(it) }
-        runnable =
-            if (isIncrement) stepperRunnable(isIncrement = true)
-            else stepperRunnable(isIncrement = false)
-        handler.postDelayed(runnable!!, 100)
-    }
-
-    MinusButton.apply {
-        setOnClickListener { updateValue(-1, true) }
-        setOnLongClickListener {
-            startAutoIncrement(false)
-            true
-        }
-        setOnTouchListener { _, event ->
-            if (
-                runnable != null &&
-                    (event.action == MotionEvent.ACTION_UP ||
-                        event.action == MotionEvent.ACTION_CANCEL)
-            ) {
-                handler.removeCallbacks(runnable!!)
-                onChange(ValueInput.tag as? Int ?: value)
-            }
-            false
-        }
-    }
-
-    PlusButton.apply {
-        setOnClickListener { updateValue(1, true) }
-        setOnLongClickListener {
-            startAutoIncrement(true)
-            true
-        }
-        setOnTouchListener { _, event ->
-            if (
-                runnable != null &&
-                    (event.action == MotionEvent.ACTION_UP ||
-                        event.action == MotionEvent.ACTION_CANCEL)
-            ) {
-                handler.removeCallbacks(runnable!!)
-                onChange(ValueInput.tag as? Int ?: value)
-            }
-            false
-        }
-    }
-
-    ValueInput.apply {
-        tag = value
-        doAfterTextChanged { text ->
-            if (ValueInput.hasFocus()) {
-                val newValue = text.toString().toIntOrNull()
-                if (newValue != null) {
-                    val clampedValue = newValue.coerceIn(min, max)
-                    if (clampedValue != ValueInput.tag) {
-                        ValueInput.tag = clampedValue
-                        updateButtons(clampedValue)
-                    }
-                }
-            }
-        }
-        setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) {
-                val currentValue = ValueInput.tag as? Int ?: initialValue
-                val text = currentValue.toString()
-                ValueInput.setText(text)
-                ValueInput.setSelection(text.length)
-                context.showKeyboard(ValueInput)
-            } else {
-                val currentValue = ValueInput.tag as? Int ?: initialValue
-                ValueInput.setText(labelFormatter?.invoke(currentValue) ?: currentValue.toString())
-                updateButtons(currentValue)
-                onChange(currentValue)
-            }
-        }
-        setOnEditorActionListener { v, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_NEXT) {
-                context.hideKeyboard(ValueInput)
-                v.clearFocus() // This triggers the OnFocusChangeListener logic
-                true
-            } else {
-                false
-            }
-        }
-    }
-}
-
-fun PreferenceStepperBinding.setup(
-    preference: IntPreference,
-    context: Context,
-    value: Int = preference.value,
-    labelFormatter: ((Int) -> String)? = null,
-    onChange: (newValue: Int) -> Unit,
-) {
-    setup(
-        value,
-        preference.titleResId!!,
-        preference.min,
-        preference.max,
-        context,
-        labelFormatter = labelFormatter,
-    ) { newValue ->
-        onChange(newValue)
-    }
-}
-
-/** Screen displayed at launch: the notes, the unlabeled notes or a label (anchored menu). */
-fun PreferenceBinding.setupStartView(
-    preference: StringPreference,
-    value: String,
-    labels: List<String>?,
-    context: Context,
-    @Suppress("UNUSED_PARAMETER") layoutInflater: LayoutInflater,
-    onSave: (value: String) -> Unit,
-) {
-    val values =
-        listOf(
-            context.getString(CommonsR.string.notes) to START_VIEW_DEFAULT,
-            context.getString(R.string.unlabeled) to START_VIEW_UNLABELED,
-        ) + (labels ?: emptyList()).map { it to it }
-    setupChoice(
-        context.getString(preference.titleResId!!),
-        values.map { Choice(it.first) },
-        values.indexOfFirst { it.second == value }.coerceAtLeast(0),
-    ) { index ->
-        onSave(values[index].second)
     }
 }
