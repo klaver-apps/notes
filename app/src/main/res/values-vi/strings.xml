@@ -40,8 +40,6 @@
     <string name="backup_password">Mật khẩu sao lưu</string>
     <string name="backup_password_hint">Bật chế độ này, các bản sao lưu ZIP sắp tới sẽ được mã hóa và có mật khẩu bảo vệ</string>
     <string name="backup_period_days">Số ngày tự động sao lưu</string>
-    <string name="backup_periodic">Sao lưu định kỳ</string>
-    <string name="backup_periodic_hint">Bật chế độ này, các bản sao lưu sẽ được tự động tạo ra trong phần \"Thư mục sao lưu\" đã cài đặt.\nNó có thể không hoạt động nếu chế độ tiết kiệm năng lượng đang bật</string>
     <string name="behaviour">Hoạt động</string>
     <string name="biometric_backup_advice">Khuyến nghị tạo một bản sao lưu đầy đủ các ghi chú trước khi bật/tắt khóa sinh trắc học, đề phòng trường hợp mã hóa sinh trắc học thất bại</string>
     <string name="biometric_encryption_experimental_warning">Bạn đã kích hoạt tính năng khóa sinh trắc học, tính năng này cho đến nay cũng đã mã hóa cơ sở dữ liệu. Do người dùng gặp phải một số vấn đề, tính năng mã hóa cơ sở dữ liệu hiện đã được đánh dấu là THỬ NGHIỆM và việc sử dụng tính năng này là do bạn tự chịu rủi ro.\n\nBạn có thể tắt tính năng mã hóa cơ sở dữ liệu bằng cách nhấp vào \"Giải mã\", hoặc đơn giản là tắt và bật lại tính năng khóa sinh trắc học trong phần cài đặt mà không cần mã hóa.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Có lỗi xảy ra. Vui lòng thử lại.</string>
     <string name="something_went_wrong_audio">Có lỗi. Bản ghi âm có thể đã bị di chuyển hoặc xóa.\n\nLỗi: (%1$d, %2$d)</string>
-    <string name="sort_direction">Chiều sắp xếp</string>
     <string name="source_code">Mã nguồn</string>
     <string name="start">Bắt đầu</string>
     <string name="start_view">Chế độ xem bắt đầu</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Mặc định hệ thống</string>
     <string name="text_size_note_editor">Cỡ chữ (trình soạn thảo ghi chú)</string>
     <string name="text_size_overview">Cỡ chữ (tổng quan)</string>
-    <string name="text_size_preview">Văn bản ví dụ</string>
     <string name="time">Thời gian</string>
     <string name="time_24h">24 giờ</string>
     <string name="time_am_pm">sáng/chiều</string>

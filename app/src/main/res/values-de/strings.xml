@@ -40,8 +40,6 @@
     <string name="backup_password">Backup Passwort</string>
     <string name="backup_password_hint">Durch diese Einstellung werden alle zukünftigen ZIP Backups verschlüsselt und passwortgeschützt</string>
     <string name="backup_period_days">Auto. Backup Intervall in Tagen</string>
-    <string name="backup_periodic">Periodische Backups</string>
-    <string name="backup_periodic_hint">Ist dies aktiviert, werden autom. Backups im eingestellten Backups Ordner erstellt. \nDies könnte fehlschlagen wenn Energiesparmodus aktiviert ist</string>
     <string name="behaviour">Funktionsweise</string>
     <string name="biometric_backup_advice">Es wird empfohlen ein komplettes Backup zu erstellen bevor die Biometrische/PIN Sperre de-/aktiviert wird, für den Fall dass die Verschlüsselung fehlschlägt</string>
     <string name="biometric_encryption_experimental_warning">Sie haben die biometrische Sperre aktiviert, die bisher auch die Datenbank verschlüsselt hat. Da bei einigen Benutzern Probleme aufgetreten sind, wurde die Datenbankverschlüsselung als EXPERIMENTELL gekennzeichnet und sollte auf eigene Gefahr verwendet werden.\n\nSie können die Datenbankverschlüsselung deaktivieren, indem Sie auf „Entschlüsseln“ klicken, oder einfach die biometrische Sperre in den Einstellungen ohne Verschlüsselung deaktivieren und erneut aktivieren.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Etwas ist schief gelaufen. Bitte erneut versuchen.</string>
     <string name="something_went_wrong_audio">Etwas lief schief. Die Sprachnotiz wurde eventuell verschoben oder gelöscht.\n\nFehler : (%1$d, %2$d)</string>
-    <string name="sort_direction">Reihenfolge</string>
     <string name="source_code">Source Code</string>
     <string name="start">Start</string>
     <string name="start_view">Startansicht</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Standard</string>
     <string name="text_size_note_editor">Textgröße (Notizeditor)</string>
     <string name="text_size_overview">Textgröße (Übersicht)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Zeit</string>
     <string name="time_24h">24 Std.</string>
     <string name="time_am_pm">am/pm</string>

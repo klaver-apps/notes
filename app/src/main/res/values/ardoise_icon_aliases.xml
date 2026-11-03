@@ -10,11 +10,9 @@
     <item name="add_images" type="drawable">@drawable/ardoise_ic_add_photo_alternate</item>
     <item name="archive" type="drawable">@drawable/ardoise_ic_archive</item>
     <item name="arrow_downward" type="drawable">@drawable/ardoise_ic_arrow_downward</item>
-    <item name="arrow_drop_down" type="drawable">@drawable/ardoise_ic_arrow_drop_down</item>
     <item name="arrow_forward" type="drawable">@drawable/ardoise_ic_arrow_forward</item>
     <item name="arrow_upward" type="drawable">@drawable/ardoise_ic_arrow_upward</item>
     <item name="attach_file" type="drawable">@drawable/ardoise_ic_attach_file</item>
-    <item name="backup" type="drawable">@drawable/ardoise_ic_backup</item>
     <item name="baseline_info_outline_24" type="drawable">@drawable/ardoise_ic_info</item>
     <item name="broken_image" type="drawable">@drawable/ardoise_ic_broken_image</item>
     <item name="calendar_add_on" type="drawable">@drawable/ardoise_ic_calendar_add_on</item>

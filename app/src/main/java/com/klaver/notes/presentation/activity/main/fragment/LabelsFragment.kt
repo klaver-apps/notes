@@ -24,7 +24,6 @@ import com.klaver.notes.databinding.FragmentNotesBinding
 import com.klaver.notes.databinding.PreferenceSeekbarBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
-import com.klaver.notes.presentation.activity.main.fragment.settings.setup
 import com.klaver.notes.presentation.add
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.displayEditLabelDialog
@@ -147,17 +146,15 @@ class LabelsFragment : Fragment(), LabelListener {
     private fun displayMaxLabelsDialog() {
         val preference = model.preferences.maxLabels
         val layout = PreferenceSeekbarBinding.inflate(layoutInflater, null, false)
-        var newValue = preference.value
-        layout.setup(
-            newValue,
-            R.string.max_labels_to_display,
-            0,
-            MAX_LABELS_IN_DRAWER,
-            requireContext(),
-        ) { value ->
-            newValue = value
+        var newValue = preference.value.coerceIn(0, MAX_LABELS_IN_DRAWER)
+        layout.Title.setText(R.string.max_labels_to_display)
+        layout.Slider.apply {
+            valueFrom = 0f
+            valueTo = MAX_LABELS_IN_DRAWER.toFloat()
+            value = newValue.toFloat()
+            contentDescription = getString(R.string.max_labels_to_display)
+            addOnChangeListener { _, value, _ -> newValue = value.toInt() }
         }
-        layout.Slider.addOnChangeListener { _, value, _ -> newValue = value.toInt() }
         requireContext()
             .alertDialogBuilder()
             .setTitle(R.string.labels_in_drawer)

@@ -40,8 +40,6 @@
     <string name="backup_password">Reservepassord</string>
     <string name="backup_password_hint">Hvis du aktiverer denne innstillingen, vil alle fremtidige ZIP-filer med sikkerhetskopier bli kryptert og passordbeskyttet</string>
     <string name="backup_period_days">Automatisk sikkerhetskopieringsperiode i dager</string>
-    <string name="backup_periodic">Regelmessige sikkerhetskopieringer</string>
-    <string name="backup_periodic_hint">Når du aktiverer denne funksjonen, lagres sikkerhetskopiene automatisk i den konfigurerte sikkerhetskopimappen.\nDette fungerer kanskje ikke hvis du har slått på strømsparingsmodus</string>
     <string name="behaviour">Atferd</string>
     <string name="biometric_backup_advice">Det anbefales å eksportere en fullstendig sikkerhetskopi av alle notater før du deaktiverer eller aktiverer den biometriske låsen, i tilfelle krypteringen via den biometriske låsen skulle svikte</string>
     <string name="biometric_encryption_experimental_warning">Du har aktivert biometrisk lås, som hittil også har kryptert databasen. På grunn av problemer hos brukere er databasekrypteringen merket som EKSPERIMENTELL og bør brukes på egen risiko.\n\nDu kan deaktivere databasekrypteringen ved å klikke på «Dekrypter», eller ganske enkelt deaktivere og aktivere den biometriske låsen på nytt i innstillingene uten kryptering.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Noe gikk galt. Prøv igjen.</string>
     <string name="something_went_wrong_audio">Det oppstod en feil. Lydopptaket kan ha blitt flyttet eller slettet.\n\nFeil: (%1$d, %2$d)</string>
-    <string name="sort_direction">Sorteringsretning</string>
     <string name="source_code">Kildekode</string>
     <string name="start">Start</string>
     <string name="start_view">Startvisning</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Standard</string>
     <string name="text_size_note_editor">Skriftstørrelse (notatredigering)</string>
     <string name="text_size_overview">Skriftstørrelse (oversikt)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Tid</string>
     <string name="time_24h">24 timer</string>
     <string name="time_am_pm">am/pm</string>

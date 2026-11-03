@@ -40,8 +40,6 @@
     <string name="backup_password">Senha do backup</string>
     <string name="backup_password_hint">Ao configurar isso, todos os backups futuros terão seus ZIPs criptografados e protegidos por senha</string>
     <string name="backup_period_days">Período de backup automático em dias</string>
-    <string name="backup_periodic">Backup periódico</string>
-    <string name="backup_periodic_hint">Ao ativar essa opção, backups serão automaticamente criados na pasta de backups.\nIsso pode não funcionar se você estiver com a otimização de bateria ativa</string>
     <string name="behaviour">Comportamento</string>
     <string name="biometric_backup_advice">É recomendado exportar um backup completo de todas as notas antes de desativar/ativar o bloqueio biométrico, caso a criptografia via bloqueio biométrico falhe.</string>
     <string name="biometric_encryption_experimental_warning">Você ativou o bloqueio biométrico, que até agora também criptografava o banco de dados. Devido a problemas enfrentados pelos usuários, a criptografia do banco de dados foi marcada como EXPERIMENTAL e deve ser usada por sua própria conta e risco.\n\nVocê pode desativar a criptografia do banco de dados clicando em “Descriptografar” ou simplesmente desativar e reativar o bloqueio biométrico nas configurações sem criptografia.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Algo deu errado. Por favor, tente novamente.</string>
     <string name="something_went_wrong_audio">Algo deu errado. A gravação de áudio pode ter sido movida ou excluída.\n\nErro: (%1$d, %2$d)</string>
-    <string name="sort_direction">Direção da ordenação</string>
     <string name="source_code">Código-fonte</string>
     <string name="start">Iniciar</string>
     <string name="start_view">Visualização inicial</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Padrão</string>
     <string name="text_size_note_editor">Tamanho do texto (nota do editor)</string>
     <string name="text_size_overview">Tamanho do texto (visão geral)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Hora</string>
     <string name="time_24h">24 horas</string>
     <string name="time_am_pm">manhã/tarde</string>

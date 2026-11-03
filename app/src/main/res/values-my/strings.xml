@@ -40,8 +40,6 @@
     <string name="backup_password">အရန်စကားဝှက်</string>
     <string name="backup_password_hint">ဤကို သတ်မှတ်ခြင်းဖြင့် အနာဂတ်တွင် ဖန်တီးမည့် backup ZIP ဖိုင်များအားလုံးကို ကုဒ်ဖြင့် ဖုံးကွယ်ကာ စကားဝှက်ဖြင့် ကာကွယ်ထားမည်။</string>
     <string name="backup_period_days">အလိုအလျောက် မိတ္တူသိမ်းဆည်းခြင်း ကာလ (ရက်)</string>
-    <string name="backup_periodic">ပုံမှန်ကော်ပီသိမ်းဆည်းခြင်း</string>
-    <string name="backup_periodic_hint">ဤကို ဖွင့်ထားခြင်းဖြင့် သတ်မှတ်ထားသော Backups ဖိုလ်ဒါတွင် အလိုအလျောက် မိတ္တူကူးယူမှုများ ဖန်တီးပေးပါသည်။ စွမ်းအင်သက်သာစေမည့် မုဒ် ဖွင့်ထားပါက ဤအရာ မအလုပ်ဖြစ်နိုင်ပါ။</string>
     <string name="behaviour">အပြုအမူ</string>
     <string name="biometric_backup_advice">Biometric lock ကို ဖွင့်/ပိတ်မပြုမီ မှတ်စုအားလုံးအတွက် ပြည့်စုံသော မိတ္တူကူးယူထားရန် အကြံပြုပါသည်။ Biometric lock ဖြင့် ကုဒ်ဝှက်ခြင်း မအောင်မြင်ပါက အသုံးဝင်ပါလိမ့်မည်။</string>
     <string name="biometric_encryption_experimental_warning">သင်သည် biometric lock ကို ဖွင့်ထားပြီး ယခုအထိ ဒေတာဘေ့စ်ကိုလည်း ကုဒ်ဖြင့် ဖုံးကွယ်ထားခဲ့သည်။ အသုံးပြုသူများတွင် ပြဿနာများတွေ့ရှိရသဖြင့် ဒေတာဘေ့စ်ကွပ်ကဲမှုကို စမ်းသပ်အဆင့် (EXPERIMENTAL) အဖြစ် သတ်မှတ်ထားပြီး သင့်ကိုယ်ပိုင်အန္တရာယ်ဖြင့်သာ အသုံးပြုသင့်ပါသည်။\n\nဒေတာဘေ့စ်ကွပ်ကဲမှုကို ဖျက်ရန် \"Decrypt\" ကို နှိပ်၍ ဖျက်နိုင်ပြီး၊ သို့မဟုတ် ဆက်တင်များတွင် ကွပ်ကဲမှုကို ပိတ်၍ ပြန်လည်ဖွင့်ခြင်းဖြင့် ကွပ်ကဲမှုမပါဘဲ အသုံးပြုနိုင်ပါသည်။</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">တစ်စုံတစ်ခုမှားယွင်း​နေသည်။ထပ်မံကြိုးစားပါ။</string>
     <string name="something_went_wrong_audio">တစ်ခုခုမှားသွားပါပြီ။ အသံမှတ်တမ်းကို ရွှေ့ထားခြင်း သို့မဟုတ် ဖျက်ပစ်ထားခြင်း ဖြစ်နိုင်ပါသည်။\n\nအမှား : (%1$d, %2$d)</string>
-    <string name="sort_direction">စီစဉ်ရာ ဦးတည်ချက်</string>
     <string name="source_code">အရင်းအမြစ်ကုဒ်</string>
     <string name="start">စတင်</string>
     <string name="start_view">စတင်ကြည့်ရှုရန်</string>
@@ -334,7 +331,6 @@
     <string name="text_default">မူလတန်ဖိုး</string>
     <string name="text_size_note_editor">ဖောင့်အရွယ်အစား (မှတ်စုတည်းဖြတ်သူ)</string>
     <string name="text_size_overview">စာသားအရွယ်အစား (ခြုံငုံသုံးသပ်ချက်)</string>
-    <string name="text_size_preview">လိုရမ် အစ်စပမ် ဒိုလော ရစ်</string>
     <string name="time">အချိန်</string>
     <string name="time_24h">၂၄ နာရီ</string>
     <string name="time_am_pm">မနက်/ည</string>

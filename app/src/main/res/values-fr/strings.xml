@@ -42,8 +42,6 @@
     <string name="backup_password">Mot de passe des sauvegardes</string>
     <string name="backup_password_hint">En activant cette option, tous les futurs fichiers ZIP de sauvegarde seront chiffrés et protégés par un mot de passe</string>
     <string name="backup_period_days">Fréquence de sauvegarde périodique en jours</string>
-    <string name="backup_periodic">Sauvegardes périodiques</string>
-    <string name="backup_periodic_hint">En activant cette option, des sauvegardes sont automatiquement créées dans le Dossier de sauvegardes configuré.\nCela peut ne pas fonctionner si le mode économie d\'énergie est activé. </string>
     <string name="behaviour">Comportement</string>
     <string name="biometric_backup_advice">Il est conseillé d\'exporter une sauvegarde complète de toutes vos notes avant d\'activer ou de désactiver le verrouillage biométrique, au cas où le chiffrement via ce dernier échouerait</string>
     <string name="biometric_encryption_experimental_warning">Vous avez activé le verrouillage biométrique qui, jusqu\'à présent, cryptait également la base de données. En raison de problèmes rencontrés par certains utilisateurs, le chiffrement de la base de données a été classé comme EXPÉRIMENTAL et son utilisation se fait à vos propres risques.\n\nVous pouvez désactiver le chiffrement de la base de données en cliquant sur « Déchiffrer », ou simplement désactiver puis réactiver le verrouillage biométrique dans les paramètres sans chiffrement.</string>
@@ -328,7 +326,6 @@
     </plurals>
     <string name="something_went_wrong">Quelque chose a mal tourné. Veuillez réessayer.</string>
     <string name="something_went_wrong_audio">Une erreur est survenue. l\'enregistrement audio a peut-être été déplacé ou supprimé.\n\nErreur : (%1$d, %2$d)</string>
-    <string name="sort_direction">Ordre de tri</string>
     <string name="source_code">Code source</string>
     <string name="start">Enregistrer</string>
     <string name="start_view">Écran de démarrage</string>
@@ -343,7 +340,6 @@
     <string name="text_default">Défaut</string>
     <string name="text_size_note_editor">Taille du texte (éditeur de notes)</string>
     <string name="text_size_overview">Taille du texte (aperçu)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Heure</string>
     <string name="time_24h">24 h</string>
     <string name="time_am_pm">matin/après-midi</string>
@@ -515,7 +511,6 @@
     <string name="every_week">Chaque semaine</string>
     <string name="every_month">Chaque mois</string>
     <string name="every_n_days">Tous les %1$d jours</string>
-    <string name="auto_backup_summary">Dans le dossier choisi ci-dessous</string>
     <string name="backup_on_leaving_note">En quittant une note</string>
     <plurals name="n_backups">
         <item quantity="one">%1$d sauvegarde</item>

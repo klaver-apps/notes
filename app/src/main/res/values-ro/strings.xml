@@ -40,8 +40,6 @@
     <string name="backup_password">Parolă copei de rezervă</string>
     <string name="backup_password_hint">Prin setarea acestei opțiuni, toate fișierele ZIP ale copiilor de rezervă viitoare vor fi criptate și protejate prin parolă.</string>
     <string name="backup_period_days">Intervalul în zile pentru crearea copiilor automată</string>
-    <string name="backup_periodic">Interval copii de rezervă</string>
-    <string name="backup_periodic_hint">Prin activarea acestei opțiuni, copiile de rezervă sunt create automat în dosarul configurat.\n\nEste posibil ca acest lucru să nu funcționeze dacă ai activat modul de economisire a energiei.</string>
     <string name="behaviour">Comportament</string>
     <string name="biometric_backup_advice">Se recomandă exportarea unei copii de rezervă complete a tuturor notelor înainte de dezactivarea/activarea blocării biometrice, în cazul în care criptarea prin intermediul blocării biometrice eșuează</string>
     <string name="biometric_encryption_experimental_warning">Ați activat blocarea biometrică, care până acum cripta și baza de date. Din cauza problemelor întâmpinate de utilizatori, criptarea bazei de date a fost marcată ca EXPERIMENTALĂ și ar trebui utilizată pe propria răspundere.\n\nPuteți dezactiva criptarea bazei de date făcând clic pe „Decriptează” sau pur și simplu dezactivați și reactivați blocarea biometrică în setări fără criptare.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Ceva a mers nu cum trebuie. Încearcă din nou.</string>
     <string name="something_went_wrong_audio">Ceva nu a mers bine. Înregistrarea audio ar fi putut fi mutată sau ștearsă.\n\nEroare: (%1$d, %2$d)</string>
-    <string name="sort_direction">Direcția de sortare</string>
     <string name="source_code">Codul sursă</string>
     <string name="start">Pornește</string>
     <string name="start_view">Vizualizare inițială</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Implicit</string>
     <string name="text_size_note_editor">Mărimea textului (editor de note)</string>
     <string name="text_size_overview">Mărimea textului (prezentare generală)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Ora</string>
     <string name="time_24h">24 de ore</string>
     <string name="time_am_pm">dimineața/seara</string>

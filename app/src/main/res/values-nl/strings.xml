@@ -40,8 +40,6 @@
     <string name="backup_password">Backup Wachtwoord</string>
     <string name="backup_password_hint">Door dit in te stellen, worden alle toekomstige backup ZIP-bestanden versleuteld en met een wachtwoord beschermd</string>
     <string name="backup_period_days">Periode van automatische back-up in dagen</string>
-    <string name="backup_periodic">Regelmatige back-ups</string>
-    <string name="backup_periodic_hint">Als je deze optie inschakelt, worden er automatisch back-ups gemaakt in de geconfigureerde map ‘Back-ups’.\nDit werkt mogelijk niet als de energiebesparingsmodus is ingeschakeld</string>
     <string name="behaviour">Gedrag</string>
     <string name="biometric_backup_advice">Het wordt aangeraden om een volledige back-up van alle notities te maken voordat je de biometrische vergrendeling in- of uitschakelt, voor het geval de versleuteling via de biometrische vergrendeling mislukt</string>
     <string name="biometric_encryption_experimental_warning">U hebt de biometrische vergrendeling ingeschakeld, die tot nu toe ook de database versleutelde. Omdat gebruikers problemen ondervonden, is de databasecodering gemarkeerd als EXPERIMENTEEL en dient u deze op eigen risico te gebruiken.\n\nU kunt de databasecodering uitschakelen door op \"Decoderen\" te klikken, of u kunt de biometrische vergrendeling in de instellingen uitschakelen en vervolgens opnieuw inschakelen zonder codering.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Er is iets fout gegaan. Probeer het opnieuw.</string>
     <string name="something_went_wrong_audio">Er is iets fout gegaan. De audio-opname kan zijn verplaatst of verwijderd.\n\nFout: (%1$d, %2$d)</string>
-    <string name="sort_direction">Sorteer volgorde</string>
     <string name="source_code">Broncode</string>
     <string name="start">Starten</string>
     <string name="start_view">Startweergave</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Standaard</string>
     <string name="text_size_note_editor">Tekstgrootte (notitie-editor)</string>
     <string name="text_size_overview">Tekstgrootte (overzicht)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Tijd</string>
     <string name="time_24h">24 uur</string>
     <string name="time_am_pm">\'s ochtends/\'s avonds</string>

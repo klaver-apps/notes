@@ -87,13 +87,6 @@
     </style>
 
     <!-- Ligne d'action des réglages (« Restaurer une sauvegarde »…) : SettingsHolder de Commons, une ligne -->
-    <style name="Preference" parent="SettingsHolderTextViewOneLinerStyle">
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:minHeight">@dimen/ardoise_row_min</item>
-        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Body</item>
-    </style>
 
     <!-- Ligne de liste de l'aperçu du widget (sélecteur de widgets du lanceur), sur les jetons Ardoise -->
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">

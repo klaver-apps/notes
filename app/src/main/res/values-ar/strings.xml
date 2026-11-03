@@ -40,8 +40,6 @@
     <string name="backup_password">كلمة المرور للنسخة الاحتياطية</string>
     <string name="backup_password_hint">عند تعيين هذا، سيتم تشفير جميع ملفات النسخ الاحتياطية المستقبلية (ZIP) وحمايتها بكلمة مرور</string>
     <string name="backup_period_days">فترة النسخ الاحتياطي التلقائي بالأيام</string>
-    <string name="backup_periodic">النسخ الاحتياطية الدورية</string>
-    <string name="backup_periodic_hint">عند تفعيل هذا الخيار، سيتم إنشاء نسخ احتياطية تلقائيًا في مجلد النسخ الاحتياطية المحدد.\nقد لا يعمل إذا كان الجها مفعلا في وضع توفير الطاقة</string>
     <string name="behaviour">السلوك</string>
     <string name="biometric_backup_advice">يُنصح بتصدير نسخة احتياطية كاملة لجميع الملاحظات قبل تعطيل/تفعيل قفل القياسات الحيوية، في حال فشل التشفير عبر القياس الحيوي</string>
     <string name="biometric_encryption_experimental_warning">لقد قمتُ بتفعيل قفل المقاييس الحيوية الذي كان حتى الآن يقوم أيضًا بتشفير قاعدة البيانات. نظرًا للمشكلات التي واجهها المستخدمون، تم تصنيف تشفير قاعدة البيانات على أنه «تجريبي» ويجب استخدامه على مسؤوليتك الخاصة.\n\nيمكنك تعطيل تشفير قاعدة البيانات بالنقر على «إلغاء التشفير»، أو ببساطة تعطيل القفل البيومتري وإعادة تمكينه في الإعدادات دون تشفير.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
     <string name="something_went_wrong_audio">حدث خطأ ما. قد يكون تسجيل الصوت قد تم نقله أو حذفه.\n\nالخطأ: (%1$d، %2$d)</string>
-    <string name="sort_direction">اتجاه الترتيب</string>
     <string name="source_code">الكود المصدري</string>
     <string name="start">بدء</string>
     <string name="start_view">عرض البدء</string>
@@ -334,7 +331,6 @@
     <string name="text_default">افتراضي</string>
     <string name="text_size_note_editor">حجم النص (محرر الملاحظات)</string>
     <string name="text_size_overview">حجم النص (عرض النظرة العامة)</string>
-    <string name="text_size_preview">نص تجريبي (Lorem ipsum dolor sit)</string>
     <string name="time">الوقت</string>
     <string name="time_24h">24 ساعة</string>
     <string name="time_am_pm">ص/م</string>

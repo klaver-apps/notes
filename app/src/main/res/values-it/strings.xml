@@ -40,8 +40,6 @@
     <string name="backup_password">Password del backup</string>
     <string name="backup_password_hint">Impostandola, tutti i prossimi ZIP di backup verranno crittografati e protetti da password</string>
     <string name="backup_period_days">Intervallo dei backup automatici in giorni</string>
-    <string name="backup_periodic">Backups periodici</string>
-    <string name="backup_periodic_hint">Abilitando questa opzione, i backup verranno creati automaticamente nella cartella di backup configurata.\nQuesto potrebbe non funzionare se la modalità di risparmio energetico è attivata.</string>
     <string name="behaviour">Comportamento</string>
     <string name="biometric_backup_advice">Si consiglia di esportare un backup completo di tutte le note prima di attivare o disattivare il blocco biometrico, nel caso in cui la crittografia tramite blocco biometrico non riesca</string>
     <string name="biometric_encryption_experimental_warning">Hai abilitato il blocco biometrico che, fino ad ora, crittografava anche il database. A causa dei problemi riscontrati dagli utenti, la crittografia del database è stata contrassegnata come SPERIMENTALE e il suo utilizzo è a proprio rischio.\n\nÈ possibile disattivare la crittografia del database facendo clic su «Decrittografa», oppure semplicemente disattivando e riattivando il blocco biometrico nelle impostazioni senza crittografia.</string>
@@ -319,7 +317,6 @@
     </plurals>
     <string name="something_went_wrong">Qualcosa è andato storto. Per favore riprova.</string>
     <string name="something_went_wrong_audio">Qualcosa è andato storto. La registrazione audio potrebbe essere stata spostata o rimossa.\n\nErrore : (%1$d, %2$d)</string>
-    <string name="sort_direction">Senso di ordinamento</string>
     <string name="source_code">Codice sorgente</string>
     <string name="start">Start</string>
     <string name="start_view">Vista iniziale</string>
@@ -334,7 +331,6 @@
     <string name="text_default">Predefinito</string>
     <string name="text_size_note_editor">Dimensione testo (editor di note)</string>
     <string name="text_size_overview">Dimensioni testo (panoramica)</string>
-    <string name="text_size_preview">Lorem ipsum dolor sit</string>
     <string name="time">Ora</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>

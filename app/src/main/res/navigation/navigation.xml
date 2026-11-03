@@ -68,7 +68,7 @@
     <fragment
         android:id="@+id/Settings"
         android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment"
-        android:label="" />
+        android:label="@string/settings" />
 
     <fragment
         android:id="@+id/Search"
