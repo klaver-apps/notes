@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Icônes de Notes : alias vers les symboles Material Symbols Rounded d'Ardoise (ardoise_ic_*), ceux de Commons,
+    Icônes de Notes : alias vers les symboles Material Symbols Outlined d'Ardoise (ardoise_ic_*), ceux de Commons,
     et ceux propres aux notes (sticky_note_2, note_stack, keep_public, convert_to_text) dans res/drawable.
     Les symboles sont blancs, teintés à l'usage (app:tint, drawableTint, iconTint ou en code).
 -->
