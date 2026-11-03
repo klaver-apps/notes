@@ -36,8 +36,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
-import androidx.transition.AutoTransition
+import androidx.transition.ChangeBounds
 import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
@@ -72,6 +73,7 @@ import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.setupReminderChip
 import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.tintIcons
+import com.klaver.notes.presentation.view.misc.SlideFromBottomEdge
 import com.klaver.notes.presentation.view.misc.bindColorSwatches
 import com.klaver.notes.presentation.view.note.ErrorAdapter
 import com.klaver.notes.presentation.view.note.action.AddBottomSheet
@@ -341,13 +343,17 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         if (bottomBarTop < 0) return
         val contentBottomPadding = binding.root.height - bottomBarTop + contentOverlayHeight
         if (binding.mainContentLayout.paddingBottom != contentBottomPadding) {
-            binding.mainContentLayout.post {
+            val update = {
                 binding.mainContentLayout.updatePadding(bottom = contentBottomPadding)
                 if (scrollToCursorPending) {
                     scrollToCursorPending = false
                     scrollToCursorAfterLayout()
                 }
             }
+            // Posted when called during a layout pass (e.g. from a layout listener), else applied
+            // right away: when "Aa" closes as the color row opens, the row must open at its final
+            // place, not above the closing panel first
+            if (binding.root.isInLayout) binding.mainContentLayout.post { update() } else update()
         }
     }
 
@@ -373,19 +379,31 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     /** Button of the bottom bar toggling [ActivityEditBinding.ColorPalette]. */
     private var colorPaletteButton: View? = null
 
+    /** Whether the current gesture started outside the color row, which closes at its end. */
+    private var closeColorPaletteAfterGesture = false
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         // Like a menu, the color row closes when touching anywhere else (the touch still reaches
         // its target, e.g. to place the cursor in the text). Its own button keeps toggling it
-        if (
-            event.actionMasked == MotionEvent.ACTION_DOWN &&
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            closeColorPaletteAfterGesture =
                 ::binding.isInitialized &&
-                binding.ColorPalette.isVisible &&
-                !binding.ColorPalette.containsRawPoint(event) &&
-                colorPaletteButton?.containsRawPoint(event) != true
+                    binding.ColorPalette.isVisible &&
+                    !binding.ColorPalette.containsRawPoint(event) &&
+                    colorPaletteButton?.containsRawPoint(event) != true
+        }
+        val handled = super.dispatchTouchEvent(event)
+        // Closed once the gesture ends: closing it on touch down would resize the content under
+        // the finger, and the tap would no longer place the cursor in the text
+        if (
+            closeColorPaletteAfterGesture &&
+                (event.actionMasked == MotionEvent.ACTION_UP ||
+                    event.actionMasked == MotionEvent.ACTION_CANCEL)
         ) {
+            closeColorPaletteAfterGesture = false
             toggleColorPalette(false)
         }
-        return super.dispatchTouchEvent(event)
+        return handled
     }
 
     private fun View.containsRawPoint(event: MotionEvent): Boolean {
@@ -409,16 +427,31 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 colorPaletteBackCallbackRegistered = true
             }
             bindColorPalette()
+            onColorPaletteShown()
         }
+        // The row slides from behind the bottom bar while the content shrinks, at the same pace
+        // (AutoTransition would resize the content first, then fade the colors in)
         TransitionManager.beginDelayedTransition(
             binding.mainContentLayout,
-            AutoTransition().setDuration(200).setInterpolator(FastOutSlowInInterpolator()),
+            TransitionSet()
+                .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                .addTransition(
+                    ChangeBounds()
+                        .excludeTarget(binding.ColorPalette, true)
+                        .excludeChildren(binding.ColorPalette, true)
+                )
+                .addTransition(SlideFromBottomEdge().addTarget(binding.ColorPalette))
+                .setDuration(250)
+                .setInterpolator(FastOutSlowInInterpolator()),
         )
         binding.ColorPalette.isVisible = show
         // The thin line on top of the bottom bar separates it from the color row only
         binding.BottomAppBarDivider.isInvisible = !show
         colorPaletteBackCallback.isEnabled = show
     }
+
+    /** Called when the color row opens, to close the other panels above the bottom bar. */
+    protected open fun onColorPaletteShown() {}
 
     /**
      * Predefined colors, the current custom color (if any) and a last "Other colors…" swatch that
