@@ -84,14 +84,11 @@
     <string name="check_duplicates">Sprawdź, czy nie ma duplikatów</string>
     <string name="choose_another_folder">Wybierz inny katalog</string>
     <string name="choose_folder">Wybierz katalog</string>
-    <string name="choose_other_app">Wybierz aplikację, z której chcesz importować</string>
     <string name="clean_up">Czyszczenie</string>
     <string name="cleanup_finished_summary">Usunięto %1$d brakujących załączników z %2$d notatek</string>
     <string name="cleanup_finished_title">Czyszczenie zakończone</string>
     <string name="clear_data">Usuń dane</string>
-    <string name="clear_data_message">Wszystkie notatki, obrazy, pliki i nagrania zostaną bezpowrotnie usunięte</string>
     <string name="clear_formatting">Usuń formatowanie</string>
-    <string name="cleared_data">Wszystkie dane zostały usunięte</string>
     <string name="color">Kolor</string>
     <string name="color_exists">Ten kolor już istnieje!</string>
     <string name="content_density">Zagęszczenie treści</string>
@@ -199,12 +196,10 @@
     <string name="help">Pomoc</string>
     <string name="hours">Godzin</string>
     <string name="image_format_not_supported">Format obrazu nie jest obsługiwany</string>
-    <string name="images_hidden_in_overview">Po włączeniu tej opcji obrazy notatek będą ukryte w przeglądzie</string>
     <string name="images_hidden_in_overview_title">Ukryj obrazy w przeglądzie</string>
     <string name="import_action">Przywracanie</string>
     <string name="import_backup">Przywróć kopię zapasową</string>
     <string name="import_backup_password_hint">Jeśli kopia zapasowa nie jest chroniona hasłem, po prostu naciśnij Importuj, w przeciwnym razie wprowadź prawidłowe hasło.</string>
-    <string name="import_from_notally">Aby zaimportować z Notally, po prostu użyj „%1$s”</string>
     <string name="import_other">Importuj notatki z innej aplikacji</string>
     <string name="import_settings_failure">Nie udało się przywrócić ustawień. Wybrano właściwy plik\?</string>
     <string name="import_settings_message">Aby przywrócić ustawienia, wybierz właściwy plik JSON ustawień Notes</string>
@@ -237,7 +232,6 @@
     <string name="label_exists">Etykieta już istnieje</string>
     <string name="label_visibility">Ukryj/pokaż etykietę w panelu nawigacyjnym</string>
     <string name="labels">Etykieta</string>
-    <string name="labels_hidden_in_overview">Po włączeniu tej opcji etykiety notatek będą ukryte w przeglądzie</string>
     <string name="labels_hidden_in_overview_title">Ukryj etykiety w przeglądzie</string>
     <string name="last_used">Ostatnio używany</string>
     <string name="libraries">Biblioteki</string>
@@ -289,7 +283,6 @@
     </plurals>
     <string name="of_the_month">%1$s miesiąca</string>
     <string name="of_the_month_last">Ostatnie %1$s miesiąca</string>
-    <string name="off">Wyłączono</string>
     <string name="open_link">Otwórz odnośnik</string>
     <string name="open_note">Otwórz notatkę</string>
     <string name="others">Pozostałe</string>
@@ -341,7 +334,6 @@
     <string name="send_feedback">Wyślij opinię</string>
     <string name="set_as_default_color">Ustawić jako kolor domyślny\?</string>
     <string name="set_as_default_color_message">Ustawia ten kolor jako domyślny dla nowych notatek </string>
-    <string name="single_file">Pojedynczy plik</string>
     <string name="single_note_or_list">Pojedyncza notatka lub lista</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Pominięto  %1$suszkodzoną notatkę</item>

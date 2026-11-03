@@ -12,14 +12,7 @@ import com.klaver.commons.helpers.ACCENT_SYSTEM
 import com.klaver.commons.helpers.THEME_MODE_AUTO
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
-import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.dao.CommonDao
-import com.klaver.notes.data.dao.LabelDao
-import com.klaver.notes.data.imports.ImportException
-import com.klaver.notes.data.imports.ImportSource
-import com.klaver.notes.data.imports.NotesImporter
-import com.klaver.notes.data.model.BaseNote
-import com.klaver.notes.data.model.Label
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
 import com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment.Companion.EXTRA_SHOW_IMPORT_BACKUPS_FOLDER
 import com.klaver.notes.presentation.alertDialogBuilder
@@ -31,26 +24,16 @@ import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.preference.BasePreference
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
-import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_DEFAULT
-import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_UNLABELED
 import com.klaver.notes.utils.backup.exportAsZip
-import com.klaver.notes.utils.backup.importRawDatabase
 import com.klaver.notes.utils.backup.importZip
 import com.klaver.notes.utils.backup.readAsBackup
-import com.klaver.notes.utils.cancelPinAndReminders
-import com.klaver.notes.utils.deleteAttachments
 import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.toMessage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -59,20 +42,7 @@ class SettingsViewModel(
     val preferences: NotesPreferences,
 ) : AndroidViewModel(app) {
 
-    private var database: NotesDatabase? = null
-    private lateinit var baseNoteDao: BaseNoteDao
-    private lateinit var labelDao: LabelDao
     private lateinit var commonDao: CommonDao
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val labels: StateFlow<List<Label>> =
-        NotesDatabase.getDatabase(app)
-            .flatMapLatest { database -> database?.getLabelDao()?.getAll() ?: flowOf(emptyList()) }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList(),
-            )
 
     val importProgress: StateFlow<Progress?>
         field = MutableStateFlow<Progress?>(null)
@@ -88,9 +58,6 @@ class SettingsViewModel(
 
     private fun init(database: NotesDatabase?) {
         if (database == null) return
-        this.database = database
-        baseNoteDao = database.getBaseNoteDao()
-        labelDao = database.getLabelDao()
         commonDao = database.getCommonDao()
     }
 
@@ -167,21 +134,6 @@ class SettingsViewModel(
         }
     }
 
-    fun importRawDatabase(uri: Uri, checkDuplicates: Boolean) {
-        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
-            app.log(TAG, throwable = throwable)
-            app.showToast("${app.getString(R.string.invalid_backup)}: ${throwable.message}")
-        }
-
-        viewModelScope.launch(exceptionHandler) {
-            val importResult =
-                withContext(Dispatchers.IO) {
-                    app.importRawDatabase(uri, checkDuplicates, importProgress)
-                }
-            app.showToast(app.toMessage(importResult))
-        }
-    }
-
     fun importZipBackup(uri: Uri, password: String, checkDuplicates: Boolean) {
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             app.log(TAG, throwable = throwable)
@@ -215,50 +167,6 @@ class SettingsViewModel(
         }
     }
 
-    fun importFromOtherApp(uri: Uri, importSource: ImportSource) {
-        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
-            app.log(TAG, throwable = throwable)
-            if (throwable is ImportException) {
-                app.showToast(throwable.textResId)
-            } else {
-                app.showToast("${app.getString(R.string.invalid_backup)}: ${throwable.message}")
-            }
-        }
-
-        viewModelScope.launch(exceptionHandler) {
-            val database = NotesDatabase.getDatabase(app).value
-            val result =
-                withContext(Dispatchers.IO) {
-                    NotesImporter(app, database!!).import(uri, importSource, importProgress)
-                }
-            app.showToast(app.toMessage(result))
-        }
-    }
-
-    fun deleteAll() {
-        viewModelScope.launch {
-            val (ids, noteReminders) =
-                withContext(Dispatchers.IO) {
-                    Pair(baseNoteDao.getAllIds().toLongArray(), baseNoteDao.getAllReminders())
-                }
-            noteReminders.forEach { app.cancelPinAndReminders(it.id, it.reminders) }
-            val deletedNotes = deleteBaseNotes(ids)
-            app.deleteAttachments(deletedNotes)
-            withContext(Dispatchers.IO) { labelDao.deleteAll() }
-            savePreference(preferences.startView, START_VIEW_DEFAULT)
-            app.showToast(R.string.cleared_data)
-        }
-    }
-
-    private suspend fun deleteBaseNotes(ids: LongArray): Collection<BaseNote> {
-        val notes = withContext(Dispatchers.IO) { baseNoteDao.getByIds(ids) }
-        app.cancelPinAndReminders(notes)
-        return withContext(Dispatchers.IO) {
-            baseNoteDao.delete(ids)
-            return@withContext notes
-        }
-    }
-
     suspend fun resetPreferences(callback: (restartRequired: Boolean) -> Unit) {
         val backupsFolder = preferences.backupsFolder.value
         val isThemeDefault =
@@ -287,14 +195,12 @@ class SettingsViewModel(
     ) {
         val oldBackupsFolder = preferences.backupsFolder.value
         val themeBefore = app.baseConfig.themeMode to app.baseConfig.accentChoice
-        val oldStartView = preferences.startView.value
 
         val success = preferences.import(context, uri)
 
         finishImportPreferences(
             oldBackupsFolder,
             themeBefore,
-            oldStartView,
             context,
             askForUriPermissions,
         ) {
@@ -307,7 +213,6 @@ class SettingsViewModel(
     private fun finishImportPreferences(
         oldBackupsFolder: String,
         themeBefore: Pair<Int, Int>,
-        oldStartView: String,
         context: Context,
         askForUriPermissions: (uri: Uri) -> Unit,
         callback: () -> Unit,
@@ -327,10 +232,6 @@ class SettingsViewModel(
         } else {
             showRefreshBackupsFolderAfterThemeChange = false
             previousBackupsFolder = null
-        }
-        val startView = preferences.startView.getFreshValue()
-        if (oldStartView != startView) {
-            refreshStartView(startView, oldStartView)
         }
         callback()
         if (showRefreshBackupsFolderAfterThemeChange) {
@@ -403,21 +304,6 @@ class SettingsViewModel(
                     permission.uri.toString() == folderPath ||
                     (permission.uri.path != null &&
                         uri.path?.let { permission.uri.path?.contains(it) } == true))
-        }
-    }
-
-    private fun refreshStartView(startView: String, oldStartView: String) {
-        if (startView in setOf(START_VIEW_DEFAULT, START_VIEW_UNLABELED)) {
-            savePreference(preferences.startView, startView)
-        } else {
-            viewModelScope.launch {
-                val startViewLabelExists =
-                    withContext(Dispatchers.IO) { labelDao.exists(startView) }
-                savePreference(
-                    preferences.startView,
-                    if (startViewLabelExists) startView else oldStartView,
-                )
-            }
         }
     }
 

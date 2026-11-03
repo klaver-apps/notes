@@ -76,14 +76,11 @@
     <string name="check_duplicates">التحقق من وجود التكرارات</string>
     <string name="choose_another_folder">اختيار مجلد آخر</string>
     <string name="choose_folder">اختيار مجلد</string>
-    <string name="choose_other_app">اختر التطبيق الذي تريد الاستيراد منه</string>
     <string name="clean_up">تنظيف</string>
     <string name="cleanup_finished_summary">تمت إزالة %1$d من المرفقات المفقودة من %2$d ملاحظات</string>
     <string name="cleanup_finished_title">اكتمل التنظيف</string>
     <string name="clear_data">مسح البيانات</string>
-    <string name="clear_data_message">سيتم حذف جميع الملاحظات ,الصور ,الملفات , و التسجيلات الصوتية نهائيًا</string>
     <string name="clear_formatting">مسح التنسيق</string>
-    <string name="cleared_data">تم مسح جميع البيانات</string>
     <string name="color">لون</string>
     <string name="color_exists">هذا اللون موجود بالفعل!</string>
     <string name="content_density">كثافة المحتوى</string>
@@ -185,12 +182,10 @@
     <string name="help">مساعدة</string>
     <string name="hours">ساعات</string>
     <string name="image_format_not_supported">تنسيق الصورة غير مدعوم</string>
-    <string name="images_hidden_in_overview">بتفعيل هذا الخيار، سيتم إخفاء صور الملاحظات في العرض العام</string>
     <string name="images_hidden_in_overview_title">إخفاء الصور في العرض العام</string>
     <string name="import_action">استيراد</string>
     <string name="import_backup">استيراد نسخة احتياطية</string>
     <string name="import_backup_password_hint">إذا لم تكن النسخة الاحتياطية محمية بكلمة مرور، فقط اضغط على \"استيراد\"، وإلا أدخل كلمة المرور الصحيحة.</string>
-    <string name="import_from_notally">للاستيراد من Notally، ما عليك سوى استخدام \"%1$s\" بدلاً من ذلك</string>
     <string name="import_other">استيراد الملاحظات من تطبيق آخر</string>
     <string name="import_settings_failure">فشل استيراد الإعدادات، هل اخترت الملف الصحيح؟</string>
     <string name="import_settings_message">لاستيراد الإعدادات، يرجى اختيار ملف JSON صالح لإعدادات التطبيق</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">التسمية موجودة</string>
     <string name="label_visibility">إخفاء/إظهار التسمية في لوحة التنقل</string>
     <string name="labels">التسميات</string>
-    <string name="labels_hidden_in_overview">بتفعيل هذا الخيار، سيتم إخفاء تسميات الملاحظات في العرض العام\n</string>
     <string name="labels_hidden_in_overview_title">إخفاء التسميات في العرض العام</string>
     <string name="last_used">الأحدث استخدامًا</string>
     <string name="libraries">المكتبات</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s من الشهر</string>
     <string name="of_the_month_last">آخر %1$s من الشهر</string>
-    <string name="off">إيقاف</string>
     <string name="open_link">فتح الرابط</string>
     <string name="open_note">فتح الملاحظة</string>
     <string name="others">أخرى</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">إرسال ملاحظات</string>
     <string name="set_as_default_color">تعيين كلون افتراضي؟</string>
     <string name="set_as_default_color_message">عيّن هذا اللون كافتراضي للملاحظات الجديدة</string>
-    <string name="single_file">ملف واحد</string>
     <string name="single_note_or_list">ملاحظة واحدة أو قائمة واحدة</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">تم تخطي الملاحظة %1$sالتالفة</item>

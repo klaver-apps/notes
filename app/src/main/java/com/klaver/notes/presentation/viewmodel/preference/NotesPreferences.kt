@@ -236,9 +236,14 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 )
                 LEGACY_REMOVED_KEYS_SCHEMA_3.forEach { remove(it) }
             }
+            if (schemaId < 4) {
+                // 4: text size, cards, start view, sorting of list items, emptying of the bin and
+                // auto-save are no longer settings: they keep their default value
+                FIXED_KEYS_SCHEMA_4.forEach { remove(it) }
+            }
             putInt(PREFERENCES_SCHEMA_KEY, LATEST_PREFERENCES_SCHEMA)
         }
-        cardDateRelative.refresh()
+        fixedPreferences.forEach { it.refresh() }
         context.applyArdoiseThemeMode()
     }
 
@@ -384,6 +389,25 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         startView.refresh()
     }
 
+    /** Preferences without setting since the schema 4: always their default value. */
+    private val fixedPreferences
+        get() =
+            listOf(
+                textSizeNoteEditor,
+                textSizeOverview,
+                maxItems,
+                maxLines,
+                maxTitle,
+                labelTagsHiddenInOverview,
+                imagesHiddenInOverview,
+                showDateOnCards,
+                cardDateRelative,
+                startView,
+                listItemSorting,
+                autoRemoveDeletedNotesAfterDays,
+                autoSaveAfterIdleTime,
+            )
+
     val isLockEnabled: Boolean
         get() = biometricLock.value == BiometricLock.ENABLED
 
@@ -429,7 +453,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
 
         /** See [migratePreferences]. */
         internal const val PREFERENCES_SCHEMA_KEY = "preferencesSchemaId"
-        internal const val LATEST_PREFERENCES_SCHEMA = 3
+        internal const val LATEST_PREFERENCES_SCHEMA = 4
         internal const val LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY = "alwaysShowSearchBar"
         internal const val LEGACY_THEME_KEY = "theme"
         internal const val LEGACY_DATE_FORMAT_OVERVIEW_KEY = "dateFormatOverview"
@@ -439,6 +463,24 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         /** Keys of the theme and accent of Commons in exported preferences and backups. */
         const val THEME_MODE_KEY = "themeMode"
         const val ACCENT_CHOICE_KEY = "accentChoice"
+
+        /** Keys of the preferences reset by the schema 4 (see [migratePreferences]). */
+        internal val FIXED_KEYS_SCHEMA_4 =
+            listOf(
+                "textSizeNoteEditor",
+                "textSizeOverview",
+                "maxItemsToDisplayInList.v1",
+                "maxLinesToDisplayInNote.v1",
+                "maxLinesToDisplayInTitle",
+                "labelsHiddenInOverview",
+                "imagesHiddenInOverview",
+                "showDateOnCards",
+                CARD_DATE_RELATIVE_KEY,
+                "startView",
+                "listItemSorting",
+                "autoRemoveDeletedNotesAfterDays",
+                "autoSaveAfterIdleTime",
+            )
 
         /** Preferences removed by the schema 3 (see [migratePreferences]). */
         internal val LEGACY_REMOVED_KEYS_SCHEMA_3 =

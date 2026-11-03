@@ -11,10 +11,14 @@ import com.klaver.commons.helpers.ACCENT_SYSTEM
 import com.klaver.commons.helpers.THEME_MODE_AUTO
 import com.klaver.commons.helpers.THEME_MODE_DARK
 import com.klaver.commons.helpers.THEME_MODE_LIGHT
+import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.CARD_DATE_RELATIVE_KEY
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.LATEST_PREFERENCES_SCHEMA
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.LEGACY_ALWAYS_SHOW_SEARCH_BAR_KEY
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.PREFERENCES_SCHEMA_KEY
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_DEFAULT
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_UNLABELED
 import com.klaver.notes.test.FakeAndroidKeyStore
 import java.io.File
 import org.assertj.core.api.Assertions.assertThat
@@ -109,7 +113,7 @@ class NotesPreferencesMigrationTest {
     }
 
     @Test
-    fun `card date formats are replaced by the format of the device`() {
+    fun `card date formats are removed`() {
         sharedPreferences.edit(commit = true) {
             putString("theme", "dark")
             putBoolean("showDateOnCards", true)
@@ -120,10 +124,53 @@ class NotesPreferencesMigrationTest {
 
         val preferences = createPreferences()
 
-        assertThat(preferences.cardDateRelative.value).isTrue()
-        assertThat(preferences.showDateOnCards.value).isTrue()
         assertThat(sharedPreferences.contains("dateFormatOverview")).isFalse()
         assertThat(sharedPreferences.contains("timeFormatOverview")).isFalse()
+        // The cards no longer display a date (schema 4)
+        assertThat(preferences.showDateOnCards.value).isFalse()
+        assertThat(sharedPreferences.contains(CARD_DATE_RELATIVE_KEY)).isFalse()
+    }
+
+    @Test
+    fun `preferences without setting are reset to their default value`() {
+        sharedPreferences.edit(commit = true) {
+            putInt(PREFERENCES_SCHEMA_KEY, 3)
+            putFloat("textSizeNoteEditor", 24f)
+            putFloat("textSizeOverview", 24f)
+            putInt("maxItemsToDisplayInList.v1", 10)
+            putInt("maxLinesToDisplayInNote.v1", 3)
+            putInt("maxLinesToDisplayInTitle", 2)
+            putBoolean("labelsHiddenInOverview", true)
+            putBoolean("imagesHiddenInOverview", true)
+            putBoolean("showDateOnCards", true)
+            putBoolean(CARD_DATE_RELATIVE_KEY, true)
+            putString("startView", START_VIEW_UNLABELED)
+            putString("listItemSorting", "noAutoSort")
+            putInt("autoRemoveDeletedNotesAfterDays", 30)
+            putInt("autoSaveAfterIdleTime", 60)
+        }
+
+        val preferences = createPreferences()
+
+        preferences.apply {
+            assertThat(textSizeNoteEditor.value).isEqualTo(16f)
+            assertThat(textSizeOverview.value).isEqualTo(16f)
+            assertThat(maxItems.value).isEqualTo(4)
+            assertThat(maxLines.value).isEqualTo(8)
+            assertThat(maxTitle.value).isEqualTo(1)
+            assertThat(labelTagsHiddenInOverview.value).isFalse()
+            assertThat(imagesHiddenInOverview.value).isFalse()
+            assertThat(showDateOnCards.value).isFalse()
+            assertThat(cardDateRelative.value).isFalse()
+            assertThat(startView.value).isEqualTo(START_VIEW_DEFAULT)
+            assertThat(listItemSorting.value).isEqualTo(ListItemSort.AUTO_SORT_BY_CHECKED)
+            assertThat(autoRemoveDeletedNotesAfterDays.value).isEqualTo(0)
+            assertThat(autoSaveAfterIdleTime.value).isEqualTo(5)
+        }
+        assertThat(sharedPreferences.contains("textSizeNoteEditor")).isFalse()
+        assertThat(sharedPreferences.contains("autoSaveAfterIdleTime")).isFalse()
+        assertThat(sharedPreferences.getInt(PREFERENCES_SCHEMA_KEY, 0))
+            .isEqualTo(LATEST_PREFERENCES_SCHEMA)
     }
 
     @Test

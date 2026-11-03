@@ -76,14 +76,11 @@
     <string name="check_duplicates">Kiểm tra xem có bản trùng lặp nào không</string>
     <string name="choose_another_folder">Chọn thư mục khác</string>
     <string name="choose_folder">Chọn thư mục</string>
-    <string name="choose_other_app">Chọn ứng dụng để chuyển dữ liệu vào</string>
     <string name="clean_up">Dọn dẹp</string>
     <string name="cleanup_finished_summary">Đã bỏ %1$d đính kèm bị thiếu từ %2$d ghi chú</string>
     <string name="cleanup_finished_title">Dọn dẹp hoàn tất</string>
     <string name="clear_data">Xóa dữ liệu</string>
-    <string name="clear_data_message">Tất cả ghi chú, ảnh, tệp, bản ghi âm sẽ bị xóa vĩnh viễn</string>
     <string name="clear_formatting">Xóa định dạng</string>
-    <string name="cleared_data">Tất cả dữ liệu đã được xóa</string>
     <string name="color">Màu sắc</string>
     <string name="color_exists">Máu này đã tồn tại!</string>
     <string name="content_density">Mật độ hiển thị nội dung</string>
@@ -185,12 +182,10 @@
     <string name="help">Trợ giúp</string>
     <string name="hours">Giờ</string>
     <string name="image_format_not_supported">Định dạng không hỗ trợ</string>
-    <string name="images_hidden_in_overview">Bật chế độ này, hình ảnh của các ghi chú sẽ bị ẩn ở chế độ tổng quát</string>
     <string name="images_hidden_in_overview_title">Ẩn hình ở chế độ tổng quát</string>
     <string name="import_action">Nhập</string>
     <string name="import_backup">Nhập dữ liệu</string>
     <string name="import_backup_password_hint">Nếu sao lưu không có mật khẩu bảo vệ, chỉ cần ấn Nhập, ngược lại hãy nhập mật khẩu</string>
-    <string name="import_from_notally">Để nhập từ Notally, dùng \"%1$s\"</string>
     <string name="import_other">Nhập ghi chú từ các ứng dụng khác</string>
     <string name="import_settings_failure">Nhập thiết lập cài đặt thất bại, bại chọn đúng tệp chứ\?</string>
     <string name="import_settings_message">Để nhập thiết lập cài đặt, hãy chọn tệp cài đặt Notes JSON hợp lệ</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Danh sách nhãn tồn tại</string>
     <string name="label_visibility">Ẩn/Hiện nhãn ở bảng di chuyển</string>
     <string name="labels">Nhãn</string>
-    <string name="labels_hidden_in_overview">Bật chế độ này, nhãn ghi chú sẽ được ẩn ở chế độ tổng quan</string>
     <string name="labels_hidden_in_overview_title">Ẩn nhãn ở chế độ tổng quan</string>
     <string name="last_used">Lần dùng trước</string>
     <string name="libraries">Thư viện sử dụng</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">Ngày thứ %1$s của tháng</string>
     <string name="of_the_month_last">Ngày thứ %1$s cuối cùng của tháng</string>
-    <string name="off">Tắt</string>
     <string name="open_link">Mở liên kết</string>
     <string name="open_note">Mở ghi chú</string>
     <string name="others">Còn lại</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Gửi phản hồi</string>
     <string name="set_as_default_color">Cài làm màu mặc định\?</string>
     <string name="set_as_default_color_message">Cài màu này làm mặc định cho các ghi chú mới</string>
-    <string name="single_file">Tệp lẻ</string>
     <string name="single_note_or_list">Ghi chú hoặc liệt kê</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Bỏ qua ghi chú %1$sbị hỏng</item>

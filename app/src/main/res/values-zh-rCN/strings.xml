@@ -76,14 +76,11 @@
     <string name="check_duplicates">检查重复项</string>
     <string name="choose_another_folder">选择另一个文件夹</string>
     <string name="choose_folder">选择文件夹</string>
-    <string name="choose_other_app">选择你要导入的APP笔记</string>
     <string name="clean_up">清理</string>
     <string name="cleanup_finished_summary">从 %2$d 则笔记中删除了 %1$d  个缺失的附件</string>
     <string name="cleanup_finished_title">清理完毕</string>
     <string name="clear_data">清除数据</string>
-    <string name="clear_data_message">所有笔记、图像、文件和音频都将永久删除</string>
     <string name="clear_formatting">清除格式</string>
-    <string name="cleared_data">所有数据已被清除</string>
     <string name="color">颜色</string>
     <string name="color_exists">此颜色已存在！</string>
     <string name="content_density">内容密度</string>
@@ -185,12 +182,10 @@
     <string name="help">帮助</string>
     <string name="hours">小时</string>
     <string name="image_format_not_supported">不支持该图片格式</string>
-    <string name="images_hidden_in_overview">如果启用此选项，则笔记的图像将不会显示在概览中。</string>
     <string name="images_hidden_in_overview_title">在概览中隐藏图片</string>
     <string name="import_action">导入</string>
     <string name="import_backup">导入备份</string>
     <string name="import_backup_password_hint">如果你的备份文件没有密码保护，按下“导入”即可。如有，请输入正确的密码。</string>
-    <string name="import_from_notally">要从 Notally 导入，请使用\" %1$s\" </string>
     <string name="import_other">从其它APP导入笔记</string>
     <string name="import_settings_failure">导入设置失败，选对文件了吗？</string>
     <string name="import_settings_message">为了导入设置，请选择有效的 Notes 设置 JSON 文件</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">标签已存在</string>
     <string name="label_visibility">在导航面板中隐藏/显示标签</string>
     <string name="labels">标签</string>
-    <string name="labels_hidden_in_overview">启用本选项后，概览中将看不到笔记的标签</string>
     <string name="labels_hidden_in_overview_title">在概览中隐藏标签</string>
     <string name="last_used">上次使用</string>
     <string name="libraries">库</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">当月的 %1$s</string>
     <string name="of_the_month_last">当月的最后 %1$s</string>
-    <string name="off">关</string>
     <string name="open_link">打开链接</string>
     <string name="open_note">打开笔记</string>
     <string name="others">其他</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">发送反馈</string>
     <string name="set_as_default_color">设为默认色？</string>
     <string name="set_as_default_color_message">将此颜色设为新笔记的默认色</string>
-    <string name="single_file">单个文件</string>
     <string name="single_note_or_list">单条笔记</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">跳过了 %1$s 则损坏的笔记</item>

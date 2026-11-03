@@ -76,14 +76,11 @@
     <string name="check_duplicates">Ελέγξτε για διπλότυπα</string>
     <string name="choose_another_folder">Επιλέξτε έναν άλλο φάκελο</string>
     <string name="choose_folder">Επιλέξτε φάκελο</string>
-    <string name="choose_other_app">Επιλέξτε από ποια εφαρμογή θέλετε να πραγματοποιήσετε την εισαγωγή</string>
     <string name="clean_up">Καθαρισμός</string>
     <string name="cleanup_finished_summary">Αφαιρέθηκαν τα συνημμένα που έλειπαν%1$d από τις σημειώσεις%2$d</string>
     <string name="cleanup_finished_title">Ολοκληρώθηκε ο καθαρισμός</string>
     <string name="clear_data">Εκκαθάριση δεδομένων</string>
-    <string name="clear_data_message">Όλες οι σημειώσεις, οι εικόνες, τα αρχεία και τα ηχητικά αρχεία θα διαγραφούν οριστικά</string>
     <string name="clear_formatting">Απαλοιφή μορφοποίησης</string>
-    <string name="cleared_data">Όλα τα δεδομένα έχουν διαγραφεί</string>
     <string name="color">Χρώμα</string>
     <string name="color_exists">Αυτό το χρώμα υπάρχει ήδη!</string>
     <string name="content_density">Πυκνότητα περιεχομένου</string>
@@ -185,12 +182,10 @@
     <string name="help">Βοήθεια</string>
     <string name="hours">Ώρες λειτουργίας</string>
     <string name="image_format_not_supported">Η μορφή της εικόνας δεν υποστηρίζεται</string>
-    <string name="images_hidden_in_overview">Ενεργοποιώντας αυτή τη ρύθμιση, οι εικόνες των σημειώσεων θα κρύβονται στην επισκόπηση</string>
     <string name="images_hidden_in_overview_title">Απόκρυψη εικόνων στη σύνοψη</string>
     <string name="import_action">Εισαγωγή</string>
     <string name="import_backup">Εισαγωγή Αντιγράφου Ασφαλείας</string>
     <string name="import_backup_password_hint">Εάν το αντίγραφο ασφαλείας σας δεν προστατεύεται με κωδικό πρόσβασης, απλώς πατήστε «Εισαγωγή», διαφορετικά εισάγετε τον σωστό κωδικό πρόσβασης.</string>
-    <string name="import_from_notally">Για να κάνετε εισαγωγή από το Notally, απλώς χρησιμοποιήστε «»%1$s αντ\' αυτού</string>
     <string name="import_other">Εισαγωγή σημειώσεων από άλλη εφαρμογή</string>
     <string name="import_settings_failure">Δεν κατέστη δυνατή η εισαγωγή των ρυθμίσεων. Μήπως επιλέξατε το σωστό αρχείο;</string>
     <string name="import_settings_message">Για να εισαγάγετε τις ρυθμίσεις, παρακαλώ επιλέξτε ένα έγκυρο αρχείο JSON ρυθμίσεων του Notes</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Η ετικέτα υπάρχει</string>
     <string name="label_visibility">Απόκρυψη/Εμφάνιση της ετικέτας στον πίνακα πλοήγησης</string>
     <string name="labels">Ετικέτες</string>
-    <string name="labels_hidden_in_overview">Ενεργοποιώντας αυτή τη ρύθμιση, οι ετικέτες των σημειώσεων θα κρύβονται στην επισκόπηση</string>
     <string name="labels_hidden_in_overview_title">Απόκρυψη ετικετών στην επισκόπηση</string>
     <string name="last_used">Τελευταία χρήση</string>
     <string name="libraries">Βιβλιοθήκες</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s του μήνα</string>
     <string name="of_the_month_last">Τελευταία ημέρα του%1$s μήνα</string>
-    <string name="off">Απενεργοποίηση</string>
     <string name="open_link">Άνοιγμα συνδέσμου</string>
     <string name="open_note">Ανοιχτή σημείωση</string>
     <string name="others">Επιπλέον</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Αποστολή σχολίων</string>
     <string name="set_as_default_color">Να οριστεί ως προεπιλεγμένο χρώμα;</string>
     <string name="set_as_default_color_message">Ορίζει αυτό το χρώμα ως προεπιλεγμένο για τις νέες σημειώσεις</string>
-    <string name="single_file">Μονό αρχείο</string>
     <string name="single_note_or_list">Μία σημείωση ή λίστα</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Παραλείφθηκε  %1$sκατεστραμμένη σημείωση</item>

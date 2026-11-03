@@ -175,7 +175,7 @@ class ScreenshotTests {
                 .captureRoboImage(
                     "${ScreenshotTests::class.java.simpleName}/settings/00_initial.png"
                 )
-            // All the settings on one page, as in the forked Fossify apps
+            // All the settings on one page, as in the other Klaver apps
             scenario.scrollAndScreenshotScrollView(
                 R.id.NestedScrollView,
                 {
@@ -473,15 +473,9 @@ class ScreenshotTests {
             Intent(context, MainActivity::class.java).apply {
                 putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Settings)
             }
-        ActivityScenario.launch<MainActivity>(settingsIntent).use { scenario ->
+        ActivityScenario.launch<MainActivity>(settingsIntent).use {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/05_settings.png")
-            // Choices open in a menu anchored to the row
-            scenario.onActivity { activity ->
-                activity.findViewById<View>(R.id.CardDensity).performClick()
-            }
-            ShadowLooper.idleMainLooper()
-            captureScreenRoboImage("$folder/09_settings_density_menu.png")
         }
         val remindersIntent =
             Intent(context, MainActivity::class.java).apply {

@@ -76,14 +76,11 @@
     <string name="check_duplicates">Yinelenenleri kontrol et</string>
     <string name="choose_another_folder">Başka bir klasör seçin</string>
     <string name="choose_folder">Klasör seçin</string>
-    <string name="choose_other_app">Hangi uygulamadan içe aktarmak istediğinizi seçin</string>
     <string name="clean_up">Temizlik</string>
     <string name="cleanup_finished_summary">%2$dNotlardan eksik%1$d ekler kaldırıldı</string>
     <string name="cleanup_finished_title">Temizlik Tamamlandı</string>
     <string name="clear_data">Verileri Sil</string>
-    <string name="clear_data_message">Tüm notlar, resimler, dosyalar ve ses kayıtları kalıcı olarak silinecektir</string>
     <string name="clear_formatting">Biçimlendirmeyi temizle</string>
-    <string name="cleared_data">Tüm veriler silinmiştir</string>
     <string name="color">Renk</string>
     <string name="color_exists">Bu renk zaten mevcut!</string>
     <string name="content_density">İçerik yoğunluğu</string>
@@ -185,12 +182,10 @@
     <string name="help">Yardım</string>
     <string name="hours">Çalışma Saatleri</string>
     <string name="image_format_not_supported">Görüntü biçimi desteklenmiyor</string>
-    <string name="images_hidden_in_overview">Bu seçeneği etkinleştirdiğinizde, notların resimleri genel bakışta gizlenecektir</string>
     <string name="images_hidden_in_overview_title">Genel Bakış\'ta Resimleri Gizle</string>
     <string name="import_action">İthalat</string>
     <string name="import_backup">İçeri aktar</string>
     <string name="import_backup_password_hint">Yedeklemeniz şifre korumalı değilse, doğrudan “İçe Aktar” düğmesine basın; aksi takdirde doğru şifreyi girin.</string>
-    <string name="import_from_notally">Notally\'den içe aktarmak için bunun yerine \"\"%1$s\" kullanmanız yeterlidir</string>
     <string name="import_other">Diğer Uygulamadan Notları İçe Aktar</string>
     <string name="import_settings_failure">Ayarlar içe aktarılamadı; doğru dosyayı seçtiniz mi\?</string>
     <string name="import_settings_message">Ayarları içe aktarmak için lütfen geçerli bir Notes ayarları JSON dosyası seçin</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Etiket var</string>
     <string name="label_visibility">Gezinti panelindeki etiketi gizle/göster</string>
     <string name="labels">Etiketler</string>
-    <string name="labels_hidden_in_overview">Bu seçeneği etkinleştirdiğinizde, notların etiketleri genel bakışta gizlenecektir</string>
     <string name="labels_hidden_in_overview_title">Genel Bakış\'ta Etiketleri Gizle</string>
     <string name="last_used">En Son Kullanım Tarihi</string>
     <string name="libraries">Kütüphaneler</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s ayın</string>
     <string name="of_the_month_last">Ayın%1$s son günü</string>
-    <string name="off">Kapalı</string>
     <string name="open_link">Bağlantıyı aç</string>
     <string name="open_note">Açık Not</string>
     <string name="others">Diğerleri</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Geri Bildirim Gönder</string>
     <string name="set_as_default_color">Varsayılan renk olarak ayarla\?</string>
     <string name="set_as_default_color_message">Bu rengi yeni notlar için varsayılan renk olarak ayarlar</string>
-    <string name="single_file">Tek Dosya</string>
     <string name="single_note_or_list">Tek bir not mu, yoksa liste mi\?</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Atlandı  %1$sbozuk Not</item>

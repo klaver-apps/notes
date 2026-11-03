@@ -76,14 +76,11 @@
     <string name="check_duplicates">ထပ်တူများ ရှိမရှိ စစ်ဆေးပါ</string>
     <string name="choose_another_folder">အခြား ဖိုဒါကို​ရွေးပါ။</string>
     <string name="choose_folder">ဖိုဒါ ရွေးပါ</string>
-    <string name="choose_other_app">မည်သည့်အက်ပ်မှ တင်သွင်းမည်ကို ရွေးပါ</string>
     <string name="clean_up">သန့်ရှင်းရေးလုပ်ပါ</string>
     <string name="cleanup_finished_summary">%2$dမှတ်စုများမှ %1$dပျောက်နေသော ပူးတွဲဖိုင်များကို ဖယ်ရှားလိုက်သည်။</string>
     <string name="cleanup_finished_title">သန့်ရှင်းရေးပြီးစီး</string>
     <string name="clear_data">သန့်ရှင်းသောဒေတာ</string>
-    <string name="clear_data_message">မှတ်စုများ၊ ပုံများ၊ ဖိုင်များနှင့် အသံဖိုင်များအားလုံးကို အမြဲတမ်း ဖျက်ပစ်မည်။</string>
     <string name="clear_formatting">ပုံစံချထားသည်များ ဖျက်မည်</string>
-    <string name="cleared_data">ဒေတာအားလုံး ဖျက်ပစ်ပြီးပါပြီ။</string>
     <string name="color">အရောင်</string>
     <string name="color_exists">ဒီအရောင်က ရှိပြီးသားပါပြီ။</string>
     <string name="content_density">စာစု </string>
@@ -185,12 +182,10 @@
     <string name="help">ကူညီပါ</string>
     <string name="hours">နာရီများ</string>
     <string name="image_format_not_supported">ဤရုပ်ပုံဖိုင်အမျိုးအစားအား လက်မခံပါ။</string>
-    <string name="images_hidden_in_overview">ဤကို ဖွင့်ထားခြင်းဖြင့် မှတ်စုများ၏ ပုံများကို အနှစ်ချုပ်တွင် ဖျောက်ထားမည်။</string>
     <string name="images_hidden_in_overview_title">အနှစ်ချုပ်တွင် ပုံများ ဖျောက်ရန်</string>
     <string name="import_action">တင်သွင်း</string>
     <string name="import_backup">မှတ်စုများ သွင်းမည်</string>
     <string name="import_backup_password_hint">သင့်ဘက်အပ်ဒိတ်တွင် စကားဝှက်မပါရှိပါက Import ခလုတ်ကို နှိပ်ပါ၊ မဟုတ်ပါက မှန်ကန်သော စကားဝှက်ကို ထည့်ပါ။</string>
-    <string name="import_from_notally">Notally မှ တင်သွင်းရန် \"%1$s\" ကို အသုံးပြုပါ။</string>
     <string name="import_other">အခြားအက်ပ်မှ မှတ်စုများ တင်သွင်းပါ</string>
     <string name="import_settings_failure">ဆက်တင်များ တင်သွင်းရာတွင် မအောင်မြင်ပါ၊ မှန်ကန်သော ဖိုင်ကို ရွေးထားပါသလား\?</string>
     <string name="import_settings_message">ဆက်တင်များကို တင်သွင်းရန်၊ အသုံးပြုနိုင်သော Notes ဆက်တင် JSON ဖိုင်ကို ရွေးချယ်ပါ။</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">အမှတ်အသား မှတ်ပြီးသား</string>
     <string name="label_visibility">လမ်းညွှန်ဘောင်တွင် တံဆိပ်ကို ဖုံးကွယ်/ပြသပါ။</string>
     <string name="labels">အမှတ်အသားများ</string>
-    <string name="labels_hidden_in_overview">ဤကို ဖွင့်ထားခြင်းဖြင့် အနှစ်ချုပ်တွင် မှတ်စုများ၏ တံဆိပ်များကို ဖျောက်ထားမည်။</string>
     <string name="labels_hidden_in_overview_title">အနှစ်ချုပ်တွင် တံဆိပ်များကို ဖျောက်ရန်</string>
     <string name="last_used">နောက်ဆုံးအသုံးပြုခဲ့သည်</string>
     <string name="libraries">လိုက်ဘရီများ</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s လ၏</string>
     <string name="of_the_month_last">လ၏%1$s နောက်ဆုံးနေ့</string>
-    <string name="off">ပိတ်ထားသည်</string>
     <string name="open_link">လင့်ကိုဖွင့်မည်</string>
     <string name="open_note">ဖွင့်မှတ်စု</string>
     <string name="others">အခြား</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">တုံ့ပြန်ချက်​ပေးပို့မည်</string>
     <string name="set_as_default_color">မူလအရောင်အဖြစ် သတ်မှတ်ပါသလား\?</string>
     <string name="set_as_default_color_message">ဒီအရောင်ကို မှတ်စုအသစ်များအတွက် မူလအရောင်အဖြစ် သတ်မှတ်သည်။</string>
-    <string name="single_file">တစ်ခုတည်းသော ဖိုင်</string>
     <string name="single_note_or_list">တစ်ခုတည်းသော မှတ်ချက် သို့မဟုတ် စာရင်း</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">ကျော်လွှားထားသော %1$sပျက်စီးနေသော မှတ်စု</item>

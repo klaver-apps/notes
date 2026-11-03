@@ -76,14 +76,11 @@
     <string name="check_duplicates">Перевірити на дублікати</string>
     <string name="choose_another_folder">Вибрати іншу папку</string>
     <string name="choose_folder">Вибрати папку</string>
-    <string name="choose_other_app">Оберіть додаток, з якого потрібно імпортувати</string>
     <string name="clean_up">Очистити</string>
     <string name="cleanup_finished_summary">Вилучено відсутні вкладення (%1$d) із нотаток (%2$d)</string>
     <string name="cleanup_finished_title">Очищення завершено</string>
     <string name="clear_data">Очистити дані</string>
-    <string name="clear_data_message">Усі нотатки, зображення, файли та аудіозаписи будуть видалені назавжди</string>
     <string name="clear_formatting">Очистити форматування</string>
-    <string name="cleared_data">Усі дані очищено</string>
     <string name="color">Колір</string>
     <string name="color_exists">Цей колір уже існує!</string>
     <string name="content_density">Щільність вмісту</string>
@@ -189,12 +186,10 @@
     <string name="help">Довідка</string>
     <string name="hours">Години</string>
     <string name="image_format_not_supported">Формат зображення не підтримується</string>
-    <string name="images_hidden_in_overview">Якщо ввімкнути цей параметр, зображення в нотатках будуть приховані у загальному списку</string>
     <string name="images_hidden_in_overview_title">Приховати зображення в огляді нотаток </string>
     <string name="import_action">Імпортувати</string>
     <string name="import_backup">Імпорт резервної копії</string>
     <string name="import_backup_password_hint">Якщо ваша резервна копія не захищена паролем, просто натисніть «Імпортувати», інакше введіть правильний пароль.</string>
-    <string name="import_from_notally">Щоб імпортувати з Notally, просто скористайтеся \"%1$s\"</string>
     <string name="import_other">Імпортувати нотатки з іншого додатка</string>
     <string name="import_settings_failure">Не вдалося імпортувати налаштування. Можливо, вибрано некоректний файл.</string>
     <string name="import_settings_message">Щоб імпортувати налаштування, виберіть коректний JSON-файл налаштувань Notes.</string>
@@ -225,7 +220,6 @@
     <string name="label_exists">Мітка вже існує</string>
     <string name="label_visibility">Приховати/Показати мітку на панелі навігації</string>
     <string name="labels">Мітки</string>
-    <string name="labels_hidden_in_overview">Якщо це увімкнути, мітки нотаток будуть приховані у списку перегляду</string>
     <string name="labels_hidden_in_overview_title">Приховати мітки в огляді нотаток</string>
     <string name="last_used">Останнє використання</string>
     <string name="libraries">Бібліотеки</string>
@@ -281,7 +275,6 @@
     </plurals>
     <string name="of_the_month">%1$s місяця</string>
     <string name="of_the_month_last">Останній/-я %1$s місяця</string>
-    <string name="off">Вимк.</string>
     <string name="open_link">Відкрити посилання</string>
     <string name="open_note">Відкрити нотатку</string>
     <string name="others">Інші</string>
@@ -331,7 +324,6 @@
     <string name="send_feedback">Надіслати відгук</string>
     <string name="set_as_default_color">Встановити як колір за замовчуванням\?</string>
     <string name="set_as_default_color_message">Встановлює цей колір за замовчуванням для нових нотаток</string>
-    <string name="single_file">Одним файлом</string>
     <string name="single_note_or_list">Окрема нотатка або список</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Пропущено пошкоджених нотаток: %1$s</item>

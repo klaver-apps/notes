@@ -27,7 +27,6 @@
     <item name="code" type="drawable">@drawable/ardoise_ic_code</item>
     <item name="content_copy" type="drawable">@drawable/ardoise_ic_content_copy</item>
     <item name="convert_to_text" type="drawable">@drawable/ardoise_ic_convert_to_text</item>
-    <item name="database" type="drawable">@drawable/ardoise_ic_database</item>
     <item name="delete" type="drawable">@drawable/ardoise_ic_delete</item>
     <item name="delete_all" type="drawable">@drawable/ardoise_ic_delete_sweep</item>
     <item name="document_scanner" type="drawable">@drawable/ardoise_ic_document_scanner</item>
@@ -61,7 +60,6 @@
     <item name="pinboard_filled" type="drawable">@drawable/ardoise_ic_keep_public_fill</item>
     <item name="record_audio" type="drawable">@drawable/ardoise_ic_mic</item>
     <item name="redo" type="drawable">@drawable/ardoise_ic_redo</item>
-    <item name="remove" type="drawable">@drawable/ardoise_ic_remove</item>
     <item name="repetition" type="drawable">@drawable/ardoise_ic_repeat</item>
     <item name="restore" type="drawable">@drawable/ardoise_ic_restore_from_trash</item>
     <item name="save" type="drawable">@drawable/ardoise_ic_save</item>

@@ -1,11 +1,9 @@
 package com.klaver.notes.presentation.activity.main.fragment.settings
 
 import android.Manifest
-import android.content.ContextWrapper
 import android.content.Intent
 import android.content.Intent.ACTION_OPEN_DOCUMENT_TREE
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -16,71 +14,40 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
-import androidx.core.graphics.ColorUtils
-import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.work.WorkManager
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.textfield.TextInputLayout.END_ICON_PASSWORD_TOGGLE
 import com.google.android.material.textview.MaterialTextView
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.activities.BaseSimpleActivity
-import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
-import com.klaver.notes.cancelAutoRemoveOldDeletedNotes
-import com.klaver.notes.data.imports.Display
-import com.klaver.notes.data.imports.FOLDER_OR_FILE_MIMETYPE
-import com.klaver.notes.data.imports.ImportSource
-import com.klaver.notes.data.imports.txt.APPLICATION_TEXT_MIME_TYPES
-import com.klaver.notes.data.model.Color
-import com.klaver.notes.data.model.toColorString
 import com.klaver.notes.databinding.DialogImportBinding
 import com.klaver.notes.databinding.FragmentSettingsBinding
-import com.klaver.notes.databinding.PreferenceBinding
-import com.klaver.notes.databinding.PreferenceSeekbarBinding
 import com.klaver.notes.presentation.activity.DatabaseAction
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
-import com.klaver.notes.presentation.extractColor
 import com.klaver.notes.presentation.format
-import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.getQuantityString
-import com.klaver.notes.presentation.getQuantityStringPlain
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setEnabledSecureFlag
-import com.klaver.notes.presentation.setTextSizeSp
 import com.klaver.notes.presentation.setupImportProgressDialog
-import com.klaver.notes.presentation.showAndFocus
 import com.klaver.notes.presentation.showDialog
 import com.klaver.notes.presentation.showToast
-import com.klaver.notes.presentation.view.misc.TextWithIconAdapter
 import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
-import com.klaver.notes.presentation.viewmodel.preference.CardDate
-import com.klaver.notes.presentation.viewmodel.preference.CardDensity
-import com.klaver.notes.presentation.viewmodel.preference.CardDensityValues
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
-import com.klaver.notes.presentation.viewmodel.preference.DateFormat
-import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_MAX_MIN
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup.Companion.BACKUP_PERIOD_DAYS_MIN
-import com.klaver.notes.presentation.viewmodel.preference.cardDensityValues
-import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
-import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
-import com.klaver.notes.presentation.viewmodel.preference.saveCardDate
-import com.klaver.notes.presentation.viewmodel.preference.saveCardDensity
-import com.klaver.notes.scheduleAutoRemoveOldDeletedNotes
 import com.klaver.notes.utils.MIME_TYPE_JSON
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.backup.exportPreferences
@@ -90,7 +57,6 @@ import com.klaver.notes.utils.wrapWithChooser
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -100,8 +66,6 @@ class SettingsFragment : Fragment() {
     private val model: SettingsViewModel by viewModel()
 
     private lateinit var importBackupActivityResultLauncher: ActivityResultLauncher<Intent>
-    private lateinit var importRawDatabaseActivityResultLauncher: ActivityResultLauncher<Intent>
-    private lateinit var importOtherActivityResultLauncher: ActivityResultLauncher<Intent>
     private lateinit var exportBackupActivityResultLauncher: ActivityResultLauncher<Intent>
     private lateinit var chooseBackupFolderActivityResultLauncher: ActivityResultLauncher<Intent>
     private lateinit var setupLockActivityResultLauncher: ActivityResultLauncher<Intent>
@@ -109,18 +73,14 @@ class SettingsFragment : Fragment() {
     private lateinit var exportSettingsActivityResultLauncher: ActivityResultLauncher<Intent>
     private lateinit var importSettingsActivityResultLauncher: ActivityResultLauncher<Intent>
 
-    private lateinit var selectedImportSource: ImportSource
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
         val binding = FragmentSettingsBinding.inflate(inflater)
-        setupGeneral(binding)
+        setupAppearance(binding)
         model.preferences.apply {
-            setupDisplay(binding)
-            setupNotesAndLists(binding)
             setupBackup(binding)
             setupAutoBackups(binding)
             setupBackupPassword(binding)
@@ -167,20 +127,6 @@ class SettingsFragment : Fragment() {
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 if (result.resultCode == RESULT_OK) {
                     result.data?.data?.let { importBackup(it) }
-                }
-            }
-        importRawDatabaseActivityResultLauncher =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                if (result.resultCode == RESULT_OK) {
-                    result.data?.data?.let { model.importRawDatabase(it, false) }
-                }
-            }
-        importOtherActivityResultLauncher =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                if (result.resultCode == RESULT_OK) {
-                    result.data?.data?.let { uri ->
-                        model.importFromOtherApp(uri, selectedImportSource)
-                    }
                 }
             }
         exportBackupActivityResultLauncher =
@@ -301,272 +247,6 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /** Text size and cards: content settings of Notes (theme and accent are in Commons). */
-    private fun NotesPreferences.setupDisplay(binding: FragmentSettingsBinding) {
-        setupCardPreviewColors(binding)
-        viewLifecycleOwner.repeatOnLifecycleScope {
-            launch { textSizeNoteEditor.flow.collect { value -> setupTextSize(binding, value) } }
-
-            launch {
-                combine(
-                        maxTitle.flow,
-                        maxLines.flow,
-                        maxItems.flow,
-                        labelTagsHiddenInOverview.flow,
-                        imagesHiddenInOverview.flow,
-                    ) { _, _, _, _, _ ->
-                        cardDensityValues
-                    }
-                    .collect { values -> setupCardDensity(binding, values) }
-            }
-
-            launch {
-                combine(showDateOnCards.flow, cardDateRelative.flow) { show, relative ->
-                        CardDate.of(show, relative)
-                    }
-                    .collect { cardDate -> setupCardDate(binding, cardDate) }
-            }
-        }
-    }
-
-    /**
-     * A single text size, with a live preview above the slider: the cards of the overview follow
-     * the size of the editor.
-     */
-    private fun NotesPreferences.setupTextSize(binding: FragmentSettingsBinding, value: Float) {
-        binding.TextSize.apply {
-            setup(
-                value.toInt(),
-                R.string.text_size,
-                textSizeNoteEditor.min.toInt(),
-                textSizeNoteEditor.max.toInt(),
-                requireContext(),
-            ) { newValue ->
-                model.savePreference(textSizeNoteEditor, newValue.toFloat())
-                model.savePreference(textSizeOverview, newValue.toFloat())
-            }
-            Title.isVisible = false
-            Slider.clearOnChangeListeners()
-            Slider.addOnChangeListener { _, newValue, _ ->
-                updateTextSizePreview(binding, newValue)
-            }
-        }
-        updateTextSizePreview(binding, value)
-    }
-
-    private fun updateTextSizePreview(binding: FragmentSettingsBinding, size: Float) {
-        binding.TextSizePreviewTitle.setTextSizeSp(size.displayTitleSize)
-        binding.TextSizePreviewBody.setTextSizeSp(size.displayBodySize)
-    }
-
-    private var cardPreviewValues: CardDensityValues? = null
-    private var cardPreviewDate = CardDate.NONE
-
-    /**
-     * The preview card is a note with the "Storm" color, its text follows the color of the note.
-     */
-    private fun setupCardPreviewColors(binding: FragmentSettingsBinding) {
-        val context = requireContext()
-        val noteColor = context.extractColor(Color.STORM.toColorString())
-        val textColor = context.getContrastFontColor(noteColor)
-        binding.CardPreview.setCardBackgroundColor(noteColor)
-        listOf(
-                binding.CardPreviewTitle,
-                binding.CardPreviewBody,
-                binding.CardPreviewTag1,
-                binding.CardPreviewTag2,
-                binding.CardPreviewDate,
-            )
-            .forEach { it.setTextColor(textColor) }
-        // Étiquettes : la couleur du texte à 12 %, comme les étiquettes des cartes
-        val tagColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColor, TAG_ALPHA))
-        binding.CardPreviewTag1.backgroundTintList = tagColor
-        binding.CardPreviewTag2.backgroundTintList = tagColor
-    }
-
-    /** The preview card shows what the cards display with the current density and date. */
-    private fun updateCardPreview(binding: FragmentSettingsBinding) {
-        val values = cardPreviewValues ?: return
-        binding.CardPreviewTitle.maxLines = values.maxTitle.coerceAtLeast(1)
-        binding.CardPreviewBody.apply {
-            isVisible = values.maxLines > 0
-            maxLines = values.maxLines.coerceAtLeast(1)
-        }
-        binding.CardPreviewTags.isVisible = !values.hideLabels
-        binding.CardPreviewDate.apply {
-            isVisible = cardPreviewDate != CardDate.NONE
-            text =
-                when (cardPreviewDate) {
-                    CardDate.RELATIVE -> getString(R.string.modified_relative_example)
-                    else -> DateFormat.MEDIUM.format(Date())
-                }
-        }
-    }
-
-    private fun NotesPreferences.setupCardDensity(
-        binding: FragmentSettingsBinding,
-        values: CardDensityValues,
-    ) {
-        cardPreviewValues = values
-        updateCardPreview(binding)
-        val current = CardDensity.of(values)
-        binding.CardDensity.setupChoice(
-            getString(R.string.card_density),
-            CardDensity.entries.map {
-                Choice(getString(it.labelResId), getString(it.descriptionResId))
-            },
-            current.ordinal,
-            footer = getString(R.string.density_footer),
-        ) { index ->
-            val presetValues = CardDensity.entries[index].values
-            if (presetValues == null) {
-                showCustomCardDensityDialog()
-            } else {
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    saveCardDensity(presetValues)
-                }
-            }
-        }
-    }
-
-    /** Fine settings of the cards, behind the "Custom…" density. */
-    private fun NotesPreferences.showCustomCardDensityDialog() {
-        val context = requireContext()
-        val layout =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(8.dp, 8.dp, 8.dp, 0)
-            }
-        listOf(maxTitle, maxLines, maxItems).forEach { preference ->
-            PreferenceSeekbarBinding.inflate(layoutInflater, layout, true).setup(
-                preference,
-                context,
-            ) { newValue ->
-                model.savePreference(preference, newValue)
-            }
-        }
-        listOf(
-                labelTagsHiddenInOverview to R.string.labels_hidden_in_overview,
-                imagesHiddenInOverview to R.string.images_hidden_in_overview,
-            )
-            .forEach { (preference, messageResId) ->
-                val row = PreferenceBinding.inflate(layoutInflater, layout, true)
-                fun bind(value: Boolean) {
-                    row.setup(preference, value, context, layoutInflater, messageResId) { newValue
-                        ->
-                        model.savePreference(preference, newValue)
-                        bind(newValue)
-                    }
-                }
-                bind(preference.value)
-            }
-        context
-            .alertDialogBuilder()
-            .setTitle(R.string.card_density)
-            .setView(ScrollView(context).apply { addView(layout) })
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
-
-    private fun NotesPreferences.setupCardDate(
-        binding: FragmentSettingsBinding,
-        cardDate: CardDate,
-    ) {
-        cardPreviewDate = cardDate
-        updateCardPreview(binding)
-        binding.CardDate.setupChoice(
-            getString(R.string.date_on_cards),
-            CardDate.entries.map { date ->
-                Choice(
-                    getString(date.labelResId),
-                    when (date) {
-                        CardDate.NONE -> null
-                        CardDate.RELATIVE -> getString(R.string.card_date_relative_example)
-                        CardDate.FULL -> DateFormat.MEDIUM.format(Date())
-                    },
-                )
-            },
-            cardDate.ordinal,
-        ) { index ->
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                saveCardDate(CardDate.entries[index])
-            }
-        }
-    }
-
-    private fun NotesPreferences.setupNotesAndLists(binding: FragmentSettingsBinding) {
-        viewLifecycleOwner.repeatOnLifecycleScope {
-            launch {
-                combine(startView.flow, model.labels) { startViewValue, labelsValue ->
-                        Pair(startViewValue, labelsValue)
-                    }
-                    .collect { (startViewValue, labelsValue) ->
-                        binding.StartView.setupStartView(
-                            startView,
-                            startViewValue,
-                            labelsValue.map { it.value },
-                            requireContext(),
-                            layoutInflater,
-                        ) { newValue ->
-                            model.savePreference(startView, newValue)
-                        }
-                    }
-            }
-
-            launch {
-                listItemSorting.flow.collect { value ->
-                    val entries = ListItemSort.entries
-                    binding.CheckedListItemSorting.setupChoice(
-                        getString(listItemSorting.titleResId!!),
-                        entries.map { Choice(it.getText(requireContext())) },
-                        entries.indexOf(value),
-                    ) { index ->
-                        model.savePreference(listItemSorting, entries[index])
-                    }
-                }
-            }
-
-            launch {
-                autoRemoveDeletedNotesAfterDays.flow.collect { value ->
-                    val presets = (AUTO_EMPTY_BIN_PRESETS + value).distinct().sorted()
-                    binding.AutoEmptyBin.setupChoice(
-                        getString(autoRemoveDeletedNotesAfterDays.titleResId!!),
-                        presets.map { days -> Choice(autoEmptyBinLabel(days)) },
-                        presets.indexOf(value),
-                    ) { index ->
-                        val newValue = presets[index]
-                        model.savePreference(autoRemoveDeletedNotesAfterDays, newValue)
-                        val workManager = WorkManager.getInstance(requireContext())
-                        if (newValue > 0) {
-                            workManager.scheduleAutoRemoveOldDeletedNotes(
-                                requireContext() as ContextWrapper
-                            )
-                        } else {
-                            workManager.cancelAutoRemoveOldDeletedNotes()
-                        }
-                    }
-                }
-            }
-        }
-        binding.AutoSaveAfterIdle.setup(
-            autoSaveAfterIdleTime,
-            requireContext(),
-            labelFormatter = { v ->
-                if (v == -1) requireContext().getString(R.string.off) else "${v}s"
-            },
-        ) { newValue ->
-            model.savePreference(autoSaveAfterIdleTime, newValue)
-        }
-    }
-
-    private fun autoEmptyBinLabel(days: Int): String =
-        if (days == 0) getString(CommonsR.string.never)
-        else
-            getString(
-                R.string.after_duration,
-                "$days ${requireContext().getQuantityStringPlain(R.plurals.days_unit, days).lowercase()}",
-            )
-
     private fun NotesPreferences.setupBackup(binding: FragmentSettingsBinding) {
         binding.apply {
             ImportBackup.setOnClickListener {
@@ -580,7 +260,6 @@ class SettingsFragment : Fragment() {
                         .wrapWithChooser(requireContext())
                 importBackupActivityResultLauncher.launch(intent)
             }
-            ImportOther.setOnClickListener { importFromOtherApp() }
             ExportBackup.setOnClickListener {
                 val intent =
                     Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -724,136 +403,6 @@ class SettingsFragment : Fragment() {
             else -> getString(R.string.every_n_days, days)
         }
 
-    private fun importFromOtherApp() {
-        val builtInImportItems =
-            mutableListOf(
-                object : Display {
-                    override fun getTextId(): Int {
-                        return R.string.notally
-                    }
-
-                    override fun getIconId(): Int {
-                        return R.drawable.icon_notally
-                    }
-                },
-                object : Display {
-                    override fun getTextId(): Int {
-                        return R.string.raw_database
-                    }
-
-                    override fun getIconId(): Int {
-                        return R.drawable.database
-                    }
-                },
-            )
-        requireContext()
-            .alertDialogBuilder()
-            .setTitle(R.string.choose_other_app)
-            .setAdapter(
-                TextWithIconAdapter(
-                    requireContext(),
-                    builtInImportItems + ImportSource.entries.toMutableList(),
-                    { item -> getString(item.getTextId()) },
-                    Display::getIconId,
-                )
-            ) { _, which ->
-                when (which) {
-                    0 -> {
-                        requireContext()
-                            .alertDialogBuilder()
-                            .setMessage(
-                                getString(
-                                    R.string.import_from_notally,
-                                    getString(R.string.import_backup),
-                                )
-                            )
-                            .setPositiveButton(android.R.string.ok) { dialog, _ ->
-                                dialog.dismiss()
-                            }
-                            .show()
-                        return@setAdapter
-                    }
-                    1 -> {
-                        importRawDatabaseActivityResultLauncher.launch(
-                            Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                .apply {
-                                    type = "*/*"
-                                    addCategory(Intent.CATEGORY_OPENABLE)
-                                    val mimeTypes =
-                                        arrayOf("application/octet-stream", "application/x-sqlite3")
-                                    putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
-                                }
-                                .wrapWithChooser(requireContext())
-                        )
-                        return@setAdapter
-                    }
-                }
-                selectedImportSource = ImportSource.entries[which - builtInImportItems.size]
-                requireContext()
-                    .alertDialogBuilder()
-                    .setMessage(selectedImportSource.helpTextResId)
-                    .setPositiveButton(R.string.import_action) { dialog, _ ->
-                        dialog.cancel()
-                        when (selectedImportSource.mimeType) {
-                            FOLDER_OR_FILE_MIMETYPE ->
-                                requireContext()
-                                    .alertDialogBuilder()
-                                    .setTitle(selectedImportSource.displayNameResId)
-                                    .setItems(
-                                        arrayOf(
-                                            getString(CommonsR.string.folder),
-                                            getString(R.string.single_file),
-                                        )
-                                    ) { _, which ->
-                                        when (which) {
-                                            0 ->
-                                                importOtherActivityResultLauncher.launch(
-                                                    Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                                                        .apply {
-                                                            addCategory(Intent.CATEGORY_DEFAULT)
-                                                        }
-                                                        .wrapWithChooser(requireContext())
-                                                )
-                                            1 ->
-                                                importOtherActivityResultLauncher.launch(
-                                                    Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                                        .apply {
-                                                            type = "text/*"
-                                                            addCategory(Intent.CATEGORY_OPENABLE)
-                                                            putExtra(
-                                                                Intent.EXTRA_MIME_TYPES,
-                                                                arrayOf("text/*") +
-                                                                    APPLICATION_TEXT_MIME_TYPES,
-                                                            )
-                                                        }
-                                                        .wrapWithChooser(requireContext())
-                                                )
-                                        }
-                                    }
-                                    .setCancelButton()
-                                    .show()
-                            else ->
-                                importOtherActivityResultLauncher.launch(
-                                    Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                        .apply {
-                                            type = "application/*"
-                                            putExtra(
-                                                Intent.EXTRA_MIME_TYPES,
-                                                arrayOf(selectedImportSource.mimeType),
-                                            )
-                                            addCategory(Intent.CATEGORY_OPENABLE)
-                                        }
-                                        .wrapWithChooser(requireContext())
-                                )
-                        }
-                    }
-                    .setNeutralButton(CommonsR.string.cancel) { dialog, _ -> dialog.cancel() }
-                    .showAndFocus(allowFullSize = true)
-            }
-            .setCancelButton()
-            .show()
-    }
-
     private fun NotesPreferences.setupBackupPassword(binding: FragmentSettingsBinding) {
         viewLifecycleOwner.repeatOnLifecycleScope {
             backupPassword.flow.collect { value ->
@@ -969,35 +518,13 @@ class SettingsFragment : Fragment() {
                     }
                 }
             }
-            ClearData.setOnClickListener {
-                ConfirmationDialog(
-                    requireActivity(),
-                    message = getString(R.string.clear_data_message),
-                    positive = R.string.delete_all,
-                    dialogTitle = getString(R.string.clear_data_title),
-                    destructive = true,
-                ) {
-                    model.deleteAll()
-                }
-            }
         }
     }
 
-    /**
-     * Couleurs et réglages généraux, comme dans les apps Fossify forkées : Apparence de Commons,
-     * puis la page système de l'app (langue et notifications).
-     */
-    private fun setupGeneral(binding: FragmentSettingsBinding) {
+    /** Couleurs : Réglages › Apparence de Commons, comme dans les autres apps Klaver. */
+    private fun setupAppearance(binding: FragmentSettingsBinding) {
         binding.Appearance.setOnClickListener {
             (activity as? BaseSimpleActivity)?.startCustomizationActivity()
-        }
-        binding.SystemSettings.setOnClickListener {
-            val context = requireContext()
-            startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                    .setData("package:${context.packageName}".toUri())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
         }
     }
 
@@ -1141,16 +668,11 @@ class SettingsFragment : Fragment() {
     }
 
     companion object {
-        private const val TAG_ALPHA = 0x1F
-
         private const val TAG = "SettingsFragment"
 
         /** Choices of the frequency of the automatic backups, in days. */
         private val BACKUP_PERIOD_PRESETS = listOf(1, 7, 30)
         private val BACKUPS_TO_KEEP_PRESETS = listOf(3, 5, 10)
-
-        /** Choices of "Empty the bin automatically", in days (0: never). */
-        private val AUTO_EMPTY_BIN_PRESETS = listOf(0, 7, 30, 90)
         const val EXTRA_SHOW_IMPORT_BACKUPS_FOLDER =
             "notallyx.intent.extra.SHOW_IMPORT_BACKUPS_FOLDER"
     }

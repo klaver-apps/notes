@@ -76,14 +76,11 @@
     <string name="check_duplicates">Kontrollera om det finns dubbletter</string>
     <string name="choose_another_folder">Välj en annan mapp</string>
     <string name="choose_folder">Välj mapp</string>
-    <string name="choose_other_app">Välj vilken app du vill importera från</string>
     <string name="clean_up">Städa upp</string>
     <string name="cleanup_finished_summary">Tog bort  saknade%1$d bilagor från  %2$danteckningarna</string>
     <string name="cleanup_finished_title">Saneringen är klar</string>
     <string name="clear_data">Rensa data</string>
-    <string name="clear_data_message">Alla anteckningar, bilder, filer och ljudfiler kommer att raderas permanent</string>
     <string name="clear_formatting">Rensa formatering</string>
-    <string name="cleared_data">Alla data har raderats</string>
     <string name="color">Färg</string>
     <string name="color_exists">Den här färgen finns redan!</string>
     <string name="content_density">Innehållstäthet</string>
@@ -185,12 +182,10 @@
     <string name="help">Hjälp</string>
     <string name="hours">Öppettider</string>
     <string name="image_format_not_supported">Bildformatet stöds inte</string>
-    <string name="images_hidden_in_overview">Om du aktiverar den här inställningen döljs bilderna på anteckningarna i översikten</string>
     <string name="images_hidden_in_overview_title">Dölj bilder i översikten</string>
     <string name="import_action">Importera</string>
     <string name="import_backup">Importera säkerhetskopia</string>
     <string name="import_backup_password_hint">Om din säkerhetskopia inte är lösenordsskyddad trycker du bara på ”Importera”, annars anger du rätt lösenord.</string>
-    <string name="import_from_notally">För att importera från Notally använder du helt enkelt \"%1$s\" istället</string>
     <string name="import_other">Importera anteckningar från en annan app</string>
     <string name="import_settings_failure">Det gick inte att importera inställningarna. Har du valt rätt fil\?</string>
     <string name="import_settings_message">För att importera inställningar, välj en giltig JSON-fil med Notes-inställningar</string>
@@ -221,7 +216,6 @@
     <string name="label_exists">Etiketten finns redan</string>
     <string name="label_visibility">Dölj/visa etiketten i navigeringspanelen</string>
     <string name="labels">Etiketter</string>
-    <string name="labels_hidden_in_overview">Om du aktiverar den här inställningen döljs anteckningarnas etiketter i översikten</string>
     <string name="labels_hidden_in_overview_title">Dölj etiketter i översikten</string>
     <string name="last_used">Senast använd</string>
     <string name="libraries">Tredjepartsbibliotek</string>
@@ -269,7 +263,6 @@
     </plurals>
     <string name="of_the_month">%1$s månadens</string>
     <string name="of_the_month_last">Den sista dagen i%1$s månaden</string>
-    <string name="off">Av</string>
     <string name="open_link">Öppna länken</string>
     <string name="open_note">Öppen anteckning</string>
     <string name="others">Övrigt</string>
@@ -319,7 +312,6 @@
     <string name="send_feedback">Skicka synpunkter</string>
     <string name="set_as_default_color">Ställ in som standardfärg\?</string>
     <string name="set_as_default_color_message">Ställer in den här färgen som standard för nya anteckningar</string>
-    <string name="single_file">Enkelradig fil</string>
     <string name="single_note_or_list">Enskild anteckning eller lista</string>
     <plurals name="skipped_corrupted_notes">
         <item quantity="one">Utelämnad  %1$sskadad anteckning</item>
