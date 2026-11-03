@@ -39,6 +39,10 @@
                 layout="@layout/settings_secondary_item" />
 
             <include
+                android:id="@+id/Help"
+                layout="@layout/settings_secondary_item" />
+
+            <include
                 android:id="@+id/Advanced"
                 layout="@layout/settings_secondary_item" />
         </LinearLayout>

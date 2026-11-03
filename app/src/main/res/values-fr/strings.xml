@@ -548,7 +548,13 @@
     <string name="settings_notes_summary">Écran de démarrage, listes, corbeille</string>
     <string name="settings_backups_summary">Automatique, restauration</string>
     <string name="settings_privacy_summary">Verrouillage, captures d\'écran</string>
-    <string name="settings_about_summary">Aide, code source</string>
+    <string name="settings_about_summary">Version, licences, FAQ</string>
+    <string name="faq_backups_title">Où sont enregistrées mes sauvegardes ?</string>
+    <string name="faq_backups_text">Dans le dossier choisi dans Paramètres › Sauvegardes. Une sauvegarde est un fichier ZIP qui contient vos notes, leurs pièces jointes, le thème et la couleur d\'accent. Elle peut être protégée par un mot de passe.</string>
+    <string name="faq_restore_title">Comment restaurer une sauvegarde ?</string>
+    <string name="faq_restore_text">Ouvrez Paramètres › Sauvegardes › Restaurer une sauvegarde et choisissez le fichier ZIP. Les notes déjà présentes dans l\'app sont conservées.</string>
+    <string name="faq_biometric_title">Que protège le verrouillage biométrique ?</string>
+    <string name="faq_biometric_text">L\'app demande votre empreinte, votre visage ou le code du téléphone à l\'ouverture. Si vous chiffrez aussi la base de données, sa clé est protégée par le verrou : gardez une sauvegarde, un verrou oublié ne peut pas être contourné.</string>
     <string name="settings_advanced_summary">Paramètres, données</string>
     <string name="language_and_notifications">Langue et notifications</string>
     <string name="version_number">Version %1$s</string>

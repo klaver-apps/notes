@@ -13,6 +13,21 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.klaver.commons.activities.BaseSimpleActivity
+import com.klaver.commons.helpers.LICENSE_ANDROID_FAST_SCROLL
+import com.klaver.commons.helpers.LICENSE_COMMONMARK
+import com.klaver.commons.helpers.LICENSE_CUSTOM_ACTIVITY_ON_CRASH
+import com.klaver.commons.helpers.LICENSE_GLIDE
+import com.klaver.commons.helpers.LICENSE_JSOUP
+import com.klaver.commons.helpers.LICENSE_KOIN
+import com.klaver.commons.helpers.LICENSE_PRETTYTIME
+import com.klaver.commons.helpers.LICENSE_SIMPLE_XML
+import com.klaver.commons.helpers.LICENSE_SQLCIPHER
+import com.klaver.commons.helpers.LICENSE_SUBSAMPLING
+import com.klaver.commons.helpers.LICENSE_ZIP4J
+import com.klaver.commons.helpers.LICENSE_ZSTD_JNI
+import com.klaver.commons.models.AboutConfig
+import com.klaver.commons.models.FAQItem
+import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
 import com.klaver.notes.databinding.FragmentSettingsRootBinding
 import com.klaver.notes.databinding.SettingsCategoryItemBinding
@@ -22,6 +37,26 @@ import com.klaver.notes.databinding.SettingsCategoryItemBinding
  * easy to find. Language and notifications are managed by the system settings of the app.
  */
 class SettingsRootFragment : Fragment() {
+
+    companion object {
+        /**
+         * Bibliothèques de Notes affichées par l'écran des licences de Commons (Kotlin et Figtree y
+         * sont toujours).
+         */
+        private const val NOTES_LICENSES =
+            LICENSE_GLIDE or
+                LICENSE_SUBSAMPLING or
+                LICENSE_ZIP4J or
+                LICENSE_JSOUP or
+                LICENSE_COMMONMARK or
+                LICENSE_KOIN or
+                LICENSE_SQLCIPHER or
+                LICENSE_PRETTYTIME or
+                LICENSE_SIMPLE_XML or
+                LICENSE_CUSTOM_ACTIVITY_ON_CRASH or
+                LICENSE_ZSTD_JNI or
+                LICENSE_ANDROID_FAST_SCROLL
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -47,6 +82,12 @@ class SettingsRootFragment : Fragment() {
             Trailing.setImageResource(R.drawable.open_in_new)
             root.setOnClickListener { openSystemSettings() }
         }
+        binding.Help.apply {
+            Icon.setImageResource(SettingsCategory.HELP.iconResId)
+            Title.setText(SettingsCategory.HELP.titleResId)
+            Trailing.setImageResource(R.drawable.chevron_right)
+            root.setOnClickListener { openCategory(SettingsCategory.HELP) }
+        }
         binding.Advanced.apply {
             Icon.setImageResource(SettingsCategory.ADVANCED.iconResId)
             Title.setText(SettingsCategory.ADVANCED.titleResId)
@@ -56,7 +97,11 @@ class SettingsRootFragment : Fragment() {
         try {
             val context = requireContext()
             val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-            binding.VersionText.text = getString(R.string.version_number, version)
+            binding.VersionText.text =
+                getString(
+                    R.string.version_number,
+                    getString(R.string.version_with_commons, version, BuildConfig.COMMONS_REV),
+                )
         } catch (_: PackageManager.NameNotFoundException) {}
         return binding.root
     }
@@ -80,10 +125,17 @@ class SettingsRootFragment : Fragment() {
     }
 
     private fun openCategory(category: SettingsCategory, extras: Bundle = Bundle()) {
-        if (category == SettingsCategory.APPEARANCE) {
-            // Écran Apparence de Commons, le même que dans Messages
-            (activity as? BaseSimpleActivity)?.startCustomizationActivity()
-            return
+        when (category) {
+            SettingsCategory.APPEARANCE -> {
+                // Écran Apparence de Commons, le même que dans Messages
+                (activity as? BaseSimpleActivity)?.startCustomizationActivity()
+                return
+            }
+            SettingsCategory.ABOUT -> {
+                openAbout()
+                return
+            }
+            else -> {}
         }
         val args =
             Bundle(extras).apply {
@@ -103,6 +155,33 @@ class SettingsRootFragment : Fragment() {
                     }
                 },
             )
+    }
+
+    /**
+     * À propos, licences et FAQ : écrans de Commons. Ni lien Fossify ni lien vers NotallyX : pas de
+     * dépôt public, de politique de confidentialité ni d'adresse de contact pour l'instant
+     * (AboutConfig vide).
+     */
+    private fun openAbout() {
+        val activity = activity as? BaseSimpleActivity ?: return
+        activity.startAboutActivity(
+            appNameId = R.string.app_name,
+            licenseMask = NOTES_LICENSES,
+            versionName =
+                getString(
+                    R.string.version_with_commons,
+                    BuildConfig.VERSION_NAME,
+                    BuildConfig.COMMONS_REV,
+                ),
+            faqItems =
+                arrayListOf(
+                    FAQItem(R.string.faq_backups_title, R.string.faq_backups_text),
+                    FAQItem(R.string.faq_restore_title, R.string.faq_restore_text),
+                    FAQItem(R.string.faq_biometric_title, R.string.faq_biometric_text),
+                ),
+            showFAQBeforeMail = false,
+            aboutConfig = AboutConfig(),
+        )
     }
 
     /** The app info page of the system gives access to the language and the notifications. */

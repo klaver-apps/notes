@@ -1,8 +1,6 @@
 package com.klaver.notes.presentation.activity.main.fragment.settings
 
 import android.Manifest
-import android.app.Application
-import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.Intent.ACTION_OPEN_DOCUMENT_TREE
@@ -86,15 +84,10 @@ import com.klaver.notes.scheduleAutoRemoveOldDeletedNotes
 import com.klaver.notes.utils.MIME_TYPE_JSON
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.backup.exportPreferences
-import com.klaver.notes.utils.catchNoBrowserInstalled
 import com.klaver.notes.utils.copyToClipBoard
 import com.klaver.notes.utils.getExternalCrashesDirectory
 import com.klaver.notes.utils.getExtraBooleanFromBundleOrIntent
-import com.klaver.notes.utils.getLastExceptionLog
-import com.klaver.notes.utils.getLogFile
-import com.klaver.notes.utils.getUriForFile
 import com.klaver.notes.utils.openExternalMediaFolder
-import com.klaver.notes.utils.reportBug
 import com.klaver.notes.utils.security.AuthenticatorProvider
 import com.klaver.notes.utils.viewLogs
 import com.klaver.notes.utils.wrapWithChooser
@@ -159,9 +152,11 @@ class SettingsFragment : Fragment() {
                     binding.SectionPrivacy.isVisible = true
                     setupSecurity(binding)
                 }
-                SettingsCategory.ABOUT -> {
-                    binding.SectionAbout.isVisible = true
-                    setupAbout(binding)
+                // À propos : écran de Commons, ouvert depuis la page racine
+                SettingsCategory.ABOUT,
+                SettingsCategory.HELP -> {
+                    binding.SectionHelp.isVisible = true
+                    setupHelp(binding)
                 }
                 SettingsCategory.ADVANCED -> {
                     binding.SectionAdvanced.isVisible = true
@@ -1038,88 +1033,14 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun setupAbout(binding: FragmentSettingsBinding) {
-        binding.apply {
-            HelpAndDiagnostics.setOnClickListener {
-                val options =
-                    arrayOf(
-                        getString(R.string.report_bug),
-                        getString(R.string.make_feature_request),
-                        getString(R.string.send_feedback),
-                        getString(R.string.rate),
-                        getString(R.string.view_logs),
-                        getString(R.string.view_crash_logs),
-                    )
-                requireContext()
-                    .alertDialogBuilder()
-                    .setTitle(R.string.help_and_diagnostics)
-                    .setItems(options) { _, which ->
-                        when (which) {
-                            0 -> {
-                                val app = requireContext().applicationContext as Application
-                                val logs = app.getLastExceptionLog()
-                                reportBug(logs)
-                            }
-
-                            1 ->
-                                requireContext().catchNoBrowserInstalled {
-                                    startActivity(
-                                        Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse(
-                                                    "https://github.com/Crustack/NotallyX/issues/new?labels=enhancement&template=feature_request.md"
-                                                ),
-                                            )
-                                            .wrapWithChooser(requireContext())
-                                    )
-                                }
-                            2 -> {
-                                val intent =
-                                    Intent(Intent.ACTION_SEND)
-                                        .apply {
-                                            selector =
-                                                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-                                            putExtra(
-                                                Intent.EXTRA_EMAIL,
-                                                arrayOf("notallyx@yahoo.com"),
-                                            )
-                                            putExtra(Intent.EXTRA_SUBJECT, "NotallyX [Feedback]")
-                                            val app =
-                                                requireContext().applicationContext as Application
-                                            val log = app.getLogFile()
-                                            if (log.exists()) {
-                                                val uri = app.getUriForFile(log)
-                                                putExtra(Intent.EXTRA_STREAM, uri)
-                                            }
-                                        }
-                                        .wrapWithChooser(requireContext())
-                                try {
-                                    startActivity(intent)
-                                } catch (exception: ActivityNotFoundException) {
-                                    showToast(R.string.install_an_email)
-                                }
-                            }
-                            3 ->
-                                openLink(
-                                    "https://play.google.com/store/apps/details?id=com.philkes.notallyx"
-                                )
-                            4 -> (requireContext() as ContextWrapper).viewLogs()
-                            5 -> viewCrashes()
-                        }
-                    }
-                    .setCancelButton()
-                    .show()
-            }
-            Documentation.setOnClickListener { openLink("https://crustack.github.io/NotallyX") }
-            SourceCode.setOnClickListener { openLink("https://github.com/Crustack/NotallyX") }
-            Donate.setOnClickListener { openLink("https://ko-fi.com/crustack") }
-            try {
-                val pInfo =
-                    requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-                val version = pInfo.versionName
-                VersionText.text = getString(R.string.version_number, version)
-            } catch (_: PackageManager.NameNotFoundException) {}
-        }
+    /**
+     * Aide et diagnostic, propre à Notes : journal de l'app et plantages. Les liens vers le projet
+     * NotallyX d'origine (signalement, suggestions, avis, dons, documentation) ne sont plus
+     * proposés.
+     */
+    private fun setupHelp(binding: FragmentSettingsBinding) {
+        binding.ViewLogs.setOnClickListener { (requireContext() as ContextWrapper).viewLogs() }
+        binding.ViewCrashLogs.setOnClickListener { viewCrashes() }
     }
 
     private fun viewCrashes() {
