@@ -1,5 +1,6 @@
 package com.klaver.notes.presentation.activity.main
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -8,7 +9,9 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.transition.ChangeBounds
+import android.transition.Fade
 import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.Menu
@@ -25,6 +28,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.animation.doOnEnd
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -311,6 +315,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 requestLayout()
             }
 
+            binding.LargeTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = systemBarsInsets.top
+            }
+
             // TakeNote FAB is at the very bottom
             binding.TakeNote.apply {
                 val marginLayoutParams = layoutParams as ViewGroup.MarginLayoutParams
@@ -349,16 +357,23 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
      */
     private fun setSearchBarMode(enabled: Boolean) {
         if (enabled != isSearchBarMode && binding.Toolbar.isLaidOut) {
-            // The bar turns into a pill (and back) instead of jumping
+            // The bar turns into a pill (and back) instead of jumping, the large title fades in or
+            // out
             TransitionManager.beginDelayedTransition(
                 binding.Toolbar.parent as ViewGroup,
-                ChangeBounds()
-                    .addTarget(binding.Toolbar)
+                TransitionSet()
+                    .addTransition(ChangeBounds().addTarget(binding.Toolbar))
+                    .addTransition(Fade().addTarget(binding.LargeTitle))
                     .setDuration(SEARCH_BAR_TRANSITION_MS)
                     .setInterpolator(FastOutSlowInInterpolator()),
             )
         }
+        if (enabled && !isSearchBarMode) {
+            // back on the overview from another screen: the title is displayed in full
+            setLargeTitleExpanded(true, animate = false)
+        }
         isSearchBarMode = enabled
+        updateLargeTitleVisibility()
         binding.Toolbar.apply {
             if (enabled) {
                 setBackgroundResource(CommonsR.drawable.search_menu_background)
@@ -375,11 +390,79 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             height =
                 if (isSearchBarMode) toolbarHeight - 2 * SEARCH_BAR_VERTICAL_MARGIN.dp
                 else toolbarHeight
-            topMargin = topInset + if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
+            // below the large title, which already leaves room for the status bar
+            val statusBar = if (binding.LargeTitle.isVisible) 0 else topInset
+            topMargin = statusBar + if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
             bottomMargin = if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
             marginStart = if (isSearchBarMode) 16.dp else 0
             marginEnd = if (isSearchBarMode) 16.dp else 0
         }
+    }
+
+    private var isActionModeEnabled = false
+    private var isLargeTitleExpanded = true
+    private var largeTitleAnimator: ValueAnimator? = null
+
+    /**
+     * Grand titre Ardoise (le nom de l'app) au-dessus de la barre de recherche, comme dans Contacts
+     * : sur la vue d'ensemble et dans la recherche, sauf en mode sélection, dont la barre prend la
+     * place du haut de l'écran.
+     */
+    private fun updateLargeTitleVisibility() {
+        binding.LargeTitle.isVisible = isSearchBarMode && !isActionModeEnabled
+        updateToolbarMargins()
+    }
+
+    /**
+     * Replie le grand titre dès que la liste de la vue d'ensemble défile et le déplie quand elle
+     * est de nouveau en haut. Il s'efface en se repliant ; la barre de recherche, elle, reste juste
+     * en dessous.
+     */
+    private fun setLargeTitleExpanded(expanded: Boolean, animate: Boolean = true) {
+        if (expanded == isLargeTitleExpanded && animate) return
+        isLargeTitleExpanded = expanded
+        // cancel() also ends the animator: it must no longer be the current one by then
+        val running = largeTitleAnimator
+        largeTitleAnimator = null
+        running?.cancel()
+
+        val title = binding.LargeTitle
+        val width = binding.RelativeLayout.width
+        if (!animate || !title.isShown || width == 0) {
+            title.updateLayoutParams {
+                height = if (expanded) ViewGroup.LayoutParams.WRAP_CONTENT else 0
+            }
+            title.alpha = if (expanded) 1f else 0f
+            return
+        }
+
+        title.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val fullHeight = title.measuredHeight.coerceAtLeast(1)
+        val from = (title.height.toFloat() / fullHeight).coerceIn(0f, 1f)
+        largeTitleAnimator =
+            ValueAnimator.ofFloat(from, if (expanded) 1f else 0f).apply {
+                duration = SEARCH_BAR_TRANSITION_MS
+                interpolator = FastOutSlowInInterpolator()
+                addUpdateListener {
+                    val fraction = it.animatedValue as Float
+                    title.alpha = fraction
+                    title.updateLayoutParams { height = (fullHeight * fraction).toInt() }
+                }
+                doOnEnd {
+                    if (largeTitleAnimator === it) {
+                        largeTitleAnimator = null
+                        if (expanded) {
+                            title.updateLayoutParams {
+                                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                            }
+                        }
+                    }
+                }
+                start()
+            }
     }
 
     private var isSearchFieldActive = false
@@ -635,10 +718,15 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     /** Shrinks the FAB while scrolling down a list of notes, extends it again when scrolling up. */
-    internal fun onNotesScrolled(dy: Int) {
+    internal fun onNotesScrolled(dy: Int, atTop: Boolean) {
         binding.TakeNote.apply {
             if (dy > SCROLL_THRESHOLD && isExtended) shrink()
             else if (dy < -SCROLL_THRESHOLD && !isExtended) extend()
+        }
+        // the large title follows the overview list, it stays in place in the search (like
+        // Contacts)
+        if (navController.currentDestination?.id == R.id.Notes) {
+            setLargeTitleExpanded(atTop)
         }
     }
 
@@ -868,6 +956,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
         notesFragmentModel.actionMode.enabled.collectIn(this) { enabled ->
             TransitionManager.beginDelayedTransition(binding.RelativeLayout, transition)
+            isActionModeEnabled = enabled
+            updateLargeTitleVisibility()
             if (enabled) {
                 binding.Toolbar.visibility = View.GONE
                 binding.ActionMode.visibility = View.VISIBLE
