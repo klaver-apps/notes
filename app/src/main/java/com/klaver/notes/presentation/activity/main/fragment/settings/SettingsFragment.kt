@@ -7,7 +7,6 @@ import android.content.Intent.ACTION_OPEN_DOCUMENT_TREE
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.Settings
@@ -238,23 +237,19 @@ class SettingsFragment : Fragment() {
                 if (result.resultCode == RESULT_OK) {
                     result.data?.data?.let { uri ->
                         model.setupBackupsFolder(uri)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            activity?.let {
-                                val permission = Manifest.permission.POST_NOTIFICATIONS
-                                if (
-                                    it.checkSelfPermission(permission) !=
-                                        PackageManager.PERMISSION_GRANTED
-                                ) {
-                                    it.alertDialogBuilder()
-                                        .setMessage(
-                                            R.string.please_grant_app_notification_auto_backup
-                                        )
-                                        .setNegativeButton(CommonsR.string.skip, null)
-                                        .setPositiveButton(R.string.continue_) { _, _ ->
-                                            it.requestPermissions(arrayOf(permission), 0)
-                                        }
-                                        .show()
-                                }
+                        activity?.let {
+                            val permission = Manifest.permission.POST_NOTIFICATIONS
+                            if (
+                                it.checkSelfPermission(permission) !=
+                                    PackageManager.PERMISSION_GRANTED
+                            ) {
+                                it.alertDialogBuilder()
+                                    .setMessage(R.string.please_grant_app_notification_auto_backup)
+                                    .setNegativeButton(CommonsR.string.skip, null)
+                                    .setPositiveButton(R.string.continue_) { _, _ ->
+                                        it.requestPermissions(arrayOf(permission), 0)
+                                    }
+                                    .show()
                             }
                         }
                     }
@@ -1193,14 +1188,7 @@ class SettingsFragment : Fragment() {
             R.string.biometrics_not_setup,
             R.string.tap_to_set_up,
             { _, _ ->
-                val intent =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        Intent(Settings.ACTION_BIOMETRIC_ENROLL)
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        Intent(Settings.ACTION_FINGERPRINT_ENROLL)
-                    } else {
-                        Intent(Settings.ACTION_SECURITY_SETTINGS)
-                    }
+                val intent = Intent(Settings.ACTION_BIOMETRIC_ENROLL)
                 setupLockActivityResultLauncher.launch(intent)
             },
         )
@@ -1219,9 +1207,7 @@ class SettingsFragment : Fragment() {
     private fun askForUriPermissions(uri: Uri) {
         chooseBackupFolderActivityResultLauncher.launch(
             Intent(ACTION_OPEN_DOCUMENT_TREE).apply {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
-                }
+                putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
             }
         )
     }

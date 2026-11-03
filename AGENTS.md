@@ -4,7 +4,7 @@
 
 **Notes** (a fork of [NotallyX](https://github.com/Crustack/NotallyX)) is an open-source, minimalistic, yet feature-rich note-taking Android application built with Kotlin. It provides users with a distraction-free experience for creating text notes, task lists, rich-text formatting, media attachments (images, audio, files), labels, reminders, and encrypted backups.
 
-- **Target Platform**: Android (Min SDK: 24, Compile/Target SDK: 36, JVM Target: 17).
+- **Target Platform**: Android (Min SDK: 36, Compile/Target SDK: 36, JVM Target: 17). SDK levels come from the Commons version catalog (`commonsLibs`).
 - **Core Architecture**: MVVM (Model-View-ViewModel) architecture backed by Android Jetpack components (Room, Kotlin Coroutines Flow/StateFlow, ViewModel, Navigation Component, WorkManager), Koin Dependency Injection, with ViewBinding and DataBinding.
 - **Key Tenets**: User privacy, offline-first reliability, non-destructive data handling, robust backup/restore mechanisms, and clean Kotlin idioms.
 
@@ -19,7 +19,7 @@
 - **Code Formatter**: `ktfmt` with Kotlin standard style (`kotlinLangStyle`).
 
 ### UI Framework & Conventions
-- **UI System**: Android Views (XML layouts) with `MaterialComponents` / Material 3 styling.
+- **UI System**: Android Views (XML layouts) on the local Commons library (`../commons`, branch `klaver`, composite build) and its Ardoise design system: `NotesApplication` extends `FossifyApp`, activities extend `BaseSimpleActivity` (through `LockedActivity`), `AppTheme` extends `AppTheme.Base`. Use Commons styles (`Widget.Ardoise.*`, `TextAppearance.Ardoise.*`, `SettingsHolder*`), tokens (`@dimen/ardoise_*`, `@color/ardoise_*`, theme attributes), dialogs (`ConfirmationDialog`, `Context.alertDialogBuilder()`), snackbars (`showUndoSnackbar`) and icons (`ardoise_ic_*`, aliases in `values/ardoise_icon_aliases.xml`, white symbols tinted where used). Never copy a token value, a Commons resource or a Commons screen into Notes, and never mask a Commons resource with a Notes resource of the same name: change Commons instead (separate commit on `klaver`).
 - **View Binding**: ViewBinding and DataBinding enabled (`buildFeatures { viewBinding = true; dataBinding = true }`).
 - **Navigation**: Jetpack Navigation Component with NavHostFragment and XML navigation graphs (`navigation.xml`).
 - **Lists**: `RecyclerView` using custom ViewHolders (`*VH`), ListAdapters / custom Adapters (`*Adapter`), and `ItemTouchHelper` for drag-and-drop / swipe interactions.

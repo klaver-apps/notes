@@ -1,7 +1,6 @@
 package com.klaver.notes.utils.security
 
 import android.content.Context
-import android.os.Build
 import androidx.fragment.app.FragmentActivity
 import com.klaver.notes.R
 import javax.crypto.Cipher
@@ -32,12 +31,8 @@ class SystemBiometricAuthenticator(
     override fun canAuthenticateWithBiometrics(context: Context): Int {
         val biometricManager = androidx.biometric.BiometricManager.from(context)
         val authenticators =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            } else {
-                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-            }
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
         return biometricManager.canAuthenticate(authenticators)
     }
 }

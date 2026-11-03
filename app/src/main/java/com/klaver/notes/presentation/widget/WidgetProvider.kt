@@ -9,7 +9,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
-import android.os.Build
 import android.widget.RemoteViews
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.baseConfig
@@ -69,10 +68,7 @@ class WidgetProvider : AppWidgetProvider() {
     private fun checkChanged(intent: Intent, context: Context) {
         val noteId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0)
         val position = intent.getIntExtra(EXTRA_POSITION, 0)
-        var checked =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, false)
-            } else null
+        var checked = intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, false)
         val database = NotesDatabase.getDatabase(context.applicationContext as Application).value
         val pendingResult = goAsync()
         GlobalScope.launch {

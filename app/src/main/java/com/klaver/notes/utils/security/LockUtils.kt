@@ -1,12 +1,9 @@
 package com.klaver.notes.utils.security
 
-import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.klaver.commons.R as CommonsR
-import com.klaver.notes.R
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import javax.crypto.Cipher
 
@@ -24,15 +21,10 @@ fun showBiometricOrPinPrompt(
             .apply {
                 setTitle(context.getString(titleResId))
                 descriptionResId?.let { setDescription(context.getString(descriptionResId)) }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    setAllowedAuthenticators(
-                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                    )
-                } else {
-                    setNegativeButtonText(context.getString(CommonsR.string.cancel))
-                    setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                }
+                setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
             }
             .build()
     val preferences = NotesPreferences.getInstance(context)

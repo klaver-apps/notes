@@ -113,11 +113,7 @@ class NotesApplication : FossifyApp(), Application.ActivityLifecycleCallbacks {
                 if (biometricLock == BiometricLock.ENABLED) {
                     if (unlockReceiver == null) {
                         unlockReceiver = UnlockReceiver(this@NotesApplication)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            registerReceiver(unlockReceiver, filter, RECEIVER_NOT_EXPORTED)
-                        } else {
-                            registerReceiver(unlockReceiver, filter)
-                        }
+                        registerReceiver(unlockReceiver, filter, RECEIVER_NOT_EXPORTED)
                     }
                 } else {
                     unlockReceiver?.let { unregisterReceiver(it) }

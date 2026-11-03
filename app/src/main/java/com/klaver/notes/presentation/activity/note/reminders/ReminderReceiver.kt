@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -189,12 +188,10 @@ class ReminderReceiver : BroadcastReceiver() {
     ) {
         Log.d(TAG, "notify: noteId: $noteId reminderId: $reminderId")
         val manager = context.getSystemService<NotificationManager>()!!
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createChannelIfNotExists(
-                NOTIFICATION_CHANNEL_ID,
-                importance = NotificationManager.IMPORTANCE_HIGH,
-            )
-        }
+        manager.createChannelIfNotExists(
+            NOTIFICATION_CHANNEL_ID,
+            importance = NotificationManager.IMPORTANCE_HIGH,
+        )
         getDatabase(context)?.getBaseNoteDao()?.get(noteId)?.let { note ->
             if (note.folder != Folder.NOTES) {
                 return@let

@@ -4,7 +4,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
@@ -27,9 +26,7 @@ object PinnedNotificationManager {
 
     fun notify(context: Context, note: BaseNote) {
         val manager = context.getSystemService<NotificationManager>()!!
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
-        }
+        manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
         val unpinIntent =
             Intent(context, ReminderReceiver::class.java).apply {
                 action = ReminderReceiver.ACTION_UNPIN_NOTE

@@ -2,7 +2,6 @@ package com.klaver.notes.presentation.viewmodel.preference
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import androidx.core.content.edit
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
@@ -295,12 +294,7 @@ class EncryptedPassphrasePreference(
     }
 
     fun init(cipher: Cipher): ByteArray {
-        val random =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                SecureRandom.getInstanceStrong()
-            } else {
-                SecureRandom()
-            }
+        val random = SecureRandom.getInstanceStrong()
         val result = ByteArray(64)
 
         random.nextBytes(result)
