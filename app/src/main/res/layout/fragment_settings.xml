@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Settings of one category (see SettingsCategory): only the section of the displayed category is
-  visible. The root page with the categories is fragment_settings_root.xml.
+  visible. The root page with the categories is fragment_settings_root.xml. Les lignes sont groupées
+  en encarts (Widget.Ardoise.SettingsGroup, DS-028) sous des en-têtes SettingsSectionLabelStyle de Commons.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -14,137 +15,120 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="24dp">
+        android:paddingBottom="@dimen/ardoise_space_6">
 
         <!-- Title of the category, below the toolbar (which only has the back button) -->
         <TextView
             android:id="@+id/CategoryTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="8dp"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall" />
+            android:accessibilityHeading="true"
+            android:paddingStart="@dimen/ardoise_space_5"
+            android:paddingEnd="@dimen/ardoise_space_5"
+            android:paddingBottom="@dimen/ardoise_space_2"
+            android:textAppearance="@style/TextAppearance.Ardoise.Title" />
 
-        <!-- ============ Appearance ============ -->
+        <!-- ============ Display (text size, cards) ============ -->
         <LinearLayout
-            android:id="@+id/SectionAppearance"
+            android:id="@+id/SectionDisplay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone"
             tools:visibility="visible">
 
-            <include
-                android:id="@+id/Theme"
-                layout="@layout/preference_segmented" />
-
-            <include
-                android:id="@+id/AmoledBlack"
-                layout="@layout/preference" />
-
-            <include
-                android:id="@+id/DynamicColors"
-                layout="@layout/preference" />
-
             <TextView
-                style="@style/PreferenceHeader"
+                style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/text_size" />
 
-            <!-- Live preview of the text size -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/TextSizePreviewCard"
-                style="@style/Widget.Material3.CardView.Filled"
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="4dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:cardCornerRadius="16dp">
+                android:paddingTop="@dimen/ardoise_space_4">
 
+                <!-- Live preview of the text size -->
                 <LinearLayout
+                    android:id="@+id/TextSizePreviewCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:paddingHorizontal="@dimen/ardoise_space_4">
 
                     <TextView
                         android:id="@+id/TextSizePreviewTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/text_size_preview_title"
-                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+                        android:textAppearance="@style/TextAppearance.Ardoise.Body.Emphasis" />
 
                     <TextView
                         android:id="@+id/TextSizePreviewBody"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/ardoise_space_1"
                         android:text="@string/text_size_preview_body"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        android:textAppearance="@style/TextAppearance.Ardoise.Body"
+                        android:textColor="?android:attr/textColorSecondary" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- Slider between a small and a large "A" -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="bottom"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <!-- Slider between a small and a large "A" -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:importantForAccessibility="no"
-                    android:text="@string/text_size_letter"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp" />
+                    android:gravity="bottom"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/ardoise_space_4"
+                    android:paddingEnd="@dimen/ardoise_space_4">
 
-                <include
-                    android:id="@+id/TextSize"
-                    layout="@layout/preference_seekbar"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/ardoise_space_4"
+                        android:importantForAccessibility="no"
+                        android:text="@string/text_size_letter"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+                        android:textColor="?android:attr/textColorSecondary" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:importantForAccessibility="no"
-                    android:text="@string/text_size_letter"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="22sp" />
+                    <include
+                        android:id="@+id/TextSize"
+                        layout="@layout/preference_seekbar"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/ardoise_space_3"
+                        android:importantForAccessibility="no"
+                        android:text="@string/text_size_letter"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Headline"
+                        android:textColor="?android:attr/textColorSecondary" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
-                style="@style/PreferenceHeader"
+                style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/cards" />
 
-            <!-- Live preview of what the cards display (density and date) -->
+            <!-- Live preview of what the cards display (density and date), on the "Storm" note color -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/CardPreview"
-                style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                app:cardBackgroundColor="@color/note_preview_storm"
-                app:cardCornerRadius="16dp">
+                android:layout_marginHorizontal="@dimen/ardoise_space_4"
+                android:layout_marginBottom="@dimen/ardoise_space_2">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="@dimen/ardoise_space_4">
 
                     <TextView
                         android:id="@+id/CardPreviewTitle"
@@ -152,33 +136,33 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:text="@string/card_preview_title"
-                        android:textAppearance="?attr/textAppearanceTitleSmall"
-                        android:textColor="@color/note_preview_text" />
+                        android:textAppearance="@style/TextAppearance.Ardoise.Body.Emphasis" />
 
                     <TextView
                         android:id="@+id/CardPreviewBody"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="@dimen/ardoise_space_1"
                         android:ellipsize="end"
                         android:text="@string/card_preview_body"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="@color/note_preview_text" />
+                        android:textAppearance="@style/TextAppearance.Ardoise.Subtext" />
 
                     <LinearLayout
                         android:id="@+id/CardPreviewTags"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="@dimen/ardoise_space_2"
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/CardPreviewTag1"
                             style="@style/CardPreviewTag"
                             android:text="@string/card_preview_tag_1" />
 
                         <TextView
+                            android:id="@+id/CardPreviewTag2"
                             style="@style/CardPreviewTag"
-                            android:layout_marginStart="4dp"
+                            android:layout_marginStart="@dimen/ardoise_space_1"
                             android:text="@string/card_preview_tag_2" />
                     </LinearLayout>
 
@@ -186,28 +170,33 @@
                         android:id="@+id/CardPreviewDate"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:alpha="0.72"
-                        android:textAppearance="?attr/textAppearanceLabelSmall"
-                        android:textColor="@color/note_preview_text" />
+                        android:layout_marginTop="@dimen/ardoise_space_2"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Caption" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <include
-                android:id="@+id/CardDensity"
-                layout="@layout/preference" />
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
 
-            <include
-                android:id="@+id/CardDate"
-                layout="@layout/preference" />
+                <include
+                    android:id="@+id/CardDensity"
+                    layout="@layout/preference" />
+
+                <include
+                    android:id="@+id/CardDate"
+                    layout="@layout/preference" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- ============ Notes & lists ============ -->
         <LinearLayout
             android:id="@+id/SectionNotes"
+            style="@style/Widget.Ardoise.SettingsGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginTop="@dimen/ardoise_space_4"
             android:visibility="gone"
             tools:visibility="visible">
 
@@ -243,85 +232,98 @@
                 style="@style/Widget.Material3.Button.TonalButton.Icon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginStart="@dimen/ardoise_space_4"
+                android:layout_marginTop="@dimen/ardoise_space_2"
                 android:text="@string/backup_now"
                 app:icon="@drawable/backup" />
 
             <TextView
                 android:id="@+id/PeriodicBackupLastExecution"
+                style="@style/SettingsTextValueStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="16dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:paddingStart="@dimen/ardoise_space_4"
+                android:paddingTop="@dimen/ardoise_space_1"
+                android:paddingEnd="@dimen/ardoise_space_4"
+                android:paddingBottom="@dimen/ardoise_space_2"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
-            <!-- Master switch of the automatic backups (periodic and/or when leaving a note) -->
-            <include
-                android:id="@+id/PeriodicBackups"
-                layout="@layout/preference" />
-
-            <!-- Revealed only when the automatic backups are enabled -->
             <LinearLayout
-                android:id="@+id/PeriodicBackupsOptions"
+                style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="20dp">
+                android:layout_marginTop="@dimen/ardoise_space_2">
+
+                <!-- Master switch of the automatic backups (periodic and/or when leaving a note) -->
+                <include
+                    android:id="@+id/PeriodicBackups"
+                    layout="@layout/preference" />
+
+                <!-- Revealed only when the automatic backups are enabled -->
+                <LinearLayout
+                    android:id="@+id/PeriodicBackupsOptions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/ardoise_space_5">
+
+                    <include
+                        android:id="@+id/BackupFrequency"
+                        layout="@layout/preference" />
+
+                    <include
+                        android:id="@+id/BackupsToKeep"
+                        layout="@layout/preference" />
+
+                    <include
+                        android:id="@+id/BackupOnSave"
+                        layout="@layout/preference" />
+                </LinearLayout>
 
                 <include
-                    android:id="@+id/BackupFrequency"
+                    android:id="@+id/BackupsFolder"
                     layout="@layout/preference" />
 
                 <include
-                    android:id="@+id/BackupsToKeep"
-                    layout="@layout/preference" />
-
-                <include
-                    android:id="@+id/BackupOnSave"
+                    android:id="@+id/BackupPassword"
                     layout="@layout/preference" />
             </LinearLayout>
 
-            <include
-                android:id="@+id/BackupsFolder"
-                layout="@layout/preference" />
-
-            <include
-                android:id="@+id/BackupPassword"
-                layout="@layout/preference" />
-
             <TextView
-                style="@style/PreferenceHeader"
+                style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/restore" />
 
-            <TextView
-                android:id="@+id/ImportBackup"
-                style="@style/Preference"
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/restore_backup" />
+                android:layout_height="wrap_content">
 
-            <TextView
-                android:id="@+id/ImportOther"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/import_from_other_app" />
+                <TextView
+                    android:id="@+id/ImportBackup"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/restore_backup" />
+
+                <TextView
+                    android:id="@+id/ImportOther"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/import_from_other_app" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- ============ Privacy ============ -->
         <LinearLayout
             android:id="@+id/SectionPrivacy"
+            style="@style/Widget.Ardoise.SettingsGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginTop="@dimen/ardoise_space_4"
             android:visibility="gone"
             tools:visibility="visible">
 
@@ -343,42 +345,49 @@
             android:visibility="gone"
             tools:visibility="visible">
 
-            <TextView
-                android:id="@+id/Documentation"
-                style="@style/Preference"
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/documentation" />
+                android:layout_marginTop="@dimen/ardoise_space_4">
 
-            <TextView
-                android:id="@+id/SourceCode"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/source_code" />
+                <TextView
+                    android:id="@+id/Documentation"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/documentation" />
 
-            <TextView
-                android:id="@+id/Donate"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/donate" />
+                <TextView
+                    android:id="@+id/SourceCode"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/source_code" />
 
-            <TextView
-                android:id="@+id/HelpAndDiagnostics"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/help_and_diagnostics" />
+                <TextView
+                    android:id="@+id/Donate"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/donate" />
+
+                <TextView
+                    android:id="@+id/HelpAndDiagnostics"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/help_and_diagnostics" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/VersionText"
+                style="@style/SettingsTextValueStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="start"
-                android:padding="16dp"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:padding="@dimen/ardoise_space_4"
+                android:paddingStart="@dimen/ardoise_space_5" />
         </LinearLayout>
 
         <!-- ============ Advanced ============ -->
@@ -390,51 +399,70 @@
             android:visibility="gone"
             tools:visibility="visible">
 
-            <include
-                android:id="@+id/DataInPublicFolder"
-                layout="@layout/preference" />
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/ardoise_space_4">
+
+                <include
+                    android:id="@+id/DataInPublicFolder"
+                    layout="@layout/preference" />
+            </LinearLayout>
 
             <TextView
-                style="@style/PreferenceHeader"
+                style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/settings" />
 
-            <TextView
-                android:id="@+id/ExportSettings"
-                style="@style/Preference"
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/export_settings_action" />
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/ExportSettings"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/export_settings_action" />
+
+                <TextView
+                    android:id="@+id/ImportSettings"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/import_settings_action" />
+
+                <TextView
+                    android:id="@+id/ResetSettings"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/reset_settings_action" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/ImportSettings"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/import_settings_action" />
-
-            <TextView
-                android:id="@+id/ResetSettings"
-                style="@style/Preference"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/reset_settings_action" />
-
-            <TextView
-                style="@style/PreferenceHeader"
+                style="@style/SettingsSectionLabelStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/data" />
 
             <!-- Destructive: last, in the error color -->
-            <TextView
-                android:id="@+id/ClearData"
-                style="@style/Preference"
+            <LinearLayout
+                style="@style/Widget.Ardoise.SettingsGroup"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/clear_data_action"
-                android:textColor="?attr/colorError" />
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/ClearData"
+                    style="@style/Preference"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/clear_data_action"
+                    android:textColor="?attr/colorError" />
+            </LinearLayout>
         </LinearLayout>
 
     </LinearLayout>

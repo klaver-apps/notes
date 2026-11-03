@@ -102,7 +102,6 @@
     <string name="create_github_issue">Buat Masalah di GitHub</string>
     <string name="creation_date">Dibuat</string>
     <string name="daily">Setiap hari</string>
-    <string name="dark">Gelap</string>
     <string name="data_in_public">Menyimpan data di folder publik</string>
     <string name="data_in_public_message">Dengan mengaktifkan fitur ini, basis data internal aplikasi dan berkas-berkas yang terlampir akan dipindahkan ke folder publik aplikasi (Android/media/com.klaver.notes). Jika dipadukan dengan aplikasi sinkronisasi berkas, fitur ini dapat digunakan untuk menyinkronkan data Notes di antara beberapa perangkat.</string>
     <string name="database">Basis Data</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Format tanggal</string>
     <string name="date_format_hint">Menerapkan format tanggal dan waktu yang dipilih di Ikhtisar Catatan</string>
     <string name="date_format_note_view">Catatan Format Tanggal dan Waktu Tampilan</string>
-    <string name="date_format_overview">Gambaran Umum Format Tanggal dan Waktu</string>
     <plurals name="days_unit">
         <item quantity="one">Hari</item>
         <item quantity="other">Hari</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Sembunyikan Label di Halaman Ikhtisar</string>
     <string name="last_used">Terakhir Digunakan</string>
     <string name="libraries">Pustaka</string>
-    <string name="light">Terang</string>
     <string name="link">Tautan</string>
     <string name="link_note">Catatan Tautan</string>
     <string name="list_item_auto_sort">Urutkan item dalam daftar</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Ukuran teks (Editor Catatan)</string>
     <string name="text_size_overview">Ukuran teks (Gambaran Umum)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Gunakan warna wallpaper sistem</string>
     <string name="time">Waktu</string>
     <string name="time_24h">24 jam</string>
     <string name="time_am_pm">pagi/sore</string>
     <string name="time_format_note_view">Format waktu Catatan Tampilan</string>
-    <string name="time_format_overview">Gambaran Umum Format Waktu</string>
     <string name="to_pin_note_status_bar">Untuk menyematkan catatan ke bilah status, izinkan Notes mengirimkan pemberitahuan. Ketuk Pengaturan &gt; Izin, lalu izinkan Pemberitahuan</string>
     <string name="to_record_audio">Untuk merekam audio, izinkan Notes mengakses mikrofon Anda. Ketuk Pengaturan &gt; Izin, lalu aktifkan Mikrofon</string>
     <string name="unarchive">Batal arsip</string>

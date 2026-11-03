@@ -13,13 +13,14 @@
     <!-- Tag of the card preview of the settings -->
     <style name="CardPreviewTag" parent="">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">22dp</item>
+        <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">center</item>
-        <item name="android:paddingStart">8dp</item>
-        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingStart">@dimen/ardoise_space_2</item>
+        <item name="android:paddingEnd">@dimen/ardoise_space_2</item>
+        <item name="android:paddingTop">@dimen/ardoise_space_1</item>
+        <item name="android:paddingBottom">@dimen/ardoise_space_1</item>
         <item name="android:background">@drawable/card_preview_tag</item>
-        <item name="android:textAppearance">?attr/textAppearanceLabelSmall</item>
-        <item name="android:textColor">@color/note_preview_text</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Caption</item>
     </style>
 
     <!-- Style toggle of the "Aa" panel of the editor (bold, italic, …) -->
@@ -98,23 +99,13 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <style name="Preference" parent="TextView.Clickable">
-        <item name="android:padding">16dp</item>
-        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
-    </style>
-
-    <!-- Header of a (collapsible) section of the settings -->
-    <style name="PreferenceHeader" parent="Widget.AppCompat.TextView">
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">16dp</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingBottom">12dp</item>
-        <item name="android:minHeight">48dp</item>
+    <!-- Ligne d'action des réglages (« Restaurer une sauvegarde »…) : SettingsHolder de Commons, une ligne -->
+    <style name="Preference" parent="SettingsHolderTextViewOneLinerStyle">
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:accessibilityHeading">true</item>
-        <item name="android:background">?attr/selectableItemBackground</item>
-        <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+        <item name="android:minHeight">@dimen/ardoise_row_min</item>
+        <item name="android:textAppearance">@style/TextAppearance.Ardoise.Body</item>
     </style>
 
     <style name="WidgetPreview.ListItem" parent="Widget.AppCompat.TextView">
@@ -144,9 +135,10 @@
         <item name="closeIcon">@drawable/repetition</item>
         <item name="closeIconSize">16dp</item>
     </style>
+    <!-- Boutons − / + du compteur des réglages (pas d'équivalent dans Commons) -->
     <style name="StepperButton" parent="@style/Widget.Material3.Button.Icon">
-        <item name="android:layout_width">36dp</item>
-        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_width">@dimen/ardoise_control_md</item>
+        <item name="android:layout_height">@dimen/ardoise_control_md</item>
     </style>
     <style name="ShapeAppearance.Stepper.Left" parent="ShapeAppearance.Material3.MediumComponent">
         <item name="cornerSizeTopRight">0dp</item>

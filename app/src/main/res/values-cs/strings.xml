@@ -110,7 +110,6 @@
     <string name="create_github_issue">Vytvořit GitHub issue </string>
     <string name="creation_date">Datum vytvoření</string>
     <string name="daily">Denně</string>
-    <string name="dark">Tmavé</string>
     <string name="data_in_public">Uložit data do veřejné složky</string>
     <string name="data_in_public_message">Pokud tuto možnost povolíte, interní databáze aplikace a připojené soubory budou přesunuty do veřejné složky aplikace (Android/media/com.klaver.notes). V kombinaci s aplikacemi pro synchronizaci souborů to může být použito k synchronizaci dat Notes mezi více zařízeními.</string>
     <string name="database">Databáze</string>
@@ -119,7 +118,6 @@
     <string name="date_format">Formát data</string>
     <string name="date_format_hint">Nastaví vybraný formát data v přehledu poznámek</string>
     <string name="date_format_note_view">Formát data a času v detailu poznámky </string>
-    <string name="date_format_overview">Formát data a času v přehledu poznámek</string>
     <plurals name="days_unit">
         <item quantity="one">Den</item>
         <item quantity="few">Dny</item>
@@ -253,7 +251,6 @@
     <string name="labels_hidden_in_overview_title">Skrýt štítky v přehledu</string>
     <string name="last_used">Naposledy použitý</string>
     <string name="libraries">Knihovny</string>
-    <string name="light">Světlé</string>
     <string name="link">Odkaz</string>
     <string name="link_note">Připojit poznámku</string>
     <string name="list_item_auto_sort">Seřadit položky seznamu</string>
@@ -382,12 +379,10 @@
     <string name="text_size_note_editor">Velikost písma (editor poznámek)</string>
     <string name="text_size_overview">Velikost písma (přehled)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Použít barvy z tapety</string>
     <string name="time">Čas</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">dop./odp.</string>
     <string name="time_format_note_view">Formát času v detailu poznámky</string>
-    <string name="time_format_overview">Formát času v přehledu poznámek</string>
     <string name="to_pin_note_status_bar">Chcete-li připnout poznámku na stavovou lištu, povolte aplikaci Notes zasílání oznámení. Klepněte na Nastavení &gt; Oprávnění a povolte Oznámení. </string>
     <string name="to_record_audio">Chcete-li nahrávat zvuk, povolte  Notes přístup k mikrofonu. Klepněte na Nastavení &gt; Oprávnění a zapněte Mikrofon.</string>
     <string name="unarchive">Zrušit archivaci</string>

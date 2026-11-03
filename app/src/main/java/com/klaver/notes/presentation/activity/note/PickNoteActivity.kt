@@ -20,6 +20,8 @@ import com.klaver.notes.presentation.view.main.BaseNoteVHPreferences
 import com.klaver.notes.presentation.view.main.createCallback
 import com.klaver.notes.presentation.view.misc.ItemListener
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
+import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
+import com.klaver.notes.presentation.viewmodel.preference.cardDate
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.util.Collections
 import kotlinx.coroutines.Dispatchers
@@ -44,8 +46,8 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
             with(preferences) {
                 BaseNoteAdapter(
                     Collections.emptySet(),
-                    dateFormatOverview.value,
-                    timeFormatOverview.value,
+                    cardDate.dateFormat,
+                    TimeFormat.NONE,
                     { adapter -> notesSorting.value.createCallback(adapter) },
                     BaseNoteVHPreferences(
                         textSizeOverview.value,

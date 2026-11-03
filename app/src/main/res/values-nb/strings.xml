@@ -102,7 +102,6 @@
     <string name="create_github_issue">Opprett en Github-sak</string>
     <string name="creation_date">Opprettet</string>
     <string name="daily">Daglig</string>
-    <string name="dark">Mørkt</string>
     <string name="data_in_public">Lagre data i en offentlig mappe</string>
     <string name="data_in_public_message">Hvis du aktiverer denne funksjonen, vil appens interne database og vedlagte filer bli flyttet til appens offentlige mappe (Android/media/com.klaver.notes). I kombinasjon med filsynkroniseringsapper kan dette brukes til å synkronisere Notes-data mellom flere enheter.</string>
     <string name="database">Database</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Datoformat</string>
     <string name="date_format_hint">Bruker det valgte dato- og klokkeslettformatet i Notes-oversikten</string>
     <string name="date_format_note_view">Visning av merknad om dato- og klokkeslettformat</string>
-    <string name="date_format_overview">Oversikt over dato- og klokkeslettformater</string>
     <plurals name="days_unit">
         <item quantity="one">Dag</item>
         <item quantity="other">Dager</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Skjul etiketter i oversikten</string>
     <string name="last_used">Sist brukt</string>
     <string name="libraries">Tredjepartsbiblioteker</string>
-    <string name="light">Lyst</string>
     <string name="link">Lenke</string>
     <string name="link_note">Merknad til lenken</string>
     <string name="list_item_auto_sort">Sorter listeelementer</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Skriftstørrelse (notatredigering)</string>
     <string name="text_size_overview">Skriftstørrelse (oversikt)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Bruk fargene fra systemets bakgrunnsbilde</string>
     <string name="time">Tid</string>
     <string name="time_24h">24 timer</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Tidsformat Merk Visning</string>
-    <string name="time_format_overview">Oversikt over tidsformater</string>
     <string name="to_pin_note_status_bar">For å feste en notat til statuslinjen må du gi Notes tillatelse til å sende varsler. Trykk på Innstillinger &gt; Tillatelser og gi tillatelse til varsler</string>
     <string name="to_record_audio">For å ta opp lyd må du gi Notes tilgang til mikrofonen din. Trykk på Innstillinger &gt; Tillatelser og slå på Mikrofon</string>
     <string name="unarchive">Fjern fra arkivet</string>

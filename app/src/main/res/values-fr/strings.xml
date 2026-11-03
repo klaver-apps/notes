@@ -103,7 +103,6 @@
     <string name="create_github_issue">Créer une issue Github</string>
     <string name="creation_date">Crée</string>
     <string name="daily">Tous les jours</string>
-    <string name="dark">Sombre</string>
     <string name="data_in_public">Stocker les données sur le dossier public</string>
     <string name="data_in_public_message">En activant cette option, la base de données interne de l\'application et les fichiers joints seront déplacés dans le dossier public de l\'application (Android/media/com.klaver.notes). En combinaison avec des applications de synchronisation de fichiers, cela peut être utilisé pour synchroniser les données de Notes entre plusieurs appareils.</string>
     <string name="database">Base de données</string>
@@ -112,7 +111,6 @@
     <string name="date_format">Format de la date</string>
     <string name="date_format_hint">Applique le format de date sélectionné dans la vue d’ensemble</string>
     <string name="date_format_note_view">Affichage des notes sur le format de date et d\'heure</string>
-    <string name="date_format_overview">Présentation des formats de date et d\'heure</string>
     <plurals name="days_unit">
         <item quantity="one">Jour</item>
         <item quantity="other">Jours</item>
@@ -236,7 +234,6 @@
     <string name="labels_hidden_in_overview_title">Masquer les libellés dans la vue d\'ensemble</string>
     <string name="last_used">Dernière utilisation</string>
     <string name="libraries">Bibliothèques</string>
-    <string name="light">Clair</string>
     <string name="link">Lien</string>
     <string name="link_note">Lier une note</string>
     <string name="lists">Listes</string>
@@ -358,12 +355,10 @@
     <string name="text_size_note_editor">Taille du texte (éditeur de notes)</string>
     <string name="text_size_overview">Taille du texte (aperçu)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Utiliser les couleurs de fond d’écran du système</string>
     <string name="time">Heure</string>
     <string name="time_24h">24 h</string>
     <string name="time_am_pm">matin/après-midi</string>
     <string name="time_format_note_view">Format de l\'heure - Affichage des notes</string>
-    <string name="time_format_overview">Présentation du format d\'heure</string>
     <string name="to_pin_note_status_bar">Pour épingler une note dans la barre d\'état, autorisez Notes à envoyer des notifications. Appuyez sur « Paramètres » &gt; « Autorisations » et activez les notifications.</string>
     <string name="to_record_audio">Pour enregistrer de l\'audio, autorisez Notes à accéder à votre microphone. Cliquez sur Paramètres &gt; Autorisations et activez le microphone.</string>
     <string name="unarchive">Désarchiver</string>
@@ -394,9 +389,6 @@
     <string name="your_notes_associated">Vos notes associées à ce libellé ne seront pas supprimées</string>
     <string name="new_note">Nouvelle note</string>
     <string name="new_list">Nouvelle liste</string>
-    <string name="amoled_black">Noir pur (AMOLED)</string>
-    <string name="amoled_black_hint">Utilise un fond noir intégral en mode sombre, économise la batterie sur les écrans OLED</string>
-    <string name="amoled_black_disabled">Disponible uniquement avec le thème sombre</string>
     <plurals name="more_items">
         <item quantity="one">+%1$d élément</item>
         <item quantity="other">+%1$d éléments</item>
@@ -476,7 +468,6 @@
         <item quantity="one">%1$d note perdra ce libellé. La note elle-même n\'est pas supprimée.</item>
         <item quantity="other">%1$d notes perdront ce libellé. Les notes elles-mêmes ne sont pas supprimées.</item>
     </plurals>
-    <string name="theme_system">Système</string>
     <string name="select_text_to_format">Sélectionnez du texte pour le mettre en forme</string>
     <string name="select_word">Sélectionner le mot</string>
     <string name="note_dates">%1$s · Créé le %2$s</string>
@@ -551,7 +542,9 @@
     <string name="notes_and_lists">Notes et listes</string>
     <string name="privacy">Confidentialité</string>
     <string name="advanced">Avancé</string>
-    <string name="settings_appearance_summary">Thème, texte, cartes</string>
+    <string name="settings_appearance_summary">Thème et couleur d\'accent</string>
+    <string name="settings_display">Affichage</string>
+    <string name="settings_display_summary">Taille du texte, cartes</string>
     <string name="settings_notes_summary">Écran de démarrage, listes, corbeille</string>
     <string name="settings_backups_summary">Automatique, restauration</string>
     <string name="settings_privacy_summary">Verrouillage, captures d\'écran</string>

@@ -9,7 +9,6 @@
     <string name="cant_open_link">Hindi mabuksan ang link</string>
     <string name="clear_formatting">Tanggalin ang formatting</string>
     <string name="content_density">Siksikan ng laman</string>
-    <string name="dark">Madilim</string>
     <string name="date">Petsa</string>
     <string name="delete_all">Tanggalin lahat</string>
     <string name="delete_all_notes">Tanggalin lahat ng tala\?</string>
@@ -29,7 +28,6 @@
     <string name="label_exists">Ang tatak ay mayroon na</string>
     <string name="labels">Tatak</string>
     <string name="libraries">Mga Library</string>
-    <string name="light">Maliwanag</string>
     <string name="link">Link</string>
     <string name="make_list">Gumawa ng listahan</string>
     <string name="max_items_to_display">Pinamadaming item na ipapakita sa listahan</string>

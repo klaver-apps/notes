@@ -65,7 +65,7 @@ fun NotesPreferences.saveCardDensity(values: CardDensityValues) {
 
 /**
  * Date displayed on the note cards, as a combination of [NotesPreferences.showDateOnCards] and
- * [NotesPreferences.dateFormatOverview].
+ * [NotesPreferences.cardDateRelative]. The full date follows the format of the device.
  */
 enum class CardDate(val labelResId: Int) {
     NONE(CommonsR.string.none),
@@ -73,27 +73,37 @@ enum class CardDate(val labelResId: Int) {
     FULL(R.string.card_date_full);
 
     companion object {
-        fun of(showDate: Boolean, dateFormat: DateFormat): CardDate =
+        fun of(showDate: Boolean, relative: Boolean): CardDate =
             when {
-                !showDate || dateFormat == DateFormat.NONE -> NONE
-                dateFormat == DateFormat.RELATIVE -> RELATIVE
+                !showDate -> NONE
+                relative -> RELATIVE
                 else -> FULL
             }
     }
+
+    /** Format of the date of the cards: relative, or medium in the language of the device. */
+    val dateFormat: DateFormat
+        get() =
+            when (this) {
+                NONE -> DateFormat.NONE
+                RELATIVE -> DateFormat.RELATIVE
+                FULL -> DateFormat.MEDIUM
+            }
 }
+
+val NotesPreferences.cardDate: CardDate
+    get() = CardDate.of(showDateOnCards.value, cardDateRelative.value)
 
 fun NotesPreferences.saveCardDate(cardDate: CardDate) {
     when (cardDate) {
         CardDate.NONE -> showDateOnCards.save(false)
         CardDate.RELATIVE -> {
             showDateOnCards.save(true)
-            dateFormatOverview.save(DateFormat.RELATIVE)
-            timeFormatOverview.save(TimeFormat.NONE)
+            cardDateRelative.save(true)
         }
         CardDate.FULL -> {
             showDateOnCards.save(true)
-            dateFormatOverview.save(DateFormat.MEDIUM)
-            timeFormatOverview.save(TimeFormat.NONE)
+            cardDateRelative.save(false)
         }
     }
 }

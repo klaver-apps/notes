@@ -12,6 +12,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.core.database.getLongOrNull
 import androidx.documentfile.provider.DocumentFile
+import com.klaver.commons.extensions.baseConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
@@ -186,6 +187,7 @@ suspend fun ContextWrapper.importZip(
                     databaseFolder.path,
                     NotesDatabase.DATABASE_NAME,
                 )
+                importAppearance(zipFile)
 
                 var dbFile = File(databaseFolder, NotesDatabase.DATABASE_NAME)
                 val state = SQLCipherUtils.getDatabaseState(this@importZip, dbFile)
@@ -656,5 +658,20 @@ suspend fun ContextWrapper.importAudio(original: File, deleteOriginalFile: Boole
         retriever.setDataSource(final.path)
         val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
         Audio(name, duration?.toLong(), System.currentTimeMillis())
+    }
+}
+
+/** Restores the theme and the accent saved by [exportAsZip], if the backup contains them. */
+private fun ContextWrapper.importAppearance(zipFile: ZipFile) {
+    try {
+        val header = zipFile.getFileHeader(APPEARANCE_FILE_NAME) ?: return
+        val json = zipFile.getInputStream(header).use { JSONObject(it.bufferedReader().readText()) }
+        NotesPreferences.getInstance(this)
+            .applyAppearance(
+                json.optInt(NotesPreferences.THEME_MODE_KEY, baseConfig.themeMode),
+                json.optInt(NotesPreferences.ACCENT_CHOICE_KEY, baseConfig.accentChoice),
+            )
+    } catch (e: Exception) {
+        log(TAG, "Restoring the theme of the backup failed", throwable = e)
     }
 }

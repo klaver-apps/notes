@@ -102,7 +102,6 @@
     <string name="create_github_issue">Creează o problemă Github</string>
     <string name="creation_date">Creat</string>
     <string name="daily">Zilnic</string>
-    <string name="dark">Întunecată</string>
     <string name="data_in_public">Stocarea datelor într-un dosar public</string>
     <string name="data_in_public_message">Prin activarea acestei opțiuni, baza de date internă a aplicației și fișierele atașate vor fi mutate în dosarul public al aplicației (Android/media/com.klaver.notes). În combinație cu aplicațiile de sincronizare a fișierelor, aceasta poate fi utilizată pentru a sincroniza datele Notes între mai multe dispozitive.</string>
     <string name="database">Baza de date</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Formatul datei</string>
     <string name="date_format_hint">Aplică formatul de dată selectat în Prezentarea generală a notelor</string>
     <string name="date_format_note_view">Vizualizare notă format dată-oră</string>
-    <string name="date_format_overview">Prezentare generală a formatelor de dată și oră</string>
     <plurals name="days_unit">
         <item quantity="one">Zi</item>
         <item quantity="other">Zile</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Ascunde etichetele în Prezentare generală</string>
     <string name="last_used">Ultima utilizare</string>
     <string name="libraries">Librării</string>
-    <string name="light">Luminoasă</string>
     <string name="link">Link</string>
     <string name="link_note">Link Notă</string>
     <string name="list_item_auto_sort">Sortare elemente din listă</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Mărimea textului (editor de note)</string>
     <string name="text_size_overview">Mărimea textului (prezentare generală)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Folosește culorile de fundal ale sistemului</string>
     <string name="time">Ora</string>
     <string name="time_24h">24 de ore</string>
     <string name="time_am_pm">dimineața/seara</string>
     <string name="time_format_note_view">Formatul orei Notă Vizualizare</string>
-    <string name="time_format_overview">Prezentare generală a formatului de afișare a orei</string>
     <string name="to_pin_note_status_bar">Pentru a fixa o notă în bara de stare, permite aplicației Notes să trimită notificări. Atinge Setări &gt; Permisiuni și activează opțiunea Notificări</string>
     <string name="to_record_audio">Pentru a înregistra audio, permite-i Notes accesul la microfon. Atinge Setări &gt; Permisiuni și activează microfonul.</string>
     <string name="unarchive">Dezarhivează</string>

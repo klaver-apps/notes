@@ -8,9 +8,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
+import com.klaver.commons.activities.BaseSimpleActivity
 import com.klaver.notes.R
 import com.klaver.notes.databinding.FragmentSettingsRootBinding
 import com.klaver.notes.databinding.SettingsCategoryItemBinding
@@ -32,6 +34,10 @@ class SettingsRootFragment : Fragment() {
                 Icon.setImageResource(category.iconResId)
                 Title.setText(category.titleResId)
                 Summary.setText(category.summaryResId)
+                if (category == SettingsCategory.APPEARANCE) {
+                    Trailing.setImageResource(R.drawable.open_in_new)
+                    Trailing.isVisible = true
+                }
                 root.setOnClickListener { openCategory(category) }
             }
         }
@@ -74,6 +80,11 @@ class SettingsRootFragment : Fragment() {
     }
 
     private fun openCategory(category: SettingsCategory, extras: Bundle = Bundle()) {
+        if (category == SettingsCategory.APPEARANCE) {
+            // Écran Apparence de Commons, le même que dans Messages
+            (activity as? BaseSimpleActivity)?.startCustomizationActivity()
+            return
+        }
         val args =
             Bundle(extras).apply {
                 putString(SettingsFragment.ARG_CATEGORY, category.name)

@@ -110,7 +110,6 @@
     <string name="create_github_issue">Otwórz problem na GitHubie</string>
     <string name="creation_date">Utworzono</string>
     <string name="daily">Dziennie</string>
-    <string name="dark">Ciemny</string>
     <string name="data_in_public">Przechowuj dane w folderze publicznym</string>
     <string name="data_in_public_message">Po włączeniu tej opcji wewnętrzna baza danych aplikacji i załączone pliki zostaną przeniesione do folderu publicznego aplikacji (Android/media/com.klaver.notes). W połączeniu z aplikacjami do synchronizacji plików można to wykorzystać do synchronizacji danych Notes między wieloma urządzeniami.</string>
     <string name="database">Baza danych</string>
@@ -119,7 +118,6 @@
     <string name="date_format">Format daty</string>
     <string name="date_format_hint">Stosuje wybrany format daty w przeglądzie notatek</string>
     <string name="date_format_note_view">Format daty i godziny w widoku notatki</string>
-    <string name="date_format_overview">Format daty i godziny w przeglądzie</string>
     <plurals name="days_unit">
         <item quantity="one">Dzień</item>
         <item quantity="few">Dni</item>
@@ -251,7 +249,6 @@
     <string name="labels_hidden_in_overview_title">Ukryj etykiety w przeglądzie</string>
     <string name="last_used">Ostatnio używany</string>
     <string name="libraries">Biblioteki</string>
-    <string name="light">Jasny</string>
     <string name="link">Odnośnik</string>
     <string name="link_note">Link do notatki</string>
     <string name="list_item_auto_sort">Sortuj elementy listy</string>
@@ -378,12 +375,10 @@
     <string name="text_size_note_editor">Rozmiar tekstu (edytor notatek)</string>
     <string name="text_size_overview">Rozmiar tekstu (przegląd)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Użyj kolorów tapety systemu</string>
     <string name="time">Czas</string>
     <string name="time_24h">24-godzinny</string>
     <string name="time_am_pm">12-godzinny</string>
     <string name="time_format_note_view">Format czasu w widoku notatki</string>
-    <string name="time_format_overview">Format czasu w przeglądzie</string>
     <string name="to_pin_note_status_bar">Aby przypiąć notatkę do paska stanu zezwól Notes na wysyłanie powiadomień. Dotknij Ustawienia &gt; Uprawnienia i zezwól na Powiadomienia</string>
     <string name="to_record_audio">Aby nagrywać dźwięk, zezwól Notes na dostęp do swojego mikrofonu. Dotknij Ustawienia &gt; Uprawnienia i włącz Mikrofon</string>
     <string name="unarchive">Cofnij archiwizację</string>

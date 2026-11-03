@@ -102,7 +102,6 @@
     <string name="create_github_issue">創建 Github 問題</string>
     <string name="creation_date">建立時間</string>
     <string name="daily">每天</string>
-    <string name="dark">深色</string>
     <string name="data_in_public">將資料儲存在公共資料夾中</string>
     <string name="data_in_public_message">啟用此功能，應用程式的內部資料庫和附件將被移至應用程式的公開資料夾（Android/media/com.klaver.notes）中。與檔案同步應用程式組合，這可用於同步多個裝置之間的資料。</string>
     <string name="database">資料庫</string>
@@ -111,7 +110,6 @@
     <string name="date_format">日期格式</string>
     <string name="date_format_hint">在筆記概覽中套用選定的日期格式</string>
     <string name="date_format_note_view">日期與時間格式說明檢視</string>
-    <string name="date_format_overview">日期與時間格式概覽</string>
     <plurals name="days_unit">
         <item quantity="one">天</item>
         <item quantity="other">天</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">隱藏概覽中的標籤</string>
     <string name="last_used">最後使用時間</string>
     <string name="libraries">庫</string>
-    <string name="light">亮</string>
     <string name="link">連結</string>
     <string name="link_note">連結筆記</string>
     <string name="list_item_auto_sort">對清單進行排列</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">字體大小（筆記編輯器）</string>
     <string name="text_size_overview">文字大小（概述）</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">使用系統桌布配色</string>
     <string name="time">時間</string>
     <string name="time_24h">24小時</string>
     <string name="time_am_pm">上午／下午</string>
     <string name="time_format_note_view">時間格式 註解 檢視</string>
-    <string name="time_format_overview">時間格式 概覽</string>
     <string name="to_pin_note_status_bar">若要將備忘錄釘選至狀態列，請允許 Notes 傳送通知。點選「設定」&gt;「權限」，並啟用「通知」</string>
     <string name="to_record_audio">要開始錄音，請允許 Notes存取您的麥克風。點擊“設定”&gt;“權限”，然後開啟“麥克風”</string>
     <string name="unarchive">取消封存</string>

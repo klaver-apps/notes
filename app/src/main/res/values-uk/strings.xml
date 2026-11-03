@@ -102,7 +102,6 @@
     <string name="create_github_issue">Повідомити про проблему на GitHub</string>
     <string name="creation_date">Створено</string>
     <string name="daily">Щодня</string>
-    <string name="dark">Темна</string>
     <string name="data_in_public">Зберігання даних у публічній папці</string>
     <string name="data_in_public_message">Увімкнувши цю опцію, внутрішню базу даних застосунку та прикріплені файли буде переміщено до публічної папки застосунку (Android/media/com.klaver.notes). У поєднанні з застосунками для синхронізації файлів це можна використовувати для синхронізації даних Notes між кількома пристроями.</string>
     <string name="database">База даних</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Формат дати</string>
     <string name="date_format_hint">Застосовує вибраний формат дати у списку нотаток</string>
     <string name="date_format_note_view">Формат дати й часу в нотатці</string>
-    <string name="date_format_overview">Формат дати й часу в огляді нотаток</string>
     <plurals name="days_unit">
         <item quantity="zero">Днів</item>
         <item quantity="one">День</item>
@@ -239,7 +237,6 @@
     <string name="labels_hidden_in_overview_title">Приховати мітки в огляді нотаток</string>
     <string name="last_used">Останнє використання</string>
     <string name="libraries">Бібліотеки</string>
-    <string name="light">Світла</string>
     <string name="link">Посилання</string>
     <string name="link_note">Прив\'язати нотатку</string>
     <string name="list_item_auto_sort">Сортувати пункти списку</string>
@@ -368,12 +365,10 @@
     <string name="text_size_note_editor">Розмір тексту (редактор нотаток)</string>
     <string name="text_size_overview">Розмір тексту (огляд)</string>
     <string name="text_size_preview">Зразок розміру тексту</string>
-    <string name="theme_use_dynamic_colors">Використовувати кольори системних шпалер</string>
     <string name="time">Час</string>
     <string name="time_24h">24-годинний</string>
     <string name="time_am_pm">12-годинний</string>
     <string name="time_format_note_view">Формат часу в нотатці</string>
-    <string name="time_format_overview">Формат часу в огляді нотаток</string>
     <string name="to_pin_note_status_bar">Щоб закріпити нотатку в рядку стану, дозвольте Notes надсилати сповіщення. Перейдіть у Налаштування &gt; Дозволи та дозвольте Сповіщення</string>
     <string name="to_record_audio">Щоб записувати аудіо, дозвольте застосунку Notes доступ до мікрофона. Торкніться Налаштування &gt; Дозволи та ввімкніть Мікрофон</string>
     <string name="unarchive">Розархівувати</string>

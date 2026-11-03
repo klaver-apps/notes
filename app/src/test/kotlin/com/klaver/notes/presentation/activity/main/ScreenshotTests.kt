@@ -399,14 +399,10 @@ class ScreenshotTests {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Redesign ("dark-first"): realistic data in dark, AMOLED and light mode
+    // Redesign ("dark-first"): realistic data in dark and light mode
     // ---------------------------------------------------------------------------------------
 
     @Test @Config(qualifiers = "+night") fun redesignHomeDark() = redesignHome("dark")
-
-    @Test
-    @Config(qualifiers = "+night")
-    fun redesignHomeAmoled() = redesignHome("amoled", amoled = true)
 
     @Test fun redesignHomeLight() = redesignHome("light")
 
@@ -414,12 +410,11 @@ class ScreenshotTests {
 
     @Test fun redesignEditorLight() = redesignEditor("light")
 
-    private fun redesignHome(variant: String, amoled: Boolean = false) = runTest {
+    private fun redesignHome(variant: String) = runTest {
         SystemClock.setCurrentTimeMillis(fixedTime.time)
         withContext(Dispatchers.IO) {
             ShowcaseData.insert(showcaseTime)
             preferences.notesView.save(NotesView.GRID)
-            preferences.amoledBlack.save(amoled)
             // The selected tab is persisted between the tests of this class
             preferences.overviewTab.save(Type.NOTE.name)
         }

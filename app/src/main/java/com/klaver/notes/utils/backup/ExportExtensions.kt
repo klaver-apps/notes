@@ -29,6 +29,7 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.baseConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
@@ -99,6 +100,7 @@ import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.CompressionLevel
 import net.lingala.zip4j.model.enums.EncryptionMethod
+import org.json.JSONObject
 
 private const val TAG = "ExportExtensions"
 private const val NOTIFICATION_CHANNEL_ID = "AutoBackups"
@@ -619,6 +621,17 @@ suspend fun ContextWrapper.exportAsZip(
 
         val (databaseOriginal, databaseCopy) = copyDatabase()
         zipFile.addFile(databaseCopy, zipParameters.copy(DATABASE_NAME))
+
+        // Thème et accent de Commons (Réglages › Apparence), restaurés avec la sauvegarde
+        val appearanceFile = File(cacheDir, APPEARANCE_FILE_NAME)
+        appearanceFile.writeText(
+            JSONObject()
+                .put(NotesPreferences.THEME_MODE_KEY, baseConfig.themeMode)
+                .put(NotesPreferences.ACCENT_CHOICE_KEY, baseConfig.accentChoice)
+                .toString()
+        )
+        zipFile.addFile(appearanceFile, zipParameters.copy(APPEARANCE_FILE_NAME))
+        appearanceFile.delete()
 
         val totalNotes = databaseOriginal.getBaseNoteDao().count()
         val images = databaseOriginal.getBaseNoteDao().getAllImages().toFileAttachments()
@@ -1285,3 +1298,6 @@ private fun ContextWrapper.copyFiles(sourceFiles: List<File>, targetDir: File): 
     }
     return success
 }
+
+/** Entry of the backup ZIP with the theme and the accent of Commons (absent from older backups). */
+const val APPEARANCE_FILE_NAME = "appearance.json"

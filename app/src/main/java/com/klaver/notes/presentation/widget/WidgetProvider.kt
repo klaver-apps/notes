@@ -11,6 +11,9 @@ import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
+import com.klaver.commons.extensions.baseConfig
+import com.klaver.commons.helpers.THEME_MODE_DARK
+import com.klaver.commons.helpers.THEME_MODE_LIGHT
 import com.klaver.notes.NotesApplication
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
@@ -26,7 +29,6 @@ import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.view.note.listitem.findChildrenPositions
 import com.klaver.notes.presentation.view.note.listitem.findParentPosition
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
-import com.klaver.notes.presentation.viewmodel.preference.Theme
 import com.klaver.notes.utils.embedIntentExtras
 import com.klaver.notes.utils.getOpenNotePendingIntent
 import com.klaver.notes.utils.isSystemInDarkMode
@@ -328,7 +330,6 @@ class WidgetProvider : AppWidgetProvider() {
                     val id =
                         when {
                             !darkMode -> R.color.ContainerLight
-                            preferences.amoledBlack.value -> R.color.ContainerSuperDark
                             else -> R.color.ContainerDark
                         }
                     ContextCompat.getColor(this, id)
@@ -336,11 +337,12 @@ class WidgetProvider : AppWidgetProvider() {
             return Pair(backgroundColor, getContrastFontColor(backgroundColor))
         }
 
+        @Suppress("UNUSED_PARAMETER")
         private fun Context.isWidgetInDarkMode(preferences: NotesPreferences) =
-            when (preferences.theme.value) {
-                Theme.DARK -> true
-                Theme.LIGHT -> false
-                Theme.FOLLOW_SYSTEM -> isSystemInDarkMode()
+            when (baseConfig.themeMode) {
+                THEME_MODE_DARK -> true
+                THEME_MODE_LIGHT -> false
+                else -> isSystemInDarkMode()
             }
 
         private fun openActivity(context: Context, originalIntent: Intent, clazz: Class<*>) {

@@ -102,7 +102,6 @@
     <string name="create_github_issue">Meld een bug op GitHub</string>
     <string name="creation_date">Gemaakt</string>
     <string name="daily">Dagelijks</string>
-    <string name="dark">Donker</string>
     <string name="data_in_public">Gegevens opslaan in de openbare map</string>
     <string name="data_in_public_message">Als je deze optie inschakelt, worden de interne database en de bijgevoegde bestanden van de app verplaatst naar de openbare map van de app (Android/media/com.klaver.notes). In combinatie met apps voor bestandssynchronisatie kun je dit gebruiken om Notes-gegevens tussen meerdere apparaten te synchroniseren.</string>
     <string name="database">Database</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Datumformaat</string>
     <string name="date_format_hint">Past de geselecteerde datum- en tijdnotatie toe in het Notes-overzicht</string>
     <string name="date_format_note_view">Weergave van datum- en tijdnotatie</string>
-    <string name="date_format_overview">Overzicht van datum- en tijdnotaties</string>
     <plurals name="days_unit">
         <item quantity="one">Dag</item>
         <item quantity="other">Dagen</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Labels verbergen in het overzicht</string>
     <string name="last_used">Laatst gebruikt</string>
     <string name="libraries">Bibliotheken</string>
-    <string name="light">Licht</string>
     <string name="link">Link</string>
     <string name="link_note">Koppel Notitie</string>
     <string name="list_item_auto_sort">Lijstitems sorteren</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Tekstgrootte (notitie-editor)</string>
     <string name="text_size_overview">Tekstgrootte (overzicht)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">De kleuren van de achtergrond van het systeem gebruiken</string>
     <string name="time">Tijd</string>
     <string name="time_24h">24 uur</string>
     <string name="time_am_pm">\'s ochtends/\'s avonds</string>
     <string name="time_format_note_view">Tijdnotatie Opmerking Weergave</string>
-    <string name="time_format_overview">Overzicht van tijdnotaties</string>
     <string name="to_pin_note_status_bar">Om een notitie aan de statusbalk vast te zetten, moet je Notes toestemming geven om meldingen te versturen. Tik op Instellingen &gt; Toestemmingen en schakel ‘Meldingen’ in.</string>
     <string name="to_record_audio">Om audio op te nemen, geef Notes toegang tot je microfoon. Tik op Instellingen &gt; Machtigingen en zet Microfoon aan</string>
     <string name="unarchive">De-archiveren</string>

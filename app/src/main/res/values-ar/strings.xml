@@ -102,7 +102,6 @@
     <string name="create_github_issue">إنشاء مشكلة على GitHub</string>
     <string name="creation_date">تم الإنشاء</string>
     <string name="daily">يومي</string>
-    <string name="dark">داكن</string>
     <string name="data_in_public">تخزين البيانات في المجلد العام</string>
     <string name="data_in_public_message">بتفعيل هذا الخيار، سيتم نقل قاعدة بيانات التطبيق الداخلية والملفات المرفقة إلى المجلد العام للتطبيق (Android/media/com.klaver.notes). وبالاقتران مع تطبيقات مزامنة الملفات، يمكن استخدام ذلك لمزامنة بيانات التطبيق بين عدة أجهزة.</string>
     <string name="database">قاعدة البيانات</string>
@@ -111,7 +110,6 @@
     <string name="date_format">تنسيق التاريخ</string>
     <string name="date_format_hint">يطبق تنسيق التاريخ والوقت المحدد في عرض الملاحظات</string>
     <string name="date_format_note_view">تنسيق التاريخ والوقت في عرض الملاحظة</string>
-    <string name="date_format_overview">تنسيق التاريخ والوقت في العرض العام</string>
     <plurals name="days_unit">
         <item quantity="one">يوم</item>
         <item quantity="other">أيام</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">إخفاء التسميات في العرض العام</string>
     <string name="last_used">الأحدث استخدامًا</string>
     <string name="libraries">المكتبات</string>
-    <string name="light">فاتح</string>
     <string name="link">رابط</string>
     <string name="link_note">ربط ملاحظة</string>
     <string name="list_item_auto_sort">فرز عناصر القائمة</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">حجم النص (محرر الملاحظات)</string>
     <string name="text_size_overview">حجم النص (عرض النظرة العامة)</string>
     <string name="text_size_preview">نص تجريبي (Lorem ipsum dolor sit)</string>
-    <string name="theme_use_dynamic_colors">استخدام ألوان خلفية النظام</string>
     <string name="time">الوقت</string>
     <string name="time_24h">24 ساعة</string>
     <string name="time_am_pm">ص/م</string>
     <string name="time_format_note_view">تنسيق الوقت في عرض الملاحظات</string>
-    <string name="time_format_overview">تنسيق الوقت في عرض النظرة العامة</string>
     <string name="to_pin_note_status_bar">لتثبيت ملاحظة في شريط الحالة، يجب السماح لـ Notes بإرسال الإشعارات. انتقل إلى الإعدادات &gt; الأذونات وفعّل الإشعارات</string>
     <string name="to_record_audio">لتسجيل الصوت، يجب السماح لـ Notes بالوصول إلى الميكروفون. انتقل إلى الإعدادات &gt; الأذونات وفعّل الميكروفون</string>
     <string name="unarchive">إلغاء الأرشفة</string>

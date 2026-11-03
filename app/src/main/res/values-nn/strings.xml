@@ -23,7 +23,6 @@
     <string name="clear_formatting">Fjern formatering</string>
     <string name="content_density">Innhaldstettleik</string>
     <string name="continue_">Fortsett</string>
-    <string name="dark">Mørkt</string>
     <string name="date">Dato</string>
     <string name="date_format">Datoformat</string>
     <string name="delete_all">Slett alle</string>
@@ -57,7 +56,6 @@
     <string name="label_exists">Etiketten finst allereie</string>
     <string name="labels">Etikettar</string>
     <string name="libraries">Tredjepartsbibliotek</string>
-    <string name="light">Lyst</string>
     <string name="link">Lenkje</string>
     <string name="make_list">Lag ei liste</string>
     <string name="max_items_to_display">Maks antal element å visa frå lister</string>

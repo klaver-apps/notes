@@ -102,7 +102,6 @@
     <string name="create_github_issue">GitHubのイシューを作成する</string>
     <string name="creation_date">作成日</string>
     <string name="daily">毎日</string>
-    <string name="dark">ダーク</string>
     <string name="data_in_public">データをパブリックフォルダに保存する</string>
     <string name="data_in_public_message">これを有効にすると、アプリの内部データベースと添付ファイルがアプリのパブリックフォルダ（Android/media/com.klaver.notes）に移動されます。ファイル同期アプリと組み合わせて使用することで、複数のデバイス間でNotesのデータを同期させることができます。</string>
     <string name="database">データベース</string>
@@ -111,7 +110,6 @@
     <string name="date_format">日付の表示</string>
     <string name="date_format_hint">「Notesの概要」で選択した日時形式を適用します</string>
     <string name="date_format_note_view">日付・時刻の形式に関する注意事項 表示</string>
-    <string name="date_format_overview">日付・時刻の形式の概要</string>
     <plurals name="days_unit">
         <item quantity="one">日</item>
         <item quantity="other">日</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">概要画面でラベルを非表示にする</string>
     <string name="last_used">最終使用日</string>
     <string name="libraries">ライブラリ</string>
-    <string name="light">ライト</string>
     <string name="link">リンク</string>
     <string name="link_note">リンクに関する注記</string>
     <string name="list_item_auto_sort">リストの項目を並べ替える</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">文字サイズ（メモエディタ）</string>
     <string name="text_size_overview">文字サイズ（概要）</string>
     <string name="text_size_preview">ロレム・イプサム・ドルール・シット</string>
-    <string name="theme_use_dynamic_colors">システムの壁紙の色を使用する</string>
     <string name="time">時間</string>
     <string name="time_24h">24時間</string>
     <string name="time_am_pm">午前／午後</string>
     <string name="time_format_note_view">時刻の表示形式 メモ 表示</string>
-    <string name="time_format_overview">時刻形式の概要</string>
     <string name="to_pin_note_status_bar">メモをステータスバーに固定するには、Notesによる通知の送信を許可してください。「設定」＞「権限」をタップし、「通知」を許可してください。</string>
     <string name="to_record_audio">音声を録音するには、Notesにマイクへのアクセスを許可してください。「設定」＞「権限」をタップし、「マイク」をオンにしてください。</string>
     <string name="unarchive">復元</string>

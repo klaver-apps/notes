@@ -105,7 +105,6 @@
     <string name="create_github_issue">Crea un problema a GitHub</string>
     <string name="creation_date">Creat</string>
     <string name="daily">Diàriament</string>
-    <string name="dark">Fosc</string>
     <string name="data_in_public">Emmagatzema les dades en una carpeta publica</string>
     <string name="data_in_public_message">En habilitar això, la base de dades interna de l\'aplicació i els fitxers adjunts es traslladaran a la carpeta pública de l\'aplicació (Android/media/com.klaver.notes). En combinació amb aplicacions de sincronització de fitxers, això es pot utilitzar per sincronitzar les dades de Notes entre diversos dispositius.</string>
     <string name="database">Base de dades</string>
@@ -114,7 +113,6 @@
     <string name="date_format">Format de data</string>
     <string name="date_format_hint">Aplica el format de data i hora seleccionat a la vista general de Notes.</string>
     <string name="date_format_note_view">Format de data i hora | Nota | Visualització</string>
-    <string name="date_format_overview">Visió general del format de data i hora</string>
     <plurals name="days_unit">
         <item quantity="one">Dia</item>
         <item quantity="other">Dies</item>
@@ -238,7 +236,6 @@
     <string name="labels_hidden_in_overview_title">Amagar les etiquetes a la vista general</string>
     <string name="last_used">Últim utilitzat</string>
     <string name="libraries">Biblioteques</string>
-    <string name="light">Clar</string>
     <string name="link">Enllaç</string>
     <string name="link_note">Enllaça nota</string>
     <string name="list_item_auto_sort">Ordena els elements de la llista</string>
@@ -360,12 +357,10 @@
     <string name="text_size_note_editor">Mida del text (Editor de notes)</string>
     <string name="text_size_overview">Mida del text (Visió general)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Utilitza els colors del fons d\'escriptori del sistema</string>
     <string name="time">Temps</string>
     <string name="time_24h">24h</string>
     <string name="time_am_pm">am/pm</string>
     <string name="time_format_note_view">Format de temps Nota Vista</string>
-    <string name="time_format_overview">Visió general del format de temps</string>
     <string name="to_pin_note_status_bar">Per fixar una nota a la barra d\'estat, permet que Notes enviï notificacions. Toca Configuració &gt; Permisos i activa Notificacions.</string>
     <string name="to_record_audio">Per gravar àudio, permet a Notes accedir al teu micròfon. Toca Configuració &gt; Permisos i activa el micròfon.</string>
     <string name="unarchive">Desarxivar</string>

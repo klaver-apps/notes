@@ -105,7 +105,6 @@
     <string name="create_github_issue">Сообщить об ошибке на GitHub</string>
     <string name="creation_date">Создано</string>
     <string name="daily">Дни</string>
-    <string name="dark">Тёмная</string>
     <string name="data_in_public">Сохранять данные в общедоступной папке</string>
     <string name="data_in_public_message">При включении этой функции внутренняя база данных приложения и прикрепленные файлы будут перенесены в его общедоступную папку (Android/media/com.klaver.notes). Это позволит синхронизировать данные Notes между устройствами с помощью приложений для синхронизации файлов.</string>
     <string name="database">База данных</string>
@@ -114,7 +113,6 @@
     <string name="date_format">Формат даты</string>
     <string name="date_format_hint">Применяет выбранный формат даты в общем списке заметок</string>
     <string name="date_format_note_view">Просмотр примечаний к формату даты и времени</string>
-    <string name="date_format_overview">Обзор форматов даты и времени</string>
     <plurals name="days_unit">
         <item quantity="one">День</item>
         <item quantity="few">Дня</item>
@@ -242,7 +240,6 @@
     <string name="labels_hidden_in_overview_title">Скрывать метки в общем списке</string>
     <string name="last_used">Последнее использование</string>
     <string name="libraries">Библиотеки</string>
-    <string name="light">Светлая</string>
     <string name="link">Ссылка</string>
     <string name="link_note">Связать заметку</string>
     <string name="list_item_auto_sort">Сортировать элементы списка</string>
@@ -365,12 +362,10 @@
     <string name="text_size_note_editor">Размер текста (в редакторе заметок)</string>
     <string name="text_size_overview">Размер текста (обзор)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Использовать цвета обоев</string>
     <string name="time">Время</string>
     <string name="time_24h">24 часа</string>
     <string name="time_am_pm">утро/вечер</string>
     <string name="time_format_note_view">Формат времени Примечание Просмотр</string>
-    <string name="time_format_overview">Обзор форматов времени</string>
     <string name="to_pin_note_status_bar">Чтобы закрепить заметку на панели состояния, разрешите приложению Notes отправлять уведомления. Нажмите «Настройки» &gt; «Разрешения» и включите функцию «Уведомления».</string>
     <string name="to_record_audio">Чтобы записывать аудиозаписи, разрешите Notes доступ к микрофону</string>
     <string name="unarchive">Разархивировать</string>

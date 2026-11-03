@@ -102,7 +102,6 @@
     <string name="create_github_issue">GitHub-probléma létrehozása</string>
     <string name="creation_date">Létrehozva</string>
     <string name="daily">Naponta</string>
-    <string name="dark">Sötét</string>
     <string name="data_in_public">Adatok tárolása a nyilvános mappában</string>
     <string name="data_in_public_message">Ha ezt engedélyezed, az alkalmazás belső adatbázisa és a csatolt fájlok átkerülnek az alkalmazás nyilvános mappájába (Android/media/com.klaver.notes). Fájlszinkronizáló alkalmazásokkal együtt használva ez lehetővé teszi a Notes-adatok több eszköz közötti szinkronizálását.</string>
     <string name="database">Adatbázis</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Dátumformátum</string>
     <string name="date_format_hint">A kiválasztott dátum- és időformátumot alkalmazza a „Jegyzetek áttekintése” ablakban</string>
     <string name="date_format_note_view">Dátum- és időformátum Megjegyzés Megtekintés</string>
-    <string name="date_format_overview">A dátum- és időformátumok áttekintése</string>
     <plurals name="days_unit">
         <item quantity="one">Nap</item>
         <item quantity="other">Napok</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Címkék elrejtése az áttekintésben</string>
     <string name="last_used">Utolsó használat</string>
     <string name="libraries">Könyvtárak</string>
-    <string name="light">Világos</string>
     <string name="link">Hivatkozás</string>
     <string name="link_note">Link megjegyzés</string>
     <string name="list_item_auto_sort">A lista elemeinek rendezése</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Betűméret (Jegyzet-szerkesztő)</string>
     <string name="text_size_overview">Betűméret (Áttekintés)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">A rendszer háttérképének színeinek használata</string>
     <string name="time">Idő</string>
     <string name="time_24h">24 óra</string>
     <string name="time_am_pm">reggel/este</string>
     <string name="time_format_note_view">Időformátum Megjegyzés Nézet</string>
-    <string name="time_format_overview">Az időformátum áttekintése</string>
     <string name="to_pin_note_status_bar">Ahhoz, hogy egy jegyzetet az állapotsorhoz rögzíts, engedélyezd a Notes számára az értesítések küldését. Érintse meg a Beállítások &gt; Engedélyek menüpontot, és engedélyezd az Értesítések funkciót.</string>
     <string name="to_record_audio">A hang rögzítéséhez engedélyezd a Notes számára a mikrofon használatát. Érintsd meg a Beállítások &gt; Engedélyek menüpontot, majd kapcsold be a Mikrofon opciót.</string>
     <string name="unarchive">Archiválás visszavonása</string>

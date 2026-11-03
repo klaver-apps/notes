@@ -102,7 +102,6 @@
     <string name="create_github_issue">Δημιουργία ζητήματος στο GitHub</string>
     <string name="creation_date">Δημιουργήθηκε</string>
     <string name="daily">Καθημερινά</string>
-    <string name="dark">Μαύρο</string>
     <string name="data_in_public">Αποθήκευση δεδομένων σε δημόσιο φάκελο</string>
     <string name="data_in_public_message">Ενεργοποιώντας αυτή τη ρύθμιση, η εσωτερική βάση δεδομένων της εφαρμογής και τα συνημμένα αρχεία θα μεταφερθούν στον δημόσιο φάκελο της εφαρμογής (Android/media/com.klaver.notes). Σε συνδυασμό με εφαρμογές συγχρονισμού αρχείων, αυτή η λειτουργία μπορεί να χρησιμοποιηθεί για τον συγχρονισμό των δεδομένων του Notes μεταξύ πολλαπλών συσκευών.</string>
     <string name="database">Βάση δεδομένων</string>
@@ -111,7 +110,6 @@
     <string name="date_format">Μορφή ημερομηνίας</string>
     <string name="date_format_hint">Εφαρμόζει την επιλεγμένη μορφή ημερομηνίας και ώρας στην «Επισκόπηση» του Notes</string>
     <string name="date_format_note_view">Προβολή σημειώσεων μορφής ημερομηνίας και ώρας</string>
-    <string name="date_format_overview">Επισκόπηση μορφών ημερομηνίας και ώρας</string>
     <plurals name="days_unit">
         <item quantity="one">Ημέρα</item>
         <item quantity="other">Ημέρες</item>
@@ -235,7 +233,6 @@
     <string name="labels_hidden_in_overview_title">Απόκρυψη ετικετών στην επισκόπηση</string>
     <string name="last_used">Τελευταία χρήση</string>
     <string name="libraries">Βιβλιοθήκες</string>
-    <string name="light">Φωτεινό</string>
     <string name="link">Σύνδεση</string>
     <string name="link_note">Σημείωση σχετικά με τον σύνδεσμο</string>
     <string name="list_item_auto_sort">Ταξινόμηση στοιχείων λίστας</string>
@@ -356,12 +353,10 @@
     <string name="text_size_note_editor">Μέγεθος κειμένου (Επεξεργαστής σημειώσεων)</string>
     <string name="text_size_overview">Μέγεθος κειμένου (Επισκόπηση)</string>
     <string name="text_size_preview">Lorem ipsum dolor sit</string>
-    <string name="theme_use_dynamic_colors">Χρήση των χρωμάτων της ταπετσαρίας του συστήματος</string>
     <string name="time">Ώρα</string>
     <string name="time_24h">24 ώρες</string>
     <string name="time_am_pm">π.μ./μ.μ.</string>
     <string name="time_format_note_view">Μορφή ώρας Σημείωση Προβολή</string>
-    <string name="time_format_overview">Επισκόπηση της μορφής ώρας</string>
     <string name="to_pin_note_status_bar">Για να καρφιτσώσετε μια σημείωση στη γραμμή κατάστασης, επιτρέψτε στο Notes να στέλνει ειδοποιήσεις. Πατήστε «Ρυθμίσεις» &gt; «Δικαιώματα» και επιτρέψτε τις «Ειδοποιήσεις»</string>
     <string name="to_record_audio">Για να εγγράψετε ήχο, παραχωρήστε στο Notes πρόσβαση στο μικρόφωνό σας. Πατήστε «Ρυθμίσεις» &gt; «Δικαιώματα» και ενεργοποιήστε το «Μικρόφωνο»</string>
     <string name="unarchive">Μεταφορά στις &lt;&lt;Σημειώσεις&gt;&gt;</string>
