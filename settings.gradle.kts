@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NotallyX"
+rootProject.name = "Notes"
 include(":app")

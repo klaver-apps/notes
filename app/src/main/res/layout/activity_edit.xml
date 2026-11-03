@@ -59,7 +59,7 @@
             android:layout_height="1dp"
             android:visibility="invisible" />
 
-        <com.philkes.notallyx.presentation.view.misc.EditorScrollView
+        <com.klaver.notes.presentation.view.misc.EditorScrollView
             android:id="@+id/ScrollView"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -86,7 +86,7 @@
                     android:layout_height="wrap_content"
                     app:layout_constraintTop_toTopOf="parent">
 
-                    <com.philkes.notallyx.presentation.view.misc.AspectRatioRecyclerView
+                    <com.klaver.notes.presentation.view.misc.AspectRatioRecyclerView
                         android:id="@+id/ImagePreview"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
@@ -111,7 +111,7 @@
                         />
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
-                <com.philkes.notallyx.presentation.view.misc.StylableEditTextWithHistory
+                <com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
                     android:id="@+id/EnterTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -221,7 +221,7 @@
                     app:chipSpacingHorizontal="6dp"
                     app:chipSpacingVertical="6dp" />
 
-                <com.philkes.notallyx.presentation.view.misc.StylableEditTextWithHistory
+                <com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
                     android:id="@+id/EnterBody"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -366,7 +366,7 @@
 
             </LinearLayout>
 
-        </com.philkes.notallyx.presentation.view.misc.EditorScrollView>
+        </com.klaver.notes.presentation.view.misc.EditorScrollView>
 
         <!-- Predefined note colors, revealed above the bottom bar by its color button -->
         <HorizontalScrollView

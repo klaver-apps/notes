@@ -1,4 +1,4 @@
-NotallyX ist eine minimalistische Notiz-App mit einfachen Design und nützlichen Funktionen.
+Notes ist eine minimalistische Notiz-App mit einfachen Design und nützlichen Funktionen.
 
 <b>Organisation</b>
 

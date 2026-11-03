@@ -1,0 +1,191 @@
+package com.klaver.notes.presentation.view.note.action
+
+import android.app.Dialog
+import android.content.res.ColorStateList
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.LinearLayout
+import androidx.annotation.ColorInt
+import androidx.core.content.ContextCompat
+import androidx.core.widget.NestedScrollView
+import androidx.core.widget.TextViewCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.bottomsheet.BottomSheetDragHandleView
+import com.klaver.notes.databinding.BottomSheetActionBinding
+import com.klaver.notes.presentation.dp
+import com.klaver.notes.presentation.getColorFromAttr
+import com.klaver.notes.presentation.isLightColor
+import com.klaver.notes.presentation.setControlsContrastColorForAllViews
+import com.klaver.notes.presentation.setLightStatusAndNavBar
+
+/** Helper to create [BottomSheetDialogFragment] to display actions. */
+open class ActionBottomSheet(
+    private val actions: Collection<Action>,
+    @ColorInt private val color: Int? = null,
+) : BottomSheetDialogFragment() {
+
+    lateinit var layout: LinearLayout
+    lateinit var inflater: LayoutInflater
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
+        this.inflater = inflater
+        val scrollView =
+            NestedScrollView(requireContext()).apply {
+                layoutParams =
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+                isFillViewport = true
+            }
+        layout =
+            LinearLayout(context).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+                orientation = LinearLayout.VERTICAL
+                setPadding(8.dp, 0, 8.dp, 8.dp)
+            }
+        scrollView.addView(layout)
+        // M3 drag handle
+        layout.addView(
+            BottomSheetDragHandleView(requireContext()).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    )
+            }
+        )
+        createHeaderView(inflater, layout)?.let { layout.addView(it) }
+        val dangerColor = requireContext().getColorFromAttr(androidx.appcompat.R.attr.colorError)
+        actions.forEach { action ->
+            if (action.showDividerAbove) {
+                val divider =
+                    View(context).apply {
+                        layoutParams =
+                            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+                                .apply { setMargins(8.dp, 4.dp, 8.dp, 8.dp) }
+                        setBackgroundColor(
+                            context.getColorFromAttr(
+                                com.google.android.material.R.attr.colorOutlineVariant
+                            )
+                        )
+                    }
+                layout.addView(divider)
+            }
+            val textView =
+                BottomSheetActionBinding.inflate(inflater, layout, false).root.apply {
+                    text = action.label ?: getString(action.labelResId!!)
+                    val drawable =
+                        action.drawableResId?.let { ContextCompat.getDrawable(context, it) }
+                    setCompoundDrawablesWithIntrinsicBounds(drawable, null, null, null)
+                    setOnClickListener {
+                        if (action.callback(this@ActionBottomSheet)) {
+                            dismiss()
+                        }
+                    }
+                    isSelected = action.isSelected
+                    if (action.isDanger) {
+                        setTextColor(dangerColor)
+                        TextViewCompat.setCompoundDrawableTintList(
+                            this,
+                            ColorStateList.valueOf(dangerColor),
+                        )
+                    }
+                }
+            layout.addView(textView)
+        }
+
+        color?.let {
+            layout.apply {
+                setBackgroundColor(it)
+                setControlsContrastColorForAllViews(it, overwriteBackground = false)
+            }
+        }
+        return scrollView
+    }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val dialog =
+            BottomSheetDialog(
+                    requireContext(),
+                    com.klaver.notes.R.style.ThemeOverlay_App_BottomSheetDialog,
+                )
+                .apply {
+                    window?.setSoftInputMode(
+                        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                    )
+                }
+        color?.let {
+            dialog.window?.apply {
+                navigationBarColor = it
+                setLightStatusAndNavBar(it.isLightColor())
+            }
+        }
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {
+                bottomSheet ->
+                BottomSheetBehavior.from(bottomSheet).apply {
+                    state = BottomSheetBehavior.STATE_EXPANDED
+                    isHideable = true
+                    // Disable dragging changes to allow nested scroll
+                    setBottomSheetCallback(
+                        object : BottomSheetCallback() {
+                            override fun onStateChanged(bottomSheet: View, newState: Int) {
+                                if (newState == BottomSheetBehavior.STATE_HIDDEN) {
+                                    dismiss()
+                                }
+                            }
+
+                            override fun onSlide(bottomSheet: View, slideOffset: Float) {}
+                        }
+                    )
+                }
+            }
+        }
+        return dialog
+    }
+
+    /** Optional view displayed at the top of the sheet, below the drag handle. */
+    protected open fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup): View? = null
+
+    fun hide() {
+        (dialog as? BottomSheetDialog)?.behavior?.state = STATE_HIDDEN
+    }
+
+    override fun dismiss() {
+        if (isAdded) {
+            super.dismiss()
+        }
+    }
+}
+
+data class Action(
+    val labelResId: Int,
+    val drawableResId: Int? = null,
+    val label: String? = null,
+    val showDividerAbove: Boolean = false,
+    val isSelected: Boolean = false,
+    /** Destructive action, displayed with the error color. */
+    val isDanger: Boolean = false,
+    /**
+     * On click callback.
+     *
+     * @returns whether or not the BottomSheet should be hidden
+     */
+    val callback: (actionBottomSheet: ActionBottomSheet) -> Boolean,
+)

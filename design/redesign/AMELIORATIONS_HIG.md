@@ -19,7 +19,7 @@ Ce document confronte la maquette v1, l'app telle qu'elle est implémentée et l
 
 On garde Material 3. On reprend les **principes** d'Apple, pas son apparence (pas de Liquid Glass, pas de majuscules à chaque mot, pas de bouton « Terminé » mis en avant : sur Android, le retour enregistre déjà la note).
 
-| Notion Apple | Équivalent Material 3 dans NotallyX |
+| Notion Apple | Équivalent Material 3 dans Notes |
 |---|---|
 | Toolbar (haut) | `MaterialToolbar` / top app bar |
 | Toolbar (bas, iOS) | barre du bas de l'éditeur |
@@ -68,7 +68,7 @@ Effet d'ensemble : moins d'écrans intermédiaires (H1, H2, H5, H15), moins de c
 À conserver tel quel. C'est aussi une bonne grille pour juger les futurs écrans.
 
 - **Pas de titre redondant dans l'éditeur.** Apple cite exactement ce cas : Notes ne titre pas la note ouverte, sa première ligne suffit. Notre top bar d'éditeur est vide. ✓
-- **Pas de nom d'app comme titre** : l'accueil commence par la recherche, le tiroir n'a plus d'en-tête « NotallyX ». ✓
+- **Pas de nom d'app comme titre** : l'accueil commence par la recherche, le tiroir n'a plus d'en-tête « Notes ». ✓
 - **Retour et fermeture standards** (`←`, `✕`), sans texte « Retour ». ✓
 - **Trois groupes au maximum par barre** : en bas de l'éditeur, joindre/mise en forme/couleur · annuler/rétablir (deux groupes depuis H18). ✓
 - **Une seule action principale** : le FAB étendu, qui change selon l'onglet. ✓
@@ -418,7 +418,7 @@ Implémenté sur la branche `redesign/dark-first` (non commité au moment de la 
 | H10 | ✅ Page racine (Apparence, Notes et listes, Sauvegardes, Confidentialité, À propos) + « Langue et notifications » + « Avancé » ; une page par catégorie | `SettingsRootFragment`, `SettingsCategory`, `navigation.xml` |
 | H11 | ✅ Pastille « Autres couleurs… » en fin de rangée ; la couleur personnalisée courante y apparaît | `EditActivity.bindColorPalette` |
 | H12 | ✅ « Tout décocher » et « Supprimer… » sous l'en-tête des éléments cochés | `activity_edit.xml`, `EditListActivity` |
-| H13 | ✅ Barre du haut fixe ← · 📌 · ⋮, personnalisation et préférences supprimées (migration du schéma de préférences 2) | `EditActivity`, `NotallyXPreferences` |
+| H13 | ✅ Barre du haut fixe ← · 📌 · ⋮, personnalisation et préférences supprimées (migration du schéma de préférences 2) | `EditActivity`, `NotesPreferences` |
 | H14 | ⏳ Non fait (titres standards) | — |
 | H15 | ⏳ Non fait (« Joindre » reste une feuille) | — |
 | H16 | ⏳ Non fait | — |
@@ -438,7 +438,7 @@ Implémenté sur la branche `redesign/dark-first` (non commité au moment de la 
 - « Noter l'app », « Voir les journaux » et « Voir les plantages » sont regroupés dans « Aide et diagnostic », avec les entrées d'avis.
 
 **Tests**
-- `NotallyXPreferencesMigrationTest` : les tests des actions configurables sont remplacés par un test de la migration du schéma 2.
+- `NotesPreferencesMigrationTest` : les tests des actions configurables sont remplacés par un test de la migration du schéma 2.
 - `ScreenshotTests` : le test des Paramètres capture la page racine puis chaque catégorie ; nouvelles captures du menu Affichage, des couleurs de l'éditeur, de la page Apparence et du menu « Densité ».
 - `EditActivityTest` (instrumenté) : mis à jour pour « Libellés… » et la suppression du mode Lecture, non exécuté. `SettingsFragmentTest` (instrumenté) n'est pas adapté à la nouvelle navigation par catégories.
 

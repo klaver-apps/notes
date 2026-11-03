@@ -1,0 +1,70 @@
+package com.klaver.notes.di
+
+import android.content.ContextWrapper
+import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
+import com.klaver.notes.presentation.viewmodel.edit.NoteModel
+import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.ArchivedViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.DeletedViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.DisplayLabelViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.RemindersViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.UnlabeledViewModel
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.utils.AutoRemoveDeletedNotesWorker
+import com.klaver.notes.utils.backup.AutoBackupWorker
+import com.klaver.notes.utils.backup.CleanupMissingAttachmentsWorker
+import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.workmanager.dsl.worker
+import org.koin.androidx.workmanager.dsl.workerOf
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+
+val storageModule = module {
+    single { NotesPreferences.getInstance(androidContext() as ContextWrapper) }
+    single { NotesDatabase.getDatabase(androidContext() as ContextWrapper) }
+}
+
+private const val LEGACY_PACKAGE = "com.philkes.notallyx"
+
+/**
+ * WorkManager persists the fully qualified worker class name of every enqueued work. Works enqueued
+ * before the package was renamed from `com.philkes.notallyx` to `com.klaver.notes` still reference
+ * the old class names, so they are mapped to the current workers here (KoinWorkerFactory resolves
+ * workers by `named(workerClassName)`). Without this, existing periodic works would fail with a
+ * ClassNotFoundException instead of running.
+ */
+val workerModule = module {
+    workerOf(::AutoRemoveDeletedNotesWorker)
+    worker(named("$LEGACY_PACKAGE.utils.AutoRemoveDeletedNotesWorker")) { params ->
+        AutoRemoveDeletedNotesWorker(androidContext(), params.get(), get())
+    }
+    worker(named("$LEGACY_PACKAGE.utils.backup.AutoBackupWorker")) { params ->
+        AutoBackupWorker(androidContext(), params.get())
+    }
+    worker(named("$LEGACY_PACKAGE.utils.backup.CleanupMissingAttachmentsWorker")) { params ->
+        CleanupMissingAttachmentsWorker(androidContext(), params.get())
+    }
+}
+
+val viewModelModule = module {
+    viewModelOf(::MainActivityViewModel)
+    viewModelOf(::NotesFragmentViewModel)
+    viewModelOf(::NotesViewModel)
+    viewModelOf(::ArchivedViewModel)
+    viewModelOf(::DeletedViewModel)
+    viewModelOf(::DisplayLabelViewModel)
+    viewModelOf(::LabelsViewModel)
+    viewModelOf(::RemindersViewModel)
+    viewModelOf(::SettingsViewModel)
+    viewModelOf(::UnlabeledViewModel)
+    viewModelOf(::NoteModel)
+    viewModelOf(::EditActivityViewModel)
+}
+
+val appModules = listOf(storageModule, workerModule, viewModelModule)

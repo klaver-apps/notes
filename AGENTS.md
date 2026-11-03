@@ -1,8 +1,8 @@
-# AGENTS.md - NotallyX Development Guidelines for AI Agents
+# AGENTS.md - Notes Development Guidelines for AI Agents
 
 ## Project Overview & Purpose
 
-**NotallyX** is an open-source, minimalistic, yet feature-rich note-taking Android application built with Kotlin. It provides users with a distraction-free experience for creating text notes, task lists, rich-text formatting, media attachments (images, audio, files), labels, reminders, and encrypted backups.
+**Notes** (a fork of [NotallyX](https://github.com/Crustack/NotallyX)) is an open-source, minimalistic, yet feature-rich note-taking Android application built with Kotlin. It provides users with a distraction-free experience for creating text notes, task lists, rich-text formatting, media attachments (images, audio, files), labels, reminders, and encrypted backups.
 
 - **Target Platform**: Android (Min SDK: 24, Compile/Target SDK: 36, JVM Target: 17).
 - **Core Architecture**: MVVM (Model-View-ViewModel) architecture backed by Android Jetpack components (Room, Kotlin Coroutines Flow/StateFlow, ViewModel, Navigation Component, WorkManager), Koin Dependency Injection, with ViewBinding and DataBinding.
@@ -34,13 +34,14 @@
   - Always handle coroutine exceptions using `CoroutineExceptionHandler` or try-catch blocks around suspend calls.
 
 ### Database & Storage Patterns
-- **Database**: Room Database (`NotallyDatabase`, versioned with KSP schema exports in `app/schemas/`).
+- **Database**: Room Database (`NotesDatabase`, versioned with KSP schema exports in `app/schemas/`).
 - **Encryption**: Optional SQLCipher database encryption (`net.zetetic:sqlcipher-android`) and AndroidX Security EncryptedSharedPreferences for sensitive settings.
 - **Storage Strategy**:
   - Internal storage for private app data and default SQLite database.
   - Optional external storage mode (`dataInPublicFolder`).
   - Strict WAL checkpointing (`pragma WAL_CHECKPOINT(FULL)`) before any database export, backup, or replacement.
 - **Type Converters**: `Converters.kt` converts complex models (spans, attachments, folders, reminders, labels) to/from JSON strings.
+- **Legacy NotallyX identifiers (never rename)**: the app was renamed from NotallyX (package `com.philkes.notallyx`) to Notes (`com.klaver.notes`) while already installed with real data. These values are persisted on devices, in backups or by the system and must keep their old spelling: `NotesDatabase.DATABASE_NAME` (`NotallyDatabase`), backup file names `NotallyX_AutoBackup*` / `NotallyX_Backup_*`, the Keystore alias `notallyx_database_encryption_key`, the log file `notallyx-logs`, the WorkManager unique work names `com.philkes.notallyx.AutoBackupWork` / `com.philkes.notallyx.AutoRemoveDeletedNotes`, the preference value `START_VIEW_UNLABELED`, intent actions/extras (`com.philkes.notallyx.ACTION_*`, `notallyx.intent.extra.*`) and notification tags/groups (`notallyx.notifications.*`). `workerModule` (`di/AppModule.kt`) maps the old worker class names still stored by WorkManager to the current workers.
 
 ### App Documentation
 - **Docusaurus Website**: App user and developer documentation is located in `@documentation` (`/documentation`). It is a Docusaurus website containing feature guides, setup instructions, FAQs, settings, security & privacy details, and contribution docs.
@@ -50,14 +51,14 @@
 ## Repository Directory Map
 
 ```
-NotallyX/
+Notes/
 ├── app/
 │   ├── schemas/                                       # Room schema exports
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── AndroidManifest.xml                    # Manifest, permissions, activities
-│   │   │   ├── java/com/philkes/notallyx/
-│   │   │   │   ├── NotallyXApplication.kt             # Application entry point & Koin initialization
+│   │   │   ├── java/com/klaver/notes/
+│   │   │   │   ├── NotesApplication.kt                # Application entry point & Koin initialization
 │   │   │   │   ├── data/                              # Data layer: Room DB, DAOs, entities, importers
 │   │   │   │   │   ├── dao/                           # Room DAOs (BaseNoteDao, LabelDao, CommonDao)
 │   │   │   │   │   ├── imports/                       # Importers (Google Keep, Evernote, Quillpad, JSON, TXT)
@@ -66,7 +67,7 @@ NotallyX/
 │   │   │   │   ├── presentation/                      # Presentation layer: UI & ViewModels
 │   │   │   │   │   ├── activity/                      # Activities & Fragments (MainActivity, EditNoteActivity)
 │   │   │   │   │   ├── view/                          # ViewHolders, Adapters, custom UI components
-│   │   │   │   │   └── viewmodel/                     # ViewModels (BaseNoteModel, NotallyModel)
+│   │   │   │   │   └── viewmodel/                     # ViewModels (BaseNoteModel, NoteModel)
 │   │   │   │   └── utils/                             # Utilities: Backup, security, formatting, media
 │   │   │   └── res/                                   # Resources (layouts, drawables, navigation, values)
 │   │   ├── test/                                      # Unit & Robolectric test suite and resources
@@ -172,9 +173,9 @@ class FeatureFragment : Fragment(R.layout.fragment_feature) {
 
 ### 2. Creating a Database Migration
 When modifying Room entities (`BaseNote`, `Label`, etc.):
-1. Update entity classes in `com.philkes.notallyx.data.model`.
-2. Increment the `version` number in `@Database(entities = [...], version = NEW_VERSION)` in `NotallyDatabase.kt`.
-3. Define the `Migration` object in `NotallyDatabase.kt`:
+1. Update entity classes in `com.klaver.notes.data.model`.
+2. Increment the `version` number in `@Database(entities = [...], version = NEW_VERSION)` in `NotesDatabase.kt`.
+3. Define the `Migration` object in `NotesDatabase.kt`:
    ```kotlin
    val MIGRATION_11_12 = object : Migration(11, 12) {
        override fun migrate(db: SupportSQLiteDatabase) {
@@ -182,9 +183,9 @@ When modifying Room entities (`BaseNote`, `Label`, etc.):
        }
    }
    ```
-4. Add the migration object to `MIGRATIONS` array in `NotallyDatabase.kt`.
+4. Add the migration object to `MIGRATIONS` array in `NotesDatabase.kt`.
 5. Run `./gradlew kspDebugKotlin` to regenerate the Room schema JSON in `app/schemas/`.
-6. Write migration verification tests in `app/src/test/kotlin/com/philkes/notallyx/data/`.
+6. Write migration verification tests in `app/src/test/kotlin/com/klaver/notes/data/`.
 
 ---
 
@@ -246,10 +247,10 @@ class NoteHelperTest {
 2. **Naming Conventions**:
    - Entities & Models: PascalCase data classes (`BaseNote`, `Label`, `Attachment`).
    - DAOs: Interface suffix `*Dao` (`BaseNoteDao`, `LabelDao`).
-   - ViewModels: `*Model` or `*ViewModel` (`BaseNoteModel`, `NotallyModel`).
+   - ViewModels: `*Model` or `*ViewModel` (`BaseNoteModel`, `NoteModel`).
    - Activities & Fragments: `*Activity`, `*Fragment` (`EditNoteActivity`, `NotesFragment`).
    - Adapters & ViewHolders: `*Adapter`, `*VH` (`BaseNoteAdapter`, `BaseNoteVH`).
-   - Preferences: Wrapper properties in `NotallyXPreferences`.
+   - Preferences: Wrapper properties in `NotesPreferences`.
 3. **Error Handling**:
    - Catch specific exceptions rather than swallowing generic `Throwable`.
    - Provide user feedback using `showToast`, `showSnackbar`, or error dialogs.

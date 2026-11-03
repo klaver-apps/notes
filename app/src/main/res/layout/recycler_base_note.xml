@@ -70,7 +70,7 @@
             android:scaleType="center"
             android:src="@drawable/broken_image" />
 
-        <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+        <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
             android:id="@+id/Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -82,7 +82,7 @@
             android:textColor="?attr/colorOnSurface"
             android:textIsSelectable="false" />
 
-        <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+        <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
             android:id="@+id/Note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -104,52 +104,52 @@
             android:paddingTop="10dp"
             android:paddingEnd="16dp">
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <com.philkes.notallyx.presentation.view.misc.highlightableview.HighlightableTextView
+            <com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
                 style="@style/CardListItem"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />

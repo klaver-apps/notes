@@ -1,7 +1,8 @@
 <h2 align="center">
     <img src="fastlane/metadata/android/en-US/images/icon.png" alt="icon" width="90"/>
     <br />
-    <b><a href="https://crustack.github.io/NotallyX/">NotallyX | Minimalistic note taking app</a></b>
+    <b>Notes | Minimalistic note taking app</b>
+    <p>Personal fork of <a href="https://github.com/Crustack/NotallyX">NotallyX</a> by Crustack (application ID <code>com.klaver.notes</code>). The store badges below link to the original NotallyX app.</p>| Minimalistic note taking app</a></b>
     <p>
         <center>
             <a href="https://ko-fi.com/crustack"><img alt='Donate' height='30' src='documentation/static/img/kofi_donate.svg' /></a>
@@ -65,8 +66,8 @@ When using the app and an unknown error occurs, causing the app to crash you wil
 #### Beta Releases
 
 I occasionally release BETA versions of the app during development, since its very valuable for me to get feedback before publicly releasing a new version.
-These BETA releases have another `applicationId` as the release versions, thats why when you install a BETA version it will show up on your device as a separate app called `NotallyX BETA`.
-BETA versions also have their own data, they do not use the data of your NotallyX app
+These BETA releases have another `applicationId` as the release versions, thats why when you install a BETA version it will show up on your device as a separate app called `Notes BETA`.
+BETA versions also have their own data, they do not use the data of your Notes app
 You can download the most recent BETA release [here on Github](https://github.com/Crustack/NotallyX/releases/tag/beta)
 
 #### APK Signing Certifcate Fingerprint
@@ -88,6 +89,8 @@ The project is a default Android project written in Kotlin, I highly recommend u
 Before submitting your proposed changes as a Pull-Request, make sure all tests are still working (`./gradlew test`), and run `./gradlew ktfmtFormat` for common formatting (also executed automatically as pre-commit hook).
 
 ### Attribution
+Notes is a fork of [NotallyX](https://github.com/Crustack/NotallyX), developed by [Crustack](https://github.com/Crustack).
+
 The original Notally project was developed by [OmGodse](https://github.com/OmGodse) under the [GPL 3.0 License](https://github.com/OmGodse/Notally/blob/master/LICENSE.md).
 
 In accordance to GPL 3.0, this project is licensed under the same [GPL 3.0 License](https://github.com/Crustack/NotallyX/blob/main/LICENSE.md).

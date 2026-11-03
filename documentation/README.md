@@ -1,6 +1,6 @@
-# NotallyX Documentation
+# Notes Documentation
 
-This directory contains the source code for the official **NotallyX** user and developer documentation website, built with [Docusaurus 3](https://docusaurus.io/).
+This directory contains the source code for the official **Notes** user and developer documentation website, built with [Docusaurus 3](https://docusaurus.io/).
 
 The documentation is automatically built and deployed to:
 👉 **[https://crustack.github.io/NotallyX/](https://crustack.github.io/NotallyX/)**

@@ -1,4 +1,4 @@
-# NotallyX — Analyse UX & proposition de redesign « dark-first »
+# Notes — Analyse UX & proposition de redesign « dark-first »
 
 > Document de travail · novembre 2026
 > Maquette associée : [`maquette.html`](./maquette.html) (à ouvrir dans un navigateur ; un sélecteur permet de basculer Sombre / AMOLED / Clair).
@@ -26,7 +26,7 @@
 | # | Problème | Où |
 |---|----------|----|
 | P1 | **Les couleurs de notes sont des pastels clairs appliqués tels quels en mode sombre.** Une note « Corail » affiche une carte `#FAAFA9` sur un fond `#121318`, et l'éditeur entier (barres + barre d'état) devient rose vif. C'est le principal frein au « dark-first ». | `Color.kt`, `UiExtensions.extractColor()`, `EditActivity.setColor()` |
-| P2 | Le thème est conçu en clair d'abord (`Theme.Material3.Light`, primaire `#7285D0` peu contrasté). Le sombre est une surcharge `values-night` et le thème par défaut est `FOLLOW_SYSTEM`. | `themes.xml`, `NotallyXPreferences.theme` |
+| P2 | Le thème est conçu en clair d'abord (`Theme.Material3.Light`, primaire `#7285D0` peu contrasté). Le sombre est une surcharge `values-night` et le thème par défaut est `FOLLOW_SYSTEM`. | `themes.xml`, `NotesPreferences.theme` |
 | P3 | **Deux FAB empilés de même taille et même couleur** (« Faire une liste » au-dessus de « Prendre une note ») : aucune hiérarchie, ils masquent le contenu, et ils font doublon avec les nouveaux onglets Notes/Listes. | `activity_main.xml` |
 | P4 | **Les cartes sont surchargées** : la date (« Créée le … ») s'intercale entre le titre et le contenu, les libellés sont de grandes puces contournées, le « + 2 » des listes utilise l'icône *ajouter*, le compteur d'images utilise l'icône *ajouter des images*. | `recycler_base_note.xml`, `BaseNoteVH.kt` |
 | P5 | La recherche est une icône qui ouvre un autre fragment. Il existe une préférence « Toujours afficher la barre de recherche » pour compenser. | `MainActivity.onCreateOptionsMenu`, `fragment_notes.xml` |
@@ -96,7 +96,7 @@ Chaque point suit le schéma **Constat → Pourquoi c'est gênant → Propositio
 - Palette sombre resserrée et neutre (voir §4.1), primaire inchangé `#B7C4FF` pour garder l'identité.
 - Primaire clair assombri à `#4E5C92` (contraste d'environ 6,4:1 sur `#FAF8FF`).
 
-**Mise en œuvre.** `values/themes.xml` passe à `Theme.Material3.DayNight.NoActionBar`. On ajuste quelques valeurs de `values-night/colors.xml`. On ajoute la préférence `amoledBlack` (en migrant `SUPER_DARK` vers `DARK` + `amoledBlack=true`) et un overlay `ThemeOverlay.App.Amoled` appliqué dans `NotallyXApplication` à la place du traitement actuel de `SUPER_DARK`.
+**Mise en œuvre.** `values/themes.xml` passe à `Theme.Material3.DayNight.NoActionBar`. On ajuste quelques valeurs de `values-night/colors.xml`. On ajoute la préférence `amoledBlack` (en migrant `SUPER_DARK` vers `DARK` + `amoledBlack=true`) et un overlay `ThemeOverlay.App.Amoled` appliqué dans `NotesApplication` à la place du traitement actuel de `SUPER_DARK`.
 
 ### 3.2 Couleurs des notes en mode sombre (P1, le point le plus important)
 
@@ -260,7 +260,7 @@ Les chaînes passent dans `strings.xml` et sont donc traduisibles.
 ### 3.10 Tiroir de navigation
 
 **Constat.**
-- En-tête = une `MaterialToolbar` contenant « NotallyX » en `colorPrimary`, ce qui est volumineux et ne sert à rien.
+- En-tête = une `MaterialToolbar` contenant « Notes » en `colorPrimary`, ce qui est volumineux et ne sert à rien.
 - Ordre actuel : Notes │ *Sans libellé*, *Libellés* (gestion), libellés… │ Corbeille, Archives │ Rappels, Paramètres.
 - « Libellés » (écran de gestion) et « Sans libellé » sont **avant** la liste des libellés et présentés comme des destinations au même niveau. L'entrée de gestion se confond avec un filtre.
 - Aucun compteur, angles droits.

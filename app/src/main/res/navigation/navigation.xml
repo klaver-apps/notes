@@ -5,7 +5,7 @@
 
     <fragment
         android:id="@+id/Notes"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.NotesOverviewFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.NotesOverviewFragment"
         android:label="">
 
         <action
@@ -19,7 +19,7 @@
 
     <fragment
         android:id="@+id/Labels"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.LabelsFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.LabelsFragment"
         android:label="@string/labels">
 
         <action
@@ -34,7 +34,7 @@
 
     <fragment
         android:id="@+id/Deleted"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.DeletedFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.DeletedFragment"
       android:label="@string/deleted" >
 
         <action
@@ -48,7 +48,7 @@
 
     <fragment
         android:id="@+id/Archived"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.ArchivedFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.ArchivedFragment"
       android:label="@string/archived" >
         <action
           android:id="@+id/ArchivedToSearch"
@@ -61,19 +61,19 @@
 
     <fragment
       android:id="@+id/Reminders"
-      android:name="com.philkes.notallyx.presentation.activity.main.fragment.RemindersFragment"
+      android:name="com.klaver.notes.presentation.activity.main.fragment.RemindersFragment"
       android:label="">
     </fragment>
 
     <fragment
         android:id="@+id/Settings"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.settings.SettingsRootFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsRootFragment"
         android:label="" />
 
     <!-- One category of the settings, see SettingsCategory -->
     <fragment
         android:id="@+id/SettingsCategory"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.settings.SettingsFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment"
         android:label="">
         <argument
             android:name="category"
@@ -85,16 +85,16 @@
 
     <fragment
         android:id="@+id/Search"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.SearchFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.SearchFragment"
         android:label="">
         <argument
           android:name="initialFolder"
-          app:argType="com.philkes.notallyx.data.model.Folder" />
+          app:argType="com.klaver.notes.data.model.Folder" />
     </fragment>
 
     <fragment
         android:id="@+id/DisplayLabel"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.DisplayLabelFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment"
         android:label="{notallyx.intent.extra.DISPLAYED_LABEL}">
         <argument
             android:name="notallyx.intent.extra.DISPLAYED_LABEL"
@@ -103,7 +103,7 @@
 
     <fragment
         android:id="@+id/Unlabeled"
-        android:name="com.philkes.notallyx.presentation.activity.main.fragment.UnlabeledFragment"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.UnlabeledFragment"
         android:label="@string/unlabeled" />
 
 </navigation>

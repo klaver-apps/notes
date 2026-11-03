@@ -5,7 +5,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
-  title: 'NotallyX',
+  title: 'Notes',
   tagline: 'A simple and minimalistic open source notes app',
   favicon: 'img/favicon.ico',
 
@@ -69,9 +69,9 @@ const config: Config = {
     // Replace with your project's social card
     image: 'img/featureGraphic.png',
     navbar: {
-      title: 'NotallyX',
+      title: 'Notes',
       logo: {
-        alt: 'NotallyX Logo',
+        alt: 'Notes Logo',
         src: 'img/logo.png',
       },
       items: [

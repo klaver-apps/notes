@@ -15,7 +15,7 @@ function HomepageHeader() {
     <header className={clsx('hero', styles.heroBanner)}>
       <div className="container">
         <div className="text--center">
-          <img src={image} alt="NotallyX Logo" />
+          <img src={image} alt="Notes Logo" />
         </div>
         <Heading as="h1" className="hero__title">
           {siteConfig.title}
@@ -48,7 +48,7 @@ export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   return (
     <Layout
-      description="NotallyX - A simple and minimalistic open source notes app">
+      description="Notes - A simple and minimalistic open source notes app">
       <HomepageHeader />
       <main>
         <HomepageFeatures />

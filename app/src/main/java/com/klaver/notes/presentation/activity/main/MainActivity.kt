@@ -1,0 +1,1066 @@
+package com.klaver.notes.presentation.activity.main
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.transition.ChangeBounds
+import android.transition.TransitionManager
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.Menu
+import android.view.Menu.CATEGORY_CONTAINER
+import android.view.Menu.CATEGORY_SYSTEM
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.AppCompatTextView
+import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.TooltipCompat
+import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.widget.TextViewCompat
+import androidx.core.widget.doAfterTextChanged
+import androidx.drawerlayout.widget.DrawerLayout
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavController
+import androidx.navigation.NavOptionsBuilder
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.navOptions
+import androidx.navigation.ui.AppBarConfiguration
+import androidx.navigation.ui.navigateUp
+import androidx.navigation.ui.setupActionBarWithNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.transition.platform.MaterialFade
+import com.klaver.notes.R
+import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.ConverterErrorReporter
+import com.klaver.notes.data.model.Label
+import com.klaver.notes.data.model.Type
+import com.klaver.notes.databinding.ActivityMainBinding
+import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
+import com.klaver.notes.presentation.activity.LockedActivity
+import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
+import com.klaver.notes.presentation.activity.main.fragment.NotesFragment
+import com.klaver.notes.presentation.activity.main.fragment.SearchFragment
+import com.klaver.notes.presentation.activity.note.EditListActivity
+import com.klaver.notes.presentation.activity.note.EditNoteActivity
+import com.klaver.notes.presentation.activity.note.NoteActionHandler
+import com.klaver.notes.presentation.activity.note.handleRejection
+import com.klaver.notes.presentation.collectIn
+import com.klaver.notes.presentation.dp
+import com.klaver.notes.presentation.getColorFromAttr
+import com.klaver.notes.presentation.hideKeyboard
+import com.klaver.notes.presentation.repeatOnLifecycleScope
+import com.klaver.notes.presentation.setupProgressDialog
+import com.klaver.notes.presentation.showKeyboard
+import com.klaver.notes.presentation.showToast
+import com.klaver.notes.presentation.view.misc.AnchoredMenu
+import com.klaver.notes.presentation.view.misc.withArrowIcons
+import com.klaver.notes.presentation.viewmodel.ExportMimeType
+import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
+import com.klaver.notes.presentation.viewmodel.main.NavigationCounts
+import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_EMPTY
+import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_NONE
+import com.klaver.notes.presentation.viewmodel.preference.NOTES_SORT_BY_MENU_ORDER
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_DEFAULT
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_UNLABELED
+import com.klaver.notes.presentation.viewmodel.preference.NotesSort
+import com.klaver.notes.presentation.viewmodel.preference.NotesView
+import com.klaver.notes.presentation.viewmodel.preference.defaultDirection
+import com.klaver.notes.presentation.viewmodel.preference.directionLabels
+import com.klaver.notes.presentation.viewmodel.preference.labelResId
+import com.klaver.notes.presentation.viewmodel.progress.MigrationProgress
+import com.klaver.notes.utils.LATEST_DATA_SCHEMA
+import com.klaver.notes.utils.backup.exportNotes
+import com.klaver.notes.utils.log
+import com.klaver.notes.utils.runMigrations
+import com.klaver.notes.utils.security.AuthenticatorProvider
+import com.klaver.notes.utils.showErrorDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.viewModel
+
+class MainActivity : LockedActivity<ActivityMainBinding>() {
+
+    private val notesFragmentModel: NotesFragmentViewModel by viewModel()
+    private val mainActivityViewModel: MainActivityViewModel by viewModel()
+
+    private lateinit var navController: NavController
+    private lateinit var configuration: AppBarConfiguration
+    private lateinit var exportFileActivityResultLauncher: ActivityResultLauncher<Intent>
+    private lateinit var exportNotesActivityResultLauncher: ActivityResultLauncher<Intent>
+
+    private var isStartViewFragment = false
+    private val actionModeCancelCallback =
+        object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                notesFragmentModel.actionMode.close(true)
+            }
+        }
+
+    var getCurrentFragmentNotes: (() -> Collection<BaseNote>?)? = null
+
+    override fun onSupportNavigateUp(): Boolean {
+        if (navController.currentDestination?.id == R.id.Search) {
+            closeSearch()
+            return true
+        }
+        notesFragmentModel.keyword = ""
+        return navController.navigateUp(configuration)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.Toolbar)
+        configureEdgeToEdgeInsets()
+
+        setupFAB()
+        setupSearchField()
+        setupMenu()
+        setupActionMode()
+        setupNavigation()
+
+        setupActivityResultLaunchers()
+
+        checkForMigrations(savedInstanceState)
+
+        ConverterErrorReporter.errors.collectIn(this@MainActivity) { throwable ->
+            if (throwable == null) {
+                return@collectIn
+            }
+            application.log("Converters", throwable = throwable)
+            if (ConverterErrorReporter.activeDialogs.isEmpty()) {
+                showErrorDialog(
+                        throwable,
+                        R.string.error,
+                        getString(R.string.error_loading_data, getString(R.string.clean_up)),
+                        neutralButtonTextResId = R.string.clean_up,
+                        neutralButtonClickListener = { dialog, _ ->
+                            ConverterErrorReporter.dismissAllDialogs()
+                            mainActivityViewModel.cleanupDatabase {
+                                showToast(getString(R.string.cleanup_finished_title))
+                            }
+                        },
+                    )
+                    ?.let { ConverterErrorReporter.registerDialog(it) }
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (notesFragmentModel.actionMode.enabled.value) {
+                        return
+                    }
+                    if (navController.currentDestination?.id == R.id.Search) {
+                        // Collapses the search back into the search bar it was opened from
+                        closeSearch()
+                    } else if (
+                        !isStartViewFragment &&
+                            !intent.getBooleanExtra(EXTRA_SKIP_START_VIEW_ON_BACK, false)
+                    ) {
+                        navigateToStartView()
+                    } else {
+                        finish()
+                    }
+                }
+            },
+        )
+        onBackPressedDispatcher.addCallback(this, actionModeCancelCallback)
+
+        mainActivityViewModel.progress.setupProgressDialog(this)
+        notesFragmentModel.progress.setupProgressDialog(this)
+    }
+
+    override fun initViewModel() {
+        // Observers are started in checkForMigrations -> proceed()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            NoteActionHandler.REQUEST_NOTIFICATION_PERMISSION_PIN_TO_STATUS -> {
+                if (
+                    grantResults.isNotEmpty() &&
+                        grantResults[0] == PackageManager.PERMISSION_GRANTED
+                ) {
+                    val baseNotes = notesFragmentModel.actionMode.selectedNotes.values
+                    notesFragmentModel.pinBaseNotesToStatusBar(
+                        this@MainActivity,
+                        baseNotes.any { !it.isPinnedToStatus },
+                    )
+                } else handleRejection(R.string.to_pin_note_status_bar)
+            }
+        }
+    }
+
+    private fun checkForMigrations(savedInstanceState: Bundle?) {
+        // Run migrations first (blocking dialog), then proceed with initial navigation
+        val proceed: () -> Unit = {
+            mainActivityViewModel.startObserving()
+            val fragmentIdToLoad = intent.getIntExtra(EXTRA_FRAGMENT_TO_OPEN, -1)
+            if (fragmentIdToLoad != -1) {
+                navController.navigate(fragmentIdToLoad, intent.extras)
+            } else if (savedInstanceState == null) {
+                navigateToStartView()
+            }
+        }
+        if (preferences.dataSchemaId.value < LATEST_DATA_SCHEMA) {
+            migrationProgress.setupProgressDialog(this)
+            lifecycleScope.launch {
+                // Initial title
+                setMigrationProgress(
+                    MigrationProgress(R.string.migrating_data, indeterminate = true)
+                )
+                val migrationResult = application.runMigrations { titleId ->
+                    setMigrationProgress(MigrationProgress(titleId, indeterminate = true))
+                }
+                // Dismiss
+                setMigrationProgress(MigrationProgress(R.string.migrating_data, inProgress = false))
+                if (migrationResult.showBiometricWarning) {
+                    showBiometricEncryptionWarningDialog()
+                }
+                proceed()
+            }
+        } else {
+            proceed()
+        }
+    }
+
+    private fun showBiometricEncryptionWarningDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.biometric_lock)
+            .setMessage(R.string.biometric_encryption_experimental_warning)
+            .setPositiveButton(R.string.decrypt) { _, _ ->
+                AuthenticatorProvider.instance.authenticate(
+                    this,
+                    preferences.iv.value,
+                    isForDecrypt = true,
+                    onSuccess = { cipher ->
+                        DatabaseTransitionActivity.start(
+                            this,
+                            enableBiometricLock = true,
+                            encryptDatabase = false,
+                            cipher = cipher,
+                        )
+                    },
+                ) {}
+            }
+            .setNegativeButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun configureEdgeToEdgeInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val navHostFragment = binding.NavHostFragment
+        ViewCompat.setOnApplyWindowInsetsListener(binding.RelativeLayout) { view, insets ->
+            val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
+
+            // Apply padding to the main content views
+            // Top margin for the Toolbar to avoid being under the status bar
+            topInset = systemBarsInsets.top
+            updateToolbarMargins()
+
+            binding.ActionMode.apply {
+                (layoutParams as ViewGroup.MarginLayoutParams).topMargin =
+                    systemBarsInsets.top + 4.dp
+                requestLayout()
+            }
+
+            // TakeNote FAB is at the very bottom
+            binding.TakeNote.apply {
+                val marginLayoutParams = layoutParams as ViewGroup.MarginLayoutParams
+                marginLayoutParams.bottomMargin = 16.dp + systemBarsInsets.bottom + imeInsets.bottom
+                marginLayoutParams.marginEnd = 16.dp
+                requestLayout()
+            }
+
+            // The ActionMode toolbar's position will naturally be below the Toolbar,
+            // so its top offset is handled by the Toolbar's adjustment.
+
+            // The main content (NavHostFragment) needs bottom padding to avoid
+            // being obscured by the system navigation bar and the keyboard.
+            // If NavHostFragment contains a ScrollView/RecyclerView, you might apply
+            // this padding to that scrollable view instead for better behavior.
+            navHostFragment.apply {
+                setPadding(
+                    paddingLeft,
+                    paddingTop,
+                    paddingRight,
+                    systemBarsInsets.bottom + imeInsets.bottom,
+                )
+            }
+            insets
+        }
+    }
+
+    private var topInset = 0
+    private var isSearchBarMode = false
+    private val toolbarHeight by lazy { binding.Toolbar.layoutParams.height }
+
+    /**
+     * On the notes overview and in the search the top bar is displayed as a search bar (M3 "search
+     * bar"): a pill containing the navigation button, the search field and an action. Between both
+     * screens the pill stays in place, only its field becomes editable, see [setSearchFieldActive].
+     */
+    private fun setSearchBarMode(enabled: Boolean) {
+        if (enabled != isSearchBarMode && binding.Toolbar.isLaidOut) {
+            // The bar turns into a pill (and back) instead of jumping
+            TransitionManager.beginDelayedTransition(
+                binding.Toolbar.parent as ViewGroup,
+                ChangeBounds()
+                    .addTarget(binding.Toolbar)
+                    .setDuration(SEARCH_BAR_TRANSITION_MS)
+                    .setInterpolator(FastOutSlowInInterpolator()),
+            )
+        }
+        isSearchBarMode = enabled
+        binding.Toolbar.apply {
+            if (enabled) {
+                setBackgroundResource(R.drawable.search_bar_background)
+            } else background = null
+        }
+        binding.EnterSearchKeyword.isVisible = enabled
+        updateToolbarMargins()
+    }
+
+    private fun updateToolbarMargins() {
+        binding.Toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            // Same total height in both modes, so that the content below does not jump when
+            // navigating between the overview (search bar) and the other screens (toolbar)
+            height =
+                if (isSearchBarMode) toolbarHeight - 2 * SEARCH_BAR_VERTICAL_MARGIN.dp
+                else toolbarHeight
+            topMargin = topInset + if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
+            bottomMargin = if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
+            marginStart = if (isSearchBarMode) 16.dp else 0
+            marginEnd = if (isSearchBarMode) 16.dp else 0
+        }
+    }
+
+    private var isSearchFieldActive = false
+
+    private fun setupSearchField() {
+        binding.EnterSearchKeyword.apply {
+            // On the overview the field is a button opening the search
+            setOnClickListener { if (!isSearchFieldActive) openSearch() }
+            doAfterTextChanged { text ->
+                if (!isSearchFieldActive) return@doAfterTextChanged
+                val keyword = text?.toString().orEmpty()
+                if (notesFragmentModel.keyword != keyword) {
+                    notesFragmentModel.keyword = keyword
+                }
+            }
+            setOnEditorActionListener { view, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    // Results are updated while typing: the key only reveals all of them
+                    hideKeyboard(view)
+                    true
+                } else false
+            }
+        }
+    }
+
+    /**
+     * In the search the field of the search bar is editable and focused with the keyboard open, on
+     * the overview it only displays the hint.
+     */
+    private fun setSearchFieldActive(active: Boolean) {
+        if (active == isSearchFieldActive) return
+        isSearchFieldActive = active
+        binding.EnterSearchKeyword.apply {
+            isFocusable = active
+            isFocusableInTouchMode = active
+            isCursorVisible = active
+            if (active) {
+                val keyword = notesFragmentModel.keyword
+                if (text?.toString() != keyword) {
+                    setText(keyword)
+                    setSelection(keyword.length)
+                }
+                focusSearchField()
+            } else {
+                hideKeyboard(this)
+                setText("")
+                clearFocus()
+            }
+        }
+    }
+
+    /** Focuses the field of the search bar and opens the keyboard, while the search is open. */
+    internal fun focusSearchField() {
+        if (!isSearchFieldActive) return
+        binding.EnterSearchKeyword.apply {
+            requestFocus()
+            // Once the field is focusable and attached to the window
+            post { if (isSearchFieldActive && hasFocus()) showKeyboard(this) }
+        }
+    }
+
+    /** Hint of the search field: what the search bar of the overview searches. */
+    private fun updateSearchHint() {
+        val searchesNotesOverview =
+            when (navController.currentDestination?.id) {
+                R.id.Notes -> true
+                R.id.Search -> navController.previousBackStackEntry?.destination?.id == R.id.Notes
+                else -> false
+            }
+        binding.EnterSearchKeyword.setHint(
+            when {
+                !searchesNotesOverview -> R.string.search
+                fabType == Type.LIST -> R.string.search_lists
+                else -> R.string.search_notes
+            }
+        )
+    }
+
+    /**
+     * Opens the search from the current screen. From the notes overview the search bar stays in
+     * place and becomes editable while the results fade in over the notes, like an M3 search view,
+     * without any blank frame between both screens.
+     */
+    private fun openSearch() {
+        navController.navigate(
+            R.id.Search,
+            Bundle().apply {
+                putSerializable(
+                    SearchFragment.EXTRA_INITIAL_FOLDER,
+                    notesFragmentModel.folder.value,
+                )
+                putSerializable(
+                    SearchFragment.EXTRA_INITIAL_LABEL,
+                    notesFragmentModel.currentLabel,
+                )
+            },
+            navOptions {
+                anim {
+                    // When opening, the incoming search is drawn above the outgoing screen, which
+                    // stays in place below it until it is covered. When going back the outgoing
+                    // search is drawn above: it fades out, revealing the screen below it
+                    enter = R.anim.search_enter
+                    exit = R.anim.search_hold
+                    popEnter = R.anim.search_hold
+                    popExit = R.anim.search_exit
+                }
+            },
+        )
+    }
+
+    /** Leaves the search, back to the screen it was opened from. */
+    private fun closeSearch() {
+        notesFragmentModel.keyword = ""
+        navController.popBackStack()
+    }
+
+    /**
+     * "View" menu of the overview: layout (list/grid), sort criterion and direction. Sorting is a
+     * task-specific option, so it is changed where its result is visible rather than in the
+     * settings.
+     */
+    private fun showViewOptionsMenu() {
+        val anchor = findViewById<View>(ACTION_TOGGLE_VIEW) ?: binding.Toolbar
+        val currentView = preferences.notesView.value
+        val currentSort = preferences.notesSorting.value
+        val save: (suspend () -> Unit) -> Unit = { action ->
+            lifecycleScope.launch(Dispatchers.IO) { action() }
+        }
+        AnchoredMenu(anchor)
+            .segmented(
+                listOf(
+                    R.string.list to R.drawable.view_agenda,
+                    R.string.grid to R.drawable.grid_view,
+                ),
+                if (currentView == NotesView.GRID) 1 else 0,
+            ) { index ->
+                val view = if (index == 1) NotesView.GRID else NotesView.LIST
+                save { preferences.notesView.save(view) }
+            }
+            .divider()
+            .header(R.string.sort_by)
+            .apply {
+                NOTES_SORT_BY_MENU_ORDER.forEach { sortBy ->
+                    item(getString(sortBy.labelResId), sortBy == currentSort.sortedBy) {
+                        save {
+                            preferences.notesSorting.save(
+                                NotesSort(sortBy, sortBy.defaultDirection)
+                            )
+                        }
+                    }
+                }
+            }
+            .divider()
+            .apply {
+                currentSort.sortedBy.directionLabels().forEach { (direction, labelResId) ->
+                    item(
+                        getText(labelResId).withArrowIcons(this@MainActivity),
+                        direction == currentSort.sortDirection,
+                    ) {
+                        save {
+                            preferences.notesSorting.save(
+                                currentSort.copy(sortDirection = direction)
+                            )
+                        }
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun getStartViewNavigation(): Pair<Int, Bundle> {
+        return when (val startView = preferences.startView.value) {
+            START_VIEW_DEFAULT -> Pair(R.id.Notes, Bundle())
+            START_VIEW_UNLABELED -> Pair(R.id.Unlabeled, Bundle())
+            else -> {
+                val bundle = Bundle().apply { putString(EXTRA_DISPLAYED_LABEL, startView) }
+                Pair(R.id.DisplayLabel, bundle)
+            }
+        }
+    }
+
+    private fun navigateToStartView() {
+        val (id, bundle) = getStartViewNavigation()
+        navController.navigate(id, bundle)
+    }
+
+    /** Type of note created by the FAB, follows the selected tab of the notes overview. */
+    private var fabType: Type = Type.NOTE
+
+    private fun setupFAB() {
+        binding.TakeNote.apply {
+            setOnClickListener { customFabAction?.invoke() ?: startNewNote(fabType) }
+            // Long press offers to create the other type of note
+            setOnLongClickListener { view ->
+                if (customFabAction != null) return@setOnLongClickListener false
+                PopupMenu(this@MainActivity, view).apply {
+                    menu.add(Menu.NONE, 0, 0, R.string.new_note).setIcon(R.drawable.edit)
+                    menu.add(Menu.NONE, 1, 1, R.string.new_list).setIcon(R.drawable.checkbox)
+                    setOnMenuItemClickListener { item ->
+                        startNewNote(if (item.itemId == 0) Type.NOTE else Type.LIST)
+                        true
+                    }
+                    show()
+                }
+                true
+            }
+        }
+        repeatOnLifecycleScope {
+            launch {
+                preferences.overviewTab.flow.collect { tab ->
+                    setFabType(Type.entries.firstOrNull { it.name == tab } ?: Type.NOTE)
+                }
+            }
+            launch { preferences.notesView.flow.collect { invalidateOptionsMenu() } }
+        }
+    }
+
+    /** Custom action of the FAB, used by screens that do not create notes (e.g. labels). */
+    private var customFabAction: (() -> Unit)? = null
+
+    internal fun showCustomFab(
+        textResId: Int,
+        iconResId: Int,
+        contentDescriptionResId: Int,
+        action: () -> Unit,
+    ) {
+        customFabAction = action
+        binding.TakeNote.apply {
+            setText(textResId)
+            setIconResource(iconResId)
+            contentDescription = getString(contentDescriptionResId)
+            extend()
+            show()
+        }
+    }
+
+    private fun setFabType(type: Type) {
+        fabType = type
+        updateSearchHint()
+        binding.TakeNote.apply {
+            when (type) {
+                Type.NOTE -> {
+                    setText(R.string.new_note)
+                    setIconResource(R.drawable.edit)
+                }
+                Type.LIST -> {
+                    setText(R.string.new_list)
+                    setIconResource(R.drawable.checkbox)
+                }
+            }
+            contentDescription = text
+            TooltipCompat.setTooltipText(this, text)
+        }
+    }
+
+    /** Shrinks the FAB while scrolling down a list of notes, extends it again when scrolling up. */
+    internal fun onNotesScrolled(dy: Int) {
+        binding.TakeNote.apply {
+            if (dy > SCROLL_THRESHOLD && isExtended) shrink()
+            else if (dy < -SCROLL_THRESHOLD && !isExtended) extend()
+        }
+    }
+
+    private fun startNewNote(type: Type) {
+        val activity =
+            when (type) {
+                Type.NOTE -> EditNoteActivity::class.java
+                Type.LIST -> EditListActivity::class.java
+            }
+        startActivity(prepareNewNoteIntent(Intent(this, activity)))
+    }
+
+    private fun prepareNewNoteIntent(intent: Intent): Intent {
+        return supportFragmentManager
+            .findFragmentById(R.id.NavHostFragment)
+            ?.childFragmentManager
+            ?.fragments
+            ?.firstOrNull()
+            ?.let { fragment ->
+                return if (fragment is NotesFragment) {
+                    fragment.prepareNewNoteIntent(intent)
+                } else intent
+            } ?: intent
+    }
+
+    private var labelsMenuItems: List<MenuItem> = listOf()
+    private var labelsMoreMenuItem: MenuItem? = null
+    private var unlabeledMenuItem: MenuItem? = null
+    private var remindersMenuItem: MenuItem? = null
+    private var labels: List<Label> = listOf()
+    private var navigationCounts = NavigationCounts()
+
+    /**
+     * Navigation drawer: Home, Reminders | "Labels" section (with an "Edit" action opening the
+     * labels management), labels, unlabeled | Archived, Deleted | Settings. Without header.
+     */
+    private fun setupMenu() {
+        binding.NavigationView.menu.apply {
+            add(0, R.id.Notes, 0, R.string.home).setCheckable(true).setIcon(R.drawable.home)
+            remindersMenuItem =
+                add(0, R.id.Reminders, 1, R.string.reminders)
+                    .setCheckable(true)
+                    .setIcon(R.drawable.notifications)
+
+            addStaticLabelsMenuItems(0)
+
+            add(2, R.id.Archived, CATEGORY_SYSTEM + 1, R.string.archived)
+                .setCheckable(true)
+                .setIcon(R.drawable.archive)
+            add(2, R.id.Deleted, CATEGORY_SYSTEM + 2, R.string.deleted)
+                .setCheckable(true)
+                .setIcon(R.drawable.delete)
+            add(3, R.id.Settings, CATEGORY_SYSTEM + 4, R.string.settings)
+                .setCheckable(true)
+                .setIcon(R.drawable.settings)
+        }
+        repeatOnLifecycleScope {
+            launch {
+                mainActivityViewModel.labels.collect { labels ->
+                    this@MainActivity.labels = labels
+                    binding.NavigationView.menu.setupLabelsMenuItems(
+                        labels,
+                        mainActivityViewModel.preferences.maxLabels.value,
+                    )
+                }
+            }
+            launch {
+                mainActivityViewModel.preferences.labelsHidden.flow.collect { hiddenLabels ->
+                    hideLabelsInNavigation(
+                        hiddenLabels,
+                        mainActivityViewModel.preferences.maxLabels.value,
+                    )
+                }
+            }
+            launch {
+                mainActivityViewModel.preferences.maxLabels.flow.collect { maxLabels ->
+                    binding.NavigationView.menu.setupLabelsMenuItems(labels, maxLabels)
+                }
+            }
+            launch {
+                mainActivityViewModel.navigationCounts.collect { counts ->
+                    navigationCounts = counts
+                    updateNavigationCounts()
+                }
+            }
+        }
+    }
+
+    private fun updateNavigationCounts() {
+        // Reminders stay discreet for people who don't use them: the entry only appears once a
+        // note has a reminder (they are added from the "More options" sheet of the editor)
+        remindersMenuItem?.isVisible =
+            navigationCounts.hasReminders || remindersMenuItem?.isChecked == true
+        remindersMenuItem?.setCount(navigationCounts.reminders)
+        unlabeledMenuItem?.setCount(navigationCounts.unlabeled)
+        labelsMenuItems.forEach { item ->
+            item.setCount(navigationCounts.labels[item.title.toString()] ?: 0)
+        }
+    }
+
+    /** Displays [count] at the end of the menu item (nothing if 0). */
+    private fun MenuItem.setCount(count: Int) {
+        val countView =
+            (actionView as? TextView)
+                ?: createNavigationTextView(isAction = false).also { actionView = it }
+        countView.text = if (count > 0) count.toString() else null
+    }
+
+    private fun createNavigationTextView(isAction: Boolean): TextView {
+        return AppCompatTextView(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(8.dp, 0, 0, 0)
+            val textAppearance = TypedValue()
+            theme.resolveAttribute(
+                com.google.android.material.R.attr.textAppearanceLabelLarge,
+                textAppearance,
+                true,
+            )
+            TextViewCompat.setTextAppearance(this, textAppearance.resourceId)
+            setTextColor(
+                getColorFromAttr(
+                    if (isAction) androidx.appcompat.R.attr.colorPrimary
+                    else com.google.android.material.R.attr.colorOnSurfaceVariant
+                )
+            )
+        }
+    }
+
+    private fun Menu.addStaticLabelsMenuItems(labelsCount: Int) {
+        // Section header with an "Edit" action: opens the labels management
+        add(1, R.id.Labels, CATEGORY_CONTAINER, sectionTitle(R.string.labels)).apply {
+            actionView = createNavigationTextView(isAction = true).apply { setText(R.string.edit) }
+            contentDescription = getString(R.string.edit_labels)
+        }
+        unlabeledMenuItem =
+            add(1, R.id.Unlabeled, CATEGORY_CONTAINER + labelsCount + 2, R.string.unlabeled)
+                .setCheckable(true)
+                .setChecked(notesFragmentModel.currentLabel == CURRENT_LABEL_NONE)
+                .setIcon(R.drawable.label_off)
+    }
+
+    /** Title of a section of the navigation drawer: smaller and secondary. */
+    private fun sectionTitle(titleResId: Int): CharSequence {
+        return SpannableString(getString(titleResId)).apply {
+            setSpan(
+                ForegroundColorSpan(
+                    getColorFromAttr(com.google.android.material.R.attr.colorOnSurfaceVariant)
+                ),
+                0,
+                length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            setSpan(RelativeSizeSpan(0.9f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    private fun Menu.setupLabelsMenuItems(labels: List<Label>, maxLabelsToDisplay: Int) {
+        removeGroup(1)
+        addStaticLabelsMenuItems(labels.size)
+        labelsMenuItems =
+            labels
+                .mapIndexed { index, label ->
+                    add(1, R.id.DisplayLabel, CATEGORY_CONTAINER + index + 1, label.value)
+                        .setCheckable(true)
+                        .setChecked(notesFragmentModel.currentLabel == label.value)
+                        .setVisible(index < maxLabelsToDisplay)
+                        .setIcon(R.drawable.label)
+                        .setOnMenuItemClickListener {
+                            navigateToLabel(label.value)
+                            false
+                        }
+                }
+                .toList()
+
+        labelsMoreMenuItem =
+            if (labelsMenuItems.size > maxLabelsToDisplay) {
+                add(
+                        1,
+                        R.id.Labels,
+                        CATEGORY_CONTAINER + labelsMenuItems.size + 1,
+                        getString(R.string.more, labelsMenuItems.size - maxLabelsToDisplay),
+                    )
+                    .setCheckable(true)
+                    .setIcon(R.drawable.label_more)
+            } else null
+        configuration = AppBarConfiguration(binding.NavigationView.menu, binding.DrawerLayout)
+        setupActionBarWithNavController(navController, configuration)
+        hideLabelsInNavigation(
+            mainActivityViewModel.preferences.labelsHidden.value,
+            maxLabelsToDisplay,
+        )
+        updateNavigationCounts()
+    }
+
+    private fun navigateToLabel(label: String) {
+        val bundle = Bundle().apply { putString(EXTRA_DISPLAYED_LABEL, label) }
+        navController.navigate(R.id.DisplayLabel, bundle, navOptions { fadeThroughAnimations() })
+    }
+
+    private fun hideLabelsInNavigation(hiddenLabels: Set<String>, maxLabelsToDisplay: Int) {
+        var visibleLabels = 0
+        labelsMenuItems.forEach { menuItem ->
+            val visible =
+                !hiddenLabels.contains(menuItem.title) && visibleLabels < maxLabelsToDisplay
+            menuItem.setVisible(visible)
+            if (visible) {
+                visibleLabels++
+            }
+        }
+        labelsMoreMenuItem?.setTitle(getString(R.string.more, labels.size - visibleLabels))
+    }
+
+    private fun setupActionMode() {
+        binding.ActionMode.setNavigationOnClickListener {
+            notesFragmentModel.actionMode.close(true)
+        }
+
+        val transition =
+            MaterialFade().apply {
+                secondaryAnimatorProvider = null
+                excludeTarget(binding.NavHostFragment, true)
+                excludeChildren(binding.NavHostFragment, true)
+                excludeTarget(binding.TakeNote, true)
+                excludeTarget(binding.NavigationView, true)
+            }
+
+        notesFragmentModel.actionMode.enabled.collectIn(this) { enabled ->
+            TransitionManager.beginDelayedTransition(binding.RelativeLayout, transition)
+            if (enabled) {
+                binding.Toolbar.visibility = View.GONE
+                binding.ActionMode.visibility = View.VISIBLE
+                binding.DrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
+            } else {
+                binding.Toolbar.visibility = View.VISIBLE
+                binding.ActionMode.visibility = View.GONE
+                binding.DrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNDEFINED)
+            }
+            actionModeCancelCallback.isEnabled = enabled
+        }
+
+        val menu = binding.ActionMode.menu
+        val folderObserver = ModelFolderObserver(this, menu, notesFragmentModel)
+        repeatOnLifecycleScope {
+            launch {
+                notesFragmentModel.folder.collect { folder -> folderObserver.onChanged(folder) }
+            }
+        }
+        notesFragmentModel.actionMode.loading.collectIn(this@MainActivity) { loading ->
+            menu.setGroupEnabled(Menu.NONE, !loading)
+        }
+    }
+
+    internal fun exportSelectedNotes(mimeType: ExportMimeType) {
+        notesFragmentModel.selectedExportMimeType = mimeType
+        exportNotes(
+            notesFragmentModel.actionMode.selectedNotes.values,
+            mimeType,
+            exportFileActivityResultLauncher,
+            exportNotesActivityResultLauncher,
+        )
+    }
+
+    private fun setupNavigation() {
+        val navHostFragment =
+            supportFragmentManager.findFragmentById(R.id.NavHostFragment) as NavHostFragment
+        navController = navHostFragment.navController
+        configuration = AppBarConfiguration(binding.NavigationView.menu, binding.DrawerLayout)
+        setupActionBarWithNavController(navController, configuration)
+
+        var fragmentIdToLoad: Int? = null
+        binding.NavigationView.setNavigationItemSelectedListener { item ->
+            fragmentIdToLoad = item.itemId
+            binding.DrawerLayout.closeDrawer(GravityCompat.START)
+            return@setNavigationItemSelectedListener true
+        }
+
+        // Navigates once the drawer is closed: creating some screens (e.g. settings) blocks the
+        // main thread for a moment, which would freeze the drawer animation
+        binding.DrawerLayout.addDrawerListener(
+            object : DrawerLayout.SimpleDrawerListener() {
+                override fun onDrawerClosed(drawerView: View) {
+                    val id = fragmentIdToLoad ?: return
+                    if (id != R.id.DisplayLabel && navController.currentDestination?.id != id) {
+                        navigateWithAnimation(id)
+                    }
+                }
+            }
+        )
+
+        navController.addOnDestinationChangedListener { _, destination, bundle ->
+            fragmentIdToLoad = destination.id
+            when (fragmentIdToLoad) {
+                R.id.DisplayLabel ->
+                    bundle?.getString(EXTRA_DISPLAYED_LABEL)?.let {
+                        notesFragmentModel.currentLabel = it
+                        binding.NavigationView.menu.children
+                            .find { menuItem -> menuItem.title == it }
+                            ?.let { menuItem -> menuItem.isChecked = true }
+                    }
+                R.id.Unlabeled -> {
+                    notesFragmentModel.currentLabel = CURRENT_LABEL_NONE
+                    binding.NavigationView.setCheckedItem(destination.id)
+                }
+                else -> {
+                    notesFragmentModel.currentLabel = CURRENT_LABEL_EMPTY
+                    binding.NavigationView.setCheckedItem(destination.id)
+                }
+            }
+            when (destination.id) {
+                R.id.Notes,
+                R.id.DisplayLabel,
+                R.id.Unlabeled -> {
+                    customFabAction = null
+                    setFabType(fabType)
+                    binding.TakeNote.extend()
+                    binding.TakeNote.show()
+                }
+
+                else -> {
+                    customFabAction = null
+                    binding.TakeNote.hide()
+                }
+            }
+            setSearchBarMode(destination.id == R.id.Notes || destination.id == R.id.Search)
+            setSearchFieldActive(destination.id == R.id.Search)
+            updateSearchHint()
+            invalidateOptionsMenu()
+            isStartViewFragment = isStartViewFragment(destination.id, bundle)
+        }
+    }
+
+    private fun isStartViewFragment(id: Int, bundle: Bundle?): Boolean {
+        val (startViewId, startViewBundle) = getStartViewNavigation()
+        return startViewId == id &&
+            startViewBundle.getString(EXTRA_DISPLAYED_LABEL) ==
+                bundle?.getString(EXTRA_DISPLAYED_LABEL)
+    }
+
+    internal fun navigateWithAnimation(id: Int) {
+        val options = navOptions {
+            launchSingleTop = true
+            fadeThroughAnimations()
+            popUpTo(navController.graph.startDestinationId) { inclusive = false }
+        }
+        navController.navigate(id, null, options)
+    }
+
+    /** Material "fade through": short fade out, then fade + slight scale in. */
+    private fun NavOptionsBuilder.fadeThroughAnimations() {
+        anim {
+            enter = R.anim.fade_through_enter
+            exit = R.anim.fade_through_exit
+            popEnter = R.anim.fade_through_enter
+            popExit = R.anim.fade_through_exit
+        }
+    }
+
+    private fun setupActivityResultLaunchers() {
+        exportFileActivityResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                if (result.resultCode == RESULT_OK) {
+                    result.data?.data?.let { uri ->
+                        notesFragmentModel.exportSelectedNoteToFile(uri, binding.root)
+                    }
+                }
+            }
+        exportNotesActivityResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                if (result.resultCode == RESULT_OK) {
+                    result.data?.data?.let { uri ->
+                        notesFragmentModel.exportSelectedNotesToFolder(uri, binding.root)
+                    }
+                }
+            }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        val currentDestinationId = navController.currentDestination?.id
+        if (currentDestinationId == R.id.Notes) {
+            // The search bar replaces the search icon, it offers the "View" menu instead. Its icon
+            // shows the current layout
+            val isGrid = preferences.notesView.value == NotesView.GRID
+            menu
+                .add(Menu.NONE, ACTION_TOGGLE_VIEW, Menu.NONE, R.string.view_and_sort)
+                .setIcon(if (isGrid) R.drawable.grid_view else R.drawable.view_agenda)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        } else if (!ACTIVITES_WITHOUT_SEARCH.contains(currentDestinationId)) {
+            // If in Search fragment, show X icon instead of search icon
+            val isInSearchFragment = currentDestinationId == R.id.Search
+            val iconRes = if (isInSearchFragment) R.drawable.close else R.drawable.search
+            val titleRes = if (isInSearchFragment) R.string.cancel else R.string.search
+
+            menu
+                .add(Menu.NONE, ACTION_SEARCH, Menu.NONE, titleRes)
+                .setIcon(iconRes)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        }
+
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            ACTION_TOGGLE_VIEW -> {
+                showViewOptionsMenu()
+                true
+            }
+            ACTION_SEARCH -> {
+                val isInSearchFragment = navController.currentDestination?.id == R.id.Search
+
+                if (isInSearchFragment) {
+                    closeSearch()
+                } else {
+                    // Navigate to search fragment
+                    val currentFragment =
+                        supportFragmentManager
+                            .findFragmentById(R.id.NavHostFragment)
+                            ?.childFragmentManager
+                            ?.fragments
+                            ?.firstOrNull()
+
+                    if (currentFragment is NotesFragment) {
+                        openSearch()
+                    }
+                }
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    companion object {
+        const val EXTRA_FRAGMENT_TO_OPEN = "notallyx.intent.extra.FRAGMENT_TO_OPEN"
+        const val EXTRA_SKIP_START_VIEW_ON_BACK = "notallyx.intent.extra.SKIP_START_VIEW_ON_BACK"
+        private const val ACTION_SEARCH = 1001
+        private const val ACTION_TOGGLE_VIEW = 1002
+        private const val SEARCH_BAR_TRANSITION_MS = 220L
+
+        private const val SEARCH_BAR_VERTICAL_MARGIN = 4
+        private const val SCROLL_THRESHOLD = 8
+        val ACTIVITES_WITHOUT_SEARCH =
+            setOf(R.id.Settings, R.id.SettingsCategory, R.id.Reminders, R.id.Labels)
+    }
+}

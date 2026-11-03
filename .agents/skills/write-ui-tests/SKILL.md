@@ -1,8 +1,8 @@
 ---
 name: write-ui-tests
-description: Guide for creating and maintaining Android UI instrumented tests in NotallyX using Espresso, UiAutomator, and project-specific extensions in UiUtils.kt and UiTestBase. Standardizes test setup, database pre-filling via runBlocking, RecyclerView matching, navigation, and asynchronous assertions.
+description: Guide for creating and maintaining Android UI instrumented tests in Notes using Espresso, UiAutomator, and project-specific extensions in UiUtils.kt and UiTestBase. Standardizes test setup, database pre-filling via runBlocking, RecyclerView matching, navigation, and asynchronous assertions.
 metadata:
-   author: NotallyX
+   author: Notes
    last-updated: '2026-10-03'
    keywords:
       - Android
@@ -17,14 +17,14 @@ metadata:
       - ActivityScenario
       - RecyclerView
    scope: Android instrumented tests (app/src/androidTest/)
-   primary-goal: Ensure consistent, reliable, and readable Espresso/UiAutomator UI tests matching NotallyX patterns
+   primary-goal: Ensure consistent, reliable, and readable Espresso/UiAutomator UI tests matching Notes patterns
 ---
 
-# NotallyX UI Testing Skill
+# Notes UI Testing Skill
 
 ## Purpose
 
-Use this skill to create, update, or maintain instrumented UI tests in `app/src/androidTest/kotlin/com/philkes/notallyx/`. This guide standardizes how tests are structured for Activities (`MainActivity`, `EditActivity`) and main drawer fragments (`DeletedFragment`, `ArchivedFragment`, `LabelsFragment`, `RemindersFragment`).
+Use this skill to create, update, or maintain instrumented UI tests in `app/src/androidTest/kotlin/com/klaver/notes/`. This guide standardizes how tests are structured for Activities (`MainActivity`, `EditActivity`) and main drawer fragments (`DeletedFragment`, `ArchivedFragment`, `LabelsFragment`, `RemindersFragment`).
 
 ---
 
@@ -49,8 +49,8 @@ class FeatureFragmentTest : UiTestBase() {
 
 `UiTestBase` provides:
 * **`context`**: Context wrapper around `InstrumentationRegistry.getInstrumentation().targetContext`.
-* **`database`**: Access to `NotallyDatabase`.
-* **`preferences`**: Access to `NotallyXPreferences`.
+* **`database`**: Access to `NotesDatabase`.
+* **`preferences`**: Access to `NotesPreferences`.
 * **`toolbarBackButton`**: `ViewInteraction` for navigation back in top app bars.
 * **`@Before setup()`**: Handles runtime notification permissions (`POST_NOTIFICATIONS`), exact alarm permissions (`SCHEDULE_EXACT_ALARM`), and resets test preferences.
 
@@ -196,7 +196,7 @@ When waiting for background state or file operations:
 
 ```kotlin
 waitUntil(10_000L) {
-    NotallyDatabase.getCurrentDatabaseFile(context) == NotallyDatabase.getExternalDatabaseFile(context)
+    NotesDatabase.getCurrentDatabaseFile(context) == NotesDatabase.getExternalDatabaseFile(context)
 }
 ```
 
@@ -213,7 +213,7 @@ waitUntil(10_000L) {
 ### Template 1: Fragment UI Test (`DeletedFragmentTest` style)
 
 ```kotlin
-package com.philkes.notallyx.presentation.activity.main.fragments
+package com.klaver.notes.presentation.activity.main.fragments
 
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.test.core.app.ActivityScenario
@@ -227,17 +227,17 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import com.philkes.notallyx.R
-import com.philkes.notallyx.presentation.activity.main.MainActivity
-import com.philkes.notallyx.test.UiTestBase
-import com.philkes.notallyx.test.byContentDescription
-import com.philkes.notallyx.test.byId
-import com.philkes.notallyx.test.byText
-import com.philkes.notallyx.test.createBaseNote
-import com.philkes.notallyx.test.navigateTo
-import com.philkes.notallyx.test.onDisplayView
-import com.philkes.notallyx.test.onPositionView
-import com.philkes.notallyx.test.waitUntilSucceeds
+import com.klaver.notes.R
+import com.klaver.notes.presentation.activity.main.MainActivity
+import com.klaver.notes.test.UiTestBase
+import com.klaver.notes.test.byContentDescription
+import com.klaver.notes.test.byId
+import com.klaver.notes.test.byText
+import com.klaver.notes.test.createBaseNote
+import com.klaver.notes.test.navigateTo
+import com.klaver.notes.test.onDisplayView
+import com.klaver.notes.test.onPositionView
+import com.klaver.notes.test.waitUntilSucceeds
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.junit.FixMethodOrder
@@ -287,7 +287,7 @@ class SampleFragmentTest : UiTestBase() {
 ### Template 2: Activity UI Test (`EditActivityTest` style)
 
 ```kotlin
-package com.philkes.notallyx.presentation.activity.edit
+package com.klaver.notes.presentation.activity.edit
 
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.action.ViewActions.click
@@ -298,13 +298,13 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import com.philkes.notallyx.R
-import com.philkes.notallyx.presentation.activity.main.MainActivity
-import com.philkes.notallyx.test.UiTestBase
-import com.philkes.notallyx.test.byContentDescription
-import com.philkes.notallyx.test.byId
-import com.philkes.notallyx.test.onPositionView
-import com.philkes.notallyx.test.waitUntilSucceeds
+import com.klaver.notes.R
+import com.klaver.notes.presentation.activity.main.MainActivity
+import com.klaver.notes.test.UiTestBase
+import com.klaver.notes.test.byContentDescription
+import com.klaver.notes.test.byId
+import com.klaver.notes.test.onPositionView
+import com.klaver.notes.test.waitUntilSucceeds
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -359,5 +359,5 @@ class SampleEditActivityTest : UiTestBase() {
 - [ ] `assertToastDisplayed` is currently broken, so at places where you would want to use it, add it but commented and use other means of asserting
 - [ ] Validate the added/changed test by running them (only run tests which are affected by your changes) via gradlew, e.g.:
   ```shell
-  ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.philkes.notallyx.presentation.activity.edit.EditActivityTest#createAndEditTextNote
+  ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.presentation.activity.edit.EditActivityTest#createAndEditTextNote
   ```

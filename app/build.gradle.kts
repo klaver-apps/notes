@@ -22,7 +22,7 @@ plugins {
 }
 
 android {
-    namespace = "com.philkes.notallyx"
+    namespace = "com.klaver.notes"
     compileSdk = libs.versions.compileSdk.get().toInt()
     ndkVersion = libs.versions.ndk.get()
     defaultConfig {
@@ -88,10 +88,7 @@ android {
     }
 
     buildTypes {
-        debug {
-            versionNameSuffix = "-DEBUG"
-            resValue("string", "app_name", "NotallyX DEBUG")
-        }
+        debug { versionNameSuffix = "-DEBUG" }
         release {
             isCrunchPngs = false
             isMinifyEnabled = true
@@ -106,7 +103,7 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".beta"
             versionNameSuffix = "-BETA"
-            resValue("string", "app_name", "NotallyX BETA")
+            resValue("string", "app_name", "Notes BETA")
         }
     }
 
@@ -143,7 +140,7 @@ android {
 androidComponents {
     onVariants { variant ->
         val versionName = project.findProperty("app.versionName").toString()
-        variant.outputs.forEach { output -> output.outputFileName.set("NotallyX-$versionName.apk") }
+        variant.outputs.forEach { output -> output.outputFileName.set("Notes-$versionName.apk") }
 
         val variantName = variant.name
         val variantCapitalized = variantName.replaceFirstChar { it.uppercase() }

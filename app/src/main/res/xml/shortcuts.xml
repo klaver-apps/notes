@@ -8,8 +8,8 @@
 
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="com.philkes.notallyx.presentation.activity.note.EditNoteActivity"
-            android:targetPackage="com.philkes.notallyx" />
+            android:targetClass="com.klaver.notes.presentation.activity.note.EditNoteActivity"
+            android:targetPackage="com.klaver.notes" />
 
     </shortcut>
 
@@ -20,8 +20,8 @@
 
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetClass="com.philkes.notallyx.presentation.activity.note.EditListActivity"
-            android:targetPackage="com.philkes.notallyx" />
+            android:targetClass="com.klaver.notes.presentation.activity.note.EditListActivity"
+            android:targetPackage="com.klaver.notes" />
 
     </shortcut>
 
