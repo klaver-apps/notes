@@ -121,15 +121,10 @@ open class ActionBottomSheet(
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog =
-            BottomSheetDialog(
-                    requireContext(),
-                    com.klaver.notes.R.style.ThemeOverlay_App_BottomSheetDialog,
-                )
-                .apply {
-                    window?.setSoftInputMode(
-                        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
-                    )
-                }
+            // Thème de feuille de Commons (bottomSheetDialogTheme d'AppTheme.Ardoise)
+            BottomSheetDialog(requireContext()).apply {
+                window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+            }
         color?.let {
             dialog.window?.apply {
                 navigationBarColor = it

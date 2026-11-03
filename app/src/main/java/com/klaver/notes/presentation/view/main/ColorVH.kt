@@ -28,7 +28,8 @@ class ColorVH(private val binding: RecyclerColorBinding, listener: ItemListener)
         val showAddIcon = color == BaseNote.COLOR_NEW
         val context = binding.root.context
         val value =
-            if (showAddIcon) context.getColorFromAttr(R.attr.colorOnSurface)
+            if (showAddIcon)
+                context.getColorFromAttr(com.google.android.material.R.attr.colorOnSurface)
             else context.extractColor(color)
         val controlsColor = context.getContrastFontColor(value)
         binding.apply {
