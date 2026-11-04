@@ -122,6 +122,10 @@ open class NoteModel(
 
     var originalNote: BaseNote? = null
 
+    /** Whether a change of the note has been saved since the editor was opened. */
+    var isEdited = false
+        private set
+
     init {
         viewModelScope.launch {
             database.collect { db -> db?.let { baseNoteDao = it.getBaseNoteDao() } }
@@ -326,6 +330,7 @@ open class NoteModel(
         return withContext(Dispatchers.IO) {
             val note = getBaseNote()
             val id = baseNoteDao?.insertSafe(app, note) ?: throw DatabaseNotConnectedException()
+            if (note != originalNote) isEdited = true
             if (checkBackupOnSave) {
                 checkBackupOnSave(note)
             }

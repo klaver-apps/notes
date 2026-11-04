@@ -141,6 +141,12 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         }
 
     private val autoSaveHandler = Handler(Looper.getMainLooper())
+    private var isNoteLoaded = false
+    private val noteChangedRunnable = Runnable {
+        if (isFinishing) return@Runnable
+        updateModel()
+        isNoteChanged.value = noteModel.isEdited || noteModel.isModified()
+    }
     private val autoSaveRunnable = Runnable {
         lifecycleScope.launch(Dispatchers.Main) {
             updateModel()
@@ -151,9 +157,17 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         }
     }
 
+    /** Result returned to the screen that opened the note, see [EXTRA_NOTE_EDITED]. */
+    internal val resultData = Intent()
+
     override fun finish() {
         lifecycleScope.launch(Dispatchers.Main.immediate) {
             checkSave()
+            isNoteChanged.value = noteModel.isEdited
+            if (noteModel.isEdited) {
+                resultData.putExtra(EXTRA_NOTE_EDITED, true)
+                setResult(RESULT_OK, resultData)
+            }
             super.finish()
         }
     }
@@ -262,6 +276,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         if (initListeners) configureUI()
         binding.ScrollView.visibility = VISIBLE
         setupEditNoteReminderChip()
+        isNoteLoaded = true
     }
 
     override fun onRestart() {
@@ -490,11 +505,17 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     override fun onDestroy() {
         autoSaveHandler.removeCallbacks(autoSaveRunnable)
+        autoSaveHandler.removeCallbacks(noteChangedRunnable)
         super.onDestroy()
     }
 
     internal fun resetIdleTimer() {
         autoSaveHandler.removeCallbacks(autoSaveRunnable)
+        // Every change of the note goes through here (not the first call, before it is loaded)
+        if (isNoteLoaded) {
+            autoSaveHandler.removeCallbacks(noteChangedRunnable)
+            autoSaveHandler.postDelayed(noteChangedRunnable, NOTE_CHANGED_DELAY_MS)
+        }
         val idleTime = preferences.autoSaveAfterIdleTime.value
         if (idleTime > -1) {
             autoSaveHandler.postDelayed(autoSaveRunnable, idleTime.toLong() * 1000)
@@ -1170,6 +1191,17 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         const val EXTRA_NOTE_ID = "notallyx.intent.extra.NOTE_ID"
         const val EXTRA_FOLDER_FROM = "notallyx.intent.extra.FOLDER_FROM"
         const val EXTRA_FOLDER_TO = "notallyx.intent.extra.FOLDER_TO"
+        /** Whether the note has been changed: the list it was opened from goes back to its top. */
+        const val EXTRA_NOTE_EDITED = "notes.intent.extra.NOTE_EDITED"
+
+        /**
+         * Whether the note being edited differs from when it was opened, updated while editing. The
+         * list it was opened from, hidden meanwhile, goes back to its top before appearing again,
+         * including in the preview of the back gesture (before [EXTRA_NOTE_EDITED] is returned).
+         */
+        val isNoteChanged = MutableStateFlow(false)
+
+        private const val NOTE_CHANGED_DELAY_MS = 200L
         const val EXTRA_INITIAL_SEARCH_QUERY = "notallyx.intent.extra.INITIAL_SEARCH_QUERY"
 
         val DEFAULT_EXCEPTION_HANDLER = Thread.getDefaultUncaughtExceptionHandler()
