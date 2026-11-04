@@ -48,6 +48,7 @@ import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
 import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
 import com.klaver.notes.presentation.activity.main.fragment.NotesFragment
+import com.klaver.notes.presentation.activity.main.fragment.NotesOverviewFragment
 import com.klaver.notes.presentation.activity.main.fragment.SearchFragment
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
@@ -1196,7 +1197,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                         ?.fragments
                         ?.firstOrNull()
 
-                if (currentFragment is NotesFragment) {
+                if (currentFragment is NotesFragment || currentFragment is NotesOverviewFragment) {
                     openSearch()
                 }
                 true
