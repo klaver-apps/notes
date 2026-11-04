@@ -7,6 +7,7 @@ import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
+import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -14,6 +15,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.helpers.TabSlider
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Type
@@ -30,8 +32,8 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * Notes overview: a page per tab of the Notes / Lists selector ([OverviewPageFragment]). Like the
- * tabs of Phone, the pages slide side by side when a tab is selected, and a horizontal swipe goes
- * from one to the other. Each page keeps its own list and scroll position.
+ * tabs of the other apps, the pages slide side by side when a tab is selected ([TabSlider] of
+ * Commons), without horizontal swipe. Each page keeps its own list and scroll position.
  */
 class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
@@ -39,6 +41,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
     private val notesViewModel: NotesViewModel by viewModel()
 
     private var pager: ViewPager2? = null
+    private var tabSlider: TabSlider? = null
 
     /** Type of the displayed page. */
     internal val currentType: Type
@@ -74,8 +77,11 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         model.setFolder(Folder.NOTES)
 
-        val pager = view as ViewPager2
+        val pager = view.findViewById<ViewPager2>(R.id.OverviewPager)
         this.pager = pager
+        tabSlider = TabSlider(view as FrameLayout)
+        // Ardoise: a tab is changed by touching it, the horizontal drag is left to the system back
+        pager.isUserInputEnabled = false
         pager.adapter = PagesAdapter()
         // The other page is ready before it slides in
         pager.offscreenPageLimit = 1
@@ -96,6 +102,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         tabs?.OverviewTabLists?.setOnClickListener(null)
         pager?.unregisterOnPageChangeCallback(pageChangeCallback)
         pager = null
+        tabSlider = null
         super.onDestroyView()
     }
 
@@ -114,10 +121,12 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
             updateCheckedIcon(checkedId, isChecked)
             val pager = pager ?: return@addOnButtonCheckedListener
             val position = TAB_TYPES.indexOf(typeOf(checkedId))
-            // Already displayed when the segment follows a swipe of the pages
+            // Already displayed when the segment follows the displayed page
             if (!isChecked || position == pager.currentItem) return@addOnButtonCheckedListener
             segmentJustChecked = true
-            pager.setCurrentItem(position, true)
+            val forward = position > pager.currentItem
+            tabSlider?.slide(forward) { pager.setCurrentItem(position, false) }
+                ?: pager.setCurrentItem(position, false)
         }
         TAB_TYPES.forEach { type ->
             segmentOf(type)?.setOnClickListener {
