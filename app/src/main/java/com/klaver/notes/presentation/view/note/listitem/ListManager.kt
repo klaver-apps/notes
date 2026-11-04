@@ -55,6 +55,9 @@ class ListManager(
     var onDragStateChanged: ((dragging: Boolean) -> Unit)? = null
     var checkedAdapter: CheckedListItemAdapter? = null
     private var nextItemId: Int = 0
+
+    /** The lists as they were at the last [getState], i.e. before or after a whole change. */
+    private var lastConsistentState: ListState? = null
     private val items: MutableList<ListItem>
         get() = adapter.items
 
@@ -75,11 +78,63 @@ class ListManager(
     internal fun getState(selectedPos: Int? = null): ListState {
         val (pos, cursorPos) = recyclerView.getFocusedPositionAndCursor()
         return ListState(
-            items.cloneList(),
-            itemsChecked?.toMutableList()?.cloneList(),
-            selectedPos ?: pos,
-            cursorPos,
-        )
+                items.cloneList(),
+                itemsChecked?.toMutableList()?.cloneList(),
+                selectedPos ?: pos,
+                cursorPos,
+            )
+            .also { lastConsistentState = it }
+    }
+
+    /**
+     * The items to save when the app crashes, possibly in the middle of a change that left the
+     * lists half updated (an item removed from one list and not yet added to the other). The
+     * current lists when they hold every item of the last consistent state in a valid structure,
+     * otherwise that state with the current text of its items. Null when there is nothing safer
+     * than what is already saved.
+     */
+    fun itemsToSaveOnCrash(): List<ListItem>? {
+        val current =
+            try {
+                items.toList() + (itemsChecked?.toMutableList() ?: listOf())
+            } catch (e: RuntimeException) {
+                null
+            }
+        val last = lastConsistentState?.let { it.items + (it.checkedItems ?: listOf()) }
+        if (current != null && current.isValidStructure()) {
+            val currentIds = current.map { it.id }.toSet()
+            if (last == null || last.all { it.id in currentIds }) {
+                return current
+            }
+        }
+        last ?: return null
+        val bodies = current?.associate { it.id to it.body } ?: mapOf()
+        return last.onEach { item -> bodies[item.id]?.let { item.body = it } }
+    }
+
+    /** The structure of both lists, without any text: safe to log. */
+    fun describeStructure(): String {
+        fun ListItem.describe() =
+            "${if (isChild) ">" else ""}$id:o$order${if (checked) "x" else ""}" +
+                if (children.isEmpty()) "" else "[${children.joinToString(",") { "${it.id}" }}]"
+        val unchecked =
+            try {
+                items.joinToString(" ") { it.describe() }
+            } catch (e: RuntimeException) {
+                "unreadable ($e)"
+            }
+        val checked =
+            try {
+                itemsChecked?.toMutableList()?.joinToString(" ") { it.describe() }
+            } catch (e: RuntimeException) {
+                "unreadable ($e)"
+            }
+        val last = lastConsistentState?.let { state ->
+            state.items.joinToString(" ") { it.describe() } +
+                " | " +
+                state.checkedItems?.joinToString(" ") { it.describe() }
+        }
+        return "items: $unchecked\nchecked: $checked\nlast consistent: $last"
     }
 
     internal fun setState(state: ListState) {

@@ -121,12 +121,14 @@ fun MutableList<ListItem>.removeWithChildren(item: ListItem): Pair<Int, Int> {
 }
 
 fun MutableList<ListItem>.addWithChildren(item: ListItem): Pair<Int, Int> {
+    item.sortGroupOrders()
     val insertIdx = findInsertIdx(item)
     addAll(insertIdx, item + item.children)
     return Pair(insertIdx, item.children.size + 1)
 }
 
 fun SortedList<ListItem>.addWithChildren(item: ListItem) {
+    item.sortGroupOrders()
     addAll(item + item.children)
 }
 
@@ -171,6 +173,39 @@ private fun initList(list: List<ListItem>, resetIds: Boolean) {
     }
     initOrders(list)
     initChildren(list)
+    list.filter { it.children.isNotEmpty() }.forEach { it.sortGroupOrders() }
+}
+
+/**
+ * Gives this parent and its children their own orders in ascending order: the parent the lowest,
+ * then its children in the order of [ListItem.children]. A child ordered before its parent would be
+ * sorted above it, out of reach of its parent.
+ */
+fun ListItem.sortGroupOrders() {
+    if (children.isEmpty()) return
+    val group = this + children
+    if (group.zipWithNext().all { (a, b) -> a.order!! < b.order!! }) return
+    val orders = group.map { it.order!! }.sorted()
+    group.forEachIndexed { index, item -> item.order = orders[index] }
+}
+
+/**
+ * Whether every item is there once and every parent is directly followed by its children, the
+ * structure of a list as it is saved.
+ */
+fun List<ListItem>.isValidStructure(): Boolean {
+    if (map { it.id }.toSet().size != size) return false
+    var index = 0
+    while (index < size) {
+        val parent = this[index]
+        if (parent.isChild) return false
+        parent.children.forEachIndexed { childIndex, child ->
+            val item = getOrNull(index + 1 + childIndex) ?: return false
+            if (item.id != child.id || !item.isChild) return false
+        }
+        index += 1 + parent.children.size
+    }
+    return true
 }
 
 private fun initChildren(list: List<ListItem>) {

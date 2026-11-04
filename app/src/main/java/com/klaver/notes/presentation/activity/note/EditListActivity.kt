@@ -63,8 +63,15 @@ class EditListActivity : EditActivity(Type.LIST) {
 
     override fun updateModel() {
         super.updateModel()
+        if (crashing) {
+            // Without a safe list, the note keeps the items it was loaded or last saved with
+            listManager.itemsToSaveOnCrash()?.let { noteModel.setItems(it) }
+            return
+        }
         noteModel.setItems(items.toMutableList() + (itemsChecked?.toMutableList() ?: listOf()))
     }
+
+    override fun describeOnCrash() = listManager.describeStructure()
 
     override fun onSaveInstanceState(outState: Bundle) {
         updateModel()

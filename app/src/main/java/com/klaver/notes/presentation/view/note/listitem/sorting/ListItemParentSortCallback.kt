@@ -31,7 +31,8 @@ open class ListItemParentSortCallback(adapter: RecyclerView.Adapter<*>?) :
                     if (item1.children.containsId(item2.id)) {
                         item1
                     } else {
-                        items!!.findParent(item2)!!.second
+                        // Not found while its parent is being added to the list
+                        items?.findParent(item2)?.second ?: return compareItems(item1, item2)
                     }
                 return when {
                     item1.id == parent2.id -> compareItems(item1, item2)
@@ -44,7 +45,7 @@ open class ListItemParentSortCallback(adapter: RecyclerView.Adapter<*>?) :
                     if (item2.children.containsId(item1.id)) {
                         item2
                     } else {
-                        items!!.findParent(item1)!!.second
+                        items?.findParent(item1)?.second ?: return compareItems(item1, item2)
                     }
                 when {
                     item2.id == parent1.id -> compareItems(item1, item2)

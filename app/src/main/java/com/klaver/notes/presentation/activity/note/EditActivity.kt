@@ -182,6 +182,15 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         }
     }
 
+    /**
+     * Set when the app crashes while the note is open: [updateModel] then only takes what is safe
+     * to save, the crash can have left the note half changed.
+     */
+    protected var crashing = false
+
+    /** What to log about the note when the app crashes, without any of its content. */
+    protected open fun describeOnCrash(): String? = null
+
     internal open fun updateModel() {
         noteModel.modifiedTimestamp = System.currentTimeMillis()
     }
@@ -232,7 +241,12 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         }
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
-                updateModel()
+                crashing = true
+                try {
+                    describeOnCrash()?.let { log(TAG, msg = "Note on crash (no text):\n$it") }
+                } catch (e: Exception) {
+                    log(TAG, msg = "Describing note on crash failed", throwable = e)
+                }
                 runBlocking(Dispatchers.IO) { saveNote() }
             } catch (e: Exception) {
                 log(TAG, msg = "Saving note on Crash failed", throwable = e)
