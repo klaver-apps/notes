@@ -53,10 +53,6 @@
         <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="NavigationView" parent="Widget.Material3.NavigationView">
-        <item name="android:background">?attr/colorSurface</item>
-    </style>
-
     <!-- List item preview displayed inside a note card -->
     <style name="CardListItem" parent="Widget.AppCompat.TextView">
         <item name="android:drawablePadding">@dimen/ardoise_space_2</item>

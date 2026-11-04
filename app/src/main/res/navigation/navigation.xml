@@ -20,17 +20,7 @@
     <fragment
         android:id="@+id/Labels"
         android:name="com.klaver.notes.presentation.activity.main.fragment.LabelsFragment"
-        android:label="@string/labels">
-
-        <action
-            android:id="@+id/LabelsToDisplayLabel"
-            app:destination="@id/DisplayLabel"
-            app:enterAnim="@anim/fade_through_enter"
-            app:exitAnim="@anim/fade_through_exit"
-            app:popEnterAnim="@anim/fade_through_enter"
-            app:popExitAnim="@anim/fade_through_exit" />
-
-    </fragment>
+        android:label="@string/labels" />
 
     <fragment
         android:id="@+id/Deleted"

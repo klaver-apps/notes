@@ -7,11 +7,9 @@ import android.view.View
 import android.widget.EditText
 import androidx.annotation.IdRes
 import androidx.core.graphics.Insets
-import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +24,7 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -70,6 +69,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.BeforeClass
@@ -185,25 +185,36 @@ class ScreenshotTests {
         }
     }
 
+    /**
+     * Filter chips below the search bar (no navigation drawer): the labels of the notes of the
+     * selected tab, except the hidden ones.
+     */
     @Test
-    fun navigationDrawer() = runTest {
+    fun filterChips() = runTest {
         withContext(Dispatchers.IO) {
             database.getLabelDao().apply { insert((1..5).map { Label("Label$it", it) }) }
-            preferences.labelsHidden.save(setOf("Label1", "Label4"))
-        }
-        val intent =
-            Intent(context, MainActivity::class.java).apply {
-                putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Labels)
-            }
-        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            scenario.onActivity { activity ->
-                val drawerLayout = activity.findViewById<DrawerLayout>(R.id.DrawerLayout)
-                drawerLayout.openDrawer(GravityCompat.START, false) // false = disable animation
-            }
-            onView(isRoot())
-                .captureRoboImage(
-                    "${ScreenshotTests::class.java.simpleName}/navigationDrawer/00_initial.png"
+            database
+                .getBaseNoteDao()
+                .insert(
+                    (1..5).map { index ->
+                        createBaseNote(title = "Note $index", labels = listOf("Label$index"))
+                    } + createBaseNote(type = Type.LIST, title = "List", labels = listOf("Label5"))
                 )
+            preferences.labelsHidden.save(setOf("Label1", "Label4"))
+            // the labels of the notes (Label5 is also a label of a list)
+            preferences.overviewTab.save(Type.NOTE.name)
+        }
+        val folder = "${ScreenshotTests::class.java.simpleName}/filterChips"
+        val label2Chip = allOf(withText("Label2"), isDescendantOfA(withId(R.id.FilterChips)))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            // The chips follow the labels of the notes, counted in the background
+            waitUntilSucceeds { onView(label2Chip).check(matches(isDisplayed())) }
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/00_overview.png")
+            // A label: its chip is checked, the header stays in place
+            onView(label2Chip).perform(click())
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/01_label.png")
         }
     }
 
@@ -453,13 +464,11 @@ class ScreenshotTests {
             ShadowLooper.idleMainLooper(SEARCH_SETTLE_MS, TimeUnit.MILLISECONDS)
             waitUntilSucceeds { onView(withId(R.id.OverviewTabs)).check(matches(isDisplayed())) }
 
-            scenario.onActivity { activity ->
-                activity
-                    .findViewById<DrawerLayout>(R.id.DrawerLayout)
-                    .openDrawer(GravityCompat.START, false)
-            }
+            // A filter of the overview: its chip is checked, the header stays in place
+            onView(allOf(withText("Maison"), isDescendantOfA(withId(R.id.FilterChips))))
+                .perform(scrollTo(), click())
             ShadowLooper.idleMainLooper()
-            onView(isRoot()).captureRoboImage("$folder/03_drawer.png")
+            onView(isRoot()).captureRoboImage("$folder/03_filter.png")
         }
         val labelsIntent =
             Intent(context, MainActivity::class.java).apply {

@@ -35,12 +35,8 @@ class RemindersFragment : NotesFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         currentReminderNotes.value = allReminderNotes.value
+        // Below the "Reminders" chip of the overview header, which names the screen
         binding?.ReminderFilter?.visibility = View.VISIBLE
-        // Title in the content, below an empty toolbar
-        binding?.ScreenTitle?.apply {
-            setText(R.string.reminders)
-            visibility = View.VISIBLE
-        }
         viewLifecycleOwner.repeatOnLifecycleScope {
             launch { allReminderNotes.collect { _ -> applyFilter(filterMode) } }
         }

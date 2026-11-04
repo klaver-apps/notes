@@ -2,43 +2,27 @@ package com.klaver.notes.presentation.activity.main
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.transition.ChangeBounds
-import android.transition.Fade
-import android.transition.TransitionManager
-import android.transition.TransitionSet
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.Menu
-import android.view.Menu.CATEGORY_CONTAINER
-import android.view.Menu.CATEGORY_SYSTEM
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AnimationUtils.loadInterpolator
 import android.view.inputmethod.EditorInfo
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
-import androidx.core.view.GravityCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.children
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import androidx.core.widget.TextViewCompat
 import androidx.core.widget.doAfterTextChanged
-import androidx.drawerlayout.widget.DrawerLayout
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
@@ -48,6 +32,7 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.chip.Chip
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.appLaunched
 import com.klaver.commons.helpers.ArdoiseColor
@@ -82,7 +67,6 @@ import com.klaver.notes.presentation.view.misc.AnchoredMenu
 import com.klaver.notes.presentation.view.misc.withArrowIcons
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
-import com.klaver.notes.presentation.viewmodel.main.NavigationCounts
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_EMPTY
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel.Companion.CURRENT_LABEL_NONE
@@ -131,11 +115,11 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 closeSearch()
                 return true
             }
-            // the loupe of the search bar, see updateSearchBarIcon()
-            R.id.Notes -> {
-                openSearch()
-                return true
-            }
+        }
+        // the loupe of the search bar of the root screens, see updateSearchBarIcon()
+        if (navController.currentDestination?.id in ROOT_DESTINATIONS) {
+            openSearch()
+            return true
         }
         notesFragmentModel.keyword = ""
         return navController.navigateUp(configuration)
@@ -156,7 +140,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
         setupFAB()
         setupSearchField()
-        setupMenu()
+        setupFilterChips()
         setupActionMode()
         setupNavigation()
 
@@ -196,9 +180,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     if (notesFragmentModel.actionMode.enabled.value) {
                         return
                     }
-                    if (navController.currentDestination?.id == R.id.Search) {
+                    val destinationId = navController.currentDestination?.id
+                    if (destinationId == R.id.Search) {
                         // Collapses the search back into the search bar it was opened from
                         closeSearch()
+                    } else if (destinationId !in ROOT_DESTINATIONS) {
+                        // Secondary screen: back to the screen it was opened from
+                        if (!navController.popBackStack()) finish()
                     } else if (
                         !isStartViewFragment &&
                             !intent.getBooleanExtra(EXTRA_SKIP_START_VIEW_ON_BACK, false)
@@ -263,7 +251,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             if (fragmentIdToLoad != -1) {
                 navController.navigate(fragmentIdToLoad, intent.extras)
             } else if (savedInstanceState == null) {
-                navigateToStartView()
+                navigateToStartView(animate = false)
             }
         }
         if (preferences.dataSchemaId.value < LATEST_DATA_SCHEMA) {
@@ -350,23 +338,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     private val toolbarHeight by lazy { binding.Toolbar.layoutParams.height }
 
     /**
-     * On the notes overview and in the search the top bar is displayed as a search bar (M3 "search
-     * bar"): a pill containing the navigation button, the search field and an action. Between both
-     * screens the pill stays in place, only its field becomes editable, see [setSearchFieldActive].
+     * On the root screens (notes overview and its filters) and in the search the top bar is
+     * displayed as a search bar (M3 "search bar"): a pill containing the loupe, the search field
+     * and the actions. Between these screens the pill stays in place, only its field becomes
+     * editable, see [setSearchFieldActive].
      */
     private fun setSearchBarMode(enabled: Boolean) {
-        if (enabled != isSearchBarMode && binding.Toolbar.isLaidOut) {
-            // The bar turns into a pill (and back) instead of jumping, the large title fades in or
-            // out
-            TransitionManager.beginDelayedTransition(
-                binding.Toolbar.parent as ViewGroup,
-                TransitionSet()
-                    .addTransition(ChangeBounds().addTarget(binding.Toolbar))
-                    .addTransition(Fade().addTarget(binding.LargeTitle))
-                    .setDuration(SEARCH_BAR_TRANSITION_MS)
-                    .setInterpolator(FastOutSlowInInterpolator()),
-            )
-        }
         if (enabled && !isSearchBarMode) {
             // back on the overview from another screen: the title is displayed in full
             binding.AppBar.setExpanded(true, false)
@@ -379,19 +356,21 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             } else background = null
         }
         binding.SearchField.isVisible = enabled
+        // the title of a filter (a label…) is its chip, the field takes the whole pill
+        supportActionBar?.setDisplayShowTitleEnabled(!enabled)
         updateToolbarMargins()
     }
 
     /**
      * Icône de gauche de la barre de recherche, comme MySearchMenu de Commons (Contacts) : loupe
-     * sur la vue d'ensemble, flèche retour dans la recherche. Le tiroir s'ouvre alors depuis le
-     * menu ⋮ de la barre. Appelée après l'écouteur de la navigation, qui remet sinon le hamburger.
+     * sur les écrans racine, flèche retour dans la recherche. Appelée après l'écouteur de la
+     * navigation, qui retire sinon l'icône des écrans racine.
      */
     private fun updateSearchBarIcon(destinationId: Int) {
         val (iconResId, descriptionResId) =
             when (destinationId) {
-                R.id.Notes -> CommonsR.drawable.ic_search_vector to CommonsR.string.search
                 R.id.Search -> CommonsR.drawable.ic_arrow_left_vector to CommonsR.string.back
+                in ROOT_DESTINATIONS -> CommonsR.drawable.ic_search_vector to CommonsR.string.search
                 else -> return
             }
         val icon =
@@ -399,6 +378,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 setTint(getArdoiseColor(ArdoiseColor.INK_SECONDARY))
             }
         supportActionBar?.apply {
+            // the root screens have no up button for the navigation
+            setDisplayHomeAsUpEnabled(true)
             setHomeAsUpIndicator(icon)
             setHomeActionContentDescription(descriptionResId)
         }
@@ -422,10 +403,11 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     private var isOverviewAtTop: Boolean? = null
 
     /**
-     * Grand titre Ardoise (le nom de l'app) au-dessus de la barre de recherche, comme dans Contacts
-     * : sur la vue d'ensemble et dans la recherche. Il reste affiché en mode sélection, dont la
-     * barre remplace seulement celle de recherche (même hauteur) : la liste ne saute pas quand la
-     * sélection commence ou se termine (changer la couleur d'une note, par exemple).
+     * Grand titre Ardoise (le nom de l'app) et bouton des Réglages au-dessus de la barre de
+     * recherche, comme dans Contacts : sur les écrans racine et dans la recherche. Il reste affiché
+     * en mode sélection, dont la barre remplace seulement celle de recherche (même hauteur) : la
+     * liste ne saute pas quand la sélection commence ou se termine (changer la couleur d'une note,
+     * par exemple).
      *
      * Le titre fait partie de la barre du haut ([binding.AppBar]) et se replie en suivant le doigt
      * (défilement imbriqué de la liste) : la liste est seulement décalée, jamais redimensionnée.
@@ -433,9 +415,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     private fun updateLargeTitleVisibility() {
         val visible = isSearchBarMode
         if (visible && !binding.LargeTitle.isVisible) {
-            // back on the overview: the title stays folded if the list is not at its top
+            // back on a root screen: the title stays folded if the list is not at its top
             val folded =
-                navController.currentDestination?.id == R.id.Notes && isOverviewAtTop == false
+                navController.currentDestination?.id in ROOT_DESTINATIONS &&
+                    isOverviewAtTop == false
             binding.AppBar.setExpanded(!folded, false)
         }
         binding.LargeTitle.isVisible = visible
@@ -443,16 +426,16 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     /**
-     * Le grand titre puis le sélecteur Notes / Listes se replient, seule la barre de recherche (ou
-     * celle du mode sélection) reste en haut.
+     * Le grand titre puis le sélecteur Notes / Listes et les puces de filtre se replient, seule la
+     * barre de recherche (ou celle du mode sélection) reste en haut.
      *
-     * Dans un AppBarLayout, seuls les premiers enfants peuvent se replier : le sélecteur est donc
-     * placé avant la barre et dessiné en dessous d'elle par décalage. Pendant que le titre se
-     * replie, la barre monte avec lui ; ensuite elle reste en haut et le sélecteur glisse sous elle
-     * en s'effaçant.
+     * Dans un AppBarLayout, seuls les premiers enfants peuvent se replier : sélecteur et puces sont
+     * donc placés avant la barre et dessinés en dessous d'elle par décalage. Pendant que le titre
+     * se replie, la barre monte avec lui ; ensuite elle reste en haut et sélecteur et puces
+     * glissent sous elle en s'effaçant.
      */
     private fun onAppBarOffsetChanged(appBar: AppBarLayout, offset: Int) {
-        val tabs = binding.OverviewTabs.root
+        val tabs = binding.OverviewControls
         val tabsHeight = if (tabs.isVisible) tabs.heightWithMargins() else 0
         val titleHeight = appBar.totalScrollRange - tabsHeight
         // height of the folding part still displayed
@@ -659,9 +642,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         }
     }
 
-    private fun navigateToStartView() {
+    private fun navigateToStartView(animate: Boolean = true) {
         val (id, bundle) = getStartViewNavigation()
-        navController.navigate(id, bundle)
+        navigateToRoot(id, bundle, animate)
     }
 
     /** Type of note created by the FAB, follows the selected tab of the notes overview. */
@@ -716,6 +699,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     private fun setFabType(type: Type) {
         fabType = type
         updateSearchHint()
+        updateFilterChips()
         binding.TakeNote.apply {
             when (type) {
                 Type.NOTE -> {
@@ -741,7 +725,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         // The finger already folds and unfolds the large title (nested scrolling). Like in
         // Contacts, it is also unfolded in full once the overview list is back at its top (fling,
         // scroll to the top) and folded when the list leaves it.
-        if (navController.currentDestination?.id == R.id.Notes && atTop != isOverviewAtTop) {
+        if (navController.currentDestination?.id in ROOT_DESTINATIONS && atTop != isOverviewAtTop) {
             isOverviewAtTop = atTop
             binding.AppBar.setExpanded(atTop, true)
         }
@@ -769,190 +753,122 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             } ?: intent
     }
 
-    private var labelsMenuItems: List<MenuItem> = listOf()
-    private var labelsMoreMenuItem: MenuItem? = null
-    private var unlabeledMenuItem: MenuItem? = null
-    private var remindersMenuItem: MenuItem? = null
     private var labels: List<Label> = listOf()
-    private var navigationCounts = NavigationCounts()
+    private var hiddenLabels: Set<String> = setOf()
+    private var hasReminders = false
+    private var labelsByType: Map<Type, Set<String>> = emptyMap()
 
     /**
-     * Navigation drawer: Home, Reminders | "Labels" section (with an "Edit" action opening the
-     * labels management), labels, unlabeled | Archived, Deleted | Settings. Without header.
+     * Filter chips of the root screens, below the search bar. Ardoise: a single-purpose app has no
+     * navigation drawer, the variants of its content are filters (reminders, the labels), the rare
+     * functions (archived and deleted notes, labels management) and the settings are in the ⋮ menu
+     * of the search bar.
      */
-    private fun setupMenu() {
-        binding.NavigationView.menu.apply {
-            add(0, R.id.Notes, 0, R.string.home_page).setCheckable(true).setIcon(R.drawable.home)
-            remindersMenuItem =
-                add(0, R.id.Reminders, 1, R.string.reminders)
-                    .setCheckable(true)
-                    .setIcon(R.drawable.notifications)
-
-            addStaticLabelsMenuItems(0)
-
-            add(2, R.id.Archived, CATEGORY_SYSTEM + 1, R.string.archived)
-                .setCheckable(true)
-                .setIcon(R.drawable.archive)
-            add(2, R.id.Deleted, CATEGORY_SYSTEM + 2, R.string.deleted)
-                .setCheckable(true)
-                .setIcon(R.drawable.delete)
-            add(3, R.id.Settings, CATEGORY_SYSTEM + 4, CommonsR.string.settings)
-                .setCheckable(true)
-                .setIcon(R.drawable.settings)
-        }
+    private fun setupFilterChips() {
         repeatOnLifecycleScope {
             launch {
                 mainActivityViewModel.labels.collect { labels ->
                     this@MainActivity.labels = labels
-                    binding.NavigationView.menu.setupLabelsMenuItems(
-                        labels,
-                        mainActivityViewModel.preferences.maxLabels.value,
-                    )
+                    updateFilterChips()
                 }
             }
             launch {
-                mainActivityViewModel.preferences.labelsHidden.flow.collect { hiddenLabels ->
-                    hideLabelsInNavigation(
-                        hiddenLabels,
-                        mainActivityViewModel.preferences.maxLabels.value,
-                    )
-                }
-            }
-            launch {
-                mainActivityViewModel.preferences.maxLabels.flow.collect { maxLabels ->
-                    binding.NavigationView.menu.setupLabelsMenuItems(labels, maxLabels)
+                preferences.labelsHidden.flow.collect { hiddenLabels ->
+                    this@MainActivity.hiddenLabels = hiddenLabels
+                    updateFilterChips()
                 }
             }
             launch {
                 mainActivityViewModel.navigationCounts.collect { counts ->
-                    navigationCounts = counts
-                    updateNavigationCounts()
+                    hasReminders = counts.hasReminders
+                    labelsByType = counts.labelsByType
+                    updateFilterChips()
                 }
             }
         }
     }
 
-    private fun updateNavigationCounts() {
-        // Reminders stay discreet for people who don't use them: the entry only appears once a
-        // note has a reminder (they are added from the "More options" sheet of the editor)
-        remindersMenuItem?.isVisible =
-            navigationCounts.hasReminders || remindersMenuItem?.isChecked == true
-        remindersMenuItem?.setCount(navigationCounts.reminders)
-        unlabeledMenuItem?.setCount(navigationCounts.unlabeled)
-        labelsMenuItems.forEach { item ->
-            item.setCount(navigationCounts.labels[item.title.toString()] ?: 0)
-        }
-    }
+    /** A filter chip: the root screen it displays and, for a label, the label. */
+    private data class RootFilter(
+        val destinationId: Int,
+        val title: String,
+        val label: String? = null,
+    )
 
-    /** Displays [count] at the end of the menu item (nothing if 0). */
-    private fun MenuItem.setCount(count: Int) {
-        val countView =
-            (actionView as? TextView)
-                ?: createNavigationTextView(isAction = false).also { actionView = it }
-        countView.text = if (count > 0) count.toString() else null
-    }
+    private var displayedFilters: List<RootFilter> = listOf()
+    private var checkedFilter: RootFilter? = null
 
-    private fun createNavigationTextView(isAction: Boolean): TextView {
-        return AppCompatTextView(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(8.dp, 0, 0, 0)
-            val textAppearance = TypedValue()
-            theme.resolveAttribute(
-                com.google.android.material.R.attr.textAppearanceLabelLarge,
-                textAppearance,
-                true,
-            )
-            TextViewCompat.setTextAppearance(this, textAppearance.resourceId)
-            setTextColor(
-                getColorFromAttr(
-                    if (isAction) androidx.appcompat.R.attr.colorPrimary
-                    else com.google.android.material.R.attr.colorOnSurfaceVariant
-                )
-            )
-        }
-    }
+    /** Label displayed by the current screen, `null` if it does not display a label. */
+    private fun displayedLabel(): String? =
+        if (navController.currentDestination?.id == R.id.DisplayLabel) {
+            navController.currentBackStackEntry?.arguments?.getString(EXTRA_DISPLAYED_LABEL)
+        } else null
 
-    private fun Menu.addStaticLabelsMenuItems(labelsCount: Int) {
-        // Section header with an "Edit" action: opens the labels management
-        add(1, R.id.Labels, CATEGORY_CONTAINER, sectionTitle(R.string.labels)).apply {
-            actionView =
-                createNavigationTextView(isAction = true).apply { setText(CommonsR.string.edit) }
-            contentDescription = getString(R.string.edit_labels)
-        }
-        unlabeledMenuItem =
-            add(1, R.id.Unlabeled, CATEGORY_CONTAINER + labelsCount + 2, R.string.unlabeled)
-                .setCheckable(true)
-                .setChecked(notesFragmentModel.currentLabel == CURRENT_LABEL_NONE)
-                .setIcon(R.drawable.label_off)
-    }
-
-    /** Title of a section of the navigation drawer: smaller and secondary. */
-    private fun sectionTitle(titleResId: Int): CharSequence {
-        return SpannableString(getString(titleResId)).apply {
-            setSpan(
-                ForegroundColorSpan(
-                    getColorFromAttr(com.google.android.material.R.attr.colorOnSurfaceVariant)
-                ),
-                0,
-                length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-            setSpan(RelativeSizeSpan(0.9f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }
-
-    private fun Menu.setupLabelsMenuItems(labels: List<Label>, maxLabelsToDisplay: Int) {
-        removeGroup(1)
-        addStaticLabelsMenuItems(labels.size)
-        labelsMenuItems =
+    /** Updates the chips (labels, reminders…) and checks the one of the displayed screen. */
+    private fun updateFilterChips() {
+        if (!::navController.isInitialized) return
+        val destinationId = navController.currentDestination?.id
+        val displayedLabel = displayedLabel()
+        val filters = buildList {
+            // Reminders stay discreet for people who don't use them: the chip only appears once a
+            // note has a reminder (they are added from the "More options" sheet of the editor)
+            if (hasReminders || destinationId == R.id.Reminders) {
+                add(RootFilter(R.id.Reminders, getString(R.string.reminders)))
+            }
+            // The labels of the selected tab of the overview: those of the notes, or of the lists
+            val labelsOfType = labelsByType[fabType].orEmpty()
             labels
-                .mapIndexed { index, label ->
-                    add(1, R.id.DisplayLabel, CATEGORY_CONTAINER + index + 1, label.value)
-                        .setCheckable(true)
-                        .setChecked(notesFragmentModel.currentLabel == label.value)
-                        .setVisible(index < maxLabelsToDisplay)
-                        .setIcon(R.drawable.label)
-                        .setOnMenuItemClickListener {
-                            navigateToLabel(label.value)
-                            false
-                        }
+                .filter { label ->
+                    label.value == displayedLabel ||
+                        (label.value !in hiddenLabels && label.value in labelsOfType)
                 }
-                .toList()
-
-        labelsMoreMenuItem =
-            if (labelsMenuItems.size > maxLabelsToDisplay) {
-                add(
-                        1,
-                        R.id.Labels,
-                        CATEGORY_CONTAINER + labelsMenuItems.size + 1,
-                        getString(R.string.more, labelsMenuItems.size - maxLabelsToDisplay),
-                    )
-                    .setCheckable(true)
-                    .setIcon(R.drawable.label_more)
-            } else null
-        hideLabelsInNavigation(
-            mainActivityViewModel.preferences.labelsHidden.value,
-            maxLabelsToDisplay,
-        )
-        updateNavigationCounts()
-    }
-
-    private fun navigateToLabel(label: String) {
-        val bundle = Bundle().apply { putString(EXTRA_DISPLAYED_LABEL, label) }
-        navController.navigate(R.id.DisplayLabel, bundle, navOptions { fadeThroughAnimations() })
-    }
-
-    private fun hideLabelsInNavigation(hiddenLabels: Set<String>, maxLabelsToDisplay: Int) {
-        var visibleLabels = 0
-        labelsMenuItems.forEach { menuItem ->
-            val visible =
-                !hiddenLabels.contains(menuItem.title) && visibleLabels < maxLabelsToDisplay
-            menuItem.setVisible(visible)
-            if (visible) {
-                visibleLabels++
+                .forEach { label -> add(RootFilter(R.id.DisplayLabel, label.value, label.value)) }
+            // The notes without label are only displayed when chosen as start view (settings):
+            // their chip then shows the filter and leads back to all the notes
+            if (destinationId == R.id.Unlabeled) {
+                add(RootFilter(R.id.Unlabeled, getString(R.string.unlabeled)))
             }
         }
-        labelsMoreMenuItem?.setTitle(getString(R.string.more, labels.size - visibleLabels))
+        val group = binding.FilterChips
+        if (filters != displayedFilters) {
+            displayedFilters = filters
+            group.removeAllViews()
+            filters.forEach { filter ->
+                val chip = layoutInflater.inflate(R.layout.filter_chip, group, false) as Chip
+                chip.text = filter.title
+                chip.setOnClickListener { onFilterChipClicked(filter) }
+                group.addView(chip)
+            }
+        }
+        val checked = filters.firstOrNull {
+            it.destinationId == destinationId && it.label == displayedLabel
+        }
+        filters.forEachIndexed { index, filter ->
+            (group.getChildAt(index) as Chip).isChecked = filter == checked
+        }
+        if (checked != null && checked != checkedFilter) {
+            // The checked chip is scrolled into view (e.g. a label opened from its management)
+            val chip = group.getChildAt(filters.indexOf(checked))
+            binding.FilterChipsScroll.post {
+                chip.requestRectangleOnScreen(Rect(0, 0, chip.width, chip.height), false)
+            }
+        }
+        checkedFilter = checked
+    }
+
+    /** Displays the screen of [filter], or all the notes again if it is already displayed. */
+    private fun onFilterChipClicked(filter: RootFilter) {
+        if (notesFragmentModel.actionMode.isEnabled()) {
+            notesFragmentModel.actionMode.close(true)
+        }
+        if (filter == checkedFilter) {
+            navigateToRoot(R.id.Notes)
+        } else {
+            val arguments = filter.label?.let { label -> bundleOf(EXTRA_DISPLAYED_LABEL to label) }
+            navigateToRoot(filter.destinationId, arguments)
+        }
+        // the tapped chip toggled itself, the chips follow the displayed screen
+        updateFilterChips()
     }
 
     private fun setupActionMode() {
@@ -965,10 +881,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 if (enabled) binding.ActionMode to binding.Toolbar
                 else binding.Toolbar to binding.ActionMode
             crossFadeTopBar(shown, hidden)
-            binding.DrawerLayout.setDrawerLockMode(
-                if (enabled) DrawerLayout.LOCK_MODE_LOCKED_CLOSED
-                else DrawerLayout.LOCK_MODE_UNDEFINED
-            )
             actionModeCancelCallback.isEnabled = enabled
         }
 
@@ -1027,50 +939,19 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         val navHostFragment =
             supportFragmentManager.findFragmentById(R.id.NavHostFragment) as NavHostFragment
         navController = navHostFragment.navController
-        // Destinations of the drawer (hamburger instead of the up arrow), fixed: set up once, the
-        // listener of the navigation stays before ours (updateSearchBarIcon() comes after it)
-        configuration = AppBarConfiguration(DRAWER_DESTINATIONS, binding.DrawerLayout)
+        // Root screens (without up arrow), fixed: set up once, the listener of the navigation stays
+        // before ours (updateSearchBarIcon() comes after it)
+        configuration = AppBarConfiguration(ROOT_DESTINATIONS)
         setupActionBarWithNavController(navController, configuration)
 
-        var fragmentIdToLoad: Int? = null
-        binding.NavigationView.setNavigationItemSelectedListener { item ->
-            fragmentIdToLoad = item.itemId
-            binding.DrawerLayout.closeDrawer(GravityCompat.START)
-            return@setNavigationItemSelectedListener true
-        }
-
-        // Navigates once the drawer is closed: creating some screens (e.g. settings) blocks the
-        // main thread for a moment, which would freeze the drawer animation
-        binding.DrawerLayout.addDrawerListener(
-            object : DrawerLayout.SimpleDrawerListener() {
-                override fun onDrawerClosed(drawerView: View) {
-                    val id = fragmentIdToLoad ?: return
-                    if (id != R.id.DisplayLabel && navController.currentDestination?.id != id) {
-                        navigateWithAnimation(id)
-                    }
-                }
-            }
-        )
-
         navController.addOnDestinationChangedListener { _, destination, bundle ->
-            fragmentIdToLoad = destination.id
-            when (fragmentIdToLoad) {
-                R.id.DisplayLabel ->
-                    bundle?.getString(EXTRA_DISPLAYED_LABEL)?.let {
-                        notesFragmentModel.currentLabel = it
-                        binding.NavigationView.menu.children
-                            .find { menuItem -> menuItem.title == it }
-                            ?.let { menuItem -> menuItem.isChecked = true }
-                    }
-                R.id.Unlabeled -> {
-                    notesFragmentModel.currentLabel = CURRENT_LABEL_NONE
-                    binding.NavigationView.setCheckedItem(destination.id)
+            notesFragmentModel.currentLabel =
+                when (destination.id) {
+                    R.id.DisplayLabel ->
+                        bundle?.getString(EXTRA_DISPLAYED_LABEL) ?: CURRENT_LABEL_EMPTY
+                    R.id.Unlabeled -> CURRENT_LABEL_NONE
+                    else -> CURRENT_LABEL_EMPTY
                 }
-                else -> {
-                    notesFragmentModel.currentLabel = CURRENT_LABEL_EMPTY
-                    binding.NavigationView.setCheckedItem(destination.id)
-                }
-            }
             when (destination.id) {
                 R.id.Notes,
                 R.id.DisplayLabel,
@@ -1086,16 +967,78 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     binding.TakeNote.hide()
                 }
             }
-            // the overview list is laid out again: its first scroll event updates the large title
-            if (destination.id == R.id.Notes) isOverviewAtTop = null
-            binding.OverviewTabs.root.isVisible = destination.id == R.id.Notes
-            setSearchBarMode(destination.id == R.id.Notes || destination.id == R.id.Search)
-            setSearchFieldActive(destination.id == R.id.Search)
-            updateSearchBarIcon(destination.id)
-            updateSearchHint()
-            invalidateOptionsMenu()
+            // the list is laid out again: its first scroll event updates the large title
+            if (destination.id in ROOT_DESTINATIONS) isOverviewAtTop = null
             isStartViewFragment = isStartViewFragment(destination.id, bundle)
+            onHeaderDestinationChanged(destination.id)
         }
+    }
+
+    /** Set while the header fades out to change between the search bar and a regular top bar. */
+    private var isHeaderFading = false
+
+    /** Destination whose header is displayed, see [updateHeader]. */
+    private var headerDestinationId: Int? = null
+
+    /**
+     * Between a root screen (large title, search bar, chips) and a secondary screen (regular top
+     * bar) the header changes with the screen, like it (Material "shared axis" X, see
+     * navigateWithAnimation()): it moves to the start while fading out, changes once invisible,
+     * then comes from the end while fading in. Going back it moves the other way.
+     */
+    private fun onHeaderDestinationChanged(destinationId: Int) {
+        // the header follows the last destination once it has faded out
+        if (isHeaderFading) return
+        val searchBarMode = destinationId in ROOT_DESTINATIONS || destinationId == R.id.Search
+        if (searchBarMode == isSearchBarMode || !binding.AppBar.isLaidOut) {
+            updateHeader(destinationId)
+            return
+        }
+        isHeaderFading = true
+        val forward = depthOf(destinationId) > depthOf(headerDestinationId)
+        val shift = binding.AppBar.width * SHARED_AXIS_SHIFT * if (forward) 1 else -1
+        binding.AppBar.animate().cancel()
+        binding.AppBar.animate()
+            .alpha(0f)
+            .translationX(-shift * SHARED_AXIS_OUT_FRACTION)
+            .setDuration(SHARED_AXIS_FADE_OUT_MS)
+            .setInterpolator(loadInterpolator(this, CommonsR.interpolator.ardoise_accelerate))
+            .withEndAction {
+                isHeaderFading = false
+                navController.currentDestination?.id?.let(::updateHeader)
+                binding.AppBar.translationX = shift * SHARED_AXIS_IN_FRACTION
+                binding.AppBar.animate()
+                    .alpha(1f)
+                    .translationX(0f)
+                    .setDuration(SHARED_AXIS_FADE_IN_MS)
+                    .setInterpolator(
+                        loadInterpolator(this, CommonsR.interpolator.ardoise_decelerate)
+                    )
+                    .start()
+            }
+            .start()
+    }
+
+    /** Depth of a screen: the root screens, the secondary screens above them, then the search. */
+    private fun depthOf(destinationId: Int?) =
+        when (destinationId) {
+            in ROOT_DESTINATIONS -> 0
+            R.id.Search -> 2
+            else -> 1
+        }
+
+    /** Top bar of [destinationId]: search bar, large title and chips of the root screens, menu. */
+    private fun updateHeader(destinationId: Int) {
+        headerDestinationId = destinationId
+        val isRoot = destinationId in ROOT_DESTINATIONS
+        binding.OverviewControls.isVisible = isRoot
+        binding.OverviewTabs.root.isVisible = destinationId == R.id.Notes
+        updateFilterChips()
+        setSearchBarMode(isRoot || destinationId == R.id.Search)
+        setSearchFieldActive(destinationId == R.id.Search)
+        updateSearchBarIcon(destinationId)
+        updateSearchHint()
+        invalidateOptionsMenu()
     }
 
     private fun isStartViewFragment(id: Int, bundle: Bundle?): Boolean {
@@ -1105,13 +1048,45 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 bundle?.getString(EXTRA_DISPLAYED_LABEL)
     }
 
+    /**
+     * Opens a secondary screen (settings, labels management, archived or deleted notes) above the
+     * current one: the back gesture comes back to it.
+     */
     internal fun navigateWithAnimation(id: Int) {
         val options = navOptions {
             launchSingleTop = true
-            fadeThroughAnimations()
-            popUpTo(navController.graph.startDestinationId) { inclusive = false }
+            // Material "shared axis" X: a deeper screen, the header moves with it (see
+            // onHeaderDestinationChanged())
+            anim {
+                enter = R.anim.shared_axis_enter
+                exit = R.anim.shared_axis_exit
+                popEnter = R.anim.shared_axis_pop_enter
+                popExit = R.anim.shared_axis_pop_exit
+            }
         }
         navController.navigate(id, null, options)
+    }
+
+    /**
+     * Displays a root screen: the notes overview, or one of its filters (reminders, a label…)
+     * directly above it. Going from one filter to another replaces it, so that the back gesture
+     * always leads to the overview.
+     */
+    private fun navigateToRoot(id: Int, arguments: Bundle? = null, animate: Boolean = true) {
+        if (id == R.id.Notes) {
+            if (
+                navController.currentDestination?.id != R.id.Notes &&
+                    !navController.popBackStack(R.id.Notes, false)
+            ) {
+                navController.navigate(R.id.Notes)
+            }
+            return
+        }
+        val options = navOptions {
+            popUpTo(R.id.Notes) { inclusive = false }
+            if (animate) fadeThroughAnimations()
+        }
+        navController.navigate(id, arguments, options)
     }
 
     /** Material "fade through": short fade out, then fade + slight scale in. */
@@ -1152,22 +1127,27 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val currentDestinationId = navController.currentDestination?.id
-        if (currentDestinationId == R.id.Notes) {
+        if (currentDestinationId in ROOT_DESTINATIONS) {
             // The search bar replaces the search icon, it offers the "View" menu instead, with the
-            // sort icon of the other apps (File Manager)
+            // sort icon of the other apps (File Manager). Reminders have their own order.
+            if (currentDestinationId != R.id.Reminders) {
+                menu
+                    .add(Menu.NONE, ACTION_TOGGLE_VIEW, Menu.NONE, R.string.view_and_sort)
+                    .setIcon(R.drawable.sort)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            }
+            // Rare functions (Ardoise): in the ⋮ menu of the search bar
             menu
-                .add(Menu.NONE, ACTION_TOGGLE_VIEW, Menu.NONE, R.string.view_and_sort)
-                .setIcon(R.drawable.sort)
-                .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-            // The loupe takes the place of the hamburger (as in the other apps): the drawer opens
-            // from the ⋮ menu, or by swiping from the edge
+                .add(Menu.NONE, ACTION_EDIT_LABELS, Menu.NONE, R.string.edit_labels)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             menu
-                .add(
-                    Menu.NONE,
-                    ACTION_OPEN_DRAWER,
-                    Menu.NONE,
-                    androidx.navigation.ui.R.string.nav_app_bar_open_drawer_description,
-                )
+                .add(Menu.NONE, ACTION_OPEN_ARCHIVED, Menu.NONE, R.string.archived)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            menu
+                .add(Menu.NONE, ACTION_OPEN_DELETED, Menu.NONE, R.string.deleted)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            menu
+                .add(Menu.NONE, ACTION_OPEN_SETTINGS, Menu.NONE, CommonsR.string.settings)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         } else if (
             currentDestinationId != R.id.Search &&
@@ -1185,15 +1165,27 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            // BaseSimpleActivity ferme l'écran sur « home » : ici, c'est le tiroir ou le retour de
-            // la navigation
+            // BaseSimpleActivity ferme l'écran sur « home » : ici, c'est la loupe de la barre de
+            // recherche ou le retour de la navigation
             android.R.id.home -> onSupportNavigateUp()
             ACTION_TOGGLE_VIEW -> {
                 showViewOptionsMenu()
                 true
             }
-            ACTION_OPEN_DRAWER -> {
-                binding.DrawerLayout.openDrawer(GravityCompat.START)
+            ACTION_EDIT_LABELS -> {
+                navigateWithAnimation(R.id.Labels)
+                true
+            }
+            ACTION_OPEN_ARCHIVED -> {
+                navigateWithAnimation(R.id.Archived)
+                true
+            }
+            ACTION_OPEN_DELETED -> {
+                navigateWithAnimation(R.id.Deleted)
+                true
+            }
+            ACTION_OPEN_SETTINGS -> {
+                navigateWithAnimation(R.id.Settings)
                 true
             }
             ACTION_SEARCH -> {
@@ -1218,25 +1210,31 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         const val EXTRA_SKIP_START_VIEW_ON_BACK = "notallyx.intent.extra.SKIP_START_VIEW_ON_BACK"
         private const val ACTION_SEARCH = 1001
         private const val ACTION_TOGGLE_VIEW = 1002
-        private const val ACTION_OPEN_DRAWER = 1003
-        private const val SEARCH_BAR_TRANSITION_MS = 220L
+        private const val ACTION_EDIT_LABELS = 1003
+        private const val ACTION_OPEN_DELETED = 1004
+        private const val ACTION_OPEN_SETTINGS = 1005
+        private const val ACTION_OPEN_ARCHIVED = 1006
+        /** Header between root and secondary screens, same timing as anim/shared_axis_*. */
+        private const val SHARED_AXIS_FADE_OUT_MS = 100L
+        private const val SHARED_AXIS_FADE_IN_MS = 200L
+        /**
+         * Horizontal move of the screens, as a fraction of their width (8% in anim/shared_axis_*).
+         */
+        private const val SHARED_AXIS_SHIFT = 0.08f
+        /** Part of the move done while fading out, and left to do while fading in. */
+        private const val SHARED_AXIS_OUT_FRACTION = 0.5f
+        private const val SHARED_AXIS_IN_FRACTION = 0.5f
 
         /** Pill of 48dp in the bar of 64dp, as MySearchMenu of Commons (ardoise_touch_min). */
         private const val SEARCH_BAR_VERTICAL_MARGIN = 8
 
-        /** Destinations of the navigation drawer, see setupMenu(). */
-        private val DRAWER_DESTINATIONS =
-            setOf(
-                R.id.Notes,
-                R.id.Reminders,
-                R.id.Labels,
-                R.id.DisplayLabel,
-                R.id.Unlabeled,
-                R.id.Archived,
-                R.id.Deleted,
-                R.id.Settings,
-            )
+        /**
+         * Root screens: the notes overview and its filters (chips below the search bar). They share
+         * the large title and the search bar, the other screens are opened above them.
+         */
+        private val ROOT_DESTINATIONS =
+            setOf(R.id.Notes, R.id.Reminders, R.id.DisplayLabel, R.id.Unlabeled)
         private const val SCROLL_THRESHOLD = 8
-        val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Reminders, R.id.Labels)
+        val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Labels)
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material "shared axis" X, incoming screen when going forward (settings, labels, deleted notes): it comes from the end while fading in, see MainActivity.navigateWithAnimation() -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillBefore="true"
+    android:fillEnabled="true"
+    android:shareInterpolator="false">
+    <translate
+        android:duration="@integer/ardoise_duration_screen"
+        android:fromXDelta="8%"
+        android:interpolator="@interpolator/ardoise_standard"
+        android:toXDelta="0" />
+    <alpha
+        android:duration="200"
+        android:fromAlpha="0"
+        android:interpolator="@interpolator/ardoise_decelerate"
+        android:startOffset="100"
+        android:toAlpha="1" />
+</set>

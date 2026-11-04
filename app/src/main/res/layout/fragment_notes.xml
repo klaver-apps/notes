@@ -41,17 +41,6 @@
 
     </com.google.android.material.chip.ChipGroup>
 
-    <!-- Title in the content, below an empty toolbar (e.g. "Reminders") -->
-    <TextView
-        android:id="@+id/ScreenTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="@dimen/ardoise_space_5"
-        android:paddingBottom="@dimen/ardoise_space_2"
-        android:textAppearance="@style/TextAppearance.Ardoise.Title"
-        android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@id/ChipGroup" />
-
     <!-- Reminders filter: exclusive and required selection (segmented button) -->
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/ReminderFilter"
@@ -60,7 +49,7 @@
         android:layout_marginHorizontal="@dimen/ardoise_space_4"
         android:layout_marginVertical="@dimen/ardoise_space_1"
         app:checkedButton="@id/upcoming"
-        app:layout_constraintTop_toBottomOf="@id/ScreenTitle"
+        app:layout_constraintTop_toBottomOf="@id/ChipGroup"
         app:layout_constraintBottom_toTopOf="@id/MainListView"
         android:visibility="gone">
 

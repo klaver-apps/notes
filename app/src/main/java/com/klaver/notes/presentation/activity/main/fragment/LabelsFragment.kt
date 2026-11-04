@@ -2,16 +2,11 @@ package com.klaver.notes.presentation.activity.main.fragment
 
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -21,9 +16,7 @@ import com.klaver.notes.R
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.databinding.DialogInputBinding
 import com.klaver.notes.databinding.FragmentNotesBinding
-import com.klaver.notes.databinding.PreferenceSeekbarBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
-import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
 import com.klaver.notes.presentation.add
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.displayEditLabelDialog
@@ -37,9 +30,7 @@ import com.klaver.notes.presentation.view.main.label.LabelData
 import com.klaver.notes.presentation.view.main.label.LabelListener
 import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -130,42 +121,8 @@ class LabelsFragment : Fragment(), LabelListener {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View? {
-        setHasOptionsMenu(true)
         binding = FragmentNotesBinding.inflate(inflater)
         return binding?.root
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        // Option of this screen rather than of the settings: it only affects the labels
-        menu.add(R.string.labels_in_drawer, R.drawable.label, MenuItem.SHOW_AS_ACTION_NEVER) {
-            displayMaxLabelsDialog()
-        }
-    }
-
-    /** How many labels the navigation drawer displays (the others are behind "More"). */
-    private fun displayMaxLabelsDialog() {
-        val preference = model.preferences.maxLabels
-        val layout = PreferenceSeekbarBinding.inflate(layoutInflater, null, false)
-        var newValue = preference.value.coerceIn(0, MAX_LABELS_IN_DRAWER)
-        layout.Title.setText(R.string.max_labels_to_display)
-        layout.Slider.apply {
-            valueFrom = 0f
-            valueTo = MAX_LABELS_IN_DRAWER.toFloat()
-            value = newValue.toFloat()
-            contentDescription = getString(R.string.max_labels_to_display)
-            addOnChangeListener { _, value, _ -> newValue = value.toInt() }
-        }
-        requireContext()
-            .alertDialogBuilder()
-            .setTitle(R.string.labels_in_drawer)
-            .setView(layout.root)
-            .setPositiveButton(CommonsR.string.save) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                    preference.save(newValue)
-                }
-            }
-            .setCancelButton()
-            .show()
     }
 
     override fun onResume() {
@@ -180,13 +137,9 @@ class LabelsFragment : Fragment(), LabelListener {
         }
     }
 
-    override fun onClick(position: Int) {
-        labelAdapter?.currentList?.get(position)?.let { labelData ->
-            val bundle = Bundle()
-            bundle.putString(EXTRA_DISPLAYED_LABEL, labelData.value)
-            findNavController().navigate(R.id.LabelsToDisplayLabel, bundle)
-        }
-    }
+    // Labels management: tapping a label renames it (its notes are displayed by its chip on the
+    // overview)
+    override fun onClick(position: Int) = onEdit(position)
 
     override fun onEdit(position: Int) {
         labelAdapter?.currentList?.get(position)?.let { labelData ->
@@ -278,9 +231,5 @@ class LabelsFragment : Fragment(), LabelListener {
         ) {
             model.deleteLabel(value)
         }
-    }
-
-    companion object {
-        private const val MAX_LABELS_IN_DRAWER = 30
     }
 }

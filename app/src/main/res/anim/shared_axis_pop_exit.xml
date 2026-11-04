@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material "shared axis" X, outgoing screen when going back: it moves to the end while fading out -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillBefore="true"
+    android:fillEnabled="true"
+    android:shareInterpolator="false">
+    <translate
+        android:duration="@integer/ardoise_duration_screen"
+        android:fromXDelta="0"
+        android:interpolator="@interpolator/ardoise_standard"
+        android:toXDelta="8%" />
+    <alpha
+        android:duration="100"
+        android:fromAlpha="1"
+        android:interpolator="@interpolator/ardoise_accelerate"
+        android:startOffset="0"
+        android:toAlpha="0" />
+</set>
