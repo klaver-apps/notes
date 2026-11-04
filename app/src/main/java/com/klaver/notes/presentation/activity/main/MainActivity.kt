@@ -384,23 +384,22 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         }
     }
 
-    private var isActionModeEnabled = false
-
     /** Whether the overview list was at its top, `null` until its next scroll event. */
     private var isOverviewAtTop: Boolean? = null
 
     /**
      * Grand titre Ardoise (le nom de l'app) au-dessus de la barre de recherche, comme dans Contacts
-     * : sur la vue d'ensemble et dans la recherche, sauf en mode sélection, dont la barre prend la
-     * place du haut de l'écran.
+     * : sur la vue d'ensemble et dans la recherche. Il reste affiché en mode sélection, dont la
+     * barre remplace seulement celle de recherche (même hauteur) : la liste ne saute pas quand la
+     * sélection commence ou se termine (changer la couleur d'une note, par exemple).
      *
      * Le titre fait partie de la barre du haut ([binding.AppBar]) et se replie en suivant le doigt
      * (défilement imbriqué de la liste) : la liste est seulement décalée, jamais redimensionnée.
      */
     private fun updateLargeTitleVisibility() {
-        val visible = isSearchBarMode && !isActionModeEnabled
+        val visible = isSearchBarMode
         if (visible && !binding.LargeTitle.isVisible) {
-            // back from the selection mode: the title stays folded if the list is not at its top
+            // back on the overview: the title stays folded if the list is not at its top
             val folded =
                 navController.currentDestination?.id == R.id.Notes && isOverviewAtTop == false
             binding.AppBar.setExpanded(!folded, false)
@@ -935,8 +934,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
         notesFragmentModel.actionMode.enabled.collectIn(this) { enabled ->
             TransitionManager.beginDelayedTransition(binding.Coordinator, transition)
-            isActionModeEnabled = enabled
-            updateLargeTitleVisibility()
             if (enabled) {
                 binding.Toolbar.visibility = View.GONE
                 binding.ActionMode.visibility = View.VISIBLE

@@ -7,8 +7,6 @@ import android.view.ViewGroup
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.databinding.ActivityPickNoteBinding
@@ -19,6 +17,7 @@ import com.klaver.notes.presentation.view.main.BaseNoteAdapter
 import com.klaver.notes.presentation.view.main.BaseNoteVHPreferences
 import com.klaver.notes.presentation.view.main.createCallback
 import com.klaver.notes.presentation.view.misc.ItemListener
+import com.klaver.notes.presentation.view.misc.StableStaggeredGridLayoutManager
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.cardDate
@@ -69,7 +68,7 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
             setHasFixedSize(true)
             layoutManager =
                 if (preferences.notesView.value == NotesView.GRID) {
-                    StaggeredGridLayoutManager(2, RecyclerView.VERTICAL)
+                    StableStaggeredGridLayoutManager(2)
                 } else LinearLayoutManager(this@PickNoteActivity)
         }
 
