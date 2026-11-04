@@ -73,14 +73,27 @@ class ListItemVH(
 
         binding.DragHandle.setOnTouchListener { _, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> dragHandleInitialY = event.y
+                MotionEvent.ACTION_DOWN -> {
+                    dragHandleInitialY = event.y
+                    // Hidden on items without focus, but still draggable: shown while touched
+                    showDragHandle(true)
+                }
                 MotionEvent.ACTION_MOVE,
                 MotionEvent.ACTION_CANCEL -> {
                     val dY = Math.abs(dragHandleInitialY!! - event.y)
-                    if (dY > binding.DragHandle.measuredHeight * 0.15f) {
+                    if (!dragging && dY > binding.DragHandle.measuredHeight * 0.15f) {
+                        dragging = true
                         touchHelper.startDrag(this)
                     }
                 }
+            }
+            // Released without dragging, otherwise hidden again by onDragEnded
+            if (
+                !dragging &&
+                    (event.actionMasked == MotionEvent.ACTION_UP ||
+                        event.actionMasked == MotionEvent.ACTION_CANCEL)
+            ) {
+                showDragHandle(binding.EditText.hasFocus())
             }
             false
         }
@@ -116,7 +129,7 @@ class ListItemVH(
                     else -> VISIBLE
                 }
             // Only revealed on the focused item, but it can still be dragged from any item
-            alpha = if (binding.EditText.hasFocus()) 1f else 0f
+            alpha = if (binding.EditText.hasFocus() || dragging) 1f else 0f
             contentDescription = "Drag$position"
         }
 
@@ -155,7 +168,20 @@ class ListItemVH(
     /** Reveals the fine editing controls (drag handle, delete) only on the focused item. */
     private fun onFocusChanged(hasFocus: Boolean) {
         binding.Delete.visibility = if (hasFocus) VISIBLE else INVISIBLE
-        binding.DragHandle.animate().alpha(if (hasFocus) 1f else 0f).setDuration(150).start()
+        showDragHandle(hasFocus || dragging)
+    }
+
+    /** Whether the item is being dragged by its handle. */
+    private var dragging = false
+
+    private fun showDragHandle(show: Boolean) {
+        binding.DragHandle.animate().alpha(if (show) 1f else 0f).setDuration(150).start()
+    }
+
+    /** Called once the item is dropped: its handle is hidden again unless it has the focus. */
+    fun onDragEnded() {
+        dragging = false
+        showDragHandle(binding.EditText.hasFocus())
     }
 
     fun focusEditText(

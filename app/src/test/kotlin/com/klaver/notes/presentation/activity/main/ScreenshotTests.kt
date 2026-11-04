@@ -550,6 +550,16 @@ class ScreenshotTests {
         ActivityScenario.launch<EditListActivity>(listIntent).use {
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/11_editor_list.png")
+            // The focused item reveals its drag handle, left of its check box
+            it.onActivity { activity ->
+                activity
+                    .findViewById<RecyclerView>(R.id.MainListView)
+                    .getChildAt(1)
+                    .findViewById<EditText>(R.id.EditText)
+                    .requestFocus()
+            }
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/11_editor_list_focused.png")
         }
     }
 
