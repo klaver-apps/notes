@@ -38,12 +38,63 @@ abstract class ListItemAdapterBase(
         NestedScrollViewItemTouchHelper(callback, scrollView).also { callback.touchHelper = it }
     private val highlights = mutableMapOf<Int, MutableList<ListItemHighlight>>()
 
+    private var viewMode = NoteViewMode.EDIT
+
     fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         touchHelper.attachToRecyclerView(recyclerView)
+        if (isCheckedListAdapter) return
+        // Which subtask is the last of its task changes with the items around it
+        val refresh = Runnable { refreshAddSubtask(recyclerView) }
+        adapter.registerAdapterDataObserver(
+            object : RecyclerView.AdapterDataObserver() {
+                override fun onChanged() = post()
+
+                override fun onItemRangeChanged(positionStart: Int, itemCount: Int) = post()
+
+                override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = post()
+
+                override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = post()
+
+                override fun onItemRangeMoved(fromPosition: Int, toPosition: Int, itemCount: Int) =
+                    post()
+
+                private fun post() {
+                    recyclerView.removeCallbacks(refresh)
+                    recyclerView.post(refresh)
+                }
+            }
+        )
+        listManager.onIndentChanged = {
+            recyclerView.removeCallbacks(refresh)
+            recyclerView.post(refresh)
+        }
+        callback.onDraggingChanged = { refreshAddSubtask(recyclerView) }
+    }
+
+    /** Whether the item at [position] gets the button adding a subtask after it. */
+    private fun showsAddSubtask(position: Int): Boolean {
+        if (isCheckedListAdapter || viewMode != NoteViewMode.EDIT) return false
+        if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return false
+        val next = if (position + 1 < adapter.itemCount) getItem(position + 1) else null
+        return getItem(position).isChild && next?.isChild != true
+    }
+
+    private fun refreshAddSubtask(recyclerView: RecyclerView) {
+        for (i in 0 until recyclerView.childCount) {
+            val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
+            if (holder is ListItemVH) {
+                holder.showAddSubtask(
+                    showsAddSubtask(holder.absoluteAdapterPosition),
+                    hidden = callback.isDragging,
+                )
+            }
+        }
     }
 
     fun onBindViewHolder(holder: ListItemVH, position: Int, viewMode: NoteViewMode) {
+        this.viewMode = viewMode
         val item = getItem(position)
+        holder.showAddSubtask(showsAddSubtask(position), hidden = callback.isDragging)
         holder.bind(
             backgroundColor,
             item,

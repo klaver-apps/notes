@@ -2,6 +2,7 @@ package com.klaver.notes.presentation.view.note.listitem
 
 import android.graphics.Canvas
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
@@ -12,6 +13,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.NestedScrollViewItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
+import com.klaver.notes.R
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 
@@ -21,6 +23,9 @@ import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
  * The list doesn't change while dragging: moving its items would lay it out again, the whole of it
  * (it is inside a NestedScrollView), on every item passed over. The other items slide aside instead
  * (translation only) to show where the dragged one would land, and the move is made once, on drop.
+ *
+ * Moving the finger sideways indents the dragged item (a subtask) or unindents it (a task), as
+ * shown by its offset while dragged. An item with subtasks stays a task.
  */
 class ListItemDragCallback(private val elevation: Float, internal val listManager: ListManager) :
     ItemTouchHelper.Callback() {
@@ -32,6 +37,25 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
      * is shorter and the item can't land among the subtasks of another one.
      */
     private val collapsedIds = mutableSetOf<Int>()
+
+    /** Whether an item is being dragged, until it settles in its place. */
+    internal val isDragging
+        get() = dragged != null
+
+    /** Called when [isDragging] changes. */
+    internal var onDraggingChanged: (() -> Unit)? = null
+
+    /** Whether the dragged item was a subtask when picked up. */
+    private var startIndented = false
+
+    /** Whether the dragged item can become a subtask: not with subtasks of its own. */
+    private var canIndent = false
+
+    /** Whether the dragged item is to land as a subtask, set by the sideways finger offset. */
+    private var indented: Boolean? = null
+
+    /** Position of the dragged item when picked up. */
+    private var startPosition = RecyclerView.NO_POSITION
 
     /** Set by the adapter: keeps the dragged item under the finger when the list scrolls. */
     internal var touchHelper: NestedScrollViewItemTouchHelper? = null
@@ -80,7 +104,12 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     override fun onMove(view: RecyclerView, viewHolder: ViewHolder, target: ViewHolder) = false
 
     override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: ViewHolder): Int {
-        val drag = ItemTouchHelper.UP or ItemTouchHelper.DOWN
+        // Sideways: indents or unindents the dragged item
+        val drag =
+            ItemTouchHelper.UP or
+                ItemTouchHelper.DOWN or
+                ItemTouchHelper.START or
+                ItemTouchHelper.END
         return makeMovementFlags(drag, 0)
     }
 
@@ -128,7 +157,9 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         isCurrentlyActive: Boolean,
     ) {
         val itemView = viewHolder.itemView
-        itemView.translationX = dX
+        if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && isCurrentlyActive) {
+            updateIndent(itemView, dX)
+        }
         val drop = dropTop
         itemView.translationY =
             when {
@@ -156,6 +187,30 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             makeRoom(recyclerView, itemView)
         }
         lastIsCurrentlyActive = isCurrentlyActive
+    }
+
+    /**
+     * Indents the dragged item once the finger moved sideways by more than half an indent, and
+     * shows it at that indent: the item doesn't follow the finger sideways.
+     */
+    private fun updateIndent(itemView: View, dX: Float) {
+        val indentWidth = itemView.resources.getDimension(R.dimen.list_item_indent)
+        val indent =
+            when {
+                !canIndent -> false
+                dX > indentWidth / 2 -> true
+                dX < -indentWidth / 2 -> false
+                else -> startIndented
+            }
+        if (indent != (indented ?: startIndented)) {
+            itemView.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
+        }
+        indented = indent
+        val translationX =
+            (if (indent) indentWidth else 0f) - (if (startIndented) indentWidth else 0f)
+        if (itemView.translationX != translationX) {
+            itemView.animate().translationX(translationX).setDuration(SHIFT_DURATION).start()
+        }
     }
 
     /** Slides aside the items the dragged one has passed over, to show where it would land. */
@@ -253,7 +308,9 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         val itemView = holder.itemView
         val drop = dropTop
         dragged = null
+        onDraggingChanged?.invoke()
         dropTop = null
+        itemView.animate().cancel()
         itemView.translationX = 0f
         itemView.translationY = if (drop != null) drop - itemView.top else 0f
         itemView
@@ -302,16 +359,22 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         }
         this.recyclerView = recyclerView
         dragged = viewHolder
+        onDraggingChanged?.invoke()
         shifts.clear()
-        val item = listManager.getItem(viewHolder.absoluteAdapterPosition)
+        startPosition = viewHolder.absoluteAdapterPosition
+        val item = listManager.getItem(startPosition)
         draggedHasSubtasks = !item.isChild && item.children.isNotEmpty()
+        startIndented = item.isChild
+        canIndent = !draggedHasSubtasks
+        indented = null
         (viewHolder as? ListItemVH)?.onDragStarted()
         listManager.onDragStateChanged?.invoke(true)
         setCursorsVisible(recyclerView, false)
         // Its height doesn't change until the drop: only the list is laid out, not the whole note
         recyclerView.setHasFixedSize(true)
-        if (!item.isChild) {
-            // Folds all the subtasks: the list closes up and gets shorter
+        if (draggedHasSubtasks) {
+            // Folds all the subtasks: the list closes up and gets shorter, and the item, staying a
+            // task, can't land among the subtasks of another one
             subtasksFolded = true
             for (i in 0 until recyclerView.childCount) {
                 val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
@@ -397,7 +460,9 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     }
 
     internal fun onDragEnd() {
-        Log.d(TAG, "onDragEnd: from: $positionFrom to: $positionTo")
+        Log.d(TAG, "onDragEnd: from: $positionFrom to: $positionTo indented: $indented")
+        val indented = indented
+        this.indented = null
         if (positionTo != null && positionTo != -1 && stateBefore != null) {
             // The items have already been moved accordingly via move() calls
             listManager.finishMove(
@@ -406,7 +471,12 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 parentBefore,
                 stateBefore!!,
                 pushChange = true,
+                indented = indented,
             )
+        } else if (indented != null && indented != startIndented && startPosition > 0) {
+            // Dropped where it was, only indented or unindented
+            listManager.changeIsChild(startPosition, indented)
+            recyclerView?.adapter?.notifyItemChanged(startPosition)
         }
     }
 

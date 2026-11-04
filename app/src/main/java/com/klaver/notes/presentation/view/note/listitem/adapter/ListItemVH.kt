@@ -44,6 +44,7 @@ import com.klaver.notes.presentation.clone
 import com.klaver.notes.presentation.createListTextWatcherWithHistory
 import com.klaver.notes.presentation.getColorFromAttr
 import com.klaver.notes.presentation.getContrastFontColor
+import com.klaver.notes.presentation.setCompoundDrawableTint
 import com.klaver.notes.presentation.setControlsContrastColorForAllViews
 import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.setTextSizeSp
@@ -91,6 +92,13 @@ class ListItemVH(
         binding.DragHandle.setOnTouchListener(::onDragTouch)
         binding.IndentSpace.isClickable = true
         binding.IndentSpace.setOnTouchListener(::onDragTouch)
+
+        binding.AddSubtask.setOnClickListener {
+            if (absoluteAdapterPosition != NO_POSITION) {
+                // After this last subtask: the new item is a subtask of the same task
+                listManager.add(absoluteAdapterPosition + 1)
+            }
+        }
 
         binding.SwipeLayout.setOnDrawerChange { view, state, progress ->
             when (state) {
@@ -203,6 +211,24 @@ class ListItemVH(
             )
         binding.Delete.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         binding.DragHandle.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
+        // Like "Add item": the primary color on notes without color
+        binding.AddSubtask.apply {
+            setTextColor(checkedColor)
+            setCompoundDrawableTint(checkedColor)
+            backgroundTintList = null
+        }
+    }
+
+    /**
+     * Shows, under the last subtask of a task, the button adding a subtask after it. [hidden] while
+     * an item is dragged: it keeps its room, the list doesn't change height.
+     */
+    fun showAddSubtask(show: Boolean, hidden: Boolean) {
+        binding.AddSubtask.apply {
+            visibility = if (show) VISIBLE else GONE
+            alpha = if (hidden) 0f else 1f
+            isEnabled = !hidden
+        }
     }
 
     /** Reveals the fine editing controls (drag handle, delete) only on the focused item. */

@@ -26,7 +26,3 @@ fun ListItem.check(checked: Boolean, checkChildren: Boolean = true) {
 fun ListItem.shouldParentBeUnchecked(): Boolean {
     return children.isNotEmpty() && !children.areAllChecked() && checked
 }
-
-fun ListItem.shouldParentBeChecked(): Boolean {
-    return children.isNotEmpty() && children.areAllChecked() && !checked
-}

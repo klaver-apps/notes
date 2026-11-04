@@ -5,7 +5,6 @@ import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.deepCopy
 import com.klaver.notes.data.model.findChild
 import com.klaver.notes.data.model.plus
-import com.klaver.notes.data.model.shouldParentBeChecked
 import com.klaver.notes.data.model.shouldParentBeUnchecked
 import com.klaver.notes.utils.filter
 import com.klaver.notes.utils.forEach
@@ -115,8 +114,10 @@ fun List<ListItem>.findInsertIdx(item: ListItem): Int {
 fun List<ListItem>.firstBodyOrEmptyString() = firstOrNull()?.body ?: ""
 
 fun MutableList<ListItem>.removeWithChildren(item: ListItem): Pair<Int, Int> {
-    val index = indexOf(item)
-    removeAll(item.children + item)
+    val index = indexOfFirst { it === item }
+    // By instance: ListItem.equals ignores the id, two empty items with the same order are equal
+    val group = item.children + item
+    removeAll { removed -> group.any { it === removed } }
     return Pair(index, item.children.size + 1)
 }
 
@@ -145,7 +146,8 @@ fun SortedList<ListItem>.setItems(list: MutableList<ListItem>) {
 }
 
 fun List<ListItem>.splitByChecked(): Pair<List<ListItem>, List<ListItem>> = partition {
-    it.checked && (!it.isChild || findParent(it)?.second?.children?.areAllChecked() == true)
+    // Subtasks stay with their task, checked or not
+    if (it.isChild) findParent(it)?.second?.checked == true else it.checked
 }
 
 fun <R> List<R>.getOrNull(index: Int) = if (lastIndex >= index) this[index] else null
@@ -159,9 +161,7 @@ fun Collection<ListItem>.init(resetIds: Boolean = true): List<ListItem> {
 
 private fun checkBrokenList(list: List<ListItem>) {
     list.forEach { listItem ->
-        if (listItem.shouldParentBeChecked()) {
-            listItem.checked = true
-        } else if (listItem.shouldParentBeUnchecked()) {
+        if (listItem.shouldParentBeUnchecked()) {
             listItem.checked = false
         }
     }
@@ -172,6 +172,10 @@ private fun initList(list: List<ListItem>, resetIds: Boolean) {
         list.forEachIndexed { index, item -> item.id = index }
     }
     initOrders(list)
+    if (list.map { it.order }.toSet().size != list.size) {
+        // Orders shared by several items, as an older version could leave them: in list order
+        list.forEachIndexed { index, item -> item.order = index }
+    }
     initChildren(list)
     list.filter { it.children.isNotEmpty() }.forEach { it.sortGroupOrders() }
 }
@@ -336,14 +340,18 @@ fun SortedList<ListItem>.removeFromParent(child: ListItem): ListItem? {
     if (!child.isChild) {
         return null
     }
-    return findParent(child)?.second?.also { it.children.remove(child) }
+    return findParent(child)?.second?.also { parent ->
+        parent.children.removeAll { it.id == child.id }
+    }
 }
 
 fun List<ListItem>.removeFromParent(child: ListItem): ListItem? {
     if (!child.isChild) {
         return null
     }
-    return findParent(child)?.second?.also { it.children.remove(child) }
+    return findParent(child)?.second?.also { parent ->
+        parent.children.removeAll { it.id == child.id }
+    }
 }
 
 fun MutableList<ListItem>.addToParent(childPosition: Int) {
@@ -360,20 +368,21 @@ fun MutableList<ListItem>.removeChildrenBelowPositionFromParent(
     val childrenBelow = children.filterIndexed { idx, _ ->
         parentPosition + idx + 1 > thresholdPosition - 1
     }
-    children.removeAll(childrenBelow)
+    children.removeAll { child -> childrenBelow.any { it === child } }
     return childrenBelow
 }
 
 /**
- * Moves the checked children of this parent after the unchecked ones, the checked ones in the order
- * they were checked ([ListItem.checkedTimestamp]).
+ * Moves the checked children of this parent after the unchecked ones, the checked ones from the
+ * most recently checked to the oldest ([ListItem.checkedTimestamp]): the last one checked comes
+ * right after the unchecked ones.
  *
  * @return true if the order of the children changed
  */
 fun ListItem.sortCheckedChildrenLast(): Boolean {
     val sorted =
         children.filter { !it.checked } +
-            children.filter { it.checked }.sortedBy { it.checkedTimestamp ?: 0L }
+            children.filter { it.checked }.sortedByDescending { it.checkedTimestamp ?: 0L }
     if (sorted.indices.all { sorted[it] === children[it] }) {
         return false
     }

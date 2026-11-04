@@ -10,6 +10,8 @@ import com.klaver.notes.test.assertOrder
 import com.klaver.notes.test.assertOrderValues
 import com.klaver.notes.test.assertSize
 import com.klaver.notes.test.simulateDrag
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListManagerCheckedTest : ListManagerTestBase() {
@@ -53,7 +55,7 @@ class ListManagerCheckedTest : ListManagerTestBase() {
 
         listManager.changeChecked(1, checked = true, pushChange = true)
 
-        "A".assertIsChecked()
+        "A".assertIsNotChecked()
         "A".assertChildren("B")
         "B".assertIsChecked()
         "A".assertOrder(0)
@@ -84,7 +86,7 @@ class ListManagerCheckedTest : ListManagerTestBase() {
 
         listManager.changeChecked(1, checked = true, pushChange = true)
 
-        "A".assertIsChecked()
+        "A".assertIsNotChecked()
         "A".assertChildren("B")
         "B".assertIsChecked()
         "A".assertOrder(0)
@@ -98,7 +100,7 @@ class ListManagerCheckedTest : ListManagerTestBase() {
 
         listManager.changeChecked(1, checked = true, pushChange = true)
 
-        "A".assertIsChecked()
+        "A".assertIsNotChecked()
         "A".assertChildren("B")
         "B".assertIsChecked()
         "A".assertOrder(0)
@@ -521,7 +523,7 @@ class ListManagerCheckedTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `checked children are sorted in the order they were checked`() {
+    fun `checked children are sorted from the most recently checked to the oldest`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED_TIMESTAMP)
         listManager.changeIsChild(1, true)
         listManager.changeIsChild(2, true)
@@ -530,9 +532,9 @@ class ListManagerCheckedTest : ListManagerTestBase() {
         listManager.changeChecked(2, checked = true) // C
         listManager.changeChecked(1, checked = true) // B
 
-        items.assertOrder("A", "D", "C", "B", "E", "F")
+        items.assertOrder("A", "D", "B", "C", "E", "F")
         items.assertOrderValues(0, 1, 2, 3, 4, 5)
-        "A".assertChildren("D", "C", "B")
+        "A".assertChildren("D", "B", "C")
     }
 
     @Test
@@ -542,9 +544,9 @@ class ListManagerCheckedTest : ListManagerTestBase() {
         listManager.changeIsChild(2, true)
         listManager.changeIsChild(3, true)
         listManager.changeChecked(1, checked = true) // B
-        listManager.changeChecked(1, checked = true) // C
+        listManager.changeChecked(1, checked = true) // C, before B
 
-        listManager.changeChecked(2, checked = false) // B
+        listManager.changeChecked(3, checked = false) // B
 
         items.assertOrder("A", "D", "B", "C", "E", "F")
         items.assertOrderValues(0, 1, 2, 3, 4, 5)
@@ -553,7 +555,7 @@ class ListManagerCheckedTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `parent with all children checked moves to the checked section in check order`() {
+    fun `parent with all children checked stays unchecked, the last checked first`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(1, true)
         listManager.changeIsChild(2, true)
@@ -562,10 +564,10 @@ class ListManagerCheckedTest : ListManagerTestBase() {
         listManager.changeChecked(2, checked = true) // D
         listManager.changeChecked(1, checked = true) // B
 
-        items.assertOrder("E", "F")
-        itemsChecked!!.assertOrder("A", "C", "D", "B")
-        "A".assertChildren("C", "D", "B")
-        "A".assertIsChecked()
+        items.assertOrder("A", "B", "D", "C", "E", "F")
+        itemsChecked!!.assertSize(0)
+        "A".assertChildren("B", "D", "C")
+        "A".assertIsNotChecked()
     }
 
     @Test
@@ -583,6 +585,70 @@ class ListManagerCheckedTest : ListManagerTestBase() {
         items.assertOrderValues(0, 1, 2, 3, 4, 5)
         "A".assertChildren("C", "B", "D")
         "C".assertIsNotChecked()
+    }
+
+    @Test
+    fun `subtask added after the checked subtasks goes before them`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(1, checked = true) // B, moves after D
+
+        listManager.add(4) // After B, the last subtask
+
+        items.assertOrder("A", "C", "D", "", "B", "E", "F")
+        "A".assertChildren("C", "D", "", "B")
+    }
+
+    @Test
+    fun `unchecked subtask dragged among the checked ones goes back before them`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(2, checked = true) // C, moves after D
+        listManager.changeChecked(2, checked = true) // D, the most recent, before C
+
+        listItemDragCallback.simulateDrag(1, 3, 1) // B after D, among the checked ones
+
+        items.assertOrder("A", "B", "D", "C", "E", "F")
+        "A".assertChildren("B", "D", "C")
+    }
+
+    @Test
+    fun `checked subtask dragged among the unchecked ones goes back after them`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(1, checked = true) // B, moves after D
+
+        listItemDragCallback.simulateDrag(3, 1, 1) // B back on top
+
+        items.assertOrder("A", "C", "D", "B", "E", "F")
+        "A".assertChildren("C", "D", "B")
+    }
+
+    @Test
+    fun `drop sorted back before the checked subtasks is still told when the list shows it`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(2, checked = true) // C, moves after D
+        var committed = false
+        listItemDragCallback.reset()
+        commitCallbacks.clear()
+
+        listItemDragCallback.move(1, 3) { committed = true } // B among the checked ones
+        listItemDragCallback.onDragEnd() // B sorted back: a second list is submitted
+
+        // The adapter only calls the callback of the last list submitted
+        assertEquals(2, commitCallbacks.size)
+        commitCallbacks.last()!!.run()
+        assertTrue(committed)
+        items.assertOrder("A", "D", "B", "C", "E", "F")
     }
 
     @Test

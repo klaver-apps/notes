@@ -18,7 +18,7 @@
         <!-- Indentation of child items, with a vertical line linking them to their parent -->
         <FrameLayout
             android:id="@+id/IndentSpace"
-            android:layout_width="32dp"
+            android:layout_width="@dimen/list_item_indent"
             android:layout_height="match_parent"
             android:minHeight="0dp">
 
@@ -87,6 +87,24 @@
         </RelativeLayout>
     </cn.leaqi.drawer.SwipeDrawer>
 
+    <!-- Under the last subtask of a task: adds a subtask at the end of them, see ListItemVH -->
+    <TextView
+        android:id="@+id/AddSubtask"
+        style="@style/TextView.Clickable"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/SwipeLayout"
+        android:drawablePadding="@dimen/ardoise_space_3"
+        android:gravity="center_vertical"
+        android:minHeight="40dp"
+        android:paddingStart="62dp"
+        android:paddingEnd="@dimen/ardoise_space_5"
+        android:text="@string/add_subtask"
+        android:textAppearance="@style/TextAppearance.Ardoise.Body"
+        android:textIsSelectable="false"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/add" />
+
     <!-- While a parent is dragged: how many subtasks travel folded under it -->
     <TextView
         android:id="@+id/DragBadge"
@@ -107,7 +125,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
-        android:layout_centerVertical="true"
+        android:layout_alignTop="@id/SwipeLayout"
+        android:layout_alignBottom="@id/SwipeLayout"
         android:background="?attr/selectableItemBackground"
         android:contentDescription="@string/delete"
         android:visibility="invisible"
