@@ -444,8 +444,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 .setInterpolator(FastOutSlowInInterpolator()),
         )
         binding.ColorPalette.isVisible = show
-        // The thin line on top of the bottom bar separates it from the color row only
-        binding.BottomAppBarDivider.isInvisible = !show
+        updateBarDividers()
         colorPaletteBackCallback.isEnabled = show
     }
 
@@ -761,7 +760,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     protected open fun setupAdditionalListeners() {
         initEditor()
-        // A thin line separates the top bar from the content only while content scrolls below it
+        // A thin line separates each bar from the content only while content scrolls below it
         binding.ScrollView.setOnScrollChangeListener { _, _, _, _, _ -> updateBarDividers() }
         binding.ScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBarDividers()
@@ -770,6 +769,10 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     private fun updateBarDividers() {
         binding.ToolbarDivider.isInvisible = !binding.ScrollView.canScrollVertically(-1)
+        // The color row has its own line on top: the bottom bar's one then separates it from the
+        // bar
+        binding.BottomAppBarDivider.isInvisible =
+            !binding.ColorPalette.isVisible && !binding.ScrollView.canScrollVertically(1)
     }
 
     open fun setStateFromModel(savedInstanceState: Bundle?) {
@@ -1023,10 +1026,11 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     /** Applied after the bars are tinted, which would otherwise make the lines opaque. */
     private fun setBarDividersColor(@ColorInt color: Int) {
         val dividerColor = getContrastFontColor(color).withAlpha(0.14f)
-        listOf(binding.ToolbarDivider, binding.BottomAppBarDivider).forEach { divider ->
-            divider.backgroundTintList = null
-            divider.setBackgroundColor(dividerColor)
-        }
+        listOf(binding.ToolbarDivider, binding.BottomAppBarDivider, binding.ColorPaletteDivider)
+            .forEach { divider ->
+                divider.backgroundTintList = null
+                divider.setBackgroundColor(dividerColor)
+            }
     }
 
     protected fun setBottomAppBarColor(@ColorInt color: Int) {
