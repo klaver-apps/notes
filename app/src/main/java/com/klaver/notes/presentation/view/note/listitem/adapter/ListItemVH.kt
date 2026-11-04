@@ -17,6 +17,7 @@ import android.widget.EditText
 import android.widget.TextView.INVISIBLE
 import android.widget.TextView.VISIBLE
 import androidx.annotation.ColorInt
+import androidx.core.animation.doOnEnd
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
@@ -237,6 +238,7 @@ class ListItemVH(
      */
     fun onDragStarted() {
         itemView.performHapticFeedback(HapticFeedbackConstants.DRAG_START)
+        dropHighlight?.end()
         backgroundBeforeDrag = itemView.background
         lifted = true
         itemView.background =
@@ -301,6 +303,55 @@ class ListItemVH(
             binding.Delete.visibility =
                 if (boundChecked || binding.EditText.hasFocus()) VISIBLE else INVISIBLE
         }
+    }
+
+    private var dropHighlight: ObjectAnimator? = null
+
+    /**
+     * Shows where the item landed after a drop: its row is highlighted briefly in `selection`, then
+     * fades out (no blinking), like an item restored by "Undo".
+     */
+    fun highlightDrop() {
+        dropHighlight?.end()
+        val context = itemView.context
+        val background = itemView.background
+        val highlight =
+            roundedDrawable(
+                context.resources.getDimension(CommonsR.dimen.ardoise_radius_md),
+                dropHighlightColor(),
+            )
+        itemView.background = highlight
+        dropHighlight =
+            ObjectAnimator.ofInt(highlight, "alpha", 255, 0).apply {
+                startDelay = DROP_HIGHLIGHT_HOLD
+                duration = DROP_HIGHLIGHT_FADE
+                doOnEnd {
+                    if (itemView.background === highlight) {
+                        itemView.background = background
+                    }
+                    dropHighlight = null
+                }
+                start()
+            }
+    }
+
+    /**
+     * `selection`, softened, on a note without color; on a colored note, a deeper shade of its own
+     * color, so that the highlight fits it.
+     */
+    @ColorInt
+    private fun dropHighlightColor(): Int {
+        val context = itemView.context
+        if (backgroundColor == context.getColorFromAttr(MaterialR.attr.colorSurface)) {
+            val selection = context.getColor(CommonsR.color.ardoise_selection)
+            return ColorUtils.compositeColors(selection.withAlpha(0.6f), backgroundColor)
+        }
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(backgroundColor, hsl)
+        val isLight = ColorUtils.calculateLuminance(backgroundColor) > 0.5
+        hsl[1] = (hsl[1] + 0.15f).coerceAtMost(1f)
+        hsl[2] = (hsl[2] + if (isLight) -0.08f else 0.08f).coerceIn(0f, 1f)
+        return ColorUtils.HSLToColor(hsl)
     }
 
     private fun roundedDrawable(radius: Float, @ColorInt color: Int) =
@@ -511,4 +562,10 @@ class ListItemVH(
     }
 
     fun getSelection() = with(binding.EditText) { Pair(selectionStart, selectionEnd) }
+
+    companion object {
+        /** Ardoise: an item restored or moved is highlighted for 1 s in all. */
+        private const val DROP_HIGHLIGHT_HOLD = 700L
+        private const val DROP_HIGHLIGHT_FADE = 300L
+    }
 }

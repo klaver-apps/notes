@@ -61,6 +61,7 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     private var itemAnimator: RecyclerView.ItemAnimator? = null
     private var awaitingCommit = false
     private var awaitingClear = false
+    private var dropMoved = false
 
     override fun isLongPressDragEnabled() = false
 
@@ -213,7 +214,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         itemAnimator = recyclerView.itemAnimator
         recyclerView.itemAnimator = null
         awaitingCommit = to != null
-        if (to == null || !move(from, to) { onCommitted(recyclerView) }) {
+        dropMoved = to != null && move(from, to) { onCommitted(recyclerView) }
+        if (!dropMoved) {
             awaitingCommit = false
             onCommitted(recyclerView)
         }
@@ -258,7 +260,12 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             .setInterpolator(FOLD_INTERPOLATOR)
             .withEndAction { itemView.elevation = 0f }
             .start()
-        (holder as? ListItemVH)?.onDragEnded()
+        (holder as? ListItemVH)?.apply {
+            onDragEnded()
+            // Shows where it landed
+            if (dropMoved) highlightDrop()
+        }
+        dropMoved = false
         recyclerView.setHasFixedSize(false)
         recyclerView.itemAnimator = itemAnimator
         itemAnimator = null
