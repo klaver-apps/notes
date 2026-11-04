@@ -363,4 +363,8 @@
     <string name="yearly">Årligen</string>
     <string name="years">År</string>
     <string name="your_notes_associated">Dina anteckningar som är associerad till denna etikett kommer inte raderas</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d deluppgift</item>
+        <item quantity="other">%1$d deluppgifter</item>
+    </plurals>
 </resources>

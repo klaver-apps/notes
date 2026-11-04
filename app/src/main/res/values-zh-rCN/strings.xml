@@ -363,4 +363,7 @@
     <string name="yearly">一年</string>
     <string name="years">年</string>
     <string name="your_notes_associated">不会删除与此标签相关联的笔记</string>
+    <plurals name="subtasks_count">
+        <item quantity="other">%1$d 个子任务</item>
+    </plurals>
 </resources>

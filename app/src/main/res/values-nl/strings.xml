@@ -363,4 +363,8 @@
     <string name="yearly">Jaarlijks</string>
     <string name="years">Jaren</string>
     <string name="your_notes_associated">Je notities die aan dit label zijn gekoppeld, worden niet verwijderd</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d subtaak</item>
+        <item quantity="other">%1$d subtaken</item>
+    </plurals>
 </resources>

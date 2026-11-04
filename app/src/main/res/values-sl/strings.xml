@@ -365,4 +365,10 @@
     <string name="yearly">Letno</string>
     <string name="years">Leta</string>
     <string name="your_notes_associated">Zapiski povezani z oznako ne bodo izbrisani.</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d podnaloga</item>
+        <item quantity="two">%1$d podnalogi</item>
+        <item quantity="few">%1$d podnaloge</item>
+        <item quantity="other">%1$d podnalog</item>
+    </plurals>
 </resources>

@@ -363,4 +363,8 @@
     <string name="yearly">Anual</string>
     <string name="years">Años</string>
     <string name="your_notes_associated">Tus notas asociadas con esta etiqueta no serán eliminadas</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d subtarea</item>
+        <item quantity="other">%1$d subtareas</item>
+    </plurals>
 </resources>

@@ -363,4 +363,8 @@
     <string name="yearly">Yıllık</string>
     <string name="years">Yıllar</string>
     <string name="your_notes_associated">Bu etiketle ilgili notlarınız silinmeyecek</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d alt görev</item>
+        <item quantity="other">%1$d alt görev</item>
+    </plurals>
 </resources>

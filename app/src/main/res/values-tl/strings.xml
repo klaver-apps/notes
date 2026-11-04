@@ -49,4 +49,8 @@
     <string name="view">Tignan</string>
     <string name="view_note">Tignan ang tala…</string>
     <string name="your_notes_associated">Ang mga tala na nakaugnay sa tatak na ito ay hindi tatanggalin</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d subtask</item>
+        <item quantity="other">%1$d na subtask</item>
+    </plurals>
 </resources>

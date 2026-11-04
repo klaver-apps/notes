@@ -363,4 +363,7 @@
     <string name="yearly">နှစ်စဉ်</string>
     <string name="years">နှစ်များ</string>
     <string name="your_notes_associated">ဒီတံဆိပ်တပ်ထားတဲ့ မှတ်စုက ပျက်သွားမှာမဟုတ်ပါ။</string>
+    <plurals name="subtasks_count">
+        <item quantity="other">လုပ်ငန်းခွဲ %1$d ခု</item>
+    </plurals>
 </resources>

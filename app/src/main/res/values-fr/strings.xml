@@ -516,4 +516,8 @@
         <item quantity="many">%1$d sauvegardes</item>
         <item quantity="other">%1$d sauvegardes</item>
     </plurals>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d sous-tâche</item>
+        <item quantity="other">%1$d sous-tâches</item>
+    </plurals>
 </resources>

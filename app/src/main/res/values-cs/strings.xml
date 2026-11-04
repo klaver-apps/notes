@@ -391,4 +391,10 @@
     <string name="yearly">Ročně</string>
     <string name="years">Roky</string>
     <string name="your_notes_associated">Vaše poznámky přiřazené k tomuto štítku nebudou smazány</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d podúkol</item>
+        <item quantity="few">%1$d podúkoly</item>
+        <item quantity="many">%1$d podúkolu</item>
+        <item quantity="other">%1$d podúkolů</item>
+    </plurals>
 </resources>

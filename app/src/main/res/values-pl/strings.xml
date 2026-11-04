@@ -387,4 +387,10 @@
     <string name="yearly">Rocznie</string>
     <string name="years">Lat</string>
     <string name="your_notes_associated">Notatki z tą etykietą nie zostaną usunięte</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d podzadanie</item>
+        <item quantity="few">%1$d podzadania</item>
+        <item quantity="many">%1$d podzadań</item>
+        <item quantity="other">%1$d podzadania</item>
+    </plurals>
 </resources>

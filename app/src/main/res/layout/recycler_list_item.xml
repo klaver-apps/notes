@@ -82,10 +82,25 @@
               android:hint="@string/item"
               android:imeOptions="actionNext"
               android:inputType="textMultiLine"
-              android:layout_marginEnd="48dp"
+              android:layout_marginEnd="56dp"
               android:textAppearance="@style/TextAppearance.Ardoise.Body" />
         </RelativeLayout>
     </cn.leaqi.drawer.SwipeDrawer>
+
+    <!-- While a parent is dragged: how many subtasks travel folded under it -->
+    <TextView
+        android:id="@+id/DragBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="@dimen/ardoise_space_4"
+        android:paddingStart="@dimen/ardoise_space_3"
+        android:paddingTop="@dimen/ardoise_space_1"
+        android:paddingEnd="@dimen/ardoise_space_3"
+        android:paddingBottom="@dimen/ardoise_space_1"
+        android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+        android:visibility="gone" />
 
     <ImageButton
         android:id="@+id/Delete"
