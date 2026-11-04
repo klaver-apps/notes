@@ -89,13 +89,8 @@
         android:paddingStart="@dimen/ardoise_space_3"
         android:paddingTop="@dimen/ardoise_space_2"
         android:paddingEnd="@dimen/ardoise_space_3"
-        android:paddingBottom="@dimen/fab_clearance"
-        app:fastScrollEnabled="true"
-        app:fastScrollHorizontalTrackDrawable="@drawable/scroll_track"
-        app:fastScrollVerticalTrackDrawable="@drawable/scroll_track"
-        app:fastScrollHorizontalThumbDrawable="@drawable/scroll_thumb"
-        app:fastScrollVerticalThumbDrawable="@drawable/scroll_thumb"
-      >
+        android:paddingBottom="@dimen/fab_clearance">
+        <!-- Fast scroller added in code, see RecyclerView.addFastScroll() -->
         <requestFocus />
     </androidx.recyclerview.widget.RecyclerView>
 
