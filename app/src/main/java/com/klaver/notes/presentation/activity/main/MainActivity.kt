@@ -27,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -125,9 +126,16 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     var getCurrentFragmentNotes: (() -> Collection<BaseNote>?)? = null
 
     override fun onSupportNavigateUp(): Boolean {
-        if (navController.currentDestination?.id == R.id.Search) {
-            closeSearch()
-            return true
+        when (navController.currentDestination?.id) {
+            R.id.Search -> {
+                closeSearch()
+                return true
+            }
+            // the loupe of the search bar, see updateSearchBarIcon()
+            R.id.Notes -> {
+                openSearch()
+                return true
+            }
         }
         notesFragmentModel.keyword = ""
         return navController.navigateUp(configuration)
@@ -138,6 +146,11 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.Toolbar)
+        // ⋮ icon of Commons, as in the search bar of the other apps
+        binding.Toolbar.overflowIcon =
+            ContextCompat.getDrawable(this, R.drawable.more_vert)?.mutate()?.apply {
+                setTint(getColorFromAttr(androidx.appcompat.R.attr.colorControlNormal))
+            }
         configureEdgeToEdgeInsets()
         binding.AppBar.addOnOffsetChangedListener(::onAppBarOffsetChanged)
 
@@ -365,8 +378,30 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 setBackgroundResource(CommonsR.drawable.search_menu_background)
             } else background = null
         }
-        binding.EnterSearchKeyword.isVisible = enabled
+        binding.SearchField.isVisible = enabled
         updateToolbarMargins()
+    }
+
+    /**
+     * Icône de gauche de la barre de recherche, comme MySearchMenu de Commons (Contacts) : loupe
+     * sur la vue d'ensemble, flèche retour dans la recherche. Le tiroir s'ouvre alors depuis le
+     * menu ⋮ de la barre. Appelée après l'écouteur de la navigation, qui remet sinon le hamburger.
+     */
+    private fun updateSearchBarIcon(destinationId: Int) {
+        val (iconResId, descriptionResId) =
+            when (destinationId) {
+                R.id.Notes -> CommonsR.drawable.ic_search_vector to CommonsR.string.search
+                R.id.Search -> CommonsR.drawable.ic_arrow_left_vector to CommonsR.string.back
+                else -> return
+            }
+        val icon =
+            ContextCompat.getDrawable(this, iconResId)?.mutate()?.apply {
+                setTint(getArdoiseColor(ArdoiseColor.INK_SECONDARY))
+            }
+        supportActionBar?.apply {
+            setHomeAsUpIndicator(icon)
+            setHomeActionContentDescription(descriptionResId)
+        }
     }
 
     private fun updateToolbarMargins() {
@@ -447,6 +482,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             // On the overview the field is a button opening the search
             setOnClickListener { if (!isSearchFieldActive) openSearch() }
             doAfterTextChanged { text ->
+                binding.ClearSearch.isVisible = isSearchFieldActive && !text.isNullOrEmpty()
                 if (!isSearchFieldActive) return@doAfterTextChanged
                 val keyword = text?.toString().orEmpty()
                 if (notesFragmentModel.keyword != keyword) {
@@ -460,6 +496,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     true
                 } else false
             }
+        }
+        binding.ClearSearch.setOnClickListener {
+            binding.EnterSearchKeyword.setText("")
+            focusSearchField()
         }
     }
 
@@ -890,8 +930,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     .setCheckable(true)
                     .setIcon(R.drawable.label_more)
             } else null
-        configuration = AppBarConfiguration(binding.NavigationView.menu, binding.DrawerLayout)
-        setupActionBarWithNavController(navController, configuration)
         hideLabelsInNavigation(
             mainActivityViewModel.preferences.labelsHidden.value,
             maxLabelsToDisplay,
@@ -989,7 +1027,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         val navHostFragment =
             supportFragmentManager.findFragmentById(R.id.NavHostFragment) as NavHostFragment
         navController = navHostFragment.navController
-        configuration = AppBarConfiguration(binding.NavigationView.menu, binding.DrawerLayout)
+        // Destinations of the drawer (hamburger instead of the up arrow), fixed: set up once, the
+        // listener of the navigation stays before ours (updateSearchBarIcon() comes after it)
+        configuration = AppBarConfiguration(DRAWER_DESTINATIONS, binding.DrawerLayout)
         setupActionBarWithNavController(navController, configuration)
 
         var fragmentIdToLoad: Int? = null
@@ -1051,6 +1091,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             binding.OverviewTabs.root.isVisible = destination.id == R.id.Notes
             setSearchBarMode(destination.id == R.id.Notes || destination.id == R.id.Search)
             setSearchFieldActive(destination.id == R.id.Search)
+            updateSearchBarIcon(destination.id)
             updateSearchHint()
             invalidateOptionsMenu()
             isStartViewFragment = isStartViewFragment(destination.id, bundle)
@@ -1118,16 +1159,24 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 .add(Menu.NONE, ACTION_TOGGLE_VIEW, Menu.NONE, R.string.view_and_sort)
                 .setIcon(R.drawable.sort)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        } else if (!ACTIVITES_WITHOUT_SEARCH.contains(currentDestinationId)) {
-            // If in Search fragment, show X icon instead of search icon
-            val isInSearchFragment = currentDestinationId == R.id.Search
-            val iconRes = if (isInSearchFragment) R.drawable.close else R.drawable.search
-            val titleRes =
-                if (isInSearchFragment) CommonsR.string.cancel else CommonsR.string.search
-
+            // The loupe takes the place of the hamburger (as in the other apps): the drawer opens
+            // from the ⋮ menu, or by swiping from the edge
             menu
-                .add(Menu.NONE, ACTION_SEARCH, Menu.NONE, titleRes)
-                .setIcon(iconRes)
+                .add(
+                    Menu.NONE,
+                    ACTION_OPEN_DRAWER,
+                    Menu.NONE,
+                    androidx.navigation.ui.R.string.nav_app_bar_open_drawer_description,
+                )
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        } else if (
+            currentDestinationId != R.id.Search &&
+                !ACTIVITES_WITHOUT_SEARCH.contains(currentDestinationId)
+        ) {
+            // In the search the arrow of the search bar closes it, see updateSearchBarIcon()
+            menu
+                .add(Menu.NONE, ACTION_SEARCH, Menu.NONE, CommonsR.string.search)
+                .setIcon(R.drawable.search)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
         }
 
@@ -1143,23 +1192,20 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                 showViewOptionsMenu()
                 true
             }
+            ACTION_OPEN_DRAWER -> {
+                binding.DrawerLayout.openDrawer(GravityCompat.START)
+                true
+            }
             ACTION_SEARCH -> {
-                val isInSearchFragment = navController.currentDestination?.id == R.id.Search
+                val currentFragment =
+                    supportFragmentManager
+                        .findFragmentById(R.id.NavHostFragment)
+                        ?.childFragmentManager
+                        ?.fragments
+                        ?.firstOrNull()
 
-                if (isInSearchFragment) {
-                    closeSearch()
-                } else {
-                    // Navigate to search fragment
-                    val currentFragment =
-                        supportFragmentManager
-                            .findFragmentById(R.id.NavHostFragment)
-                            ?.childFragmentManager
-                            ?.fragments
-                            ?.firstOrNull()
-
-                    if (currentFragment is NotesFragment) {
-                        openSearch()
-                    }
+                if (currentFragment is NotesFragment) {
+                    openSearch()
                 }
                 true
             }
@@ -1172,9 +1218,24 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         const val EXTRA_SKIP_START_VIEW_ON_BACK = "notallyx.intent.extra.SKIP_START_VIEW_ON_BACK"
         private const val ACTION_SEARCH = 1001
         private const val ACTION_TOGGLE_VIEW = 1002
+        private const val ACTION_OPEN_DRAWER = 1003
         private const val SEARCH_BAR_TRANSITION_MS = 220L
 
-        private const val SEARCH_BAR_VERTICAL_MARGIN = 4
+        /** Pill of 48dp in the bar of 64dp, as MySearchMenu of Commons (ardoise_touch_min). */
+        private const val SEARCH_BAR_VERTICAL_MARGIN = 8
+
+        /** Destinations of the navigation drawer, see setupMenu(). */
+        private val DRAWER_DESTINATIONS =
+            setOf(
+                R.id.Notes,
+                R.id.Reminders,
+                R.id.Labels,
+                R.id.DisplayLabel,
+                R.id.Unlabeled,
+                R.id.Archived,
+                R.id.Deleted,
+                R.id.Settings,
+            )
         private const val SCROLL_THRESHOLD = 8
         val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Reminders, R.id.Labels)
     }
