@@ -502,4 +502,100 @@ class ListManagerCheckedTest : ListManagerTestBase() {
 
     // endregion
 
+    // region checked children sorting
+
+    @Test
+    fun `checked child moves after the unchecked children when auto-sort is enabled`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+
+        listManager.changeChecked(1, checked = true)
+
+        items.assertOrder("A", "C", "D", "B", "E", "F")
+        items.assertOrderValues(0, 1, 2, 3, 4, 5)
+        "A".assertChildren("C", "D", "B")
+        "B".assertIsChecked()
+        "A".assertIsNotChecked()
+    }
+
+    @Test
+    fun `checked children are sorted in the order they were checked`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED_TIMESTAMP)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+
+        listManager.changeChecked(2, checked = true) // C
+        listManager.changeChecked(1, checked = true) // B
+
+        items.assertOrder("A", "D", "C", "B", "E", "F")
+        items.assertOrderValues(0, 1, 2, 3, 4, 5)
+        "A".assertChildren("D", "C", "B")
+    }
+
+    @Test
+    fun `unchecked child moves after the other unchecked children`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(1, checked = true) // B
+        listManager.changeChecked(1, checked = true) // C
+
+        listManager.changeChecked(2, checked = false) // B
+
+        items.assertOrder("A", "D", "B", "C", "E", "F")
+        items.assertOrderValues(0, 1, 2, 3, 4, 5)
+        "A".assertChildren("D", "B", "C")
+        "B".assertIsNotChecked()
+    }
+
+    @Test
+    fun `parent with all children checked moves to the checked section in check order`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(2, checked = true) // C
+        listManager.changeChecked(2, checked = true) // D
+        listManager.changeChecked(1, checked = true) // B
+
+        items.assertOrder("E", "F")
+        itemsChecked!!.assertOrder("A", "C", "D", "B")
+        "A".assertChildren("C", "D", "B")
+        "A".assertIsChecked()
+    }
+
+    @Test
+    fun `unchecking a child in the checked section keeps the checked children last`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(0, checked = true)
+
+        listManager.changeChecked(2, checked = false, inCheckedList = true) // C
+
+        itemsChecked!!.assertSize(0)
+        items.assertOrder("A", "C", "B", "D", "E", "F")
+        items.assertOrderValues(0, 1, 2, 3, 4, 5)
+        "A".assertChildren("C", "B", "D")
+        "C".assertIsNotChecked()
+    }
+
+    @Test
+    fun `checked child does not move without auto-sort`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+
+        listManager.changeChecked(1, checked = true)
+
+        items.assertOrder("A", "B", "C", "D", "E", "F")
+        "A".assertChildren("B", "C")
+    }
+
+    // endregion
 }

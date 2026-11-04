@@ -464,6 +464,7 @@ class ListManager(
             child.checkedTimestamp = uniqueCurrentMillis()
             adapter.notifyItemChanged(position)
             val (_, parent) = items.findParent(child)!!
+            sortCheckedChildrenLast(parent)
             parent.updateParentChecked()
         } else {
             if (inCheckedList) {
@@ -474,7 +475,25 @@ class ListManager(
                 adapter.notifyItemChanged(position)
                 checkParent(child, false)
             }
+            items.findParent(child)?.let { (_, parent) -> sortCheckedChildrenLast(parent) }
         }
+    }
+
+    /**
+     * With auto-sort enabled, moves the checked children of [parent] after the unchecked ones, in
+     * the order they were checked.
+     */
+    private fun sortCheckedChildrenLast(parent: ListItem) {
+        if (!preferences.autoSortByCheckedEnabled) {
+            return
+        }
+        val parentPos = items.indexOfFirst { it.id == parent.id }
+        if (parentPos < 0 || !parent.sortCheckedChildrenLast()) {
+            return
+        }
+        val list = items.toMutableList()
+        parent.children.forEachIndexed { index, child -> list[parentPos + 1 + index] = child }
+        adapter.submitList(list)
     }
 
     private fun checkWithAutoSort(
@@ -498,7 +517,10 @@ class ListManager(
         if (item.isChild) {
             val (_, parent) = itemsChecked!!.findParent(item)!!
             itemsChecked!!.removeWithChildren(parent)
-            parent.findChild(item.id)!!.checked = false
+            parent.findChild(item.id)!!.apply {
+                checked = false
+                checkedTimestamp = null
+            }
             parent.checked = false
             val (insertPos, count) = items.addWithChildren(parent)
             if (items == this@ListManager.items) {
