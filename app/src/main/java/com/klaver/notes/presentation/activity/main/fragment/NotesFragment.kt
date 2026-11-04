@@ -16,6 +16,7 @@ import androidx.navigation.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedListAdapterCallback
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
@@ -27,6 +28,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_FROM
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_TO
+import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_EDITED
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_ID
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.klaver.notes.presentation.activity.note.EditListActivity
@@ -58,6 +60,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
     private lateinit var openNoteActivityResultLauncher: ActivityResultLauncher<Intent>
     private var lastSelectedNotePosition = -1
     private var resumedAt = 0L
+    private var scrollToTopPending = false
+    /** Whether a note opened from this list is being edited, see [EditActivity.isNoteChanged]. */
+    private var isEditingNote = false
+    /** Position (and offset) of the list before it went to its top for the edited note. */
+    private var positionBeforeEdit: Pair<Int, Int>? = null
+    private val clearScrollToTopPending = Runnable { scrollToTopPending = false }
 
     internal var binding: FragmentNotesBinding? = null
 
@@ -132,12 +140,15 @@ abstract class NotesFragment : Fragment(), ItemListener {
     private fun setupActivityResultLaunchers() {
         openNoteActivityResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                if (result.resultCode == RESULT_OK) {
+                isEditingNote = false
+                positionBeforeEdit = null
+                val data = result.data
+                if (result.resultCode == RESULT_OK && data != null) {
+                    if (data.getBooleanExtra(EXTRA_NOTE_EDITED, false)) scrollToTopAfterEdit()
                     // If a note has been moved inside of EditActivity
                     // present snackbar to undo it
-                    val data = result.data
-                    val id = data?.getLongExtra(EXTRA_NOTE_ID, -1)
-                    if (id != null) {
+                    if (data.hasExtra(EXTRA_NOTE_ID)) {
+                        val id = data.getLongExtra(EXTRA_NOTE_ID, -1)
                         val folderFrom = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_FROM)!!)
                         val folderTo = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_TO)!!)
                         val activity = requireActivity()
@@ -150,6 +161,59 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     }
                 }
             }
+    }
+
+    /**
+     * Goes back to the top of the list after a note has been edited, instead of where the list was
+     * left. The edited note may still be about to move in the list (its new content not emitted
+     * yet): the scroll is done again with the next list displayed shortly after.
+     */
+    private fun scrollToTopAfterEdit() {
+        val listView = binding?.MainListView ?: return
+        listView.scrollToPosition(0)
+        if (isCurrentPage()) (activity as? MainActivity)?.onNotesJumped(atTop = true)
+        scrollToTopPending = true
+        listView.removeCallbacks(clearScrollToTopPending)
+        listView.postDelayed(clearScrollToTopPending, RETURN_TRANSITION_MS)
+    }
+
+    /**
+     * Follows the changes of the note opened from this list while it is hidden: the list is already
+     * at its top when it appears again if the note has been changed, and back where it was if the
+     * change has been undone.
+     */
+    private fun onEditedNoteChanged(changed: Boolean) {
+        val listView = binding?.MainListView ?: return
+        if (changed && positionBeforeEdit == null) {
+            positionBeforeEdit = listView.firstVisiblePosition()
+            listView.scrollToPosition(0)
+            if (isCurrentPage()) (activity as? MainActivity)?.onNotesJumped(atTop = true)
+        } else if (!changed) {
+            val (position, offset) = positionBeforeEdit ?: return
+            positionBeforeEdit = null
+            when (val layoutManager = listView.layoutManager) {
+                is LinearLayoutManager -> layoutManager.scrollToPositionWithOffset(position, offset)
+                is StaggeredGridLayoutManager ->
+                    layoutManager.scrollToPositionWithOffset(position, offset)
+                else -> listView.scrollToPosition(position)
+            }
+            if (isCurrentPage()) {
+                (activity as? MainActivity)?.onNotesJumped(atTop = position == 0 && offset == 0)
+            }
+        }
+    }
+
+    /** First visible position of the list and the offset of its top, in list or grid view. */
+    private fun RecyclerView.firstVisiblePosition(): Pair<Int, Int> {
+        val position =
+            when (val layoutManager = layoutManager) {
+                is LinearLayoutManager -> layoutManager.findFirstVisibleItemPosition()
+                is StaggeredGridLayoutManager ->
+                    layoutManager.findFirstVisibleItemPositions(null).minOrNull()
+                else -> null
+            } ?: RecyclerView.NO_POSITION
+        if (position == RecyclerView.NO_POSITION) return 0 to 0
+        return position to (layoutManager?.findViewByPosition(position)?.top ?: 0)
     }
 
     override fun onCreateView(
@@ -305,6 +369,10 @@ abstract class NotesFragment : Fragment(), ItemListener {
                 if (list != lastSubmittedList) {
                     lastSubmittedList = list
                     notesAdapter?.submitList(list)
+                    if (scrollToTopPending) {
+                        scrollToTopPending = false
+                        binding?.MainListView?.scrollToPosition(0)
+                    }
                 }
                 binding?.EmptyState?.isVisible = list.isEmpty()
                 onListSubmitted()
@@ -312,6 +380,11 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     isShown = true
                     startPostponedEnterTransition()
                 }
+            }
+        }
+        viewLifecycleOwner.repeatOnLifecycleScope(Lifecycle.State.CREATED) {
+            EditActivity.isNoteChanged.collect { changed ->
+                if (isEditingNote) onEditedNoteChanged(changed)
             }
         }
         viewLifecycleOwner.repeatOnLifecycleScope {
@@ -376,6 +449,9 @@ abstract class NotesFragment : Fragment(), ItemListener {
         if (isInSearch && model.keyword.isNotBlank()) {
             intent.putExtra(EditActivity.EXTRA_INITIAL_SEARCH_QUERY, model.keyword)
         }
+        EditActivity.isNoteChanged.value = false
+        isEditingNote = true
+        positionBeforeEdit = null
         openNoteActivityResultLauncher.launch(intent)
     }
 

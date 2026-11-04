@@ -364,7 +364,7 @@ class NoteActionHandler(
             this.activity.cancelPinAndReminders(noteModel.id, noteModel.reminders.value)
         }
         val resultIntent =
-            Intent().apply {
+            activity.resultData.apply {
                 putExtra(EditActivity.EXTRA_NOTE_ID, noteModel.id)
                 putExtra(EditActivity.EXTRA_FOLDER_FROM, noteModel.folder.name)
                 putExtra(EditActivity.EXTRA_FOLDER_TO, toFolder.name)

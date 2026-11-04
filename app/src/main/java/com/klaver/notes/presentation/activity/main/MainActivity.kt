@@ -718,6 +718,17 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     /** Shrinks the FAB while scrolling down a list of notes, extends it again when scrolling up. */
+    /**
+     * Places the large title of the overview for a list jumped to [atTop] or away from it while
+     * hidden (see [NotesFragment]): without animation, the screen appears directly in its new
+     * state.
+     */
+    internal fun onNotesJumped(atTop: Boolean) {
+        if (navController.currentDestination?.id !in ROOT_DESTINATIONS) return
+        isOverviewAtTop = atTop
+        binding.AppBar.setExpanded(atTop, false)
+    }
+
     internal fun onNotesScrolled(dy: Int, atTop: Boolean) {
         binding.TakeNote.apply {
             if (dy > SCROLL_THRESHOLD && isExtended) shrink()
