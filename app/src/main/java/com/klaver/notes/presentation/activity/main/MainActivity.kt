@@ -1,6 +1,5 @@
 package com.klaver.notes.presentation.activity.main
 
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -28,7 +27,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
-import androidx.core.animation.doOnEnd
 import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -48,6 +46,7 @@ import androidx.navigation.navOptions
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
+import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.transition.platform.MaterialFade
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.appLaunched
@@ -141,6 +140,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         setContentView(binding.root)
         setSupportActionBar(binding.Toolbar)
         configureEdgeToEdgeInsets()
+        binding.AppBar.addOnOffsetChangedListener(::onAppBarOffsetChanged)
 
         setupFAB()
         setupSearchField()
@@ -301,23 +301,11 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
 
     private fun configureEdgeToEdgeInsets() {
         val navHostFragment = binding.NavHostFragment
-        ViewCompat.setOnApplyWindowInsetsListener(binding.RelativeLayout) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.Coordinator) { view, insets ->
             val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
 
-            // Apply padding to the main content views
-            // Top margin for the Toolbar to avoid being under the status bar
-            topInset = systemBarsInsets.top
-            updateToolbarMargins()
-
-            binding.ActionMode.apply {
-                (layoutParams as ViewGroup.MarginLayoutParams).topMargin = systemBarsInsets.top
-                requestLayout()
-            }
-
-            binding.LargeTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = systemBarsInsets.top
-            }
+            // The status bar is left free by the app bar (MyAppBarLayout from Commons pads itself)
 
             // TakeNote FAB is at the very bottom
             binding.TakeNote.apply {
@@ -346,7 +334,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         }
     }
 
-    private var topInset = 0
     private var isSearchBarMode = false
     private val toolbarHeight by lazy { binding.Toolbar.layoutParams.height }
 
@@ -370,7 +357,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         }
         if (enabled && !isSearchBarMode) {
             // back on the overview from another screen: the title is displayed in full
-            setLargeTitleExpanded(true, animate = false)
+            binding.AppBar.setExpanded(true, false)
         }
         isSearchBarMode = enabled
         updateLargeTitleVisibility()
@@ -390,9 +377,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             height =
                 if (isSearchBarMode) toolbarHeight - 2 * SEARCH_BAR_VERTICAL_MARGIN.dp
                 else toolbarHeight
-            // below the large title, which already leaves room for the status bar
-            val statusBar = if (binding.LargeTitle.isVisible) 0 else topInset
-            topMargin = statusBar + if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
+            topMargin = if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
             bottomMargin = if (isSearchBarMode) SEARCH_BAR_VERTICAL_MARGIN.dp else 0
             marginStart = if (isSearchBarMode) 16.dp else 0
             marginEnd = if (isSearchBarMode) 16.dp else 0
@@ -400,69 +385,61 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     private var isActionModeEnabled = false
-    private var isLargeTitleExpanded = true
-    private var largeTitleAnimator: ValueAnimator? = null
+
+    /** Whether the overview list was at its top, `null` until its next scroll event. */
+    private var isOverviewAtTop: Boolean? = null
 
     /**
      * Grand titre Ardoise (le nom de l'app) au-dessus de la barre de recherche, comme dans Contacts
      * : sur la vue d'ensemble et dans la recherche, sauf en mode sélection, dont la barre prend la
      * place du haut de l'écran.
+     *
+     * Le titre fait partie de la barre du haut ([binding.AppBar]) et se replie en suivant le doigt
+     * (défilement imbriqué de la liste) : la liste est seulement décalée, jamais redimensionnée.
      */
     private fun updateLargeTitleVisibility() {
-        binding.LargeTitle.isVisible = isSearchBarMode && !isActionModeEnabled
+        val visible = isSearchBarMode && !isActionModeEnabled
+        if (visible && !binding.LargeTitle.isVisible) {
+            // back from the selection mode: the title stays folded if the list is not at its top
+            val folded =
+                navController.currentDestination?.id == R.id.Notes && isOverviewAtTop == false
+            binding.AppBar.setExpanded(!folded, false)
+        }
+        binding.LargeTitle.isVisible = visible
         updateToolbarMargins()
     }
 
     /**
-     * Replie le grand titre dès que la liste de la vue d'ensemble défile et le déplie quand elle
-     * est de nouveau en haut. Il s'efface en se repliant ; la barre de recherche, elle, reste juste
-     * en dessous.
+     * Le grand titre puis le sélecteur Notes / Listes se replient, seule la barre de recherche (ou
+     * celle du mode sélection) reste en haut.
+     *
+     * Dans un AppBarLayout, seuls les premiers enfants peuvent se replier : le sélecteur est donc
+     * placé avant la barre et dessiné en dessous d'elle par décalage. Pendant que le titre se
+     * replie, la barre monte avec lui ; ensuite elle reste en haut et le sélecteur glisse sous elle
+     * en s'effaçant.
      */
-    private fun setLargeTitleExpanded(expanded: Boolean, animate: Boolean = true) {
-        if (expanded == isLargeTitleExpanded && animate) return
-        isLargeTitleExpanded = expanded
-        // cancel() also ends the animator: it must no longer be the current one by then
-        val running = largeTitleAnimator
-        largeTitleAnimator = null
-        running?.cancel()
+    private fun onAppBarOffsetChanged(appBar: AppBarLayout, offset: Int) {
+        val tabs = binding.OverviewTabs.root
+        val tabsHeight = if (tabs.isVisible) tabs.heightWithMargins() else 0
+        val titleHeight = appBar.totalScrollRange - tabsHeight
+        // height of the folding part still displayed
+        val shown = appBar.totalScrollRange + offset
 
-        val title = binding.LargeTitle
-        val width = binding.RelativeLayout.width
-        if (!animate || !title.isShown || width == 0) {
-            title.updateLayoutParams {
-                height = if (expanded) ViewGroup.LayoutParams.WRAP_CONTENT else 0
-            }
-            title.alpha = if (expanded) 1f else 0f
-            return
-        }
+        binding.LargeTitle.alpha =
+            if (titleHeight > 0) ((shown - tabsHeight).toFloat() / titleHeight).coerceIn(0f, 1f)
+            else 1f
 
-        title.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
-        val fullHeight = title.measuredHeight.coerceAtLeast(1)
-        val from = (title.height.toFloat() / fullHeight).coerceIn(0f, 1f)
-        largeTitleAnimator =
-            ValueAnimator.ofFloat(from, if (expanded) 1f else 0f).apply {
-                duration = SEARCH_BAR_TRANSITION_MS
-                interpolator = FastOutSlowInInterpolator()
-                addUpdateListener {
-                    val fraction = it.animatedValue as Float
-                    title.alpha = fraction
-                    title.updateLayoutParams { height = (fullHeight * fraction).toInt() }
-                }
-                doOnEnd {
-                    if (largeTitleAnimator === it) {
-                        largeTitleAnimator = null
-                        if (expanded) {
-                            title.updateLayoutParams {
-                                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                            }
-                        }
-                    }
-                }
-                start()
-            }
+        val bar = if (binding.ActionMode.isVisible) binding.ActionMode else binding.Toolbar
+        val barShift = -shown.coerceIn(0, tabsHeight).toFloat()
+        binding.Toolbar.translationY = barShift
+        binding.ActionMode.translationY = barShift
+        tabs.translationY = if (tabsHeight > 0) bar.heightWithMargins().toFloat() else 0f
+        tabs.alpha = if (tabsHeight > 0) (shown.toFloat() / tabsHeight).coerceIn(0f, 1f) else 1f
+    }
+
+    private fun View.heightWithMargins(): Int {
+        val params = layoutParams as ViewGroup.MarginLayoutParams
+        return height + params.topMargin + params.bottomMargin
     }
 
     private var isSearchFieldActive = false
@@ -723,10 +700,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             if (dy > SCROLL_THRESHOLD && isExtended) shrink()
             else if (dy < -SCROLL_THRESHOLD && !isExtended) extend()
         }
-        // the large title follows the overview list, it stays in place in the search (like
-        // Contacts)
-        if (navController.currentDestination?.id == R.id.Notes) {
-            setLargeTitleExpanded(atTop)
+        // The finger already folds and unfolds the large title (nested scrolling). Like in
+        // Contacts, it is also unfolded in full once the overview list is back at its top (fling,
+        // scroll to the top) and folded when the list leaves it.
+        if (navController.currentDestination?.id == R.id.Notes && atTop != isOverviewAtTop) {
+            isOverviewAtTop = atTop
+            binding.AppBar.setExpanded(atTop, true)
         }
     }
 
@@ -955,7 +934,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             }
 
         notesFragmentModel.actionMode.enabled.collectIn(this) { enabled ->
-            TransitionManager.beginDelayedTransition(binding.RelativeLayout, transition)
+            TransitionManager.beginDelayedTransition(binding.Coordinator, transition)
             isActionModeEnabled = enabled
             updateLargeTitleVisibility()
             if (enabled) {
@@ -1059,6 +1038,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
                     binding.TakeNote.hide()
                 }
             }
+            // the overview list is laid out again: its first scroll event updates the large title
+            if (destination.id == R.id.Notes) isOverviewAtTop = null
+            binding.OverviewTabs.root.isVisible = destination.id == R.id.Notes
             setSearchBarMode(destination.id == R.id.Notes || destination.id == R.id.Search)
             setSearchFieldActive(destination.id == R.id.Search)
             updateSearchHint()

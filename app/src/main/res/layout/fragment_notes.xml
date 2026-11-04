@@ -6,38 +6,11 @@
     android:background="?attr/colorSurface">
     <!-- Opaque: the search fades in over the overview (and back), see MainActivity.openSearch() -->
 
-    <!-- Notes / Lists selector of the overview (segmented button) -->
-    <com.google.android.material.button.MaterialButtonToggleGroup
-      android:id="@+id/OverviewTabs"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginHorizontal="@dimen/ardoise_space_4"
-      android:layout_marginVertical="@dimen/ardoise_space_1"
-      android:visibility="gone"
-      app:layout_constraintTop_toTopOf="parent">
-
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/OverviewTabNotes"
-          style="@style/Widget.Ardoise.Button.Segment"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:text="@string/notes" />
-
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/OverviewTabLists"
-          style="@style/Widget.Ardoise.Button.Segment"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:text="@string/lists" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
-
     <com.google.android.material.chip.ChipGroup
       android:id="@+id/ChipGroup"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      app:layout_constraintTop_toBottomOf="@id/OverviewTabs"
+      app:layout_constraintTop_toTopOf="parent"
       android:background="?attr/colorSurface"
       android:paddingStart="@dimen/ardoise_space_3"
       android:paddingEnd="@dimen/ardoise_space_3"

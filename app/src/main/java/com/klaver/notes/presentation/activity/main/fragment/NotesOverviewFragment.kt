@@ -14,6 +14,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
 import kotlinx.coroutines.flow.filterNotNull
@@ -40,6 +41,10 @@ class NotesOverviewFragment : NotesFragment() {
     }
 
     override fun onDestroyView() {
+        // the selector belongs to the activity (app bar), it outlives this view
+        tabs?.root?.clearOnButtonCheckedListeners()
+        tabs?.OverviewTabNotes?.setOnClickListener(null)
+        tabs?.OverviewTabLists?.setOnClickListener(null)
         super.onDestroyView()
         displayedType = null
         pendingType = null
@@ -48,9 +53,15 @@ class NotesOverviewFragment : NotesFragment() {
     /** Set when a segment has just been checked, to tell it apart from a tap on the checked one */
     private var segmentJustChecked = false
 
+    /**
+     * Notes / Lists selector, in the app bar of the activity so that it is folded with the large
+     * title when the list scrolls (its visibility follows the destination, see MainActivity).
+     */
+    private val tabs
+        get() = (activity as? MainActivity)?.binding?.OverviewTabs
+
     private fun setupTabs() {
-        val tabs = binding?.OverviewTabs ?: return
-        tabs.visibility = View.VISIBLE
+        val tabs = tabs?.root ?: return
         tabs.clearOnButtonCheckedListeners()
         selectTab(notesViewModel.selectedType.value)
         tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -98,8 +109,8 @@ class NotesOverviewFragment : NotesFragment() {
 
     private fun segmentOf(type: Type): MaterialButton? =
         when (type) {
-            Type.NOTE -> binding?.OverviewTabNotes
-            Type.LIST -> binding?.OverviewTabLists
+            Type.NOTE -> tabs?.OverviewTabNotes
+            Type.LIST -> tabs?.OverviewTabLists
         }
 
     private fun typeOf(segmentId: Int) =
@@ -107,14 +118,14 @@ class NotesOverviewFragment : NotesFragment() {
 
     /** The checked segment displays a check mark, like Material 3 segmented buttons. */
     private fun updateCheckedIcon(segmentId: Int, isChecked: Boolean) {
-        binding?.OverviewTabs?.findViewById<MaterialButton>(segmentId)?.icon =
+        tabs?.root?.findViewById<MaterialButton>(segmentId)?.icon =
             if (isChecked) ContextCompat.getDrawable(requireContext(), R.drawable.check) else null
     }
 
     private fun selectTab(type: Type) {
         val segment = segmentOf(type) ?: return
         if (!segment.isChecked) {
-            binding?.OverviewTabs?.check(segment.id)
+            tabs?.root?.check(segment.id)
         } else {
             updateCheckedIcon(segment.id, true)
         }

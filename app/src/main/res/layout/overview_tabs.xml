@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Notes / Lists selector of the overview (segmented button), in the app bar of activity_main: it is
+    folded with the large title when the list scrolls, only the search bar stays, see
+    MainActivity.onAppBarOffsetChanged(). Displayed below the search bar although it comes before it
+    in the app bar (only the first children of an AppBarLayout can be folded).
+-->
+<com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/ardoise_space_4"
+    android:layout_marginVertical="@dimen/ardoise_space_1"
+    android:accessibilityTraversalAfter="@id/Toolbar"
+    android:visibility="gone"
+    app:layout_scrollFlags="scroll|snap">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/OverviewTabNotes"
+        style="@style/Widget.Ardoise.Button.Segment"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/notes" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/OverviewTabLists"
+        style="@style/Widget.Ardoise.Button.Segment"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/lists" />
+</com.google.android.material.button.MaterialButtonToggleGroup>
