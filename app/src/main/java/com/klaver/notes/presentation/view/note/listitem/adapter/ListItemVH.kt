@@ -336,6 +336,10 @@ class ListItemVH(
         }
     }
 
+    fun setCursorVisible(visible: Boolean) {
+        binding.EditText.isCursorVisible = visible
+    }
+
     fun focusEditText(
         selectionStart: Int = binding.EditText.text!!.length,
         selectionEnd: Int = selectionStart,
