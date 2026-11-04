@@ -52,18 +52,19 @@ class NotesViewModel(app: Application, preferences: NotesPreferences) :
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
     /**
-     * Notes of the overview, paired with the [Type] (tab) they belong to. `null` while loading, so
-     * that the empty state is not displayed before the notes are known.
+     * Notes of each [Type] (tab, page of the overview). `null` while loading, so that the empty
+     * state is not displayed before the notes are known.
      */
-    val baseNotes: StateFlow<Pair<Type, List<Item>>?> =
-        combine(overviewNotes, selectedType, preferences.notesSorting.flow) { list, type, sort ->
+    val notes: Map<Type, StateFlow<List<Item>?>> = Type.entries.associateWith { notesOf(it) }
+
+    private fun notesOf(type: Type): StateFlow<List<Item>?> =
+        combine(overviewNotes, preferences.notesSorting.flow) { list, sort ->
                 // Filtering by type before creating the items ensures each tab gets its own
                 // "Pinned" / "Others" sections. "Others" recalls the current sort
-                type to
-                    app.createItemsFromNotes(
-                        list.filter { baseNote -> baseNote.type == type },
-                        othersInfo = app.getString(sort.sortedBy.infoResId),
-                    )
+                app.createItemsFromNotes(
+                    list.filter { baseNote -> baseNote.type == type },
+                    othersInfo = app.getString(sort.sortedBy.infoResId),
+                )
             }
             .flowOn(Dispatchers.Default)
             .stateIn(

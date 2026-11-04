@@ -71,6 +71,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
     override fun onResume() {
         super.onResume()
         resumedAt = SystemClock.uptimeMillis()
+        // The displayed list receives the selection actions (two lists exist at once in the pages
+        // of the overview, only the displayed one is resumed)
+        model.actionMode.addListener = { notesAdapter?.notifyDataSetChanged() }
+        (activity as? MainActivity)?.getCurrentFragmentNotes = {
+            notesAdapter?.currentList?.filterIsInstance<BaseNote>()
+        }
     }
 
     /**
@@ -267,6 +273,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
             addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
                     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                        if (!isCurrentPage()) return
                         (activity as? MainActivity)?.onNotesScrolled(
                             dy,
                             atTop = !recyclerView.canScrollVertically(-1),
@@ -274,12 +281,6 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     }
                 }
             )
-        }
-        model.actionMode.addListener = { notesAdapter?.notifyDataSetChanged() }
-        if (activity is MainActivity) {
-            (activity as MainActivity).getCurrentFragmentNotes = {
-                notesAdapter?.currentList?.filterIsInstance<BaseNote>()
-            }
         }
     }
 
@@ -298,7 +299,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         viewLifecycleOwner.repeatOnLifecycleScope(Lifecycle.State.CREATED) {
             getFlow().collect { list ->
                 // The view of a screen being left keeps its content during the transition
-                if (isRemoving) return@collect
+                if (isLeaving()) return@collect
                 if (list != lastSubmittedList) {
                     lastSubmittedList = list
                     notesAdapter?.submitList(list)
@@ -383,6 +384,16 @@ abstract class NotesFragment : Fragment(), ItemListener {
 
     /** Optional explanation displayed below [getEmptyTitle]. */
     open fun getEmptyMessage(): String? = null
+
+    /** Whether this screen, or the one containing it (a page of the overview), is being left. */
+    private fun isLeaving(): Boolean =
+        generateSequence(this as Fragment) { it.parentFragment }.any { it.isRemoving }
+
+    /**
+     * Whether this list is the one displayed: the scroll of a page of the overview hidden on the
+     * side (a list relaid out while hidden) does not fold or unfold the header.
+     */
+    protected open fun isCurrentPage() = true
 
     /** Whether the list should scroll to newly inserted items (e.g. a newly created note). */
     protected open fun shouldScrollToInsertedItems() = true

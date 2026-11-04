@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Notes overview: one page per tab of the Notes / Lists selector (in the app bar of
+    activity_main), which slide side by side like the tabs of Phone. Opaque: the search fades in
+    over the overview (and back), see MainActivity.openSearch().
+-->
+<androidx.viewpager2.widget.ViewPager2 xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/OverviewPager"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface" />

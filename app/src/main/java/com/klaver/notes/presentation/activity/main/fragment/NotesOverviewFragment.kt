@@ -2,13 +2,16 @@ package com.klaver.notes.presentation.activity.main.fragment
 
 import android.graphics.Typeface
 import android.os.Bundle
-import android.os.Parcelable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.button.MaterialButton
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
@@ -16,28 +19,74 @@ import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.repeatOnLifecycleScope
+import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-class NotesOverviewFragment : NotesFragment() {
+/**
+ * Notes overview: a page per tab of the Notes / Lists selector ([OverviewPageFragment]). Like the
+ * tabs of Phone, the pages slide side by side when a tab is selected, and a horizontal swipe goes
+ * from one to the other. Each page keeps its own list and scroll position.
+ */
+class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
+    private val model: NotesFragmentViewModel by activityViewModel()
     private val notesViewModel: NotesViewModel by viewModel()
 
-    /** Scroll state of each tab, restored when switching back to it. */
-    private val scrollStates = mutableMapOf<Type, Parcelable>()
-    /** Type whose notes are currently displayed in the list. */
-    private var displayedType: Type? = null
-    /** Type of the tab being switched to, until its notes have been submitted to the adapter. */
-    private var pendingType: Type? = null
+    private var pager: ViewPager2? = null
+
+    /** Type of the displayed page. */
+    internal val currentType: Type
+        get() =
+            TAB_TYPES[pager?.currentItem ?: TAB_TYPES.indexOf(notesViewModel.selectedType.value)]
+
+    /** Set when a segment has just been checked, to tell it apart from a tap on the checked one */
+    private var segmentJustChecked = false
+
+    private val pageChangeCallback =
+        object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                val type = TAB_TYPES[position]
+                if (model.actionMode.isEnabled()) {
+                    model.actionMode.close(true)
+                }
+                selectTab(type)
+                notesViewModel.selectType(type)
+                // The header (large title, selector) follows the scroll of the new page
+                pageOf(type)?.binding?.MainListView?.let { list ->
+                    (activity as? MainActivity)?.onNotesScrolled(
+                        0,
+                        atTop = !list.canScrollVertically(-1),
+                    )
+                }
+            }
+        }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // The screen appears once the notes of its page are known, instead of fading in empty
+        // and then filling up (the previous screen stays visible meanwhile)
+        postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         model.setFolder(Folder.NOTES)
+
+        val pager = view as ViewPager2
+        this.pager = pager
+        pager.adapter = PagesAdapter()
+        // The other page is ready before it slides in
+        pager.offscreenPageLimit = 1
+        pager.setCurrentItem(TAB_TYPES.indexOf(notesViewModel.selectedType.value), false)
+        pager.registerOnPageChangeCallback(pageChangeCallback)
         setupTabs()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            notesViewModel.notes.getValue(currentType).filterNotNull().first()
+            startPostponedEnterTransition()
+        }
     }
 
     override fun onDestroyView() {
@@ -45,13 +94,10 @@ class NotesOverviewFragment : NotesFragment() {
         tabs?.root?.clearOnButtonCheckedListeners()
         tabs?.OverviewTabNotes?.setOnClickListener(null)
         tabs?.OverviewTabLists?.setOnClickListener(null)
+        pager?.unregisterOnPageChangeCallback(pageChangeCallback)
+        pager = null
         super.onDestroyView()
-        displayedType = null
-        pendingType = null
     }
-
-    /** Set when a segment has just been checked, to tell it apart from a tap on the checked one */
-    private var segmentJustChecked = false
 
     /**
      * Notes / Lists selector, in the app bar of the activity so that it is folded with the large
@@ -63,49 +109,36 @@ class NotesOverviewFragment : NotesFragment() {
     private fun setupTabs() {
         val tabs = tabs?.root ?: return
         tabs.clearOnButtonCheckedListeners()
-        selectTab(notesViewModel.selectedType.value)
+        selectTab(currentType)
         tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            val type = typeOf(checkedId)
             updateCheckedIcon(checkedId, isChecked)
-            if (!isChecked || type == notesViewModel.selectedType.value)
-                return@addOnButtonCheckedListener
+            val pager = pager ?: return@addOnButtonCheckedListener
+            val position = TAB_TYPES.indexOf(typeOf(checkedId))
+            // Already displayed when the segment follows a swipe of the pages
+            if (!isChecked || position == pager.currentItem) return@addOnButtonCheckedListener
             segmentJustChecked = true
-            if (model.actionMode.isEnabled()) {
-                model.actionMode.close(true)
-            }
-            // Remembers the scroll position of the list being left
-            displayedType?.let { displayed ->
-                binding?.MainListView?.layoutManager?.onSaveInstanceState()?.let {
-                    scrollStates[displayed] = it
-                }
-            }
-            notesViewModel.selectType(type)
+            pager.setCurrentItem(position, true)
         }
         TAB_TYPES.forEach { type ->
             segmentOf(type)?.setOnClickListener {
                 // Tapping the already selected segment scrolls back to the top
-                if (!segmentJustChecked) binding?.MainListView?.smoothScrollToPosition(0)
+                if (!segmentJustChecked) pageOf(currentType)?.scrollToTop()
                 segmentJustChecked = false
             }
         }
         viewLifecycleOwner.repeatOnLifecycleScope {
-            launch {
-                notesViewModel.counts.collect { counts ->
-                    TAB_TYPES.forEach { type ->
-                        segmentOf(type)?.text = type.tabText(counts[type] ?: 0)
-                    }
+            notesViewModel.counts.collect { counts ->
+                TAB_TYPES.forEach { type ->
+                    segmentOf(type)?.text = type.tabText(counts[type] ?: 0)
                 }
-            }
-            notesViewModel.selectedType.collect { type ->
-                selectTab(type)
-                binding?.setEmptyState(
-                    type.background(),
-                    getString(type.emptyTitle()),
-                    getString(type.emptyMessage()),
-                )
             }
         }
     }
+
+    /** Page of [type], `null` while it is not created. Tag given by [FragmentStateAdapter]. */
+    private fun pageOf(type: Type) =
+        childFragmentManager.findFragmentByTag("f${TAB_TYPES.indexOf(type)}")
+            as? OverviewPageFragment
 
     private fun segmentOf(type: Type): MaterialButton? =
         when (type) {
@@ -131,52 +164,6 @@ class NotesOverviewFragment : NotesFragment() {
         }
     }
 
-    override fun getFlow() =
-        notesViewModel.baseNotes
-            .filterNotNull()
-            .onEach { (type, _) ->
-                if (displayedType == null) {
-                    displayedType = type
-                } else if (type != displayedType) {
-                    pendingType = type
-                }
-            }
-            .map { (_, items) -> items }
-
-    // When switching tabs the whole list is replaced, do not jump to the "inserted" items
-    override fun shouldScrollToInsertedItems() = pendingType == null
-
-    override fun onListSubmitted() {
-        val type = pendingType ?: return
-        pendingType = null
-        displayedType = type
-        val layoutManager = binding?.MainListView?.layoutManager ?: return
-        val scrollState = scrollStates[type]
-        if (scrollState != null) {
-            layoutManager.onRestoreInstanceState(scrollState)
-        } else {
-            layoutManager.scrollToPosition(0)
-        }
-    }
-
-    override fun getBackground() = notesViewModel.selectedType.value.background()
-
-    override fun getEmptyTitle() = getString(notesViewModel.selectedType.value.emptyTitle())
-
-    override fun getEmptyMessage() = getString(notesViewModel.selectedType.value.emptyMessage())
-
-    private fun Type.emptyTitle() =
-        when (this) {
-            Type.NOTE -> R.string.empty_notes_title
-            Type.LIST -> R.string.empty_lists_title
-        }
-
-    private fun Type.emptyMessage() =
-        when (this) {
-            Type.NOTE -> R.string.empty_notes_message
-            Type.LIST -> R.string.empty_lists_message
-        }
-
     /** Tab title followed by a discreet count of its notes. */
     private fun Type.tabText(count: Int): CharSequence {
         val title = getString(tabTitle())
@@ -201,13 +188,18 @@ class NotesOverviewFragment : NotesFragment() {
             Type.LIST -> R.string.lists
         }
 
-    private fun Type.background() =
-        when (this) {
-            Type.NOTE -> R.drawable.notebook
-            Type.LIST -> R.drawable.checkbox
-        }
+    /** One page per tab. Tied to the view: the pages are restored with it (back navigation). */
+    private inner class PagesAdapter :
+        FragmentStateAdapter(childFragmentManager, viewLifecycleOwner.lifecycle) {
+        override fun getItemCount() = TAB_TYPES.size
+
+        override fun createFragment(position: Int) =
+            OverviewPageFragment.newInstance(TAB_TYPES[position])
+    }
 
     companion object {
+        /** Tabs of the selector, in the order of the pages. */
         private val TAB_TYPES = listOf(Type.NOTE, Type.LIST)
+        private const val ENTER_POSTPONE_TIMEOUT_MS = 300L
     }
 }
