@@ -2,6 +2,7 @@
 <resources>
     <string name="add_images">Add images</string>
     <string name="add_item">Add Item</string>
+    <string name="add_subtask">Subtask</string>
     <string name="add_label">Add label</string>
     <string name="add_label_short">Label</string>
     <string name="add_reminder">Add Reminder</string>

@@ -41,7 +41,7 @@ data class ListItem(
         get() = children.size + 1
 
     fun isChildOf(other: ListItem): Boolean {
-        return !other.isChild && other.children.contains(this)
+        return !other.isChild && other.children.any { it.id == id }
     }
 
     override fun toString(): String {

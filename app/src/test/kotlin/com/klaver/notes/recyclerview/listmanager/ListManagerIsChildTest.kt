@@ -3,6 +3,7 @@ package com.klaver.notes.recyclerview.listmanager
 import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.test.assert
 import com.klaver.notes.test.assertOrder
+import com.klaver.notes.test.assertSize
 import com.klaver.notes.utils.changehistory.ListIsChildChange
 import org.junit.Test
 
@@ -67,14 +68,15 @@ class ListManagerIsChildTest : ListManagerTestBase() {
         listManager.changeIsChild(2, true)
         listManager.changeIsChild(3, true)
         listManager.changeChecked(1, true) // B, moves after D
-        listManager.changeChecked(1, true) // C, moves after B
+        listManager.changeChecked(1, true) // C, the most recent, before B
 
-        // D is now the first child: as a parent it takes the checked B and C with it
+        // D is now the first child: as a parent it takes the checked B and C with it, unchecked
         listManager.changeIsChild(1, isChild = false)
 
-        items.assertOrder("A", "E", "F")
-        itemsChecked!!.assertOrder("D", "B", "C")
-        "D".assertChildren("B", "C")
+        items.assertOrder("A", "D", "C", "B", "E", "F")
+        itemsChecked!!.assertSize(0)
+        "D".assertChildren("C", "B")
+        "D".assertIsNotChecked()
     }
 
     // endregion

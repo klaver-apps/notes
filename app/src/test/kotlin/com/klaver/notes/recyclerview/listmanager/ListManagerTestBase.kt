@@ -47,10 +47,14 @@ open class ListManagerTestBase {
 
     lateinit var listManager: ListManager
 
+    /** Callbacks passed with the submitted lists, called by the adapter once it shows them. */
+    protected val commitCallbacks = mutableListOf<Runnable?>()
+
     @get:Rule val rule = InstantTaskExecutorRule()
 
     @Before
     fun setUp() {
+        commitCallbacks.clear()
         mockAndroidLog()
         recyclerView = mock(RecyclerView::class.java)
         adapter = mock(ListItemAdapter::class.java)
@@ -96,6 +100,7 @@ open class ListManagerTestBase {
         doAnswer { invocation ->
                 val listArgument = invocation.getArgument<MutableList<ListItem>>(0)
                 itemsInternal = listArgument
+                commitCallbacks.add(invocation.getArgument(1))
             }
             .`when`(adapter)
             .submitList(any(), any())

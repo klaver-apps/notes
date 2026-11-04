@@ -179,7 +179,7 @@ class ListManagerAddDeleteTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `delete unchecked child from otherwise checked parent`() {
+    fun `delete unchecked child from otherwise checked parent keeps the parent unchecked`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
         listManager.changeIsChild(2, true)
         listManager.changeIsChild(3, true)
@@ -189,12 +189,12 @@ class ListManagerAddDeleteTest : ListManagerTestBase() {
 
         items.assertOrder("A", "B", "C", "E", "F")
         "B".assertChildren("C")
-        "B".assertIsChecked()
+        "B".assertIsNotChecked()
         "C".assertIsChecked()
     }
 
     @Test
-    fun `delete unchecked child from otherwise checked parent with auto-sort`() {
+    fun `delete unchecked child from otherwise checked parent with auto-sort keeps it in place`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(2, true)
         listManager.changeIsChild(3, true)
@@ -202,10 +202,10 @@ class ListManagerAddDeleteTest : ListManagerTestBase() {
 
         listManager.delete(2) // D
 
-        items.assertOrder("A", "E", "F")
-        itemsChecked!!.assertOrder("B", "C")
+        items.assertOrder("A", "B", "C", "E", "F")
+        itemsChecked!!.assertSize(0)
         "B".assertChildren("C")
-        "B".assertIsChecked()
+        "B".assertIsNotChecked()
         "C".assertIsChecked()
     }
 

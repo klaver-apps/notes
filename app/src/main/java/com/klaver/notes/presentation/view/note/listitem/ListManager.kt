@@ -7,7 +7,6 @@ import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.check
 import com.klaver.notes.data.model.findChild
 import com.klaver.notes.data.model.plus
-import com.klaver.notes.data.model.shouldParentBeChecked
 import com.klaver.notes.data.model.shouldParentBeUnchecked
 import com.klaver.notes.presentation.view.note.listitem.adapter.CheckedListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
@@ -53,8 +52,36 @@ class ListManager(
 
     /** Called when an item starts or stops being dragged. */
     var onDragStateChanged: ((dragging: Boolean) -> Unit)? = null
+
+    /** Called when items are indented or unindented in place, without the adapter knowing. */
+    var onIndentChanged: (() -> Unit)? = null
     var checkedAdapter: CheckedListItemAdapter? = null
     private var nextItemId: Int = 0
+
+    /** Called once the list shows the last one submitted, see [submitList]. */
+    private var pendingCommit: Runnable? = null
+
+    /**
+     * Submits [list] to the adapter, [onCommitted] called once it shows it. A list submitted before
+     * the previous one is shown replaces it, and the adapter then drops the callback of the
+     * previous one: it is carried over (a drop waits for its move to be shown).
+     */
+    private fun submitList(list: MutableList<ListItem>, onCommitted: Runnable? = null) {
+        val callbacks = listOfNotNull(pendingCommit, onCommitted)
+        if (callbacks.isEmpty()) {
+            adapter.submitList(list)
+            return
+        }
+        lateinit var commit: Runnable
+        commit = Runnable {
+            if (pendingCommit === commit) {
+                pendingCommit = null
+            }
+            callbacks.forEach { it.run() }
+        }
+        pendingCommit = commit
+        adapter.submitList(list, commit)
+    }
 
     /** The lists as they were at the last [getState], i.e. before or after a whole change. */
     private var lastConsistentState: ListState? = null
@@ -138,7 +165,7 @@ class ListManager(
     }
 
     internal fun setState(state: ListState) {
-        adapter.submitList(state.items) {
+        submitList(state.items) {
             state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
         }
         this.itemsChecked?.setItems(state.checkedItems!!)
@@ -169,13 +196,15 @@ class ListManager(
         pushChange: Boolean = true,
     ) {
         val stateBefore = getState()
+        // A new subtask goes before the checked subtasks, which stay at the bottom of their task
+        val at = beforeCheckedSubtasks(position.coerceIn(0, items.size), item)
         (item + item.children).forEach { setIdIfUnset(it) }
 
         val insertOrder =
-            if (position < 1) {
+            if (at < 1) {
                 0
-            } else if (position <= items.lastIndex) {
-                items[position - 1].order!! + 1
+            } else if (at <= items.lastIndex) {
+                items[at - 1].order!! + 1
             } else {
                 items.lastOrNull()?.let { it.order!! + 1 } ?: 0
             }
@@ -184,11 +213,14 @@ class ListManager(
         item.children.forEachIndexed { index, child -> child.order = insertOrder + 1 + index }
 
         val parentPos =
-            if (position <= items.lastIndex && items[position].isChild) {
-                findParent(items[position])?.first
+            if (at <= items.lastIndex && items[at].isChild) {
+                findParent(items[at])?.first
             } else null
 
-        val (insertPos, count) = items.addWithChildren(item)
+        // Where it was asked for: an order shared by two items would place it elsewhere
+        val insertPos = at
+        val count = 1 + item.children.size
+        items.addAll(insertPos, item + item.children)
         if (item.isChild) {
             items.addToParent(insertPos)
         } else if (parentPos != null) {
@@ -246,7 +278,7 @@ class ListManager(
                 items.removeWithChildren(item)
             }
             result = true
-            adapter.submitList(items)
+            submitList(items)
         }
         if (!force && allowFocusChange) {
             if (position > 0) {
@@ -301,21 +333,31 @@ class ListManager(
             item.order = insertOrder + index
         }
         val (insertIdx, count) = list.addWithChildren(movedItem)
-        adapter.submitList(list, onCommitted)
+        submitList(list, onCommitted)
         return Pair(insertIdx, count)
     }
 
-    /** Finishes a drag movement by updating [ListItem.isChild] accordingly. */
+    /**
+     * Finishes a drag movement by updating [ListItem.isChild] accordingly: a subtask among
+     * subtasks, a task at the top, otherwise as [indented] while dragged (when known).
+     */
     fun finishMove(
         positionTo: Int,
         count: Int,
         parentBefore: ListItem?,
         stateBefore: ListState,
         pushChange: Boolean,
+        indented: Boolean? = null,
     ) {
         val item = items[positionTo]
         val itemBelow = items.getOrNull(positionTo + count)
         val forceIsChild = itemBelow?.isChild == true && !item.isChild
+        val canChoose =
+            positionTo != 0 &&
+                itemBelow?.isChild != true &&
+                indented != null &&
+                indented != item.isChild &&
+                (!indented || item.children.isEmpty())
         val positionFrom = stateBefore.items.indexOfFirst { it.id == item.id }
         var isChildChanged = false
         if (positionTo == 0) {
@@ -324,6 +366,10 @@ class ListManager(
             isChildChanged = true
         } else if (forceIsChild) {
             item.isChild = true
+            isChildChanged = true
+        } else if (canChoose) {
+            // Dropped after a task or its last subtask: indented as shown while dragged
+            item.isChild = indented!!
             isChildChanged = true
         }
         if (positionFrom == 0) {
@@ -338,6 +384,9 @@ class ListManager(
         if (isChildChanged) {
             adapter.notifyItemChanged(positionTo)
         }
+        // Dropped among checked subtasks, or checked among unchecked ones: back in its place
+        sortCheckedSubtasksOf(item)
+        parentBefore?.let { sortCheckedChildrenLast(it) }
         if (pushChange) {
             changeHistory.push(ListMoveChange(stateBefore, getState(), this))
         }
@@ -401,20 +450,21 @@ class ListManager(
                 items.refreshParent(position)
             } else {
                 nearestParent.children.apply {
-                    val childIndex = indexOf(item)
+                    val childIndex = indexOfFirst { it === item }
                     val childrenBelow = filterIndexed { idx, _ -> idx > childIndex }
-                    removeAll(childrenBelow)
-                    remove(item)
+                    removeAll { child -> child === item || childrenBelow.any { it === child } }
                     item.children = childrenBelow.toMutableList()
                 }
             }
             item.updateParentChecked()
             nearestParent.updateParentChecked()
+            sortCheckedSubtasksOf(item)
         }
 
         if (pushChange) {
             changeHistory.push(ListIsChildChange(stateBefore, getState(), this))
         }
+        onIndentChanged?.invoke()
     }
 
     fun moveFocusToNext(position: Int) {
@@ -431,7 +481,7 @@ class ListManager(
         val stateBefore = getState()
         val itemsUpdated = items.cloneList()
         itemsUpdated.deleteCheckedItems()
-        adapter.submitList(itemsUpdated)
+        submitList(itemsUpdated)
         itemsChecked?.deleteCheckedItems()
         if (pushChange) {
             changeHistory.push(DeleteCheckedChange(stateBefore, getState(), this))
@@ -542,6 +592,30 @@ class ListManager(
      * With auto-sort enabled, moves the checked children of [parent] after the unchecked ones, in
      * the order they were checked.
      */
+    /**
+     * With auto-sort, the position before the checked subtasks just above [position], for an
+     * unchecked subtask [item]: they stay at the bottom of their task.
+     */
+    private fun beforeCheckedSubtasks(position: Int, item: ListItem): Int {
+        if (!preferences.autoSortByCheckedEnabled || !item.isChild || item.checked) {
+            return position
+        }
+        var at = position
+        while (at > 0 && items[at - 1].isChild && items[at - 1].checked) {
+            at--
+        }
+        return at
+    }
+
+    /**
+     * Keeps the checked subtasks of the task of [item] at its bottom, see
+     * [sortCheckedChildrenLast].
+     */
+    private fun sortCheckedSubtasksOf(item: ListItem) {
+        val parent = if (item.isChild) items.findParent(item)?.second else item
+        parent?.let { sortCheckedChildrenLast(it) }
+    }
+
     private fun sortCheckedChildrenLast(parent: ListItem) {
         if (!preferences.autoSortByCheckedEnabled) {
             return
@@ -552,13 +626,18 @@ class ListManager(
         }
         val list = items.toMutableList()
         parent.children.forEachIndexed { index, child -> list[parentPos + 1 + index] = child }
-        adapter.submitList(list)
+        submitList(list)
     }
 
     private fun checkWithAutoSort(
         parent: ListItem,
         items: MutableList<ListItem> = this@ListManager.items,
     ) {
+        if (items.none { it === parent }) {
+            // Already in the checked section: moving it would add it twice
+            parent.check(true)
+            return
+        }
         val (pos, count) = items.removeWithChildren(parent)
         if (items == this@ListManager.items) {
             adapter.notifyItemRangeRemoved(pos, count)
@@ -573,6 +652,26 @@ class ListManager(
         uncheckChildren: Boolean = true,
         items: MutableList<ListItem> = this@ListManager.items,
     ) {
+        val inCheckedSection = itemsChecked!!.toMutableList().any { it === item }
+        if (!inCheckedSection) {
+            // A checked item can be among the unchecked ones (dragged there): unchecked in place,
+            // moving it would add it twice
+            val parent = if (item.isChild) items.findParent(item)?.second else null
+            if (parent == null) {
+                item.check(false, uncheckChildren)
+            } else {
+                item.checked = false
+                item.checkedTimestamp = null
+                parent.checked = false
+            }
+            if (items == this@ListManager.items) {
+                (item + listOfNotNull(parent) + item.children).forEach { changed ->
+                    val position = items.indexOfFirst { it === changed }
+                    if (position >= 0) adapter.notifyItemChanged(position)
+                }
+            }
+            return
+        }
         if (item.isChild) {
             val (_, parent) = itemsChecked!!.findParent(item)!!
             itemsChecked!!.removeWithChildren(parent)
@@ -597,14 +696,15 @@ class ListManager(
         }
     }
 
+    /**
+     * Unchecks a checked parent with an unchecked child. A parent whose children are all checked
+     * stays unchecked: subtasks can still be added to it.
+     */
     private fun ListItem.updateParentChecked(
         items: MutableList<ListItem> = this@ListManager.items
     ) {
         if (isChild) {
             return
-        }
-        if (shouldParentBeChecked()) {
-            changeCheckedParent(this, true, changeChildren = true, items = items)
         }
         if (shouldParentBeUnchecked()) {
             changeCheckedParent(this, false, changeChildren = false, items = items)

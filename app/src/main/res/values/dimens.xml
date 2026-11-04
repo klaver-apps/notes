@@ -7,4 +7,6 @@
     <dimen name="fab_clearance">88dp</dimen>
     <!-- Icônes des métadonnées des cartes (rappel, pièces jointes) : plus petites que ardoise_icon_small -->
     <dimen name="notes_meta_icon">16dp</dimen>
+    <!-- Indent of a subtask, under its task -->
+    <dimen name="list_item_indent">32dp</dimen>
 </resources>

@@ -445,7 +445,7 @@ class ListManagerMoveTest : ListManagerTestBase() {
         "A".assertChildren("E")
         "E".assertIsNotChecked()
         "C".assertChildren("D")
-        "C".assertIsChecked()
+        "C".assertIsNotChecked()
         "D".assertIsChecked()
     }
 
@@ -462,7 +462,7 @@ class ListManagerMoveTest : ListManagerTestBase() {
         "A".assertChildren("D")
         "D".assertIsNotChecked()
         "C".assertChildren("E")
-        "C".assertIsChecked()
+        "C".assertIsNotChecked()
         "E".assertIsChecked()
     }
 
@@ -473,13 +473,14 @@ class ListManagerMoveTest : ListManagerTestBase() {
         listManager.changeIsChild(4, true, false)
         listManager.changeIsChild(5, true, false)
         listManager.changeChecked(3, true) // D, moves after F
-        listManager.changeChecked(4, true) // F
+        listManager.changeChecked(4, true) // F, the most recent, before D
 
         listItemDragCallback.simulateDrag(3, 0, 1) // E
 
-        items.assertOrder("E", "A", "B")
-        itemsChecked!!.assertOrder("C", "D", "F")
-        "C".assertChildren("D", "F")
+        items.assertOrder("E", "A", "B", "C", "F", "D")
+        itemsChecked!!.assertSize(0)
+        "C".assertChildren("F", "D")
+        "C".assertIsNotChecked()
         "E".assertIsNotChecked()
     }
 
@@ -527,7 +528,7 @@ class ListManagerMoveTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `finishMove unchecked child moved below checked child in same parent with auto-sort`() {
+    fun `finishMove unchecked child moved below checked child goes back above it with auto-sort`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(1, true, false)
         listManager.changeIsChild(2, true, false)
@@ -535,13 +536,72 @@ class ListManagerMoveTest : ListManagerTestBase() {
 
         listItemDragCallback.simulateDrag(1, 2, 1)
 
-        items.assertOrder("A", "C", "B", "D")
+        items.assertOrder("A", "B", "C", "D")
         itemsChecked!!.assertSize(0)
-        "A".assertChildren("C", "B")
+        "A".assertChildren("B", "C")
         "A".assertIsNotChecked()
         "C".assertIsChecked()
         "B".assertIsNotChecked()
     }
+
     // endregion
 
+    // region indent while dragging
+
+    private fun dragIndented(from: Int, to: Int, indented: Boolean) {
+        val stateBefore = listManager.getState(selectedPos = from)
+        val item = listManager.getItem(from)
+        val parentBefore = if (item.isChild) listManager.findParent(item)?.second else null
+        val (position, count) = listManager.move(from, to)
+        listManager.finishMove(position, count, parentBefore, stateBefore, true, indented)
+    }
+
+    @Test
+    fun `subtask dropped unindented after its task's last subtask becomes a task`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true) // A > B, C
+
+        dragIndented(1, 2, indented = false) // B after C
+
+        items.assertOrder("A", "C", "B", "D", "E", "F")
+        "A".assertChildren("C")
+        "B".assertIsParent()
+    }
+
+    @Test
+    fun `task dropped indented after a task becomes its subtask`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+
+        dragIndented(5, 3, indented = true) // F after C
+
+        items.assertOrder("A", "B", "C", "F", "D", "E")
+        "C".assertChildren("F")
+    }
+
+    @Test
+    fun `task with subtasks dropped indented stays a task`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true) // A > B
+
+        dragIndented(0, 3, indented = true) // A, B after D
+
+        items.assertOrder("C", "D", "A", "B", "E", "F")
+        "A".assertChildren("B")
+        "D".assertIsParent()
+    }
+
+    @Test
+    fun `item dropped unindented among subtasks still becomes a subtask`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true) // A > B, C
+
+        dragIndented(3, 2, indented = false) // D between B and C
+
+        items.assertOrder("A", "B", "D", "C", "E", "F")
+        "A".assertChildren("B", "D", "C")
+    }
+
+    // endregion
 }

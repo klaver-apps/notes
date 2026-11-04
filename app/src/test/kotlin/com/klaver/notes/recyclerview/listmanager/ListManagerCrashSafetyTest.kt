@@ -13,7 +13,7 @@ import org.junit.Test
 class ListManagerCrashSafetyTest : ListManagerTestBase() {
 
     @Test
-    fun `checking the last child ordered before its parent moves both to the checked section`() {
+    fun `checking a parent whose child is ordered before it moves both to the checked section`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(1, true)
         listManager.changeIsChild(2, true)
@@ -23,7 +23,7 @@ class ListManagerCrashSafetyTest : ListManagerTestBase() {
         items["D"].order = 4
         items["E"].order = 3
 
-        listManager.changeChecked(1, checked = true) // E
+        listManager.changeChecked(0, checked = true) // D
 
         items.assertOrder("F")
         itemsChecked!!.assertOrder("A", "B", "C", "D", "E")
@@ -44,6 +44,20 @@ class ListManagerCrashSafetyTest : ListManagerTestBase() {
 
         assertEquals(listOf(0, 1, 2, 3), items.map { it.order })
         assertEquals(listOf("C", "D"), items[1].children.map { it.body })
+    }
+
+    @Test
+    fun `init gives items sharing an order their position`() {
+        val items =
+            listOf(
+                    createListItem("A", order = 0),
+                    createListItem("B", isChild = true, order = 1),
+                    createListItem("C", order = 1),
+                    createListItem("D", order = 2),
+                )
+                .init()
+
+        assertEquals(listOf(0, 1, 2, 3), items.map { it.order })
     }
 
     @Test
