@@ -518,4 +518,8 @@
         <item quantity="one">%1$d backup</item>
         <item quantity="other">%1$d backups</item>
     </plurals>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d subtask</item>
+        <item quantity="other">%1$d subtasks</item>
+    </plurals>
 </resources>

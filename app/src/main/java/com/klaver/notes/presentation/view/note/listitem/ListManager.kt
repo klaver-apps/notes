@@ -207,8 +207,12 @@ class ListManager(
         return result
     }
 
-    /** @return position of the moved item afterwards and the moved item count. */
-    fun move(positionFrom: Int, positionTo: Int): Pair<Int, Int> {
+    /**
+     * @param onCommitted called once the list shows the move (the list is diffed in the
+     *   background).
+     * @return position of the moved item afterwards and the moved item count.
+     */
+    fun move(positionFrom: Int, positionTo: Int, onCommitted: Runnable? = null): Pair<Int, Int> {
         val itemsCheckedBefore = itemsChecked?.toMutableList()?.cloneList()
         val list = items.toMutableList()
         val movedItem = list[positionFrom]
@@ -242,7 +246,7 @@ class ListManager(
             item.order = insertOrder + index
         }
         val (insertIdx, count) = list.addWithChildren(movedItem)
-        adapter.submitList(list)
+        adapter.submitList(list, onCommitted)
         return Pair(insertIdx, count)
     }
 

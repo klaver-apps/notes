@@ -309,7 +309,8 @@ class EditListActivity : EditActivity(Type.LIST) {
 
     override fun setStateFromModel(savedInstanceState: Bundle?) {
         super.setStateFromModel(savedInstanceState)
-        val elevation = resources.displayMetrics.density * 2
+        // Lifted item while dragged: shadow-float
+        val elevation = resources.getDimension(CommonsR.dimen.ardoise_elevation_float)
         listManager =
             ListManager(
                 binding.MainListView,

@@ -113,6 +113,17 @@ class NestedScrollViewItemTouchHelper(
         return false
     }
 
+    /**
+     * Keeps the dragged item under the finger after [scrollView] was scrolled by [dy] while the
+     * content above it changed height by the same amount (subtasks folded during the drag).
+     */
+    fun onScrolledWhileDragging(dy: Int) {
+        if (mSelected == null || dy == 0) return
+        // Same as moving its start by dy: the drag offset is the touch minus mInitialTouchY
+        mInitialTouchY -= dy
+        mDy += dy
+    }
+
     private val ViewGroup.childrenHeightsSum
         get() = children.map { it.measuredHeight }.sum()
 }

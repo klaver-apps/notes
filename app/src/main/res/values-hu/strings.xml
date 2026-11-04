@@ -363,4 +363,8 @@
     <string name="yearly">Évente</string>
     <string name="years">Évek</string>
     <string name="your_notes_associated">A jegyzetek ezzel a címkével nem kerülnek törlésre</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d részfeladat</item>
+        <item quantity="other">%1$d részfeladat</item>
+    </plurals>
 </resources>

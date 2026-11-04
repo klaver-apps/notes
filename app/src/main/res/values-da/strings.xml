@@ -363,4 +363,8 @@
     <string name="yearly">Årligt</string>
     <string name="years">År</string>
     <string name="your_notes_associated">Dine noter tilknyttet denne etikette vil ikke blive slettet</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d delopgave</item>
+        <item quantity="other">%1$d delopgaver</item>
+    </plurals>
 </resources>

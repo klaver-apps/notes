@@ -363,4 +363,12 @@
     <string name="yearly">سنوي</string>
     <string name="years">سنوات</string>
     <string name="your_notes_associated">لن يتم حذف ملاحظاتك المرتبطة بهذا التصنيف</string>
+    <plurals name="subtasks_count">
+        <item quantity="zero">%1$d مهمة فرعية</item>
+        <item quantity="one">مهمة فرعية واحدة</item>
+        <item quantity="two">مهمتان فرعيتان</item>
+        <item quantity="few">%1$d مهام فرعية</item>
+        <item quantity="many">%1$d مهمة فرعية</item>
+        <item quantity="other">%1$d مهمة فرعية</item>
+    </plurals>
 </resources>

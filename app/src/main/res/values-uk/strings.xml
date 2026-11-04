@@ -375,4 +375,10 @@
     <string name="yearly">Щорічно</string>
     <string name="years">Роки</string>
     <string name="your_notes_associated">Ваші нотатки, пов’язані з цією міткою, не будуть видалені</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d підзавдання</item>
+        <item quantity="few">%1$d підзавдання</item>
+        <item quantity="many">%1$d підзавдань</item>
+        <item quantity="other">%1$d підзавдання</item>
+    </plurals>
 </resources>

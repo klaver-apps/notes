@@ -363,4 +363,8 @@
     <string name="yearly">Ετήσια</string>
     <string name="years">Χρόνια</string>
     <string name="your_notes_associated">Οι συσχετισμένες σημειώσεις με αυτή την ετικέτα δεν θα διαγραφούν</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d υποεργασία</item>
+        <item quantity="other">%1$d υποεργασίες</item>
+    </plurals>
 </resources>

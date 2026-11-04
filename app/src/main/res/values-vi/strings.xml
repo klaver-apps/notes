@@ -363,4 +363,7 @@
     <string name="yearly">Hàng năm</string>
     <string name="years">Năm</string>
     <string name="your_notes_associated">Những ghi chú có sử dụng nhãn này sẽ không bị xóa.</string>
+    <plurals name="subtasks_count">
+        <item quantity="other">%1$d nhiệm vụ con</item>
+    </plurals>
 </resources>

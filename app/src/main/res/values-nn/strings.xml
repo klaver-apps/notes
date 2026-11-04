@@ -87,4 +87,8 @@
     <string name="view_file">Sjå fil</string>
     <string name="view_note">Sjå notat</string>
     <string name="your_notes_associated">Notata assosiert med etikketten vil ikkje bli sletta.</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d deloppgåve</item>
+        <item quantity="other">%1$d deloppgåver</item>
+    </plurals>
 </resources>

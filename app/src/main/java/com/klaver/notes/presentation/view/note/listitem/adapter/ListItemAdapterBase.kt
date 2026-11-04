@@ -34,7 +34,8 @@ abstract class ListItemAdapterBase(
 ) {
 
     private val callback = ListItemDragCallback(elevation, listManager)
-    private val touchHelper = NestedScrollViewItemTouchHelper(callback, scrollView)
+    private val touchHelper =
+        NestedScrollViewItemTouchHelper(callback, scrollView).also { callback.touchHelper = it }
     private val highlights = mutableMapOf<Int, MutableList<ListItemHighlight>>()
 
     fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
@@ -50,6 +51,8 @@ abstract class ListItemAdapterBase(
             highlights[position],
             preferences.listItemSorting.value,
             viewMode,
+            collapsed = callback.isCollapsed(item.id),
+            subtasksFolded = callback.subtasksFolded,
         )
     }
 

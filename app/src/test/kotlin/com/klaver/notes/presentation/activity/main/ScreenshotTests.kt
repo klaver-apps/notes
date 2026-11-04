@@ -50,6 +50,7 @@ import com.klaver.notes.presentation.activity.main.fragment.LabelsFragment
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
+import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.byContentDescription
@@ -560,6 +561,19 @@ class ScreenshotTests {
             }
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/11_editor_list_focused.png")
+            // A parent being dragged: lifted, its subtask folded under it and counted on a badge
+            it.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.MainListView)
+                (list.findViewHolderForAdapterPosition(3) as ListItemVH).apply {
+                    itemView.elevation =
+                        activity.resources.getDimension(CommonsR.dimen.ardoise_elevation_float)
+                    onDragStarted()
+                    showSubtaskBadge(true)
+                }
+                (list.findViewHolderForAdapterPosition(4) as ListItemVH).setCollapsed(true)
+            }
+            ShadowLooper.idleMainLooper()
+            onView(isRoot()).captureRoboImage("$folder/11_editor_list_dragging.png")
         }
     }
 

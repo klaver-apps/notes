@@ -373,4 +373,10 @@
     <string name="yearly">Ежегодный</string>
     <string name="years">Года</string>
     <string name="your_notes_associated">Ваши заметки, связанные с этой меткой, не будут удалены</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d подзадача</item>
+        <item quantity="few">%1$d подзадачи</item>
+        <item quantity="many">%1$d подзадач</item>
+        <item quantity="other">%1$d подзадачи</item>
+    </plurals>
 </resources>

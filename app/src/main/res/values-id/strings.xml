@@ -363,4 +363,7 @@
     <string name="yearly">Setiap tahun</string>
     <string name="years">Tahun</string>
     <string name="your_notes_associated">Catatan anda yang terkait dengan label ini tidak akan dihapus</string>
+    <plurals name="subtasks_count">
+        <item quantity="other">%1$d subtugas</item>
+    </plurals>
 </resources>

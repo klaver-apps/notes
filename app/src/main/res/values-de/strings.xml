@@ -363,4 +363,8 @@
     <string name="yearly">Jährlich</string>
     <string name="years">Jahre</string>
     <string name="your_notes_associated">Notizen, welche dieses Label verwenden, werden nicht gelöscht.</string>
+    <plurals name="subtasks_count">
+        <item quantity="one">%1$d Unteraufgabe</item>
+        <item quantity="other">%1$d Unteraufgaben</item>
+    </plurals>
 </resources>

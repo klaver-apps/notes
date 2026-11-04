@@ -1,18 +1,25 @@
 package com.klaver.notes.presentation.view.note.listitem.adapter
 
+import android.animation.ObjectAnimator
 import android.content.res.ColorStateList
 import android.graphics.Paint
+import android.graphics.drawable.Drawable
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.View.GONE
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.InputMethodManager
 import android.widget.CompoundButton.OnCheckedChangeListener
 import android.widget.EditText
 import android.widget.TextView.INVISIBLE
 import android.widget.TextView.VISIBLE
 import androidx.annotation.ColorInt
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.NO_POSITION
@@ -20,6 +27,13 @@ import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
 import cn.leaqi.drawer.SwipeDrawer.STATE_CLOSE
 import cn.leaqi.drawer.SwipeDrawer.STATE_OPEN
 import com.google.android.material.R as MaterialR
+import com.google.android.material.shape.AbsoluteCornerSize
+import com.google.android.material.shape.CornerSize
+import com.google.android.material.shape.MaterialShapeDrawable
+import com.google.android.material.shape.RelativeCornerSize
+import com.google.android.material.shape.ShapeAppearanceModel
+import com.klaver.commons.R as CommonsR
+import com.klaver.notes.R
 import com.klaver.notes.data.imports.txt.extractListItems
 import com.klaver.notes.data.imports.txt.findListSyntaxRegex
 import com.klaver.notes.data.model.ListItem
@@ -33,6 +47,7 @@ import com.klaver.notes.presentation.setControlsContrastColorForAllViews
 import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.setTextSizeSp
 import com.klaver.notes.presentation.view.misc.EditTextAutoClearFocus
+import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
 import com.klaver.notes.presentation.view.note.listitem.ListManager
 import com.klaver.notes.presentation.view.note.listitem.firstBodyOrEmptyString
 import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
@@ -46,7 +61,7 @@ import com.klaver.notes.utils.textMaxLengthFilter
 class ListItemVH(
     val binding: RecyclerListItemBinding,
     val listManager: ListManager,
-    touchHelper: ItemTouchHelper,
+    private val touchHelper: ItemTouchHelper,
     textSize: Float,
     private val inCheckedList: Boolean,
 ) : RecyclerView.ViewHolder(binding.root) {
@@ -71,32 +86,10 @@ class ListItemVH(
                 }
         }
 
-        binding.DragHandle.setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    dragHandleInitialY = event.y
-                    // Hidden on items without focus, but still draggable: shown while touched
-                    showDragHandle(true)
-                }
-                MotionEvent.ACTION_MOVE,
-                MotionEvent.ACTION_CANCEL -> {
-                    val dY = Math.abs(dragHandleInitialY!! - event.y)
-                    if (!dragging && dY > binding.DragHandle.measuredHeight * 0.15f) {
-                        dragging = true
-                        touchHelper.startDrag(this)
-                    }
-                }
-            }
-            // Released without dragging, otherwise hidden again by onDragEnded
-            if (
-                !dragging &&
-                    (event.actionMasked == MotionEvent.ACTION_UP ||
-                        event.actionMasked == MotionEvent.ACTION_CANCEL)
-            ) {
-                showDragHandle(binding.EditText.hasFocus())
-            }
-            false
-        }
+        // Subtasks can also be dragged from their indent, left of the handle
+        binding.DragHandle.setOnTouchListener(::onDragTouch)
+        binding.IndentSpace.isClickable = true
+        binding.IndentSpace.setOnTouchListener(::onDragTouch)
 
         binding.SwipeLayout.setOnDrawerChange { view, state, progress ->
             when (state) {
@@ -106,6 +99,41 @@ class ListItemVH(
         }
     }
 
+    private fun onDragTouch(view: View, event: MotionEvent): Boolean {
+        if (binding.DragHandle.visibility != VISIBLE) {
+            return false
+        }
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragHandleInitialY = event.y
+                // Hidden on items without focus, but still draggable: shown while touched
+                showDragHandle(true)
+            }
+            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_CANCEL -> {
+                val dY = Math.abs(dragHandleInitialY - event.y)
+                if (!dragging && dY > binding.DragHandle.measuredHeight * 0.15f) {
+                    dragging = true
+                    touchHelper.startDrag(this)
+                }
+            }
+        }
+        // Released without dragging, otherwise hidden again by onDragEnded
+        if (
+            !dragging &&
+                (event.actionMasked == MotionEvent.ACTION_UP ||
+                    event.actionMasked == MotionEvent.ACTION_CANCEL)
+        ) {
+            showDragHandle(binding.EditText.hasFocus())
+        }
+        return false
+    }
+
+    /** End margin of the text, keeping it clear of the delete button. */
+    private val editTextMarginEnd by lazy {
+        (binding.EditText.layoutParams as ViewGroup.MarginLayoutParams).marginEnd
+    }
+
     fun bind(
         @ColorInt backgroundColor: Int,
         item: ListItem,
@@ -113,8 +141,19 @@ class ListItemVH(
         highlights: List<ListItemHighlight>?,
         autoSort: ListItemSort,
         viewMode: NoteViewMode,
+        collapsed: Boolean = false,
+        subtasksFolded: Boolean = false,
     ) {
+        boundItemId = item.id
+        boundIsChild = item.isChild
+        boundSubtaskCount = if (item.isChild) 0 else item.children.size
+        boundChecked = item.checked
+        this.backgroundColor = backgroundColor
+        if (collapsed != this.collapsed) {
+            setCollapsed(collapsed)
+        }
         updateEditText(item, position, viewMode)
+        showSubtaskBadge(subtasksFolded)
 
         updateCheckBox(item, position)
 
@@ -178,10 +217,123 @@ class ListItemVH(
         binding.DragHandle.animate().alpha(if (show) 1f else 0f).setDuration(150).start()
     }
 
+    /** Id of the bound [ListItem]. */
+    var boundItemId = -1
+        private set
+
+    /** Number of subtasks of the bound [ListItem]. */
+    private var boundSubtaskCount = 0
+
+    /** Whether the bound [ListItem] is a subtask. */
+    var boundIsChild = false
+        private set
+
+    private var boundChecked = false
+    @ColorInt private var backgroundColor = 0
+
+    /**
+     * Lifts the item at the start of a drag: `shadow-float` (elevation set by the drag callback)
+     * and `state-dragged` layer.
+     */
+    fun onDragStarted() {
+        itemView.performHapticFeedback(HapticFeedbackConstants.DRAG_START)
+        backgroundBeforeDrag = itemView.background
+        lifted = true
+        itemView.background =
+            roundedDrawable(
+                itemView.context.resources.getDimension(CommonsR.dimen.ardoise_radius_md),
+                liftedColor(),
+            )
+        binding.Delete.visibility = INVISIBLE
+        if (binding.DragBadge.visibility == VISIBLE) {
+            showSubtaskBadge(true)
+        }
+    }
+
+    private var lifted = false
+
+    @ColorInt
+    private fun liftedColor(): Int {
+        val context = itemView.context
+        val contentColor = context.getContrastFontColor(backgroundColor)
+        val draggedAlpha = context.resources.getFloat(CommonsR.dimen.ardoise_state_dragged)
+        return ColorUtils.compositeColors(contentColor.withAlpha(draggedAlpha), backgroundColor)
+    }
+
+    /** Shows, on a parent whose subtasks are folded during a drag, a badge with their number. */
+    fun showSubtaskBadge(show: Boolean) {
+        binding.DragBadge.apply {
+            if (!show || boundSubtaskCount == 0) {
+                visibility = GONE
+                return
+            }
+            val contentColor = context.getContrastFontColor(backgroundColor)
+            val surfaceColor = if (lifted) liftedColor() else backgroundColor
+            text =
+                context.resources.getQuantityString(
+                    R.plurals.subtasks_count,
+                    boundSubtaskCount,
+                    boundSubtaskCount,
+                )
+            setTextColor(contentColor)
+            // Opaque, so that it stays readable over a long item text
+            background =
+                roundedDrawable(
+                    RelativeCornerSize(0.5f),
+                    ColorUtils.compositeColors(contentColor.withAlpha(0.1f), surfaceColor),
+                )
+            // bind() tints the background of every view in the content color
+            backgroundTintList = null
+            visibility = VISIBLE
+        }
+    }
+
+    private var backgroundBeforeDrag: Drawable? = null
+
     /** Called once the item is dropped: its handle is hidden again unless it has the focus. */
     fun onDragEnded() {
         dragging = false
         showDragHandle(binding.EditText.hasFocus())
+        itemView.background = backgroundBeforeDrag
+        backgroundBeforeDrag = null
+        lifted = false
+        if (binding.Delete.visibility != GONE) {
+            binding.Delete.visibility =
+                if (boundChecked || binding.EditText.hasFocus()) VISIBLE else INVISIBLE
+        }
+    }
+
+    private fun roundedDrawable(radius: Float, @ColorInt color: Int) =
+        roundedDrawable(AbsoluteCornerSize(radius), color)
+
+    private fun roundedDrawable(radius: CornerSize, @ColorInt color: Int) =
+        MaterialShapeDrawable(ShapeAppearanceModel.builder().setAllCornerSizes(radius).build())
+            .apply { fillColor = ColorStateList.valueOf(color) }
+
+    /** Whether the item is folded away under its parent being dragged. */
+    private var collapsed = false
+    private var fadeInAnimator: ObjectAnimator? = null
+
+    /**
+     * Folds the item away (no height, transparent) while its parent is dragged, or unfolds it once
+     * dropped, fading in when [fadeIn]. The height changes at once: animating it would lay out the
+     * whole list on every frame, the views below slide instead (see [ListItemDragCallback]).
+     */
+    fun setCollapsed(collapsed: Boolean, fadeIn: Boolean = false) {
+        this.collapsed = collapsed
+        fadeInAnimator?.cancel()
+        fadeInAnimator = null
+        itemView.updateLayoutParams { height = if (collapsed) 0 else WRAP_CONTENT }
+        if (collapsed || !fadeIn) {
+            itemView.alpha = if (collapsed) 0f else 1f
+        } else {
+            fadeInAnimator =
+                ObjectAnimator.ofFloat(itemView, View.ALPHA, 0f, 1f).apply {
+                    duration = ListItemDragCallback.FOLD_DURATION
+                    interpolator = ListItemDragCallback.FOLD_INTERPOLATOR
+                    start()
+                }
+        }
     }
 
     fun focusEditText(
@@ -295,6 +447,10 @@ class ListItemVH(
 
     private fun updateSwipe(open: Boolean, canSwipe: Boolean) {
         indented = open
+        // The indent pushes the text to the right, towards the delete button: as much margin more
+        binding.EditText.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginEnd = editTextMarginEnd + if (open) binding.IndentSpace.layoutParams.width else 0
+        }
         binding.SwipeLayout.apply {
             intercept = canSwipe
             // Applied right away (not posted) so that child items are indented from their first
