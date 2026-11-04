@@ -63,6 +63,9 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     private var awaitingClear = false
     private var dropMoved = false
 
+    /** Whether the dragged item has subtasks: they unfold on drop, hard to tell where it went. */
+    private var draggedHasSubtasks = false
+
     override fun isLongPressDragEnabled() = false
 
     override fun onSwiped(viewHolder: ViewHolder, direction: Int) {}
@@ -262,8 +265,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             .start()
         (holder as? ListItemVH)?.apply {
             onDragEnded()
-            // Shows where it landed
-            if (dropMoved) highlightDrop()
+            // Shows where it landed, among the subtasks unfolding around it
+            if (dropMoved && draggedHasSubtasks) highlightDrop()
         }
         dropMoved = false
         recyclerView.setHasFixedSize(false)
@@ -301,6 +304,7 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         dragged = viewHolder
         shifts.clear()
         val item = listManager.getItem(viewHolder.absoluteAdapterPosition)
+        draggedHasSubtasks = !item.isChild && item.children.isNotEmpty()
         (viewHolder as? ListItemVH)?.onDragStarted()
         listManager.onDragStateChanged?.invoke(true)
         setCursorsVisible(recyclerView, false)
