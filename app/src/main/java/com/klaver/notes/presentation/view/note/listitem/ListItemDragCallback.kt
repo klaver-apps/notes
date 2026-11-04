@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import com.klaver.notes.data.model.ListItem
+import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 
 /** ItemTouchHelper.Callback that allows dragging ListItem with its children. */
 class ListItemDragCallback(private val elevation: Float, internal val listManager: ListManager) :
@@ -92,6 +93,7 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             translationY = 0f
             elevation = 0f
         }
+        (viewHolder as? ListItemVH)?.onDragEnded()
         childViewHolders.forEach { animateFadeIn(it) }
     }
 
