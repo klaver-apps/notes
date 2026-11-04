@@ -32,6 +32,7 @@ import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
+import com.klaver.notes.presentation.addFastScroll
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.movedToResId
 import com.klaver.notes.presentation.repeatOnLifecycleScope
@@ -110,6 +111,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         binding?.setEmptyState(getBackground(), getEmptyTitle(), getEmptyMessage())
 
         setupAdapter()
+        binding?.MainListView?.addFastScroll()
         setupRecyclerView()
         setupObserver()
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Thumb of the fast scroller added by addFastScroll(), kept to retint it -->
+  <item name="fast_scroll_thumb" type="id" />
+</resources>

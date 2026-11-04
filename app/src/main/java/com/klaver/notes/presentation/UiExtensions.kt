@@ -58,7 +58,6 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
@@ -83,6 +82,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.attachFastScroller
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -96,6 +96,7 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.applyArdoiseStyle
 import com.klaver.commons.extensions.getAlertDialogBuilder
+import com.klaver.commons.views.ScrollThumbDrawable
 import com.klaver.notes.R
 import com.klaver.notes.data.imports.ImportProgress
 import com.klaver.notes.data.imports.ImportStage
@@ -1141,24 +1142,35 @@ fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()
     }
 }
 
+/**
+ * Adds the discreet fast scroller (same thumb as the notes list, see [ScrollThumbDrawable]) in
+ * [colorInt]. Called again when the color changes: the existing thumb is recolored instead of
+ * stacking a new scroller.
+ */
 fun ViewGroup.addFastScroll(context: Context, @ColorInt colorInt: Int) {
-    FastScrollerBuilder(this).useColoredStyle(context, colorInt).build()
+    (getTag(R.id.fast_scroll_thumb) as? ScrollThumbDrawable)?.let {
+        it.color = colorInt
+        return
+    }
+    val thumb = ScrollThumbDrawable(context, colorInt)
+    setTag(R.id.fast_scroll_thumb, thumb)
+    FastScrollerBuilder(this)
+        .setThumbDrawable(thumb)
+        .apply {
+            ContextCompat.getDrawable(context, R.drawable.scroll_track)?.let {
+                setTrackDrawable(it)
+            }
+        }
+        .setPadding(0, 0, 0, 0)
+        .setPopupStyle(PopupStyles.MD2)
+        .build()
 }
 
-fun FastScrollerBuilder.useColoredStyle(
-    context: Context,
-    @ColorInt colorInt: Int,
-): FastScrollerBuilder {
-    AppCompatResources.getDrawable(context, me.zhanghai.android.fastscroll.R.drawable.afs_md2_thumb)
-        ?.mutate()
-        ?.let {
-            DrawableCompat.setTint(it, colorInt)
-            setThumbDrawable(it)
-        }
-    ContextCompat.getDrawable(context, R.drawable.scroll_track)?.let { setTrackDrawable(it) }
-    setPadding(0, 0, 2.dp, 0)
-    setPopupStyle(PopupStyles.MD2)
-    return this
+/** Adds the discreet fast scroller of the notes lists, see [ScrollThumbDrawable]. */
+fun RecyclerView.addFastScroll() {
+    fun thumb() = ScrollThumbDrawable(context).also { it.host = this }
+    fun track() = ContextCompat.getDrawable(context, R.drawable.scroll_track)!!
+    attachFastScroller(thumb(), track(), thumb(), track())
 }
 
 fun Window.setLightStatusAndNavBar(value: Boolean, view: View = decorView) {

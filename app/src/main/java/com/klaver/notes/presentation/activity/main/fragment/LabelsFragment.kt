@@ -18,6 +18,7 @@ import com.klaver.notes.databinding.DialogInputBinding
 import com.klaver.notes.databinding.FragmentNotesBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.add
+import com.klaver.notes.presentation.addFastScroll
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.displayEditLabelDialog
 import com.klaver.notes.presentation.getQuantityString
@@ -54,6 +55,7 @@ class LabelsFragment : Fragment(), LabelListener {
         labelAdapter = LabelAdapter(this)
 
         binding?.MainListView?.apply {
+            addFastScroll()
             layoutManager = LinearLayoutManager(requireContext())
             setPadding(0, 0, 0, resources.getDimensionPixelSize(R.dimen.fab_clearance))
             adapter = labelAdapter
