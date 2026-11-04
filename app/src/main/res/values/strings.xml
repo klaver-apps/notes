@@ -445,10 +445,10 @@
     <string name="home_page">Home</string>
     <string name="edit_labels">Edit labels</string>
     <string name="new_label">New label</string>
-    <string name="hide_in_navigation">Hide from drawer</string>
-    <string name="show_in_navigation">Show in drawer</string>
+    <string name="hide_in_navigation">Hide from home</string>
+    <string name="show_in_navigation">Show on home</string>
     <string name="label_options">Options of “%1$s”</string>
-    <string name="label_hidden_in_navigation">%1$s · hidden from drawer</string>
+    <string name="label_hidden_in_navigation">%1$s · hidden from home</string>
     <plurals name="notes_count">
         <item quantity="one">%1$d note</item>
         <item quantity="other">%1$d notes</item>
@@ -507,7 +507,6 @@
     <string name="privacy">Privacy</string>
     <string name="advanced">Advanced</string>
     <string name="last_backup">Last backup: %1$s</string>
-    <string name="labels_in_drawer">Labels in the drawer…</string>
     <string name="action_link">Link…</string>
     <string name="backup_frequency">Frequency</string>
     <string name="backups_to_keep">Keep</string>

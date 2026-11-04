@@ -98,7 +98,9 @@ abstract class NotesFragment : Fragment(), ItemListener {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         // The screen appears once its notes are displayed, instead of fading in empty and then
         // filling up (the previous screen stays visible meanwhile)
-        postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        if (postponesEnter()) {
+            postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        }
         binding?.setEmptyState(getBackground(), getEmptyTitle(), getEmptyMessage())
 
         setupAdapter()
@@ -390,6 +392,12 @@ abstract class NotesFragment : Fragment(), ItemListener {
      * [postponeEnterTransition]). Otherwise the screen appears after a short timeout.
      */
     protected open fun isReadyToBeShown(list: List<Item>) = true
+
+    /**
+     * Whether the screen waits for its notes before appearing (see [isReadyToBeShown]). A screen
+     * whose header changes with it (a secondary screen) appears at once, in step with the header.
+     */
+    protected open fun postponesEnter() = true
 
     /** Called every time a list emitted by [getFlow] has been handed to the adapter. */
     protected open fun onListSubmitted() {}

@@ -8,7 +8,6 @@ import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.contrib.DrawerActions
 import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -21,6 +20,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.presentation.activity.main.MainActivity
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.START_VIEW_UNLABELED
 import com.klaver.notes.test.UiTestBase
 import com.klaver.notes.test.byContentDescription
 import com.klaver.notes.test.byId
@@ -128,9 +128,9 @@ class LabelsFragmentTest : UiTestBase() {
                     )
                 )
         }
+        // The notes without label are displayed when chosen as start view (no chip otherwise)
+        preferences.startView.save(START_VIEW_UNLABELED)
         val scenario = ActivityScenario.launch(MainActivity::class.java)
-
-        navigateTo(R.id.Unlabeled)
 
         waitUntilSucceeds { onView(withText("Unlabeled Note")).check(matches(isDisplayed())) }
         onView(withText("Labeled Note")).check(doesNotExist())
@@ -167,28 +167,26 @@ class LabelsFragmentTest : UiTestBase() {
         }
         val scenario = ActivityScenario.launch(MainActivity::class.java)
 
-        // Open drawer and check if each label is displayed in navigation view
-        onView(withId(R.id.DrawerLayout)).perform(DrawerActions.open())
-
-        onDisplayView(allOf(withText("Work"), isDescendantOfA(withId(R.id.NavigationView))))
+        // Each label is a filter chip below the search bar
+        onView(allOf(withText("Work"), isDescendantOfA(withId(R.id.FilterChips))))
+            .perform(scrollTo())
             .check(matches(isDisplayed()))
 
-        onDisplayView(allOf(withText("Personal"), isDescendantOfA(withId(R.id.NavigationView))))
+        onView(allOf(withText("Personal"), isDescendantOfA(withId(R.id.FilterChips))))
+            .perform(scrollTo())
             .check(matches(isDisplayed()))
 
-        // Click on "Work" label in navigation view
-        onDisplayView(allOf(withText("Work"), isDescendantOfA(withId(R.id.NavigationView))))
-            .perform(click())
+        // Click on the "Work" chip
+        onView(allOf(withText("Work"), isDescendantOfA(withId(R.id.FilterChips))))
+            .perform(scrollTo(), click())
 
         waitUntilSucceeds { onView(withText("Work Note 1")).check(matches(isDisplayed())) }
         onView(withText("Work Note 2")).check(matches(isDisplayed()))
         onView(withText("Personal Note 1")).check(doesNotExist())
 
-        // Open drawer again and click on "Personal" label
-        onView(withId(R.id.DrawerLayout)).perform(DrawerActions.open())
-
-        onDisplayView(allOf(withText("Personal"), isDescendantOfA(withId(R.id.NavigationView))))
-            .perform(click())
+        // Then on the "Personal" chip, which replaces the "Work" filter
+        onView(allOf(withText("Personal"), isDescendantOfA(withId(R.id.FilterChips))))
+            .perform(scrollTo(), click())
 
         waitUntilSucceeds { onView(withText("Personal Note 1")).check(matches(isDisplayed())) }
         onView(withText("Work Note 1")).check(doesNotExist())

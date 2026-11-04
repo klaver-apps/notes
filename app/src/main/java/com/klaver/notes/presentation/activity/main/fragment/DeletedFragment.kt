@@ -42,6 +42,9 @@ class DeletedFragment : NotesFragment() {
         }
     }
 
+    // Secondary screen: it slides in with the header, see MainActivity.navigateWithAnimation()
+    override fun postponesEnter() = false
+
     override fun getBackground() = R.drawable.delete
 
     override fun getEmptyTitle() = getString(R.string.empty_deleted_title)

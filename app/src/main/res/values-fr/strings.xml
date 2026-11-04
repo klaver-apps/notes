@@ -440,10 +440,10 @@
     <string name="home_page">Accueil</string>
     <string name="edit_labels">Modifier les libellés</string>
     <string name="new_label">Nouveau libellé</string>
-    <string name="hide_in_navigation">Masquer du tiroir</string>
-    <string name="show_in_navigation">Afficher dans le tiroir</string>
+    <string name="hide_in_navigation">Masquer de l\'accueil</string>
+    <string name="show_in_navigation">Afficher dans l\'accueil</string>
     <string name="label_options">Options de « %1$s »</string>
-    <string name="label_hidden_in_navigation">%1$s · masqué du tiroir</string>
+    <string name="label_hidden_in_navigation">%1$s · masqué de l\'accueil</string>
     <plurals name="notes_count">
         <item quantity="one">%1$d note</item>
         <item quantity="other">%1$d notes</item>
@@ -504,7 +504,6 @@
     <string name="privacy">Confidentialité</string>
     <string name="advanced">Avancé</string>
     <string name="last_backup">Dernière sauvegarde : %1$s</string>
-    <string name="labels_in_drawer">Libellés dans le tiroir…</string>
     <string name="action_link">Lien…</string>
     <string name="backup_frequency">Fréquence</string>
     <string name="backups_to_keep">Conserver</string>

@@ -1,156 +1,179 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Pas de tiroir de navigation (Ardoise : une app à un seul but n'a qu'un écran racine). L'accueil
+    a, de haut en bas : grand titre, barre de recherche (Réglages et fonctions rares dans son menu ⋮),
+    sélecteur Notes / Listes, puces de filtre (rappels, archives, libellés), voir MainActivity.
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/DrawerLayout"
+    android:id="@+id/Coordinator"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="false">
+    android:layout_height="match_parent">
 
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:id="@+id/Coordinator"
+    <!--
+        Barre du haut de Commons, comme dans Contacts : elle prend en compte la barre d'état, et
+        le grand titre, le sélecteur Notes / Listes et les puces de filtre s'y replient en
+        suivant le doigt (défilement imbriqué de la liste), sans redimensionner la liste en
+        dessous. Seule la barre de recherche reste.
+    -->
+    <com.klaver.commons.views.MyAppBarLayout
+        android:id="@+id/AppBar"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content"
+        android:background="@android:color/transparent">
 
         <!--
-            Barre du haut de Commons, comme dans Contacts : elle prend en compte la barre d'état, et
-            le grand titre et le sélecteur Notes / Listes s'y replient en suivant le doigt
-            (défilement imbriqué de la liste), sans redimensionner la liste en dessous. Seule la
-            barre de recherche reste.
+            Grand titre Ardoise de Commons (comme Contacts), au-dessus de la barre de recherche :
+            affiché sur les écrans racine et dans la recherche, il se replie quand la liste défile,
+            voir MainActivity.onAppBarOffsetChanged().
         -->
-        <com.klaver.commons.views.MyAppBarLayout
-            android:id="@+id/AppBar"
+        <com.klaver.commons.views.ArdoiseLargeTitle
+            android:id="@+id/LargeTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent">
+            android:text="@string/app_title"
+            android:textColor="?attr/colorOnSurface"
+            android:visibility="gone"
+            app:layout_scrollFlags="scroll|snap" />
 
-            <!--
-                Grand titre Ardoise de Commons (comme Contacts), au-dessus de la barre de recherche :
-                affiché sur la vue d'ensemble et dans la recherche, il se replie quand la liste de la
-                vue d'ensemble défile, voir MainActivity.onAppBarOffsetChanged().
-            -->
-            <com.klaver.commons.views.ArdoiseLargeTitle
-                android:id="@+id/LargeTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/app_title"
-                android:textColor="?attr/colorOnSurface"
-                android:visibility="gone"
-                app:layout_scrollFlags="scroll|snap" />
+        <!--
+            Sous la barre de recherche (dessinés en dessous par décalage, seuls les premiers
+            enfants d'un AppBarLayout peuvent se replier) : le sélecteur Notes / Listes de la vue
+            d'ensemble, puis les puces de filtre des écrans racine.
+        -->
+        <LinearLayout
+            android:id="@+id/OverviewControls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityTraversalAfter="@id/Toolbar"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_scrollFlags="scroll|snap">
 
-            <!-- Sélecteur Notes / Listes, affiché sous la barre de recherche -->
             <include
                 android:id="@+id/OverviewTabs"
                 layout="@layout/overview_tabs" />
 
             <!--
-                On the notes overview and in the search this toolbar is displayed as a search bar
-                (pill), see MainActivity.setSearchBarMode(). On the other screens it is a regular top
-                app bar. The search field stays in place: tapping it on the overview opens the search
-                and it becomes editable, so that the bar does not change when the search opens.
+                Puces de filtre (Ardoise Chip) : une seule rangée qui défile horizontalement, la
+                dernière puce visible est coupée par le bord. Une seule est cochée, celle de
+                l'écran affiché ; la toucher de nouveau ramène à toutes les notes.
             -->
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/Toolbar"
+            <HorizontalScrollView
+                android:id="@+id/FilterChipsScroll"
                 android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                app:contentInsetEnd="@dimen/ardoise_space_4"
-                app:contentInsetStartWithNavigation="0dp">
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:paddingHorizontal="@dimen/ardoise_space_4"
+                android:scrollbars="none">
 
-                <!--
-                    Champ de la barre de recherche, comme MySearchMenu de Commons (Contacts) : texte
-                    ink, indication placeholder, bouton pour effacer visible dès qu'il y a du texte.
-                -->
-                <LinearLayout
-                    android:id="@+id/SearchField"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/FilterChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="@dimen/ardoise_space_2"
+                    app:singleLine="true" />
 
-                    <EditText
-                        android:id="@+id/EnterSearchKeyword"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@null"
-                        android:cursorVisible="false"
-                        android:focusable="false"
-                        android:focusableInTouchMode="false"
-                        android:gravity="center_vertical"
-                        android:hint="@string/search_notes"
-                        android:imeOptions="actionSearch|flagNoExtractUi"
-                        android:importantForAutofill="no"
-                        android:inputType="textFilter"
-                        android:maxLines="1"
-                        android:paddingStart="@dimen/ardoise_space_1"
-                        android:paddingEnd="0dp"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Body"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textColorHint="?android:attr/textColorHint" />
+            </HorizontalScrollView>
 
-                    <ImageView
-                        android:id="@+id/ClearSearch"
-                        android:layout_width="@dimen/ardoise_touch_min"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/clear_search"
-                        android:padding="@dimen/ardoise_space_3"
-                        android:src="@drawable/ardoise_ic_cancel"
-                        android:visibility="gone"
-                        app:tint="?android:attr/colorControlNormal" />
+        </LinearLayout>
 
-                </LinearLayout>
-
-            </com.google.android.material.appbar.MaterialToolbar>
+        <!--
+            On the notes overview and in the search this toolbar is displayed as a search bar
+            (pill), see MainActivity.setSearchBarMode(). On the other screens it is a regular top
+            app bar. The search field stays in place: tapping it on the overview opens the search
+            and it becomes editable, so that the bar does not change when the search opens.
+        -->
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/Toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:contentInsetEnd="@dimen/ardoise_space_4"
+            app:contentInsetStartWithNavigation="0dp">
 
             <!--
-                Barre du mode sélection, habillée comme l'ActionMode de Commons (Messages) : surface avec un bord
-                surface-edge, compteur en TextAppearance.Ardoise.Title, icônes et bouton « Fermer » en ink.
+                Champ de la barre de recherche, comme MySearchMenu de Commons (Contacts) : texte
+                ink, indication placeholder, bouton pour effacer visible dès qu'il y a du texte.
             -->
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/ActionMode"
+            <LinearLayout
+                android:id="@+id/SearchField"
                 android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                android:background="@drawable/ardoise_action_mode_background"
-                android:visibility="gone"
-                app:navigationContentDescription="@string/close"
-                app:navigationIcon="@drawable/ardoise_ic_close"
-                app:navigationIconTint="?attr/colorOnSurface"
-                app:titleTextAppearance="@style/TextAppearance.Ardoise.Title"
-                app:titleTextColor="?attr/colorOnSurface" />
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:visibility="gone">
 
-        </com.klaver.commons.views.MyAppBarLayout>
+                <EditText
+                    android:id="@+id/EnterSearchKeyword"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:cursorVisible="false"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:gravity="center_vertical"
+                    android:hint="@string/search_notes"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:inputType="textFilter"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/ardoise_space_1"
+                    android:paddingEnd="0dp"
+                    android:textAppearance="@style/TextAppearance.Ardoise.Body"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?android:attr/textColorHint" />
 
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/NavHostFragment"
-            android:name="androidx.navigation.fragment.NavHostFragment"
+                <ImageView
+                    android:id="@+id/ClearSearch"
+                    android:layout_width="@dimen/ardoise_touch_min"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/clear_search"
+                    android:padding="@dimen/ardoise_space_3"
+                    android:src="@drawable/ardoise_ic_cancel"
+                    android:visibility="gone"
+                    app:tint="?android:attr/colorControlNormal" />
+
+            </LinearLayout>
+
+        </com.google.android.material.appbar.MaterialToolbar>
+
+        <!--
+            Barre du mode sélection, habillée comme l'ActionMode de Commons (Messages) : surface avec un bord
+            surface-edge, compteur en TextAppearance.Ardoise.Title, icônes et bouton « Fermer » en ink.
+        -->
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/ActionMode"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:defaultNavHost="true"
-            app:layout_behavior="@string/appbar_scrolling_view_behavior"
-            app:navGraph="@navigation/navigation" />
+            android:layout_height="?attr/actionBarSize"
+            android:background="@drawable/ardoise_action_mode_background"
+            android:visibility="gone"
+            app:navigationContentDescription="@string/close"
+            app:navigationIcon="@drawable/ardoise_ic_close"
+            app:navigationIconTint="?attr/colorOnSurface"
+            app:titleTextAppearance="@style/TextAppearance.Ardoise.Title"
+            app:titleTextColor="?attr/colorOnSurface" />
 
-        <!-- Single extended FAB: its label, icon and action follow the selected overview tab -->
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/TakeNote"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="@dimen/ardoise_space_4"
-            android:layout_marginBottom="@dimen/ardoise_space_4"
-            android:text="@string/new_note"
-            app:icon="@drawable/edit" />
+    </com.klaver.commons.views.MyAppBarLayout>
 
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
-
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/NavigationView"
-        android:layout_width="wrap_content"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/NavHostFragment"
+        android:name="androidx.navigation.fragment.NavHostFragment"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:maxWidth="320dp"
-        android:paddingTop="@dimen/ardoise_space_3"
-        app:itemIconTint="@color/navigation_view_item"
-        app:itemTextColor="@color/navigation_view_item"
-        android:fitsSystemWindows="true"
-        app:drawerLayoutCornerSize="@dimen/ardoise_radius_lg" />
-</androidx.drawerlayout.widget.DrawerLayout>
+        app:defaultNavHost="true"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        app:navGraph="@navigation/navigation" />
+
+    <!-- Single extended FAB: its label, icon and action follow the selected overview tab -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/TakeNote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/ardoise_space_4"
+        android:layout_marginBottom="@dimen/ardoise_space_4"
+        android:text="@string/new_note"
+        app:icon="@drawable/edit" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

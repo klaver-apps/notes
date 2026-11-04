@@ -10,6 +10,7 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ConverterErrorReporter
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Label
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.findNextNotificationDate
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
@@ -46,7 +47,7 @@ class MainActivityViewModel(app: Application, val preferences: NotesPreferences)
                 initialValue = emptyList(),
             )
 
-    /** Counters displayed in the navigation drawer. */
+    /** Counters of the labels and reminders (labels management, filter chips of the overview). */
     @OptIn(ExperimentalCoroutinesApi::class)
     val navigationCounts: StateFlow<NavigationCounts> =
         NotesDatabase.getDatabase(app)
@@ -106,23 +107,33 @@ data class NavigationCounts(
     val reminders: Int = 0,
     /** Whether any note (not deleted) has a reminder, upcoming or past. */
     val hasReminders: Boolean = false,
+    /** Labels used by the notes (not archived nor deleted) of each type: notes, lists. */
+    val labelsByType: Map<Type, Set<String>> = emptyMap(),
 )
 
 internal fun List<BaseNote>.toNavigationCounts(
     notesWithReminders: List<BaseNote>
 ): NavigationCounts {
     val labels = HashMap<String, Int>()
+    val labelsByType = HashMap<Type, MutableSet<String>>()
     var unlabeled = 0
     forEach { note ->
         if (note.labels.isEmpty()) {
             unlabeled++
         } else {
             note.labels.forEach { label -> labels[label] = (labels[label] ?: 0) + 1 }
+            labelsByType.getOrPut(note.type) { mutableSetOf() }.addAll(note.labels)
         }
     }
     val notDeletedWithReminders = notesWithReminders.filter { it.folder != Folder.DELETED }
     val reminders = notDeletedWithReminders.count { note ->
         note.reminders.findNextNotificationDate() != null
     }
-    return NavigationCounts(labels, unlabeled, reminders, notDeletedWithReminders.isNotEmpty())
+    return NavigationCounts(
+        labels,
+        unlabeled,
+        reminders,
+        notDeletedWithReminders.isNotEmpty(),
+        labelsByType,
+    )
 }

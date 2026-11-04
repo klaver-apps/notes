@@ -11,6 +11,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.EditText
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.Root
 import androidx.test.espresso.UiController
 import androidx.test.espresso.ViewAction
@@ -20,7 +22,6 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeTextIntoFocusedView
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.contrib.DrawerActions
 import androidx.test.espresso.matcher.BoundedMatcher
 import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
@@ -315,11 +316,43 @@ fun isDrawerClosed(): Matcher<View> {
 
 fun onDisplayView(viewMatcher: Matcher<View>) = onView(allOf(viewMatcher, isDisplayed()))
 
+/**
+ * Opens a screen like a user (there is no navigation drawer): the filters of the overview are chips
+ * below the search bar, the labels management, the archived and deleted notes and the settings open
+ * from the ⋮ menu of the search bar.
+ */
 fun navigateTo(fragmentId: Int) {
-    onView(withId(R.id.DrawerLayout)).perform(DrawerActions.open())
-    onDisplayView(allOf(withId(fragmentId), isDescendantOfA(withId(R.id.NavigationView))))
-        .perform(click())
+    when (fragmentId) {
+        R.id.Notes -> navigateBackToNotesOverview()
+        R.id.Settings -> clickOverflowMenuItem(com.klaver.commons.R.string.settings)
+        R.id.Labels -> clickOverflowMenuItem(R.string.edit_labels)
+        R.id.Deleted -> clickOverflowMenuItem(R.string.deleted)
+        R.id.Archived -> clickOverflowMenuItem(R.string.archived)
+        R.id.Reminders ->
+            onView(allOf(withText(R.string.reminders), isDescendantOfA(withId(R.id.FilterChips))))
+                .perform(scrollTo(), click())
+        else -> error("No navigation to $fragmentId")
+    }
 }
+
+private fun clickOverflowMenuItem(titleResId: Int) {
+    openActionBarOverflowOrOptionsMenu(InstrumentationRegistry.getInstrumentation().targetContext)
+    onDisplayView(withText(titleResId)).perform(click())
+}
+
+/** Goes back until the notes overview (its Notes / Lists selector) is displayed. */
+private fun navigateBackToNotesOverview() {
+    repeat(MAX_BACK_TO_OVERVIEW) {
+        val isOnOverview = runCatching {
+            onView(withId(R.id.OverviewTabNotes)).check(matches(isDisplayed()))
+        }
+            .isSuccess
+        if (isOnOverview) return
+        pressBack()
+    }
+}
+
+private const val MAX_BACK_TO_OVERVIEW = 3
 
 fun Int.byId(viewMatcher: Matcher<View>? = null, checkDisplayed: Boolean = true): ViewInteraction {
     val matcher = viewMatcher?.let { allOf(withId(this), it) } ?: withId(this)

@@ -16,6 +16,9 @@ class ArchivedFragment : NotesFragment() {
         model.setFolder(Folder.ARCHIVED)
     }
 
+    // Secondary screen: it slides in with the header, see MainActivity.navigateWithAnimation()
+    override fun postponesEnter() = false
+
     override fun getBackground() = R.drawable.archive
 
     override fun getEmptyTitle() = getString(R.string.empty_archived_title)
