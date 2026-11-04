@@ -371,24 +371,36 @@
         </com.klaver.notes.presentation.view.misc.EditorScrollView>
 
         <!-- Predefined note colors, revealed above the bottom bar by its color button -->
-        <HorizontalScrollView
+        <LinearLayout
             android:id="@+id/ColorPalette"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:overScrollMode="never"
-            android:scrollbars="none"
+            android:orientation="vertical"
             android:visibility="gone"
             tools:visibility="visible">
 
-            <LinearLayout
-                android:id="@+id/ColorPaletteItems"
-                android:layout_width="wrap_content"
+            <!-- Separates the color row from the content, like the line on top of the bottom bar -->
+            <View
+                android:id="@+id/ColorPaletteDivider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingHorizontal="@dimen/ardoise_space_3"
-                android:paddingTop="@dimen/ardoise_space_3"
-                android:paddingBottom="@dimen/ardoise_space_1" />
-        </HorizontalScrollView>
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/ColorPaletteItems"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/ardoise_space_3"
+                    android:paddingTop="@dimen/ardoise_space_3"
+                    android:paddingBottom="@dimen/ardoise_space_1" />
+            </HorizontalScrollView>
+        </LinearLayout>
 
     </LinearLayout>
 
@@ -414,7 +426,8 @@
                 android:orientation="horizontal"
                 >
             </LinearLayout>
-            <!-- Visible only while the color row is shown above the bar, see EditActivity -->
+            <!-- Visible while content scrolls below the bar or the color row is shown above it,
+                 see EditActivity -->
             <View
                 android:id="@+id/BottomAppBarDivider"
                 android:layout_width="0dp"
