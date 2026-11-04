@@ -198,9 +198,9 @@ class ListManagerAddDeleteTest : ListManagerTestBase() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(2, true)
         listManager.changeIsChild(3, true)
-        listManager.changeChecked(2, true)
+        listManager.changeChecked(2, true) // C, moves after D
 
-        listManager.delete(3)
+        listManager.delete(2) // D
 
         items.assertOrder("A", "E", "F")
         itemsChecked!!.assertOrder("B", "C")

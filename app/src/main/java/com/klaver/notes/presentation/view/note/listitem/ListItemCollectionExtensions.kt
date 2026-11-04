@@ -328,3 +328,23 @@ fun MutableList<ListItem>.removeChildrenBelowPositionFromParent(
     children.removeAll(childrenBelow)
     return childrenBelow
 }
+
+/**
+ * Moves the checked children of this parent after the unchecked ones, the checked ones in the order
+ * they were checked ([ListItem.checkedTimestamp]).
+ *
+ * @return true if the order of the children changed
+ */
+fun ListItem.sortCheckedChildrenLast(): Boolean {
+    val sorted =
+        children.filter { !it.checked } +
+            children.filter { it.checked }.sortedBy { it.checkedTimestamp ?: 0L }
+    if (sorted.indices.all { sorted[it] === children[it] }) {
+        return false
+    }
+    val orders = children.map { it.order!! }.sorted()
+    sorted.forEachIndexed { index, child -> child.order = orders[index] }
+    children.clear()
+    children.addAll(sorted)
+    return true
+}

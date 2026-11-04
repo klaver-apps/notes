@@ -424,10 +424,10 @@ class ListManagerMoveTest : ListManagerTestBase() {
         listManager.changeIsChild(3, true, false)
         listManager.changeIsChild(4, true, false)
         listManager.changeIsChild(5, true, false)
-        listManager.changeChecked(3, true)
-        listManager.changeChecked(5, true)
+        listManager.changeChecked(3, true) // D, moves after F
+        listManager.changeChecked(4, true) // F
 
-        listItemDragCallback.simulateDrag(4, 0, 1)
+        listItemDragCallback.simulateDrag(3, 0, 1) // E
 
         items.assertOrder("E", "A", "B")
         itemsChecked!!.assertOrder("C", "D", "F")
