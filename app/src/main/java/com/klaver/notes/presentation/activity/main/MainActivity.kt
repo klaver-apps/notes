@@ -47,7 +47,6 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.transition.platform.MaterialFade
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.appLaunched
 import com.klaver.commons.helpers.ArdoiseColor
@@ -923,26 +922,15 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
             notesFragmentModel.actionMode.close(true)
         }
 
-        val transition =
-            MaterialFade().apply {
-                secondaryAnimatorProvider = null
-                excludeTarget(binding.NavHostFragment, true)
-                excludeChildren(binding.NavHostFragment, true)
-                excludeTarget(binding.TakeNote, true)
-                excludeTarget(binding.NavigationView, true)
-            }
-
         notesFragmentModel.actionMode.enabled.collectIn(this) { enabled ->
-            TransitionManager.beginDelayedTransition(binding.Coordinator, transition)
-            if (enabled) {
-                binding.Toolbar.visibility = View.GONE
-                binding.ActionMode.visibility = View.VISIBLE
-                binding.DrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
-            } else {
-                binding.Toolbar.visibility = View.VISIBLE
-                binding.ActionMode.visibility = View.GONE
-                binding.DrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNDEFINED)
-            }
+            val (shown, hidden) =
+                if (enabled) binding.ActionMode to binding.Toolbar
+                else binding.Toolbar to binding.ActionMode
+            crossFadeTopBar(shown, hidden)
+            binding.DrawerLayout.setDrawerLockMode(
+                if (enabled) DrawerLayout.LOCK_MODE_LOCKED_CLOSED
+                else DrawerLayout.LOCK_MODE_UNDEFINED
+            )
             actionModeCancelCallback.isEnabled = enabled
         }
 
@@ -962,6 +950,29 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
         notesFragmentModel.actionMode.loading.collectIn(this@MainActivity) { loading ->
             menu.setGroupEnabled(Menu.NONE, !loading)
         }
+    }
+
+    /**
+     * Replaces the search bar with the selection bar (or back): the bar that appears fades in at
+     * the same place.
+     *
+     * Not a TransitionManager fade: it suppresses the layout of the top bar while the other bar
+     * fades out, and a layout during that time (the list updated after changing the color of a
+     * note) applied the offset of the folded large title a second time, the search bar then left
+     * the screen for a moment.
+     */
+    private fun crossFadeTopBar(shown: View, hidden: View) {
+        hidden.animate().cancel()
+        hidden.visibility = View.GONE
+        hidden.alpha = 1f
+        if (shown.isVisible) return
+        shown.alpha = 0f
+        shown.visibility = View.VISIBLE
+        shown
+            .animate()
+            .alpha(1f)
+            .setDuration(resources.getInteger(CommonsR.integer.ardoise_duration_state).toLong())
+            .start()
     }
 
     internal fun exportSelectedNotes(mimeType: ExportMimeType) {
