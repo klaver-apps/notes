@@ -21,6 +21,7 @@ import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.showKeyboardOnFocusedItem
 import com.klaver.notes.presentation.view.note.action.MoreListBottomSheet
 import com.klaver.notes.presentation.view.note.listitem.HighlightText
+import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
 import com.klaver.notes.presentation.view.note.listitem.ListManager
 import com.klaver.notes.presentation.view.note.listitem.adapter.CheckedListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
@@ -329,6 +330,14 @@ class EditListActivity : EditActivity(Type.LIST) {
                 },
                 { items -> updateJumpButtonsVisibility(items) },
             )
+        // "Add item" fades out while an item is dragged: it isn't a place to drop it
+        listManager.onDragStateChanged = { dragging ->
+            binding.AddItem.isEnabled = !dragging
+            binding.AddItem.animate()
+                .alpha(if (dragging) 0f else 1f)
+                .setDuration(ListItemDragCallback.FOLD_DURATION)
+                .start()
+        }
         adapter =
             ListItemAdapter(
                 colorInt,

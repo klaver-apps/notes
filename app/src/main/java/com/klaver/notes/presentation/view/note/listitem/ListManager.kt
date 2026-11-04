@@ -51,6 +51,9 @@ class ListManager(
     val onItemSizeChanged: ((items: Int) -> Unit)?,
 ) {
     lateinit var adapter: ListItemAdapter
+
+    /** Called when an item starts or stops being dragged. */
+    var onDragStateChanged: ((dragging: Boolean) -> Unit)? = null
     var checkedAdapter: CheckedListItemAdapter? = null
     private var nextItemId: Int = 0
     private val items: MutableList<ListItem>

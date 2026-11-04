@@ -13,6 +13,54 @@ class ListManagerMoveTest : ListManagerTestBase() {
 
     // region move
 
+    // A drop moves the item once, over several items: no step-by-step swaps while dragging
+
+    @Test
+    fun `drop parent with children down past a parent and its subtasks`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(1, true, false)
+        listManager.changeIsChild(3, true, false)
+        listManager.changeIsChild(4, true, false)
+        items.printList("Before")
+
+        // A (B) dropped after C (D, E): to the last subtask of C
+        listItemDragCallback.reset()
+        listItemDragCallback.move(0, 4)
+        listItemDragCallback.onDragEnd()
+
+        items.assertOrder("C", "D", "E", "A", "B", "F")
+        "C".assertChildren("D", "E")
+        "A".assertChildren("B")
+    }
+
+    @Test
+    fun `drop parent with children up past several parents`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(5, true, false)
+        items.printList("Before")
+
+        // E (F) dropped before B
+        listItemDragCallback.reset()
+        listItemDragCallback.move(4, 1)
+        listItemDragCallback.onDragEnd()
+
+        items.assertOrder("A", "E", "F", "B", "C", "D")
+        "E".assertChildren("F")
+        "A".assertIsParent()
+        "B".assertIsParent()
+    }
+
+    @Test
+    fun `drop parent without children at the bottom`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+
+        listItemDragCallback.reset()
+        listItemDragCallback.move(0, 5)
+        listItemDragCallback.onDragEnd()
+
+        items.assertOrder("B", "C", "D", "E", "F", "A")
+    }
+
     @Test
     fun `move parent without children`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
