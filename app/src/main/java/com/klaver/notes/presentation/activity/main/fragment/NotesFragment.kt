@@ -14,7 +14,6 @@ import androidx.navigation.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedListAdapterCallback
-import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
@@ -39,6 +38,7 @@ import com.klaver.notes.presentation.view.main.BaseNoteAdapter
 import com.klaver.notes.presentation.view.main.BaseNoteVHPreferences
 import com.klaver.notes.presentation.view.main.createCallback
 import com.klaver.notes.presentation.view.misc.ItemListener
+import com.klaver.notes.presentation.view.misc.StableStaggeredGridLayoutManager
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
@@ -329,7 +329,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         viewLifecycleOwner.repeatOnLifecycleScope {
             model.preferences.notesView.flow.collect { notesView ->
                 val listView = binding?.MainListView ?: return@collect
-                val isGrid = listView.layoutManager is StaggeredGridLayoutManager
+                val isGrid = listView.layoutManager is StableStaggeredGridLayoutManager
                 if (isGrid != (notesView == NotesView.GRID)) {
                     listView.layoutManager = createLayoutManager(notesView)
                 }
@@ -339,7 +339,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
 
     private fun createLayoutManager(notesView: NotesView): RecyclerView.LayoutManager =
         if (notesView == NotesView.GRID) {
-            StaggeredGridLayoutManager(2, RecyclerView.VERTICAL)
+            StableStaggeredGridLayoutManager(2)
         } else LinearLayoutManager(requireContext())
 
     private fun goToActivity(activity: Class<*>, baseNote: BaseNote) {
