@@ -3,6 +3,7 @@ package com.klaver.notes.presentation.activity.main.fragment
 import android.app.Activity.RESULT_OK
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +11,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -38,6 +40,7 @@ import com.klaver.notes.presentation.view.main.BaseNoteAdapter
 import com.klaver.notes.presentation.view.main.BaseNoteVHPreferences
 import com.klaver.notes.presentation.view.main.createCallback
 import com.klaver.notes.presentation.view.misc.ItemListener
+import com.klaver.notes.presentation.view.misc.SkippableItemAnimator
 import com.klaver.notes.presentation.view.misc.StableStaggeredGridLayoutManager
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
@@ -53,6 +56,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
     protected var notesAdapter: BaseNoteAdapter? = null
     private lateinit var openNoteActivityResultLauncher: ActivityResultLauncher<Intent>
     private var lastSelectedNotePosition = -1
+    private var resumedAt = 0L
 
     internal var binding: FragmentNotesBinding? = null
 
@@ -63,6 +67,19 @@ abstract class NotesFragment : Fragment(), ItemListener {
         binding = null
         notesAdapter = null
     }
+
+    override fun onResume() {
+        super.onResume()
+        resumedAt = SystemClock.uptimeMillis()
+    }
+
+    /**
+     * Changes of the notes are not animated while this screen is hidden or coming back: a note
+     * edited in another screen is displayed directly with its new content when going back, instead
+     * of its card blinking or moving in front of the user.
+     */
+    private fun areItemAnimationsEnabled() =
+        isResumed && SystemClock.uptimeMillis() - resumedAt > RETURN_TRANSITION_MS
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -243,6 +260,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         )
         binding?.MainListView?.apply {
             adapter = notesAdapter
+            itemAnimator = SkippableItemAnimator(::areItemAnimationsEnabled)
             setHasFixedSize(false)
             addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
@@ -273,23 +291,25 @@ abstract class NotesFragment : Fragment(), ItemListener {
         var isShown = false
         var currentAppliedSort = model.preferences.notesSorting.value
 
-        viewLifecycleOwner.repeatOnLifecycleScope {
-            launch {
-                getFlow().collect { list ->
-                    // The view of a screen being left keeps its content during the transition
-                    if (isRemoving) return@collect
-                    if (list != lastSubmittedList) {
-                        lastSubmittedList = list
-                        notesAdapter?.submitList(list)
-                    }
-                    binding?.EmptyState?.isVisible = list.isEmpty()
-                    onListSubmitted()
-                    if (!isShown && isReadyToBeShown(list)) {
-                        isShown = true
-                        startPostponedEnterTransition()
-                    }
+        // Collected while hidden too, so that the notes edited in another screen are already up to
+        // date when going back
+        viewLifecycleOwner.repeatOnLifecycleScope(Lifecycle.State.CREATED) {
+            getFlow().collect { list ->
+                // The view of a screen being left keeps its content during the transition
+                if (isRemoving) return@collect
+                if (list != lastSubmittedList) {
+                    lastSubmittedList = list
+                    notesAdapter?.submitList(list)
+                }
+                binding?.EmptyState?.isVisible = list.isEmpty()
+                onListSubmitted()
+                if (!isShown && isReadyToBeShown(list)) {
+                    isShown = true
+                    startPostponedEnterTransition()
                 }
             }
+        }
+        viewLifecycleOwner.repeatOnLifecycleScope {
             launch {
                 model.preferences.notesSorting.flow.collect { notesSort ->
                     if (notesSort != currentAppliedSort) {
@@ -387,6 +407,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
         private const val EXTRA_SCROLL_POS = "notallyx.intent.extra.SCROLL_POS"
         private const val EXTRA_SCROLL_OFFSET = "notallyx.intent.extra.SCROLL_OFFSET"
         private const val ENTER_POSTPONE_TIMEOUT_MS = 300L
+        private const val RETURN_TRANSITION_MS = 500L
     }
 }
 
