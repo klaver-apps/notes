@@ -46,7 +46,7 @@ class ChangeHistory(
         }
         updateStackPointer(newPointer)
         val makeListAction = changeStack[stackPointer.value]
-        Log.d(TAG, "redo: $makeListAction")
+        Log.d(TAG, "redo: ${makeListAction.javaClass.simpleName}")
         makeListAction.redo()
     }
 
@@ -61,7 +61,7 @@ class ChangeHistory(
             throw ChangeHistoryException("There is no Change to undo!}")
         }
         val makeListAction = changeStack[stackPointer.value]
-        Log.d(TAG, "undo: $makeListAction")
+        Log.d(TAG, "undo: ${makeListAction.javaClass.simpleName}")
         makeListAction.undo()
         updateStackPointer(stackPointer.value - 1)
     }
