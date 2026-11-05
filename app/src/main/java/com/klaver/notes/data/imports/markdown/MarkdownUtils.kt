@@ -98,6 +98,13 @@ fun parseBodyAndSpansFromMarkdown(input: String): Pair<String, List<SpanRepresen
                 sb.append(renderer.render(image))
                 if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
             }
+
+            // HTML in a paragraph ("<br>", "<kbd>", a comment, or text that looks like a tag:
+            // "List<String>"), as written, as a block of HTML is (BUG-7-05). The export writes
+            // "<" escaped: a note exported then read back is unchanged
+            override fun visit(htmlInline: HtmlInline) {
+                sb.append(htmlInline.literal)
+            }
         }
 
     var previousLastLine: Int? = null
@@ -228,6 +235,18 @@ private class MarkdownInlineWriter(
                 val lineStart = index == 0 || body[index - 1] == '\n'
                 val lineEnd = index == length - 1 || body[index + 1] == '\n'
                 if (lineStart || lineEnd) references.add(index)
+            }
+        }
+        // A "+" that starts a line, followed by a space, a tab or the end of the line, starts a
+        // list: the renderer escapes "-", "*", "#"... there, but not it, and a list is read back
+        // as it is written (its escapes and markers left in the text, BUG-7-06). Written escaped,
+        // "\+", read back as "+"
+        for (index in 0 until length) {
+            if (body[index] != '+' || has(InlineStyle.CODE, index)) continue
+            val lineStart = index == 0 || body[index - 1] == '\n'
+            val next = body.getOrNull(index + 1)
+            if (lineStart && (next == null || next == ' ' || next == '\t' || next == '\n')) {
+                references.add(index)
             }
         }
     }
@@ -522,7 +541,7 @@ private class MarkdownInlineWriter(
             when {
                 index in references ->
                     flush().also {
-                        parent.appendChild(HtmlInline().apply { literal = "&#$codePoint;" })
+                        parent.appendChild(HtmlInline().apply { literal = reference(codePoint) })
                     }
                 codePoint == '\n'.code -> flush().also { parent.appendChild(SoftLineBreak()) }
                 else -> text.appendCodePoint(codePoint)
@@ -531,6 +550,13 @@ private class MarkdownInlineWriter(
         }
         flush()
     }
+
+    /**
+     * A character written so that Markdown reads it as itself, never as a marker: "\+" for a "+" (a
+     * backslash escape, as the renderer writes "\-"), a character reference ("&#32;") for the
+     * others. Both start and end with punctuation, for the flanking rules.
+     */
+    private fun reference(codePoint: Int) = if (codePoint == '+'.code) "\\+" else "&#$codePoint;"
 
     companion object {
         /** Unicode punctuation and symbols, punctuation for the flanking rules of CommonMark. */

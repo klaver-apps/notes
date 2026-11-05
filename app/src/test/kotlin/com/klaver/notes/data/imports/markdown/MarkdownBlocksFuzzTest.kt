@@ -170,7 +170,6 @@ class MarkdownBlocksFuzzTest {
     @Test
     fun `lines that look like Markdown blocks are exported and read back as they were`() {
         val failures = mutableListOf<String>()
-        var bug706 = 0
         for (seed in 0 until 2_000) {
             val random = Random(seed)
             val body =
@@ -213,11 +212,8 @@ class MarkdownBlocksFuzzTest {
                     }
                 }
             val failure = roundTrip(body, spans) ?: continue
-            // BUG-7-06: a line starting with "+ " is read as a list, written as it is: counted
-            if (body.lines().any { it.startsWith("+ ") }) bug706++
-            else failures += "seed $seed $spans\n  $failure"
+            failures += "seed $seed $spans\n  $failure"
         }
-        println("MarkdownBlocksFuzzTest: BUG-7-06 in $bug706 texts")
         assertEquals(
             "${failures.size} failures:\n" + failures.take(5).joinToString("\n"),
             0,
@@ -332,10 +328,74 @@ class MarkdownBlocksFuzzTest {
     }
 
     /**
+     * The same with inline HTML (BUG-7-05: read as written) and lists of "+" (BUG-7-06: escaped
+     * when exported). A text that starts or ends with a line break is left aside: Markdown can't
+     * write it (known limit, BUG-6-08).
+     */
+    @Test
+    fun `Markdown with inline HTML and lists of plus read then exported is stable`() {
+        val pieces =
+            listOf(
+                "chat",
+                "le",
+                " ",
+                "\n",
+                "\n\n",
+                "**",
+                "*",
+                "`",
+                "[a](https://b.fr)",
+                "&amp;",
+                "<",
+                "\\+",
+                "+ ",
+                "+",
+                "<b>",
+                "</b>",
+                "<br>",
+                "<!-- x -->",
+                "List<String>",
+                "<kbd>Ctrl</kbd>",
+            )
+        val failures = mutableListOf<String>()
+        var checked = 0
+        for (seed in 0 until 3_000) {
+            val random = Random(seed)
+            val markdown = buildString {
+                repeat(random.nextInt(1, 16)) { append(pieces.random(random)) }
+            }
+            val (text1, spans1) = parseBodyAndSpansFromMarkdown(markdown)
+            if (text1.startsWith("\n") || text1.endsWith("\n")) continue
+            checked++
+            val markdown1 = createMarkdownFromBodyAndSpans(text1, spans1)
+            val (text2, spans2) = parseBodyAndSpansFromMarkdown(markdown1)
+            val markdown2 = createMarkdownFromBodyAndSpans(text2, spans2)
+            if (
+                text1 != text2 ||
+                    styled(text1, spans1).withoutLineBreakStyles() !=
+                        styled(text2, spans2).withoutLineBreakStyles() ||
+                    markdown1 != markdown2
+            ) {
+                failures +=
+                    "seed $seed ${markdown.escape()}\n  text1 ${text1.escape()} " +
+                        styled(text1, spans1).filter { it.length > 1 } +
+                        "\n  md1 ${markdown1.escape()}\n  text2 ${text2.escape()} " +
+                        styled(text2, spans2).filter { it.length > 1 } +
+                        "\n  md2 ${markdown2.escape()}"
+            }
+        }
+        assertEquals(true, checked > 2_000)
+        assertEquals(
+            "${failures.size} failures:\n" + failures.take(5).joinToString("\n"),
+            0,
+            failures.size,
+        )
+    }
+
+    /**
      * BUG-7-05: in a paragraph of a Markdown file (import of a .md file, of a Quillpad note), the
      * inline HTML ("<br>", "<kbd>", or text that looks like a tag: "List<String>") is dropped.
      */
-    @org.junit.Ignore("BUG-7-05: le HTML d'un paragraphe Markdown est perdu à la lecture")
     @Test
     fun `text that looks like inline HTML is kept when read`() {
         assertEquals(
@@ -363,9 +423,6 @@ class MarkdownBlocksFuzzTest {
      * is kept as written: the escapes stay in the text ("\&", "\*"), the styles of the line are
      * lost and their markers stay in the text.
      */
-    @org.junit.Ignore(
-        "BUG-7-06: une ligne qui commence par « + » revient abîmée d'un export Markdown"
-    )
     @Test
     fun `a line starting with a plus is exported and read back as it was`() {
         assertEquals(null, roundTrip("Courses\n+ Pain & beurre", listOf()))
@@ -373,6 +430,19 @@ class MarkdownBlocksFuzzTest {
             null,
             roundTrip("+ Pain frais", listOf(SpanRepresentation(2, 6, bold = true))),
         )
+        // Followed by a tab or by nothing, in bold, after an empty line: always read back
+        assertEquals(null, roundTrip("a\n\n+\tb *c*\n+\n+", listOf()))
+        assertEquals(
+            null,
+            roundTrip("+ Pain\n+ Lait", listOf(SpanRepresentation(0, 6, bold = true))),
+        )
+        // Written escaped, as "- " is
+        assertEquals(
+            "Courses\n\\+ Pain \\& beurre",
+            createMarkdownFromBodyAndSpans("Courses\n+ Pain & beurre", listOf()),
+        )
+        // Not at the start of a line, or not followed by a space: as it is
+        assertEquals("a + b\n+33 6", createMarkdownFromBodyAndSpans("a + b\n+33 6", listOf()))
     }
 
     /** Witness of BUG-7-06: the same with "- ", escaped. */
