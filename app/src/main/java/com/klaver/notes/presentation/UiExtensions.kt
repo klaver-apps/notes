@@ -104,6 +104,7 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Header
 import com.klaver.notes.data.model.Item
+import com.klaver.notes.data.model.NoteSection
 import com.klaver.notes.data.model.SpanRepresentation
 import com.klaver.notes.data.model.darkVariantOf
 import com.klaver.notes.data.model.findNextNotificationDate
@@ -1413,37 +1414,42 @@ fun Chip.setupReminderChip(
 fun Context.exportedText(notesAndAttachments: NotesAndAttachments) =
     "${getString(R.string.exported)} ${notesAndAttachments.first} ${if(notesAndAttachments.first == 1) getString(R.string.note) else getString(CommonsR.string.notes)} (${notesAndAttachments.second} ${getQuantityString(R.plurals.attachments, notesAndAttachments.second)})"
 
-/** @param othersInfo displayed next to the "Others" header, for example the current sort. */
+/**
+ * The notes of [list] (in the order of the database) with the headers of their sections: "Pinned"
+ * and "Others" when active notes are pinned, "Archived" above the archived notes (the view of a
+ * label shows both). The headers carry their [NoteSection], which places them in the sorted list of
+ * [com.klaver.notes.presentation.view.main.BaseNoteAdapter].
+ *
+ * @param othersInfo displayed next to the "Others" header, for example the current sort.
+ */
 fun Context.createItemsFromNotes(list: List<BaseNote>, othersInfo: String? = null): List<Item> {
-    val pinned by lazy { Header(getString(R.string.pinned), R.drawable.pin) }
-    val others by lazy {
-        Header(
-            othersInfo?.let { getString(R.string.header_with_info, getString(R.string.others), it) }
-                ?: getString(R.string.others),
-            R.drawable.notebook,
-        )
-    }
-    val archived by lazy { Header(getString(R.string.archived)) }
     if (list.isEmpty()) {
         return list
-    } else {
-        val firstPinnedNote = list.indexOfFirst { baseNote -> baseNote.pinned }
-        val firstUnpinnedNote = list.indexOfFirst { baseNote ->
-            !baseNote.pinned && baseNote.folder != Folder.ARCHIVED
-        }
-        val mutableList: MutableList<Item> = list.toMutableList()
-        if (firstPinnedNote != -1) {
-            mutableList.add(firstPinnedNote, pinned)
-            if (firstUnpinnedNote != -1) {
-                mutableList.add(firstUnpinnedNote + 1, others)
+    }
+    val sections = list.groupBy { NoteSection.of(it) }
+    val pinned = sections[NoteSection.PINNED].orEmpty()
+    val others = sections[NoteSection.OTHERS].orEmpty()
+    val archived = sections[NoteSection.ARCHIVED].orEmpty()
+    return buildList {
+        if (pinned.isNotEmpty()) {
+            add(Header(getString(R.string.pinned), R.drawable.pin, NoteSection.PINNED))
+            addAll(pinned)
+            if (others.isNotEmpty()) {
+                add(
+                    Header(
+                        othersInfo?.let {
+                            getString(R.string.header_with_info, getString(R.string.others), it)
+                        } ?: getString(R.string.others),
+                        R.drawable.notebook,
+                        NoteSection.OTHERS,
+                    )
+                )
             }
         }
-        val firstArchivedNote = mutableList.indexOfFirst { item ->
-            item is BaseNote && item.folder == Folder.ARCHIVED
+        addAll(others)
+        if (archived.isNotEmpty()) {
+            add(Header(getString(R.string.archived), section = NoteSection.ARCHIVED))
+            addAll(archived)
         }
-        if (firstArchivedNote != -1) {
-            mutableList.add(firstArchivedNote, archived)
-        }
-        return mutableList
     }
 }

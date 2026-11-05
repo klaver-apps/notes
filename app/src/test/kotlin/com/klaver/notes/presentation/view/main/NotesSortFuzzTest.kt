@@ -23,7 +23,6 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,22 +88,22 @@ class NotesSortFuzzTest {
         )
 
     /**
-     * Checks the list after a step. Returns `false` if the archived notes of a label view are not
-     * after their header, at the end, or not sorted (BUG-4-07), and fails on any other error.
+     * Checks the list after a step: every note once, in the order of the sort, the archived notes
+     * of a label view at the end after their header (BUG-4-07), and the headers "Pinned" and
+     * "Others" around the pinned active notes.
      */
     private fun check(
         list: SortedList<Item>,
         notes: List<BaseNote>,
         callback: ItemSort,
         step: String,
-    ): Boolean {
+    ) {
         val items = (0 until list.size()).map { list[it] }
         val shown = items.filterIsInstance<BaseNote>()
         assertEquals("$step: notes", notes.map { it.id }.sorted(), shown.map { it.id }.sorted())
         assertEquals("$step: contents", notes.toSet(), shown.toSet())
-        // With the archived notes of a label, the list is not sorted at all (BUG-4-07)
-        if (notes.any { it.folder == Folder.ARCHIVED })
-            return archivedGrouped(items) && sorted(shown, callback)
+        assertTrue("$step: archived notes misplaced: $items", archivedGrouped(items))
+        assertTrue("$step: not sorted: $items", sorted(shown, callback))
         for (i in 1 until shown.size) {
             assertTrue(
                 "$step: ${shown[i - 1]} before ${shown[i]}",
@@ -112,18 +111,25 @@ class NotesSortFuzzTest {
             )
         }
         val active = notes.filter { it.folder == Folder.NOTES }
-        if (active.any { it.pinned } && notes.none { it.folder == Folder.ARCHIVED }) {
+        if (active.any { it.pinned }) {
             assertTrue("$step: no header first: $items", items.first() is Header)
-            val firstUnpinned = items.indexOfFirst { it is BaseNote && !it.pinned }
-            val lastPinned = items.indexOfLast { it is BaseNote && it.pinned }
+            val isActive = { it: Item -> it is BaseNote && it.folder == Folder.NOTES }
+            val firstUnpinned = items.indexOfFirst { isActive(it) && !(it as BaseNote).pinned }
+            val lastPinned = items.indexOfLast { isActive(it) && (it as BaseNote).pinned }
             if (firstUnpinned != -1) {
                 assertTrue(
                     "$step: header misplaced: $items",
                     items[firstUnpinned - 1] is Header && firstUnpinned - 1 > lastPinned,
                 )
             }
+        } else {
+            // No "Pinned" nor "Others" header without pinned active notes
+            assertEquals(
+                "$step: headers: $items",
+                if (notes.any { it.folder == Folder.ARCHIVED }) 1 else 0,
+                items.count { it is Header },
+            )
         }
-        return true
     }
 
     private fun sorted(notes: List<BaseNote>, callback: ItemSort) =
@@ -145,10 +151,6 @@ class NotesSortFuzzTest {
 
     // BUG-4-07
 
-    @Ignore(
-        "BUG-4-07: dans la vue d'un libellé, les notes archivées sont triées avec les autres : " +
-            "une note archivée s'affiche parmi les notes actives, et l'en-tête « Archivées » ailleurs"
-    )
     @Test
     fun `in the view of a label the archived notes stay after their header`() {
         val adapter = NoAdapter()
@@ -166,18 +168,12 @@ class NotesSortFuzzTest {
         val list = SortedList(Item::class.java, sort.createCallback(adapter))
         list.replaceAll(app.createItemsFromNotes(notes.inDatabaseOrder()))
         val shown =
-            (0 until list.size()).map { list[it] }.map { (it as? BaseNote)?.title ?: "[$it]" }
-        // Shown: a (archived), b, c, then the header
-        assertEquals(
-            listOf("b", "c", "[${Header(app.getString(R.string.archived))}]", "a"),
-            shown,
-        )
+            (0 until list.size())
+                .map { list[it] }
+                .map { (it as? BaseNote)?.title ?: "[${(it as Header).label}]" }
+        assertEquals(listOf("b", "c", "[${app.getString(R.string.archived)}]", "a"), shown)
     }
 
-    @Ignore(
-        "BUG-4-07: la vue d'un libellé avec une trentaine de notes, dont des archivées et des " +
-            "épinglées, fait planter l'app : « Comparison method violates its general contract! »"
-    )
     @Test
     fun `the view of a label with archived and pinned notes does not make the app fail`() {
         val adapter = NoAdapter()
@@ -213,13 +209,13 @@ class NotesSortFuzzTest {
     fun `random changes and sorts keep the list of the main screen ordered`() {
         val adapter = NoAdapter()
         var cases = 0
-        var knownBug = 0
         for (seed in 0 until 120) {
             val random = Random(seed)
             var nextId = 1L
             val withArchived = seed % 5 == 0
             val notes =
-                MutableList(random.nextInt(0, 40)) {
+                // Up to 80 notes in a label view: the sort failed from about thirty (BUG-4-07)
+                MutableList(random.nextInt(0, if (withArchived) 80 else 40)) {
                         note(
                             nextId++,
                             random,
@@ -262,35 +258,24 @@ class NotesSortFuzzTest {
                         callback = sort.createCallback(adapter) as ItemSort
                         val items = (0 until list.size()).map { list[it] }
                         list = SortedList(Item::class.java, callback)
-                        try {
-                            list.addAll(items)
-                        } catch (e: IllegalArgumentException) {
-                            // The sort changed in the view of a label (BUG-4-07)
-                            assertTrue("seed $seed step $step ($sort): $e", withArchived)
-                            knownBug++
-                            list = SortedList(Item::class.java, callback)
-                        }
+                        list.addAll(items)
                     }
+                    op == 7 && withArchived ->
+                        // Archived or unarchived from the view of the label
+                        notes[id] =
+                            notes[id]!!.copy(
+                                folder =
+                                    if (notes[id]!!.folder == Folder.ARCHIVED) Folder.NOTES
+                                    else Folder.ARCHIVED
+                            )
                     else -> {}
                 }
                 val current = notes.values.toList().inDatabaseOrder()
-                try {
-                    list.replaceAll(app.createItemsFromNotes(current, "info"))
-                } catch (e: IllegalArgumentException) {
-                    // "Comparison method violates its general contract!" (BUG-4-07)
-                    assertTrue("seed $seed step $step ($sort): $e", withArchived)
-                    knownBug++
-                    cases++
-                    list = SortedList(Item::class.java, callback)
-                    return@repeat
-                }
-                if (!check(list, current, callback, "seed $seed step $step ($sort, op $op)")) {
-                    knownBug++
-                }
+                list.replaceAll(app.createItemsFromNotes(current, "info"))
+                check(list, current, callback, "seed $seed step $step ($sort, op $op)")
                 cases++
             }
         }
         assertEquals(120 * 40, cases)
-        println("$cases cases, $knownBug with the archived notes of a label misplaced (BUG-4-07)")
     }
 }
