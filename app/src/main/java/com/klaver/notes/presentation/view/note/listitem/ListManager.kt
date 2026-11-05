@@ -182,7 +182,7 @@ class ListManager(
             ListState(items.cloneList(), itemsChecked?.toMutableList()?.cloneList())
     }
 
-    private fun focusItem(itemPos: Int, cursorPos: Int?) {
+    internal fun focusItem(itemPos: Int, cursorPos: Int?) {
         // Focus item's EditText and set cursor position
         recyclerView.post {
             if (itemPos in 0..items.size) {
@@ -504,11 +504,11 @@ class ListManager(
         cursorPos?.let { batchChangeBeforeState = batchChangeBeforeState!!.copy(cursorPos = it) }
     }
 
-    internal fun finishBatchChange(focusedItemPos: Int? = null) {
+    internal fun finishBatchChange(focusedItemPos: Int? = null, cursorPos: Int? = null) {
         batchChangeBeforeState?.let {
             val state =
                 focusedItemPos?.let {
-                    getState().copy(focusedItemPos = focusedItemPos, cursorPos = null)
+                    getState().copy(focusedItemPos = focusedItemPos, cursorPos = cursorPos)
                 } ?: getState()
             changeHistory.push(ListBatchChange(it, state, this))
         }
