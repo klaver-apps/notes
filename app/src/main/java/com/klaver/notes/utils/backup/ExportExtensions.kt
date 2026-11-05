@@ -120,6 +120,41 @@ private val ON_SAVE_BACKUP_LEFTOVER_FILES =
 
 private val periodicBackupMutex = Mutex()
 
+/** Size of the end of central directory record of a ZIP file, without its comment. */
+private const val ZIP_END_RECORD_SIZE = 22
+private const val ZIP_MAX_COMMENT_SIZE = 0xFFFF
+
+/**
+ * Whether the ZIP file [document] is complete: it ends with its end of central directory record,
+ * written last. A ZIP cut short (the app killed while writing it) doesn't. Null if it can't be
+ * read: then nothing is known.
+ */
+internal fun ContextWrapper.isCompleteZip(document: DocumentFile): Boolean? {
+    return try {
+        contentResolver.openInputStream(document.uri)?.use { input ->
+            val length = document.length()
+            val tailSize = minOf(length, (ZIP_END_RECORD_SIZE + ZIP_MAX_COMMENT_SIZE).toLong())
+            var toSkip = length - tailSize
+            while (toSkip > 0) {
+                val skipped = input.skip(toSkip)
+                if (skipped <= 0) return null
+                toSkip -= skipped
+            }
+            val tail = input.readNBytes(tailSize.toInt())
+            (tail.size - ZIP_END_RECORD_SIZE downTo 0).any { index ->
+                tail[index] == 0x50.toByte() &&
+                    tail[index + 1] == 0x4B.toByte() &&
+                    tail[index + 2] == 0x05.toByte() &&
+                    tail[index + 3] == 0x06.toByte()
+            }
+        }
+    } catch (e: IOException) {
+        null
+    } catch (e: SecurityException) {
+        null
+    }
+}
+
 suspend fun ContextWrapper.createBackup(): Result {
     return periodicBackupMutex.withLock {
         val app = applicationContext as Application
@@ -162,8 +197,17 @@ suspend fun ContextWrapper.createBackup(): Result {
                     return@withLock Result.success()
                 }
 
-                val backupFiles =
-                    folder.listZipFiles(backupFilePrefix).sortedByDescending { it.name.orEmpty() }
+                val (incompleteBackups, backupFiles) =
+                    folder
+                        .listZipFiles(backupFilePrefix)
+                        .sortedByDescending { it.name.orEmpty() }
+                        .partition { app.isCompleteZip(it) == false }
+                // Cut short, the app killed while writing them: not backups, they would push out
+                // valid ones from the rotation
+                incompleteBackups.forEach {
+                    log(TAG, msg = "Deleting incomplete backup '${it.name}'")
+                    it.delete()
+                }
                 log(TAG, msg = "Found ${backupFiles.size} backups")
                 val backupsToBeDeleted = backupFiles.drop(maxBackups)
                 if (backupsToBeDeleted.isNotEmpty()) {
