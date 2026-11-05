@@ -26,6 +26,7 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.database
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.InputStream
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -401,12 +402,16 @@ class EditorFileLifecycleFuzzTest {
     /**
      * A provider that writes a file without truncating it when opened in mode "w", as the
      * documentation of [android.content.ContentResolver.openOutputStream] allows ("wt" truncates):
-     * the files of the storage of the device behave so since Android 10.
+     * the files of the storage of the device behave so since Android 10. Under an authority ending
+     * with ".nowt", it does not know mode "wt", as some providers.
      */
     class NonTruncatingProvider : ContentProvider() {
         override fun onCreate() = true
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (mode == "wt" && uri.authority!!.endsWith(".nowt")) {
+                throw FileNotFoundException("Unsupported mode: $mode")
+            }
             val file = File(context!!.cacheDir, uri.lastPathSegment!!)
             val fileMode =
                 if (mode == "w")
@@ -437,29 +442,40 @@ class EditorFileLifecycleFuzzTest {
         ) = 0
     }
 
-    @Ignore(
-        "BUG-5-09: un texte raccourci enregistré par l'éditeur de texte brut garde la fin de l'ancien"
-    )
     @Test
     fun `the plain text editor saving a shorter text leaves nothing of the former one`() {
-        val authority = "com.klaver.notes.test.nontruncating"
-        Robolectric.setupContentProvider(NonTruncatingProvider::class.java, authority)
-        val file = File(context.cacheDir, "long.txt").apply { writeText("Un texte assez long") }
-        val uri = Uri.parse("content://$authority/long.txt")
-        val controller =
-            Robolectric.buildActivity(
-                    EditTextPlainActivity::class.java,
-                    fileIntent(EditTextPlainActivity::class.java, uri),
-                )
-                .setup()
-        idle()
-        assertEquals("Un texte assez long", controller.get().body.text.toString())
+        val written = mutableMapOf<String, String>()
+        for (authority in
+            listOf(
+                "com.klaver.notes.test.nontruncating",
+                "com.klaver.notes.test.nontruncating.nowt",
+            )) {
+            Robolectric.setupContentProvider(NonTruncatingProvider::class.java, authority)
+            val file = File(context.cacheDir, "long.txt").apply { writeText("Un texte assez long") }
+            val uri = Uri.parse("content://$authority/long.txt")
+            val controller =
+                Robolectric.buildActivity(
+                        EditTextPlainActivity::class.java,
+                        fileIntent(EditTextPlainActivity::class.java, uri),
+                    )
+                    .setup()
+            idle()
+            assertEquals("Un texte assez long", controller.get().body.text.toString())
 
-        controller.get().body.text.let { it.replace(0, it.length, "Court") }
-        controller.get().button(CommonsR.string.save).performClick()
-        idle()
+            controller.get().body.text.let { it.replace(0, it.length, "Court") }
+            controller.get().button(CommonsR.string.save).performClick()
+            idle()
+            controller.pause().stop().destroy()
 
-        assertEquals("Court", file.readText())
+            written[authority] = file.readText()
+        }
+        assertEquals(
+            mapOf(
+                "com.klaver.notes.test.nontruncating" to "Court",
+                "com.klaver.notes.test.nontruncating.nowt" to "Court",
+            ),
+            written,
+        )
     }
 
     // BUG-5-11 (suspicion 4 of the report of the iteration 5)

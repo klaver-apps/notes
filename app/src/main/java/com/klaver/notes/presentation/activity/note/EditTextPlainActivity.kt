@@ -25,7 +25,7 @@ import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.findAllOccurrences
 import com.klaver.notes.utils.getFileName
-import java.io.IOException
+import com.klaver.notes.utils.writeWhole
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -208,12 +208,8 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
     private fun saveToUri(uri: Uri) {
         lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    val outputStream =
-                        contentResolver.openOutputStream(uri)
-                            ?: throw IOException("Failed to open output stream for URI: $uri")
-                    outputStream.use { it.write(noteModel.body.toString().toByteArray()) }
-                }
+                val bytes = noteModel.body.toString().toByteArray()
+                withContext(Dispatchers.IO) { contentResolver.writeWhole(uri, bytes) }
                 originalFileUri.value = uri
                 showToast(R.string.saved_to_device)
             } catch (e: Exception) {
