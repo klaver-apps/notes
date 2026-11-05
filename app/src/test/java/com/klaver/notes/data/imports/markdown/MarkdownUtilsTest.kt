@@ -78,7 +78,8 @@ class MarkdownUtilsTest {
         val (body, spans) = parseBodyAndSpansFromMarkdown(input)
 
         val expectedBody = buildString {
-            append("# Title\n")
+            // The empty line between the title and the paragraph is kept (BUG-6-07)
+            append("# Title\n\n")
             append("This has bold, italic, code, strike, and a link.\n")
             append(
                 "Also an image inline: ![Alt text](https://example.com/image.png)\n and nested bolditalic.\n"
