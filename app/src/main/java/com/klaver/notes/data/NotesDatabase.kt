@@ -260,6 +260,7 @@ abstract class NotesDatabase : RoomDatabase() {
                 ?: synchronized(this) {
                     testInstance =
                         Room.inMemoryDatabaseBuilder(context, NotesDatabase::class.java)
+                            .openHelperFactory(TextBindingOpenHelperFactory())
                             .allowMainThreadQueries()
                             .build()
                     return testInstance!!
