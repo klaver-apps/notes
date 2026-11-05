@@ -76,17 +76,17 @@ class NotesImporter(private val app: Application, private val database: NotesDat
             val importedAudios = dataFolder?.let {
                 importAudios(audios, it, progress, totalFiles, counter)
             }
+            // Without a folder of data (JSON, plain text), the files of the attachments don't come
+            // with the notes: their names are left out, they could name any file of the app
+            // ('../../databases/NotallyDatabase'), which deleting the note would then delete.
+            if (dataFolder == null && totalFiles > 0) {
+                Log.w(TAG, "Not importing $totalFiles attachments: their files are not imported")
+            }
             val notes = parsedNotes.map { note ->
                 note.copy(
-                    files =
-                        importedFiles?.let { note.files.mapNotNull { file -> it[file] } }
-                            ?: note.files,
-                    images =
-                        importedImages?.let { note.images.mapNotNull { image -> it[image] } }
-                            ?: note.images,
-                    audios =
-                        importedAudios?.let { note.audios.mapNotNull { audio -> it[audio] } }
-                            ?: note.audios,
+                    files = note.files.mapNotNull { file -> importedFiles?.get(file) },
+                    images = note.images.mapNotNull { image -> importedImages?.get(image) },
+                    audios = note.audios.mapNotNull { audio -> importedAudios?.get(audio) },
                 )
             }
             // Insert notes with split handling for oversized text notes, skipping duplicates

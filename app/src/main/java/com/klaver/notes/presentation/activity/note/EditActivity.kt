@@ -93,6 +93,7 @@ import com.klaver.notes.presentation.viewmodel.preference.systemTimeFormat
 import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.presentation.withAlpha
 import com.klaver.notes.utils.FileError
+import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.changeStatusAndNavigationBarColor
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.findWebUrls
@@ -101,7 +102,6 @@ import com.klaver.notes.utils.isInLandscapeMode
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.textMaxLengthFilter
 import com.klaver.notes.utils.wrapWithChooser
-import java.io.File
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -932,13 +932,12 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     private fun setupFiles() {
         fileAdapter =
             PreviewFileAdapter({ fileAttachment ->
-                if (noteModel.filesRoot == null) {
-                    return@PreviewFileAdapter
-                }
+                val file =
+                    noteModel.filesRoot?.attachmentFileOrNull(fileAttachment.localName)
+                        ?: return@PreviewFileAdapter
                 val intent =
                     Intent(Intent.ACTION_VIEW)
                         .apply {
-                            val file = File(noteModel.filesRoot, fileAttachment.localName)
                             val uri = this@EditActivity.getUriForFile(file)
                             setDataAndType(uri, fileAttachment.mimeType)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

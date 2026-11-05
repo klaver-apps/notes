@@ -56,6 +56,7 @@ import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
 import com.klaver.notes.presentation.withAlpha
+import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
 
 data class BaseNoteVHPreferences(
@@ -400,7 +401,7 @@ class BaseNoteVH(
             if (images.isNotEmpty() && !preferences.hideImages) {
                 ImageLayout.visibility = VISIBLE
                 val image = images[0]
-                val file = if (mediaRoot != null) File(mediaRoot, image.localName) else null
+                val file = mediaRoot?.attachmentFileOrNull(image.localName)
                 if (file?.exists() == true) {
                     ImageView.visibility = VISIBLE
                     Message.visibility = GONE

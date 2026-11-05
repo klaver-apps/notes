@@ -44,10 +44,12 @@ import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getFileName
+import com.klaver.notes.utils.isAttachmentFileName
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.mimeTypeToFileExtension
 import com.klaver.notes.utils.pinAndScheduleReminders
 import com.klaver.notes.utils.rename
+import com.klaver.notes.utils.resolveAttachmentFile
 import com.klaver.notes.utils.security.SQLCipherUtils
 import com.klaver.notes.utils.security.decryptDatabase
 import com.klaver.notes.utils.toMessage
@@ -316,47 +318,48 @@ suspend fun ContextWrapper.importZip(
                 val imageRoot = getCurrentImagesDirectory()
                 val fileRoot = getCurrentFilesDirectory()
                 val audioRoot = getCurrentAudioDirectory()
-                baseNotes.forEach { baseNote ->
-                    importFiles(
-                        baseNote.images,
-                        SUBFOLDER_IMAGES,
-                        imageRoot,
-                        zipFile,
-                        current,
-                        total,
-                        progress,
+                val restoredNotes = baseNotes.map { baseNote ->
+                    baseNote.copy(
+                        images =
+                            importFiles(
+                                baseNote.images,
+                                SUBFOLDER_IMAGES,
+                                imageRoot,
+                                zipFile,
+                                current,
+                                total,
+                                progress,
+                            ),
+                        files =
+                            importFiles(
+                                baseNote.files,
+                                SUBFOLDER_FILES,
+                                fileRoot,
+                                zipFile,
+                                current,
+                                total,
+                                progress,
+                            ),
+                        audios =
+                            baseNote.audios.mapNotNull { audio ->
+                                try {
+                                    restoreAttachment(SUBFOLDER_AUDIOS, audio.name, zipFile) {
+                                        val name = "${UUID.randomUUID()}.m4a"
+                                        zipFile.extractFile(it, audioRoot!!.path, name)
+                                        audio.copy(name = name)
+                                    } ?: audio.takeIf { keptAttachment(SUBFOLDER_AUDIOS, it.name) }
+                                } finally {
+                                    progress?.value =
+                                        ImportProgress(
+                                            current.getAndIncrement(),
+                                            total,
+                                            stage = ImportStage.IMPORT_FILES,
+                                        )
+                                }
+                            },
                     )
-                    importFiles(
-                        baseNote.files,
-                        SUBFOLDER_FILES,
-                        fileRoot,
-                        zipFile,
-                        current,
-                        total,
-                        progress,
-                    )
-                    baseNote.audios.forEach { audio ->
-                        try {
-                            val audioFilePath = "$SUBFOLDER_AUDIOS/${audio.name}"
-                            val entry = zipFile.getFileHeader(audioFilePath)
-                            if (entry != null) {
-                                val name = "${UUID.randomUUID()}.m4a"
-                                zipFile.extractFile(audioFilePath, audioRoot!!.path, name)
-                                audio.name = name
-                            }
-                        } catch (exception: Exception) {
-                            log(TAG, throwable = exception)
-                        } finally {
-                            progress?.value =
-                                ImportProgress(
-                                    current.getAndIncrement(),
-                                    total,
-                                    stage = ImportStage.IMPORT_FILES,
-                                )
-                        }
-                    }
                 }
-                import(baseNotes, originalIds, labels, corruptedNotes, checkDuplicates)
+                import(restoredNotes, originalIds, labels, corruptedNotes, checkDuplicates)
             }
         databaseFolder.clearDirectory()
         showToast(toMessage(result))
@@ -390,6 +393,13 @@ private suspend fun ContextWrapper.import(
     return importResult
 }
 
+/**
+ * The [files] of a restored note: each one extracted from [zipFile] under a new name, or kept as it
+ * is if it has no entry (or can't be extracted) but its file is already on this device
+ * ([keptAttachment]). The others are left out of the note: the name written in the backup could
+ * name any file of the app ('../../databases/NotallyDatabase'), which deleting the note would then
+ * delete.
+ */
 private fun ContextWrapper.importFiles(
     files: List<FileAttachment>,
     subFolder: String,
@@ -398,23 +408,54 @@ private fun ContextWrapper.importFiles(
     current: AtomicInteger,
     total: Int,
     importingBackup: MutableStateFlow<Progress?>? = null,
-) {
-    files.forEach { file ->
+): List<FileAttachment> {
+    return files.mapNotNull { file ->
         try {
-            val entry = zipFile.getFileHeader("$subFolder/${file.localName}")
-            if (entry != null) {
+            restoreAttachment(subFolder, file.localName, zipFile) { entryName ->
                 val extension = file.localName.substringAfterLast(".")
                 val name = "${UUID.randomUUID()}.$extension"
-                zipFile.extractFile("$subFolder/${file.localName}", localFolder!!.path, name)
-                file.localName = name
-            }
-        } catch (e: Exception) {
-            log(TAG, throwable = e)
+                zipFile.extractFile(entryName, localFolder!!.path, name)
+                file.copy(localName = name)
+            } ?: file.takeIf { keptAttachment(subFolder, it.localName) }
         } finally {
             importingBackup?.value =
                 ImportProgress(current.getAndIncrement(), total, stage = ImportStage.IMPORT_FILES)
         }
     }
+}
+
+/**
+ * The attachment [name] restored from its entry of [zipFile] by [extract], `null` if [name] is not
+ * a plain file name, if it has no entry, or if it can't be extracted.
+ */
+private fun <T> ContextWrapper.restoreAttachment(
+    subFolder: String,
+    name: String,
+    zipFile: ZipFile,
+    extract: (entryName: String) -> T,
+): T? {
+    if (!name.isAttachmentFileName()) {
+        log(TAG, "Not restoring the attachment '$name': not a file name")
+        return null
+    }
+    val entryName = "$subFolder/$name"
+    return try {
+        if (zipFile.getFileHeader(entryName) != null) extract(entryName) else null
+    } catch (e: Exception) {
+        log(TAG, "Could not restore the attachment '$name'", throwable = e)
+        null
+    }
+}
+
+/**
+ * Whether the attachment [name] of a restored note, missing from the backup, is kept: only if its
+ * file is already on this device (a backup restored where it was made). Else the note would keep a
+ * name without a file.
+ */
+private fun ContextWrapper.keptAttachment(subFolder: String, name: String): Boolean {
+    val kept = resolveAttachmentFile(subFolder, name)?.isFile == true
+    if (!kept) log(TAG, "Not restoring the attachment '$name': missing from the backup")
+    return kept
 }
 
 private fun Cursor.toLabel(): Label {
