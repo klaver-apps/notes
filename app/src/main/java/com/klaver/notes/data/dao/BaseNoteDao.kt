@@ -304,22 +304,29 @@ interface BaseNoteDao {
     )
     suspend fun getListByLabelImpl(label: String, jsonLabel: String): List<BaseNote>
 
+    /**
+     * The notes of [folder] that contain [keyword] (title, text, items, and the labels among all
+     * the notes), among all the notes ([label] empty), the notes without label ([label] null), or
+     * the notes of [label].
+     *
+     * The keyword is looked for in Kotlin, ignoring the case of every letter: the SQLite of Android
+     * and SQLCipher, built without ICU, ignore in LIKE the case of the ASCII letters only ("école"
+     * would not find "École"). Only the label is looked for by the query (exact, see [getByLabel]).
+     */
     fun getByKeyword(
         keyword: String,
         folder: Folder,
         label: String?,
     ): Flow<List<BaseNote>> {
-        // The labels and the items are JSON, where some characters are escaped
-        val jsonKeyword = keyword.jsonEscaped()
         val result =
             when (label) {
-                null -> getByKeywordUnlabeledImpl(keyword, jsonKeyword, folder)
-                "" -> getByKeywordImpl(keyword, jsonKeyword, folder)
-                else -> getByKeywordImpl(keyword, jsonKeyword, folder, label, label.jsonEscaped())
+                null -> getWithoutLabel(folder)
+                "" -> getByFolder(folder)
+                else -> getByLabelImpl(folder, label, label.jsonEscaped())
             }
         // LIKE also finds the notes of the labels that contain this one ('Homework', 'work' for
         // 'Work'): only the notes of the label are kept, as in the view of the label. The text of
-        // the labels is searched among all the notes only, as the queries do.
+        // the labels is searched among all the notes only.
         return result.map { list ->
             list.filter { baseNote ->
                 (label.isNullOrEmpty() || baseNote.labels.contains(label)) &&
@@ -329,29 +336,9 @@ interface BaseNoteDao {
     }
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR items LIKE '%' || :jsonKeyword || '%') ORDER BY pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = :folder AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') ORDER BY pinned DESC, timestamp DESC"
     )
-    fun getByKeywordImpl(
-        keyword: String,
-        jsonKeyword: String,
-        folder: Folder,
-        label: String,
-        jsonLabel: String,
-    ): Flow<List<BaseNote>>
-
-    @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR items LIKE '%' || :jsonKeyword || '%' OR labels LIKE '%' || :keyword || '%' OR labels LIKE '%' || :jsonKeyword || '%') ORDER BY pinned DESC, timestamp DESC"
-    )
-    fun getByKeywordImpl(keyword: String, jsonKeyword: String, folder: Folder): Flow<List<BaseNote>>
-
-    @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND labels == '[]' AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR items LIKE '%' || :jsonKeyword || '%') ORDER BY pinned DESC, timestamp DESC"
-    )
-    fun getByKeywordUnlabeledImpl(
-        keyword: String,
-        jsonKeyword: String,
-        folder: Folder,
-    ): Flow<List<BaseNote>>
+    fun getByLabelImpl(folder: Folder, label: String, jsonLabel: String): Flow<List<BaseNote>>
 
     private fun matchesKeyword(
         baseNote: BaseNote,
