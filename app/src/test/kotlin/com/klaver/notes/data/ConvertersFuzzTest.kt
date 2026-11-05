@@ -13,7 +13,6 @@ import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -248,7 +247,6 @@ class ConvertersFuzzTest {
         return result.toString()
     }
 
-    @Ignore("BUG-1-04: un seul item de liste illisible fait perdre tous les items")
     @Test
     fun `a broken list item does not lose the other items`() {
         val items = listOf(ListItem("A", false, false, 0, mutableListOf()))
@@ -257,7 +255,6 @@ class ConvertersFuzzTest {
         assertEquals(items, Converters.jsonToItems(json))
     }
 
-    @Ignore("BUG-1-04: une seule pièce jointe illisible fait perdre toutes les autres")
     @Test
     fun `a broken file attachment does not lose the other files`() {
         val files = listOf(FileAttachment("a.pdf", "a.pdf", "application/pdf"))
@@ -267,7 +264,6 @@ class ConvertersFuzzTest {
         assertEquals(files, Converters.jsonToFiles(json))
     }
 
-    @Ignore("BUG-1-04: un seul audio illisible fait perdre tous les audios")
     @Test
     fun `a broken audio does not lose the other audios`() {
         val audios = listOf(Audio("a.m4a", 1000L, 1L))
@@ -277,7 +273,6 @@ class ConvertersFuzzTest {
         assertEquals(audios, Converters.jsonToAudios(json))
     }
 
-    @Ignore("BUG-1-04: un seul rappel illisible fait perdre tous les rappels")
     @Test
     fun `a broken reminder does not lose the other reminders`() {
         val reminders = listOf(Reminder(1L, Date(1000L), null, false))
@@ -291,7 +286,6 @@ class ConvertersFuzzTest {
         assertEquals(reminders, Converters.jsonToReminders(json))
     }
 
-    @Ignore("BUG-1-04: un libellé non texte est gardé et fera planter plus loin")
     @Test
     fun `a broken label does not lose the other labels`() {
         val json = withBrokenElement(Converters.labelsToJson(listOf("Work")), 0, 42)
