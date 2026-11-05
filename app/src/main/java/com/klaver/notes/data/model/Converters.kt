@@ -14,7 +14,7 @@ object Converters {
     @TypeConverter
     fun labelsToJson(labels: List<String>) =
         try {
-            JSONArray(labels).toString()
+            JSONArray(labels).toString().escapeLoneSurrogates()
         } catch (e: Exception) {
             ConverterErrorReporter.reportError(
                 ConverterException("Failed to convert Labels to JSON", e)
@@ -45,7 +45,7 @@ object Converters {
                 jsonObject.put("originalName", file.originalName)
                 jsonObject.put("mimeType", file.mimeType)
             }
-            JSONArray(objects).toString()
+            JSONArray(objects).toString().escapeLoneSurrogates()
         } catch (e: Exception) {
             ConverterErrorReporter.reportError(
                 ConverterException("Failed to convert Files attachments to JSON", e)
@@ -141,7 +141,7 @@ object Converters {
     @TypeConverter
     fun spansToJson(list: List<SpanRepresentation>) =
         try {
-            spansToJSONArray(list).toString()
+            spansToJSONArray(list).toString().escapeLoneSurrogates()
         } catch (e: Exception) {
             ConverterErrorReporter.reportError(
                 ConverterException("Failed to convert Spans to JSON", e)
@@ -196,7 +196,7 @@ object Converters {
     @TypeConverter
     fun itemsToJson(list: List<ListItem>) =
         try {
-            itemsToJSONArray(list).toString()
+            itemsToJSONArray(list).toString().escapeLoneSurrogates()
         } catch (e: Exception) {
             ConverterErrorReporter.reportError(
                 ConverterException("Failed to convert List Items to JSON", e)
@@ -393,5 +393,36 @@ fun JSONObject.getSafeLong(name: String): Long? {
         getLong(name)
     } catch (exception: JSONException) {
         null
+    }
+}
+
+/**
+ * Writes each lone surrogate of this JSON (half of a pair, from an unusual paste) as a JSON escape
+ * ("\ud83d"). SQLite keeps the text in UTF-8, where a lone surrogate can't be encoded: the JSON
+ * read back was no longer valid, and the whole column was lost (every item of a list, every label).
+ * A lone surrogate can only be in a string of the JSON, where an escape is read back as it was.
+ */
+internal fun String.escapeLoneSurrogates(): String {
+    if (none { it.isSurrogate() }) return this
+    val text = this
+    return buildString(length + 16) {
+        var index = 0
+        while (index < text.length) {
+            val char = text[index]
+            val pair =
+                char.isHighSurrogate() &&
+                    index + 1 < text.length &&
+                    text[index + 1].isLowSurrogate()
+            when {
+                pair -> {
+                    append(char).append(text[index + 1])
+                    index += 2
+                    continue
+                }
+                char.isSurrogate() -> append("\\u%04x".format(char.code))
+                else -> append(char)
+            }
+            index++
+        }
     }
 }
