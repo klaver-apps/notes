@@ -9,6 +9,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
+import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.view.View
 import android.view.ViewGroup
@@ -35,7 +36,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -182,9 +182,6 @@ class EditorFileLifecycleFuzzTest {
 
     // BUG-5-04
 
-    @Ignore(
-        "BUG-5-04: le fichier choisi par « Enregistrer sur l'appareil » reste vide si l'éditeur de texte brut est recréé"
-    )
     @Test
     fun `the plain text editor recreated while choosing where to save writes the file chosen`() {
         val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
@@ -261,9 +258,6 @@ class EditorFileLifecycleFuzzTest {
 
     // BUG-5-05
 
-    @Ignore(
-        "BUG-5-05: ce qui a été tapé dans l'éditeur de texte brut est perdu si le processus est tué"
-    )
     @Test
     fun `the plain text editor shows what was typed after the process is killed`() {
         val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
@@ -284,6 +278,84 @@ class EditorFileLifecycleFuzzTest {
         // Edited in place: still no note
         assertEquals(0, notes().size)
         second.close()
+    }
+
+    /**
+     * After "Save to device", "Save" writes to the file chosen, also once the process has been
+     * killed: the editor keeps which file it edits.
+     */
+    @Test
+    fun `the plain text editor killed after saving to another file still saves to it`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val target = File(context.cacheDir, "copie.txt").apply { writeText("") }
+        val intent = fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file))
+        val first = Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup()
+        idle()
+        first.get().button(R.string.save_to_device).performClick()
+        val picker = shadowOf(first.get()).nextStartedActivityForResult
+        shadowOf(first.get())
+            .receiveResult(
+                picker.intent,
+                Activity.RESULT_OK,
+                Intent().setData(Uri.fromFile(target)),
+            )
+        idle()
+        val state = Bundle()
+        first.pause().stop().saveInstanceState(state)
+        idle()
+        first.destroy()
+
+        val second =
+            Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup(state)
+        idle()
+        second.get().body.text.append(" modifié")
+        second.get().button(CommonsR.string.save).performClick()
+        idle()
+
+        assertEquals("Fichier" to "Fichier modifié", file.readText() to target.readText())
+        second.close()
+    }
+
+    /**
+     * BUG-5-05 with a text too big for the saved state, which is sent to the system and makes it
+     * fail beyond about 1 MB (TransactionTooLargeException): the text is kept in a file of the
+     * cache, deleted once the editor is closed.
+     */
+    @Test
+    fun `a big text typed in the plain text editor comes back after the process is killed`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val intent = fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file))
+        val first = Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup()
+        idle()
+        val typed = " modifié".repeat(EditTextPlainActivity.MAX_TEXT_IN_SAVED_STATE / 4)
+        first.get().body.text.append(typed)
+        val state = Bundle()
+        first.pause().stop().saveInstanceState(state)
+        idle()
+        first.destroy()
+        val stateSize =
+            Parcel.obtain().run {
+                state.writeToParcel(this, 0)
+                dataSize().also { recycle() }
+            }
+
+        val second =
+            Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup(state)
+        idle()
+        val shown = second.get().body.text.toString()
+        second.get().finish()
+        idle()
+        second.pause().stop().destroy()
+        idle()
+
+        assertEquals("Fichier$typed", shown)
+        // The text (80 KB in the saved state) is not in it
+        assertTrue(
+            "saved state of $stateSize bytes",
+            stateSize < EditTextPlainActivity.MAX_TEXT_IN_SAVED_STATE,
+        )
+        assertEquals(listOf<String>(), File(context.cacheDir, "plain_text_drafts").list()?.toList())
+        assertEquals(0, notes().size)
     }
 
     // BUG-5-06
