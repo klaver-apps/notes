@@ -1,5 +1,6 @@
 package com.klaver.notes.utils
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
@@ -22,6 +23,7 @@ import com.klaver.notes.presentation.viewmodel.progress.DeleteAttachmentProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
 import java.io.File
 import java.io.FileFilter
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -750,4 +752,35 @@ fun InputStream.md5Hash(): ByteArray {
         }
     }
     return digest.digest()
+}
+
+/**
+ * Writes [bytes] as the whole content of the document at [uri], nothing of its former content left
+ * after them. Mode "w" does not truncate the file for every provider (the files of the storage of
+ * the device since Android 10): a shorter text kept the end of the former one. Mode "wt" truncates
+ * it; a provider that does not know "wt" gets "w", and its file is truncated after the writing when
+ * it is a real file.
+ */
+fun ContentResolver.writeWhole(uri: Uri, bytes: ByteArray) {
+    val outputStream =
+        try {
+            openOutputStream(uri, "wt")
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: FileNotFoundException) {
+            // Some providers reject a mode they don't know so
+            null
+        } ?: openOutputStream(uri, "w")
+    (outputStream ?: throw IOException("Failed to open output stream for URI: $uri")).use { output
+        ->
+        output.write(bytes)
+        if (output is FileOutputStream) {
+            output.flush()
+            try {
+                if (output.channel.size() > bytes.size) output.channel.truncate(bytes.size.toLong())
+            } catch (e: IOException) {
+                // Not a file (a pipe to a provider): written as the provider does it
+            }
+        }
+    }
 }
