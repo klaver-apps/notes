@@ -53,6 +53,7 @@ import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
+import com.klaver.notes.utils.TemporaryFiles
 import com.klaver.notes.utils.ZipVerificationException
 import com.klaver.notes.utils.copyToLarge
 import com.klaver.notes.utils.createChannelIfNotExists
@@ -1149,36 +1150,51 @@ fun exportPdfFile(
     total: Int? = null,
     pdfPrintListener: PdfPrintListener? = null,
 ) {
-    val tempFile = DocumentFile.fromFile(File(app.getExportedPath(), "temp.pdf"))
-    val html =
-        note.toHtml(
-            NotesPreferences.getInstance(app).showDateCreated(),
-            app.getCurrentImagesDirectory(),
-        )
-    app.printPdf(
-        tempFile,
-        html,
-        object : PdfPrintListener {
-            override fun onSuccess(file: DocumentFile) {
-                app.contentResolver.openOutputStream(outputFile.uri)?.use { outStream ->
-                    app.contentResolver.openInputStream(file.uri)?.copyTo(outStream)
-                }
-                if (progress != null) {
-                    progress.value =
-                        BackupProgress(current = counter!!.incrementAndGet(), total = total!!)
-                    if (counter.get() == total) {
-                        pdfPrintListener?.onSuccess(file)
+    // The PDF of this export only: the print is asynchronous, so the notes exported at once (or
+    // two exports side by side) are printed at the same time, and a file shared by them gave a note
+    // the PDF of another one, or a mix of both (BUG-8-02)
+    val tempFile = TemporaryFiles.create(app.getExportedPath(), ".pdf")
+    try {
+        val html =
+            note.toHtml(
+                NotesPreferences.getInstance(app).showDateCreated(),
+                app.getCurrentImagesDirectory(),
+            )
+        app.printPdf(
+            DocumentFile.fromFile(tempFile),
+            html,
+            object : PdfPrintListener {
+                override fun onSuccess(file: DocumentFile) {
+                    try {
+                        app.contentResolver.openOutputStream(outputFile.uri)?.use { outStream ->
+                            app.contentResolver.openInputStream(file.uri)?.use {
+                                it.copyTo(outStream)
+                            }
+                        }
+                    } finally {
+                        TemporaryFiles.release(tempFile)
                     }
-                } else {
-                    pdfPrintListener?.onSuccess(file)
+                    if (progress != null) {
+                        progress.value =
+                            BackupProgress(current = counter!!.incrementAndGet(), total = total!!)
+                        if (counter.get() == total) {
+                            pdfPrintListener?.onSuccess(outputFile)
+                        }
+                    } else {
+                        pdfPrintListener?.onSuccess(outputFile)
+                    }
                 }
-            }
 
-            override fun onFailure(message: CharSequence?) {
-                pdfPrintListener?.onFailure(message)
-            }
-        },
-    )
+                override fun onFailure(message: CharSequence?) {
+                    TemporaryFiles.release(tempFile)
+                    pdfPrintListener?.onFailure(message)
+                }
+            },
+        )
+    } catch (e: Exception) {
+        TemporaryFiles.release(tempFile)
+        throw e
+    }
 }
 
 suspend fun exportPlainTextFileFolder(

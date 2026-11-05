@@ -574,16 +574,27 @@ private fun ContextWrapper.copyAttachmentFile(subfolder: String, name: String): 
 
 fun Context.getBackupDir() = getEmptyFolder("backup")
 
-fun Context.getExportedPath() = getEmptyFolder("exported")
+/**
+ * The folder of the PDF files being written by exports (see [TemporaryFiles]): never emptied while
+ * the app runs, as several exports can write there at the same time (several notes exported at
+ * once). The files left by an export cut short are deleted by [deleteOrphanTemporaryFiles].
+ */
+fun Context.getExportedPath(): File = File(cacheDir, EXPORTED_FOLDER).apply { mkdirs() }
+
+private const val EXPORTED_FOLDER = "exported"
 
 /** Name of the temporary file shared by all imports of a folder before BUG-8-01. */
 private const val LEGACY_IMPORT_TEMP_FILE = "Temp"
 
+/** Name of the temporary file shared by all exports to PDF before BUG-8-02. */
+private const val LEGACY_PDF_TEMP_FILE = "temp.pdf"
+
 /**
- * Deletes the temporary files left by imports of attachments cut short (app killed, device turned
- * off): copies of the user's files, in clear even when the database is encrypted. Only the files no
- * operation of this process uses, written before it started (see [TemporaryFiles.deleteOrphans]),
- * in the folders of the images and of the files of both storages.
+ * Deletes the temporary files left by imports of attachments and exports to PDF cut short (app
+ * killed, device turned off): copies of the user's files, in clear even when the database is
+ * encrypted. Only the files no operation of this process uses, written before it started (see
+ * [TemporaryFiles.deleteOrphans]), in the folders of the images and of the files of both storages,
+ * and in the folder of the exports.
  *
  * The temporary file of the imports of the versions before, "Temp", is deleted too: those versions
  * overwrote it at each import, so no attachment can be stored under this name.
@@ -597,6 +608,12 @@ fun ContextWrapper.deleteOrphanTemporaryFiles(
     (attachmentDirectories(SUBFOLDER_IMAGES) + attachmentDirectories(SUBFOLDER_FILES)).forEach {
         deleted += TemporaryFiles.deleteOrphans(it, startedBefore, setOf(LEGACY_IMPORT_TEMP_FILE))
     }
+    deleted +=
+        TemporaryFiles.deleteOrphans(
+            File(cacheDir, EXPORTED_FOLDER),
+            startedBefore,
+            setOf(LEGACY_PDF_TEMP_FILE),
+        )
     if (deleted > 0) {
         Log.i(TAG, "Deleted $deleted temporary files left")
     }

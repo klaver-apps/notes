@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The temporary files of the operations that can run at the same time in one folder: imports of
- * attachments (editors, sharing to Notes, imports of notes from other apps).
+ * attachments (editors, sharing to Notes, imports of notes from other apps) and exports to PDF.
  *
  * Each operation gets its own file ([create]): two imports that shared one file, "Temp", mixed
  * their bytes and lost one of the files (BUG-8-01). The name, ".tmp-<uuid><suffix>", can't be taken
