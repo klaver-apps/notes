@@ -183,6 +183,7 @@
     </plurals>
     <string name="exporting_backup">Exportation de la sauvegarde</string>
     <string name="extracted_files">Fichiers extraits</string>
+    <string name="file_too_long_to_save">Ce fichier est plus long qu’une note et a été ouvert coupé : l’enregistrer ici effacerait sa fin. Utilisez « Sauvegarder sur l’appareil » pour enregistrer le texte affiché dans un autre fichier.</string>
     <string name="follow_system">En fonction du système</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">Pour importer vos notes depuis Google Keep, vous devez télécharger votre fichier ZIP Google Takeout. Sélectionnez uniquement les données \"Conserver\". Cliquez sur \"Aide\" pour plus d\'information.\n\nSi vous possédez déjà un fichier ZIP Google Takeout, cliquez sur \"Importer\" et choisissez le fichier ZIP.</string>

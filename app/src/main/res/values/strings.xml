@@ -187,6 +187,7 @@
     </plurals>
     <string name="exporting_backup">Exporting backup</string>
     <string name="extracted_files">Files extracted</string>
+    <string name="file_too_long_to_save">This file is longer than a note and was opened cut: saving it here would erase its end. Use “Save to device” to save the text shown to another file.</string>
     <string name="follow_system">Follow system</string>
     <string name="google_keep">Google Keep</string>
     <string name="google_keep_help">In order to import your Notes from Google Keep you must download your Google Takeout ZIP file. Only select the \"Keep\" data. Click Help to get more information.\n\nIf you already have a Takeout ZIP file, click Import and choose the ZIP file.</string>
