@@ -9,6 +9,7 @@ import com.klaver.notes.data.imports.ExternalImporter
 import com.klaver.notes.data.imports.ImportException
 import com.klaver.notes.data.imports.ImportProgress
 import com.klaver.notes.data.imports.ImportStage
+import com.klaver.notes.data.imports.NotesImporter.Companion.fileInside
 import com.klaver.notes.data.imports.evernote.EvernoteImporter.Companion.parseTimestamp
 import com.klaver.notes.data.imports.parseBodyAndSpansFromHtml
 import com.klaver.notes.data.model.Audio
@@ -86,12 +87,18 @@ class EvernoteImporter : ExternalImporter {
     ) {
         progress?.value = ImportProgress(total = resources.size, stage = ImportStage.EXTRACT_FILES)
         resources.forEachIndexed { idx, it ->
-            val file = File(dir, it.attributes!!.fileName)
-            try {
-                val data = Base64.decode(it.data!!.content.trimStart(), Base64.DEFAULT)
-                file.write(data)
-            } catch (e: Exception) {
-                app.log(TAG, throwable = e)
+            // The name comes from the export: never written outside of the folder ('../')
+            val fileName = it.attributes!!.fileName
+            val file = dir.fileInside(fileName)
+            if (file == null) {
+                app.log(TAG, msg = "Not writing '$fileName': outside of the folder")
+            } else {
+                try {
+                    val data = Base64.decode(it.data!!.content.trimStart(), Base64.DEFAULT)
+                    file.write(data)
+                } catch (e: Exception) {
+                    app.log(TAG, throwable = e)
+                }
             }
             progress?.value =
                 ImportProgress(

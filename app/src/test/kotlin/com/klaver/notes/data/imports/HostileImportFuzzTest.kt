@@ -21,7 +21,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -136,9 +135,6 @@ class HostileImportFuzzTest {
 
     // BUG-2-07
 
-    @Ignore(
-        "BUG-2-07: an attachment path with '../' in a Takeout copies a private file of the app into a note"
-    )
     @Test
     fun `an attachment path leaving the extraction folder does not copy a private file of the app`() {
         val secret = File(application.filesDir, "secret.txt").apply { writeText("SECRET") }
@@ -164,9 +160,6 @@ class HostileImportFuzzTest {
 
     // BUG-2-08
 
-    @Ignore(
-        "BUG-2-08: one audio attachment missing from a Takeout (split in several ZIPs) makes the whole import fail"
-    )
     @Test
     fun `a missing audio attachment does not prevent the import of the notes`() {
         val zip =
@@ -182,6 +175,83 @@ class HostileImportFuzzTest {
         val failure = import(zip)
 
         assertEquals("import failed: $failure", 2, notes.size)
+    }
+
+    @Test
+    fun `an audio attachment present is imported, a missing one is left out of its note`() {
+        val zip =
+            takeout(
+                "audios.zip",
+                listOf(
+                    "Takeout/Keep/Audio.json" to
+                        keepNote(
+                                "Audio",
+                                listOf("here.3gp" to "audio/3gp", "gone.3gp" to "audio/3gp"),
+                            )
+                            .toByteArray(),
+                    "Takeout/Keep/here.3gp" to "AUDIO".toByteArray(),
+                ),
+            )
+
+        assertEquals(null, import(zip))
+
+        val audios = notes.single().audios
+        assertEquals(1, audios.size)
+        assertEquals(
+            "AUDIO",
+            File(application.getCurrentAudioDirectory(), audios.single().name).readText(),
+        )
+    }
+
+    @Test
+    fun `an attachment shared by two notes is given to both`() {
+        val zip =
+            takeout(
+                "shared.zip",
+                listOf(
+                    "Takeout/Keep/First.json" to
+                        keepNote("First", listOf("doc.pdf" to "application/pdf")).toByteArray(),
+                    "Takeout/Keep/Second.json" to
+                        keepNote("Second", listOf("doc.pdf" to "application/pdf")).toByteArray(),
+                    "Takeout/Keep/doc.pdf" to "PDF".toByteArray(),
+                ),
+            )
+
+        assertEquals(null, import(zip))
+
+        assertEquals(2, notes.size)
+        notes.forEach { note ->
+            assertEquals(
+                note.title,
+                "PDF",
+                File(application.getCurrentFilesDirectory(), note.files.single().localName)
+                    .readText(),
+            )
+        }
+    }
+
+    @Test
+    fun `an Evernote resource name leaving the folder is not written outside of it`() {
+        val target = File(application.filesDir, "overwritten.txt").apply { writeText("PRIVATE") }
+        // The export is extracted in cache/imports_<uuid>/: up to the data folder of the app
+        val export =
+            javaClass.classLoader!!
+                .getResourceAsStream("imports/evernote/Notebook.enex")!!
+                .use { it.reader().readText() }
+                .replace(
+                    "<file-name>26.10.2024, 12.23.13.webm</file-name>",
+                    "<file-name>../../files/${target.name}</file-name>",
+                )
+        val enex = File(workDir, "export.enex").apply { writeText(export) }
+
+        runBlocking {
+            NotesImporter(application, database).import(enex.toUri(), ImportSource.EVERNOTE)
+        }
+
+        assertTrue(notes.isNotEmpty())
+
+        assertEquals("PRIVATE", target.readText())
+        assertFalse(attachmentContents().contains("PRIVATE"))
     }
 
     @Test
