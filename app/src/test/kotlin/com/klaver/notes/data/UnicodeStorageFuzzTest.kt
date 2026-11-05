@@ -330,7 +330,6 @@ class UnicodeStorageFuzzTest {
      * JSON), but the notes of the label are looked for without this escape: the label shows no
      * note, and renamed or deleted, it stays in its notes.
      */
-    @org.junit.Ignore("BUG-7-02: un libellé avec un substitut isolé ne retrouve pas ses notes")
     @Test
     fun `the notes of a label with a lone surrogate are found`() {
         val label = "Maison\uD83D"
@@ -341,6 +340,20 @@ class UnicodeStorageFuzzTest {
         assertEquals(listOf(id), notesOf(label))
         runBlocking { database.getCommonDao().deleteLabel(label) }
         assertEquals(listOf<String>(), dao.get(id)!!.labels)
+    }
+
+    /** BUG-7-02: renamed, a label with a lone surrogate is renamed in its notes too. */
+    @Test
+    fun `a label with a lone surrogate renamed is renamed in its notes`() {
+        val label = "Maison\uD83D"
+        runBlocking { database.getLabelDao().insert(Label(label, 0)) }
+        val id = runBlocking { dao.insert(randomNote(Random(2)).copy(labels = listOf(label))) }
+
+        runBlocking { database.getCommonDao().updateLabel(label, "Jardin\uDE00") }
+
+        assertEquals(listOf("Jardin\uDE00"), dao.get(id)!!.labels)
+        assertEquals(listOf(id), notesOf("Jardin\uDE00"))
+        assertEquals(listOf<Long>(), notesOf(label))
     }
 
     /**

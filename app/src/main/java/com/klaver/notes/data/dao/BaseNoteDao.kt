@@ -17,13 +17,13 @@ import com.klaver.notes.data.model.LabelsInBaseNote
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.data.model.jsonEscaped
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.utils.charLimit
 import com.klaver.notes.utils.log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import org.json.JSONObject
 
 data class NoteIdReminder(val id: Long, val reminders: List<Reminder>)
 
@@ -277,8 +277,9 @@ interface BaseNoteDao {
      * notes with the label 'Unimportant'. To prevent this, we use the extension function `map`
      * directly on the FLow to filter the results accordingly.
      *
-     * JSON escapes some characters ('/' is written '\/'): the label is looked for as it is and as
-     * JSON writes it ([jsonEscaped]), else a label with such a character finds no note.
+     * JSON escapes some characters ('/' is written '\/', a lone surrogate '\ud83d'): the label is
+     * looked for as it is and as the JSON of the labels writes it ([jsonEscaped], the same escape),
+     * else a label with such a character finds no note.
      */
     fun getByLabel(label: String): Flow<List<BaseNote>> {
         val result = getByLabel(label, label.jsonEscaped(), setOf(Folder.NOTES, Folder.ARCHIVED))
@@ -373,13 +374,6 @@ interface BaseNoteDao {
 
     companion object {
         private const val TAG = "BaseNoteDao"
-
-        /**
-         * This text as the JSON of the notes writes it inside a string ('/' as '\/', '"' as '\"',
-         * ...): the form a LIKE on a JSON column (labels, items) must look for.
-         */
-        fun String.jsonEscaped(): String =
-            JSONObject.quote(this).let { it.substring(1, it.length - 1) }
 
         val MAX_BODY_CHAR_LENGTH = MAX_BODY_SIZE_MB.charLimit()
     }
