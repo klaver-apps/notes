@@ -257,8 +257,9 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
                                 }
 
                                 override fun onFailure(message: CharSequence?) {
-                                    app.log(TAG, stackTrace = message as String?)
+                                    app.log(TAG, stackTrace = message?.toString())
                                     actionMode.close(true)
+                                    app.showToast(R.string.something_went_wrong)
                                 }
                             },
                     )
@@ -294,35 +295,45 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
             progress.value = ExportNotesProgress(total = notes.size)
             when (selectedExportMimeType) {
                 ExportMimeType.PDF -> {
+                    val folder = DocumentFile.fromTreeUri(app, folderUri)!!
+                    // The notes failed: counter counts the notes ended, printed or failed. The
+                    // export ends once, at the end of the last note (BUG-9-06)
+                    val failed = AtomicInteger(0)
+                    val listener =
+                        object : PdfPrintListener {
+                            override fun onSuccess(file: DocumentFile) {
+                                actionMode.close(true)
+                                progress.value = ExportNotesProgress(inProgress = false)
+                                val message =
+                                    app.getQuantityString(R.plurals.exported_notes, counter.get())
+                                snackbarView.showSnackbar(
+                                    "$message to '${app.toReadablePath(folderUri)}'"
+                                )
+                            }
+
+                            override fun onFailure(message: CharSequence?) {
+                                app.log(TAG, stackTrace = message?.toString())
+                                actionMode.close(true)
+                                progress.value = ExportNotesProgress(inProgress = false)
+                                val exported = counter.get() - failed.get()
+                                if (exported > 0) {
+                                    snackbarView.showSnackbar(
+                                        app.getQuantityString(R.plurals.exported_notes, exported)
+                                    )
+                                }
+                                app.showToast(R.string.something_went_wrong)
+                            }
+                        }
                     for (note in notes) {
                         exportPdfFileFolder(
                             app,
                             note,
-                            DocumentFile.fromTreeUri(app, folderUri)!!,
+                            folder,
                             progress = progress,
                             counter = counter,
                             total = notes.size,
-                            pdfPrintListener =
-                                object : PdfPrintListener {
-                                    override fun onSuccess(file: DocumentFile) {
-                                        actionMode.close(true)
-                                        progress.value = ExportNotesProgress(inProgress = false)
-                                        val message =
-                                            app.getQuantityString(
-                                                R.plurals.exported_notes,
-                                                counter.get(),
-                                            )
-                                        snackbarView.showSnackbar(
-                                            "$message to '${app.toReadablePath(folderUri)}'"
-                                        )
-                                    }
-
-                                    override fun onFailure(message: CharSequence?) {
-                                        app.log(TAG, stackTrace = message as String?)
-                                        actionMode.close(true)
-                                        progress.value = ExportNotesProgress(inProgress = false)
-                                    }
-                                },
+                            failed = failed,
+                            pdfPrintListener = listener,
                         )
                     }
                 }

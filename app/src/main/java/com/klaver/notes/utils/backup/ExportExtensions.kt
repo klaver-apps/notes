@@ -90,6 +90,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -1125,6 +1126,10 @@ private fun ZipParameters.copy(fileNameInZip: String? = this.fileNameInZip): Zip
     return ZipParameters(this).apply { this@apply.fileNameInZip = fileNameInZip }
 }
 
+/**
+ * Exports [note] to a new PDF file of [folder], named after [fileName]. Never throws: the export
+ * ends through [pdfPrintListener], as [exportPdfFile] (the file created is deleted if it fails).
+ */
 fun exportPdfFileFolder(
     app: ContextWrapper,
     note: BaseNote,
@@ -1135,33 +1140,75 @@ fun exportPdfFileFolder(
     counter: AtomicInteger? = null,
     total: Int? = null,
     duplicateFileCount: Int = 1,
+    failed: AtomicInteger? = null,
 ) {
-    val validFileName = fileName.ifBlank { app.getString(R.string.note) }
-    val filePath = "$validFileName.${ExportMimeType.PDF.fileExtension}"
-    if (folder.findFile(filePath)?.exists() == true) {
-        val duplicateFileName =
-            findFreeDuplicateFileName(folder, validFileName, ExportMimeType.PDF.fileExtension)
-        return exportPdfFileFolder(
-            app,
-            note,
-            folder,
-            duplicateFileName,
-            pdfPrintListener,
-            progress,
-            counter,
-            total,
-            duplicateFileCount + 1,
-        )
-    }
-    folder
-        .createFileSafe(
-            ExportMimeType.PDF.mimeType,
-            validFileName,
-            ".${ExportMimeType.PDF.fileExtension}",
-        )
-        .let { exportPdfFile(app, note, it, progress, counter, total, pdfPrintListener) }
+    val outputFile =
+        try {
+            val validFileName = fileName.ifBlank { app.getString(R.string.note) }
+            val filePath = "$validFileName.${ExportMimeType.PDF.fileExtension}"
+            if (folder.findFile(filePath)?.exists() == true) {
+                val duplicateFileName =
+                    findFreeDuplicateFileName(
+                        folder,
+                        validFileName,
+                        ExportMimeType.PDF.fileExtension,
+                    )
+                return exportPdfFileFolder(
+                    app,
+                    note,
+                    folder,
+                    duplicateFileName,
+                    pdfPrintListener,
+                    progress,
+                    counter,
+                    total,
+                    duplicateFileCount + 1,
+                    failed,
+                )
+            }
+            folder.createFileSafe(
+                ExportMimeType.PDF.mimeType,
+                validFileName,
+                ".${ExportMimeType.PDF.fileExtension}",
+            )
+        } catch (e: Exception) {
+            // Folder deleted, storage removed, document provider that refuses
+            Log.e(TAG, "Creating the PDF file in '${folder.uri}' failed", e)
+            endPdfExportOfNote(
+                null,
+                e.toFailureMessage(),
+                progress,
+                counter,
+                total,
+                failed,
+                pdfPrintListener,
+            )
+            return
+        }
+    exportPdfFile(
+        app,
+        note,
+        outputFile,
+        progress,
+        counter,
+        total,
+        pdfPrintListener,
+        failed,
+        // Created for this export: no empty or partial PDF left in the folder (BUG-9-08)
+        deleteOnFailure = true,
+    )
 }
 
+/**
+ * Exports [note] to [outputFile] as PDF. The print is asynchronous: the export ends later, once,
+ * through [pdfPrintListener], called on the main thread. Never throws: an error ends the export as
+ * failed ([PdfPrintListener.onFailure]).
+ *
+ * Several notes exported at once share [progress], [counter], [total] and [failed]: the export ends
+ * once the last note ends, as [endPdfExportOfNote] tells.
+ *
+ * @param deleteOnFailure whether [outputFile], created for this export, is deleted if it fails
+ */
 fun exportPdfFile(
     app: ContextWrapper,
     note: BaseNote,
@@ -1170,11 +1217,34 @@ fun exportPdfFile(
     counter: AtomicInteger? = null,
     total: Int? = null,
     pdfPrintListener: PdfPrintListener? = null,
+    failed: AtomicInteger? = null,
+    deleteOnFailure: Boolean = false,
 ) {
+    val ended = AtomicBoolean(false)
+    // Once: an error thrown while the export ends must not end it a second time
+    fun end(error: CharSequence?) {
+        if (!ended.compareAndSet(false, true)) return
+        if (error != null && deleteOnFailure) {
+            try {
+                outputFile.delete()
+            } catch (e: Exception) {
+                Log.w(TAG, "Deleting the PDF file not written '${outputFile.uri}' failed", e)
+            }
+        }
+        endPdfExportOfNote(outputFile, error, progress, counter, total, failed, pdfPrintListener)
+    }
+
     // The PDF of this export only: the print is asynchronous, so the notes exported at once (or
     // two exports side by side) are printed at the same time, and a file shared by them gave a note
     // the PDF of another one, or a mix of both (BUG-8-02)
-    val tempFile = TemporaryFiles.create(app.getExportedPath(), ".pdf")
+    val tempFile =
+        try {
+            TemporaryFiles.create(app.getExportedPath(), ".pdf")
+        } catch (e: IOException) {
+            Log.e(TAG, "Creating the temporary PDF file failed", e)
+            end(e.toFailureMessage())
+            return
+        }
     try {
         val html =
             note.toHtml(
@@ -1186,35 +1256,90 @@ fun exportPdfFile(
             html,
             object : PdfPrintListener {
                 override fun onSuccess(file: DocumentFile) {
-                    try {
-                        app.contentResolver.openOutputStream(outputFile.uri)?.use { outStream ->
-                            app.contentResolver.openInputStream(file.uri)?.use {
-                                it.copyTo(outStream)
-                            }
+                    // Called by the WebView on the main thread, out of any exception handler: an
+                    // error thrown out of here crashed the app (BUG-9-03)
+                    val error =
+                        try {
+                            copyPdf(app, file, outputFile)
+                            null
+                        } catch (e: Exception) {
+                            // Document or folder deleted meanwhile, storage full or removed,
+                            // document provider that refuses
+                            Log.e(TAG, "Writing the PDF to '${outputFile.uri}' failed", e)
+                            e.toFailureMessage()
+                        } finally {
+                            TemporaryFiles.release(tempFile)
                         }
-                    } finally {
-                        TemporaryFiles.release(tempFile)
-                    }
-                    if (progress != null) {
-                        progress.value =
-                            BackupProgress(current = counter!!.incrementAndGet(), total = total!!)
-                        if (counter.get() == total) {
-                            pdfPrintListener?.onSuccess(outputFile)
-                        }
-                    } else {
-                        pdfPrintListener?.onSuccess(outputFile)
-                    }
+                    end(error)
                 }
 
                 override fun onFailure(message: CharSequence?) {
                     TemporaryFiles.release(tempFile)
-                    pdfPrintListener?.onFailure(message)
+                    end(message ?: "Printing the PDF failed")
                 }
             },
         )
     } catch (e: Exception) {
+        Log.e(TAG, "Printing the PDF failed", e)
         TemporaryFiles.release(tempFile)
-        throw e
+        end(e.toFailureMessage())
+    }
+}
+
+/** Copies the PDF printed [printed] to [outputFile], replacing what it holds. */
+private fun copyPdf(app: ContextWrapper, printed: DocumentFile, outputFile: DocumentFile) {
+    val output =
+        app.contentResolver.openOutputStream(outputFile.uri)
+            ?: throw IOException("Can not open '${outputFile.uri}'")
+    output.use { outStream ->
+        val input =
+            app.contentResolver.openInputStream(printed.uri)
+                ?: throw IOException("Can not open '${printed.uri}'")
+        input.use { it.copyTo(outStream) }
+    }
+}
+
+private fun Exception.toFailureMessage(): String = message ?: javaClass.name
+
+/**
+ * The end of the export of one note to PDF, printed (no [error]) or failed. Exported alone, it ends
+ * the export, through [listener].
+ *
+ * Several notes exported at once share [progress] (a dialog that can't be cancelled), [counter]
+ * (the notes ended, printed or failed), [total] and [failed] (the notes failed): each end is
+ * counted, and the last one ends the export, through [PdfPrintListener.onSuccess] if every note was
+ * printed, else [PdfPrintListener.onFailure]. Only the prints that succeeded were counted: once one
+ * failed, the last end never came, and the dialog stayed open for ever (BUG-9-06).
+ */
+private fun endPdfExportOfNote(
+    outputFile: DocumentFile?,
+    error: CharSequence?,
+    progress: MutableStateFlow<Progress?>?,
+    counter: AtomicInteger?,
+    total: Int?,
+    failed: AtomicInteger?,
+    listener: PdfPrintListener?,
+) {
+    if (progress == null || counter == null || total == null) {
+        if (error == null && outputFile != null) {
+            listener?.onSuccess(outputFile)
+        } else {
+            listener?.onFailure(error)
+        }
+        return
+    }
+    if (error != null) failed?.incrementAndGet()
+    val ended = counter.incrementAndGet()
+    if (ended < total) {
+        progress.value = BackupProgress(current = ended, total = total)
+        return
+    }
+    if (ended > total) return
+    val failures = failed?.get() ?: if (error != null) 1 else 0
+    if (failures == 0 && outputFile != null) {
+        listener?.onSuccess(outputFile)
+    } else {
+        listener?.onFailure(error ?: "$failures of $total notes not exported to PDF")
     }
 }
 

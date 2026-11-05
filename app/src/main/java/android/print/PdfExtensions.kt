@@ -9,6 +9,7 @@ import android.webkit.WebViewClient
 import androidx.documentfile.provider.DocumentFile
 import com.klaver.notes.utils.nameWithoutExtension
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "PdfExtensions"
 
@@ -18,13 +19,23 @@ private const val TAG = "PdfExtensions"
  */
 fun Context.printPdf(file: DocumentFile, content: String, pdfPrintListener: PdfPrintListener) {
     val webView = WebView(this)
+    // onPageFinished can be called more than once for a page: printed once
+    val printing = AtomicBoolean(false)
     webView.loadDataWithBaseURL(null, content, "text/html", "utf-8", null)
     webView.webViewClient =
         object : WebViewClient() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                val adapter = webView.createPrintDocumentAdapter(file.nameWithoutExtension!!)
-                contentResolver.printPdf(file, adapter, pdfPrintListener)
+                if (!printing.compareAndSet(false, true)) return
+                // On the main thread, out of any exception handler: an error thrown out of here
+                // would crash the app (BUG-9-03)
+                try {
+                    val adapter = webView.createPrintDocumentAdapter(file.nameWithoutExtension!!)
+                    contentResolver.printPdf(file, adapter, pdfPrintListener)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Printing the PDF failed", e)
+                    pdfPrintListener.onFailure(e.message ?: e.javaClass.name)
+                }
             }
 
             @Suppress("DEPRECATION")
@@ -65,7 +76,16 @@ private fun ContentResolver.writeToFile(
     pdfPrintListener: PdfPrintListener,
 ) {
     val pages = arrayOf(PageRange.ALL_PAGES)
-    val fileDescriptor = openFileDescriptor(file.uri, "rw")
+    // Called in onLayoutFinished, on the main thread: an error thrown out of here (file deleted,
+    // storage removed) would crash the app (BUG-9-03)
+    val fileDescriptor =
+        try {
+            openFileDescriptor(file.uri, "rw") ?: throw IOException("Can not open '${file.uri}'")
+        } catch (e: Exception) {
+            Log.e(TAG, "Opening the PDF file failed", e)
+            pdfPrintListener.onFailure(e.message ?: e.javaClass.name)
+            return
+        }
     val onWriteResult =
         object : PrintDocumentAdapter.WriteResultCallback() {
 

@@ -25,7 +25,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -95,10 +94,6 @@ class PdfExportFailureTest {
             isPinnedToStatus = false,
         )
 
-    @Ignore(
-        "BUG-9-03: une erreur d'écriture du fichier choisi pour l'export PDF sort de l'écouteur" +
-            " de l'impression (fil principal) : plantage au lieu d'un échec signalé"
-    )
     @Test
     fun `a file chosen that can't be written makes the export fail, without crash`() {
         // The folder chosen was deleted while the note was printed
@@ -136,22 +131,22 @@ class PdfExportFailureTest {
      * opens the dialog again, and the last success never comes (a failure is not counted): the
      * dialog stays, and the app can only be killed.
      */
-    @Ignore(
-        "BUG-9-06: un PDF qui échoue avant les autres laisse le dialogue de progression de" +
-            " l'export de plusieurs notes ouvert pour toujours"
-    )
     @Test
     fun `a print that fails before the others ends the progress of the export`() {
         val progress = MutableStateFlow<Progress?>(ExportNotesProgress(total = 3))
         val counter = AtomicInteger(0)
+        val failed = AtomicInteger(0)
+        val ends = mutableListOf<String>()
         // As NotesFragmentViewModel.exportNotesToFolder
         val listener =
             object : PdfPrintListener {
                 override fun onSuccess(file: DocumentFile) {
+                    ends += "success"
                     progress.value = ExportNotesProgress(inProgress = false)
                 }
 
                 override fun onFailure(message: CharSequence?) {
+                    ends += "failure"
                     progress.value = ExportNotesProgress(inProgress = false)
                 }
             }
@@ -165,6 +160,7 @@ class PdfExportFailureTest {
                 counter,
                 3,
                 listener,
+                failed,
             )
         }
         // The first print fails, then the two others end
@@ -175,5 +171,92 @@ class PdfExportFailureTest {
         }
 
         assertEquals("dialog still shown: ${progress.value}", false, progress.value?.inProgress)
+        // The export ends once, as failed: one note of three not exported
+        assertEquals(listOf("failure"), ends)
+        assertEquals(3 to 1, counter.get() to failed.get())
+        assertEquals(emptyList<String>(), application.getExportedPath().list()!!.toList())
+    }
+
+    /**
+     * BUG-9-08: exported to a folder, each note gets a new file, created before it is printed. A
+     * print that fails left this file empty in the folder chosen, as if the note was exported.
+     */
+    @Test
+    fun `a print that fails leaves no file in the folder`() {
+        val folder = File(outputs, "folder").apply { mkdirs() }
+        val failures = mutableListOf<CharSequence?>()
+        exportPdfFileFolder(
+            application,
+            note(),
+            DocumentFile.fromFile(folder),
+            pdfPrintListener =
+                object : PdfPrintListener {
+                    override fun onSuccess(file: DocumentFile) {}
+
+                    override fun onFailure(message: CharSequence?) {
+                        failures += message
+                    }
+                },
+        )
+        assertEquals("file created for the note", 1, folder.list()!!.size)
+
+        prints.single().second.onFailure("write failed")
+
+        assertEquals(listOf<CharSequence?>("write failed"), failures)
+        assertEquals("files left", emptyList<String>(), folder.list()!!.toList())
+        assertEquals(emptyList<String>(), application.getExportedPath().list()!!.toList())
+    }
+
+    /**
+     * BUG-9-06, the same when a note can't even be started (here its folder is missing): counted as
+     * failed, the export of the others ends.
+     */
+    @Test
+    fun `a note that can't be exported to the folder ends the progress of the export`() {
+        val progress = MutableStateFlow<Progress?>(ExportNotesProgress(total = 2))
+        val counter = AtomicInteger(0)
+        val failed = AtomicInteger(0)
+        val ends = mutableListOf<String>()
+        val listener =
+            object : PdfPrintListener {
+                override fun onSuccess(file: DocumentFile) {
+                    ends += "success"
+                    progress.value = ExportNotesProgress(inProgress = false)
+                }
+
+                override fun onFailure(message: CharSequence?) {
+                    ends += "failure"
+                    progress.value = ExportNotesProgress(inProgress = false)
+                }
+            }
+        val folder = File(outputs, "folder").apply { mkdirs() }
+        exportPdfFileFolder(
+            application,
+            note(),
+            DocumentFile.fromFile(folder),
+            pdfPrintListener = listener,
+            progress = progress,
+            counter = counter,
+            total = 2,
+            failed = failed,
+        )
+        exportPdfFileFolder(
+            application,
+            note(),
+            DocumentFile.fromFile(File(outputs, "missing folder")),
+            pdfPrintListener = listener,
+            progress = progress,
+            counter = counter,
+            total = 2,
+            failed = failed,
+        )
+        assertEquals(1, prints.size)
+        val (file, printListener) = prints.single()
+        File(file.uri.path!!).writeBytes("%PDF-1.4\n%%EOF\n".toByteArray())
+        printListener.onSuccess(file)
+
+        assertEquals("dialog still shown: ${progress.value}", false, progress.value?.inProgress)
+        assertEquals(listOf("failure"), ends)
+        assertEquals(listOf("Note.pdf"), folder.list()!!.toList())
     }
 }
