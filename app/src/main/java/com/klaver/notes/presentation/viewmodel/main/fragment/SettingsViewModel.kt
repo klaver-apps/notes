@@ -161,7 +161,7 @@ class SettingsViewModel(
                             { "InputStream for '$uri' is null" },
                         )
                     val (baseNotes, labels) = stream.readAsBackup()
-                    commonDao.importBackup(baseNotes, labels, 0, false)
+                    commonDao.importBackup(baseNotes, labels, 0, duplicateNotes = null)
                 }
             app.showToast(app.toMessage(result))
         }

@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Transaction
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
+import com.klaver.notes.data.imports.DuplicateNotes
 import com.klaver.notes.data.imports.ImportResult
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Label
@@ -15,7 +16,6 @@ import com.klaver.notes.data.model.createNoteUrl
 import com.klaver.notes.data.model.getNoteIdFromUrl
 import com.klaver.notes.data.model.getNoteTypeFromUrl
 import com.klaver.notes.data.model.isNoteUrl
-import com.klaver.notes.data.model.toText
 import com.klaver.notes.utils.NoteSplitUtils
 
 @Dao
@@ -51,15 +51,17 @@ abstract class CommonDao(private val database: NotesDatabase) {
         baseNotes: List<BaseNote>,
         labels: List<Label>,
         readCorrupted: Int,
-        checkDuplicates: Boolean,
+        duplicateNotes: DuplicateNotes?,
     ): ImportResult {
         val dao = database.getBaseNoteDao()
+        // The notes of the app before the import: never those it adds (BUG-10-02)
+        duplicateNotes?.load()
         // Insert notes, splitting oversized text notes instead of truncating
         var insertedCount = 0
         var duplicates = 0
         baseNotes.forEach { note ->
-            // Skip duplicates: same title and same content
-            val duplicateId = if (checkDuplicates) findDuplicateId(note) else null
+            // Skip duplicates: a note of the app with all the same contents
+            val duplicateId = duplicateNotes?.claim(note)
             if (duplicateId == null) {
                 if (note.type == Type.NOTE && note.body.length > MAX_BODY_CHAR_LENGTH) {
                     NoteSplitUtils.splitAndInsertForImport(note, dao)
@@ -94,9 +96,11 @@ abstract class CommonDao(private val database: NotesDatabase) {
         originalIds: List<Long>,
         labels: List<Label>,
         readCorrupted: Int,
-        checkDuplicates: Boolean,
+        duplicateNotes: DuplicateNotes?,
     ): ImportResult {
         val baseNoteDao = database.getBaseNoteDao()
+        // The notes of the app before the restore: never those it adds (BUG-10-02)
+        duplicateNotes?.load()
 
         // 1) Insert notes with splitting; build mapping from original id -> first-part new id
         val idMap = HashMap<Long, Long>(originalIds.size)
@@ -107,7 +111,7 @@ abstract class CommonDao(private val database: NotesDatabase) {
         var duplicates = 0
         for (i in baseNotes.indices) {
             val original = baseNotes[i]
-            val duplicateId = if (checkDuplicates) findDuplicateId(original) else null
+            val duplicateId = duplicateNotes?.claim(original)
             if (duplicateId != null) {
                 // Map the old id to the existing duplicate and do not insert
                 val oldId = originalIds.getOrNull(i)
@@ -173,31 +177,5 @@ abstract class CommonDao(private val database: NotesDatabase) {
             duplicates = duplicates,
             corruptedNotes = corrupted,
         )
-    }
-
-    /**
-     * Returns the id of an existing note that has the same title and the same textual content as
-     * [note], or null if none found. For text notes, compares the body. For list notes, compares
-     * the textual representation of items (including checked state and hierarchy).
-     */
-    private fun findDuplicateId(note: BaseNote): Long? {
-        val dao = database.getBaseNoteDao()
-        val titleMatches = dao.getByTitle(note.title)
-        if (titleMatches.isEmpty()) return null
-        val targetContent = normalizeContent(note)
-        return titleMatches
-            .firstOrNull { existing ->
-                existing.type == note.type && normalizeContent(existing) == targetContent
-            }
-            ?.id
-    }
-
-    private fun normalizeContent(note: BaseNote): String {
-        val raw = if (note.type == Type.NOTE) note.body else note.items.toText()
-        return raw.replace("\r\n", "\n")
-            .replace("\r", "\n")
-            .trim()
-            .replace("\n+".toRegex(), "\n")
-            .replace("[\t ]+".toRegex(), " ")
     }
 }

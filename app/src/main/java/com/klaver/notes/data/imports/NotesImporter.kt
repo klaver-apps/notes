@@ -16,20 +16,25 @@ import com.klaver.notes.data.model.Audio
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.data.model.toText
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.NoteSplitUtils
+import com.klaver.notes.utils.backup.deleteUnreferencedAttachments
 import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importFile
 import com.klaver.notes.utils.backup.importImage
 import com.klaver.notes.utils.deleteRecursivelyNoFollow
+import com.klaver.notes.utils.getCurrentAudioDirectory
+import com.klaver.notes.utils.getCurrentFilesDirectory
+import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.io.File
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 data class ImportResult(val inserted: Int, val duplicates: Int, val corruptedNotes: Int)
 
@@ -41,6 +46,7 @@ class NotesImporter(private val app: Application, private val database: NotesDat
         progress: MutableStateFlow<Progress?>? = null,
     ): ImportResult {
         val tempDir = File(app.cacheDir, "${IMPORT_CACHE_FOLDER}_${UUID.randomUUID()}")
+        val imported = mutableListOf<File>()
         if (!tempDir.exists()) {
             tempDir.mkdirs()
         }
@@ -77,6 +83,20 @@ class NotesImporter(private val app: Application, private val database: NotesDat
             val importedAudios = dataFolder?.let {
                 importAudios(audios, it, progress, totalFiles, counter)
             }
+            // Files written by the import: those of the notes skipped are deleted at the end
+            app.getCurrentImagesDirectory()?.let { folder ->
+                importedImages?.values?.filterNotNull()?.mapTo(imported) {
+                    File(folder, it.localName)
+                }
+            }
+            app.getCurrentFilesDirectory()?.let { folder ->
+                importedFiles?.values?.filterNotNull()?.mapTo(imported) {
+                    File(folder, it.localName)
+                }
+            }
+            app.getCurrentAudioDirectory()?.let { folder ->
+                importedAudios?.values?.filterNotNull()?.mapTo(imported) { File(folder, it.name) }
+            }
             // Without a folder of data (JSON, plain text), the files of the attachments don't come
             // with the notes: their names are left out, they could name any file of the app
             // ('../../databases/NotallyDatabase'), which deleting the note would then delete.
@@ -92,11 +112,13 @@ class NotesImporter(private val app: Application, private val database: NotesDat
             }
             // Insert notes with split handling for oversized text notes, skipping duplicates
             val dao = database.getBaseNoteDao()
+            // The notes of the app before the import: never those it adds (BUG-10-02)
+            val duplicateNotes = app.duplicateNotes(dao).apply { load() }
             var insertedCount = 0
             var corruptedCount = 0
             val totalCandidates = notes.size
             notes.forEach { note ->
-                val dup = findDuplicateId(note)
+                val dup = duplicateNotes.claim(note)
                 if (dup == null) {
                     try {
                         if (note.type == Type.NOTE && note.body.length > MAX_BODY_CHAR_LENGTH) {
@@ -135,6 +157,9 @@ class NotesImporter(private val app: Application, private val database: NotesDat
             )
         } finally {
             tempDir.deleteRecursivelyNoFollow()
+            withContext(NonCancellable) {
+                app.deleteUnreferencedAttachments(database.getBaseNoteDao(), imported)
+            }
         }
     }
 
@@ -236,27 +261,6 @@ class NotesImporter(private val app: Application, private val database: NotesDat
             val file = File(this, path)
             return if (file.canonicalPath.startsWith(canonicalPath + File.separator)) file else null
         }
-    }
-
-    private fun findDuplicateId(note: com.klaver.notes.data.model.BaseNote): Long? {
-        val dao = database.getBaseNoteDao()
-        val titleMatches = dao.getByTitle(note.title)
-        if (titleMatches.isEmpty()) return null
-        val target = normalizeContent(note)
-        return titleMatches
-            .firstOrNull { existing ->
-                existing.type == note.type && normalizeContent(existing) == target
-            }
-            ?.id
-    }
-
-    private fun normalizeContent(note: com.klaver.notes.data.model.BaseNote): String {
-        val raw = if (note.type == Type.NOTE) note.body else note.items.toText()
-        return raw.replace("\r\n", "\n")
-            .replace("\r", "\n")
-            .trim()
-            .replace("\n+".toRegex(), "\n")
-            .replace("[\t ]+".toRegex(), " ")
     }
 }
 
