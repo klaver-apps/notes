@@ -3,7 +3,6 @@ package com.klaver.notes.data.imports.txt
 import com.klaver.notes.data.model.ListItem
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -103,15 +102,6 @@ class ListMarkersFuzzTest {
         }
     }
 
-    /**
-     * BUG-6-04: a marker right before a line separator other than a new line (U+2028, U+2029,
-     * U+0085) ending the line. Remove once fixed: the fuzz then fails if it happens again.
-     */
-    private val bug604 = Regex("[ \t]*(?:(?:[-*][ \t]+)?\\[[ xX✓]]|[-*])[\u0085\u2028\u2029]")
-
-    private fun hitsKnownBug(text: String) =
-        text.split("\r\n", "\n", "\r").any { bug604.matches(it) }
-
     private fun ListItem.describe() =
         (if (isChild) "> " else "") + (if (checked) "[x] " else "[ ] ") + body
 
@@ -119,7 +109,6 @@ class ListMarkersFuzzTest {
     fun `random texts give one item per line with text, only its marker taken off`() {
         val failures = mutableListOf<String>()
         var cases = 0
-        var known = 0
         for (seed in 0 until 3_000) {
             val random = Random(seed)
             val text = randomText(random)
@@ -137,18 +126,13 @@ class ListMarkersFuzzTest {
             val items = text.extractListItems(regex)
             val actual = items.map { it.describe() }
             if (actual != expected || items.map { it.order } != items.indices.toList()) {
-                if (hitsKnownBug(text)) {
-                    known++
-                    continue
-                }
                 failures +=
                     "seed $seed ${text.escape()}\n  expected $expected\n  actual   $actual " +
                         "orders ${items.map { it.order }}"
             }
         }
         assertEquals(
-            "$cases texts ($known with BUG-6-04), ${failures.size} failures:\n" +
-                failures.take(5).joinToString("\n"),
+            "$cases texts, ${failures.size} failures:\n" + failures.take(5).joinToString("\n"),
             0,
             failures.size,
         )
@@ -156,7 +140,6 @@ class ListMarkersFuzzTest {
 
     // BUG-6-04
 
-    @Ignore("BUG-6-04: un marqueur suivi d'un séparateur de ligne U+2028 ou U+0085 en fin de ligne")
     @Test
     fun `a marker before a line separator ending the line is part of the text`() {
         val text = "Pain\n*\u2028\n[x]\u0085"
@@ -233,7 +216,6 @@ class ListMarkersFuzzTest {
             val regex = text.findListSyntaxRegex(checkContains = true, plainNewLineAllowed = true)
             val back = regex?.let { text.extractListItems(it) }?.map { it.body }
             if (back != bodies || text.extractListItems(regex!!).any { it.checked || it.isChild }) {
-                if (hitsKnownBug(text)) continue
                 failures += "seed $seed ${text.escape()}\n  back $back"
             }
         }
