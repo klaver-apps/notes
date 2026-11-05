@@ -16,6 +16,7 @@ import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.dp
+import com.klaver.notes.presentation.showToast
 import com.klaver.notes.utils.audio.AudioRecordService
 import com.klaver.notes.utils.audio.LocalBinder
 import com.klaver.notes.utils.audio.Status
@@ -136,8 +137,12 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
     }
 
     private fun stopRecording(service: AudioRecordService) {
-        service.stop()
-        setResult(RESULT_OK)
+        if (service.stop()) {
+            setResult(RESULT_OK)
+        } else {
+            // Stopped right after the start: nothing recorded (BUG-9-09)
+            showToast(R.string.something_went_wrong)
+        }
         finish()
     }
 

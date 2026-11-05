@@ -4,11 +4,14 @@ import android.app.Service
 import android.content.Intent
 import android.media.MediaRecorder
 import android.os.SystemClock
+import android.util.Log
 import com.klaver.notes.utils.audio.Status.PAUSED
 import com.klaver.notes.utils.audio.Status.RECORDING
 import com.klaver.notes.utils.getTempAudioFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+
+private const val TAG = "AudioRecordService"
 
 class AudioRecordService : Service() {
 
@@ -58,9 +61,24 @@ class AudioRecordService : Service() {
         lastStart = 0L
     }
 
-    fun stop() {
-        recorder.stop()
-        stopSelf()
+    /**
+     * Ends the recording.
+     *
+     * @return whether the file holds a recording: [MediaRecorder.stop] throws when no audio was
+     *   received yet (stopped right after the start), which crashed the app (BUG-9-09). The file is
+     *   then not a recording, and is deleted.
+     */
+    fun stop(): Boolean {
+        return try {
+            recorder.stop()
+            true
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Stopping the recording failed: no audio recorded", e)
+            getTempAudioFile().delete()
+            false
+        } finally {
+            stopSelf()
+        }
     }
 
     fun getBase(): Long {

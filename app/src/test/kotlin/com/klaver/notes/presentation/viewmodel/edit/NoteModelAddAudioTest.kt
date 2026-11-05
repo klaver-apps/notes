@@ -8,6 +8,7 @@ import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getTempAudioFile
 import java.util.Collections
 import kotlinx.coroutines.runBlocking
@@ -15,7 +16,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -64,10 +64,6 @@ class NoteModelAddAudioTest {
         NotesPreferences.clearInstance()
     }
 
-    @Ignore(
-        "BUG-9-04: NoteModel.addAudio n'attrape aucune exception : un enregistrement absent" +
-            " fait planter l'app"
-    )
     @Test
     fun `a recording missing is not added, without crash`() {
         val model = EditActivityViewModel(application, NotesPreferences.getInstance(application))
@@ -84,5 +80,10 @@ class NoteModelAddAudioTest {
 
         assertEquals("uncaught (crash): $uncaught", emptyList<Throwable>(), uncaught.toList())
         assertEquals(emptyList<Any>(), model.audios.value)
+        assertEquals(
+            "file left in the audios",
+            emptyList<String>(),
+            application.getCurrentAudioDirectory()?.list()?.toList() ?: emptyList<String>(),
+        )
     }
 }

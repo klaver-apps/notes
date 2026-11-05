@@ -12,6 +12,7 @@ import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
+import android.util.Log
 import androidx.core.text.getSpans
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -56,6 +57,7 @@ import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getTempAudioFile
 import com.klaver.notes.utils.scheduleReminder
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +66,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+private const val TAG = "NoteModel"
 
 data class BackupFile(val targetPath: String, val file: File)
 
@@ -183,9 +187,24 @@ open class NoteModel(
         }
     }
 
+    /**
+     * Adds the recording just made ("Temp.m4a" of the external cache). A recording missing (cache
+     * cleared while recording) or unreadable is told to the user: thrown out of this coroutine, it
+     * crashed the app (BUG-9-04).
+     */
     fun addAudio() {
         viewModelScope.launch(Dispatchers.IO) {
-            val audio = app.importAudio(app.getTempAudioFile(), true)
+            val audio =
+                try {
+                    app.importAudio(app.getTempAudioFile(), true)
+                } catch (e: IOException) {
+                    onAudioNotAdded(e)
+                    return@launch
+                } catch (e: RuntimeException) {
+                    // MediaMetadataRetriever on a file that is not an audio
+                    onAudioNotAdded(e)
+                    return@launch
+                }
             attachmentMutex.withLock {
                 val copy = ArrayList(audios.value)
                 copy.add(audio)
@@ -193,6 +212,11 @@ open class NoteModel(
                 updateAudios()
             }
         }
+    }
+
+    private fun onAudioNotAdded(e: Exception) {
+        Log.e(TAG, "Adding the recording failed", e)
+        app.showToast(R.string.something_went_wrong)
     }
 
     fun deleteAudio(audio: Audio) {
