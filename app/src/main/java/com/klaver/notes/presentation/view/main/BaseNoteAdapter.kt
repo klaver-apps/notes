@@ -15,6 +15,7 @@ import com.klaver.notes.presentation.view.main.sorting.BaseNoteColorSort
 import com.klaver.notes.presentation.view.main.sorting.BaseNoteCreationDateSort
 import com.klaver.notes.presentation.view.main.sorting.BaseNoteModifiedDateSort
 import com.klaver.notes.presentation.view.main.sorting.BaseNoteTitleSort
+import com.klaver.notes.presentation.view.main.sorting.ItemSort
 import com.klaver.notes.presentation.view.misc.ItemListener
 import com.klaver.notes.presentation.viewmodel.preference.DateFormat
 import com.klaver.notes.presentation.viewmodel.preference.NotesSort
@@ -36,7 +37,9 @@ class BaseNoteAdapter(
 
     private var searchKeyword: String = ""
 
-    private var list = SortedList(Item::class.java, notesSortCallback(this))
+    /** The sort of [list]. */
+    private var sortCallback: SortedListAdapterCallback<Item> = notesSortCallback(this)
+    private var list = SortedList(Item::class.java, sortCallback)
 
     override fun getItemViewType(position: Int): Int {
         return when (list[position]) {
@@ -156,6 +159,8 @@ class BaseNoteAdapter(
         get() = list.toList()
 
     fun submitList(items: List<Item>) {
+        // The notes sorted by their notifications are compared at the time of the list
+        (sortCallback as? ItemSort)?.freezeTime()
         list.replaceAll(items)
     }
 
@@ -165,6 +170,7 @@ class BaseNoteAdapter(
             mutableList.add(list[i])
         }
         list.clear()
+        this.sortCallback = sortCallback
         list = SortedList(Item::class.java, sortCallback)
         list.addAll(mutableList)
     }
