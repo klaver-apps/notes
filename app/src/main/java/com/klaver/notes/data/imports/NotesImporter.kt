@@ -25,6 +25,7 @@ import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importFile
 import com.klaver.notes.utils.backup.importImage
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +44,7 @@ class NotesImporter(private val app: Application, private val database: NotesDat
             tempDir.mkdirs()
         }
         try {
-            val (notes, importDataFolder) =
+            val (parsedNotes, importDataFolder) =
                 try {
                     when (importSource) {
                         ImportSource.GOOGLE_KEEP -> GoogleKeepImporter()
@@ -57,25 +58,36 @@ class NotesImporter(private val app: Application, private val database: NotesDat
                     progress?.value = ImportProgress(inProgress = false)
                     throw e
                 }
-            val labelDao = database.getLabelDao()
-            val maxOrder = labelDao.getMaxOrder() ?: -1
-            labelDao.insert(
-                notes
-                    .flatMap { it.labels }
-                    .distinct()
-                    .sorted()
-                    .mapIndexed { index, value -> Label(value, maxOrder + 1 + index) }
-            )
-            val files = notes.flatMap { it.files }.distinct()
-            val images = notes.flatMap { it.images }.distinct()
-            val audios = notes.flatMap { it.audios }.distinct()
+            val files = parsedNotes.flatMap { it.files }.distinct()
+            val images = parsedNotes.flatMap { it.images }.distinct()
+            val audios = parsedNotes.flatMap { it.audios }.distinct()
             val totalFiles = files.size + images.size + audios.size
             val counter = AtomicInteger(1)
             progress?.value = ImportProgress(total = totalFiles, stage = ImportStage.IMPORT_FILES)
-            importDataFolder?.let {
+            val dataFolder = importDataFolder
+            // Each attachment imported once, then given to every note that has it. One that can't
+            // be imported (missing from the export, or outside of it) is left out of its notes.
+            val importedFiles = dataFolder?.let {
                 importFiles(files, it, NoteModel.FileType.ANY, progress, totalFiles, counter)
+            }
+            val importedImages = dataFolder?.let {
                 importFiles(images, it, NoteModel.FileType.IMAGE, progress, totalFiles, counter)
+            }
+            val importedAudios = dataFolder?.let {
                 importAudios(audios, it, progress, totalFiles, counter)
+            }
+            val notes = parsedNotes.map { note ->
+                note.copy(
+                    files =
+                        importedFiles?.let { note.files.mapNotNull { file -> it[file] } }
+                            ?: note.files,
+                    images =
+                        importedImages?.let { note.images.mapNotNull { image -> it[image] } }
+                            ?: note.images,
+                    audios =
+                        importedAudios?.let { note.audios.mapNotNull { audio -> it[audio] } }
+                            ?: note.audios,
+                )
             }
             // Insert notes with split handling for oversized text notes, skipping duplicates
             val dao = database.getBaseNoteDao()
@@ -104,6 +116,16 @@ class NotesImporter(private val app: Application, private val database: NotesDat
                     }
                 }
             }
+            // After the notes: an import that fails before leaves no label without notes
+            val labelDao = database.getLabelDao()
+            val maxOrder = labelDao.getMaxOrder() ?: -1
+            labelDao.insert(
+                notes
+                    .flatMap { it.labels }
+                    .distinct()
+                    .sorted()
+                    .mapIndexed { index, value -> Label(value, maxOrder + 1 + index) }
+            )
             progress?.value = ImportProgress(inProgress = false)
             return ImportResult(
                 inserted = insertedCount,
@@ -115,6 +137,10 @@ class NotesImporter(private val app: Application, private val database: NotesDat
         }
     }
 
+    /**
+     * Imports [files] from [sourceFolder]: each one mapped to the attachment imported, or to null
+     * when it can't be (missing, unreadable, or outside of [sourceFolder]).
+     */
     private suspend fun importFiles(
         files: List<FileAttachment>,
         sourceFolder: File,
@@ -122,52 +148,93 @@ class NotesImporter(private val app: Application, private val database: NotesDat
         progress: MutableStateFlow<Progress?>?,
         total: Int?,
         counter: AtomicInteger?,
-    ) {
-        files.forEach { file ->
-            val uri = File(sourceFolder, file.localName).toUri()
-            val (fileAttachment, error) =
-                if (fileType == NoteModel.FileType.IMAGE) app.importImage(uri, file.mimeType)
-                else app.importFile(uri, file.mimeType)
-            fileAttachment?.let {
-                file.localName = fileAttachment.localName
-                file.originalName = fileAttachment.originalName
-                file.mimeType = fileAttachment.mimeType
-            }
-            error?.let { Log.e(TAG, "Failed to import: $error") }
+    ): Map<FileAttachment, FileAttachment?> {
+        return files.associateWith { file ->
+            val source = sourceFolder.fileInside(file.localName)
+            val imported =
+                if (source == null) {
+                    Log.e(TAG, "Not importing '${file.localName}': outside of the imported data")
+                    null
+                } else {
+                    val uri = source.toUri()
+                    val (fileAttachment, error) =
+                        if (fileType == NoteModel.FileType.IMAGE) {
+                            app.importImage(uri, file.mimeType)
+                        } else app.importFile(uri, file.mimeType)
+                    error?.let { Log.e(TAG, "Failed to import: $error") }
+                    fileAttachment
+                }
             progress?.value =
                 ImportProgress(
                     current = counter!!.getAndIncrement(),
                     total = total!!,
                     stage = ImportStage.IMPORT_FILES,
                 )
+            imported
         }
     }
 
+    /** Imports [audios] from [sourceFolder], like [importFiles]. */
     private suspend fun importAudios(
         audios: List<Audio>,
         sourceFolder: File,
         progress: MutableStateFlow<Progress?>?,
         totalFiles: Int,
         counter: AtomicInteger,
-    ) {
-        audios.forEach { originalAudio ->
-            val file = File(sourceFolder, originalAudio.name)
-            val audio = app.importAudio(file, false)
-            originalAudio.name = audio.name
-            originalAudio.duration = if (audio.duration == 0L) null else audio.duration
-            originalAudio.timestamp = audio.timestamp
+    ): Map<Audio, Audio?> {
+        return audios.associateWith { originalAudio ->
+            val source = sourceFolder.fileInside(originalAudio.name)
+            val imported =
+                when {
+                    source == null -> {
+                        Log.e(TAG, "Not importing '${originalAudio.name}': outside of the data")
+                        null
+                    }
+                    !source.isFile -> {
+                        // Missing: a Takeout split in several archives
+                        Log.e(TAG, "Not importing '${originalAudio.name}': missing")
+                        null
+                    }
+                    else ->
+                        try {
+                            val audio = app.importAudio(source, false)
+                            originalAudio.copy(
+                                name = audio.name,
+                                duration = if (audio.duration == 0L) null else audio.duration,
+                                timestamp = audio.timestamp,
+                            )
+                        } catch (e: IOException) {
+                            Log.e(TAG, "Failed to import '${originalAudio.name}'", e)
+                            null
+                        } catch (e: RuntimeException) {
+                            // MediaMetadataRetriever on a file that is not an audio
+                            Log.e(TAG, "Failed to import '${originalAudio.name}'", e)
+                            null
+                        }
+                }
             progress?.value =
                 ImportProgress(
                     current = counter.getAndIncrement(),
                     total = totalFiles,
                     stage = ImportStage.IMPORT_FILES,
                 )
+            imported
         }
     }
 
     companion object {
         private const val TAG = "NotesImporter"
         const val IMPORT_CACHE_FOLDER = "imports"
+
+        /**
+         * The file [path] of the imported data, null if it leaves this folder ('../', absolute
+         * path): an attachment path comes from the imported file, it must not reach a private file
+         * of the app.
+         */
+        fun File.fileInside(path: String): File? {
+            val file = File(this, path)
+            return if (file.canonicalPath.startsWith(canonicalPath + File.separator)) file else null
+        }
     }
 
     private fun findDuplicateId(note: com.klaver.notes.data.model.BaseNote): Long? {
