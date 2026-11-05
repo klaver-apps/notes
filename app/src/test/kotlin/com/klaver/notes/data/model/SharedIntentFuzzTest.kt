@@ -13,7 +13,6 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -66,10 +65,6 @@ class SharedIntentFuzzTest {
 
     // BUG-4-03
 
-    @Ignore(
-        "BUG-4-03: un texte partagé avec du style (Spanned, ex. ShareCompat.setHtmlText) est " +
-            "perdu : la note s'ouvre vide (getStringExtra renvoie null pour un CharSequence)"
-    )
     @Test
     fun `a styled shared text becomes the text of the note`() {
         val styled = SpannableString("Bonjour").apply { setSpan(StyleSpan(1), 0, 3, 0) }
@@ -77,7 +72,6 @@ class SharedIntentFuzzTest {
         assertEquals("Bonjour", note.text)
     }
 
-    @Ignore("BUG-4-03: voir le test ci-dessus")
     @Test
     fun `random styled shared texts and subjects are kept`() {
         val failures = mutableListOf<String>()

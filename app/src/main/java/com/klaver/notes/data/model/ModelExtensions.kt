@@ -654,7 +654,12 @@ data class SharedNote(
 )
 
 fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
-    val title = getStringExtra(Intent.EXTRA_SUBJECT) ?: data?.let { context.getFileName(it) } ?: ""
+    // EXTRA_TEXT and EXTRA_SUBJECT are CharSequences: a styled text arrives as a Spanned, which
+    // getStringExtra drops (it only returns a String)
+    val title =
+        getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
+            ?: data?.let { context.getFileName(it) }
+            ?: ""
     val intentFiles =
         IntentCompat.getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java)
             ?: IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.let {
@@ -678,7 +683,7 @@ fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
                         context.showToast(R.string.cant_load_file)
                         null
                     }
-            } ?: getStringExtra(Intent.EXTRA_TEXT) ?: "")
+            } ?: getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: "")
             .let {
                 if (it.length > MAX_BODY_CHAR_LENGTH) {
                     context.showToast(
