@@ -24,6 +24,7 @@ import com.klaver.notes.utils.NoteSplitUtils
 import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importFile
 import com.klaver.notes.utils.backup.importImage
+import com.klaver.notes.utils.deleteRecursivelyNoFollow
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -133,7 +134,7 @@ class NotesImporter(private val app: Application, private val database: NotesDat
                 corruptedNotes = corruptedCount,
             )
         } finally {
-            tempDir.deleteRecursively()
+            tempDir.deleteRecursivelyNoFollow()
         }
     }
 

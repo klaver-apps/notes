@@ -23,7 +23,6 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.progress.DeleteAttachmentProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
 import java.io.File
-import java.io.FileFilter
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
@@ -247,6 +246,13 @@ fun ContextWrapper.migrateAllAttachments(toPrivate: Boolean): Pair<Int, Int> {
             // there in both modes, see resolveAttachmentFile), or a file left by an import cut
             // short
             if (TemporaryFiles.isTemporary(file.name)) return@forEach
+            // Never an attachment: a link restored from a backup by a version before BUG-9-07,
+            // whose target (any file of the app, the database) the copy would write to the
+            // public folder. Left where it is, read by nothing (see attachmentFile)
+            if (file.isSymbolicLink()) {
+                Log.w(TAG, "Not moving '${file.absolutePath}': a symbolic link")
+                return@forEach
+            }
             try {
                 val target = File(dstRoot, file.name)
                 file.copyTo(target, overwrite = true)
@@ -309,11 +315,14 @@ fun File.rename(newName: String): Boolean {
     return true // If move failed, an exception would have been thrown
 }
 
+/**
+ * Deletes everything this folder holds, keeping the folder: a symbolic link is deleted itself,
+ * never what it names ([deleteRecursivelyNoFollow]).
+ */
 fun File.clearDirectory() {
-    val files = listFiles()
-    if (files != null) {
-        for (file in files) {
-            file.delete()
+    listFiles()?.forEach { file ->
+        if (!file.deleteRecursivelyNoFollow()) {
+            Log.w(TAG, "Deleting '${file.absolutePath}' failed")
         }
     }
 }
@@ -349,8 +358,8 @@ fun File.toRelativePathFrom(baseFolderName: String): String {
 }
 
 fun File.recreateDir(): File {
-    if (exists()) {
-        deleteRecursively()
+    if (exists() || isSymbolicLink()) {
+        deleteRecursivelyNoFollow()
     }
     mkdirs()
     return this
@@ -631,9 +640,12 @@ private fun Context.deleteCacheLeftovers(olderThan: Long): Int {
     val leftovers = inCache + restoring
     var deleted = 0
     leftovers
-        .filter { it.lastModified() < olderThan }
+        // The date of a link itself: File.lastModified gives the one of its target
+        .filter { it.lastModifiedNoFollow() < olderThan }
         .forEach { file ->
-            if (file.deleteRecursively()) {
+            // Never what a link names: a link left there by a restore of a version before
+            // BUG-9-02 to the attachments made it delete every attachment
+            if (file.deleteRecursivelyNoFollow()) {
                 deleted++
             } else {
                 Log.w(TAG, "Deleting the working file left '${file.name}' failed")
@@ -716,7 +728,7 @@ fun ContextWrapper.keepOnlyNewest(parentDir: File, keepCount: Int) {
                         foldersToDelete.joinToString("', '")
                     }",
             )
-            foldersToDelete.forEach { it.deleteRecursively() }
+            foldersToDelete.forEach { it.deleteRecursivelyNoFollow() }
         }
 }
 
@@ -762,12 +774,6 @@ fun String.mimeTypeToFileExtension(): String? {
 
 fun String.getMimeType(): String? {
     return URLConnection.guessContentTypeFromName(this)
-}
-
-fun File.listFilesRecursive(filter: FileFilter? = null): List<File> {
-    val files = mutableListOf<File>()
-    files.addAll(walkTopDown().filter { filter?.accept(it) ?: true })
-    return files
 }
 
 const val MIME_TYPE_ZIP = "application/zip"

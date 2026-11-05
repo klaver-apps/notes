@@ -55,9 +55,12 @@ import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.TemporaryFiles
 import com.klaver.notes.utils.ZipVerificationException
+import com.klaver.notes.utils.copyRecursivelyNoFollow
 import com.klaver.notes.utils.copyToLarge
 import com.klaver.notes.utils.createChannelIfNotExists
 import com.klaver.notes.utils.createFileSafe
+import com.klaver.notes.utils.deleteRecursivelyNoFollow
+import com.klaver.notes.utils.extractAllNoLinks
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getCurrentMediaRoot
 import com.klaver.notes.utils.getDocumentFolder
@@ -402,7 +405,7 @@ suspend fun ContextWrapper.autoBackupOnSave(
                         true
                     } catch (e: ZipException) {
                         preserveUnreadableBackup(folder, existingBackup, e)
-                        previousDir.deleteRecursively()
+                        previousDir.deleteRecursivelyNoFollow()
                         previousDir.mkdirs()
                         false
                     }
@@ -420,7 +423,7 @@ suspend fun ContextWrapper.autoBackupOnSave(
                 }
             } else {
                 Log.d(TAG, "Creating partial auto backup for Note ${savedNote.id}")
-                previousDir.copyRecursively(newDir, overwrite = true)
+                previousDir.copyRecursivelyNoFollow(newDir)
                 val (_, databaseFile) = copyDatabase()
                 try {
                     toBackupFiles(savedNote, databaseFile, newDir).forEach { backupFile ->
@@ -467,7 +470,8 @@ suspend fun ContextWrapper.autoBackupOnSave(
             }
             tryPostErrorNotification(e)
         } finally {
-            workDir.deleteRecursively()
+            // Never what a link names (BUG-9-01): none is extracted, but a folder of the cache
+            workDir.deleteRecursivelyNoFollow()
         }
     }
 }
@@ -535,7 +539,7 @@ private fun ContextWrapper.extractBackupWithAnyPassword(
                 return
             } catch (e: ZipException) {
                 lastException = e
-                outputDir.deleteRecursively()
+                outputDir.deleteRecursivelyNoFollow()
                 outputDir.mkdirs()
             }
         }
@@ -676,7 +680,9 @@ private fun zipDirectory(sourceDir: File, zip: File, password: String) {
 
 private fun extractZipToDirectory(zip: File, outputDir: File, password: String) {
     val zipFile = ZipFile(zip, if (isBackupPasswordSet(password)) password.toCharArray() else null)
-    zipFile.extractAll(outputDir.absolutePath)
+    // Without the symbolic links: a link to the attachments in the previous backup (a file put in
+    // the folder of the backups) made the deletion of the working folder delete them (BUG-9-01)
+    zipFile.extractAllNoLinks(outputDir)
 }
 
 private fun ContextWrapper.requireBackupFolder(path: String, msg: String): DocumentFile? {

@@ -27,6 +27,9 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.BasicFileAttributeView
+import java.nio.file.attribute.FileTime
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -327,10 +330,23 @@ class TemporaryFilesFuzzTest {
                         }
                     }
                     7 -> {
-                        // A link in the cache root, named as a working file: never its target
-                        val link = cache.link("export${digits}tmp", target)
-                        // The date of a link is the one of its target
-                        entries += Entry(link, before < now - day, "link in the cache")
+                        // A link in the cache root, named as a working file, to a file or to a
+                        // folder: never its target nor what the folder holds (BUG-9-02)
+                        val link =
+                            cache.link(
+                                "export${digits}tmp",
+                                if (random.nextBoolean()) target else targetFolder,
+                            )
+                        // Dated by itself, never by its target (BUG-9-02): old or recent,
+                        // whatever the date of the target
+                        val linkTime = if (random.nextBoolean()) before else since
+                        Files.getFileAttributeView(
+                                link.toPath(),
+                                BasicFileAttributeView::class.java,
+                                LinkOption.NOFOLLOW_LINKS,
+                            )
+                            .setTimes(FileTime.fromMillis(linkTime), null, null)
+                        entries += Entry(link, linkTime < now - day, "link in the cache")
                     }
                 }
             }
