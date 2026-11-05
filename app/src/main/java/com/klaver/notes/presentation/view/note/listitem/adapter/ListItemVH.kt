@@ -564,17 +564,26 @@ class ListItemVH(
                     if (items.isNotEmpty()) {
                         listManager.startBatchChange(start)
                         val position = absoluteAdapterPosition
-                        val itemHadTextBefore = text.trim().length > count
-                        val firstPastedItemBody = items.firstBodyOrEmptyString()
-                        val updatedText =
-                            if (itemHadTextBefore) {
-                                text.substring(0, start) + firstPastedItemBody
-                            } else firstPastedItemBody
-                        editText.changeText(position, updatedText)
+                        // What the item had before and after the place of the paste is kept, as
+                        // in a text editor: the first line pasted follows the text before, the
+                        // text after follows the last line pasted
+                        val textBefore = text.substring(0, start).ifBlank { "" }
+                        val textAfter = text.substring(start + count).ifBlank { "" }
+                        val lastPastedItem = items.last()
+                        // Where the cursor goes: right after the last line pasted
+                        val cursorPos =
+                            if (items.size == 1) textBefore.length + lastPastedItem.body.length
+                            else lastPastedItem.body.length
+                        lastPastedItem.body += textAfter
+                        editText.changeText(position, textBefore + items.firstBodyOrEmptyString())
                         items.drop(1).forEachIndexed { index, it ->
                             listManager.add(position + 1 + index, it, pushChange = false)
                         }
-                        listManager.finishBatchChange(position + items.size - 1)
+                        val focusedPos = position + items.size - 1
+                        listManager.finishBatchChange(focusedPos, cursorPos)
+                        if (items.size == 1) {
+                            editText.setSelection(cursorPos.coerceAtMost(editText.length()))
+                        } else listManager.focusItem(focusedPos, cursorPos)
                     }
                 }
         }
