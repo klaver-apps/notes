@@ -76,6 +76,15 @@ class EditorFileLifecycleFuzzTest {
         ShadowLooper.idleMainLooper()
     }
 
+    /**
+     * Destroys an editor left open at the end of a test: else it keeps its memory (the themes of
+     * Robolectric, several MB per editor) until the end of the tests, which then run out of it.
+     */
+    private fun ActivityController<*>.close() {
+        if (!get().isDestroyed) pause().stop().destroy()
+        idle()
+    }
+
     private fun notes() = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().getAll() }
 
     private fun fileIntent(activity: Class<out Activity>, uri: Uri) =
@@ -186,6 +195,7 @@ class EditorFileLifecycleFuzzTest {
         idle()
 
         assertEquals("Fichier modifié", target.readText())
+        controller.close()
     }
 
     /**
@@ -227,6 +237,7 @@ class EditorFileLifecycleFuzzTest {
         idle()
 
         assertEquals(listOf("Perso"), controller.get().noteModel.labels)
+        controller.close()
     }
 
     // BUG-5-05
@@ -253,6 +264,7 @@ class EditorFileLifecycleFuzzTest {
         assertEquals("Fichier modifié", second.get().body.text.toString())
         // Edited in place: still no note
         assertEquals(0, notes().size)
+        second.close()
     }
 
     // BUG-5-06
@@ -276,6 +288,7 @@ class EditorFileLifecycleFuzzTest {
         idle()
 
         assertEquals(listOf("Fichier"), notes().map { it.body })
+        controller.close()
     }
 
     @Test
@@ -298,6 +311,7 @@ class EditorFileLifecycleFuzzTest {
             notes.single().id,
             opened.getLongExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, -1L),
         )
+        controller.close()
     }
 
     @Test

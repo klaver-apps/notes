@@ -19,7 +19,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -172,7 +171,6 @@ class SelectionMoveUndoFuzzTest {
      * modification included (the sort by date of modification, the delay before a note in the
      * deleted notes is removed for good).
      */
-    @Ignore("BUG-5-07: annuler la mise à la corbeille change la date de modification des notes")
     @Test
     fun `undoing a move gives back each note as it was`() {
         val failures = mutableListOf<String>()

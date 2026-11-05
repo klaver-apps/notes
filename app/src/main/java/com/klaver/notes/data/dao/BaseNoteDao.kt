@@ -192,6 +192,11 @@ interface BaseNoteDao {
     )
     suspend fun move(ids: LongArray, folder: Folder, timestamp: Long)
 
+    @Query(
+        "UPDATE BaseNote SET folder = :folder, modifiedTimestamp = :modifiedTimestamp WHERE id = :id"
+    )
+    suspend fun move(id: Long, folder: Folder, modifiedTimestamp: Long)
+
     @Query("SELECT DISTINCT color FROM BaseNote") suspend fun getAllColors(): List<String>
 
     @Query("UPDATE BaseNote SET color = :color WHERE id IN (:ids)")
