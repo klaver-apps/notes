@@ -12,13 +12,20 @@ import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Header
 import com.klaver.notes.data.model.Item
 import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.Reminder
+import com.klaver.notes.data.model.Repetition
+import com.klaver.notes.data.model.RepetitionTimeUnit
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.createItemsFromNotes
+import com.klaver.notes.presentation.view.main.sorting.BaseNoteLastNotificationSort
+import com.klaver.notes.presentation.view.main.sorting.BaseNoteMostRecentNotificationSort
+import com.klaver.notes.presentation.view.main.sorting.BaseNoteNextNotificationSort
 import com.klaver.notes.presentation.view.main.sorting.ItemSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesSortBy
 import com.klaver.notes.presentation.viewmodel.preference.SortDirection
 import com.klaver.notes.test.FakeAndroidKeyStore
+import java.util.Date
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -277,5 +284,81 @@ class NotesSortFuzzTest {
             }
         }
         assertEquals(120 * 40, cases)
+    }
+
+    /** Reminders of a note: none, past, upcoming, repeated, far from now (stable while sorting). */
+    private fun reminders(random: Random): List<Reminder> {
+        val now = System.currentTimeMillis()
+        val day = 86_400_000L
+        return List(random.nextInt(3)) { index ->
+            // Never within two hours of now, nor any of its repetitions: a notification passing
+            // while sorting changes the order (the sorts read the current time)
+            val days = random.nextInt(1, 30) * (if (random.nextBoolean()) 1 else -1)
+            val date = Date(now + days * day + random.nextInt(2, 6) * 3_600_000L + 1_800_000L)
+            val repetition =
+                if (random.nextInt(3) == 0)
+                    Repetition(
+                        random.nextInt(1, 4),
+                        RepetitionTimeUnit.entries.drop(2).random(random),
+                    )
+                else null
+            Reminder(index.toLong(), date, repetition)
+        }
+    }
+
+    /**
+     * Fuzz (iteration 5): the sorts by notification (next, last, most recent) with notes holding
+     * reminders, every direction, in the view of a label with pinned and archived notes.
+     */
+    @Test
+    fun `random notes with reminders sorted by notification keep the list ordered`() {
+        val adapter = NoAdapter()
+        // The sorts of the reminders screen, and those of the notes
+        val callbacks: List<(SortDirection) -> ItemSort> =
+            listOf<(SortDirection) -> ItemSort>(
+                { direction -> BaseNoteNextNotificationSort(adapter, direction) },
+                { direction -> BaseNoteLastNotificationSort(adapter, direction) },
+                { direction -> BaseNoteMostRecentNotificationSort(adapter, direction) },
+            ) +
+                NotesSortBy.entries.map { by ->
+                    { direction: SortDirection ->
+                        NotesSort(by, direction).createCallback(adapter) as ItemSort
+                    }
+                }
+        var cases = 0
+        for (seed in 0 until 80) {
+            val random = Random(seed)
+            var nextId = 1L
+            val notes =
+                MutableList(random.nextInt(0, 60)) {
+                        note(
+                                nextId++,
+                                random,
+                                if (random.nextInt(3) == 0) Folder.ARCHIVED else Folder.NOTES,
+                            )
+                            .copy(reminders = reminders(random))
+                    }
+                    .associateBy { it.id }
+                    .toMutableMap()
+            repeat(15) { step ->
+                val ids = notes.keys.toList()
+                val id = ids.randomOrNull(random)
+                when (random.nextInt(4)) {
+                    0 -> notes[nextId] = note(nextId++, random).copy(reminders = reminders(random))
+                    1 -> if (id != null) notes[id] = notes[id]!!.copy(reminders = reminders(random))
+                    2 -> if (id != null) notes[id] = notes[id]!!.copy(pinned = !notes[id]!!.pinned)
+                    else -> if (id != null) notes.remove(id)
+                }
+                val sort = random.nextInt(callbacks.size)
+                val direction = SortDirection.entries.random(random)
+                val callback = callbacks[sort](direction)
+                val list = SortedList(Item::class.java, callback)
+                val current = notes.values.toList().inDatabaseOrder()
+                list.replaceAll(app.createItemsFromNotes(current, "info"))
+                check(list, current, callback, "seed $seed step $step (sort $sort $direction)")
+                cases++
+            }
+        }
+        assertEquals(80 * 15, cases)
     }
 }

@@ -18,7 +18,7 @@ import org.mockito.Mockito.withSettings
  */
 class ListItemCheckedTimestampSortTest {
 
-    private fun checked(id: Int, order: Int, timestamp: Long, isChild: Boolean = false) =
+    private fun checked(id: Int, order: Int, timestamp: Long?, isChild: Boolean = false) =
         ListItem("$id", true, isChild, order, mutableListOf(), id, timestamp)
 
     private fun sorted(items: List<ListItem>): List<Int> {
@@ -92,6 +92,61 @@ class ListItemCheckedTimestampSortTest {
                 if (item.isChild) {
                     val above = items.first { it.id == reference[index - 1] }
                     val task = items.first { it.children.any { child -> child.id == id } }
+                    assertEquals(
+                        "seed $seed: $reference",
+                        true,
+                        above.id == task.id || task.children.any { it.id == above.id },
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Fuzz (iteration 5): many items checked at the same time, and items without date of checking
+     * (checked by an older version, before the date was kept), added as setItems does it (the
+     * tasks, then the subtasks) or as addWithChildren does it (each task followed by its subtasks):
+     * always the same list, each subtask under its task.
+     */
+    @Test
+    fun `masses of items checked at once or without date give the same list in any addition`() {
+        for (seed in 0 until 300) {
+            val random = Random(seed)
+            var nextId = 0
+            var order = 0
+            val tasks = mutableListOf<ListItem>()
+            val items = buildList {
+                repeat(random.nextInt(1, 30)) {
+                    val timestamp = if (random.nextInt(3) == 0) null else 100L + random.nextInt(2)
+                    val task = checked(nextId++, order++, timestamp)
+                    val subtasks =
+                        List(random.nextInt(4)) {
+                            val own =
+                                if (random.nextInt(3) == 0) null
+                                else if (random.nextBoolean()) timestamp
+                                else 100L + random.nextInt(2)
+                            checked(nextId++, order++, own, true)
+                        }
+                    task.children = subtasks.toMutableList()
+                    tasks += task
+                    add(task)
+                    addAll(subtasks)
+                }
+            }
+            val reference = sorted(items)
+            repeat(4) { round ->
+                val insertion =
+                    if (round % 2 == 0) {
+                        val (subtasks, others) = items.partition { it.isChild }
+                        others.shuffled(random) + subtasks.shuffled(random)
+                    } else tasks.shuffled(random).flatMap { listOf(it) + it.children }
+                assertEquals("seed $seed, round $round", reference, sorted(insertion))
+            }
+            reference.forEachIndexed { index, id ->
+                val item = items.first { it.id == id }
+                if (item.isChild) {
+                    val above = items.first { it.id == reference[index - 1] }
+                    val task = tasks.first { it.children.any { child -> child.id == id } }
                     assertEquals(
                         "seed $seed: $reference",
                         true,

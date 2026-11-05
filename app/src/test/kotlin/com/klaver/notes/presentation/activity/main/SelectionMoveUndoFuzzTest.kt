@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -161,5 +162,53 @@ class SelectionMoveUndoFuzzTest {
             runBlocking(Dispatchers.IO) { database.clearAllTables() }
         }
         assertEquals(listOf<String>(), failures)
+    }
+
+    // BUG-5-07
+
+    /**
+     * Fuzz: notes of every folder, pinned or not, modified at random dates, selected together and
+     * moved to another folder, then "Annuler": each note is back as it was, its date of
+     * modification included (the sort by date of modification, the delay before a note in the
+     * deleted notes is removed for good).
+     */
+    @Ignore("BUG-5-07: annuler la mise à la corbeille change la date de modification des notes")
+    @Test
+    fun `undoing a move gives back each note as it was`() {
+        val failures = mutableListOf<String>()
+        for (seed in 0 until 6) {
+            val random = Random(seed)
+            val from = listOf(Folder.NOTES, Folder.ARCHIVED, Folder.DELETED).random(random)
+            val to = (Folder.entries - from).random(random)
+            val notes =
+                List(random.nextInt(1, 4)) { index ->
+                    note("N$index", from)
+                        .copy(
+                            pinned = random.nextBoolean(),
+                            modifiedTimestamp = 1_000_000L + random.nextInt(1_000_000),
+                        )
+                }
+            val ids = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().insert(notes) }
+            val before =
+                runBlocking(Dispatchers.IO) {
+                    database.getBaseNoteDao().getByIds(ids.toLongArray())
+                }
+            moveAndUndo(ids, to)
+            val after =
+                runBlocking(Dispatchers.IO) {
+                    database.getBaseNoteDao().getByIds(ids.toLongArray())
+                }
+            val describe = { list: List<BaseNote> ->
+                list
+                    .sortedBy { it.id }
+                    .map { "${it.title} ${it.folder} ${it.pinned} ${it.modifiedTimestamp}" }
+            }
+            if (describe(after) != describe(before)) {
+                failures +=
+                    "seed $seed, $from -> $to: ${describe(before)} became ${describe(after)}"
+            }
+            runBlocking(Dispatchers.IO) { database.clearAllTables() }
+        }
+        assertEquals(failures.joinToString("\n"), 0, failures.size)
     }
 }

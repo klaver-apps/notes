@@ -1,0 +1,447 @@
+package com.klaver.notes.presentation.activity.note
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.ImageButton
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.notes.R
+import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
+import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.context
+import com.klaver.notes.test.database
+import java.io.File
+import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.BeforeClass
+import org.junit.Ignore
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * The editors of a file opened with the app (ACTION_VIEW): the text editor, which converts it into
+ * a note created in the database at once, and the plain text editor ([EditTextPlainActivity]),
+ * which edits the file in place. Files missing or unreadable, recreations of the editor, the
+ * process killed in the background, buttons pressed twice; then a fuzz of random lives of a new
+ * note (typed, recreated, killed, closed once or twice).
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(
+    manifest = Config.NONE,
+    sdk = [36],
+    shadows = [ShadowContextImplMedia::class],
+    qualifiers = RobolectricDeviceQualifiers.Pixel5,
+)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class EditorFileLifecycleFuzzTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun beforeClass() {
+            FakeAndroidKeyStore.setup
+        }
+    }
+
+    private val handlerBefore: Thread.UncaughtExceptionHandler? =
+        Thread.getDefaultUncaughtExceptionHandler()
+
+    @After
+    fun tearDown() {
+        Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        runBlocking(Dispatchers.IO) { database.clearAllTables() }
+    }
+
+    private fun idle() {
+        // The editor saves on Dispatchers.IO, then goes back to the main thread
+        repeat(3) {
+            ShadowLooper.idleMainLooper()
+            Thread.sleep(100)
+        }
+        ShadowLooper.idleMainLooper()
+    }
+
+    private fun notes() = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().getAll() }
+
+    private fun fileIntent(activity: Class<out Activity>, uri: Uri) =
+        Intent(context, activity).apply {
+            action = Intent.ACTION_VIEW
+            data = uri
+        }
+
+    private val Activity.body
+        get() = findViewById<EditText>(R.id.EnterBody)
+
+    private fun View.findButton(description: String): ImageButton? =
+        when {
+            this is ImageButton && contentDescription == description -> this
+            this is ViewGroup ->
+                (0 until childCount).firstNotNullOfOrNull { getChildAt(it).findButton(description) }
+            else -> null
+        }
+
+    private fun Activity.button(resId: Int) =
+        window.decorView.findButton(getString(resId)) ?: error("no button ${getString(resId)}")
+
+    /**
+     * Records the exceptions that reach the handler of the app (set by the editor in onCreate): on
+     * a device, the app is then stopped ("Notes keeps stopping").
+     */
+    private fun recordCrashes(
+        crashes: MutableList<Throwable> = mutableListOf()
+    ): MutableList<Throwable> {
+        val appHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            crashes += throwable
+            try {
+                appHandler?.uncaughtException(thread, throwable)
+            } catch (_: Throwable) {}
+        }
+        return crashes
+    }
+
+    // BUG-5-03
+
+    @Ignore("BUG-5-03: un fichier ouvert qui ne peut pas être lu fait planter l'éditeur")
+    @Test
+    fun `a file that can't be opened does not make the editor fail`() {
+        // Deleted since, or a document of a provider that can't give it (offline cloud file)
+        val missing = Uri.fromFile(File(context.cacheDir, "missing.txt"))
+        val results = mutableListOf<String>()
+        for (activity in listOf(EditNoteActivity::class.java, EditTextPlainActivity::class.java)) {
+            val controller = Robolectric.buildActivity(activity, fileIntent(activity, missing))
+            // The plain text editor reads the file in onCreate, the text editor once its note is
+            // created
+            val crashes = recordCrashes()
+            controller.create()
+            recordCrashes(crashes)
+            controller.start().resume().visible()
+            idle()
+
+            val crashed = crashes.map { it.toString() }
+            controller.get().finish()
+            idle()
+            controller.pause().stop().destroy()
+            // Saved by the handler of the app on the crash, or left by the editor: a note without
+            // anything in it
+            val left = notes().map { "'${it.title}' '${it.body}'" }
+            Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+            results += "${activity.simpleName}: crashes $crashed, notes left $left"
+        }
+        assertEquals(
+            listOf(
+                "EditNoteActivity: crashes [], notes left []",
+                "EditTextPlainActivity: crashes [], notes left []",
+            ),
+            results.map { it.replace(Regex("/tmp/\\S*/"), "") },
+        )
+    }
+
+    // BUG-5-04
+
+    @Ignore(
+        "BUG-5-04: le fichier choisi par « Enregistrer sur l'appareil » reste vide si l'éditeur de texte brut est recréé"
+    )
+    @Test
+    fun `the plain text editor recreated while choosing where to save writes the file chosen`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val target = File(context.cacheDir, "copie.txt").apply { writeText("") }
+        val controller =
+            Robolectric.buildActivity(
+                    EditTextPlainActivity::class.java,
+                    fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file)),
+                )
+                .setup()
+        idle()
+        controller.get().body.text.append(" modifié")
+        controller.get().button(R.string.save_to_device).performClick()
+        val picker = shadowOf(controller.get()).nextStartedActivityForResult
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, picker.intent.action)
+
+        // The picker is another app: the editor is recreated meanwhile (rotation, theme, or the
+        // process killed), then gets the file chosen
+        controller.recreate()
+        idle()
+        shadowOf(controller.get())
+            .receiveResult(
+                picker.intent,
+                Activity.RESULT_OK,
+                Intent().setData(Uri.fromFile(target)),
+            )
+        idle()
+
+        assertEquals("Fichier modifié", target.readText())
+    }
+
+    /**
+     * Control of BUG-5-04: the text editor, which saves its state, gets a result after being
+     * recreated (here the labels chosen).
+     */
+    @Test
+    fun `the text editor recreated while choosing labels gets them`() {
+        val controller =
+            Robolectric.buildActivity(
+                    EditNoteActivity::class.java,
+                    Intent(context, EditNoteActivity::class.java),
+                )
+                .setup()
+        idle()
+        val handler =
+            EditActivity::class
+                .java
+                .getDeclaredMethod("getActionHandler")
+                .apply { isAccessible = true }
+                .invoke(controller.get()) as NoteActionHandler
+        handler.selectLabelsActivityResultLauncher.launch(
+            Intent(context, SelectLabelsActivity::class.java)
+        )
+        val picker = shadowOf(controller.get()).nextStartedActivityForResult
+
+        controller.recreate()
+        idle()
+        shadowOf(controller.get())
+            .receiveResult(
+                picker.intent,
+                Activity.RESULT_OK,
+                Intent()
+                    .putStringArrayListExtra(
+                        EditActivity.EXTRA_SELECTED_LABELS,
+                        arrayListOf("Perso"),
+                    ),
+            )
+        idle()
+
+        assertEquals(listOf("Perso"), controller.get().noteModel.labels)
+    }
+
+    // BUG-5-05
+
+    @Ignore(
+        "BUG-5-05: ce qui a été tapé dans l'éditeur de texte brut est perdu si le processus est tué"
+    )
+    @Test
+    fun `the plain text editor shows what was typed after the process is killed`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val intent = fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file))
+        val first = Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup()
+        idle()
+        first.get().body.text.append(" modifié")
+        val state = Bundle()
+        first.pause().stop().saveInstanceState(state)
+        idle()
+        first.destroy()
+
+        val second =
+            Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup(state)
+        idle()
+
+        assertEquals("Fichier modifié", second.get().body.text.toString())
+        // Edited in place: still no note
+        assertEquals(0, notes().size)
+    }
+
+    // BUG-5-06
+
+    @Ignore("BUG-5-06: « Convertir en note » appuyé deux fois crée deux notes")
+    @Test
+    fun `converting a file into a note twice in a row creates one note`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val controller =
+            Robolectric.buildActivity(
+                    EditTextPlainActivity::class.java,
+                    fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file)),
+                )
+                .setup()
+        idle()
+        val convert = controller.get().button(R.string.convert_to_text_note)
+
+        // A double tap: the second tap comes before the first conversion is saved
+        convert.performClick()
+        convert.performClick()
+        idle()
+
+        assertEquals(listOf("Fichier"), notes().map { it.body })
+    }
+
+    @Test
+    fun `converting a file into a note once creates one note and opens it`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val controller =
+            Robolectric.buildActivity(
+                    EditTextPlainActivity::class.java,
+                    fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file)),
+                )
+                .setup()
+        idle()
+        controller.get().button(R.string.convert_to_text_note).performClick()
+        idle()
+
+        val notes = notes()
+        assertEquals(listOf("Fichier"), notes.map { it.body })
+        val opened = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(
+            notes.single().id,
+            opened.getLongExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, -1L),
+        )
+    }
+
+    @Test
+    fun `files empty, binary or opened twice give one note each, and never fail`() {
+        val files =
+            listOf(
+                File(context.cacheDir, "vide.txt").apply { writeBytes(ByteArray(0)) },
+                File(context.cacheDir, "binaire.txt").apply {
+                    writeBytes(Random(1).nextBytes(4096) + byteArrayOf(0, 0, -1, -2))
+                },
+                File(context.cacheDir, "texte.txt").apply { writeText("Texte\n") },
+            )
+        val crashesByFile = mutableMapOf<String, List<String>>()
+        // Each file opened twice: two notes, the file is converted each time
+        for (file in files + files) {
+            val controller =
+                Robolectric.buildActivity(
+                    EditNoteActivity::class.java,
+                    fileIntent(EditNoteActivity::class.java, Uri.fromFile(file)),
+                )
+            controller.create()
+            val crashes = recordCrashes()
+            controller.start().resume().visible()
+            idle()
+            controller.get().finish()
+            idle()
+            controller.pause().stop().destroy()
+            Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+            if (crashes.isNotEmpty()) crashesByFile[file.name] = crashes.map { it.toString() }
+        }
+        assertEquals(mapOf<String, List<String>>(), crashesByFile)
+        val notes = notes()
+        assertEquals(
+            listOf("binaire.txt", "binaire.txt", "texte.txt", "texte.txt", "vide.txt", "vide.txt"),
+            notes.map { it.title }.sorted(),
+        )
+        assertEquals(
+            listOf("Texte\n", "Texte\n"),
+            notes.filter { it.title == "texte.txt" }.map { it.body },
+        )
+    }
+
+    // Fuzzing of the life of a new note
+
+    private enum class Origin {
+        NEW,
+        SHARED,
+        FILE,
+        LABEL,
+    }
+
+    private fun intentOf(origin: Origin, random: Random): Pair<Intent, String> =
+        when (origin) {
+            Origin.NEW -> Intent(context, EditNoteActivity::class.java) to ""
+            Origin.SHARED -> {
+                val text = "Partagé ${random.nextInt(1000)}"
+                Intent(context, EditNoteActivity::class.java).apply {
+                    action = Intent.ACTION_SEND
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                } to text
+            }
+            Origin.FILE -> {
+                val text = "Fichier ${random.nextInt(1000)}"
+                val file = File(context.cacheDir, "f${random.nextInt(1000)}.txt")
+                file.writeText(text)
+                fileIntent(EditNoteActivity::class.java, Uri.fromFile(file)) to text
+            }
+            Origin.LABEL ->
+                Intent(context, EditNoteActivity::class.java).apply {
+                    putExtra(EXTRA_DISPLAYED_LABEL, "Travail")
+                } to ""
+        }
+
+    /**
+     * Fuzz: a new note (new, shared, from a file, from a label), then random steps: text typed or
+     * deleted, recreations (rotation), the process killed in the background and the editor
+     * restored, then closed with one or two presses on back. The database then holds this note as
+     * it was last shown, once, or none if it was left empty (a note from a file keeps its title).
+     */
+    @Test
+    fun `random lives of a new note leave it saved once as last shown`() {
+        val failures = mutableListOf<String>()
+        for (seed in 0 until 24) {
+            val random = Random(seed)
+            val origin = Origin.entries[seed % Origin.entries.size]
+            val (intent, initial) = intentOf(origin, random)
+            val steps = mutableListOf<String>()
+            var controller: ActivityController<EditNoteActivity> =
+                Robolectric.buildActivity(EditNoteActivity::class.java, intent).setup()
+            idle()
+            var shown = controller.get().body.text.toString()
+            assertEquals("seed $seed: initial", initial, shown)
+            repeat(1 + random.nextInt(5)) {
+                when (random.nextInt(5)) {
+                    0,
+                    1 -> {
+                        val body = controller.get().body
+                        val at = random.nextInt(body.text.length + 1)
+                        val typed = "t${random.nextInt(100)} "
+                        body.text.insert(at, typed)
+                        body.setSelection(random.nextInt(body.text.length + 1))
+                        steps += "type at $at"
+                    }
+                    2 -> {
+                        controller.get().body.text.clear()
+                        steps += "clear"
+                    }
+                    3 -> {
+                        controller.recreate()
+                        steps += "recreate"
+                    }
+                    else -> {
+                        val state = Bundle()
+                        controller.pause().stop().saveInstanceState(state)
+                        idle()
+                        controller.destroy()
+                        controller =
+                            Robolectric.buildActivity(EditNoteActivity::class.java, intent)
+                                .setup(state)
+                        steps += "kill"
+                    }
+                }
+                idle()
+                val now = controller.get().body.text.toString()
+                if (steps.last() in listOf("recreate", "kill") && now != shown) {
+                    failures += "seed $seed $origin $steps: shown '$now' instead of '$shown'"
+                }
+                shown = now
+            }
+            val backs = 1 + random.nextInt(2)
+            repeat(backs) { controller.get().finish() }
+            steps += "back x$backs"
+            idle()
+            controller.pause().stop().destroy()
+            val notes = notes()
+            val emptyNote = shown.isEmpty() && origin != Origin.FILE
+            val expected = if (emptyNote) listOf() else listOf(shown)
+            if (notes.map { it.body } != expected) {
+                failures +=
+                    "seed $seed $origin $steps: notes ${notes.map { it.body }}, expected $expected"
+            }
+            runBlocking(Dispatchers.IO) { database.clearAllTables() }
+        }
+        assertEquals(failures.joinToString("\n"), 0, failures.size)
+    }
+}
