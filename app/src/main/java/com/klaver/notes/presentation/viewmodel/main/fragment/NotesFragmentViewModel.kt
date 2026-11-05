@@ -11,6 +11,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.moveBaseNotes
+import com.klaver.notes.data.dao.moveBaseNotesBack
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.SearchResult
@@ -109,6 +110,12 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
                 callable?.invoke()
             }
         }
+    }
+
+    /** "Annuler" of [moveBaseNotes]: see [com.klaver.notes.data.dao.moveBaseNotesBack]. */
+    fun moveBaseNotesBack(notesBefore: Collection<BaseNote>, movedTo: Folder) {
+        val dao = baseNoteDao ?: return
+        viewModelScope.launch(Dispatchers.IO) { app.moveBaseNotesBack(dao, notesBefore, movedTo) }
     }
 
     fun pinBaseNotes(pinned: Boolean) {
