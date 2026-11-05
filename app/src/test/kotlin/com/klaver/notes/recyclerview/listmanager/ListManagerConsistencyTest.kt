@@ -36,14 +36,16 @@ class ListManagerConsistencyTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `unchecking a checked item dragged among the unchecked ones does not duplicate it`() {
+    fun `unchecking a checked item dragged out of its task does not duplicate it`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
         listManager.changeIsChild(2, true)
         listManager.changeIsChild(3, true) // B > C, D
         listManager.changeChecked(2, true) // C, moved after D
-        drag(3, 0) // C, checked, to the top of the unchecked items
+        drag(3, 0) // C, checked, out of its task: a checked task, in the checked section
+        assertTrue(items.none { it.body == "C" })
 
-        listManager.changeChecked(0, false)
+        val position = itemsChecked!!.toMutableList().indexOfFirst { it.body == "C" }
+        listManager.changeChecked(position, false, inCheckedList = true)
 
         assertEquals(6, allItems.size)
         assertTrue(allItems.isValidStructure())
