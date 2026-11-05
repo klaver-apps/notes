@@ -3,7 +3,6 @@ package com.klaver.notes.data.imports.markdown
 import com.klaver.notes.data.model.SpanRepresentation
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -32,10 +31,19 @@ class MarkdownRoundTripFuzzTest {
             }
         }
 
-    private fun roundTrip(body: String, spans: List<SpanRepresentation>): String? {
+    private fun roundTrip(
+        body: String,
+        spans: List<SpanRepresentation>,
+        ignoreLineBreakStyles: Boolean = false,
+    ): String? {
         val markdown = createMarkdownFromBodyAndSpans(body, spans)
         val (back, backSpans) = parseBodyAndSpansFromMarkdown(markdown)
-        return if (back == body && styled(back, backSpans) == styled(body, spans)) null
+        fun List<String>.compared() =
+            if (ignoreLineBreakStyles) map { if (it.startsWith("\n")) "\n" else it } else this
+        return if (
+            back == body && styled(back, backSpans).compared() == styled(body, spans).compared()
+        )
+            null
         else
             "markdown ${markdown.escape()}\n  read     ${back.escape()} " +
                 styled(back, backSpans).filter { it.length > 1 } +
@@ -156,9 +164,6 @@ class MarkdownRoundTripFuzzTest {
      * and " monde" italic. A run that starts or ends with a space is not read by Markdown ("_
      * monde_"): its markers are left in the text, and the style is lost.
      */
-    @Ignore(
-        "BUG-6-08: l'export Markdown de deux styles qui se chevauchent laisse des marqueurs dans le texte"
-    )
     @Test
     fun `overlapping styles are exported to Markdown as they are shown`() {
         val spans =
@@ -182,9 +187,6 @@ class MarkdownRoundTripFuzzTest {
         assertEquals(null, roundTrip("Bonjour le monde", spans))
     }
 
-    @Ignore(
-        "BUG-6-08: l'export Markdown d'un passage gras fini par une espace laisse des ** dans le texte"
-    )
     @Test
     fun `a bold text ending with a space is exported to Markdown as it is shown`() {
         val markdown =
@@ -196,5 +198,99 @@ class MarkdownRoundTripFuzzTest {
         assertEquals("Bonjour le monde", parseBodyAndSpansFromMarkdown(markdown).first)
     }
 
-    private fun String.escape() = "\"" + replace("\n", "\\n") + "\""
+    /**
+     * Fuzz: styles from and to any character (inside words, on spaces, punctuation, emoji), that
+     * overlap, nest or follow each other, over lines and paragraphs, lines that start or end with
+     * spaces. Read back as written, each character with its styles; a line break has no style of
+     * its own (Markdown has none for it, nor for a style that starts or ends at it).
+     */
+    @Test
+    fun `random styles from and to any character are read back as they were`() {
+        val failures = mutableListOf<String>()
+        val pieces =
+            listOf(
+                "chat",
+                "Bonjour",
+                "x",
+                "é",
+                "😀",
+                "中文",
+                " ",
+                " ",
+                "  ",
+                "\u00A0",
+                "\t",
+                "*",
+                "_",
+                "~",
+                "`",
+                "[",
+                "]",
+                "(",
+                ")",
+                "<",
+                ">",
+                "&",
+                "!",
+                "#",
+                "\\",
+                "-",
+                ".",
+                "1",
+                "\n",
+                "\n",
+                "\n\n",
+            )
+        for (seed in 0 until 2_000) {
+            val random = Random(seed)
+            // Empty lines at the start or at the end of a Markdown file are not part of it
+            val body = buildString {
+                repeat(random.nextInt(1, 14)) { append(pieces.random(random)) }
+            }
+                .trim('\n')
+                .ifEmpty { "chat" }
+            // Boundaries of code points only
+            val boundaries =
+                (0..body.length).filter {
+                    it == 0 || it == body.length || !body[it].isLowSurrogate()
+                }
+            // One link at most on a character, as in the editor
+            val linked = BooleanArray(body.length)
+            val spans =
+                (0 until random.nextInt(1, 5)).mapNotNull {
+                    val a = boundaries.random(random)
+                    val b = boundaries.random(random)
+                    if (a == b) return@mapNotNull null
+                    val (start, end) = minOf(a, b) to maxOf(a, b)
+                    when (random.nextInt(6)) {
+                        0 -> SpanRepresentation(start, end, monospace = true)
+                        1 ->
+                            if ((start until end).any { index -> linked[index] }) null
+                            else {
+                                (start until end).forEach { index -> linked[index] = true }
+                                SpanRepresentation(
+                                    start,
+                                    end,
+                                    link = true,
+                                    linkData = "https://a.fr/$it",
+                                )
+                            }
+                        2 -> SpanRepresentation(start, end, strikethrough = true)
+                        3 -> SpanRepresentation(start, end, italic = true)
+                        else -> SpanRepresentation(start, end, bold = true)
+                    }
+                }
+            roundTrip(body, spans, ignoreLineBreakStyles = true)?.let {
+                failures += "seed $seed $spans\n  $it"
+            }
+        }
+        assertEquals(
+            "${failures.size} failures:\n" + failures.take(5).joinToString("\n"),
+            0,
+            failures.size,
+        )
+    }
+
+    private fun String.escape() =
+        "\"" + replace("\n", "\\n").replace("\t", "\\t").replace("\u00A0", "\\u00A0") + "\""
 }
