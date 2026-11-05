@@ -42,6 +42,7 @@ import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.clearDirectory
 import com.klaver.notes.utils.copyToFile
 import com.klaver.notes.utils.determineMimeTypeAndExtension
+import com.klaver.notes.utils.extractEntryNoLinks
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
@@ -64,6 +65,7 @@ import java.nio.charset.Charset
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -276,9 +278,11 @@ suspend fun ContextWrapper.importZip(
                 if (zipFile.isEncrypted) {
                     zipFile.setPassword(zipPassword.toCharArray())
                 }
-                zipFile.extractFile(
+                // Never a symbolic link: left in the folder after a restore that failed, a link to
+                // the attachments made the cleanup of the cache delete them (BUG-9-02)
+                zipFile.extractEntryNoLinks(
                     NotesDatabase.DATABASE_NAME,
-                    databaseFolder.path,
+                    databaseFolder,
                     NotesDatabase.DATABASE_NAME,
                 )
                 importAppearance(zipFile)
@@ -347,7 +351,7 @@ suspend fun ContextWrapper.importZip(
                                 try {
                                     restoreAttachment(SUBFOLDER_AUDIOS, audio.name, zipFile) {
                                         val name = "${UUID.randomUUID()}.m4a"
-                                        zipFile.extractFile(it, audioRoot!!.path, name)
+                                        zipFile.extractEntryNoLinks(it, audioRoot!!, name)
                                         audio.copy(name = name)
                                     } ?: audio.takeIf { keptAttachment(SUBFOLDER_AUDIOS, it.name) }
                                 } finally {
@@ -363,7 +367,6 @@ suspend fun ContextWrapper.importZip(
                 }
                 import(restoredNotes, originalIds, labels, corruptedNotes, checkDuplicates)
             }
-        databaseFolder.clearDirectory()
         showToast(toMessage(result))
     } catch (e: ZipException) {
         if (e.type == ZipException.Type.WRONG_PASSWORD) {
@@ -373,6 +376,9 @@ suspend fun ContextWrapper.importZip(
             throw e
         }
     } finally {
+        // Also after a restore that failed: the backup and its database, in clear even when the
+        // backup has a password, are not left in the cache until the next restore (BUG-9-02)
+        withContext(NonCancellable + Dispatchers.IO) { databaseFolder.clearDirectory() }
         progress?.value = ImportProgress(inProgress = false)
     }
 }
@@ -432,7 +438,7 @@ private fun ContextWrapper.importFiles(
             restoreAttachment(subFolder, file.localName, zipFile) { entryName ->
                 val extension = file.localName.substringAfterLast(".")
                 val name = "${UUID.randomUUID()}.$extension"
-                zipFile.extractFile(entryName, localFolder!!.path, name)
+                zipFile.extractEntryNoLinks(entryName, localFolder!!, name)
                 file.copy(localName = name)
             } ?: file.takeIf { keptAttachment(subFolder, it.localName) }
         } finally {
