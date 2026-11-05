@@ -44,6 +44,7 @@ import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.SharedNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.generateBaseNote
 import com.klaver.notes.databinding.ActivityEditBinding
@@ -111,6 +112,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEditBinding>() {
@@ -162,7 +164,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     override fun finish() {
         lifecycleScope.launch(Dispatchers.Main.immediate) {
-            checkSave()
+            if (!closeWithoutSaving) checkSave()
             isNoteChanged.value = noteModel.isEdited
             if (noteModel.isEdited) {
                 resultData.putExtra(EXTRA_NOTE_EDITED, true)
@@ -275,20 +277,30 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         // Recreated (rotation, change of theme, multi-window) with its ViewModel kept: the note is
         // already loaded, with what the user typed or changed since it was opened
         val alreadyLoaded = savedInstanceState != null && noteModel.originalNote != null
+        val newNote = !alreadyLoaded && id == 0L
+        // What a new note not in the database had before the process was killed
+        val restoredBody = if (newNote) restoreUnsavedBody(savedInstanceState) else null
+        // Shared text and files, or file opened: read off the main thread (a file can be big, or
+        // be downloaded first)
+        val sharedNote =
+            if (newNote && restoredBody == null && intent.action in SHARED_ACTIONS) {
+                withContext(Dispatchers.IO) { intent.generateBaseNote(this@EditActivity) }
+            } else null
+        // A file opened that can't be read (deleted since, a file of a cloud offline): the editor
+        // is closed, without a note left empty in the database
+        val unreadable = sharedNote?.fileUnreadable == true && sharedNote.isEmpty()
         if (!alreadyLoaded) {
-            noteModel.setState(id, createInDb = createsNoteInDatabase)
+            noteModel.setState(id, createInDb = createsNoteInDatabase && !unreadable)
         }
         // The initial content of a new note (shared text and files, file opened, label of the
         // view) only once, when the note is created: after a recreation, the current content
         // comes from the ViewModel kept, or from the note saved before the process was killed
         // (onSaveInstanceState saves it and keeps its id)
         if (!alreadyLoaded && noteModel.isNewNote) {
-            when (intent.action) {
-                Intent.ACTION_SEND,
-                Intent.ACTION_SEND_MULTIPLE,
-                Intent.ACTION_VIEW -> handleSharedNote()
-
-                else ->
+            when {
+                restoredBody != null -> noteModel.body = restoredBody
+                sharedNote != null -> if (!unreadable) handleSharedNote(sharedNote)
+                intent.action !in SHARED_ACTIONS ->
                     intent.getStringExtra(EXTRA_DISPLAYED_LABEL)?.let {
                         noteModel.setLabels(listOf(it))
                     }
@@ -306,7 +318,20 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         binding.ScrollView.visibility = VISIBLE
         setupEditNoteReminderChip()
         isNoteLoaded = true
+        if (unreadable) {
+            closeWithoutSaving = true
+            finish()
+        }
     }
+
+    /**
+     * The text of a new note not saved in the database, as it was when the process was killed (see
+     * [EditTextPlainActivity]), or `null`.
+     */
+    protected open suspend fun restoreUnsavedBody(savedInstanceState: Bundle?): Editable? = null
+
+    /** Closed without anything to save: a file opened that could not be read. */
+    private var closeWithoutSaving = false
 
     override fun onRestart() {
         super.onRestart()
@@ -868,8 +893,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         )
     }
 
-    private fun handleSharedNote() {
-        val baseNote = intent.generateBaseNote(this)
+    private fun handleSharedNote(baseNote: SharedNote) {
         noteModel.apply {
             body =
                 Editable.Factory.getInstance().newEditable(baseNote.text).apply {
@@ -1212,6 +1236,9 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         private const val TAG = "EditActivity"
         private const val MORE_OPTIONS_ITEM_ID = 100
         private val TOP_ACTIONS = listOf(EditAction.PIN)
+        /** The actions of a note shared to the app or of a file opened with it. */
+        private val SHARED_ACTIONS =
+            setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE, Intent.ACTION_VIEW)
         const val REQUEST_AUDIO_PERMISSION = 36
 
         const val EXTRA_SELECTED_BASE_NOTE = "notallyx.intent.extra.SELECTED_BASE_NOTE"

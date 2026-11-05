@@ -23,6 +23,7 @@ import com.klaver.notes.utils.getFileName
 import com.klaver.notes.utils.getMimeType
 import com.klaver.notes.utils.log
 import java.io.File
+import java.io.IOException
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -667,8 +668,19 @@ data class SharedNote(
     val text: String,
     val images: List<FileAttachment>,
     val files: List<FileAttachment>,
-)
+    /** The file of the intent (a file opened with the app) could not be read. */
+    val fileUnreadable: Boolean = false,
+    /** The text was longer than a note can hold, and was cut. */
+    val truncated: Boolean = false,
+) {
+    /** Nothing at all to put in a note. */
+    fun isEmpty() = text.isEmpty() && images.isEmpty() && files.isEmpty()
+}
 
+/**
+ * The note shared to the app or the file opened with it. Reads the file: to be called off the main
+ * thread.
+ */
 fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
     // EXTRA_TEXT and EXTRA_SUBJECT are CharSequences: a styled text arrives as a Spanned, which
     // getStringExtra drops (it only returns a String)
@@ -681,36 +693,19 @@ fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
             ?: IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.let {
                 listOf(it)
             }
-    val text =
-        (data?.let { uri ->
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    try {
-                        inputStream.bufferedReader().readText()
-                    } catch (e: Exception) {
-                        context.log(
-                            tag = "",
-                            msg = "Reading text contents from intent failed",
-                            throwable = e,
-                        )
-                        null
-                    }
-                }
-                    ?: run {
-                        context.showToast(R.string.cant_load_file)
-                        null
-                    }
-            } ?: getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: "")
-            .let {
-                if (it.length > MAX_BODY_CHAR_LENGTH) {
-                    context.showToast(
-                        context.getString(
-                            R.string.note_text_too_long_truncated,
-                            MAX_BODY_CHAR_LENGTH,
-                        )
-                    )
-                }
-                it.take(MAX_BODY_CHAR_LENGTH)
-            }
+    val fileText = data?.let { uri -> context.readTextUpToNoteLimit(uri) }
+    val fileUnreadable = data != null && fileText == null
+    if (fileUnreadable) {
+        context.showToast(R.string.cant_load_file)
+    }
+    val fullText = fileText ?: getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: ""
+    val truncated = fullText.length > MAX_BODY_CHAR_LENGTH
+    if (truncated) {
+        context.showToast(
+            context.getString(R.string.note_text_too_long_truncated, MAX_BODY_CHAR_LENGTH)
+        )
+    }
+    val text = fullText.take(MAX_BODY_CHAR_LENGTH)
     val (images, files) =
         intentFiles?.let {
             val filesByType = it.groupBy { uri ->
@@ -732,7 +727,42 @@ fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
                 } ?: listOf()
             Pair(images, files)
         } ?: Pair(listOf(), listOf())
-    return SharedNote(title, text, images, files = files)
+    return SharedNote(title, text, images, files = files, fileUnreadable, truncated)
 }
+
+/**
+ * The text of the file at [uri], read up to one character more than a note can hold (to know if it
+ * is cut): a file of hundreds of MB is not read whole. `null` if it can't be read: deleted or moved
+ * since, a file of a cloud that can't be downloaded now, a permission refused.
+ */
+private fun ContextWrapper.readTextUpToNoteLimit(uri: Uri): String? =
+    try {
+        contentResolver.openInputStream(uri)?.use { inputStream ->
+            val reader = inputStream.bufferedReader()
+            val text = StringBuilder()
+            val buffer = CharArray(DEFAULT_BUFFER_SIZE)
+            while (text.length <= MAX_BODY_CHAR_LENGTH) {
+                val count =
+                    reader.read(
+                        buffer,
+                        0,
+                        minOf(buffer.size, MAX_BODY_CHAR_LENGTH + 1 - text.length),
+                    )
+                if (count < 0) break
+                text.appendRange(buffer, 0, count)
+            }
+            text.toString()
+        }
+    } catch (e: IOException) {
+        log(tag = "", msg = "Reading text contents from intent failed", throwable = e)
+        null
+    } catch (e: SecurityException) {
+        log(tag = "", msg = "Reading text contents from intent failed", throwable = e)
+        null
+    } catch (e: IllegalArgumentException) {
+        // Unknown provider or URI
+        log(tag = "", msg = "Reading text contents from intent failed", throwable = e)
+        null
+    }
 
 fun List<Reminder>.haveAnyRepetition() = this.any { it.repetition != null }

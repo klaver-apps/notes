@@ -1,27 +1,38 @@
 package com.klaver.notes.presentation.activity.note
 
 import android.app.Activity
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.ContextWrapper
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
+import com.klaver.notes.data.model.generateBaseNote
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.database
 import java.io.File
+import java.io.InputStream
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Ignore
 import org.junit.Test
@@ -32,6 +43,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowToast
 
 /**
  * The editors of a file opened with the app (ACTION_VIEW): the text editor, which converts it into
@@ -126,7 +138,6 @@ class EditorFileLifecycleFuzzTest {
 
     // BUG-5-03
 
-    @Ignore("BUG-5-03: un fichier ouvert qui ne peut pas être lu fait planter l'éditeur")
     @Test
     fun `a file that can't be opened does not make the editor fail`() {
         // Deleted since, or a document of a provider that can't give it (offline cloud file)
@@ -143,6 +154,9 @@ class EditorFileLifecycleFuzzTest {
             idle()
 
             val crashed = crashes.map { it.toString() }
+            // The editor tells why, and closes itself
+            val message = ShadowToast.getTextOfLatestToast()
+            val closed = controller.get().isFinishing
             controller.get().finish()
             idle()
             controller.pause().stop().destroy()
@@ -150,12 +164,16 @@ class EditorFileLifecycleFuzzTest {
             // anything in it
             val left = notes().map { "'${it.title}' '${it.body}'" }
             Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
-            results += "${activity.simpleName}: crashes $crashed, notes left $left"
+            results +=
+                "${activity.simpleName}: crashes $crashed, notes left $left, " +
+                    "message '$message', closed $closed"
+            ShadowToast.reset()
         }
+        val message = context.getString(R.string.cant_load_file)
         assertEquals(
             listOf(
-                "EditNoteActivity: crashes [], notes left []",
-                "EditTextPlainActivity: crashes [], notes left []",
+                "EditNoteActivity: crashes [], notes left [], message '$message', closed true",
+                "EditTextPlainActivity: crashes [], notes left [], message '$message', closed true",
             ),
             results.map { it.replace(Regex("/tmp/\\S*/"), "") },
         )
@@ -375,6 +393,139 @@ class EditorFileLifecycleFuzzTest {
         assertEquals(
             listOf("Texte\n", "Texte\n"),
             notes.filter { it.title == "texte.txt" }.map { it.body },
+        )
+    }
+
+    // BUG-5-09 (suspicion 2 of the report of the iteration 5)
+
+    /**
+     * A provider that writes a file without truncating it when opened in mode "w", as the
+     * documentation of [android.content.ContentResolver.openOutputStream] allows ("wt" truncates):
+     * the files of the storage of the device behave so since Android 10.
+     */
+    class NonTruncatingProvider : ContentProvider() {
+        override fun onCreate() = true
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            val file = File(context!!.cacheDir, uri.lastPathSegment!!)
+            val fileMode =
+                if (mode == "w")
+                    ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE
+                else ParcelFileDescriptor.parseMode(mode)
+            return ParcelFileDescriptor.open(file, fileMode)
+        }
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor? = null
+
+        override fun getType(uri: Uri) = "text/plain"
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ) = 0
+    }
+
+    @Ignore(
+        "BUG-5-09: un texte raccourci enregistré par l'éditeur de texte brut garde la fin de l'ancien"
+    )
+    @Test
+    fun `the plain text editor saving a shorter text leaves nothing of the former one`() {
+        val authority = "com.klaver.notes.test.nontruncating"
+        Robolectric.setupContentProvider(NonTruncatingProvider::class.java, authority)
+        val file = File(context.cacheDir, "long.txt").apply { writeText("Un texte assez long") }
+        val uri = Uri.parse("content://$authority/long.txt")
+        val controller =
+            Robolectric.buildActivity(
+                    EditTextPlainActivity::class.java,
+                    fileIntent(EditTextPlainActivity::class.java, uri),
+                )
+                .setup()
+        idle()
+        assertEquals("Un texte assez long", controller.get().body.text.toString())
+
+        controller.get().body.text.let { it.replace(0, it.length, "Court") }
+        controller.get().button(CommonsR.string.save).performClick()
+        idle()
+
+        assertEquals("Court", file.readText())
+    }
+
+    // BUG-5-11 (suspicion 4 of the report of the iteration 5)
+
+    /** A stream of [size] letters a, counting what is read, and on which thread it is opened. */
+    private class CountingFile(private val size: Long) {
+        var read = 0L
+        var openedOnMainThread: Boolean? = null
+
+        fun open(): InputStream {
+            openedOnMainThread = Looper.myLooper() == Looper.getMainLooper()
+            return object : InputStream() {
+                override fun read(): Int = if (read < size) 'a'.code.also { read++ } else -1
+
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (read >= size) return -1
+                    val count = minOf(len.toLong(), size - read).toInt()
+                    b.fill('a'.code.toByte(), off, off + count)
+                    read += count
+                    return count
+                }
+            }
+        }
+    }
+
+    /**
+     * A file far bigger than a note: only what a note can hold is read (a file of hundreds of MB
+     * read whole made the app run out of memory). Without the editors: a text of the size of a note
+     * shown in one takes a lot of the memory of the tests.
+     */
+    @Test
+    fun `a huge file is read up to the limit of a note`() {
+        val uri = Uri.parse("content://com.klaver.notes.test.huge/huge.txt")
+        val file = CountingFile(4L * MAX_BODY_CHAR_LENGTH + 1_000_000)
+        shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { file.open() }
+
+        val note = Intent(Intent.ACTION_VIEW).setData(uri).generateBaseNote(ContextWrapper(context))
+
+        assertEquals(MAX_BODY_CHAR_LENGTH, note.text.length)
+        assertTrue(note.truncated)
+        assertTrue("${file.read} bytes read", file.read <= MAX_BODY_CHAR_LENGTH + 65_536)
+    }
+
+    /** The file opened is read off the main thread (it can be big, or be downloaded first). */
+    @Test
+    fun `a file opened is read off the main thread`() {
+        val results = mutableListOf<String>()
+        for (activity in listOf(EditNoteActivity::class.java, EditTextPlainActivity::class.java)) {
+            val uri = Uri.parse("content://com.klaver.notes.test.small/${activity.simpleName}.txt")
+            val file = CountingFile(10)
+            shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { file.open() }
+            val controller = Robolectric.buildActivity(activity, fileIntent(activity, uri)).setup()
+            idle()
+            val shown = controller.get().body.text.toString()
+            controller.get().finish()
+            idle()
+            controller.pause().stop().destroy()
+            results +=
+                "${activity.simpleName}: main thread ${file.openedOnMainThread}, shown $shown"
+        }
+        assertEquals(
+            listOf(
+                "EditNoteActivity: main thread false, shown aaaaaaaaaa",
+                "EditTextPlainActivity: main thread false, shown aaaaaaaaaa",
+            ),
+            results,
         )
     }
 
