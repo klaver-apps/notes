@@ -33,7 +33,8 @@ object Converters {
             emptyList()
         }
 
-    fun jsonToLabels(jsonArray: JSONArray) = jsonArray.iterable<String>().toList()
+    fun jsonToLabels(jsonArray: JSONArray): List<String> =
+        jsonArray.mapReadable("Labels") { index -> jsonArray.opt(index) as? String }
 
     @TypeConverter
     fun filesToJson(files: List<FileAttachment>): String {
@@ -65,7 +66,7 @@ object Converters {
         }
 
     fun jsonToFiles(jsonArray: JSONArray): List<FileAttachment> {
-        return jsonArray.iterable<JSONObject>().map { jsonObject ->
+        return jsonArray.mapReadableObjects("Files attachments") { jsonObject ->
             val localName = getSafeLocalName(jsonObject)
             val originalName = getSafeOriginalName(jsonObject)
             val mimeType = jsonObject.getString("mimeType")
@@ -103,7 +104,7 @@ object Converters {
         }
 
     fun jsonToAudios(json: JSONArray): List<Audio> {
-        return json.iterable<JSONObject>().map { jsonObject ->
+        return json.mapReadableObjects("Audios attachments") { jsonObject ->
             val name = jsonObject.getString("name")
             val duration = jsonObject.getSafeLong("duration")
             val timestamp = jsonObject.getLong("timestamp")
@@ -123,33 +124,18 @@ object Converters {
         }
 
     fun jsonToSpans(jsonArray: JSONArray): List<SpanRepresentation> {
-        return jsonArray
-            .iterable<JSONObject>()
-            .map { jsonObject ->
-                val bold = jsonObject.getSafeBoolean("bold")
-                val link = jsonObject.getSafeBoolean("link")
-                val linkData = jsonObject.getSafeString("linkData")
-                val italic = jsonObject.getSafeBoolean("italic")
-                val monospace = jsonObject.getSafeBoolean("monospace")
-                val strikethrough = jsonObject.getSafeBoolean("strikethrough")
-                try {
-                    val start = jsonObject.getInt("start")
-                    val end = jsonObject.getInt("end")
-                    SpanRepresentation(
-                        start,
-                        end,
-                        bold,
-                        link,
-                        linkData,
-                        italic,
-                        monospace,
-                        strikethrough,
-                    )
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            .filterNotNull()
+        return jsonArray.mapReadableObjects("Spans") { jsonObject ->
+            SpanRepresentation(
+                jsonObject.getInt("start"),
+                jsonObject.getInt("end"),
+                jsonObject.getSafeBoolean("bold"),
+                jsonObject.getSafeBoolean("link"),
+                jsonObject.getSafeString("linkData"),
+                jsonObject.getSafeBoolean("italic"),
+                jsonObject.getSafeBoolean("monospace"),
+                jsonObject.getSafeBoolean("strikethrough"),
+            )
+        }
     }
 
     @TypeConverter
@@ -190,7 +176,7 @@ object Converters {
         }
 
     fun jsonToItems(json: JSONArray): List<ListItem> {
-        return json.iterable<JSONObject>().map { jsonObject ->
+        return json.mapReadableObjects("List Items") { jsonObject ->
             val body = jsonObject.getSafeString("body") ?: ""
             val checked = jsonObject.getSafeBoolean("checked")
             val isChild = jsonObject.getSafeBoolean("isChild")
@@ -265,7 +251,7 @@ object Converters {
         }
 
     fun jsonToReminders(jsonArray: JSONArray): List<Reminder> {
-        return jsonArray.iterable<JSONObject>().map { jsonObject ->
+        return jsonArray.mapReadableObjects("Reminders") { jsonObject ->
             val id = jsonObject.getLong("id")
             val dateTime = Date(jsonObject.getLong("dateTime"))
             val repetition = jsonObject.getSafeString("repetition")?.let { jsonToRepetition(it) }
@@ -357,21 +343,41 @@ object Converters {
         }
     }
 
-    private fun <T> JSONArray.iterable() = Iterable {
-        object : Iterator<T> {
-            var index = 0
-
-            override fun next(): T {
-                val element = get(index)
-                index++
-                return element as T
+    /**
+     * The elements of this array that [read] can read, by index. An unreadable element (wrong type,
+     * missing key) is skipped and reported: it doesn't make the valid ones lost.
+     */
+    private fun <T : Any> JSONArray.mapReadable(what: String, read: (index: Int) -> T?): List<T> {
+        var unreadable = 0
+        var cause: Exception? = null
+        val result =
+            (0 until length()).mapNotNull { index ->
+                try {
+                    read(index)
+                } catch (e: JSONException) {
+                    cause = e
+                    null
+                }
+                    ?: run {
+                        unreadable++
+                        null
+                    }
             }
-
-            override fun hasNext(): Boolean {
-                return index < length()
-            }
+        if (unreadable > 0) {
+            ConverterErrorReporter.reportError(
+                ConverterException(
+                    "Skipped $unreadable unreadable element(s) of $what",
+                    cause ?: JSONException("Not a valid element"),
+                )
+            )
         }
+        return result
     }
+
+    private fun <T : Any> JSONArray.mapReadableObjects(
+        what: String,
+        read: (JSONObject) -> T,
+    ): List<T> = mapReadable(what) { index -> optJSONObject(index)?.let(read) }
 }
 
 fun JSONObject.getSafeString(name: String): String? {
