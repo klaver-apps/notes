@@ -165,10 +165,19 @@ class ListManager(
     }
 
     internal fun setState(state: ListState) {
+        // Undo and redo start from the lists as they are, those of the previous undo or redo
+        // included: what to save if the app crashes before the state is set
+        saveConsistentState()
         submitList(state.items) {
             state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
         }
         this.itemsChecked?.setItems(state.checkedItems!!)
+        saveConsistentState()
+    }
+
+    private fun saveConsistentState() {
+        lastConsistentState =
+            ListState(items.cloneList(), itemsChecked?.toMutableList()?.cloneList())
     }
 
     private fun focusItem(itemPos: Int, cursorPos: Int?) {
@@ -229,6 +238,8 @@ class ListManager(
         }
         adapter.notifyItemRangeInserted(insertPos, count)
         items.notifyPreviousFirstItem(insertPos, count)
+        // A checked task given an unchecked subtask is no longer done
+        (if (item.isChild) findParent(item)?.second else item)?.updateParentChecked()
         if (pushChange) {
             changeHistory.push(ListAddChange(stateBefore, getState(selectedPos = insertPos), this))
         }
@@ -270,8 +281,10 @@ class ListManager(
             val item = getItem(position, inCheckedList)
             shiftItemOrdersHigher(item.order!! - 1, 1 + item.children.size, items = items)
             if (inCheckedList) {
-                itemsChecked!!.removeFromParent(item)
+                // Removed while still a child of its task: the checked section sorts a subtask
+                // by its task, found through it
                 itemsChecked!!.removeWithChildren(item)
+                itemsChecked!!.removeFromParent(item)
             } else {
                 val parent = items.removeFromParent(item)
                 parent?.updateParentChecked(items)
@@ -387,6 +400,8 @@ class ListManager(
         // Dropped among checked subtasks, or checked among unchecked ones: back in its place
         sortCheckedSubtasksOf(item)
         parentBefore?.let { sortCheckedChildrenLast(it) }
+        // A checked subtask dragged out of its task: a checked task, in the checked section
+        moveIfCheckedTask(item)
         if (pushChange) {
             changeHistory.push(ListMoveChange(stateBefore, getState(), this))
         }
@@ -441,6 +456,10 @@ class ListManager(
     }
 
     fun changeIsChild(position: Int, isChild: Boolean, pushChange: Boolean = true) {
+        if (items.getOrNull(position)?.isChild == isChild) {
+            // Already indented or not, e.g. a swipe started and let go: nothing to change
+            return
+        }
         val stateBefore = getState()
         items.findParentPosition(position)?.let { parentPos ->
             val nearestParent = items[parentPos]
@@ -459,6 +478,8 @@ class ListManager(
             item.updateParentChecked()
             nearestParent.updateParentChecked()
             sortCheckedSubtasksOf(item)
+            // A checked subtask unindented: a checked task, in the checked section
+            moveIfCheckedTask(item)
         }
 
         if (pushChange) {
@@ -638,12 +659,37 @@ class ListManager(
             parent.check(true)
             return
         }
+        moveToCheckedSection(parent, items) { parent.check(true) }
+    }
+
+    /**
+     * With auto-sort, moves [item] to the checked section if it is a checked task among the
+     * unchecked ones, as a checked subtask becomes once dragged out of its task or unindented. The
+     * note would otherwise open with it elsewhere.
+     */
+    private fun moveIfCheckedTask(item: ListItem) {
+        if (
+            preferences.autoSortByCheckedEnabled &&
+                !item.isChild &&
+                item.checked &&
+                items.any { it === item }
+        ) {
+            moveToCheckedSection(item)
+        }
+    }
+
+    /** Moves the task [parent] and its subtasks from [items] to the checked section. */
+    private fun moveToCheckedSection(
+        parent: ListItem,
+        items: MutableList<ListItem> = this@ListManager.items,
+        beforeAdding: () -> Unit = {},
+    ) {
         val (pos, count) = items.removeWithChildren(parent)
         if (items == this@ListManager.items) {
             adapter.notifyItemRangeRemoved(pos, count)
             items.notifyPreviousFirstItem(pos, 0)
         }
-        parent.check(true)
+        beforeAdding()
         itemsChecked!!.addWithChildren(parent)
     }
 
@@ -680,7 +726,7 @@ class ListManager(
                 checkedTimestamp = null
             }
             parent.checked = false
-            val (insertPos, count) = items.addWithChildren(parent)
+            val (insertPos, count) = addUncheckedGroup(parent, items)
             if (items == this@ListManager.items) {
                 adapter.notifyItemRangeInserted(insertPos, count)
                 items.notifyPreviousFirstItem(insertPos, count)
@@ -688,12 +734,40 @@ class ListManager(
         } else {
             itemsChecked!!.removeWithChildren(item)
             item.check(false, uncheckChildren)
-            val (insertPos, count) = items.addWithChildren(item)
+            val (insertPos, count) = addUncheckedGroup(item, items)
             if (items == this@ListManager.items) {
                 adapter.notifyItemRangeInserted(insertPos, count)
                 items.notifyPreviousFirstItem(insertPos, count)
             }
         }
+    }
+
+    /**
+     * Puts the task [parent] and its subtasks back among the unchecked [items], where its order
+     * places it but never among the subtasks of another task (indented since it was checked): then
+     * after them. If its orders don't fit there, the group gets those following the item above it,
+     * the orders of the items after it shifted, so that the orders keep following the list.
+     *
+     * @return the position of [parent] and the number of items added
+     */
+    private fun addUncheckedGroup(parent: ListItem, items: MutableList<ListItem>): Pair<Int, Int> {
+        parent.sortGroupOrders()
+        var insertIdx = items.findInsertIdx(parent)
+        while (insertIdx < items.size && items[insertIdx].isChild) {
+            insertIdx++
+        }
+        val group = parent + parent.children
+        val fits =
+            (insertIdx == 0 || items[insertIdx - 1].order!! < group.first().order!!) &&
+                (insertIdx == items.size || group.last().order!! < items[insertIdx].order!!)
+        if (!fits) {
+            val insertOrder =
+                if (insertIdx > 0) items[insertIdx - 1].order!! + 1 else items.first().order!!
+            shiftItemOrdersHigher(insertOrder - 1, group.size, items = items)
+            group.forEachIndexed { index, item -> item.order = insertOrder + index }
+        }
+        items.addAll(insertIdx, group)
+        return Pair(insertIdx, group.size)
     }
 
     /**

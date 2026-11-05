@@ -52,6 +52,17 @@ open class ListItemParentSortCallback(adapter: RecyclerView.Adapter<*>?) :
                     else -> compare(parent1, item2)
                 }
             }
+            item1.isChild && item2.isChild -> {
+                // Subtasks of different tasks are sorted as their tasks: a subtask indented under
+                // a task keeps its own order, which can come after the subtasks of a later task
+                val parent1 = items?.findParent(item1)?.second
+                val parent2 = items?.findParent(item2)?.second
+                if (parent1 != null && parent2 != null && parent1.id != parent2.id) {
+                    compare(parent1, parent2)
+                } else {
+                    compareItems(item1, item2)
+                }
+            }
             else -> {
                 return compareItems(item1, item2)
             }

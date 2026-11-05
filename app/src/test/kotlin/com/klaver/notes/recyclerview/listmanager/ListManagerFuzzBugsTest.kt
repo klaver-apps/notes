@@ -8,7 +8,6 @@ import com.klaver.notes.test.createListItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doThrow
@@ -26,7 +25,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
                 "${it.body}${if (it.isChild) ">" else ""}"
             } ?: "")
 
-    @Ignore("BUG-1-01: une sous-tâche ajoutée sous une tâche cochée la laisse cochée")
     @Test
     fun `adding a subtask to a checked task unchecks the task`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
@@ -40,7 +38,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
         assertFalse("A stays checked with an unchecked subtask", items[0].checked)
     }
 
-    @Ignore("BUG-1-02: décocher une tâche la remet au milieu des sous-tâches d'une autre")
     @Test
     fun `unchecking a task does not put it among the subtasks of another one`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
@@ -55,7 +52,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
         assertEquals(listOf("E"), items.first { it.body == "C" }.children.map { it.body })
     }
 
-    @Ignore("BUG-1-03: sous-tâches cochées mal triées, « supprimer les cochés » en oublie une")
     @Test
     fun `deleting the checked items deletes the subtasks of every checked task`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
@@ -72,9 +68,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
         assertEquals(describe(), 0, allItems.size)
     }
 
-    @Ignore(
-        "BUG-1-10: désindenter une tâche déjà au premier niveau lui fait perdre ses sous-tâches"
-    )
     @Test
     fun `unindenting a task keeps its subtasks`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
@@ -86,9 +79,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
         assertTrue(describe(), allItems.isValidStructure())
     }
 
-    @Ignore(
-        "BUG-1-03: sous-tâches cochées mal triées, la suppression d'une sous-tâche cochée échoue"
-    )
     @Test
     fun `deleting a checked subtask removes it from the checked section`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
@@ -105,7 +95,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
         assertTrue(describe(), allItems.isValidStructure())
     }
 
-    @Ignore("BUG-1-11: une sous-tâche cochée sortie de sa tâche reste cochée parmi les non cochées")
     @Test
     fun `a checked subtask dragged out of its task goes to the checked section`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
@@ -119,9 +108,6 @@ class ListManagerFuzzBugsTest : ListManagerTestBase() {
         assertTrue(describe(), items.none { !it.isChild && it.checked })
     }
 
-    @Ignore(
-        "BUG-1-12: un crash pendant une annulation sauve un état antérieur à l'annulation précédente"
-    )
     @Test
     fun `a crash while undoing keeps the items the previous undo restored`() {
         setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)

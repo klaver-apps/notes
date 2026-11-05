@@ -619,37 +619,7 @@ class ListManagerFuzzTest : ListManagerTestBase() {
     }
 
     companion object {
-        private fun Op.isUncheck() = (this is Op.Check && !checked) || this == Op.CheckAll(false)
-
         /** Remove a bug from here once fixed: the fuzzing then fails if it happens again. */
-        private val KNOWN_BUGS =
-            listOf(
-                // A subtask added (or pasted) under a checked task, see ListManagerFuzzBugsTest
-                KnownBug("BUG-1-01") { kind, ops ->
-                    kind.startsWith("checked task with an unchecked subtask") &&
-                        (ops.last() is Op.Add || ops.last() is Op.Paste)
-                },
-                // An unchecked task put back among the subtasks of another one
-                KnownBug("BUG-1-02") { kind, ops ->
-                    kind.startsWith("invalid structure") && ops.last().isUncheck()
-                },
-                // Subtasks of different tasks compared by their own orders in the checked section
-                KnownBug("BUG-1-03") { kind, ops ->
-                    kind.startsWith("invalid structure") &&
-                        ops.last().let {
-                            it == Op.DeleteChecked || (it is Op.Delete && it.inChecked)
-                        }
-                },
-                // A checked subtask dragged out of its task: a checked task among unchecked ones
-                KnownBug("BUG-1-11") { kind, ops ->
-                    kind.startsWith("checked task in the unchecked section") &&
-                        ops.last() is Op.Drag
-                },
-                // Undo and redo don't update the last consistent state saved on a crash
-                KnownBug("BUG-1-12") { kind, ops ->
-                    kind.startsWith("items lost on crash") &&
-                        (ops.last() == Op.Undo || ops.last() == Op.Redo)
-                },
-            )
+        private val KNOWN_BUGS = listOf<KnownBug>()
     }
 }
