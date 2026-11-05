@@ -24,6 +24,7 @@ import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.utils.PinnedNotificationManager
 import com.klaver.notes.utils.canScheduleAlarms
+import com.klaver.notes.utils.cancelLegacyReminderAlarm
 import com.klaver.notes.utils.cancelReminder
 import com.klaver.notes.utils.createChannelIfNotExists
 import com.klaver.notes.utils.scheduleReminder
@@ -248,6 +249,10 @@ class ReminderReceiver : BroadcastReceiver() {
             reminders
                 .filter { reminder -> reminder.repetition != null || reminder.dateTime.after(now) }
                 .map { reminder -> Pair(noteId, reminder) }
+        }
+        // Alarms scheduled by a previous version, by ids that two reminders could share: replaced
+        noteReminders.forEach { (noteId, reminders) ->
+            reminders.forEach { reminder -> context.cancelLegacyReminderAlarm(noteId, reminder.id) }
         }
         Log.d(TAG, "rescheduleAlarms: ${noteRemindersWithFutureNotify.size} alarms")
         noteRemindersWithFutureNotify.forEach { (noteId, reminder) ->
