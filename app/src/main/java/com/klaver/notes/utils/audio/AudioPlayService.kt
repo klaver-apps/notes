@@ -5,9 +5,9 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.os.IBinder
 import com.klaver.notes.data.model.Audio
+import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.log
-import java.io.File
 
 class AudioPlayService : Service() {
 
@@ -49,7 +49,10 @@ class AudioPlayService : Service() {
             val audioRoot = application.getCurrentAudioDirectory()
             if (audioRoot != null) {
                 try {
-                    val file = File(audioRoot, audio.name)
+                    val file =
+                        requireNotNull(audioRoot.attachmentFileOrNull(audio.name)) {
+                            "Not an audio file name: '${audio.name}'"
+                        }
                     player.setDataSource(file.absolutePath)
                     setState(INITIALISED)
                     player.prepareAsync()

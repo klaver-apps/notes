@@ -17,6 +17,7 @@ import com.klaver.notes.presentation.applySpans
 import com.klaver.notes.presentation.getQuantityStringPlain
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel
+import com.klaver.notes.utils.attachmentFile
 import com.klaver.notes.utils.decodeToBitmap
 import com.klaver.notes.utils.getFileName
 import com.klaver.notes.utils.getMimeType
@@ -255,8 +256,7 @@ fun BaseNote.toHtml(showDateCreated: Boolean, imagesRootFolder: File?) = buildSt
     if (images.isNotEmpty()) {
         append("<h3>Attached Images</h3>")
         images.forEach { image ->
-            val file =
-                if (imagesRootFolder != null) File(imagesRootFolder, image.localName) else null
+            val file = imagesRootFolder?.attachmentFile(image.localName)
             file?.readBytes()?.let { bytes ->
                 val base64String = Base64.encodeToString(bytes, Base64.NO_WRAP)
                 val options = file.decodeToBitmap()

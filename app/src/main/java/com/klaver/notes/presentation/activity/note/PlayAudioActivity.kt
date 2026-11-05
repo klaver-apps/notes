@@ -23,12 +23,12 @@ import com.klaver.notes.presentation.add
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.setCancelButton
+import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.audio.AudioPlayService
 import com.klaver.notes.utils.audio.LocalBinder
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getUriForFile
 import com.klaver.notes.utils.wrapWithChooser
-import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.text.DateFormat
@@ -179,7 +179,7 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
 
     private fun share() {
         val audioRoot = application.getCurrentAudioDirectory()
-        val file = if (audioRoot != null) File(audioRoot, audio.name) else null
+        val file = audioRoot?.attachmentFileOrNull(audio.name)
         if (file != null && file.exists()) {
             val uri = getUriForFile(file)
             val intent =
@@ -208,7 +208,7 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
 
     private fun saveToDevice() {
         val audioRoot = application.getCurrentAudioDirectory()
-        val file = if (audioRoot != null) File(audioRoot, audio.name) else null
+        val file = audioRoot?.attachmentFileOrNull(audio.name)
         if (file != null && file.exists()) {
             val intent =
                 Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -230,7 +230,7 @@ class PlayAudioActivity : LockedActivity<ActivityPlayAudioBinding>() {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 val audioRoot = application.getCurrentAudioDirectory()
-                val file = if (audioRoot != null) File(audioRoot, audio.name) else null
+                val file = audioRoot?.attachmentFileOrNull(audio.name)
                 if (file != null && file.exists()) {
                     val output = contentResolver.openOutputStream(uri) as FileOutputStream
                     output.channel.truncate(0)

@@ -333,7 +333,7 @@ fun ContextWrapper.shareNote(note: BaseNote) {
         }
     val filesUris =
         note.images
-            .map { File(getCurrentImagesDirectory(), it.localName) }
+            .mapNotNull { getCurrentImagesDirectory().attachmentFileOrNull(it.localName) }
             .map { getUriForFile(it) }
     shareNote(note.title, body, filesUris)
 }

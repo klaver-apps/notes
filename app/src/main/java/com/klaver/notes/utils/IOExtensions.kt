@@ -134,7 +134,38 @@ private inline fun externalOrNull(directory: () -> File): File? =
     }
 
 /**
+ * Whether this can name the file of an attachment: a plain file name, without any folder. The name
+ * of an attachment comes from the database, where an import or a restored backup may have written
+ * any path ('../../databases/x', '/data/...'): it must never reach a file outside of the folder of
+ * the attachments. Pure string check, without any disk access (safe on the main thread).
+ */
+fun String.isAttachmentFileName(): Boolean =
+    isNotEmpty() && this != "." && this != ".." && '/' !in this && '\u0000' !in this
+
+/**
+ * The file of the attachment [name] in this folder, `null` if [name] is not a plain file name
+ * ([isAttachmentFileName]). Pure string check, for the views: see [attachmentFile] for any copy,
+ * export or deletion.
+ */
+fun File.attachmentFileOrNull(name: String): File? =
+    if (name.isAttachmentFileName()) File(this, name) else null
+
+/**
+ * The file of the attachment [name] in this folder, `null` if [name] is not a plain file name or if
+ * its canonical path leaves this folder (through a link). Reads the disk.
+ */
+fun File.attachmentFile(name: String): File? {
+    val file = attachmentFileOrNull(name) ?: return null
+    return try {
+        file.takeIf { it.canonicalFile.parentFile == canonicalFile }
+    } catch (_: IOException) {
+        null
+    }
+}
+
+/**
  * Resolve an attachment file location by checking the current-mode directory first, then fallback.
+ * `null` if [localName] can't name a file of the attachments ([attachmentFile]).
  */
 fun ContextWrapper.resolveAttachmentFile(subfolder: String, localName: String): File? {
     val current =
@@ -151,9 +182,13 @@ fun ContextWrapper.resolveAttachmentFile(subfolder: String, localName: String): 
             SUBFOLDER_AUDIOS -> getAlternateAudioDirectory()
             else -> null
         }
-    val inCurrent = current?.let { File(it, localName) }
+    if (!localName.isAttachmentFileName()) {
+        Log.w(TAG, "Not an attachment file name: '$localName'")
+        return null
+    }
+    val inCurrent = current?.attachmentFile(localName)
     if (inCurrent != null && inCurrent.exists()) return inCurrent
-    val inAlt = alt?.let { File(it, localName) }
+    val inAlt = alt?.attachmentFile(localName)
     if (inAlt != null && inAlt.exists()) return inAlt
     return inCurrent ?: inAlt
 }
@@ -424,7 +459,8 @@ fun ContextWrapper.deleteAttachments(
                     }
                 subfolders
                     .flatMap { attachmentDirectories(it) }
-                    .map { File(it, name) }
+                    // Never a file outside of the attachments ('../', link)
+                    .mapNotNull { it.attachmentFile(name) }
                     .filter { it.isFile }
                     .forEach { file ->
                         if (!file.delete()) log(TAG, "Could not delete the attachment '$file'")

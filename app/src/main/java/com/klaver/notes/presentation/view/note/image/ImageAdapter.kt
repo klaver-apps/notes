@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.databinding.RecyclerImageBinding
+import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
 
 class ImageAdapter(private val mediaRoot: File?, val items: ArrayList<FileAttachment>) :
@@ -14,7 +15,7 @@ class ImageAdapter(private val mediaRoot: File?, val items: ArrayList<FileAttach
 
     override fun onBindViewHolder(holder: ImageVH, position: Int) {
         val image = items[position]
-        val file = if (mediaRoot != null) File(mediaRoot, image.localName) else null
+        val file = mediaRoot?.attachmentFileOrNull(image.localName)
         holder.bind(file)
     }
 

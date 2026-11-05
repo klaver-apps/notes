@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.databinding.RecyclerPreviewImageBinding
+import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
 
 class PreviewImageAdapter(
@@ -15,7 +16,7 @@ class PreviewImageAdapter(
 
     override fun onBindViewHolder(holder: PreviewImageVH, position: Int) {
         val image = getItem(position)
-        val file = if (imageRoot != null) File(imageRoot, image.localName) else null
+        val file = imageRoot?.attachmentFileOrNull(image.localName)
         holder.bind(file)
     }
 

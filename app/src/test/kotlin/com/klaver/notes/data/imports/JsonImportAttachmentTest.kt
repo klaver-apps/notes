@@ -12,19 +12,32 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.model.Audio
+import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.FileAttachment
+import com.klaver.notes.data.model.Folder
+import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.utils.MIME_TYPE_JSON
+import com.klaver.notes.utils.SUBFOLDER_AUDIOS
+import com.klaver.notes.utils.SUBFOLDER_FILES
+import com.klaver.notes.utils.SUBFOLDER_IMAGES
+import com.klaver.notes.utils.getCurrentImagesDirectory
+import com.klaver.notes.utils.resolveAttachmentFile
+import com.klaver.notes.utils.withCopiedAttachmentFiles
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -153,9 +166,6 @@ class JsonImportAttachmentTest {
 
     // BUG-3-01
 
-    @Ignore(
-        "BUG-3-01: the attachment paths of a JSON import are not checked, deleting the note deletes a private file of the app"
-    )
     @Test
     fun `deleting a JSON note whose attachment path leaves the folder keeps the files of the app`() {
         // The images of the private storage are in files/attachments/Images
@@ -171,6 +181,80 @@ class JsonImportAttachmentTest {
         }
 
         assertTrue("the private file of the app is deleted", secret.exists())
+    }
+
+    @Test
+    fun `the attachments of a JSON note are not imported, their files don't come with it`() {
+        File(application.getCurrentImagesDirectory(), "plain.png").writeText("image")
+        importJson(jsonNote("../../secret.txt", "plain.png", "/data/data/x/databases/y"))
+
+        val note = database.getBaseNoteDao().getAll().single()
+        assertEquals(listOf<FileAttachment>(), note.images)
+    }
+
+    /**
+     * A note imported by an older version keeps the attachment paths of its JSON: none of them
+     * reaches a file of the app, to read, copy or delete it.
+     */
+    @Test
+    fun `an attachment path already in the database never reaches a file of the app`() {
+        val secret = File(application.filesDir, "secret.txt").apply { writeText("private") }
+        // The databases are next to files/: Images is files/attachments/Images
+        val databaseFile =
+            File(application.filesDir.parentFile, "databases/Victim").apply {
+                parentFile!!.mkdirs()
+                writeText("database")
+            }
+        val link =
+            File(application.getCurrentImagesDirectory(), "link.png").also {
+                Files.createSymbolicLink(it.toPath(), secret.toPath())
+            }
+        val names =
+            listOf("../../secret.txt", "../../../databases/Victim", secret.absolutePath, "..", "")
+        val hostile = names.map { FileAttachment(it, "photo.png", "image/png") }
+        val note =
+            BaseNote(
+                0,
+                Type.NOTE,
+                Folder.NOTES,
+                BaseNote.COLOR_DEFAULT,
+                "Imported",
+                false,
+                0L,
+                0L,
+                listOf(),
+                "Body",
+                listOf(),
+                listOf(),
+                images = hostile + FileAttachment("link.png", "photo.png", "image/png"),
+                files = hostile,
+                audios = names.map { Audio(it, 1000L, 0L) },
+                listOf(),
+                NoteViewMode.EDIT,
+                false,
+            )
+        val id = runBlocking { database.getBaseNoteDao().insert(note) }
+
+        (names + "link.png").forEach { name ->
+            listOf(SUBFOLDER_IMAGES, SUBFOLDER_FILES, SUBFOLDER_AUDIOS).forEach { subfolder ->
+                val resolved = application.resolveAttachmentFile(subfolder, name)
+                assertFalse("$subfolder '$name': $resolved", resolved?.exists() == true)
+            }
+        }
+        // Duplicated: nothing copied, the names are kept
+        val copy = application.withCopiedAttachmentFiles(note)
+        assertEquals(note.images, copy.images)
+        assertEquals(note.audios, copy.audios)
+        // Deleted forever from its editor
+        runBlocking {
+            val model = EditActivityViewModel(application, preferences)
+            model.setState(id)
+            model.deleteBaseNote(checkAutoSave = false)
+        }
+
+        assertEquals("private", secret.readText())
+        assertEquals("database", databaseFile.readText())
+        assertTrue(Files.isSymbolicLink(link.toPath()))
     }
 
     companion object {
