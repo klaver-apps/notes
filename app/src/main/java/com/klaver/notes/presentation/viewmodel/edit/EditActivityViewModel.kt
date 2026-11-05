@@ -24,6 +24,7 @@ import com.klaver.notes.utils.backup.exportPlainTextFile
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.toReadablePath
 import com.klaver.notes.utils.viewFile
+import com.klaver.notes.utils.withCopiedAttachmentFiles
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -120,7 +121,10 @@ class EditActivityViewModel(app: Application, preferences: NotesPreferences) :
                     modifiedTimestamp = now,
                 )
         }
-        return withContext(Dispatchers.IO) { baseNoteDao!!.insert(copies) }
+        return withContext(Dispatchers.IO) {
+            // The copies get their own files: deleting one keeps the attachments of the other
+            baseNoteDao!!.insert(copies.map { app.withCopiedAttachmentFiles(it) })
+        }
     }
 
     suspend fun getAllLabels(): Array<String> =

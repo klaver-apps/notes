@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
+import com.klaver.notes.data.model.Audio
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ColorString
 import com.klaver.notes.data.model.FileAttachment
@@ -112,4 +113,63 @@ class NoteSplitUtilsDbTest {
         // Returned firstId should correspond to the first part's id (the one with link)
         assertEquals(firstPart.id, firstId)
     }
+
+    private fun withAttachments(note: BaseNote) =
+        note.copy(
+            images = listOf(FileAttachment("image.jpg", "image.jpg", "image/jpeg")),
+            files = listOf(FileAttachment("file.pdf", "file.pdf", "application/pdf")),
+            audios = listOf(Audio("audio.m4a", 1000L, 0L)),
+            reminders = listOf(Reminder(1, java.util.Date(), null)),
+            isPinnedToStatus = true,
+        )
+
+    /** BUG-2-01: the parts sharing the files of the attachments, deleting one deleted them. */
+    @Test
+    fun splitAndInsertForImport_keepsTheAttachmentsInTheFirstPartOnly() = runBlocking {
+        val original = withAttachments(base("x".repeat(2 * MAX_BODY_CHAR_LENGTH + 10)))
+
+        val (firstId, _) = NoteSplitUtils.splitAndInsertForImport(original, dao)
+
+        val notes = dao.getAll()
+        assertEquals(3, notes.size)
+        notes.forEach { note ->
+            if (note.id == firstId) {
+                assertEquals(original.images, note.images)
+                assertEquals(original.files, note.files)
+                assertEquals(original.audios, note.audios)
+                assertEquals(original.reminders, note.reminders)
+                assertTrue(note.isPinnedToStatus)
+            } else {
+                assertTrue(note.images.isEmpty() && note.files.isEmpty() && note.audios.isEmpty())
+                assertTrue(note.reminders.isEmpty())
+                assertFalse(note.isPinnedToStatus)
+            }
+        }
+    }
+
+    @Test
+    fun splitOversizedExistingNoteForMigration_keepsTheAttachmentsInTheFirstPartOnly() =
+        runBlocking {
+            val inserted = withAttachments(base("x".repeat(2 * MAX_BODY_CHAR_LENGTH + 10)))
+            val original = inserted.copy(id = dao.insert(inserted))
+
+            assertEquals(2, NoteSplitUtils.splitOversizedExistingNoteForMigration(original, dao))
+
+            val notes = dao.getAll()
+            assertEquals(3, notes.size)
+            notes.forEach { note ->
+                if (note.id == original.id) {
+                    assertEquals(original.images, note.images)
+                    assertEquals(original.files, note.files)
+                    assertEquals(original.audios, note.audios)
+                    assertEquals(original.reminders, note.reminders)
+                } else {
+                    assertTrue(
+                        note.images.isEmpty() && note.files.isEmpty() && note.audios.isEmpty()
+                    )
+                    assertTrue(note.reminders.isEmpty())
+                    assertFalse(note.isPinnedToStatus)
+                }
+            }
+        }
 }

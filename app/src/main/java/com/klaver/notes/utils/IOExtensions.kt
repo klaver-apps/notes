@@ -8,12 +8,13 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
+import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
 import com.klaver.notes.data.model.Attachment
 import com.klaver.notes.data.model.Audio
 import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.Converters
 import com.klaver.notes.data.model.FileAttachment
-import com.klaver.notes.data.model.isImage
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
@@ -30,11 +31,14 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.UUID
 import java.util.zip.CRC32
 import kotlin.collections.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.lingala.zip4j.ZipFile
+import org.json.JSONArray
+import org.json.JSONException
 
 private const val TAG = "IO"
 
@@ -102,18 +106,32 @@ fun ContextWrapper.getCurrentMediaRoot(): File {
     return if (isDataInPublicEnabled()) getExternalMediaDirectory() else getPrivateAttachmentsRoot()
 }
 
-fun ContextWrapper.getAlternateImagesDirectory(): File {
-    return if (isDataInPublicEnabled()) getExternalImagesDirectory()
-    else getPrivateImagesDirectory()
+/**
+ * The directory of the images in the storage that is not the current one: a file left there (by an
+ * interrupted move between the storages) is still found. `null` when there is no public folder.
+ */
+fun ContextWrapper.getAlternateImagesDirectory(): File? {
+    return if (isDataInPublicEnabled()) getPrivateImagesDirectory()
+    else externalOrNull { getExternalImagesDirectory() }
 }
 
-fun ContextWrapper.getAlternateFilesDirectory(): File {
-    return if (isDataInPublicEnabled()) getExternalFilesDirectory() else getPrivateFilesDirectory()
+fun ContextWrapper.getAlternateFilesDirectory(): File? {
+    return if (isDataInPublicEnabled()) getPrivateFilesDirectory()
+    else externalOrNull { getExternalFilesDirectory() }
 }
 
-fun ContextWrapper.getAlternateAudioDirectory(): File {
-    return if (isDataInPublicEnabled()) getExternalAudioDirectory() else getPrivateAudioDirectory()
+fun ContextWrapper.getAlternateAudioDirectory(): File? {
+    return if (isDataInPublicEnabled()) getPrivateAudioDirectory()
+    else externalOrNull { getExternalAudioDirectory() }
 }
+
+private inline fun externalOrNull(directory: () -> File): File? =
+    try {
+        directory()
+    } catch (_: IllegalArgumentException) {
+        // No external media directory
+        null
+    }
 
 /**
  * Resolve an attachment file location by checking the current-mode directory first, then fallback.
@@ -370,6 +388,16 @@ fun ContextWrapper.deleteAttachments(
     deleteAttachments(attachments, notes.map { it.id }.toLongArray(), progress)
 }
 
+/**
+ * Deletes the files of [attachments], removed from their notes or whose notes are deleted forever,
+ * in both storages (private and public folder).
+ *
+ * A file still referenced by a note of the database (in any folder, bin and archive included) is
+ * kept: notes duplicated or split by older versions share the files of their attachments, and a
+ * restored backup can reference the same file twice. Must be called after the notes (or the
+ * attachments removed from them) are written to the database. Nothing is deleted if the database is
+ * not available, as it can't tell which files are still in use.
+ */
 fun ContextWrapper.deleteAttachments(
     attachments: Collection<Attachment>,
     ids: LongArray? = null,
@@ -378,21 +406,29 @@ fun ContextWrapper.deleteAttachments(
     if (attachments.isNotEmpty()) {
         (progress as? MutableStateFlow<Progress?>)?.value =
             DeleteAttachmentProgress(0, attachments.size)
-        val imageRoot = getExternalImagesDirectory()
-        val audioRoot = getExternalAudioDirectory()
-        val fileRoot = getExternalFilesDirectory()
+        val referenced = referencedAttachments()
+        if (referenced == null) {
+            log(
+                TAG,
+                "Database not available, the files of ${attachments.size} attachments are kept",
+            )
+        }
         attachments.forEachIndexed { index, attachment ->
-            val file =
-                when (attachment) {
-                    is Audio -> if (audioRoot != null) File(audioRoot, attachment.name) else null
-
-                    is FileAttachment -> {
-                        val root = if (attachment.isImage) imageRoot else fileRoot
-                        if (root != null) File(root, attachment.localName) else null
+            if (referenced != null && !referenced.contains(attachment)) {
+                val (name, subfolders) =
+                    when (attachment) {
+                        is Audio -> attachment.name to listOf(SUBFOLDER_AUDIOS)
+                        // An image can also be attached as a file: its name is unique in both
+                        is FileAttachment ->
+                            attachment.localName to listOf(SUBFOLDER_IMAGES, SUBFOLDER_FILES)
                     }
-                }
-            if (file != null && file.exists()) {
-                file.delete()
+                subfolders
+                    .flatMap { attachmentDirectories(it) }
+                    .map { File(it, name) }
+                    .filter { it.isFile }
+                    .forEach { file ->
+                        if (!file.delete()) log(TAG, "Could not delete the attachment '$file'")
+                    }
             }
             (progress as? MutableStateFlow<Progress?>)?.value =
                 DeleteAttachmentProgress(index + 1, attachments.size)
@@ -402,6 +438,92 @@ fun ContextWrapper.deleteAttachments(
         WidgetProvider.sendBroadcast(this, ids)
     }
     (progress as? MutableStateFlow<Progress?>)?.value = DeleteAttachmentProgress(inProgress = false)
+}
+
+/** The directories of [subfolder] in both storages. */
+private fun ContextWrapper.attachmentDirectories(subfolder: String): List<File> =
+    listOfNotNull(
+        File(getPrivateAttachmentsRoot(), subfolder),
+        externalOrNull { File(getExternalMediaDirectory(), subfolder) },
+    )
+
+/** The attachments referenced by the notes of the database. */
+private class AttachmentReferences(
+    private val fileNames: Set<String>,
+    private val audioNames: Set<String>,
+    private val unreadableJson: List<String>,
+) {
+    fun contains(attachment: Attachment): Boolean {
+        val name =
+            when (attachment) {
+                is Audio -> attachment.name
+                is FileAttachment -> attachment.localName
+            }
+        val referenced =
+            when (attachment) {
+                is Audio -> name in audioNames
+                is FileAttachment -> name in fileNames
+            }
+        // An attachment that can't be read still keeps the files it may name
+        return referenced || unreadableJson.any { it.contains(name) }
+    }
+}
+
+/** The attachments referenced by the notes of the database, `null` if it is not available. */
+private fun ContextWrapper.referencedAttachments(): AttachmentReferences? {
+    val dao = NotesDatabase.getDatabase(this).value?.getBaseNoteDao() ?: return null
+    val unreadable = ArrayList<String>()
+    fun <T> List<String>.readAll(read: (JSONArray) -> List<T>, name: (T) -> String) =
+        flatMapTo(HashSet()) { json ->
+            try {
+                val array = JSONArray(json)
+                val attachments = read(array)
+                if (attachments.size != array.length()) unreadable.add(json)
+                attachments.map(name)
+            } catch (_: JSONException) {
+                unreadable.add(json)
+                emptyList()
+            }
+        }
+    val fileNames =
+        (dao.getAllImages() + dao.getAllFiles()).readAll(Converters::jsonToFiles) { it.localName }
+    val audioNames = dao.getAllAudios().readAll(Converters::jsonToAudios) { it.name }
+    return AttachmentReferences(fileNames, audioNames, unreadable)
+}
+
+/**
+ * [note] with copies of the files of its attachments, under new names, for a duplicate of the note:
+ * the duplicate and the original don't share any file, deleting one keeps the attachments of the
+ * other. An attachment whose file is missing or can't be copied keeps its name.
+ */
+fun ContextWrapper.withCopiedAttachmentFiles(note: BaseNote): BaseNote {
+    return note.copy(
+        images =
+            note.images.map {
+                it.copy(localName = copyAttachmentFile(SUBFOLDER_IMAGES, it.localName))
+            },
+        files =
+            note.files.map {
+                it.copy(localName = copyAttachmentFile(SUBFOLDER_FILES, it.localName))
+            },
+        audios = note.audios.map { it.copy(name = copyAttachmentFile(SUBFOLDER_AUDIOS, it.name)) },
+    )
+}
+
+private fun ContextWrapper.copyAttachmentFile(subfolder: String, name: String): String {
+    val source = resolveAttachmentFile(subfolder, name)
+    if (source == null || !source.isFile) return name
+    val extension = name.substringAfterLast('.', "")
+    val newName = UUID.randomUUID().toString() + if (extension.isEmpty()) "" else ".$extension"
+    val target = File(source.parentFile, newName)
+    return try {
+        source.copyTo(target)
+        newName
+    } catch (e: IOException) {
+        log(TAG, "Could not copy the attachment '$source'", throwable = e)
+        target.delete()
+        name
+    }
 }
 
 fun Context.getBackupDir() = getEmptyFolder("backup")

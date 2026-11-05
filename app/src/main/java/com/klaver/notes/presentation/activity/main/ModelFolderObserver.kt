@@ -5,6 +5,7 @@ import android.view.MenuItem
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.snackbar.Snackbar
 import com.klaver.commons.R as CommonsR
@@ -298,7 +299,11 @@ class ModelFolderObserver(
                         object : Snackbar.Callback() {
                             override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
                                 if (event != DISMISS_EVENT_ACTION) {
-                                    activity.deleteAttachments(deletedNotes, model.progress)
+                                    val app = activity.application
+                                    // Reads the database to keep the files still in use
+                                    model.viewModelScope.launch(Dispatchers.IO) {
+                                        app.deleteAttachments(deletedNotes, model.progress)
+                                    }
                                 }
                             }
                         }

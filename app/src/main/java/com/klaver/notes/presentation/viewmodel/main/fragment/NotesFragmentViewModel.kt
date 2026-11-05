@@ -36,6 +36,7 @@ import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.toReadablePath
 import com.klaver.notes.utils.viewFile
+import com.klaver.notes.utils.withCopiedAttachmentFiles
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
@@ -184,7 +185,10 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
                     modifiedTimestamp = now,
                 )
         }
-        return withContext(Dispatchers.IO) { dao.insert(copies) }
+        return withContext(Dispatchers.IO) {
+            // The copies get their own files: deleting one keeps the attachments of the other
+            dao.insert(copies.map { app.withCopiedAttachmentFiles(it) })
+        }
     }
 
     fun duplicateSelectedBaseNotes() {
