@@ -902,10 +902,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             },
             onLongClick = { label ->
                 displayEditLabelDialog(label, noteModel) { oldLabel, newLabel ->
-                    noteModel.labels.apply {
-                        remove(oldLabel)
-                        add(newLabel)
-                    }
+                    noteModel.setLabels(noteModel.labels - oldLabel + newLabel)
                     bindLabels()
                 }
             },

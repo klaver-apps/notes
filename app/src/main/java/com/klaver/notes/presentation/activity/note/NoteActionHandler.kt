@@ -281,7 +281,10 @@ class NoteActionHandler(
 
     private fun changeLabels() {
         val intent = Intent(activity, SelectLabelsActivity::class.java)
-        intent.putStringArrayListExtra(EditActivity.EXTRA_SELECTED_LABELS, noteModel.labels)
+        intent.putStringArrayListExtra(
+            EditActivity.EXTRA_SELECTED_LABELS,
+            ArrayList(noteModel.labels),
+        )
         selectLabelsActivityResultLauncher.launch(intent)
     }
 
