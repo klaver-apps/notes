@@ -62,6 +62,12 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
     /** Name of the file that keeps a text too big for the saved state (see [saveUnsavedBody]). */
     private lateinit var draftName: String
 
+    /**
+     * The state the editor was restored from: until its text is read back (the file of the cache
+     * read off the main thread), it is the text to keep if the editor is stopped again.
+     */
+    private var restoredState: Bundle? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Store the original URI if this is a txt file being opened
         if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
@@ -75,6 +81,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
             BundleCompat.getParcelable(it, EXTRA_TRUNCATED_FILE_URI, Uri::class.java)
         }
         draftName = savedInstanceState?.getString(EXTRA_DRAFT_NAME) ?: UUID.randomUUID().toString()
+        restoredState = savedInstanceState
         setupActivityResultLaunchers()
         super.onCreate(savedInstanceState)
         // The text is kept by onSaveInstanceState, which also keeps a text too big for the saved
@@ -142,14 +149,31 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.apply {
-            putInt(EXTRA_SELECTION_START, binding.EnterBody.selectionStart)
-            putInt(EXTRA_SELECTION_END, binding.EnterBody.selectionEnd)
             originalFileUri.value?.let { putParcelable(EXTRA_FILE_URI, it) }
             truncatedFileUri?.let { putParcelable(EXTRA_TRUNCATED_FILE_URI, it) }
             putString(EXTRA_DRAFT_NAME, draftName)
         }
-        // Not loaded yet (the file still being read): the file is read again
-        if (isNoteLoaded) saveUnsavedBody(outState)
+        if (isNoteLoaded) {
+            outState.putInt(EXTRA_SELECTION_START, binding.EnterBody.selectionStart)
+            outState.putInt(EXTRA_SELECTION_END, binding.EnterBody.selectionEnd)
+            saveUnsavedBody(outState)
+        } else keepRestoredBody(outState)
+    }
+
+    /**
+     * Stopped again before its text is shown (the user leaves the app right after coming back to
+     * it, or turns the phone, while the text kept in the cache is read): the text restored is kept
+     * as it was, the file of the cache with it (only deleted when the editor is closed). Opened for
+     * the first time instead, there is nothing to keep: the file is read again.
+     */
+    private fun keepRestoredBody(outState: Bundle) {
+        val state = restoredState ?: return
+        state.getString(EXTRA_TEXT)?.let { outState.putString(EXTRA_TEXT, it) }
+        if (state.getBoolean(EXTRA_TEXT_IN_DRAFT)) outState.putBoolean(EXTRA_TEXT_IN_DRAFT, true)
+        if (state.containsKey(EXTRA_SELECTION_START)) {
+            outState.putInt(EXTRA_SELECTION_START, state.getInt(EXTRA_SELECTION_START))
+            outState.putInt(EXTRA_SELECTION_END, state.getInt(EXTRA_SELECTION_END))
+        }
     }
 
     /**
