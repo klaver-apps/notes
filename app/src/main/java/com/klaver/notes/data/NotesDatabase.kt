@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @TypeConverters(Converters::class)
-@Database(entities = [BaseNote::class, Label::class], version = 11)
+@Database(entities = [BaseNote::class, Label::class], version = 12)
 abstract class NotesDatabase : RoomDatabase() {
 
     abstract fun getLabelDao(): LabelDao
@@ -217,6 +217,7 @@ abstract class NotesDatabase : RoomDatabase() {
                     Migration9,
                     Migration10,
                     Migration11,
+                    Migration12,
                 )
 
         @VisibleForTesting
@@ -321,6 +322,8 @@ abstract class NotesDatabase : RoomDatabase() {
                 db.execSQL(
                     "ALTER TABLE `BaseNote` ADD COLUMN `modifiedTimestamp` INTEGER NOT NULL DEFAULT 'timestamp'"
                 )
+                // The default above is the text 'timestamp', not the column: read as 0 (1970)
+                db.execSQL("UPDATE `BaseNote` SET `modifiedTimestamp` = `timestamp`")
             }
         }
 
@@ -383,6 +386,20 @@ abstract class NotesDatabase : RoomDatabase() {
                     order++
                 }
                 cursor.close()
+            }
+        }
+
+        /**
+         * Repairs the modification dates left by [Migration6] before it was fixed: the text
+         * 'timestamp', read as 0 (1970), or that 0 saved back with the note. They become the
+         * creation date. No change of schema.
+         */
+        object Migration12 : Migration(11, 12) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "UPDATE `BaseNote` SET `modifiedTimestamp` = `timestamp` WHERE typeof(`modifiedTimestamp`) != 'integer' OR `modifiedTimestamp` <= 0"
+                )
             }
         }
     }

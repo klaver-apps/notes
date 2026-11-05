@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -140,9 +139,6 @@ class NotesDatabaseMigrationFuzzTest {
         }
     }
 
-    @Ignore(
-        "BUG-1-06: la migration 6 met la date de modification à 0 au lieu de la date de création"
-    )
     @Test
     fun `migrated notes are modified when they were created`() {
         val row = Row("NOTE", "NOTES", "T", false, 1_600_000_000_000, listOf(), "B", "[]", "[]")
@@ -151,5 +147,31 @@ class NotesDatabaseMigrationFuzzTest {
         val note = openCurrent().getBaseNoteDao().getAll().single()
 
         assertEquals(row.timestamp, note.modifiedTimestamp)
+    }
+
+    @Test
+    fun `modification dates left at 0 by the former migration 6 are repaired`() {
+        val rows =
+            listOf(1_600_000_000_000, 1_600_000_100_000, 1_600_000_200_000).map { timestamp ->
+                Row("NOTE", "NOTES", "T", false, timestamp, listOf(), "B", "[]", "[]")
+            }
+        createVersion1(rows, listOf())
+        openCurrent().apply { getBaseNoteDao().getAll() }.close() // Migrated to the last version
+        database = null
+        // As the former migration 6 left them, in a database of version 11
+        val file = context.getDatabasePath(NotesDatabase.DATABASE_NAME)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("UPDATE BaseNote SET modifiedTimestamp = 'timestamp' WHERE id = 1")
+            db.execSQL("UPDATE BaseNote SET modifiedTimestamp = 0 WHERE id = 2")
+            db.execSQL("UPDATE BaseNote SET modifiedTimestamp = 1700000000000 WHERE id = 3")
+            db.version = 11
+        }
+
+        val notes = openCurrent().getBaseNoteDao().getAll().sortedBy { it.id }
+
+        assertEquals(
+            listOf(1_600_000_000_000, 1_600_000_100_000, 1_700_000_000_000),
+            notes.map { it.modifiedTimestamp },
+        )
     }
 }

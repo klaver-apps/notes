@@ -10,7 +10,6 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.Log
-import androidx.core.database.getLongOrNull
 import androidx.documentfile.provider.DocumentFile
 import com.klaver.commons.extensions.baseConfig
 import com.klaver.notes.R
@@ -344,10 +343,15 @@ private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase): BaseNote {
     val timestamp = getLong(getColumnIndexOrThrow("timestamp"))
     val modifiedTimestampIndex = getColumnIndex("modifiedTimestamp")
     val modifiedTimestamp =
-        if (modifiedTimestampIndex == -1) {
+        if (
+            modifiedTimestampIndex == -1 ||
+                getType(modifiedTimestampIndex) != Cursor.FIELD_TYPE_INTEGER ||
+                getLong(modifiedTimestampIndex) <= 0
+        ) {
+            // Missing, or the text 'timestamp' (read as 0) left by an older migration
             timestamp
         } else {
-            getLongOrNull(modifiedTimestampIndex) ?: timestamp
+            getLong(modifiedTimestampIndex)
         }
     val labelsTmp = getString(getColumnIndexOrThrow("labels"))
     val id = getLong(getColumnIndexOrThrow("id"))
