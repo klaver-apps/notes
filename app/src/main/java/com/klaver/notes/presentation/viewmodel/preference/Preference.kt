@@ -65,6 +65,13 @@ abstract class BasePreference<T>(
     abstract val storedTypes: Map<String, StoredType>
 
     /**
+     * [value] of the key [key] of this setting (converted to its [StoredType]), within the bounds
+     * of this setting. An imported file can hold any value (edited by hand, from another app), and
+     * a value out of the bounds is never offered by the settings screens.
+     */
+    open fun bound(key: String, value: Any): Any = value
+
+    /**
      * The stored value, or [defaultValue] if it is stored with another type (imported by an older
      * version): such a value can't be read, and must not make the app fail at every start.
      */
@@ -290,11 +297,14 @@ class IntPreference(
 ) : BasePreference<Int>(sharedPreferences, defaultValue, titleResId) {
 
     override fun getValue(sharedPreferences: SharedPreferences): Int {
-        return sharedPreferences.getInt(key, defaultValue)
+        // Out of the bounds only when imported by an older version
+        return sharedPreferences.getInt(key, defaultValue).coerceIn(min, max)
     }
 
     override val storedTypes
         get() = mapOf(key to StoredType.INT)
+
+    override fun bound(key: String, value: Any): Any = (value as Int).coerceIn(min, max)
 
     override fun SharedPreferences.Editor.put(value: Int) {
         putInt(key, value)
@@ -311,11 +321,14 @@ class FloatPreference(
 ) : BasePreference<Float>(sharedPreferences, defaultValue, titleResId) {
 
     override fun getValue(sharedPreferences: SharedPreferences): Float {
-        return sharedPreferences.getFloat(key, defaultValue)
+        // Out of the bounds only when imported by an older version
+        return sharedPreferences.getFloat(key, defaultValue).coerceIn(min, max)
     }
 
     override val storedTypes
         get() = mapOf(key to StoredType.FLOAT)
+
+    override fun bound(key: String, value: Any): Any = (value as Float).coerceIn(min, max)
 
     override fun SharedPreferences.Editor.put(value: Float) {
         putFloat(key, value)

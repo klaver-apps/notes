@@ -621,6 +621,7 @@ fun Context.importPreferences(
     to: SharedPreferences.Editor,
     ignore: Set<String>,
     storedType: (key: String) -> StoredType? = { null },
+    bound: (key: String, value: Any) -> Any = { _, value -> value },
 ): Boolean {
     try {
         val inputStream: InputStream? = contentResolver.openInputStream(jsonFile)
@@ -637,7 +638,7 @@ fun Context.importPreferences(
                 continue
             }
             @Suppress("UNCHECKED_CAST")
-            when (val converted = type.convert(value)) {
+            when (val converted = type.convert(value)?.let { bound(key, it) }) {
                 null -> Log.w(TAG, "Not importing the setting '$key': not a $type")
                 is Boolean -> to.putBoolean(key, converted)
                 is Int -> to.putInt(key, converted)
