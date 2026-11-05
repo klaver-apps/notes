@@ -125,4 +125,33 @@ class PlainTextExtensionsTest {
                 "🏋️ 5:00 PM - Gym Session",
             )
     }
+
+    // BUG-5-01, BUG-5-02: the same parsing serves the conversion into a list and the lines pasted
+    // in an item
+
+    @Test
+    fun `extractListItems keeps whole the lines without a list marker`() {
+        val text =
+            "- [ ] Pain\nXavier rappelle\n[note] lue\n-Men\nx2 boîtes\n\nLait\n" +
+                "\t- [x] Beurre\n* Café\n- [X]\n[✓] Thé\nA\u2028B"
+
+        val syntax = text.findListSyntaxRegex(checkContains = true, plainNewLineAllowed = true)
+        assertNotNull(syntax)
+        val items = text.extractListItems(syntax!!)
+        assertThat(items)
+            .extracting("body", "checked", "isChild")
+            .containsExactly(
+                Tuple("Pain", false, false),
+                Tuple("Xavier rappelle", false, false),
+                Tuple("[note] lue", false, false),
+                Tuple("-Men", false, false),
+                Tuple("x2 boîtes", false, false),
+                Tuple("Lait", false, false),
+                Tuple("Beurre", true, true),
+                Tuple("Café", false, false),
+                Tuple("Thé", true, false),
+                Tuple("A\u2028B", false, false),
+            )
+        assertThat(items.map { it.order }).isEqualTo((0 until 10).toList())
+    }
 }

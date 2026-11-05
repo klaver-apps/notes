@@ -15,7 +15,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,9 +69,6 @@ class NoteConversionFuzzTest {
 
     // BUG-5-01
 
-    @Ignore(
-        "BUG-5-01: une ligne sans syntaxe de liste perd son x, son [ ou son - de tête, et un x la coche"
-    )
     @Test
     fun `a line starting with an x is not taken for a checked item`() {
         val items = convertToList("- [ ] Pain\nXavier rappelle")
@@ -83,7 +79,6 @@ class NoteConversionFuzzTest {
 
     // BUG-5-02
 
-    @Ignore("BUG-5-02: la ligne qui suit une ligne vide devient une sous-tâche")
     @Test
     fun `a line after an empty line is not a subtask`() {
         val items = convertToList("Courses\n\nPain\nLait")
@@ -136,7 +131,6 @@ class NoteConversionFuzzTest {
      * written with a list syntax lose it ("- " in front of a text starting with a "-" being part of
      * the syntax too); a line starting with a word is kept whole.
      */
-    @Ignore("BUG-5-01, BUG-5-02: lignes tronquées et cochées, sous-tâches après une ligne vide")
     @Test
     fun `random texts converted into a list keep each line as an item`() {
         val failures = mutableListOf<String>()
