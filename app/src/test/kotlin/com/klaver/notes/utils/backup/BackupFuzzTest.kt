@@ -29,7 +29,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -83,8 +82,7 @@ class BackupFuzzTest {
 
     private fun randomNote(random: Random): BaseNote {
         val type = Type.entries.random(random)
-        // Without NUL character: see BUG-1-14
-        val body = if (type == Type.NOTE) randomString(random, 300).replace("\u0000", "") else ""
+        val body = if (type == Type.NOTE) randomString(random, 300) else ""
         return BaseNote(
             id = 0,
             type = type,
@@ -218,9 +216,6 @@ class BackupFuzzTest {
         }
     }
 
-    @Ignore(
-        "BUG-1-09: une sauvegarde périodique tronquée compte dans la rotation et fait supprimer une bonne"
-    )
     @Test
     fun `a truncated periodic backup does not push out a valid one`() {
         val preferences = NotesPreferences.getInstance(application)
@@ -248,9 +243,6 @@ class BackupFuzzTest {
         assertEquals("kept: ${kept.map { it.name }}", 2, readable.size)
     }
 
-    @Ignore(
-        "BUG-1-14: à la restauration, le texte d'une note est coupé à son premier caractère NUL"
-    )
     @Test
     fun `a note with a NUL character is read back whole`() {
         val note =

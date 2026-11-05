@@ -84,9 +84,11 @@ fun getOptionalColumns(db: SQLiteDatabase, tableName: String): Array<String> {
     return existingColumns
         .mapNotNull { colName ->
             when {
-                // Special handling for your body substr logic
+                // Whole when it fits: SUBSTR() stops at the first NUL character, cutting the
+                // text. Only an oversized body (more bytes than the limit) is cut to the limit.
                 colName == "body" && existingColumns.contains("body") ->
-                    "SUBSTR(body, 1, $MAX_BODY_CHAR_LENGTH) AS body"
+                    "CASE WHEN length(CAST(body AS BLOB)) <= $MAX_BODY_CHAR_LENGTH THEN body" +
+                        " ELSE SUBSTR(body, 1, $MAX_BODY_CHAR_LENGTH) END AS body"
                 else -> colName
             }
         }
