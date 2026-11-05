@@ -1,7 +1,9 @@
 package com.klaver.notes.utils.backup
 
 import android.app.Application
+import android.net.Uri
 import android.os.Environment
+import androidx.documentfile.provider.DocumentFile
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.NotesDatabase
@@ -16,6 +18,8 @@ import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getExternalBackupsDirectory
+import io.mockk.every
+import io.mockk.mockk
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
@@ -27,7 +31,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -123,9 +126,6 @@ class BackupRotationFuzzTest {
 
     // BUG-2-05
 
-    @Ignore(
-        "BUG-2-05: a backup cut short just after an attachment that is itself a ZIP (docx, odt, zip) is taken as complete"
-    )
     @Test
     fun `a backup cut short after an attached ZIP does not push out a valid one`() {
         preferences.periodicBackups.save(PeriodicBackup(periodInDays = 1, maxBackups = 2))
@@ -161,6 +161,79 @@ class BackupRotationFuzzTest {
 
     private fun ByteArray.indexOf(part: ByteArray): Int =
         (0..size - part.size).first { start -> part.indices.all { this[start + it] == part[it] } }
+
+    @Test
+    fun `a backup cut short exactly at the end of an attached ZIP is incomplete`() {
+        val document =
+            ByteArrayOutputStream().use { bytes ->
+                ZipOutputStream(bytes).use { zip ->
+                    zip.putNextEntry(ZipEntry("content.xml"))
+                    zip.write("<document/>".toByteArray())
+                    zip.closeEntry()
+                }
+                bytes.toByteArray()
+            }
+        File(application.getCurrentFilesDirectory(), "letter.odt").writeBytes(document)
+        runBlocking {
+            database
+                .getBaseNoteDao()
+                .insert(
+                    note(
+                        files =
+                            listOf(
+                                FileAttachment(
+                                    "letter.odt",
+                                    "letter.odt",
+                                    "application/vnd.oasis.opendocument.text",
+                                )
+                            )
+                    )
+                )
+        }
+        val backup = validBackup()
+        val cut =
+            File(folder, name(1)).apply {
+                writeBytes(backup.copyOf(backup.indexOf(document) + document.size))
+            }
+        val whole = File(folder, name(2)).apply { writeBytes(backup) }
+
+        assertEquals(false, application.isCompleteZip(DocumentFile.fromFile(cut)))
+        assertEquals(true, application.isCompleteZip(DocumentFile.fromFile(whole)))
+    }
+
+    // BUG-2-10
+
+    /** A document of a provider that gives [length] as its size, whatever its real size. */
+    private fun documentWithLength(file: File, length: Long): DocumentFile =
+        mockk<DocumentFile> {
+            every { uri } returns Uri.fromFile(file)
+            every { length() } returns length
+        }
+
+    @Test
+    fun `a whole backup whose provider gives no size or an outdated one is complete`() {
+        runBlocking { database.getBaseNoteDao().insert(note()) }
+        val backup = File(folder, name(1)).apply { writeBytes(validBackup()) }
+
+        for (length in listOf(0L, backup.length() - 100, backup.length() + 100, 10L)) {
+            assertEquals(
+                "size given: $length",
+                true,
+                application.isCompleteZip(documentWithLength(backup, length)),
+            )
+        }
+    }
+
+    @Test
+    fun `a backup cut short whose provider gives no size is incomplete`() {
+        runBlocking { database.getBaseNoteDao().insert(note()) }
+        val bytes = validBackup()
+        val cut = File(folder, name(1)).apply { writeBytes(bytes.copyOf(bytes.size - 10)) }
+        val empty = File(folder, name(2)).apply { writeBytes(ByteArray(0)) }
+
+        assertEquals(false, application.isCompleteZip(documentWithLength(cut, 0L)))
+        assertEquals(false, application.isCompleteZip(documentWithLength(empty, 0L)))
+    }
 
     // Fuzzing
 
