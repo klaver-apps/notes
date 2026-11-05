@@ -24,12 +24,15 @@ import android.text.InputType
 import android.text.Spannable
 import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.BackgroundColorSpan
 import android.text.style.CharacterStyle
+import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.SuggestionSpan
 import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
+import android.text.style.UnderlineSpan
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.KeyEvent
@@ -115,6 +118,7 @@ import com.klaver.notes.databinding.LabelBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
+import com.klaver.notes.presentation.view.misc.highlightableview.HighlightSpan
 import com.klaver.notes.presentation.view.note.listitem.ListManager
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
@@ -199,10 +203,13 @@ fun Editable.removeSelectionFromSpans(
             selectionStart > spanStart && selectionEnd < spanEnd -> {
                 // Remove the original span
                 removeSpan(span)
-                // Reapply two new spans: one for the part before the selection, and one for the
-                // part after
+                // Reapply two spans: the span itself for the part before the selection, and a copy
+                // of it for the part after (a span is only once in a text: set again, the span
+                // itself would be moved there, and the part before would lose its style)
                 setSpan(span, spanStart, selectionStart, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(span, selectionEnd, spanEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                span.copyOrNull()?.let {
+                    setSpan(it, selectionEnd, spanEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
             // Case 3: Selection overlaps the start of the span (trim the span)
             selectionStart <= spanStart && selectionEnd < spanEnd -> {
@@ -217,6 +224,30 @@ fun Editable.removeSelectionFromSpans(
         }
     }
 }
+
+/**
+ * A new span with the same style, for the styles of the editor and the highlights of a search;
+ * `null` for any other span (spell checking, text being composed by the keyboard), only kept before
+ * the selection.
+ */
+private fun CharacterStyle.copyOrNull(): CharacterStyle? =
+    when (javaClass) {
+        StyleSpan::class.java ->
+            (this as StyleSpan).let { StyleSpan(it.style, it.fontWeightAdjustment) }
+        URLSpan::class.java -> URLSpan((this as URLSpan).url)
+        TypefaceSpan::class.java ->
+            (this as TypefaceSpan).let { span ->
+                span.family?.let { TypefaceSpan(it) } ?: span.typeface?.let { TypefaceSpan(it) }
+            }
+        StrikethroughSpan::class.java -> StrikethroughSpan()
+        UnderlineSpan::class.java -> UnderlineSpan()
+        ForegroundColorSpan::class.java ->
+            ForegroundColorSpan((this as ForegroundColorSpan).foregroundColor)
+        BackgroundColorSpan::class.java ->
+            BackgroundColorSpan((this as BackgroundColorSpan).backgroundColor)
+        HighlightSpan::class.java -> HighlightSpan((this as HighlightSpan).backgroundColor)
+        else -> null
+    }
 
 private fun Spannable.setSpan(span: Any, start: Int, end: Int) {
     if (end <= length) {

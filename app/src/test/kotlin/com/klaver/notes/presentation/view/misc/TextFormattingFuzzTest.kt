@@ -5,6 +5,7 @@ import android.text.style.CharacterStyle
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.text.style.URLSpan
 import android.view.ContextThemeWrapper
 import com.klaver.notes.R
 import com.klaver.notes.presentation.createBoldSpan
@@ -13,7 +14,6 @@ import com.klaver.notes.test.context
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -75,7 +75,6 @@ class TextFormattingFuzzTest {
 
     // BUG-5-08
 
-    @Ignore("BUG-5-08: ôter un style au milieu d'un passage stylé l'ôte aussi avant la sélection")
     @Test
     fun `taking bold off the middle of a bold text keeps it before and after`() {
         val editText = editText("Bonjour le monde")
@@ -96,7 +95,6 @@ class TextFormattingFuzzTest {
      * Fuzz: 1 to 12 random changes of the styles of random selections of a text, each one checked
      * against the styles expected for each character.
      */
-    @Ignore("BUG-5-08: ôter un style au milieu d'un passage stylé l'ôte aussi avant la sélection")
     @Test
     fun `random formatting changes only change the selection`() {
         val failures = mutableListOf<String>()
@@ -154,5 +152,24 @@ class TextFormattingFuzzTest {
         val expected =
             (0 until 16).map { if (it in 3 until 13) setOf(TextStyleType.BOLD) else setOf() }
         assertEquals(expected, editText.shown())
+    }
+
+    @Test
+    fun `taking a link off the middle of a link keeps it before and after, with its address`() {
+        val editText = editText("Bonjour le monde")
+        editText.applySpan(URLSpan("https://example.org"), 0, 16)
+
+        editText.clearFormatting(8, 10, TextStyleType.LINK)
+
+        val links =
+            editText.text!!.let { text ->
+                text.getSpans(0, text.length, URLSpan::class.java).map {
+                    "${text.getSpanStart(it)}-${text.getSpanEnd(it)} ${it.url}"
+                }
+            }
+        assertEquals(
+            listOf("0-8 https://example.org", "10-16 https://example.org"),
+            links.sorted(),
+        )
     }
 }
