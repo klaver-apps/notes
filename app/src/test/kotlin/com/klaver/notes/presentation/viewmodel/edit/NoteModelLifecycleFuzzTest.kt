@@ -198,7 +198,11 @@ class NoteModelLifecycleFuzzTest {
                                     filesExpected++
                                     steps += "add file"
                                 }
-                                5 ->
+                                5 -> {
+                                    // A file shown is deleted: the adding or deletion before is
+                                    // done (else the same file could be deleted twice)
+                                    withContext(Dispatchers.IO) { model.awaitFiles(filesExpected) }
+                                        ?.let { found += IllegalStateException(it) }
                                     if (filesExpected > 0 && model.files.value.isNotEmpty()) {
                                         model.deleteFiles(
                                             arrayListOf(model.files.value.random(random))
@@ -206,6 +210,7 @@ class NoteModelLifecycleFuzzTest {
                                         filesExpected--
                                         steps += "delete file"
                                     }
+                                }
                                 6 -> {
                                     model.folder =
                                         listOf(Folder.NOTES, Folder.ARCHIVED, Folder.DELETED)
