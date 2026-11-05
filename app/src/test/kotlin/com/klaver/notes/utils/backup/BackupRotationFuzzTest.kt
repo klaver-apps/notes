@@ -283,4 +283,96 @@ class BackupRotationFuzzTest {
         }
         assertEquals(40, cases)
     }
+
+    // Iteration 5: the rotation keeping the backup just written, with the earlier fixes
+
+    /**
+     * Fuzz: a number of backups to keep stored as it is (an older version imported it out of its
+     * bounds: -3, 0, 50), previous backups valid, cut short, empty, cut short just after an
+     * attached ZIP, or named after the new one (clock set back). The new backup is always kept, the
+     * backups cut short or empty are deleted, and the newest valid ones by name are kept up to the
+     * number to keep, within its bounds.
+     */
+    @Test
+    fun `the rotation with stored numbers out of bounds and every kind of previous backup`() {
+        val document =
+            ByteArrayOutputStream().use { bytes ->
+                ZipOutputStream(bytes).use { zip ->
+                    zip.putNextEntry(ZipEntry("content.xml"))
+                    zip.write("<document/>".toByteArray())
+                    zip.closeEntry()
+                }
+                bytes.toByteArray()
+            }
+        File(application.getCurrentFilesDirectory(), "letter.odt").writeBytes(document)
+        runBlocking {
+            database
+                .getBaseNoteDao()
+                .insert(
+                    note(
+                        files =
+                            listOf(
+                                FileAttachment(
+                                    "letter.odt",
+                                    "letter.odt",
+                                    "application/vnd.oasis.opendocument.text",
+                                )
+                            )
+                    )
+                )
+        }
+        val backup = validBackup()
+        val documentEnd = backup.indexOf(document) + document.size
+        val failures = mutableListOf<String>()
+        for (seed in 0 until 40) {
+            val random = Random(seed)
+            folder.listFiles()?.forEach { it.delete() }
+            val stored = listOf(-3, 0, 1, 2, 3, 5, 10, 50).random(random)
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(application)
+                .edit()
+                .putInt("periodInDays", 1)
+                .putInt("maxBackups", stored)
+                .commit()
+            NotesPreferences.clearInstance()
+            val bounded =
+                stored.coerceIn(PeriodicBackup.BACKUP_MAX_MIN, PeriodicBackup.BACKUP_MAX_MAX)
+            val previous =
+                List(random.nextInt(8)) { index ->
+                    val bytes =
+                        when (random.nextInt(5)) {
+                            0 -> ByteArray(0)
+                            1 -> backup.copyOf(random.nextInt(1, backup.size))
+                            2 -> backup.copyOf(documentEnd + random.nextInt(0, 20))
+                            else -> backup
+                        }
+                    // Some named in the future: written before the clock was set back
+                    val name =
+                        if (random.nextInt(4) == 0)
+                            "${PERIODIC_BACKUP_FILE_PREFIX}2999-01-${"%02d".format(index + 1)}_00_00_00_000.zip"
+                        else name(index + 1)
+                    File(folder, name).apply { writeBytes(bytes) }
+                }
+            val validNames = previous.filter { it.isReadableZip() }.map { it.name }
+            val description =
+                "seed $seed, stored $stored: " +
+                    previous.joinToString { "${it.name.takeLast(30)} ${it.length()}" }
+
+            runBlocking { application.createBackup() }
+
+            val left = backups()
+            val newOnes = left.filter { it.name !in previous.map { file -> file.name } }
+            val expectedKept = validNames.sortedDescending().take(bounded - 1).toSet()
+            val kept = (left - newOnes.toSet()).map { it.name }.toSet()
+            when {
+                newOnes.size != 1 || !newOnes.single().isReadableZip() ->
+                    failures += "$description: new backups $newOnes"
+                !left.all { it.isReadableZip() } ->
+                    failures +=
+                        "$description: left cut short ${left.filter { !it.isReadableZip() }}"
+                kept != expectedKept ->
+                    failures += "$description: kept $kept, expected $expectedKept"
+            }
+        }
+        assertEquals(failures.joinToString("\n"), 0, failures.size)
+    }
 }
