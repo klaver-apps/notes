@@ -305,6 +305,7 @@
     <string name="repetition">Repetition</string>
     <string name="repetition_custom">Custom Repetition</string>
     <string name="repetition_value_hint">Value</string>
+    <string name="repetition_value_invalid">Enter a number greater than 0</string>
     <string name="report_crash">Report bug with crash logs</string>
     <string name="reset_settings">Reset Settings</string>
     <string name="reset_settings_message">All Settings will be reset to their default value</string>
