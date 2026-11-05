@@ -2,11 +2,13 @@ package android.print
 
 import android.content.ContentResolver
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.documentfile.provider.DocumentFile
 import com.klaver.notes.utils.nameWithoutExtension
+import java.io.IOException
 
 private const val TAG = "PdfExtensions"
 
@@ -62,21 +64,32 @@ private fun ContentResolver.writeToFile(
     adapter: PrintDocumentAdapter,
     pdfPrintListener: PdfPrintListener,
 ) {
+    val pages = arrayOf(PageRange.ALL_PAGES)
+    val fileDescriptor = openFileDescriptor(file.uri, "rw")
     val onWriteResult =
         object : PrintDocumentAdapter.WriteResultCallback() {
 
             override fun onWriteFailed(error: CharSequence?) {
+                fileDescriptor.closeQuietly()
                 pdfPrintListener.onFailure(error)
             }
 
             override fun onWriteFinished(pages: Array<out PageRange>?) {
+                // Written: closed before the file is read (one descriptor per exported note)
+                fileDescriptor.closeQuietly()
                 pdfPrintListener.onSuccess(file)
             }
         }
 
-    val pages = arrayOf(PageRange.ALL_PAGES)
-    val fileDescriptor = openFileDescriptor(file.uri, "rw")
     adapter.onWrite(pages, fileDescriptor, null, onWriteResult)
+}
+
+private fun ParcelFileDescriptor?.closeQuietly() {
+    try {
+        this?.close()
+    } catch (e: IOException) {
+        Log.w(TAG, "Closing the PDF file failed", e)
+    }
 }
 
 private fun createPrintAttributes(): PrintAttributes {

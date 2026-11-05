@@ -31,9 +31,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowEnvironment
 
 /**
- * The temporary files left by imports of attachments cut short (app killed) are deleted at the next
- * start ([deleteOrphanTemporaryFiles]), in both storages, but never the file of an import in
- * progress, nor an attachment, nor a file written since the start of the process.
+ * The temporary files left by imports of attachments and exports to PDF cut short (app killed) are
+ * deleted at the next start ([deleteOrphanTemporaryFiles]), in both storages, but never the file of
+ * an import in progress, nor an attachment, nor a file written since the start of the process.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
@@ -61,6 +61,7 @@ class TemporaryFilesCleanupTest {
             application.getPrivateFilesDirectory(),
             application.getExternalMediaDirectory(SUBFOLDER_IMAGES),
             application.getExternalMediaDirectory(SUBFOLDER_FILES),
+            application.getExportedPath(),
         )
 
     private fun File.written(name: String, modified: Long = oneHourAgo) =
@@ -99,6 +100,7 @@ class TemporaryFilesCleanupTest {
                 application.getPrivateFilesDirectory().written("Temp"),
                 application.getExternalMediaDirectory(SUBFOLDER_IMAGES).written("Temp"),
                 application.getExternalMediaDirectory(SUBFOLDER_FILES).written("Temp"),
+                application.getExportedPath().written("temp.pdf"),
             )
         // Not in a folder of imports or exports: never touched
         val audioTemp = application.getPrivateAudioDirectory().written("Temp")
