@@ -69,7 +69,8 @@ class EditActivityViewModel(app: Application, preferences: NotesPreferences) :
                                 }
 
                                 override fun onFailure(message: CharSequence?) {
-                                    app.log(TAG, stackTrace = message as String?)
+                                    app.log(TAG, stackTrace = message?.toString())
+                                    app.showToast(R.string.something_went_wrong)
                                 }
                             },
                     )
