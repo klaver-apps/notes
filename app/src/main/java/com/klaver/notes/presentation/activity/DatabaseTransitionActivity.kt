@@ -324,7 +324,8 @@ class DatabaseTransitionActivity : AppCompatActivity() {
             deleteSource: Boolean = true,
         ): File {
             val dbFile = NotesDatabase.getCurrentDatabaseFile(app)
-            val replacement = File(dbFile.parentFile, "${dbFile.name}-replacement")
+            val replacement =
+                File(dbFile.parentFile, "${dbFile.name}${NotesDatabase.REPLACEMENT_SUFFIX}")
             newDatabase.copyToLarge(replacement, overwrite = true)
             replacement.sync()
             NotesDatabase.getCurrentDatabaseFiles(app)
@@ -379,10 +380,14 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     preferences.fallbackDatabaseEncryptionKey.save(previousFallbackKey)
                     NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.DISABLED)
+                    NotesDatabase.removeLeftoverCopies(app, preferences)
                     throw e
                 }
                 preferences.biometricLock.save(BiometricLock.ENABLED)
                 preferences.biometricLockEncryptsDb.save(true)
+                // The working copies, plain copies of the notes for some (killed before, they are
+                // deleted on the next start)
+                NotesDatabase.removeLeftoverCopies(app, preferences)
             }
             NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.ENABLED)
         }
@@ -437,10 +442,12 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                     dbFileBackup.delete()
                 } catch (e: Exception) {
                     NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.ENABLED)
+                    NotesDatabase.removeLeftoverCopies(app, preferences)
                     throw e
                 }
                 preferences.biometricLock.save(targetLockState)
                 preferences.biometricLockEncryptsDb.save(false)
+                NotesDatabase.removeLeftoverCopies(app, preferences)
             }
             NotesDatabase.postNewInstance(app, biometricLock = targetLockState)
             callback?.invoke()
