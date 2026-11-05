@@ -29,7 +29,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -142,16 +141,26 @@ class PlainTextEditorStateFuzzTest {
      * after coming back to it, or turns the phone): the state saved then has no text, and the
      * editor reads the file again.
      */
-    @Ignore(
-        "BUG-6-02: tué de nouveau avant la relecture du brouillon, l'éditeur de texte brut perd le texte tapé"
-    )
     @Test
     fun `the plain text editor killed twice in a row shows what was typed`() {
+        assertKilledTwiceShows(big)
+    }
+
+    /**
+     * Control: the same with a text small enough to be kept in the saved state itself, read back
+     * without waiting (the editor is loaded before it can be stopped).
+     */
+    @Test
+    fun `the plain text editor killed twice in a row shows a short text typed`() {
+        assertKilledTwiceShows(" modifié")
+    }
+
+    private fun assertKilledTwiceShows(typed: String) {
         val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
         val intent = intentOf(file)
         val first = Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup()
         idle()
-        first.body.text.append(big)
+        first.body.text.append(typed)
         val state = Bundle()
         first.pause().stop().saveInstanceState(state)
         idle()
@@ -173,8 +182,8 @@ class PlainTextEditorStateFuzzTest {
         val shown = third.body.text.toString()
         third.finishAndDestroy()
 
-        assertEquals("Fichier$big".length, shown.length)
-        assertEquals("Fichier$big", shown)
+        assertEquals("Fichier$typed".length, shown.length)
+        assertEquals("Fichier$typed", shown)
     }
 
     /**
