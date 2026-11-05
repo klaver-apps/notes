@@ -328,8 +328,15 @@ open class NoteModel(
 
     suspend fun saveNote(checkBackupOnSave: Boolean = true): Long {
         return withContext(Dispatchers.IO) {
-            val note = getBaseNote()
-            val id = baseNoteDao?.insertSafe(app, note) ?: throw DatabaseNotConnectedException()
+            // The whole note is written: the attachments read are those written, not a former
+            // list written over an attachment added or removed meanwhile
+            val (note, id) =
+                attachmentMutex.withLock {
+                    val note = getBaseNote()
+                    note to
+                        (baseNoteDao?.insertSafe(app, note)
+                            ?: throw DatabaseNotConnectedException())
+                }
             if (note != originalNote) isEdited = true
             if (checkBackupOnSave) {
                 checkBackupOnSave(note)
