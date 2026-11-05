@@ -18,9 +18,9 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -91,19 +91,18 @@ class AudioRecordStopTwiceTest {
     private fun recorded() =
         service.getTempAudioFile().apply { parentFile!!.mkdirs() }.writeText("a whole recording")
 
-    @Ignore("BUG-10-01: a second stop deletes the recording just made")
     @Test
     fun `a second stop keeps the recording`() {
         service.start()
         recorded()
         assertTrue("recorded", service.stop())
 
-        service.stop()
+        assertTrue("the second stop tells it recorded", service.stop())
 
         assertTrue("recording deleted by the second stop", service.getTempAudioFile().exists())
+        assertEquals(Status.STOPPED, service.status.value)
     }
 
-    @Ignore("BUG-10-01: a double tap on Stop deletes the recording just made")
     @Test
     fun `a double tap on Stop gives the recording to the editor`() {
         val controller = Robolectric.buildActivity(RecordAudioActivity::class.java).setup()
@@ -129,8 +128,9 @@ class AudioRecordStopTwiceTest {
 
         stop.performClick()
         ShadowLooper.idleMainLooper()
-        // Still shown, still enabled: the second tap of a double tap
-        assertTrue("Stop still enabled after the stop", stop.isEnabled)
+        // Disabled once stopped; the second tap of a double tap may already be dispatched:
+        // performClick() calls the listener even on a button disabled
+        assertFalse("Stop still enabled after the stop", stop.isEnabled)
         stop.performClick()
         ShadowLooper.idleMainLooper()
 

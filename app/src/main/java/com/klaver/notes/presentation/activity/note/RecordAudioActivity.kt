@@ -43,7 +43,9 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
                     service = (binder as LocalBinder<AudioRecordService>).getService()
                     service?.status?.collectIn(this@RecordAudioActivity) { status ->
                         updateUI(binding, service!!)
-                        cancelRecordCallback.isEnabled = status != Status.READY
+                        // Once stopped, nothing left to save or discard (BUG-10-01)
+                        cancelRecordCallback.isEnabled =
+                            status == Status.RECORDING || status == Status.PAUSED
                     }
                 }
 
@@ -59,13 +61,15 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
                     Status.PAUSED -> service.resume()
                     Status.READY -> service.start()
                     Status.RECORDING -> service.pause()
+                    Status.STOPPED -> {}
                 }
             }
         }
 
         binding.Stop.setOnClickListener {
             val service = this.service
-            if (service != null) {
+            // A second tap, before the screen is gone: the recording is already ended (BUG-10-01)
+            if (service != null && !isFinishing) {
                 stopRecording(service)
             }
         }
@@ -78,9 +82,12 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
                     this@RecordAudioActivity.alertDialogBuilder()
                         .setMessage(R.string.save_recording)
                         .setPositiveButton(CommonsR.string.save) { _, _ ->
-                            stopRecording(service!!)
+                            if (!isFinishing) stopRecording(service!!)
                         }
-                        .setNegativeButton(CommonsR.string.discard) { _, _ -> discard(service!!) }
+                        .setNegativeButton(CommonsR.string.discard) { _, _ ->
+                            // Never once the recording is given to the editor (BUG-10-01)
+                            if (!isFinishing) discard(service!!)
+                        }
                         .show()
                 }
             }
@@ -162,6 +169,12 @@ class RecordAudioActivity : LockedActivity<ActivityRecordAudioBinding>() {
                 binding.Timer.stop()
                 binding.Stop.isEnabled = true
                 binding.Main.setText(R.string.resume)
+            }
+            Status.STOPPED -> {
+                // Ended, the screen is going: no second stop (BUG-10-01)
+                binding.Timer.stop()
+                binding.Stop.isEnabled = false
+                binding.Main.isEnabled = false
             }
         }
     }
