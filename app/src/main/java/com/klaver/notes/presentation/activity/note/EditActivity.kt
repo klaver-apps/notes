@@ -143,7 +143,10 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         }
 
     private val autoSaveHandler = Handler(Looper.getMainLooper())
-    private var isNoteLoaded = false
+    /** Whether the note is loaded and shown (the file of a new note read, for one). */
+    protected var isNoteLoaded = false
+        private set
+
     private val noteChangedRunnable = Runnable {
         if (isFinishing) return@Runnable
         updateModel()
@@ -207,6 +210,9 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        // A file edited in place has no note in the database: the editor keeps its text itself
+        // (see EditTextPlainActivity), and must not create a note here
+        if (!createsNoteInDatabase) return
         outState.putLong("id", noteModel.id)
         if (noteModel.isModified()) {
             lifecycleScope.launch { saveNote() }
