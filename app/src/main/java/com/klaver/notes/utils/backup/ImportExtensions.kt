@@ -789,6 +789,13 @@ suspend fun ContextWrapper.importImage(
     return importFile(uri, imagesRoot, FileType.IMAGE, proposedMimeType = proposedMimeType)
 }
 
+/**
+ * Copies the audio [original] to the audios under a new name, with its duration. If it fails,
+ * nothing is left in the audios, and [original] is kept.
+ *
+ * @throws IOException if [original] can't be copied (missing, storage full)
+ * @throws RuntimeException if it is not an audio ([MediaMetadataRetriever])
+ */
 suspend fun ContextWrapper.importAudio(original: File, deleteOriginalFile: Boolean): Audio {
     return withContext(Dispatchers.IO) {
         /*
@@ -805,17 +812,29 @@ suspend fun ContextWrapper.importAudio(original: File, deleteOriginalFile: Boole
         */
         val name = "${UUID.randomUUID()}.m4a"
         val final = File(audioRoot, name)
-        val input = FileInputStream(original)
-        input.copyToFile(final)
+        val duration =
+            try {
+                FileInputStream(original).copyToFile(final)
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(final.path)
+                    retriever
+                        .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                        ?.toLong()
+                } finally {
+                    retriever.release()
+                }
+            } catch (e: Exception) {
+                // Nothing left in the audios: no note names this file (BUG-9-04)
+                final.delete()
+                throw e
+            }
 
+        // Only once added: an audio that can't be added is kept where it is
         if (deleteOriginalFile) {
             original.delete()
         }
-
-        val retriever = MediaMetadataRetriever()
-        retriever.setDataSource(final.path)
-        val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-        Audio(name, duration?.toLong(), System.currentTimeMillis())
+        Audio(name, duration, System.currentTimeMillis())
     }
 }
 
