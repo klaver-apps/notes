@@ -16,7 +16,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -114,7 +113,6 @@ class SearchFuzzTest {
 
     // BUG-3-03
 
-    @Ignore("BUG-3-03: the search opened from a label also finds the notes of other labels")
     @Test
     fun `the search opened from a label finds only the notes of this label`() {
         val work = insert(note(title = "Report", labels = listOf("Work")))
@@ -171,13 +169,9 @@ class SearchFuzzTest {
         }
     }
 
-    /**
-     * The differences of the bug known, notes of another label found (BUG-3-03), are counted. Any
-     * other difference fails.
-     */
+    /** Any difference fails (BUG-3-03: the notes of another label were found). */
     @Test
     fun `random searches find exactly the notes that contain the keyword`() {
-        val known = HashMap<String, Int>()
         var searches = 0
         for (seed in 0 until 60) {
             val random = Random(seed)
@@ -208,26 +202,17 @@ class SearchFuzzTest {
                 val actual = search(keyword, folder, label)
                 val wanted = expected(notes, keyword, folder, label)
                 searches++
-                if (actual == wanted) return@repeat
-                val extra = notes.filter { it.id in actual - wanted }
-                val missing = notes.filter { it.id in wanted - actual }
-                val otherLabel =
-                    label != null &&
-                        label != "" &&
-                        extra.all { label !in it.labels } &&
-                        missing.isEmpty()
-                when {
-                    otherLabel -> known["BUG-3-03"] = (known["BUG-3-03"] ?: 0) + 1
-                    else ->
-                        fail(
-                            "seed $seed: search '$keyword' in $folder, label '$label'\n" +
-                                "found also: ${extra.map { it.describe() }}\n" +
-                                "missed: ${missing.map { it.describe() }}"
-                        )
+                if (actual != wanted) {
+                    val extra = notes.filter { it.id in actual - wanted }
+                    val missing = notes.filter { it.id in wanted - actual }
+                    fail(
+                        "seed $seed: search '$keyword' in $folder, label '$label'\n" +
+                            "found also: ${extra.map { it.describe() }}\n" +
+                            "missed: ${missing.map { it.describe() }}"
+                    )
                 }
             }
         }
-        println("Known bugs found by the search fuzzing: $known")
         assertTrue(searches >= 900)
     }
 

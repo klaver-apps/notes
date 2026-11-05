@@ -317,7 +317,15 @@ interface BaseNoteDao {
                 "" -> getByKeywordImpl(keyword, jsonKeyword, folder)
                 else -> getByKeywordImpl(keyword, jsonKeyword, folder, label, label.jsonEscaped())
             }
-        return result.map { list -> list.filter { baseNote -> matchesKeyword(baseNote, keyword) } }
+        // LIKE also finds the notes of the labels that contain this one ('Homework', 'work' for
+        // 'Work'): only the notes of the label are kept, as in the view of the label. The text of
+        // the labels is searched among all the notes only, as the queries do.
+        return result.map { list ->
+            list.filter { baseNote ->
+                (label.isNullOrEmpty() || baseNote.labels.contains(label)) &&
+                    matchesKeyword(baseNote, keyword, searchLabels = label == "")
+            }
+        }
     }
 
     @Query(
@@ -345,16 +353,22 @@ interface BaseNoteDao {
         folder: Folder,
     ): Flow<List<BaseNote>>
 
-    private fun matchesKeyword(baseNote: BaseNote, keyword: String): Boolean {
+    private fun matchesKeyword(
+        baseNote: BaseNote,
+        keyword: String,
+        searchLabels: Boolean,
+    ): Boolean {
         if (baseNote.title.contains(keyword, true)) {
             return true
         }
         if (baseNote.body.contains(keyword, true)) {
             return true
         }
-        for (label in baseNote.labels) {
-            if (label.contains(keyword, true)) {
-                return true
+        if (searchLabels) {
+            for (label in baseNote.labels) {
+                if (label.contains(keyword, true)) {
+                    return true
+                }
             }
         }
         for (item in baseNote.items) {
