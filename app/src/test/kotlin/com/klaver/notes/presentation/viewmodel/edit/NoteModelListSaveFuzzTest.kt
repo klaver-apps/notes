@@ -11,7 +11,6 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -64,17 +63,15 @@ class NoteModelListSaveFuzzTest {
         return Converters.jsonToItems(Converters.itemsToJson(saved)).init(true)
     }
 
-    @Ignore(
-        "BUG-1-08: les sous-tâches d'une tâche sans texte passent à la tâche précédente à l'enregistrement"
-    )
     @Test
     fun `subtasks of a task without text keep their task once saved`() {
         val items = list("A" to false, "" to false, "X" to true, "Y" to true)
 
         val reopened = saveAndReopen(items)
 
-        // X and Y were not subtasks of A
+        // X and Y were not subtasks of A: they stay in their task
         assertEquals(listOf<String>(), reopened.first { it.body == "A" }.children.map { it.body })
+        assertEquals(listOf("X", "Y"), reopened.first { it.body == "" }.children.map { it.body })
     }
 
     @Test
@@ -82,11 +79,10 @@ class NoteModelListSaveFuzzTest {
         for (seed in 0 until 300) {
             val random = Random(seed)
             var count = 0
-            // No task without text holding subtasks with text: see BUG-1-08
             val items = buildList {
                 repeat(1 + random.nextInt(10)) {
                     val subtasks = random.nextInt(4)
-                    val body = if (subtasks == 0 && random.nextInt(4) == 0) "" else "T${count++}"
+                    val body = if (random.nextInt(4) == 0) "" else "T${count++}"
                     add(body to false)
                     repeat(subtasks) {
                         add((if (random.nextInt(4) == 0) "" else "S${count++}") to true)
