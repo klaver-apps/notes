@@ -64,6 +64,10 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
 
     override suspend fun checkSave() {}
 
+    // A file edited in place: a note is only created when converted to a text note
+    override val createsNoteInDatabase: Boolean
+        get() = false
+
     override fun configureUI() {
         // Set the file name as the title and make it non-editable
         originalFileUri.collectIn(this) { uri ->

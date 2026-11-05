@@ -21,7 +21,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -167,11 +166,6 @@ class NewNoteRecreatedFuzzTest {
 
     // BUG-4-02
 
-    @Ignore(
-        "BUG-4-02: une note ouverte depuis un fichier (ACTION_VIEW) et modifiée, puis le " +
-            "processus tué en arrière-plan : le fichier est relu dans une nouvelle note, la note " +
-            "modifiée reste à part (doublon)"
-    )
     @Test
     fun `a note opened from a file comes back as edited after the process is killed`() {
         val file = File(context.cacheDir, "shared.txt").apply { writeText("Contenu") }

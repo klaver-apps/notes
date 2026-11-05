@@ -195,6 +195,14 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         noteModel.modifiedTimestamp = System.currentTimeMillis()
     }
 
+    /**
+     * Whether a new note is created in the database when the editor opens, so that it has an id to
+     * come back to after the process is killed (see [onSaveInstanceState]). Not for a file only
+     * edited in [EditTextPlainActivity].
+     */
+    protected open val createsNoteInDatabase: Boolean
+        get() = true
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putLong("id", noteModel.id)
@@ -268,7 +276,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         // already loaded, with what the user typed or changed since it was opened
         val alreadyLoaded = savedInstanceState != null && noteModel.originalNote != null
         if (!alreadyLoaded) {
-            noteModel.setState(id, intent.data == null)
+            noteModel.setState(id, createInDb = createsNoteInDatabase)
         }
         // The initial content of a new note (shared text and files, file opened, label of the
         // view) only once, when the note is created: after a recreation, the current content
