@@ -74,6 +74,7 @@ import com.klaver.notes.utils.security.decryptDatabase
 import com.klaver.notes.utils.security.getInitializedCipherForDecryption
 import com.klaver.notes.utils.verify
 import com.klaver.notes.utils.wrapWithChooser
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.File.createTempFile
 import java.io.FileInputStream
@@ -793,16 +794,23 @@ suspend fun ContextWrapper.exportAsZip(
         val (databaseOriginal, databaseCopy) = copyDatabase()
         zipFile.addFile(databaseCopy, zipParameters.copy(DATABASE_NAME))
 
-        // Thème et accent de Commons (Réglages › Apparence), restaurés avec la sauvegarde
-        val appearanceFile = File(cacheDir, APPEARANCE_FILE_NAME)
-        appearanceFile.writeText(
+        // Thème et accent de Commons (Réglages › Apparence), restaurés avec la sauvegarde. Écrits
+        // directement dans le ZIP : un fichier du cache au nom fixe était partagé par les
+        // sauvegardes qui tournent en même temps (périodique, à l'enregistrement, export), et
+        // l'une supprimait ou vidait celui de l'autre (BUG-8-03)
+        val appearance =
             JSONObject()
                 .put(NotesPreferences.THEME_MODE_KEY, baseConfig.themeMode)
                 .put(NotesPreferences.ACCENT_CHOICE_KEY, baseConfig.accentChoice)
                 .toString()
+                .toByteArray()
+        zipFile.addStream(
+            ByteArrayInputStream(appearance),
+            zipParameters.copy(APPEARANCE_FILE_NAME).apply {
+                // Required by zip4j for a stream stored without compression
+                entrySize = appearance.size.toLong()
+            },
         )
-        zipFile.addFile(appearanceFile, zipParameters.copy(APPEARANCE_FILE_NAME))
-        appearanceFile.delete()
 
         val totalNotes = databaseOriginal.getBaseNoteDao().count()
         val images = databaseOriginal.getBaseNoteDao().getAllImages().toFileAttachments()
