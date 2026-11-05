@@ -104,7 +104,12 @@ open class EditTextWithWatcher(context: Context, attrs: AttributeSet) :
     ) {
         requestFocus()
         if (start > -1) {
-            setSelection(start, if (end < 0) start else end)
+            // A selection restored after a recreation can be beyond a text that changed since
+            val length = text?.length ?: 0
+            setSelection(
+                start.coerceAtMost(length),
+                (if (end < 0) start else end).coerceIn(0, length),
+            )
         }
         inputMethodManager?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
     }

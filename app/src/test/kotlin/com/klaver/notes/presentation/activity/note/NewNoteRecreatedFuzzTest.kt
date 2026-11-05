@@ -10,6 +10,7 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
+import com.klaver.notes.presentation.view.misc.EditTextWithWatcher
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.database
@@ -79,10 +80,6 @@ class NewNoteRecreatedFuzzTest {
 
     // BUG-4-01
 
-    @Ignore(
-        "BUG-4-01: une note partagée (ACTION_SEND) dont l'éditeur est recréé (rotation) reprend le " +
-            "texte partagé : ce qui a été tapé est perdu"
-    )
     @Test
     fun `a shared note keeps what was typed when its editor is recreated`() {
         var id = 0L
@@ -112,10 +109,6 @@ class NewNoteRecreatedFuzzTest {
         assertEquals("saved", "Salut. Bonjour", saved?.body)
     }
 
-    @Ignore(
-        "BUG-4-01: une note créée depuis un libellé dont l'éditeur est recréé (rotation) reprend " +
-            "ce seul libellé : les libellés choisis sont perdus"
-    )
     @Test
     fun `a note created from a label keeps the labels chosen when its editor is recreated`() {
         val intent =
@@ -138,7 +131,6 @@ class NewNoteRecreatedFuzzTest {
      * Fuzz: random texts typed at random places of a shared text (cursor kept inside the shared
      * text), then 1 to 3 recreations. Each recreation must show what was typed.
      */
-    @Ignore("BUG-4-01: voir les tests ci-dessus")
     @Test
     fun `random edits of a shared note survive the recreations of its editor`() {
         val failures = mutableListOf<String>()
@@ -203,5 +195,50 @@ class NewNoteRecreatedFuzzTest {
         val notes = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().getAll() }
         assertEquals("shown", "Ajout Contenu", second.get().body.text.toString())
         assertEquals("notes", listOf("Ajout Contenu"), notes.map { it.body })
+    }
+
+    @Test
+    fun `a file edited in the plain text editor keeps what was typed when it is recreated`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val intent =
+            Intent(context, EditTextPlainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = Uri.fromFile(file)
+            }
+        ActivityScenario.launch<EditTextPlainActivity>(intent).use { scenario ->
+            idle()
+            scenario.onActivity {
+                val body = it.findViewById<EditText>(R.id.EnterBody)
+                body.text.append(" modifié")
+                body.setSelection(body.text.length)
+            }
+            idle()
+            scenario.recreate()
+            idle()
+            scenario.onActivity {
+                assertEquals(
+                    "Fichier modifié",
+                    it.findViewById<EditText>(R.id.EnterBody).text.toString(),
+                )
+            }
+        }
+        // Edited in place: no note
+        assertEquals(0, runBlocking(Dispatchers.IO) { database.getBaseNoteDao().getAll() }.size)
+        assertEquals("Fichier", file.readText())
+    }
+
+    @Test
+    fun `a selection restored beyond the text is moved to its end`() {
+        ActivityScenario.launch<EditNoteActivity>(sharedText("Court")).use { scenario ->
+            idle()
+            scenario.onActivity {
+                val body = it.body as EditTextWithWatcher
+                body.focusAndSelect(13, 13)
+                assertEquals(5, body.selectionStart)
+                body.focusAndSelect(2, 40)
+                assertEquals(2, body.selectionStart)
+                assertEquals(5, body.selectionEnd)
+            }
+        }
     }
 }
