@@ -422,7 +422,10 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                 .setTitle(R.string.repetition_custom)
                 .setView(dialogView.root)
                 .setPositiveButton(CommonsR.string.save) { _, _ ->
-                    val value = dialogView.Value.text.toString().toIntOrNull() ?: 1
+                    // The button is disabled for a value that is not a number above 0: a
+                    // repetition of 0 never moves to a next occurrence
+                    val value =
+                        dialogView.Value.text.toRepetitionValue() ?: return@setPositiveButton
                     val selectedTimeUnit =
                         when (dialogView.TimeUnitGroup.checkedRadioButtonId) {
                             R.id.Minutes -> RepetitionTimeUnit.MINUTES
@@ -459,10 +462,15 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
                 }
                 .showAndFocus(dialogView.Value, allowFullSize = true)
         val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        dialogView.Value.doAfterTextChanged { text ->
-            positiveButton.isEnabled = text.hasValueBiggerZero()
+        fun validate(text: Editable?) {
+            val valid = text.toRepetitionValue() != null
+            positiveButton.isEnabled = valid
+            dialogView.ValueLayout.error =
+                if (valid || text.isNullOrEmpty()) null
+                else getString(R.string.repetition_value_invalid)
         }
-        positiveButton.isEnabled = reminder?.repetition != null
+        dialogView.Value.doAfterTextChanged { validate(it) }
+        validate(dialogView.Value.text)
     }
 
     private fun RadioButton.setOnCheckedEnableButton(button: Button) {
@@ -472,9 +480,6 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
             }
         }
     }
-
-    private fun Editable?.hasValueBiggerZero() =
-        (!isNullOrEmpty() && toString().toIntOrNull()?.let { it > 0 } ?: false)
 
     private fun confirmDeletion(reminder: Reminder) {
         this.alertDialogBuilder()
@@ -501,6 +506,13 @@ class RemindersActivity : LockedActivity<ActivityRemindersBinding>(), ReminderLi
     }
 
     companion object {
+        /**
+         * The value typed in the custom repetition dialog, null if it is not a number above 0 (a
+         * repetition of 0 never moves to a next occurrence).
+         */
+        fun CharSequence?.toRepetitionValue(): Int? =
+            this?.toString()?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+
         private const val REQUEST_NOTIFICATION_PERMISSION_ON_OPEN_REQUEST_CODE = 101
         private const val REQUEST_NOTIFICATION_PERMISSION_REQUEST_CODE = 102
         const val NOTE_ID = "NOTE_ID"

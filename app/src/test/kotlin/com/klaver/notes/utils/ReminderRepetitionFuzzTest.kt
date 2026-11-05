@@ -5,6 +5,7 @@ import com.klaver.notes.data.model.Repetition
 import com.klaver.notes.data.model.RepetitionTimeUnit
 import com.klaver.notes.data.model.lastNotification
 import com.klaver.notes.data.model.nextNotification
+import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity.Companion.toRepetitionValue
 import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
@@ -13,7 +14,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -109,10 +109,6 @@ class ReminderRepetitionFuzzTest {
 
     // BUG-4-04
 
-    @Ignore(
-        "BUG-4-04: une répétition personnalisée de 0 (Rappels › Répétition › Personnalisé, « 0 ») " +
-            "sur une date passée fait planter l'app : ArithmeticException / by zero"
-    )
     @Test
     fun `a repetition of 0 typed in the custom dialog does not make the app fail`() {
         val failures = mutableListOf<String>()
@@ -127,12 +123,18 @@ class ReminderRepetitionFuzzTest {
         assertEquals(listOf<String>(), failures)
     }
 
+    @Test
+    fun `the custom repetition dialog only accepts a number above 0`() {
+        assertEquals(1, "1".toRepetitionValue())
+        assertEquals(12, "12".toRepetitionValue())
+        assertEquals(7, "007".toRepetitionValue())
+        for (invalid in listOf("0", "00", "", " ", "-1", "abc", "99999999999", null)) {
+            assertEquals("'$invalid'", null, invalid.toRepetitionValue())
+        }
+    }
+
     // BUG-4-08
 
-    @Ignore(
-        "BUG-4-08: la dernière occurrence d'un rappel « le 2e mardi de chaque mois » tombe le " +
-            "même quantième que le premier rappel (un vendredi), pas un 2e mardi"
-    )
     @Test
     fun `the last occurrence of a reminder on the nth weekday of the month is on that weekday`() {
         // The second Tuesday of January 2026, every month
@@ -145,5 +147,30 @@ class ReminderRepetitionFuzzTest {
         val from = date(2026, 3, 20)
         assertEquals("next", date(2026, 4, 14), reminder.nextNotification(from))
         assertEquals("last", date(2026, 3, 10), reminder.lastNotification(from))
+    }
+
+    @Test
+    fun `a reminder on the nth weekday of the month first rings at its date`() {
+        // Set on Tuesday 20 January 2026, every second Tuesday of the month (13 January is before)
+        val reminder =
+            Reminder(
+                0,
+                date(2026, 1, 20),
+                Repetition(1, RepetitionTimeUnit.MONTHS, 2, Calendar.TUESDAY),
+            )
+        assertEquals(date(2026, 2, 10), reminder.nextNotification(date(2026, 1, 20)))
+        assertEquals(date(2026, 1, 20), reminder.lastNotification(date(2026, 2, 1)))
+        assertEquals(date(2026, 1, 20), reminder.lastNotification(date(2026, 2, 10)))
+        assertEquals(date(2026, 2, 10), reminder.lastNotification(date(2026, 2, 11)))
+        // Every 2 months, the last Friday: 30 January, 27 March, 29 May
+        val everyTwo =
+            Reminder(
+                0,
+                date(2026, 1, 30),
+                Repetition(2, RepetitionTimeUnit.MONTHS, -1, Calendar.FRIDAY),
+            )
+        assertEquals(date(2026, 3, 27), everyTwo.nextNotification(date(2026, 2, 1)))
+        assertEquals(date(2026, 5, 29), everyTwo.nextNotification(date(2026, 3, 27)))
+        assertEquals(date(2026, 3, 27), everyTwo.lastNotification(date(2026, 5, 1)))
     }
 }

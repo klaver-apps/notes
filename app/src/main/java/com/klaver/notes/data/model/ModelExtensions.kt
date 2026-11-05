@@ -445,10 +445,26 @@ fun Reminder.lastNotification(before: Date = Date()): Date? {
     if (repetition == null) {
         return dateTime
     }
-    // The last occurrence before 'before': the one before the first at or after it
-    val first = firstOccurrence(minimum = 1, near = before) { !it.before(before) }
-    return occurrence(first - 1)
+    // The last occurrence before 'before': the one before the first at or after it. The first
+    // notification is always dateTime: an occurrence of the nth weekday of its month before it was
+    // never notified.
+    val first = firstOccurrence(minimum = 0, near = before) { !it.before(before) }
+    if (first == 0L) {
+        return dateTime
+    }
+    return occurrence(first - 1).takeIf { it.after(dateTime) } ?: dateTime
 }
+
+/**
+ * The step of this repetition, at least 1: a repetition of 0 (typed in the custom dialog by an
+ * older version, or stored by hand) is read as 1, like the database reads it
+ * ([Converters.jsonToRepetition]). A step of 0 divided by zero, or never moved the occurrences.
+ */
+private val Repetition.step: Int
+    get() = value.coerceAtLeast(1)
+
+private val Repetition.isOnWeekdayOfMonth: Boolean
+    get() = unit == RepetitionTimeUnit.MONTHS && occurrence != null && dayOfWeek != null
 
 /**
  * The [n]th occurrence of this repeated reminder (0 is [Reminder.dateTime]), computed from
@@ -457,10 +473,29 @@ fun Reminder.lastNotification(before: Date = Date()): Date? {
  * calendar kept the time moved by a change of time (02:30 becomes 01:30 on the day without 02:30)
  * for every next occurrence, and the day of the month clamped by a short month (31 January, 28
  * February, then 28 March).
+ *
+ * For a repetition on the nth weekday of the month, the [n]th occurrence is that weekday in the
+ * [n]th repeated month from the month of [Reminder.dateTime] (0 is that weekday in this month,
+ * which can be before or after [Reminder.dateTime]).
  */
 private fun Reminder.occurrence(n: Long): Date {
     val repetition = repetition!!
-    val steps = n * repetition.value
+    val steps = n * repetition.step
+    if (repetition.isOnWeekdayOfMonth) {
+        val month =
+            dateTime.toCalendar().apply {
+                set(Calendar.DAY_OF_MONTH, 1)
+                add(Calendar.MONTH, steps.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+            }
+        return findOccurrenceInMonth(
+                month.get(Calendar.YEAR),
+                month.get(Calendar.MONTH),
+                repetition.occurrence!!,
+                repetition.dayOfWeek!!,
+                dateTime.toCalendar(),
+            )
+            .time
+    }
     return when (repetition.unit) {
         RepetitionTimeUnit.MINUTES -> Date(dateTime.time + steps * MINUTE_MILLIS)
         RepetitionTimeUnit.HOURS -> Date(dateTime.time + steps * HOUR_MILLIS)
@@ -496,7 +531,7 @@ private inline fun Reminder.firstOccurrence(
 
 /** The duration of this repetition, exact for minutes and hours, about it for the others. */
 private fun Repetition.approximateMillis(): Long =
-    value *
+    step *
         when (unit) {
             RepetitionTimeUnit.MINUTES -> MINUTE_MILLIS
             RepetitionTimeUnit.HOURS -> HOUR_MILLIS
@@ -517,28 +552,9 @@ fun Reminder.nextNotification(from: Date = Date()): Date? {
     if (repetition == null) {
         return null
     }
-
-    val rep = repetition!!
-    if (rep.unit == RepetitionTimeUnit.MONTHS && rep.occurrence != null && rep.dayOfWeek != null) {
-        val next = dateTime.toCalendar()
-        val fromCal = from.toCalendar()
-        while (true) {
-            val targetDate =
-                findOccurrenceInMonth(
-                    next.get(Calendar.YEAR),
-                    next.get(Calendar.MONTH),
-                    rep.occurrence!!,
-                    rep.dayOfWeek!!,
-                    dateTime.toCalendar(),
-                )
-            if (targetDate.after(fromCal)) {
-                return targetDate.time
-            }
-            next.add(Calendar.MONTH, rep.value)
-        }
-    }
-    // If from is exactly at dateTime, we want the next one
-    return occurrence(firstOccurrence(minimum = 1, near = from) { it.after(from) })
+    // The first occurrence after 'from'. Occurrence 0 is dateTime (at or before 'from') except for
+    // the nth weekday of the month, where it can be later in the month of dateTime.
+    return occurrence(firstOccurrence(minimum = 0, near = from) { it.after(from) })
 }
 
 private fun findOccurrenceInMonth(
