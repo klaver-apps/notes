@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
+import com.klaver.notes.data.imports.NotesImporter
 import com.klaver.notes.data.model.Attachment
 import com.klaver.notes.data.model.Audio
 import com.klaver.notes.data.model.BaseNote
@@ -572,7 +573,10 @@ private fun ContextWrapper.copyAttachmentFile(subfolder: String, name: String): 
     }
 }
 
-fun Context.getBackupDir() = getEmptyFolder("backup")
+fun Context.getBackupDir() = getEmptyFolder(BACKUP_FOLDER)
+
+/** The working folder of the restorations of backups ([getBackupDir]). */
+private const val BACKUP_FOLDER = "backup"
 
 /**
  * The folder of the PDF files being written by exports (see [TemporaryFiles]): never emptied while
@@ -590,6 +594,55 @@ private const val LEGACY_IMPORT_TEMP_FILE = "Temp"
 private const val LEGACY_PDF_TEMP_FILE = "temp.pdf"
 
 /**
+ * Age from which the working files of the cache left by an operation cut short are deleted: the
+ * process of the crash screen can still be exporting a backup when the app starts again.
+ */
+private const val CACHE_LEFTOVER_AGE_MS = 24L * 60 * 60 * 1000
+
+/**
+ * Names of the working files and folders, directly in the cache, of backups, exports and imports of
+ * notes: unique to each operation, and deleted when it ends, but not when the app is killed.
+ */
+private val CACHE_LEFTOVER_NAMES =
+    listOf(
+        // exportAsZip (File.createTempFile: a number between prefix and suffix)
+        Regex("""export\d+tmp"""),
+        // copyDocumentVerified
+        Regex("""copy\d+\.zip"""),
+        // autoBackupOnSave
+        Regex("""auto_backup_[0-9a-f-]{36}"""),
+        // NotesImporter
+        Regex("""${NotesImporter.IMPORT_CACHE_FOLDER}_[0-9a-f-]{36}"""),
+        // exportAsZip before BUG-8-03
+        Regex("""appearance\.json"""),
+    )
+
+/**
+ * Deletes the working files of backups, exports and imports of notes left in the cache, last
+ * written before [olderThan] (BUG-8-04): several are plain copies of every note, even when the
+ * database is encrypted (an export without password, a backup extracted, a database restored).
+ */
+private fun Context.deleteCacheLeftovers(olderThan: Long): Int {
+    val inCache: List<File> =
+        cacheDir.listFiles()?.filter { file -> CACHE_LEFTOVER_NAMES.any { it.matches(file.name) } }
+            ?: emptyList()
+    // Everything in the folder of the restorations: it is emptied before and after each one
+    val restoring: List<File> = File(cacheDir, BACKUP_FOLDER).listFiles()?.toList() ?: emptyList()
+    val leftovers = inCache + restoring
+    var deleted = 0
+    leftovers
+        .filter { it.lastModified() < olderThan }
+        .forEach { file ->
+            if (file.deleteRecursively()) {
+                deleted++
+            } else {
+                Log.w(TAG, "Deleting the working file left '${file.name}' failed")
+            }
+        }
+    return deleted
+}
+
+/**
  * Deletes the temporary files left by imports of attachments and exports to PDF cut short (app
  * killed, device turned off): copies of the user's files, in clear even when the database is
  * encrypted. Only the files no operation of this process uses, written before it started (see
@@ -598,6 +651,9 @@ private const val LEGACY_PDF_TEMP_FILE = "temp.pdf"
  *
  * The temporary file of the imports of the versions before, "Temp", is deleted too: those versions
  * overwrote it at each import, so no attachment can be stored under this name.
+ *
+ * Also the working files of backups, exports and imports of notes left in the cache, once
+ * [CACHE_LEFTOVER_AGE_MS] old ([deleteCacheLeftovers]).
  *
  * @return the number of files deleted
  */
@@ -613,6 +669,10 @@ fun ContextWrapper.deleteOrphanTemporaryFiles(
             File(cacheDir, EXPORTED_FOLDER),
             startedBefore,
             setOf(LEGACY_PDF_TEMP_FILE),
+        )
+    deleted +=
+        deleteCacheLeftovers(
+            minOf(startedBefore, System.currentTimeMillis() - CACHE_LEFTOVER_AGE_MS)
         )
     if (deleted > 0) {
         Log.i(TAG, "Deleted $deleted temporary files left")
