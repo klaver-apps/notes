@@ -693,6 +693,28 @@ class ListManagerFuzzTest : ListManagerTestBase() {
         assertTrue("${failure?.first?.message}", failure == null)
     }
 
+    // BUG-2-12 (found by a longer exploration of the fuzzing)
+
+    @Test
+    fun `redoing after an undone indent gives back the state of the redone change`() {
+        val ops =
+            listOf(
+                Op.Add(position = 4, children = 2),
+                Op.Undo,
+                Op.Redo,
+                Op.IsChild(position = 2, isChild = true),
+                Op.Undo,
+                Op.Undo,
+                Op.Redo,
+            )
+
+        for (sorting in ListItemSort.entries) {
+            val failure = replay(sorting, ops)
+
+            assertTrue("$sorting: ${failure?.first?.message}", failure == null)
+        }
+    }
+
     @Test
     fun `the simulated crash interrupts changes`() {
         var crashes = 0

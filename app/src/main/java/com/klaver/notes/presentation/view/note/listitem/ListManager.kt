@@ -168,10 +168,12 @@ class ListManager(
         // Undo and redo start from the lists as they are, those of the previous undo or redo
         // included: what to save if the app crashes before the state is set
         saveConsistentState()
-        submitList(state.items) {
+        // Copies: the items shown are changed in place (indented, checked...), which would change
+        // the state kept by the history, given again by the next undo or redo
+        submitList(state.items.cloneList()) {
             state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
         }
-        this.itemsChecked?.setItems(state.checkedItems!!)
+        this.itemsChecked?.setItems(state.checkedItems!!.cloneList())
         saveConsistentState()
     }
 
