@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.database.Cursor
-import android.database.sqlite.SQLiteBlobTooBigException
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
@@ -53,9 +52,11 @@ import com.klaver.notes.utils.security.SQLCipherUtils
 import com.klaver.notes.utils.security.decryptDatabase
 import com.klaver.notes.utils.toMessage
 import com.klaver.notes.utils.toNotesReminder
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
+import java.nio.charset.Charset
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val TAG = "ImportExtensions"
+
+/** The size of the body in bytes, read with the notes: see [getOptionalColumns]. */
+private const val BODY_BYTE_LENGTH = "bodyByteLength"
+
+/**
+ * The bodies up to this size in bytes are read with their note. A larger one is read by parts
+ * ([readBodyByParts]): a row must fit in the CursorWindow (2 MiB).
+ */
+private const val MAX_INLINE_BODY_BYTES = 1024 * 1024
 
 fun getOptionalColumns(db: SQLiteDatabase, tableName: String): Array<String> {
     val existingColumns = mutableSetOf<String>()
@@ -82,17 +92,95 @@ fun getOptionalColumns(db: SQLiteDatabase, tableName: String): Array<String> {
 
     // 2. Map your targets to either the real column or a default value
     return existingColumns
-        .mapNotNull { colName ->
-            when {
-                // Whole when it fits: SUBSTR() stops at the first NUL character, cutting the
-                // text. Only an oversized body (more bytes than the limit) is cut to the limit.
-                colName == "body" && existingColumns.contains("body") ->
-                    "CASE WHEN length(CAST(body AS BLOB)) <= $MAX_BODY_CHAR_LENGTH THEN body" +
-                        " ELSE SUBSTR(body, 1, $MAX_BODY_CHAR_LENGTH) END AS body"
-                else -> colName
+        .flatMap { colName ->
+            when (colName) {
+                // The body is read as bytes, decoded in Kotlin: SQLite stops a text at its first
+                // NUL character (SUBSTR(), and the reading of the text). A body too big for the
+                // CursorWindow is left out (NULL), and read by parts with its size.
+                "body" ->
+                    listOf(
+                        "CASE WHEN length(CAST(body AS BLOB)) <= $MAX_INLINE_BODY_BYTES" +
+                            " THEN CAST(body AS BLOB) END AS body",
+                        "length(CAST(body AS BLOB)) AS $BODY_BYTE_LENGTH",
+                    )
+                else -> listOf(colName)
             }
         }
         .toTypedArray()
+}
+
+/** The charset of the texts of [db], as SQLite gives them as bytes (`CAST(text AS BLOB)`). */
+private fun databaseCharset(db: SQLiteDatabase): Charset =
+    db.rawQuery("PRAGMA encoding", null).use { cursor ->
+        when (if (cursor.moveToFirst()) cursor.getString(0) else null) {
+            "UTF-16le" -> Charsets.UTF_16LE
+            "UTF-16be" -> Charsets.UTF_16BE
+            else -> Charsets.UTF_8
+        }
+    }
+
+/**
+ * The body of the note of the row, whole (NUL characters included), cut to the limit of the app
+ * ([MAX_BODY_CHAR_LENGTH]) as before.
+ */
+private fun Cursor.readBody(sourceDb: SQLiteDatabase, id: Long, charset: Charset): String {
+    val index = getColumnIndexOrThrow("body")
+    val text =
+        when (getType(index)) {
+            Cursor.FIELD_TYPE_BLOB -> String(getBlob(index), charset)
+            Cursor.FIELD_TYPE_NULL -> {
+                val byteLengthIndex = getColumnIndex(BODY_BYTE_LENGTH)
+                if (byteLengthIndex == -1 || isNull(byteLengthIndex)) {
+                    getString(index)
+                } else {
+                    readBodyByParts(sourceDb, id, getLong(byteLengthIndex), charset)
+                }
+            }
+            else -> getString(index)
+        }
+    return text.takeWithinLimit()
+}
+
+/**
+ * Reads a body too big for the CursorWindow by parts of bytes (`substr()` of a BLOB counts bytes
+ * and does not stop at a NUL character), up to the size that can hold [MAX_BODY_CHAR_LENGTH]
+ * characters.
+ */
+private fun readBodyByParts(
+    sourceDb: SQLiteDatabase,
+    id: Long,
+    byteLength: Long,
+    charset: Charset,
+): String {
+    // At most 4 bytes for a character
+    val toRead = minOf(byteLength, 4L * MAX_BODY_CHAR_LENGTH).toInt()
+    val bytes = ByteArrayOutputStream(toRead)
+    while (bytes.size() < toRead) {
+        val part =
+            sourceDb
+                .rawQuery(
+                    "SELECT substr(CAST(body AS BLOB), ?, ?) FROM BaseNote WHERE id = ?",
+                    arrayOf(
+                        (bytes.size() + 1).toString(),
+                        minOf(MAX_INLINE_BODY_BYTES, toRead - bytes.size()).toString(),
+                        id.toString(),
+                    ),
+                )
+                .use { cursor -> if (cursor.moveToFirst()) cursor.getBlob(0) else null }
+        if (part == null || part.isEmpty()) break
+        bytes.write(part)
+    }
+    return String(bytes.toByteArray(), charset)
+}
+
+/** At most [MAX_BODY_CHAR_LENGTH] characters, without cutting a surrogate pair in two. */
+private fun String?.takeWithinLimit(): String {
+    if (this == null) return ""
+    if (length <= MAX_BODY_CHAR_LENGTH) return this
+    val end =
+        if (Character.isHighSurrogate(this[MAX_BODY_CHAR_LENGTH - 1])) MAX_BODY_CHAR_LENGTH - 1
+        else MAX_BODY_CHAR_LENGTH
+    return substring(0, end)
 }
 
 suspend fun ContextWrapper.importRawDatabase(
@@ -138,6 +226,7 @@ fun ContextWrapper.readBaseNotes(
 
         val baseNoteCursor = database.query("BaseNote", safeColumns, null, null, null, null, null)
         val (labels, _) = labelCursor.toList { cursor -> cursor.toLabel() }
+        val charset = databaseCharset(database)
 
         val total = baseNoteCursor.count
         var counter = 1
@@ -145,7 +234,7 @@ fun ContextWrapper.readBaseNotes(
         val originalIds = ArrayList<Long>(baseNoteCursor.count)
         val (baseNotes, corrupted) =
             baseNoteCursor.toList { cursor ->
-                val baseNote = cursor.toBaseNote(database)
+                val baseNote = cursor.toBaseNote(database, charset)
                 val originalId = cursor.getLong(cursor.getColumnIndexOrThrow("id"))
                 originalIds.add(originalId)
                 progress?.value = ImportProgress(counter++, total)
@@ -335,7 +424,7 @@ private fun Cursor.toLabel(): Label {
     return Label(value, order)
 }
 
-private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase): BaseNote {
+private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase, charset: Charset): BaseNote {
     val typeTmp = getString(getColumnIndexOrThrow("type"))
     val folderTmp = getString(getColumnIndexOrThrow("folder"))
     val color =
@@ -357,24 +446,7 @@ private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase): BaseNote {
         }
     val labelsTmp = getString(getColumnIndexOrThrow("labels"))
     val id = getLong(getColumnIndexOrThrow("id"))
-    val body =
-        try {
-            getString(getColumnIndexOrThrow("body"))
-        } catch (_: SQLiteBlobTooBigException) {
-            // Fall back to truncated read from source DB to avoid cursor window overflow
-            val cursor =
-                sourceDb.rawQuery(
-                    "SELECT substr(body, 1, ?) AS body FROM BaseNote WHERE id = ?",
-                    arrayOf(
-                        com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
-                            .toString(),
-                        id.toString(),
-                    ),
-                )
-            val value = if (cursor.moveToFirst()) cursor.getString(0) else ""
-            cursor.close()
-            value
-        }
+    val body = readBody(sourceDb, id, charset)
     val spansTmp = getString(getColumnIndexOrThrow("spans"))
     val itemsTmp = getString(getColumnIndexOrThrow("items"))
 
