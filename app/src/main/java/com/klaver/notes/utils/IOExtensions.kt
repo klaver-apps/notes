@@ -242,6 +242,10 @@ fun ContextWrapper.migrateAllAttachments(toPrivate: Boolean): Pair<Int, Int> {
             }
         if (srcRoot == null || dstRoot == null) return@forEach
         srcRoot.listFiles()?.forEach { file ->
+            // The file of an import in progress, renamed to its attachment in this folder (found
+            // there in both modes, see resolveAttachmentFile), or a file left by an import cut
+            // short
+            if (TemporaryFiles.isTemporary(file.name)) return@forEach
             try {
                 val target = File(dstRoot, file.name)
                 file.copyTo(target, overwrite = true)
@@ -281,11 +285,11 @@ fun Context.openExternalMediaFolder(folderFile: File) {
     }
 }
 
+/**
+ * Copies this stream to [destination], replacing its contents, and closes both, even on failure.
+ */
 fun InputStream.copyToFile(destination: File) {
-    val output = FileOutputStream(destination)
-    copyToLarge(output)
-    close()
-    output.close()
+    use { input -> FileOutputStream(destination).use { output -> input.copyToLarge(output) } }
     Log.d(TAG, "Copied InputStream to '${destination.absolutePath}'")
 }
 
@@ -294,6 +298,10 @@ fun File.write(bytes: ByteArray) {
     Log.d(TAG, "Wrote ${bytes.size} bytes to '${this.absolutePath}'")
 }
 
+/**
+ * Gives this file the name [newName] in its folder, in one step (a rename, never a copy: same
+ * folder). Fails if a file [newName] already exists, which is left unchanged.
+ */
 fun File.rename(newName: String): Boolean {
     val source = toPath()
     Files.move(source, source.resolveSibling(newName))
@@ -567,6 +575,33 @@ private fun ContextWrapper.copyAttachmentFile(subfolder: String, name: String): 
 fun Context.getBackupDir() = getEmptyFolder("backup")
 
 fun Context.getExportedPath() = getEmptyFolder("exported")
+
+/** Name of the temporary file shared by all imports of a folder before BUG-8-01. */
+private const val LEGACY_IMPORT_TEMP_FILE = "Temp"
+
+/**
+ * Deletes the temporary files left by imports of attachments cut short (app killed, device turned
+ * off): copies of the user's files, in clear even when the database is encrypted. Only the files no
+ * operation of this process uses, written before it started (see [TemporaryFiles.deleteOrphans]),
+ * in the folders of the images and of the files of both storages.
+ *
+ * The temporary file of the imports of the versions before, "Temp", is deleted too: those versions
+ * overwrote it at each import, so no attachment can be stored under this name.
+ *
+ * @return the number of files deleted
+ */
+fun ContextWrapper.deleteOrphanTemporaryFiles(
+    startedBefore: Long = TemporaryFiles.processStartTime()
+): Int {
+    var deleted = 0
+    (attachmentDirectories(SUBFOLDER_IMAGES) + attachmentDirectories(SUBFOLDER_FILES)).forEach {
+        deleted += TemporaryFiles.deleteOrphans(it, startedBefore, setOf(LEGACY_IMPORT_TEMP_FILE))
+    }
+    if (deleted > 0) {
+        Log.i(TAG, "Deleted $deleted temporary files left")
+    }
+    return deleted
+}
 
 fun ContextWrapper.getLogsDir() =
     try {
