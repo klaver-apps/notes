@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -22,6 +23,7 @@ import com.klaver.notes.test.database
 import com.klaver.notes.utils.writeWhole
 import java.io.File
 import java.io.FileNotFoundException
+import java.time.Duration
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -36,6 +38,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSystemClock
 
 /**
  * The plain text editor ([EditTextPlainActivity]) keeps what was typed itself, the file being
@@ -184,6 +187,96 @@ class PlainTextEditorStateFuzzTest {
 
         assertEquals("Fichier$typed".length, shown.length)
         assertEquals("Fichier$typed", shown)
+    }
+
+    // BUG-6-10
+
+    /**
+     * The device started an hour ago: under Robolectric, the time since the start
+     * (SystemClock.elapsedRealtime) only goes on with the main looper, not with the time of the
+     * files written.
+     */
+    private fun startedAnHourAgo() {
+        ShadowSystemClock.advanceBy(Duration.ofHours(1))
+    }
+
+    /**
+     * The draft of an editor killed and never restored (task removed from the recent apps while the
+     * process is dead, app crashed): kept at the start of the app as long as the editor can come
+     * back, deleted once it can't (the text typed, in clear in the cache, does not stay there).
+     */
+    @Test
+    fun `the draft of an editor that does not come back is deleted at the start of the app`() {
+        startedAnHourAgo()
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val editor =
+            Robolectric.buildActivity(EditTextPlainActivity::class.java, intentOf(file)).setup()
+        idle()
+        editor.body.text.append(big)
+        editor.pause().stop().saveInstanceState(Bundle())
+        idle()
+        editor.destroy()
+        idle()
+        val draft = drafts().listFiles()!!.single()
+
+        // Started again soon after: the editor can still be restored
+        runBlocking { EditTextPlainActivity.deleteOrphanDrafts(context).join() }
+        val keptSoonAfter = draftNames()
+        // Started again a week later
+        draft.setLastModified(
+            System.currentTimeMillis() - EditTextPlainActivity.ORPHAN_DRAFT_AGE_MS - 60_000
+        )
+        runBlocking { EditTextPlainActivity.deleteOrphanDrafts(context).join() }
+
+        assertEquals(listOf(draft.name), keptSoonAfter)
+        assertEquals(listOf<String>(), draftNames())
+    }
+
+    /** A draft written before the device started can't be read again: a saved state is lost. */
+    @Test
+    fun `a draft written before the device started is deleted, a recent one is kept`() {
+        startedAnHourAgo()
+        drafts().mkdirs()
+        val bootTime = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+        File(drafts(), "before").apply {
+            writeText("a")
+            setLastModified(bootTime - 60_000)
+        }
+        File(drafts(), "cut.tmp").apply {
+            writeText("b")
+            setLastModified(bootTime - 60_000)
+        }
+        File(drafts(), "recent").writeText("c")
+
+        runBlocking { EditTextPlainActivity.deleteOrphanDrafts(context).join() }
+
+        assertEquals(listOf("recent"), draftNames())
+    }
+
+    /** The draft of an editor open (restored and not stopped since), old as it is, is kept. */
+    @Test
+    fun `the draft of an open editor is not deleted`() {
+        startedAnHourAgo()
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val intent = intentOf(file)
+        val first = Robolectric.buildActivity(EditTextPlainActivity::class.java, intent).setup()
+        idle()
+        first.body.text.append(big)
+        val restored = first.killAndRestore(intent)
+        val draft = drafts().listFiles()!!.single()
+        draft.setLastModified(
+            System.currentTimeMillis() - EditTextPlainActivity.ORPHAN_DRAFT_AGE_MS - 60_000
+        )
+
+        runBlocking { EditTextPlainActivity.deleteOrphanDrafts(context).join() }
+        val kept = draftNames()
+        val shown = restored.body.text.toString()
+        restored.finishAndDestroy()
+
+        assertEquals(listOf(draft.name), kept)
+        assertEquals("Fichier$big", shown)
+        // Closed, the editor deletes it
+        assertEquals(listOf<String>(), draftNames())
     }
 
     /**
