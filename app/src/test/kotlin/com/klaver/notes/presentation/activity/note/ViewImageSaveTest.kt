@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.FileAttachment
@@ -24,7 +25,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,6 +32,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowToast
 
 /**
  * "Save to device" of an image of a note ([ViewImageActivity]): the image is written to the
@@ -177,13 +178,31 @@ class ViewImageSaveTest {
 
         assertEquals(listOf<String>(), crashes.map { it.toString() })
         assertEquals(2048, File(context.cacheDir, "copy.png").length())
+        assertEquals(
+            context.getString(R.string.saved_to_device),
+            ShadowToast.getTextOfLatestToast(),
+        )
+    }
+
+    /** Saved over a bigger file, written by a provider that does not truncate it: nothing left. */
+    @Test
+    fun `an image saved over a bigger file leaves nothing of it`() {
+        Robolectric.setupContentProvider(
+            DocumentsProvider::class.java,
+            "com.klaver.notes.test.file",
+        )
+        File(context.cacheDir, "copy.png").writeBytes(ByteArray(8192))
+        val crashes = saveImageTo(Uri.parse("content://com.klaver.notes.test.file/copy.png"))
+
+        assertEquals(listOf<String>(), crashes.map { it.toString() })
+        assertEquals(
+            ByteArray(2048) { it.toByte() }.toList(),
+            File(context.cacheDir, "copy.png").readBytes().toList(),
+        )
     }
 
     // BUG-6-06
 
-    @Ignore(
-        "BUG-6-06: une image enregistrée vers un document qu'on ne peut pas ouvrir fait planter l'app"
-    )
     @Test
     fun `an image saved to a document that can't be written does not stop the app`() {
         Robolectric.setupContentProvider(
@@ -193,6 +212,11 @@ class ViewImageSaveTest {
         val crashes = saveImageTo(Uri.parse("content://com.klaver.notes.test.missing/copy.png"))
 
         assertEquals(listOf<String>(), crashes.map { it.toString() })
+        // A message says it failed, not that it was saved
+        assertEquals(
+            context.getString(R.string.something_went_wrong),
+            ShadowToast.getTextOfLatestToast(),
+        )
     }
 
     /**

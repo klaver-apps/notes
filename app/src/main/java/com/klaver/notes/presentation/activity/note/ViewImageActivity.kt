@@ -31,10 +31,12 @@ import com.klaver.notes.presentation.view.note.image.ImageAdapter
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getUriForFile
+import com.klaver.notes.utils.log
 import com.klaver.notes.utils.resolveAttachmentFile
 import com.klaver.notes.utils.wrapWithChooser
+import com.klaver.notes.utils.writeWhole
 import java.io.FileInputStream
-import java.io.FileOutputStream
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -227,22 +229,41 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
         }
     }
 
+    /**
+     * Copies the image to the document chosen. A document that can't be opened or written (a cloud
+     * offline, a storage removed or full, a document deleted since) shows a message: "Saved to
+     * device" only once the image is written.
+     */
     private fun writeImageToUri(uri: Uri) {
+        val image = currentImage ?: return
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                val ci = requireNotNull(currentImage) { "currentImage is null" }
-                val file = application.resolveAttachmentFile(SUBFOLDER_IMAGES, ci.localName)
-                if (file != null && file.exists()) {
-                    val output = contentResolver.openOutputStream(uri) as FileOutputStream
-                    output.channel.truncate(0)
-                    val input = FileInputStream(file)
-                    input.copyTo(output)
-                    input.close()
-                    output.close()
+            val message =
+                withContext(Dispatchers.IO) {
+                    val file = application.resolveAttachmentFile(SUBFOLDER_IMAGES, image.localName)
+                    if (file == null || !file.exists()) return@withContext R.string.cant_load_image
+                    fun failed(e: Exception): Int {
+                        application.log(
+                            TAG,
+                            msg = "Saving the image to the device failed",
+                            throwable = e,
+                        )
+                        return R.string.something_went_wrong
+                    }
+                    try {
+                        FileInputStream(file).use { input ->
+                            contentResolver.writeWhole(uri) { output -> input.copyTo(output) }
+                        }
+                        R.string.saved_to_device
+                    } catch (e: IOException) {
+                        failed(e)
+                    } catch (e: SecurityException) {
+                        failed(e)
+                    } catch (e: IllegalArgumentException) {
+                        // A document that is no longer there for its provider
+                        failed(e)
+                    }
                 }
-            }
-            Toast.makeText(this@ViewImageActivity, R.string.saved_to_device, Toast.LENGTH_LONG)
-                .show()
+            Toast.makeText(this@ViewImageActivity, message, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -262,6 +283,7 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
     }
 
     companion object {
+        private const val TAG = "ViewImageActivity"
         const val EXTRA_POSITION = "notallyx.intent.extra.POSITION"
         const val CURRENT_IMAGE = "CURRENT_IMAGE"
         const val EXTRA_DELETED_IMAGES = "notallyx.intent.extra.DELETED_IMAGES"

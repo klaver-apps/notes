@@ -761,7 +761,16 @@ fun InputStream.md5Hash(): ByteArray {
  * it; a provider that does not know "wt" gets "w", and its file is truncated after the writing when
  * it is a real file.
  */
-fun ContentResolver.writeWhole(uri: Uri, bytes: ByteArray) {
+fun ContentResolver.writeWhole(uri: Uri, bytes: ByteArray) = writeWhole(uri) { it.write(bytes) }
+
+/**
+ * Writes what [write] writes as the whole content of the document at [uri], as [writeWhole] does
+ * for bytes: for a content too big to be read in memory at once (an image).
+ *
+ * @throws IOException if the document can't be opened or written (FileNotFoundException for a
+ *   document that can't be opened)
+ */
+fun ContentResolver.writeWhole(uri: Uri, write: (OutputStream) -> Unit) {
     val outputStream =
         try {
             openOutputStream(uri, "wt")
@@ -773,11 +782,13 @@ fun ContentResolver.writeWhole(uri: Uri, bytes: ByteArray) {
         } ?: openOutputStream(uri, "w")
     (outputStream ?: throw IOException("Failed to open output stream for URI: $uri")).use { output
         ->
-        output.write(bytes)
+        write(output)
         if (output is FileOutputStream) {
             output.flush()
             try {
-                if (output.channel.size() > bytes.size) output.channel.truncate(bytes.size.toLong())
+                // Written from the start of the file: what is after its end is the former content
+                val written = output.channel.position()
+                if (output.channel.size() > written) output.channel.truncate(written)
             } catch (e: IOException) {
                 // Not a file (a pipe to a provider): written as the provider does it
             }
