@@ -14,7 +14,6 @@ import com.klaver.notes.data.model.Type
 import java.io.File
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -95,9 +94,6 @@ class PlainTextImportListFuzzTest {
      * not a list, a text note, its Markdown read. Imported as a list of its lines, the stars left
      * in the text (and its empty lines lost).
      */
-    @Ignore(
-        "BUG-6-09: un fichier importé qui commence par « * » ou « - » sans être une liste devient une liste"
-    )
     @Test
     fun `a Markdown file starting with a bold word is imported as a text note`() {
         val note = import("rendez-vous.md", "**Important** : dentiste\nÀ 10 h, *sans faute*")
@@ -108,14 +104,27 @@ class PlainTextImportListFuzzTest {
         )
     }
 
-    @Ignore(
-        "BUG-6-09: un fichier importé qui commence par « - » sans être une liste devient une liste"
-    )
     @Test
     fun `a text file starting with a dash is imported as a text note`() {
         val note = import("meteo.txt", "-5 °C ce matin\n\nIl neige.")
 
         assertEquals(Type.NOTE to "-5 °C ce matin\n\nIl neige.", note.type to note.body)
+    }
+
+    /** A file of markers without text has no item: imported as a text note, its text whole. */
+    @Test
+    fun `a file of empty boxes is imported as a text note, whole`() {
+        val note = import("vide.txt", "- [ ]\n- [x]")
+
+        assertEquals(Type.NOTE to "- [ ]\n- [x]", note.type to note.body)
+    }
+
+    /** A file of a list with a line of text without marker: a text note, its text whole. */
+    @Test
+    fun `a list with a line without marker is imported as a text note, whole`() {
+        val note = import("courses.txt", "- Pain\n- Lait\nÀ acheter samedi")
+
+        assertEquals(Type.NOTE to "- Pain\n- Lait\nÀ acheter samedi", note.type to note.body)
     }
 
     /** Control: a file written as a list is imported as a list. */

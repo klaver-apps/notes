@@ -40,7 +40,7 @@ class PlainTextImporter : ExternalImporter {
                     val fileNameWithoutExtension = file.name?.substringBeforeLast(".") ?: ""
                     var content = app.contentResolver.readFileContents(file.uri)
                     val listItems = mutableListOf<ListItem>()
-                    // If content contains recognizable list syntax, prefer importing as LIST
+                    // A file whose every line with text has a list marker is imported as a LIST
                     // If its markdown there could only be a headerline, ignore it for LISTs
                     val listContent =
                         if (file.isMarkdownFile() && content.startsWith("#")) {
@@ -48,7 +48,8 @@ class PlainTextImporter : ExternalImporter {
                         } else content
                     listContent.findListSyntaxRegex()?.let { listSyntaxRegex ->
                         listItems.addAll(listContent.extractListItems(listSyntaxRegex))
-                        content = ""
+                        // Only markers without text: the file is kept as a text note
+                        if (listItems.isNotEmpty()) content = ""
                     }
                     val timestamp = System.currentTimeMillis()
 

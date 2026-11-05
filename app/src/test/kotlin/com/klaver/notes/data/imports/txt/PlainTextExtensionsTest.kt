@@ -154,4 +154,37 @@ class PlainTextExtensionsTest {
             )
         assertThat(items.map { it.order }).isEqualTo((0 until 10).toList())
     }
+
+    // BUG-6-09: only whole markers make a list, as for each line (BUG-5-01)
+
+    @Test
+    fun `findListSyntaxRegex finds a list only from whole markers`() {
+        val lists =
+            listOf(
+                "- Pain\n- Lait",
+                "* Pain\n\n[ ] Lait\n\t- [x] Beurre\n",
+                "[✓] Thé",
+                "-\tPain",
+                "- [X]\n- [ ] Lait",
+            )
+        val notLists =
+            listOf(
+                "-5 °C ce matin\n\nIl neige.",
+                "**Important** : dentiste\nÀ 10 h",
+                "---\ntitle: Courses\n---\n- [ ] Pain",
+                "- Pain\nÀ acheter samedi",
+                "*\u2028",
+                "[x]\u0085",
+                "[note] lue",
+                "",
+                "\n\n",
+            )
+        assertThat(lists.filter { it.findListSyntaxRegex() == null }).isEmpty()
+        assertThat(notLists.filter { it.findListSyntaxRegex() != null }).isEmpty()
+        // The conversion of a note and the paste: one line with a marker anywhere is enough
+        assertThat("Courses\n- Pain".findListSyntaxRegex(checkContains = true)).isNotNull()
+        assertThat("Pain - beurre".findListSyntaxRegex(checkContains = true)).isNull()
+        assertThat("-5 °C".findListSyntaxRegex(checkContains = true)).isNull()
+        assertThat("Pain\rLait".findListSyntaxRegex(plainNewLineAllowed = true)).isNotNull()
+    }
 }

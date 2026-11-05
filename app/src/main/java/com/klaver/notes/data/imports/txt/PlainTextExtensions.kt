@@ -22,10 +22,11 @@ fun CharSequence.extractListItems(regex: Regex): List<ListItem> {
 
 /**
  * The regex to take the items of this text with [extractListItems], or `null` if the text is not a
- * list.
+ * list. Only a whole list marker (see [LIST_LINE]) makes a line a line of a list: a text that
+ * starts with "-5 °C", "**bold**" or "---" is not a list.
  *
- * @param checkContains whether a list syntax anywhere in the text makes it a list, instead of only
- *   at its start
+ * @param checkContains whether one line with a list marker anywhere in the text makes it a list,
+ *   instead of every line with text (a file imported)
  * @param plainNewLineAllowed whether a text of several lines without list syntax is a list too (one
  *   item per line)
  */
@@ -33,34 +34,40 @@ fun CharSequence.findListSyntaxRegex(
     checkContains: Boolean = false,
     plainNewLineAllowed: Boolean = false,
 ): Regex? {
-    val checkCallback: (String) -> Boolean =
-        if (checkContains) {
-            { string -> startsWith(string) || contains(string, ignoreCase = true) }
-        } else {
-            { string -> startsWith(string) }
-        }
+    val lines = lines()
     val isList =
-        checkCallback("- [ ]") ||
-            checkCallback("- [x]") ||
-            checkCallback("[ ]") ||
-            checkCallback("[✓]") ||
-            checkCallback("-") ||
-            checkCallback("*") ||
-            (plainNewLineAllowed && contains("\n"))
+        if (checkContains) {
+            lines.any { it.startsWithListMarker() }
+        } else {
+            val linesWithText = lines.filter { it.isNotBlank() }
+            linesWithText.isNotEmpty() && linesWithText.all { it.startsWithListMarker() }
+        } || (plainNewLineAllowed && lines.size > 1)
     return if (isList) LIST_LINE else null
 }
+
+/** Whether this line starts with a whole list marker, after its indentation (see [LIST_LINE]). */
+private fun String.startsWithListMarker() = LIST_MARKER.matchesAt(this, 0)
 
 private val CHECKED_MARKS = setOf("x", "X", "✓")
 
 /**
+ * A whole marker of a list: a box ("[ ]", "[x]", "[X]", "[✓]", alone or after "- " or "* ")
+ * followed by a space or the end of the line, or a bullet ("- ", "* "). The end of the line is the
+ * end of the text of the line (`\z`): `$` would also match before a line separator other than a new
+ * line (U+2028, U+0085…) ending it, which is part of the text of the item.
+ */
+private const val MARKER = """(?:[-*][ \t]+)?\[([ xX✓])](?=[ \t]|\z)|[-*](?=[ \t]|\z)"""
+
+/** The indentation (spaces and tabs only) of a line, then a whole marker (see [MARKER]). */
+private val LIST_MARKER = Regex("""[ \t]*(?:$MARKER)""")
+
+/**
  * One line of a list: its indentation (spaces and tabs only), then an optional marker, whole or not
- * at all: a box ("[ ]", "[x]", "[X]", "[✓]", alone or after "- " or "* ") followed by a space or
- * the end of the line, or a bullet ("- ", "* "). The group 2 is the mark of the box, the group 3
- * the text of the item.
+ * at all (see [MARKER]). The group 2 is the mark of the box, the group 3 the text of the item.
  */
 private val LIST_LINE =
     Regex(
-        """([ \t]*)(?:(?:[-*][ \t]+)?\[([ xX✓])](?=[ \t]|$)|[-*](?=[ \t]|$))?(.*)""",
+        """([ \t]*)(?:$MARKER)?(.*)""",
         // A line separator other than a new line (U+2028…) is part of the text of the line
         RegexOption.DOT_MATCHES_ALL,
     )
