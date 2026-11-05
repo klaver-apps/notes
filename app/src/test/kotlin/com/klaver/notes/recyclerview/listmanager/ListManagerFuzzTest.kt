@@ -25,7 +25,6 @@ import io.mockk.clearStaticMockk
 import kotlin.random.Random
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.junit.Ignore
 import org.junit.Test
 import org.mockito.Answers
 import org.mockito.Mockito.anyInt
@@ -633,9 +632,6 @@ class ListManagerFuzzTest : ListManagerTestBase() {
 
     // BUG-2-09
 
-    @Ignore(
-        "BUG-2-09: a drag shifts the orders of checked items by the size of the group, the checked section no longer sorted"
-    )
     @Test
     fun `undoing after a drag gives back the checked section in its order`() {
         val ops =
@@ -660,9 +656,6 @@ class ListManagerFuzzTest : ListManagerTestBase() {
         assertTrue("${failure?.first?.message}", failure == null)
     }
 
-    @Ignore(
-        "BUG-2-09: a drag shifts the orders of checked items by the size of the group, the checked section no longer sorted"
-    )
     @Test
     fun `deleting a checked task after a drag deletes it`() {
         val ops =
@@ -717,17 +710,6 @@ class ListManagerFuzzTest : ListManagerTestBase() {
 
     companion object {
         /** Remove a bug from here once fixed: the fuzzing then fails if it happens again. */
-        private val KNOWN_BUGS =
-            listOf(
-                // The checked section unsorted after a drag: undo, redo and reopening give it in
-                // another order, a checked item can't be deleted
-                KnownBug("BUG-2-09") { kind, ops ->
-                    ops.any { it is Op.Drag } &&
-                        !kind.contains("NO_AUTO_SORT") &&
-                        listOf("undo", "redo", "reopened differently", "deleted items left").any {
-                            kind.startsWith(it)
-                        }
-                }
-            )
+        private val KNOWN_BUGS = listOf<KnownBug>()
     }
 }

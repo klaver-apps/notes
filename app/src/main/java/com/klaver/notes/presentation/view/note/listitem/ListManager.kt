@@ -313,7 +313,6 @@ class ListManager(
      * @return position of the moved item afterwards and the moved item count.
      */
     fun move(positionFrom: Int, positionTo: Int, onCommitted: Runnable? = null): Pair<Int, Int> {
-        val itemsCheckedBefore = itemsChecked?.toMutableList()?.cloneList()
         val list = items.toMutableList()
         val movedItem = list[positionFrom]
         // Do not allow to move parent into its own children
@@ -324,27 +323,13 @@ class ListManager(
             return Pair(-1, -1)
         }
 
-        val itemCount = 1 + movedItem.children.size
         val isMoveUpwards = positionFrom < positionTo
-
-        val fromOrder = list[positionFrom].order!!
-        val toOrder = list[positionTo].order!!
-        val insertOrder = if (isMoveUpwards) toOrder - itemCount + 1 else toOrder
-        val (orderRange, valueToAdd) =
-            if (isMoveUpwards) {
-                Pair(fromOrder + itemCount until toOrder + 1, -itemCount)
-            } else {
-                Pair(toOrder until fromOrder, itemCount)
-            }
-        shiftItemOrders(orderRange, valueToAdd, items = list)
-        itemsCheckedBefore?.shiftItemOrders(orderRange, valueToAdd)
+        // Moved down: just after the item at positionTo, moved up: just before it
+        moveOrders(movedItem + movedItem.children, list[positionTo], after = isMoveUpwards, list)
 
         list.removeFromParent(movedItem)
         list.removeWithChildren(movedItem)
 
-        (movedItem + movedItem.children).forEachIndexed { index, item ->
-            item.order = insertOrder + index
-        }
         val (insertIdx, count) = list.addWithChildren(movedItem)
         submitList(list, onCommitted)
         return Pair(insertIdx, count)
@@ -810,14 +795,35 @@ class ListManager(
         itemsChecked?.shiftItemOrdersHigher(threshold, valueToAdd)
     }
 
-    /** Adds [valueToAdd] to all [ListItem.order] that are in [orderRange] */
-    private fun shiftItemOrders(
-        orderRange: IntRange,
-        valueToAdd: Int,
-        items: List<ListItem> = this.items,
+    /**
+     * Gives [group] the orders that place it just [after] (or before) [anchor], among the unchecked
+     * [items] and the checked section. Only the orders between the group and [anchor] change, and
+     * they keep their values: those of the items left there follow each other as before.
+     *
+     * The orders are shared by both sections, and a checked task can have an order within those of
+     * a group (subtasks indented around it): the orders of the group don't always follow each
+     * other. Shifting the orders by the size of the group would then change the order of the
+     * checked items, while the checked section (a sorted list) is not sorted again.
+     */
+    private fun moveOrders(
+        group: List<ListItem>,
+        anchor: ListItem,
+        after: Boolean,
+        items: List<ListItem>,
     ) {
-        items.shiftItemOrders(orderRange, valueToAdd)
-        itemsChecked?.shiftItemOrders(orderRange, valueToAdd)
+        if (group.any { it === anchor }) {
+            // Dropped where it was
+            return
+        }
+        val orders = group.map { it.order!! } + anchor.order!!
+        val span = orders.min()..orders.max()
+        val all = items + (itemsChecked?.toMutableList() ?: listOf())
+        val inSpan = all.filter { it.order!! in span }.sortedBy { it.order!! }
+        val spanOrders = inSpan.map { it.order!! }
+        val reordered = inSpan.filterNot { item -> group.any { it === item } }.toMutableList()
+        val anchorIdx = reordered.indexOfFirst { it === anchor }
+        reordered.addAll(if (after) anchorIdx + 1 else anchorIdx, group)
+        reordered.forEachIndexed { index, item -> item.order = spanOrders[index] }
     }
 
     private fun MutableList<ListItem>.notifyPreviousFirstItem(position: Int, count: Int) {
