@@ -626,8 +626,8 @@ fun Collection<Reminder>.hasAnyUpcomingNotifications(): Boolean {
     return any { it.hasUpcomingNotification() }
 }
 
-fun Collection<Reminder>.findNextNotificationDate(): Date? {
-    return mapNotNull { it.nextNotification() }.minOrNull()
+fun Collection<Reminder>.findNextNotificationDate(from: Date = Date()): Date? {
+    return mapNotNull { it.nextNotification(from) }.minOrNull()
 }
 
 fun Collection<Reminder>.findLastNotificationDate(before: Date = Date()): Date? {

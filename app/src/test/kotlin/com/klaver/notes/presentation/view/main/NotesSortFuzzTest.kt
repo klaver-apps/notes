@@ -20,7 +20,12 @@ import com.klaver.notes.presentation.createItemsFromNotes
 import com.klaver.notes.presentation.view.main.sorting.BaseNoteLastNotificationSort
 import com.klaver.notes.presentation.view.main.sorting.BaseNoteMostRecentNotificationSort
 import com.klaver.notes.presentation.view.main.sorting.BaseNoteNextNotificationSort
+import com.klaver.notes.presentation.view.main.sorting.BaseNoteReminderPeriodSort
 import com.klaver.notes.presentation.view.main.sorting.ItemSort
+import com.klaver.notes.presentation.view.main.sorting.ReminderPeriod
+import com.klaver.notes.presentation.view.main.sorting.compareLastNotification
+import com.klaver.notes.presentation.view.main.sorting.compareNextNotification
+import com.klaver.notes.presentation.view.main.sorting.reminderPeriodAt
 import com.klaver.notes.presentation.viewmodel.preference.NotesSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesSortBy
 import com.klaver.notes.presentation.viewmodel.preference.SortDirection
@@ -360,5 +365,74 @@ class NotesSortFuzzTest {
             }
         }
         assertEquals(80 * 15, cases)
+    }
+
+    /**
+     * The sorts by notification read the time once per sort ([ItemSort.freezeTime], before each
+     * list sorted), not at each comparison: a notification passing during a sort would change the
+     * order of the notes compared before and after it. A clock that goes on a minute at each
+     * reading, notes whose notifications are a minute apart around it (more than 32 of them: the
+     * merges of TimSort): the list is sorted at the time read before it, which is read once.
+     */
+    @Test
+    fun `the sorts by notification compare the notes at the time of the sort`() {
+        val start = 1_800_000_000_000L
+        var readings = 0
+        val clock = { start + 60_000L * readings++ }
+        val notes =
+            (0 until 60).map { index ->
+                note(index + 1L, Random(index))
+                    .copy(
+                        folder = Folder.NOTES,
+                        pinned = false,
+                        reminders =
+                            listOf(
+                                Reminder(
+                                    index.toLong(),
+                                    Date(start + (index - 30) * 60_000L + 30_000L),
+                                    null,
+                                )
+                            ),
+                    )
+            }
+        val adapter = NoAdapter()
+        val sorts: List<Pair<ItemSort, (BaseNote, BaseNote, Date) -> Boolean>> =
+            listOf(
+                BaseNoteNextNotificationSort(adapter, SortDirection.ASC, clock) to
+                    { a, b, now ->
+                        a.compareNextNotification(b, now) <= 0
+                    },
+                BaseNoteLastNotificationSort(adapter, SortDirection.DESC, clock) to
+                    { a, b, now ->
+                        a.compareLastNotification(b, now) >= 0
+                    },
+                BaseNoteMostRecentNotificationSort(adapter, SortDirection.DESC, clock) to
+                    { a, b, now ->
+                        (a.compareNextNotification(b, now).takeIf { it != 0 }
+                            ?: a.compareLastNotification(b, now)) >= 0
+                    },
+                BaseNoteReminderPeriodSort(adapter, mapOf(), clock) to
+                    { a, b, now ->
+                        val periodA = a.reminderPeriodAt(now) ?: ReminderPeriod.LATER
+                        val periodB = b.reminderPeriodAt(now) ?: ReminderPeriod.LATER
+                        periodA < periodB ||
+                            (periodA == periodB && a.compareNextNotification(b, now) <= 0)
+                    },
+            )
+        sorts.forEachIndexed { index, (callback, inOrder) ->
+            val now = Date(start + 60_000L * readings)
+            callback.freezeTime()
+            val readBefore = readings
+            val list = SortedList(Item::class.java, callback)
+            list.replaceAll(notes.shuffled(Random(index)))
+
+            val shown = (0 until list.size()).map { list[it] as BaseNote }
+            assertEquals("sort $index: time read during the sort", readBefore, readings)
+            assertEquals("sort $index: notes", notes.size, shown.size)
+            assertTrue(
+                "sort $index: not sorted at $now: ${shown.map { it.id }}",
+                shown.zipWithNext().all { (a, b) -> inOrder(a, b, now) },
+            )
+        }
     }
 }

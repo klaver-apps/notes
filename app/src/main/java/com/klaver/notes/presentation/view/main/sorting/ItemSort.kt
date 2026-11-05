@@ -7,11 +7,28 @@ import com.klaver.notes.data.model.Header
 import com.klaver.notes.data.model.Item
 import com.klaver.notes.data.model.NoteSection
 import com.klaver.notes.presentation.viewmodel.preference.SortDirection
+import java.util.Date
 
 abstract class ItemSort(
     adapter: RecyclerView.Adapter<*>?,
     private val sortDirection: SortDirection,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : SortedListAdapterCallback<Item>(adapter) {
+
+    /**
+     * The time the sorts by notification compare the notes at: read when the sort is created and
+     * before each new list is sorted ([freezeTime]), not at each comparison. A notification passing
+     * during a sort would otherwise change the order of the notes compared before and after it: a
+     * comparison that is not consistent, which can make TimSort fail ("Comparison method violates
+     * its general contract!") and leaves the list out of order.
+     */
+    protected var now: Date = Date(clock())
+        private set
+
+    /** Reads the time again, before a new list is sorted (see [now]). */
+    fun freezeTime() {
+        now = Date(clock())
+    }
 
     abstract fun compare(note1: BaseNote, note2: BaseNote, sortDirection: SortDirection): Int
 

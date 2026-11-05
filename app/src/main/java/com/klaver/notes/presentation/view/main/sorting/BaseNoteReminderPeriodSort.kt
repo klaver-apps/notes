@@ -7,6 +7,7 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Header
 import com.klaver.notes.data.model.Item
 import com.klaver.notes.data.model.findNextNotificationDate
+import com.klaver.notes.data.model.toCalendar
 import com.klaver.notes.presentation.viewmodel.preference.SortDirection
 import java.util.Calendar
 import java.util.Date
@@ -40,7 +41,11 @@ enum class ReminderPeriod(val labelResId: Int) {
 }
 
 val BaseNote.reminderPeriod: ReminderPeriod?
-    get() = reminders.findNextNotificationDate()?.let { ReminderPeriod.of(it) }
+    get() = reminderPeriodAt(Date())
+
+/** The period of the next notification of the note after [now]. */
+fun BaseNote.reminderPeriodAt(now: Date): ReminderPeriod? =
+    reminders.findNextNotificationDate(now)?.let { ReminderPeriod.of(it, now.toCalendar()) }
 
 /**
  * Upcoming reminders grouped by period ("Today", "Tomorrow", …): each header is placed before the
@@ -49,10 +54,11 @@ val BaseNote.reminderPeriod: ReminderPeriod?
 class BaseNoteReminderPeriodSort(
     adapter: RecyclerView.Adapter<*>?,
     private val headers: Map<Header, ReminderPeriod>,
-) : ItemSort(adapter, SortDirection.ASC) {
+    clock: () -> Long = System::currentTimeMillis,
+) : ItemSort(adapter, SortDirection.ASC, clock) {
 
     override fun compare(note1: BaseNote, note2: BaseNote, sortDirection: SortDirection): Int =
-        note1.compareNextNotification(note2)
+        note1.compareNextNotification(note2, now)
 
     override fun compare(item1: Item?, item2: Item?): Int {
         if (item1 == null || item2 == null) return super.compare(item1, item2)
@@ -67,7 +73,7 @@ class BaseNoteReminderPeriodSort(
     private fun rank(item: Item): Int =
         when (item) {
             is Header -> (headers[item]?.ordinal ?: 0) * 2
-            is BaseNote -> (item.reminderPeriod ?: ReminderPeriod.LATER).ordinal * 2 + 1
+            is BaseNote -> (item.reminderPeriodAt(now) ?: ReminderPeriod.LATER).ordinal * 2 + 1
             else -> 0
         }
 }
