@@ -56,6 +56,7 @@ import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getTempAudioFile
 import com.klaver.notes.utils.scheduleReminder
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +75,13 @@ open class NoteModel(
 
     protected val database = NotesDatabase.getDatabase(app)
     protected var baseNoteDao: BaseNoteDao? = null
+
+    /**
+     * The lock of what is written to the database: the saves of the note ([saveNote]), its deletion
+     * ([deleteBaseNote]), the changes of its attachments. It keeps the id the note gets when first
+     * inserted ([SavedNote]). It reads nothing the main thread changes: a save writes the note as
+     * it was taken when the save started (BUG-7-04).
+     */
     private val attachmentMutex = Mutex()
     val textSize: TextSizeSp = preferences.textSizeNoteEditor.value
 
@@ -81,7 +89,40 @@ open class NoteModel(
 
     var type = Type.NOTE
 
-    var id = 0L
+    /**
+     * The note of the editor as it is in the database: its id once inserted, and whether it was
+     * deleted. A new one for each note loaded ([setState]): a save started for the note before only
+     * writes that note.
+     */
+    private class SavedNote(@Volatile var id: Long = 0L) {
+        /**
+         * Deleted (closed empty, deleted for good): a save that waits or comes after writes
+         * nothing, it would bring the note back (BUG-7-03). Read and written under
+         * [attachmentMutex].
+         */
+        var deleted = false
+
+        /**
+         * The order of the last save written ([saves]). Read and written under [attachmentMutex].
+         */
+        var written = 0L
+    }
+
+    @Volatile private var savedNote = SavedNote()
+
+    /**
+     * The order of the saves, given when a save takes the note: the saves wait for the lock on
+     * other threads, and may take it in another order. A save that took the note before the one
+     * last written doesn't write its older note over it.
+     */
+    private val saves = AtomicLong()
+
+    var id: Long
+        get() = savedNote.id
+        set(value) {
+            savedNote.id = value
+        }
+
     var folder = Folder.NOTES
     var color = preferences.defaultNoteColor.value
 
@@ -91,11 +132,19 @@ open class NoteModel(
     var timestamp = System.currentTimeMillis()
     var modifiedTimestamp = System.currentTimeMillis()
 
-    val labels = ArrayList<String>()
+    /** Replaced as a whole ([setLabels]), never changed in place: a save can keep it as it is. */
+    var labels: List<String> = emptyList()
+        private set
 
     var body: Editable = SpannableStringBuilder()
 
-    val items = ArrayList<ListItem>()
+    /**
+     * The items of a list. Replaced as a whole ([setItems]), never changed in place: a list read on
+     * another thread doesn't change while it is read (BUG-7-04).
+     */
+    @Volatile
+    var items: List<ListItem> = emptyList()
+        private set
 
     val images: StateFlow<List<FileAttachment>>
         field = MutableStateFlow<List<FileAttachment>>(emptyList())
@@ -120,9 +169,11 @@ open class NoteModel(
     var audioRoot = app.getCurrentAudioDirectory()
     var filesRoot = app.getCurrentFilesDirectory()
 
-    var originalNote: BaseNote? = null
+    /** The note as it was loaded or last saved (written under [attachmentMutex]). */
+    @Volatile var originalNote: BaseNote? = null
 
     /** Whether a change of the note has been saved since the editor was opened. */
+    @Volatile
     var isEdited = false
         private set
 
@@ -252,11 +303,12 @@ open class NoteModel(
     }
 
     fun setLabels(list: List<String>) {
-        labels.clear()
-        labels.addAll(list)
+        labels = ArrayList(list)
     }
 
     suspend fun setState(id: Long, createInDb: Boolean = true) {
+        // Another note: the saves still running for the one before write that one
+        savedNote = SavedNote()
         if (id != 0L) {
             isNewNote = false
 
@@ -279,8 +331,7 @@ open class NoteModel(
 
                 body = baseNote.body.applySpans(baseNote.spans)
 
-                items.clear()
-                items.addAll(baseNote.items)
+                setItems(baseNote.items)
 
                 images.value = baseNote.images
                 files.value = baseNote.files
@@ -307,10 +358,19 @@ open class NoteModel(
     }
 
     suspend fun deleteBaseNote(checkAutoSave: Boolean = true) {
+        val note = savedNote
+        // Under the lock of the saves: a save that is writing the note ends first, and the note is
+        // marked deleted, a save that waits or comes after doesn't write it again (BUG-7-03). Its
+        // id read there: a new note inserted by a save meanwhile is the one deleted
+        val id =
+            withContext(Dispatchers.IO) {
+                attachmentMutex.withLock {
+                    note.deleted = true
+                    baseNoteDao?.delete(note.id) ?: throw DatabaseNotConnectedException()
+                    note.id
+                }
+            }
         app.cancelPinAndReminders(id, reminders.value)
-        withContext(Dispatchers.IO) {
-            baseNoteDao?.delete(id) ?: throw DatabaseNotConnectedException()
-        }
         WidgetProvider.sendBroadcast(app, longArrayOf(id))
         val attachments = ArrayList(images.value + files.value + audios.value)
         if (attachments.isNotEmpty()) {
@@ -322,8 +382,7 @@ open class NoteModel(
     }
 
     fun setItems(items: List<ListItem>) {
-        this.items.clear()
-        this.items.addAll(items)
+        this.items = ArrayList(items)
     }
 
     /**
@@ -352,44 +411,73 @@ open class NoteModel(
 
     suspend fun saveNote(checkBackupOnSave: Boolean = true): Long {
         keepDateOfMove()
+        val note = savedNote
+        val order = saves.incrementAndGet()
+        // The note as it is shown now, taken on the thread that changes it (the main thread, as
+        // the editor saves): the save, on Dispatchers.IO, reads nothing the main thread may change
+        // meanwhile, its text, its items or its labels (BUG-7-04)
+        val shown = getBaseNote()
         return withContext(Dispatchers.IO) {
-            // The whole note is written: the attachments read are those written, not a former
-            // list written over an attachment added or removed meanwhile
-            val (note, id) =
+            val (saved, original) =
                 attachmentMutex.withLock {
-                    val note = getBaseNote()
+                    // Closed empty or deleted meanwhile: written again, it would come back
+                    if (note.deleted) return@withContext note.id
+                    // A save started after this one has written the note already, as it was then
+                    if (order < note.written) return@withContext note.id
+                    val current = note === savedNote
+                    val toSave =
+                        shown.copy(
+                            // A note not created yet in the database (a file edited in place,
+                            // converted into a note) is inserted with a new id: it keeps it, saved
+                            // again it is the same note, not one more (BUG-5-06). Kept before the
+                            // lock is released: a save waiting for it would otherwise insert the
+                            // note once more (BUG-6-12)
+                            id = if (shown.id != 0L) shown.id else note.id,
+                            // Its attachments and reminders as they are now (immutable values,
+                            // changed under this lock for the attachments): a former list would
+                            // be written over one added or removed meanwhile
+                            images = if (current) images.value else shown.images,
+                            files = if (current) files.value else shown.files,
+                            audios = if (current) audios.value else shown.audios,
+                            reminders = if (current) reminders.value else shown.reminders,
+                        )
                     val id =
-                        baseNoteDao?.insertSafe(app, note) ?: throw DatabaseNotConnectedException()
-                    // A note not created yet in the database (a file edited in place, converted
-                    // into a note) is inserted with a new id: it keeps it, saved again it is the
-                    // same note, not one more. Kept before the lock is released: a save waiting
-                    // for it would otherwise insert the note once more
-                    if (note.id == 0L) this@NoteModel.id = id
-                    note to id
+                        baseNoteDao?.insertSafe(app, toSave)
+                            ?: throw DatabaseNotConnectedException()
+                    if (toSave.id == 0L) note.id = id
+                    note.written = order
+                    val saved = if (toSave.id == 0L) toSave.copy(id = id) else toSave
+                    // In the order the saves write: the last one written is the one kept
+                    val original = originalNote
+                    if (current) {
+                        if (toSave != original) isEdited = true
+                        originalNote = saved.deepCopy()
+                    }
+                    saved to original
                 }
-            if (note != originalNote) isEdited = true
-            val saved = if (note.id == 0L) note.copy(id = id) else note
             if (checkBackupOnSave) {
-                checkBackupOnSave(saved)
+                checkBackupOnSave(saved, original)
             }
-            if (!note.equalContents(originalNote)) {
+            if (!saved.equalContents(original)) {
                 app.sendBroadcast(
                     Intent(app, ReminderReceiver::class.java).apply {
                         action = ReminderReceiver.ACTION_UPDATE_NOTIFICATIONS
-                        putExtra(ReminderReceiver.EXTRA_NOTE_ID, id)
+                        putExtra(ReminderReceiver.EXTRA_NOTE_ID, saved.id)
                     }
                 )
             }
-            originalNote = saved.deepCopy()
-            return@withContext id
+            return@withContext saved.id
         }
     }
 
-    suspend fun checkBackupOnSave(note: BaseNote = getBaseNote()) {
+    suspend fun checkBackupOnSave(
+        note: BaseNote = getBaseNote(),
+        original: BaseNote? = originalNote,
+    ) {
         app.checkBackupOnSave(
             preferences,
             note = note,
-            forceFullBackup = originalNote?.attachmentsDifferFrom(note) == true,
+            forceFullBackup = original?.attachmentsDifferFrom(note) == true,
         )
     }
 
@@ -424,10 +512,14 @@ open class NoteModel(
         }
     }
 
+    /**
+     * The note as it is now, as a copy that doesn't change with the editor: its items are copies,
+     * its lists are not those of the model. Taken on the main thread, where the note is changed.
+     */
     fun getBaseNote(): BaseNote {
         val spans = getFilteredSpans(body)
         val body = this.body.toString()
-        val nonEmptyItems = this.items.withoutEmptyItems()
+        val nonEmptyItems = this.items.withoutEmptyItems().map { it.clone() as ListItem }
         return BaseNote(
             id,
             type,
@@ -437,7 +529,7 @@ open class NoteModel(
             pinned,
             timestamp,
             modifiedTimestamp,
-            labels,
+            labels.toList(),
             body,
             spans,
             nonEmptyItems,
