@@ -25,6 +25,7 @@ import io.mockk.clearStaticMockk
 import kotlin.random.Random
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Ignore
 import org.junit.Test
 import org.mockito.Answers
 import org.mockito.Mockito.anyInt
@@ -715,6 +716,47 @@ class ListManagerFuzzTest : ListManagerTestBase() {
         }
     }
 
+    // BUG-4-09 (found by the long run of the iteration 4, seeds 32 000 250 to 32 000 499, crash
+    // mode with 200 operations)
+
+    @Ignore(
+        "BUG-4-09: tri par date de cochage, annuler la suppression d'une sous-tâche cochée remet " +
+            "une autre tâche cochée entre elle et sa tâche parente"
+    )
+    @Test
+    fun `undoing the deletion of a checked task gives back the checked section in its order`() {
+        val ops =
+            listOf(
+                Op.IsChild(position = 1, isChild = true),
+                Op.Add(position = 0, children = 0),
+                Op.Drag(from = 3, to = 2, indented = null),
+                Op.Add(position = 3, children = 0),
+                Op.Check(position = 0, checked = true, inChecked = false),
+                Op.Add(position = 3, children = 0),
+                Op.IsChild(position = 6, isChild = true),
+                Op.Check(position = 5, checked = true, inChecked = false),
+                Op.CheckAll(checked = true),
+                Op.Add(position = 0, children = 0),
+                Op.Add(position = 0, children = 0),
+                Op.DeleteChecked,
+                Op.Undo,
+                Op.Check(position = 2, checked = false, inChecked = true),
+                Op.CheckAll(checked = false),
+                Op.Add(position = 2, children = 0),
+                Op.Drag(from = 7, to = null, indented = false),
+                Op.Add(position = 7, children = 2),
+                Op.Add(position = 2, children = 0),
+                Op.Drag(from = 8, to = 0, indented = null),
+                // Checked: N2 with its child B, then N1
+                Op.Delete(position = 2, inChecked = true),
+                Op.Undo,
+            )
+
+        val failure = replay(ListItemSort.AUTO_SORT_BY_CHECKED_TIMESTAMP, ops)
+
+        assertTrue("${failure?.first?.message}", failure == null)
+    }
+
     @Test
     fun `the simulated crash interrupts changes`() {
         var crashes = 0
@@ -732,6 +774,14 @@ class ListManagerFuzzTest : ListManagerTestBase() {
 
     companion object {
         /** Remove a bug from here once fixed: the fuzzing then fails if it happens again. */
-        private val KNOWN_BUGS = listOf<KnownBug>()
+        private val KNOWN_BUGS =
+            listOf(
+                // Undo of a deleted checked task, sorted by date of checking
+                KnownBug("BUG-4-09") { kind, ops ->
+                    kind.startsWith("undo (AUTO_SORT_BY_CHECKED_TIMESTAMP") &&
+                        ops.last() == Op.Undo &&
+                        ops.any { it is Op.Delete && it.inChecked }
+                }
+            )
     }
 }
