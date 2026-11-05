@@ -424,6 +424,10 @@ suspend fun ContextWrapper.autoBackupOnSave(
             } else {
                 Log.d(TAG, "Creating partial auto backup for Note ${savedNote.id}")
                 previousDir.copyRecursivelyNoFollow(newDir)
+                // The appearance of now, as a full backup holds it, not the one of the previous
+                // backup (BUG-9-05). In the folder of this backup only: no file shared with
+                // another one (BUG-8-03)
+                File(newDir, APPEARANCE_FILE_NAME).writeBytes(appearanceJson())
                 val (_, databaseFile) = copyDatabase()
                 try {
                     toBackupFiles(savedNote, databaseFile, newDir).forEach { backupFile ->
@@ -475,6 +479,14 @@ suspend fun ContextWrapper.autoBackupOnSave(
         }
     }
 }
+
+/** The theme and the accent of now, as a backup holds them ([APPEARANCE_FILE_NAME]). */
+private fun ContextWrapper.appearanceJson(): ByteArray =
+    JSONObject()
+        .put(NotesPreferences.THEME_MODE_KEY, baseConfig.themeMode)
+        .put(NotesPreferences.ACCENT_CHOICE_KEY, baseConfig.accentChoice)
+        .toString()
+        .toByteArray()
 
 private fun isBackupPasswordSet(password: String?): Boolean =
     !password.isNullOrBlank() && password != PASSWORD_EMPTY
@@ -804,12 +816,7 @@ suspend fun ContextWrapper.exportAsZip(
         // directement dans le ZIP : un fichier du cache au nom fixe était partagé par les
         // sauvegardes qui tournent en même temps (périodique, à l'enregistrement, export), et
         // l'une supprimait ou vidait celui de l'autre (BUG-8-03)
-        val appearance =
-            JSONObject()
-                .put(NotesPreferences.THEME_MODE_KEY, baseConfig.themeMode)
-                .put(NotesPreferences.ACCENT_CHOICE_KEY, baseConfig.accentChoice)
-                .toString()
-                .toByteArray()
+        val appearance = appearanceJson()
         zipFile.addStream(
             ByteArrayInputStream(appearance),
             zipParameters.copy(APPEARANCE_FILE_NAME).apply {

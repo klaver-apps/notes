@@ -34,7 +34,6 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -60,6 +59,10 @@ class BackupAppearanceRestoreEquivalenceTest {
         FakeAndroidKeyStore.setup
         application = ApplicationProvider.getApplicationContext()
         NotesPreferences.clearInstance()
+        // Created at the start of the app, before any change of the appearance: created later, in
+        // a backup, its migration of a fresh install would set the theme back to automatic, and
+        // the result depended on the tests run before in the same JVM
+        NotesPreferences.getInstance(application)
         NotesDatabase.clearInstance()
         ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
         database =
@@ -190,10 +193,6 @@ class BackupAppearanceRestoreEquivalenceTest {
      * backup: after a change of theme, every backup made while editing texts restores the theme of
      * before, where a full backup of the same moment restores the new one.
      */
-    @Ignore(
-        "BUG-9-05: la sauvegarde partielle à l'enregistrement garde l'apparence de la sauvegarde" +
-            " précédente au lieu de l'apparence actuelle"
-    )
     @Test
     fun `a partial backup on save holds the same appearance as a full one`() {
         val preferences = NotesPreferences.getInstance(application)
