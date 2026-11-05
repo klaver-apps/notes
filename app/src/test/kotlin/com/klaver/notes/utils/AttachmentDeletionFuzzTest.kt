@@ -22,7 +22,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -134,9 +133,6 @@ class AttachmentDeletionFuzzTest {
 
     // BUG-2-01
 
-    @Ignore(
-        "BUG-2-01: a duplicated note shares the files of its attachments, deleting one deletes those of the other"
-    )
     @Test
     fun `deleting the copy of a note keeps the images of the original`() {
         usePublicFolder(true)
@@ -156,9 +152,6 @@ class AttachmentDeletionFuzzTest {
         )
     }
 
-    @Ignore(
-        "BUG-2-01: a duplicated note shares the files of its attachments, deleting one deletes those of the other"
-    )
     @Test
     fun `emptying the bin of the copy of a note keeps the images of the original`() {
         usePublicFolder(true)
@@ -180,11 +173,104 @@ class AttachmentDeletionFuzzTest {
         )
     }
 
+    @Test
+    fun `a duplicated note has its own copies of the files of its attachments`() {
+        for (public in listOf(false, true)) {
+            usePublicFolder(public)
+            val original =
+                insert(
+                    note(
+                        images = listOf(newImage()),
+                        files = listOf(newFile()),
+                        audios = listOf(newAudio()),
+                    )
+                )
+            val model = EditActivityViewModel(application, preferences)
+            val copy = runBlocking {
+                database.getBaseNoteDao().get(model.duplicateNote(original))!!
+            }
+
+            val originalFiles = original.attachmentFiles()
+            val copyFiles = copy.attachmentFiles()
+            assertEquals(3, copyFiles.size)
+            copyFiles.zip(originalFiles).forEach { (copied, file) ->
+                assertTrue("public $public: ${copied.name}", copied != file && copied.exists())
+                assertEquals(file.readText(), copied.readText())
+            }
+            assertEquals(
+                original.images.map { it.originalName },
+                copy.images.map { it.originalName },
+            )
+
+            // The original deleted forever: the copy keeps its files
+            runBlocking {
+                model.setState(original.id)
+                model.deleteBaseNote(checkAutoSave = false)
+            }
+            originalFiles.forEach { assertFalse("public $public: ${it.name}", it.exists()) }
+            copyFiles.forEach { assertTrue("public $public: ${it.name}", it.exists()) }
+        }
+    }
+
+    @Test
+    fun `a file shared by two notes is kept until both are deleted`() {
+        for (public in listOf(false, true)) {
+            usePublicFolder(public)
+            // Notes duplicated by an older version share the same files
+            val image = newImage()
+            val audio = newAudio()
+            val first = insert(note(images = listOf(image), audios = listOf(audio)))
+            val second = insert(note(images = listOf(image), audios = listOf(audio)))
+            val model = EditActivityViewModel(application, preferences)
+
+            runBlocking {
+                model.setState(first.id)
+                model.deleteBaseNote(checkAutoSave = false)
+            }
+            assertTrue("public $public", first.attachmentFiles().all { it.exists() })
+
+            runBlocking {
+                database
+                    .getBaseNoteDao()
+                    .move(longArrayOf(second.id), Folder.DELETED, System.currentTimeMillis())
+                model.setState(second.id)
+                model.deleteBaseNote(checkAutoSave = false)
+            }
+            assertTrue("public $public", second.attachmentFiles().none { it.exists() })
+        }
+    }
+
+    @Test
+    fun `an image removed from one of two notes sharing it is kept`() {
+        usePublicFolder(false)
+        val image = newImage()
+        val first = insert(note(images = listOf(image)))
+        insert(note(folder = Folder.ARCHIVED, images = listOf(image)))
+        runBlocking { database.getBaseNoteDao().updateImages(first.id, listOf()) }
+
+        application.deleteAttachments(listOf(image))
+
+        assertTrue(imageFile(image).exists())
+    }
+
+    @Test
+    fun `an image attached as a file is deleted with its note`() {
+        usePublicFolder(false)
+        val name = "picture${counter++}.png"
+        val file = File(application.getCurrentFilesDirectory(), name).apply { writeText(name) }
+        val deleted = insert(note(files = listOf(FileAttachment(name, name, "image/png"))))
+        val model = EditActivityViewModel(application, preferences)
+
+        runBlocking {
+            model.setState(deleted.id)
+            model.deleteBaseNote(checkAutoSave = false)
+        }
+
+        assertFalse(file.exists())
+    }
+
     // BUG-2-02
 
-    @Ignore(
-        "BUG-2-02: in the private storage (default), the files of a note deleted forever are never deleted"
-    )
     @Test
     fun `deleting a note forever deletes its images in the private storage`() {
         usePublicFolder(false)
@@ -259,7 +345,6 @@ class AttachmentDeletionFuzzTest {
 
     @Test
     fun `emptying the bin keeps the attachments of the notes left, private storage`() {
-        // The files of the removed notes are left there: BUG-2-02
-        fuzzAutoRemove(public = false, checkDeleted = false)
+        fuzzAutoRemove(public = false, checkDeleted = true)
     }
 }

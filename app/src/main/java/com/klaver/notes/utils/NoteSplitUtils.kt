@@ -70,6 +70,20 @@ object NoteSplitUtils {
     }
 
     /**
+     * A following part of a split note does not take what belongs to the note itself: the
+     * attachments (whose files would be shared, deleting one part would delete them for the
+     * others), the reminders and the status bar pin (which would be shown once per part).
+     */
+    private fun BaseNote.withoutOwnedContent(): BaseNote =
+        copy(
+            images = emptyList(),
+            files = emptyList(),
+            audios = emptyList(),
+            reminders = emptyList(),
+            isPinnedToStatus = false,
+        )
+
+    /**
      * Produce body chunks for [note] such that each non-final chunk reserves bytes for the link
      * text. Spans are sliced and shifted relative to each chunk.
      */
@@ -137,8 +151,9 @@ object NoteSplitUtils {
                 } else chunkSpans
 
             val title = if (i == 0) original.title else "${original.title} (${i})"
+            val part = if (i == 0) original else original.withoutOwnedContent()
             val toInsert =
-                original.copy(
+                part.copy(
                     id = 0,
                     title = title,
                     body = body,
@@ -198,13 +213,15 @@ object NoteSplitUtils {
 
             // Insert the next note first to obtain its id for the link
             val nextNoteToInsert =
-                current.copy(
-                    id = 0, // auto-generate new ID
-                    title = "${original.title} (${++counter})",
-                    body = nextBodyFull,
-                    spans = nextSpansFull,
-                    items = emptyList(),
-                )
+                current
+                    .withoutOwnedContent()
+                    .copy(
+                        id = 0, // auto-generate new ID
+                        title = "${original.title} (${++counter})",
+                        body = nextBodyFull,
+                        spans = nextSpansFull,
+                        items = emptyList(),
+                    )
             val nextId = dao.insert(nextNoteToInsert)
 
             // Append link to current chunk
