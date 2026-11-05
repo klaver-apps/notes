@@ -20,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
 
 /**
  * Fuzzing of the search (`BaseNoteDao.getByKeyword`): random notes (titles, bodies, list items and
@@ -131,6 +132,28 @@ class SearchFuzzTest {
         assertEquals(setOf(summer.id), search("été", Folder.NOTES, ""))
     }
 
+    // BUG-3-08
+
+    /**
+     * The SQLite of Android and SQLCipher, built without ICU, ignore in LIKE the case of the ASCII
+     * letters only: "école" LIKE "%École%" is false on the phone. The native SQLite of Robolectric
+     * (above) ignores the case of every letter, the one of its legacy mode does as the phone.
+     */
+    @Test
+    @SQLiteMode(SQLiteMode.Mode.LEGACY)
+    fun `the search ignores the case of accented letters with the SQLite of the phone`() {
+        val school = insert(note(title = "École"))
+        val summer = insert(note(body = "Un ÉTÉ chaud"))
+        val list = insert(note(items = listOf("Leçon de GRÈCE")))
+        val labelled = insert(note(title = "Été", labels = listOf("Vacances")))
+
+        assertEquals(setOf(school.id), search("école", Folder.NOTES, ""))
+        assertEquals(setOf(summer.id, labelled.id), search("été", Folder.NOTES, ""))
+        assertEquals(setOf(list.id), search("grèce", Folder.NOTES, ""))
+        assertEquals(setOf(labelled.id), search("ÉTÉ", Folder.NOTES, "Vacances"))
+        assertEquals(setOf(list.id), search("ç", Folder.NOTES, null))
+    }
+
     private val words =
         listOf(
             "work",
@@ -170,8 +193,15 @@ class SearchFuzzTest {
     }
 
     /** Any difference fails (BUG-3-03: the notes of another label were found). */
+    @Test fun `random searches find exactly the notes that contain the keyword`() = randomSearches()
+
+    /** As above, with an SQLite that ignores the case of the ASCII letters only (BUG-3-08). */
     @Test
-    fun `random searches find exactly the notes that contain the keyword`() {
+    @SQLiteMode(SQLiteMode.Mode.LEGACY)
+    fun `random searches with the SQLite of the phone find the notes that contain the keyword`() =
+        randomSearches()
+
+    private fun randomSearches() {
         var searches = 0
         for (seed in 0 until 60) {
             val random = Random(seed)
