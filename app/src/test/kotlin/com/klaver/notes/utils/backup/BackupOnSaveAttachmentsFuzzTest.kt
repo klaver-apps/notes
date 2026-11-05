@@ -32,7 +32,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -167,9 +166,6 @@ class BackupOnSaveAttachmentsFuzzTest {
 
     // BUG-3-02
 
-    @Ignore(
-        "BUG-3-02: the files copied for a duplicated note are not in the partial backups made on save"
-    )
     @Test
     fun `the backup on save made after a duplication has the files of the copy`() {
         preferences.backupOnSave.save(true)
@@ -186,7 +182,8 @@ class BackupOnSaveAttachmentsFuzzTest {
 
     /**
      * Random notes created with attachments, attachments added, notes edited, and backups made as
-     * the editor makes them. Duplications are left out (BUG-3-02).
+     * the editor makes them, and notes duplicated from the list of notes (without any backup, the
+     * next one must have their files: BUG-3-02).
      */
     @Test
     fun `random edits keep every attachment in the backup on save`() {
@@ -199,6 +196,14 @@ class BackupOnSaveAttachmentsFuzzTest {
             val log = ArrayList<String>()
             repeat(8) {
                 val notes = dao.getAll()
+                if (notes.isNotEmpty() && random.nextInt(4) == 0) {
+                    val duplicated = notes.random(random)
+                    log += "duplicate '${duplicated.title}'"
+                    runBlocking {
+                        EditActivityViewModel(application, preferences)
+                            .duplicateNotes(listOf(duplicated))
+                    }
+                }
                 when (if (notes.isEmpty()) 0 else random.nextInt(3)) {
                     0 -> {
                         log += "create"
