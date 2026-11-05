@@ -32,6 +32,7 @@ import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel.FileType
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.presentation.viewmodel.preference.StoredType
 import com.klaver.notes.utils.FileError
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
@@ -375,6 +376,22 @@ suspend fun ContextWrapper.importZip(
     }
 }
 
+/** [value] stored with its type in the JSON. */
+private fun SharedPreferences.Editor.putAsInJson(key: String, value: Any) {
+    when (value) {
+        is Int -> putInt(key, value)
+        is Boolean -> putBoolean(key, value)
+        is Double -> putFloat(key, value.toFloat())
+        is Long -> putLong(key, value)
+        is JSONArray -> {
+            val set = (0 until value.length()).map { value.getString(it) }.toSet()
+            putStringSet(key, set)
+        }
+
+        else -> putString(key, value.toString())
+    }
+}
+
 private suspend fun ContextWrapper.import(
     baseNotes: List<BaseNote>,
     originalIds: List<Long>,
@@ -592,10 +609,18 @@ private fun <T> Cursor.toList(convert: (cursor: Cursor) -> T): Pair<ArrayList<T>
         ConverterErrorReporter.enabled.set(true)
     }
 
+/**
+ * Imports the settings of [jsonFile] to [to], except [ignore]. Each value is converted to the type
+ * its setting is stored with ([storedType]): JSON doesn't keep the type of a number (a small Long
+ * comes back as an Int), and a value that can't be converted (a file edited by hand, another
+ * version) is left out, else the setting could no longer be read. A key that is not a setting of
+ * the app keeps its type in the JSON.
+ */
 fun Context.importPreferences(
     jsonFile: Uri,
     to: SharedPreferences.Editor,
     ignore: Set<String>,
+    storedType: (key: String) -> StoredType? = { null },
 ): Boolean {
     try {
         val inputStream: InputStream? = contentResolver.openInputStream(jsonFile)
@@ -605,17 +630,21 @@ fun Context.importPreferences(
             if (key in ignore) {
                 continue
             }
-            when (val value = jsonObject.get(key)) {
-                is Int -> to.putInt(key, value)
-                is Boolean -> to.putBoolean(key, value)
-                is Double -> to.putFloat(key, value.toFloat())
-                is Long -> to.putLong(key, value)
-                is JSONArray -> {
-                    val set = (0 until value.length()).map { value.getString(it) }.toSet()
-                    to.putStringSet(key, set)
-                }
-
-                else -> to.putString(key, value.toString())
+            val value = jsonObject.get(key)
+            val type = storedType(key)
+            if (type == null) {
+                to.putAsInJson(key, value)
+                continue
+            }
+            @Suppress("UNCHECKED_CAST")
+            when (val converted = type.convert(value)) {
+                null -> Log.w(TAG, "Not importing the setting '$key': not a $type")
+                is Boolean -> to.putBoolean(key, converted)
+                is Int -> to.putInt(key, converted)
+                is Long -> to.putLong(key, converted)
+                is Float -> to.putFloat(key, converted)
+                is String -> to.putString(key, converted)
+                is Set<*> -> to.putStringSet(key, converted as Set<String>)
             }
         }
         return to.commit()

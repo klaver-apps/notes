@@ -2,6 +2,7 @@ package com.klaver.notes.presentation.viewmodel.preference
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.core.content.edit
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.scan
+import org.json.JSONArray
 import org.ocpsoft.prettytime.PrettyTime
 
 /**
@@ -47,7 +49,7 @@ abstract class BasePreference<T>(
     val value: T
         get() {
             if (!isCached) {
-                cachedValue = getValue(sharedPreferences)
+                cachedValue = readValue()
                 isCached = true
             }
             @Suppress("UNCHECKED_CAST")
@@ -55,6 +57,24 @@ abstract class BasePreference<T>(
         }
 
     protected abstract fun getValue(sharedPreferences: SharedPreferences): T
+
+    /**
+     * The keys of this setting in the [SharedPreferences], with the type each one is stored with:
+     * an imported value is converted to it.
+     */
+    abstract val storedTypes: Map<String, StoredType>
+
+    /**
+     * The stored value, or [defaultValue] if it is stored with another type (imported by an older
+     * version): such a value can't be read, and must not make the app fail at every start.
+     */
+    private fun readValue(): T =
+        try {
+            getValue(sharedPreferences)
+        } catch (e: ClassCastException) {
+            Log.w(TAG, "Setting ${storedTypes.keys} of another type, reading its default", e)
+            defaultValue
+        }
 
     val flow: StateFlow<T>
         get() {
@@ -86,8 +106,77 @@ abstract class BasePreference<T>(
         getData().value = value
     }
 
-    fun getFreshValue() = getValue(sharedPreferences)
+    fun getFreshValue() = readValue()
+
+    private companion object {
+        const val TAG = "BasePreference"
+    }
 }
+
+/** The type a setting is stored with in the [SharedPreferences]. */
+enum class StoredType {
+    BOOLEAN,
+    INT,
+    LONG,
+    FLOAT,
+    STRING,
+    STRING_SET;
+
+    /**
+     * [value] read from a JSON file of settings, converted to this type, `null` if it can't be
+     * without loss: JSON doesn't keep the type of a number (a small Long is read as an Int, an
+     * integral Float as an Int), and a file edited by hand can have any value.
+     */
+    fun convert(value: Any?): Any? =
+        when (this) {
+            BOOLEAN -> value as? Boolean
+            INT ->
+                when (value) {
+                    is Int -> value
+                    is Long -> value.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+                    is Double -> value.takeIf { it == Math.rint(it) && it in INT_RANGE }?.toInt()
+                    else -> null
+                }
+            LONG ->
+                when (value) {
+                    is Int -> value.toLong()
+                    is Long -> value
+                    is Double -> value.takeIf { it == Math.rint(it) && it in LONG_RANGE }?.toLong()
+                    else -> null
+                }
+            FLOAT -> (value as? Number)?.toFloat()?.takeIf { it.isFinite() }
+            STRING -> value as? String
+            STRING_SET ->
+                (value as? JSONArray)?.let { array ->
+                    (0 until array.length())
+                        .map { array.opt(it) }
+                        .takeIf { items -> items.all { it is String } }
+                        ?.map { it as String }
+                        ?.toSet()
+                }
+        }
+
+    private companion object {
+        val INT_RANGE = Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()
+        val LONG_RANGE = -9.2e18..9.2e18
+    }
+}
+
+/**
+ * [read] from these settings, [defaultValue] if the value of [key] is stored with another type
+ * (imported by an older version) and can't be read.
+ */
+inline fun <T> SharedPreferences.readOrDefault(
+    key: String,
+    defaultValue: T,
+    read: SharedPreferences.() -> T,
+): T =
+    try {
+        read()
+    } catch (e: ClassCastException) {
+        Log.w("BasePreference", "Setting '$key' of another type, reading its default", e)
+        defaultValue
+    }
 
 fun <T> Flow<T>.withPrevious(): Flow<Pair<T?, T>> {
     return scan<T, Pair<T?, T>?>(null) { prev, current -> Pair(prev?.second, current) }
@@ -125,6 +214,9 @@ class EnumPreference<T>(
         }
     }
 
+    override val storedTypes
+        get() = mapOf(key to StoredType.STRING)
+
     override fun SharedPreferences.Editor.put(value: T) {
         putString(key, value.name.toCamelCase())
     }
@@ -140,6 +232,9 @@ class StringSetPreference(
     override fun getValue(sharedPreferences: SharedPreferences): Set<String> {
         return sharedPreferences.getStringSet(key, defaultValue)!!
     }
+
+    override val storedTypes
+        get() = mapOf(key to StoredType.STRING_SET)
 
     override fun SharedPreferences.Editor.put(value: Set<String>) {
         putStringSet(key, value)
@@ -158,6 +253,9 @@ class EnumListPreference<T>(
         return sharedPreferences.getString(key, null)?.let { enumClass.deserializeEnums(it) }
             ?: defaultValue
     }
+
+    override val storedTypes
+        get() = mapOf(key to StoredType.STRING)
 
     override fun SharedPreferences.Editor.put(value: List<T>) {
         putString(key, value.serializeEnums())
@@ -195,6 +293,9 @@ class IntPreference(
         return sharedPreferences.getInt(key, defaultValue)
     }
 
+    override val storedTypes
+        get() = mapOf(key to StoredType.INT)
+
     override fun SharedPreferences.Editor.put(value: Int) {
         putInt(key, value)
     }
@@ -213,6 +314,9 @@ class FloatPreference(
         return sharedPreferences.getFloat(key, defaultValue)
     }
 
+    override val storedTypes
+        get() = mapOf(key to StoredType.FLOAT)
+
     override fun SharedPreferences.Editor.put(value: Float) {
         putFloat(key, value)
     }
@@ -224,6 +328,9 @@ class LongPreference(val key: String, sharedPreferences: SharedPreferences, defa
     override fun getValue(sharedPreferences: SharedPreferences): Long {
         return sharedPreferences.getLong(key, defaultValue)
     }
+
+    override val storedTypes
+        get() = mapOf(key to StoredType.LONG)
 
     override fun SharedPreferences.Editor.put(value: Long) {
         putLong(key, value)
@@ -241,6 +348,9 @@ class StringPreference(
         return sharedPreferences.getString(key, defaultValue)!!
     }
 
+    override val storedTypes
+        get() = mapOf(key to StoredType.STRING)
+
     override fun SharedPreferences.Editor.put(value: String) {
         putString(key, value)
     }
@@ -256,6 +366,9 @@ class BooleanPreference(
     override fun getValue(sharedPreferences: SharedPreferences): Boolean {
         return sharedPreferences.getBoolean(key, defaultValue)
     }
+
+    override val storedTypes
+        get() = mapOf(key to StoredType.BOOLEAN)
 
     override fun SharedPreferences.Editor.put(value: Boolean) {
         putBoolean(key, value)
@@ -273,6 +386,9 @@ class ByteArrayPreference(
         return sharedPreferences.getString(key, null)?.toPreservedByteArray ?: defaultValue
     }
 
+    override val storedTypes
+        get() = mapOf(key to StoredType.STRING)
+
     override fun SharedPreferences.Editor.put(value: ByteArray?) {
         putString(key, value?.toPreservedString)
     }
@@ -288,6 +404,9 @@ class EncryptedPassphrasePreference(
     override fun getValue(sharedPreferences: SharedPreferences): ByteArray {
         return sharedPreferences.getString(key, null)?.toPreservedByteArray ?: defaultValue
     }
+
+    override val storedTypes
+        get() = mapOf(key to StoredType.STRING)
 
     override fun SharedPreferences.Editor.put(value: ByteArray) {
         putString(key, value.toPreservedString)

@@ -205,7 +205,11 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
      * @param isFreshInstall whether there are no preferences stored yet (new installation).
      */
     internal fun migratePreferences(isFreshInstall: Boolean) {
-        val schemaId = preferences.getInt(PREFERENCES_SCHEMA_KEY, 0)
+        // Unreadable (imported with another type): migrated as preferences without schema id
+        val schemaId =
+            preferences.readOrDefault(PREFERENCES_SCHEMA_KEY, 0) {
+                getInt(PREFERENCES_SCHEMA_KEY, 0)
+            }
         if (schemaId >= LATEST_PREFERENCES_SCHEMA) {
             return
         }
@@ -225,14 +229,17 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 // wallpaper by default); dates follow the format of the device
                 context.baseConfig.themeMode =
                     legacyThemeMode(
-                        preferences.getString(LEGACY_THEME_KEY, null),
+                        preferences.readOrDefault(LEGACY_THEME_KEY, null) {
+                            getString(LEGACY_THEME_KEY, null)
+                        },
                         isFreshInstall,
                         schemaId,
                     )
                 putBoolean(
                     CARD_DATE_RELATIVE_KEY,
-                    preferences.getString(LEGACY_DATE_FORMAT_OVERVIEW_KEY, null) ==
-                        LEGACY_DATE_FORMAT_RELATIVE,
+                    preferences.readOrDefault(LEGACY_DATE_FORMAT_OVERVIEW_KEY, null) {
+                        getString(LEGACY_DATE_FORMAT_OVERVIEW_KEY, null)
+                    } == LEGACY_DATE_FORMAT_RELATIVE,
                 )
                 LEGACY_REMOVED_KEYS_SCHEMA_3.forEach { remove(it) }
             }
@@ -268,22 +275,31 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         dataSchemaId.refresh()
     }
 
-    fun getWidgetData(id: Int) = preferences.getLong("widget:$id", 0)
+    /**
+     * The note of the widget [id], 0 if none. Read as any number: settings imported by older
+     * versions stored a small id as an Int (JSON doesn't keep the type of a number).
+     */
+    fun getWidgetData(id: Int): Long =
+        (preferences.all["$WIDGET_KEY_PREFIX$id"] as? Number)?.toLong() ?: 0
 
-    fun getWidgetNoteType(id: Int) =
-        preferences.getString("widgetNoteType:$id", null)?.let { Type.valueOf(it) }
+    fun getWidgetNoteType(id: Int): Type? =
+        preferences
+            .readOrDefault("$WIDGET_NOTE_TYPE_KEY_PREFIX$id", null) {
+                getString("$WIDGET_NOTE_TYPE_KEY_PREFIX$id", null)
+            }
+            ?.let { name -> Type.entries.find { it.name == name } }
 
     fun deleteWidget(id: Int) {
         preferences.edit(true) {
-            remove("widget:$id")
-            remove("widgetNoteType:$id")
+            remove("$WIDGET_KEY_PREFIX$id")
+            remove("$WIDGET_NOTE_TYPE_KEY_PREFIX$id")
         }
     }
 
     fun updateWidget(id: Int, noteId: Long, noteType: Type) {
         preferences.edit(true) {
-            putLong("widget:$id", noteId)
-            putString("widgetNoteType:$id", noteType.name)
+            putLong("$WIDGET_KEY_PREFIX$id", noteId)
+            putString("$WIDGET_NOTE_TYPE_KEY_PREFIX$id", noteType.name)
             commit()
         }
     }
@@ -292,12 +308,13 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         val updatableWidgets = ArrayList<Pair<Int, Long>>()
         val pairs = preferences.all
         pairs.keys.forEach { key ->
-            val token = "widget:"
+            val token = WIDGET_KEY_PREFIX
             if (key.startsWith(token)) {
                 val end = key.substringAfter(token)
                 val id = end.toIntOrNull()
                 if (id != null) {
-                    val value = pairs[key] as? Long
+                    // A small id imported by older versions is an Int, see getWidgetData
+                    val value = (pairs[key] as? Number)?.toLong()
                     if (value != null) {
                         if (noteIds == null || noteIds.contains(value)) {
                             updatableWidgets.add(Pair(id, value))
@@ -344,7 +361,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         // Preferences exported by older versions do not contain the schema id, they are migrated
         // after being imported
         val editor = preferences.edit().remove(PREFERENCES_SCHEMA_KEY)
-        val success = context.importPreferences(uri, editor, importExportIgnored)
+        val success = context.importPreferences(uri, editor, importExportIgnored, ::storedType)
         migratePreferences(isFreshInstall = false)
         importAppearance()
         reload()
@@ -359,9 +376,15 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         if (!preferences.contains(THEME_MODE_KEY) && !preferences.contains(ACCENT_CHOICE_KEY)) {
             return
         }
+        val themeMode = context.baseConfig.themeMode
+        val accentChoice = context.baseConfig.accentChoice
         applyAppearance(
-            preferences.getInt(THEME_MODE_KEY, context.baseConfig.themeMode),
-            preferences.getInt(ACCENT_CHOICE_KEY, context.baseConfig.accentChoice),
+            preferences.readOrDefault(THEME_MODE_KEY, themeMode) {
+                getInt(THEME_MODE_KEY, themeMode)
+            },
+            preferences.readOrDefault(ACCENT_CHOICE_KEY, accentChoice) {
+                getInt(ACCENT_CHOICE_KEY, accentChoice)
+            },
         )
         preferences.edit(commit = true) {
             remove(THEME_MODE_KEY)
@@ -388,6 +411,63 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         reload()
         startView.refresh()
     }
+
+    /**
+     * Every preference stored in [preferences]. Not [backupPassword] and
+     * [fallbackDatabaseEncryptionKey], stored in [encryptedPreferences].
+     */
+    internal val allPreferences: List<BasePreference<*>>
+        get() =
+            listOf(
+                textSizeNoteEditor,
+                textSizeOverview,
+                notesView,
+                notesSorting,
+                startView,
+                overviewTab,
+                listItemSorting,
+                maxItems,
+                maxLines,
+                maxTitle,
+                labelsHidden,
+                labelTagsHiddenInOverview,
+                showDateOnCards,
+                cardDateRelative,
+                imagesHiddenInOverview,
+                maxLabels,
+                backupsFolder,
+                backupOnSave,
+                periodicBackups,
+                periodicBackupLastExecution,
+                autoRemoveDeletedNotesAfterDays,
+                autoSaveAfterIdleTime,
+                biometricLock,
+                biometricLockEncryptsDb,
+                iv,
+                databaseEncryptionKey,
+                secureFlag,
+                dataInPublicFolder,
+                dataSchemaId,
+                defaultNoteColor,
+            )
+
+    private val storedTypes by lazy {
+        allPreferences.fold(OTHER_STORED_TYPES) { types, preference ->
+            types + preference.storedTypes
+        }
+    }
+
+    /**
+     * The type the setting [key] is stored with, `null` if it is not a setting of the app (an
+     * imported value of such a key keeps its type in the JSON).
+     */
+    internal fun storedType(key: String): StoredType? =
+        storedTypes[key]
+            ?: when {
+                key.startsWith(WIDGET_KEY_PREFIX) -> StoredType.LONG
+                key.startsWith(WIDGET_NOTE_TYPE_KEY_PREFIX) -> StoredType.STRING
+                else -> null
+            }
 
     /** Preferences without setting since the schema 4: always their default value. */
     private val fixedPreferences
@@ -463,6 +543,19 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         /** Keys of the theme and accent of Commons in exported preferences and backups. */
         const val THEME_MODE_KEY = "themeMode"
         const val ACCENT_CHOICE_KEY = "accentChoice"
+
+        private const val WIDGET_KEY_PREFIX = "widget:"
+        private const val WIDGET_NOTE_TYPE_KEY_PREFIX = "widgetNoteType:"
+
+        /** Keys read by the app outside of a preference, with the type they are stored with. */
+        private val OTHER_STORED_TYPES =
+            mapOf(
+                PREFERENCES_SCHEMA_KEY to StoredType.INT,
+                THEME_MODE_KEY to StoredType.INT,
+                ACCENT_CHOICE_KEY to StoredType.INT,
+                LEGACY_THEME_KEY to StoredType.STRING,
+                LEGACY_DATE_FORMAT_OVERVIEW_KEY to StoredType.STRING,
+            )
 
         /** Keys of the preferences reset by the schema 4 (see [migratePreferences]). */
         internal val FIXED_KEYS_SCHEMA_4 =

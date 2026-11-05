@@ -13,6 +13,9 @@ class PeriodicBackupsPreference(sharedPreferences: SharedPreferences) :
         return PeriodicBackup(periodInDays, maxBackups)
     }
 
+    override val storedTypes
+        get() = mapOf(BACKUP_PERIOD_DAYS_KEY to StoredType.INT, BACKUP_MAX_KEY to StoredType.INT)
+
     override fun Editor.put(value: PeriodicBackup) {
         putInt(BACKUP_PERIOD_DAYS_KEY, value.periodInDays)
         putInt(BACKUP_MAX_KEY, value.maxBackups)
