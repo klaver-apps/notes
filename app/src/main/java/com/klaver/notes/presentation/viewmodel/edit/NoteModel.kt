@@ -60,6 +60,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -193,24 +194,29 @@ open class NoteModel(
      * crashed the app (BUG-9-04).
      */
     fun addAudio() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val audio =
-                try {
-                    app.importAudio(app.getTempAudioFile(), true)
-                } catch (e: IOException) {
-                    onAudioNotAdded(e)
-                    return@launch
-                } catch (e: RuntimeException) {
-                    // MediaMetadataRetriever on a file that is not an audio
-                    onAudioNotAdded(e)
-                    return@launch
-                }
-            attachmentMutex.withLock {
-                val copy = ArrayList(audios.value)
-                copy.add(audio)
-                audios.value = copy
-                updateAudios()
+        // Not cancelled by the editor closed meanwhile: once copied to the audios, the recording is
+        // deleted, and the note must have its copy. Cancelled after the copy, the copy stayed
+        // without a note and the recording was lost (BUG-10-07)
+        viewModelScope.launch(Dispatchers.IO) { withContext(NonCancellable) { addRecording() } }
+    }
+
+    private suspend fun addRecording() {
+        val audio =
+            try {
+                app.importAudio(app.getTempAudioFile(), true)
+            } catch (e: IOException) {
+                onAudioNotAdded(e)
+                return
+            } catch (e: RuntimeException) {
+                // MediaMetadataRetriever on a file that is not an audio
+                onAudioNotAdded(e)
+                return
             }
+        attachmentMutex.withLock {
+            val copy = ArrayList(audios.value)
+            copy.add(audio)
+            audios.value = copy
+            updateAudios()
         }
     }
 
