@@ -1,14 +1,16 @@
 package com.klaver.notes.utils
 
 import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.model.Reminder
+import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver
 import java.util.Date
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,13 +35,53 @@ class ReminderAlarmFuzzTest {
     private fun reminder(id: Long) =
         Reminder(id, Date(System.currentTimeMillis() + 3_600_000), null)
 
-    @Ignore("BUG-1-13: deux rappels de notes différentes peuvent partager la même alarme")
     @Test
     fun `reminders of different notes have their own alarm`() {
         context.scheduleReminder(1, reminder(10))
         context.scheduleReminder(11, reminder(0))
 
         assertEquals(2, shadowOf(alarmManager).scheduledAlarms.size)
+    }
+
+    @Test
+    fun `reminders of notes with long ids have their own alarm`() {
+        context.scheduleReminder(12_345_678_901, reminder(0))
+        context.scheduleReminder(12_345_678_901, reminder(1))
+
+        assertEquals(2, shadowOf(alarmManager).scheduledAlarms.size)
+        context.cancelReminder(12_345_678_901, 0)
+        assertEquals(1, shadowOf(alarmManager).scheduledAlarms.size)
+    }
+
+    @Test
+    fun `an alarm scheduled by a previous version is cancelled`() {
+        // As versions before the identifier scheduled it
+        val legacy =
+            PendingIntent.getBroadcast(
+                context,
+                110,
+                Intent(context, ReminderReceiver::class.java)
+                    .putExtra(ReminderReceiver.EXTRA_REMINDER_ID, 10L)
+                    .putExtra(ReminderReceiver.EXTRA_NOTE_ID, 1L),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+        alarmManager.setExactAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            System.currentTimeMillis() + 3_600_000,
+            legacy,
+        )
+        context.scheduleReminder(1, reminder(10))
+        assertEquals(2, shadowOf(alarmManager).scheduledAlarms.size)
+
+        context.cancelLegacyReminderAlarm(1, 10)
+
+        assertEquals(1, shadowOf(alarmManager).scheduledAlarms.size)
+        assertEquals(
+            "reminder/1/10",
+            shadowOf(shadowOf(alarmManager).scheduledAlarms.single().operation)
+                .savedIntent
+                .identifier,
+        )
     }
 
     @Test

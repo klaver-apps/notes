@@ -15,6 +15,7 @@ import com.klaver.notes.data.model.nextRepetition
 import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver
 import com.klaver.notes.presentation.format
 import java.util.Date
+import java.util.Objects
 
 private const val TAG = "ReminderExtensions"
 
@@ -80,6 +81,7 @@ fun Context.cancelReminder(noteId: Long, reminderId: Long) {
     val pendingIntent = createReminderAlarmIntent(noteId, reminderId)
     alarmManager.cancel(pendingIntent)
     pendingIntent.cancel()
+    cancelLegacyReminderAlarm(noteId, reminderId)
     getSystemService<NotificationManager>()?.let { manager ->
         val notificationTag = ReminderReceiver.reminderNotificationTag(noteId)
         manager.cancel(notificationTag, reminderId.toInt())
@@ -90,16 +92,45 @@ fun Context.cancelReminder(noteId: Long, reminderId: Long) {
     }
 }
 
+/**
+ * The alarm of a reminder. Its intent has an identifier of its own, part of what tells two
+ * [PendingIntent]s apart: two reminders never share an alarm, whatever their ids. The request code
+ * only spreads them.
+ */
 private fun Context.createReminderAlarmIntent(noteId: Long, reminderId: Long): PendingIntent {
-    val intent = Intent(this, ReminderReceiver::class.java)
-    intent.putExtra(ReminderReceiver.EXTRA_REMINDER_ID, reminderId)
-    intent.putExtra(ReminderReceiver.EXTRA_NOTE_ID, noteId)
+    val intent = reminderAlarmIntent(noteId, reminderId)
+    intent.identifier = "reminder/$noteId/$reminderId"
     return PendingIntent.getBroadcast(
         this,
-        (noteId.toString() + reminderId.toString()).toInt(),
+        Objects.hash(noteId, reminderId),
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
     )
+}
+
+private fun Context.reminderAlarmIntent(noteId: Long, reminderId: Long) =
+    Intent(this, ReminderReceiver::class.java).apply {
+        putExtra(ReminderReceiver.EXTRA_REMINDER_ID, reminderId)
+        putExtra(ReminderReceiver.EXTRA_NOTE_ID, noteId)
+    }
+
+/**
+ * Cancels the alarm of a reminder as versions before the identifier scheduled it: no identifier,
+ * the ids written one after the other as request code, shared by two reminders when they write the
+ * same digits. Called when every alarm is scheduled again (after an update or a restart), and when
+ * a reminder is cancelled. Nothing is cancelled when no such alarm exists.
+ */
+fun Context.cancelLegacyReminderAlarm(noteId: Long, reminderId: Long) {
+    val requestCode = (noteId.toString() + reminderId.toString()).toIntOrNull() ?: return
+    val pendingIntent =
+        PendingIntent.getBroadcast(
+            this,
+            requestCode,
+            reminderAlarmIntent(noteId, reminderId),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_MUTABLE,
+        ) ?: return
+    getSystemService<AlarmManager>()?.cancel(pendingIntent)
+    pendingIntent.cancel()
 }
 
 fun Context.canScheduleAlarms() = getSystemService<AlarmManager>()?.canScheduleExactAlarms() == true
