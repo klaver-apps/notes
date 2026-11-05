@@ -5,6 +5,7 @@ import org.commonmark.Extension
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.node.*
+import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.markdown.MarkdownRenderer
 
@@ -12,19 +13,30 @@ import org.commonmark.renderer.markdown.MarkdownRenderer
  * Parses a Markdown string into a plain text body and a list of SpanRepresentation Only supported
  * spans are mapped: bold, italic, monospace (code), strikethrough, and link. Any other formatting
  * is ignored and raw text is preserved.
+ *
+ * The blocks (paragraphs, headings, lists...) are separated as in the file, empty lines included:
+ * two paragraphs keep the empty line between them, nothing of the content imported is lost.
  */
 fun parseBodyAndSpansFromMarkdown(input: String): Pair<String, List<SpanRepresentation>> {
     val extensions: List<Extension> = listOf(StrikethroughExtension.create())
     // Prepare renderer with GFM strikethrough
     val renderer = MarkdownRenderer.builder().extensions(extensions).build()
-    val parser: Parser = Parser.builder().extensions(extensions).build()
+    // The lines of each block: the line breaks between two blocks are those of the file
+    val parser: Parser =
+        Parser.builder()
+            .extensions(extensions)
+            .includeSourceSpans(IncludeSourceSpans.BLOCKS)
+            .build()
     val document: Node = parser.parse(input)
+    // Split as the parser does: "\n", "\r\n" or "\r"
+    val lines = input.lines()
 
     val sb = StringBuilder()
     val spans = mutableListOf<SpanRepresentation>()
 
-    // Visitor that builds text and collects spans based on the node ranges in the built text
-    document.accept(
+    // Visitor of the inline content of a paragraph, that builds text and collects spans based on
+    // the node ranges in the built text
+    val inlineVisitor =
         object : AbstractVisitor() {
             override fun visit(text: Text) {
                 sb.append(text.literal)
@@ -36,11 +48,6 @@ fun parseBodyAndSpansFromMarkdown(input: String): Pair<String, List<SpanRepresen
 
             override fun visit(hardLineBreak: HardLineBreak) {
                 sb.append('\n')
-            }
-
-            override fun visit(paragraph: Paragraph) {
-                visitChildren(paragraph)
-                if (sb.isNotEmpty() && (sb.last() != '\n')) sb.append('\n')
             }
 
             override fun visit(code: Code) {
@@ -87,46 +94,41 @@ fun parseBodyAndSpansFromMarkdown(input: String): Pair<String, List<SpanRepresen
                     )
             }
 
-            // For other blocks (Headings, Lists, etc.), just add raw markdown
-            override fun visit(heading: Heading) {
-                sb.append(renderer.render(heading))
-                if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
-            }
-
-            override fun visit(blockQuote: BlockQuote) {
-                sb.append(renderer.render(blockQuote))
-                if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
-            }
-
-            override fun visit(bulletList: BulletList) {
-                sb.append(renderer.render(bulletList))
-                if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
-            }
-
-            override fun visit(orderedList: OrderedList) {
-                sb.append(renderer.render(orderedList))
-                if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
-            }
-
-            override fun visit(listItem: ListItem) {
-                sb.append(renderer.render(listItem))
-                if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
-            }
-
-            override fun visit(thematicBreak: ThematicBreak) {
-                sb.append(renderer.render(thematicBreak))
-                if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
-            }
-
             override fun visit(image: Image) {
                 sb.append(renderer.render(image))
                 if (sb.isNotEmpty() && sb.last() != '\n') sb.append('\n')
             }
         }
-    )
 
-    // Trim a final single trailing newline introduced by paragraph/list handling
-    val body = if (sb.endsWith("\n")) sb.trimEnd('\n').toString() else sb.toString()
+    var previousLastLine: Int? = null
+    var block = document.firstChild
+    while (block != null) {
+        val blockLines = block.sourceSpans.map { it.lineIndex }
+        val firstLine = blockLines.minOrNull()
+        val lastLine = blockLines.maxOrNull()
+        if (sb.isNotEmpty()) {
+            // As many line breaks as in the file: one, and one more per empty line between them
+            val breaks =
+                if (firstLine != null && previousLastLine != null) firstLine - previousLastLine
+                else 2
+            // Those already there (after an image that ends the block) included
+            val already = sb.length - sb.trimEnd('\n').length
+            repeat((breaks.coerceAtLeast(1) - already).coerceAtLeast(0)) { sb.append('\n') }
+        }
+        if (block is Paragraph) {
+            block.accept(inlineVisitor)
+        } else if (firstLine != null && lastLine != null && lastLine < lines.size) {
+            // Other blocks (headings, lists, quotes, code...): their Markdown, as in the file
+            sb.append(lines.subList(firstLine, lastLine + 1).joinToString("\n"))
+        } else {
+            sb.append(renderer.render(block).trimEnd('\n'))
+        }
+        previousLastLine = lastLine ?: previousLastLine
+        block = block.next
+    }
+
+    // A line break added after an image is not part of the text
+    val body = sb.trimEnd('\n').toString()
     return Pair(body, spans)
 }
 

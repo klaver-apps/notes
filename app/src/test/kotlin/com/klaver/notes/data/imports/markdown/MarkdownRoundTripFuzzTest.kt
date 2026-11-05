@@ -128,12 +128,25 @@ class MarkdownRoundTripFuzzTest {
 
     // BUG-6-07
 
-    @Ignore("BUG-6-07: à la lecture d'un Markdown, la ligne vide entre deux paragraphes disparaît")
     @Test
     fun `paragraphs read from Markdown keep the empty line between them`() {
         assertEquals("Un\n\nDeux", parseBodyAndSpansFromMarkdown("Un\n\nDeux").first)
         // A note with paragraphs, exported then read back
         assertEquals(null, roundTrip("Courses\n\nPain\nLait", listOf()))
+    }
+
+    /**
+     * The blocks of a Markdown file are separated as in the file: the empty lines between them,
+     * however many, a title, a list or a block of code (lost before) kept as they are written.
+     */
+    @Test
+    fun `blocks read from Markdown are separated as in the file`() {
+        assertEquals("Un\n\n\nDeux", parseBodyAndSpansFromMarkdown("Un\n\n\nDeux").first)
+        assertEquals("Un\n\nDeux", parseBodyAndSpansFromMarkdown("Un\r\n\r\nDeux").first)
+        val list = "# Courses\n- Pain\n* Lait\n\nÀ midi"
+        assertEquals(list, parseBodyAndSpansFromMarkdown(list).first)
+        val code = "Code :\n\n```\nval x = 1\n\nval y = 2\n```\n\n    indenté\n\n<div>a</div>"
+        assertEquals(code, parseBodyAndSpansFromMarkdown(code).first)
     }
 
     // BUG-6-08
