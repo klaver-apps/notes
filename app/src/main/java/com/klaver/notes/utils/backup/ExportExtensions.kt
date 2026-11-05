@@ -57,14 +57,13 @@ import com.klaver.notes.utils.ZipVerificationException
 import com.klaver.notes.utils.copyToLarge
 import com.klaver.notes.utils.createChannelIfNotExists
 import com.klaver.notes.utils.createFileSafe
-import com.klaver.notes.utils.getCurrentAudioDirectory
-import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getCurrentMediaRoot
 import com.klaver.notes.utils.getDocumentFolder
 import com.klaver.notes.utils.getExportedPath
 import com.klaver.notes.utils.getExternalCrashesDirectory
 import com.klaver.notes.utils.getLogFileUri
+import com.klaver.notes.utils.isAttachmentFileName
 import com.klaver.notes.utils.keepOnlyNewest
 import com.klaver.notes.utils.listZipFiles
 import com.klaver.notes.utils.log
@@ -415,7 +414,7 @@ suspend fun ContextWrapper.autoBackupOnSave(
                 previousDir.copyRecursively(newDir, overwrite = true)
                 val (_, databaseFile) = copyDatabase()
                 try {
-                    toBackupFiles(savedNote, databaseFile).forEach { backupFile ->
+                    toBackupFiles(savedNote, databaseFile, newDir).forEach { backupFile ->
                         if (backupFile.file.exists()) {
                             backupFile.file.copyToLarge(
                                 File(newDir, backupFile.targetPath),
@@ -467,23 +466,46 @@ suspend fun ContextWrapper.autoBackupOnSave(
 private fun isBackupPasswordSet(password: String?): Boolean =
     !password.isNullOrBlank() && password != PASSWORD_EMPTY
 
-private fun ContextWrapper.toBackupFiles(note: BaseNote, databaseFile: File): List<BackupFile> =
-    note.images.map {
-        BackupFile(
-            "$SUBFOLDER_IMAGES/${it.localName}",
-            File(getCurrentImagesDirectory(), it.localName),
-        )
+/**
+ * The files written over the previous backup ([backupDir]) by a partial backup on save: the
+ * database, the files of [note], and the file of every other attachment of the database missing
+ * from the previous backup. Attachments are also added outside of the editor, without any backup: a
+ * note duplicated from the list of notes, imported, or restored from a backup has its own files.
+ * Each file is looked for in both storages.
+ */
+private fun ContextWrapper.toBackupFiles(
+    note: BaseNote,
+    databaseFile: File,
+    backupDir: File,
+): List<BackupFile> {
+    fun backupFile(subfolder: String, name: String) =
+        resolveAttachmentFile(subfolder, name)?.let { BackupFile("$subfolder/$name", it) }
+    val ofNote =
+        note.images.mapNotNull { backupFile(SUBFOLDER_IMAGES, it.localName) } +
+            note.files.mapNotNull { backupFile(SUBFOLDER_FILES, it.localName) } +
+            note.audios.mapNotNull { backupFile(SUBFOLDER_AUDIOS, it.name) }
+    val missing =
+        referencedAttachmentNames()
+            .filter { (subfolder, name) ->
+                name.isAttachmentFileName() && !File(backupDir, "$subfolder/$name").exists()
+            }
+            .mapNotNull { (subfolder, name) -> backupFile(subfolder, name) }
+    return (ofNote + missing).distinctBy { it.targetPath } + BackupFile(DATABASE_NAME, databaseFile)
+}
+
+/** The subfolder and name of the file of every attachment of the database. */
+private fun ContextWrapper.referencedAttachmentNames(): List<Pair<String, String>> {
+    val dao = NotesDatabase.getDatabase(this).value?.getBaseNoteDao() ?: return listOf()
+    return dao.getAllImages().flatMap { json ->
+        Converters.jsonToFiles(json).map { SUBFOLDER_IMAGES to it.localName }
     } +
-        note.files.map {
-            BackupFile(
-                "$SUBFOLDER_FILES/${it.localName}",
-                File(getCurrentFilesDirectory(), it.localName),
-            )
+        dao.getAllFiles().flatMap { json ->
+            Converters.jsonToFiles(json).map { SUBFOLDER_FILES to it.localName }
         } +
-        note.audios.map {
-            BackupFile("$SUBFOLDER_AUDIOS/${it.name}", File(getCurrentAudioDirectory(), it.name))
-        } +
-        BackupFile(DATABASE_NAME, databaseFile)
+        dao.getAllAudios().flatMap { json ->
+            Converters.jsonToAudios(json).map { SUBFOLDER_AUDIOS to it.name }
+        }
+}
 
 private fun ContextWrapper.extractBackupWithAnyPassword(
     uri: Uri,
