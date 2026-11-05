@@ -252,7 +252,11 @@ class ModelFolderObserver(
         }
         try {
             model.actionMode.setLoading(true)
-            val folderFrom = model.actionMode.getFirstNote().folder
+            // The folder of each note: the view of a label shows active and archived notes
+            // together, and "Annuler" must give each one back its own folder (moving an archived
+            // note to the notes, or an active one to the archive, which cancels its reminders)
+            val idsByFolderFrom =
+                model.actionMode.selectedNotes.values.groupBy({ it.folder }, { it.id })
             val ids = model.moveBaseNotes(folderTo) { model.actionMode.setLoading(false) }
             // Archivage, corbeille, restauration : « Annuler » de Commons (10 s au moins, au-dessus
             // du FAB)
@@ -260,7 +264,9 @@ class ModelFolderObserver(
                 activity.getQuantityString(folderTo.movedToResId(), ids.size),
                 anchor = activity.undoSnackbarAnchor(),
             ) {
-                model.moveBaseNotes(ids, folderFrom)
+                idsByFolderFrom.forEach { (folderFrom, idsFrom) ->
+                    model.moveBaseNotes(idsFrom.toLongArray(), folderFrom)
+                }
             }
         } catch (_: Exception) {
             model.actionMode.setLoading(false)
