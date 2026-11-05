@@ -23,6 +23,7 @@ import com.klaver.notes.utils.charLimit
 import com.klaver.notes.utils.log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 
 data class NoteIdReminder(val id: Long, val reminders: List<Reminder>)
 
@@ -270,16 +271,23 @@ interface BaseNoteDao {
      * For example, a request for all base notes having the label 'Important' will also return base
      * notes with the label 'Unimportant'. To prevent this, we use the extension function `map`
      * directly on the FLow to filter the results accordingly.
+     *
+     * JSON escapes some characters ('/' is written '\/'): the label is looked for as it is and as
+     * JSON writes it ([jsonEscaped]), else a label with such a character finds no note.
      */
     fun getByLabel(label: String): Flow<List<BaseNote>> {
-        val result = getByLabel(label, setOf(Folder.NOTES, Folder.ARCHIVED))
+        val result = getByLabel(label, label.jsonEscaped(), setOf(Folder.NOTES, Folder.ARCHIVED))
         return result.map { list -> list.filter { baseNote -> baseNote.labels.contains(label) } }
     }
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder IN (:folders) AND labels LIKE '%' || :label || '%' ORDER BY folder DESC, pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder IN (:folders) AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') ORDER BY folder DESC, pinned DESC, timestamp DESC"
     )
-    fun getByLabel(label: String, folders: Collection<Folder>): Flow<List<BaseNote>>
+    fun getByLabel(
+        label: String,
+        jsonLabel: String,
+        folders: Collection<Folder>,
+    ): Flow<List<BaseNote>>
 
     @Query(
         "SELECT * FROM BaseNote WHERE folder = :folder AND labels == '[]' ORDER BY pinned DESC, timestamp DESC"
@@ -287,45 +295,55 @@ interface BaseNoteDao {
     fun getWithoutLabel(folder: Folder): Flow<List<BaseNote>>
 
     suspend fun getListByLabel(label: String): List<BaseNote> {
-        val result = getListByLabelImpl(label)
+        val result = getListByLabelImpl(label, label.jsonEscaped())
         return result.filter { baseNote -> baseNote.labels.contains(label) }
     }
 
-    @Query("SELECT * FROM BaseNote WHERE labels LIKE '%' || :label || '%'")
-    suspend fun getListByLabelImpl(label: String): List<BaseNote>
+    @Query(
+        "SELECT * FROM BaseNote WHERE labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%'"
+    )
+    suspend fun getListByLabelImpl(label: String, jsonLabel: String): List<BaseNote>
 
     fun getByKeyword(
         keyword: String,
         folder: Folder,
         label: String?,
     ): Flow<List<BaseNote>> {
+        // The labels and the items are JSON, where some characters are escaped
+        val jsonKeyword = keyword.jsonEscaped()
         val result =
             when (label) {
-                null -> getByKeywordUnlabeledImpl(keyword, folder)
-                "" -> getByKeywordImpl(keyword, folder)
-                else -> getByKeywordImpl(keyword, folder, label)
+                null -> getByKeywordUnlabeledImpl(keyword, jsonKeyword, folder)
+                "" -> getByKeywordImpl(keyword, jsonKeyword, folder)
+                else -> getByKeywordImpl(keyword, jsonKeyword, folder, label, label.jsonEscaped())
             }
         return result.map { list -> list.filter { baseNote -> matchesKeyword(baseNote, keyword) } }
     }
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND labels LIKE '%' || :label || '%' AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%') ORDER BY pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = :folder AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR items LIKE '%' || :jsonKeyword || '%') ORDER BY pinned DESC, timestamp DESC"
     )
     fun getByKeywordImpl(
         keyword: String,
+        jsonKeyword: String,
         folder: Folder,
         label: String,
+        jsonLabel: String,
     ): Flow<List<BaseNote>>
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR labels LIKE '%' || :keyword || '%') ORDER BY pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = :folder AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR items LIKE '%' || :jsonKeyword || '%' OR labels LIKE '%' || :keyword || '%' OR labels LIKE '%' || :jsonKeyword || '%') ORDER BY pinned DESC, timestamp DESC"
     )
-    fun getByKeywordImpl(keyword: String, folder: Folder): Flow<List<BaseNote>>
+    fun getByKeywordImpl(keyword: String, jsonKeyword: String, folder: Folder): Flow<List<BaseNote>>
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND labels == '[]' AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%') ORDER BY pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = :folder AND labels == '[]' AND (title LIKE '%' || :keyword || '%' OR body LIKE '%' || :keyword || '%' OR items LIKE '%' || :keyword || '%' OR items LIKE '%' || :jsonKeyword || '%') ORDER BY pinned DESC, timestamp DESC"
     )
-    fun getByKeywordUnlabeledImpl(keyword: String, folder: Folder): Flow<List<BaseNote>>
+    fun getByKeywordUnlabeledImpl(
+        keyword: String,
+        jsonKeyword: String,
+        folder: Folder,
+    ): Flow<List<BaseNote>>
 
     private fun matchesKeyword(baseNote: BaseNote, keyword: String): Boolean {
         if (baseNote.title.contains(keyword, true)) {
@@ -349,6 +367,13 @@ interface BaseNoteDao {
 
     companion object {
         private const val TAG = "BaseNoteDao"
+
+        /**
+         * This text as the JSON of the notes writes it inside a string ('/' as '\/', '"' as '\"',
+         * ...): the form a LIKE on a JSON column (labels, items) must look for.
+         */
+        fun String.jsonEscaped(): String =
+            JSONObject.quote(this).let { it.substring(1, it.length - 1) }
 
         val MAX_BODY_CHAR_LENGTH = MAX_BODY_SIZE_MB.charLimit()
     }

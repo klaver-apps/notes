@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Label
+import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
 import kotlin.random.Random
@@ -16,7 +17,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -85,7 +85,6 @@ class LabelFuzzTest {
 
     // BUG-2-03
 
-    @Ignore("BUG-2-03: the notes of a label with a slash are not found (JSON writes it '\\/')")
     @Test
     fun `the notes of a label with a slash are shown`() {
         val id = insertNote(listOf("Home/Work"))
@@ -93,7 +92,6 @@ class LabelFuzzTest {
         assertEquals(setOf(id), notesOf("Home/Work"))
     }
 
-    @Ignore("BUG-2-03: the notes of a label with a slash are not found (JSON writes it '\\/')")
     @Test
     fun `renaming a label with a slash renames it in its notes`() {
         val id = insertNote(listOf("Home/Work"))
@@ -103,7 +101,6 @@ class LabelFuzzTest {
         assertEquals(listOf("Home"), labelsOf(id))
     }
 
-    @Ignore("BUG-2-03: the notes of a label with a slash are not found (JSON writes it '\\/')")
     @Test
     fun `deleting a label with a slash removes it from its notes`() {
         val id = insertNote(listOf("Home/Work", "Other"))
@@ -111,6 +108,47 @@ class LabelFuzzTest {
         runBlocking { database.getCommonDao().deleteLabel("Home/Work") }
 
         assertEquals(listOf("Other"), labelsOf(id))
+    }
+
+    @Test
+    fun `a search filtered by a label with a slash or a quote finds its notes`() {
+        val slash = insertNote(listOf("Home/Work"))
+        val quote = insertNote(listOf("Say \"hi\"", "C:\\"))
+
+        val found = runBlocking {
+            baseNoteDao.getByKeyword("Body", Folder.NOTES, "Home/Work").first().map { it.id }
+        }
+        assertEquals(listOf(slash), found)
+        val foundByLabel = runBlocking {
+            baseNoteDao.getByKeyword("hi\"", Folder.NOTES, "").first().map { it.id }
+        }
+        assertEquals(listOf(quote), foundByLabel)
+        val foundBackslash = runBlocking {
+            baseNoteDao.getByKeyword("Body", Folder.NOTES, "C:\\").first().map { it.id }
+        }
+        assertEquals(listOf(quote), foundBackslash)
+    }
+
+    @Test
+    fun `a search finds a list item with a slash`() {
+        val id = runBlocking {
+            baseNoteDao.insert(
+                note(listOf())
+                    .copy(
+                        type = Type.LIST,
+                        body = "",
+                        items =
+                            listOf(
+                                ListItem("https://example.org", false, false, 0, mutableListOf())
+                            ),
+                    )
+            )
+        }
+
+        val foundUrl = runBlocking {
+            baseNoteDao.getByKeyword("https://", Folder.NOTES, null).first().map { it.id }
+        }
+        assertEquals(listOf(id), foundUrl)
     }
 
     // Fuzzing
@@ -136,11 +174,8 @@ class LabelFuzzTest {
             "1",
         )
 
-    /** Escaped by JSON: rarer, a label with one of them is not found (BUG-2-03). */
+    /** Escaped by JSON: a label with one of them was not found (BUG-2-03). */
     private val escaped = listOf("/", "\"", "\\", "\t")
-
-    /** Characters that JSON escapes: such a label is not found in the JSON of the notes. */
-    private fun String.isEscapedInJson() = any { it == '/' || it == '"' || it == '\\' || it < ' ' }
 
     private fun randomLabel(random: Random) = buildString {
         repeat(1 + random.nextInt(4)) {
@@ -151,7 +186,6 @@ class LabelFuzzTest {
     @Test
     fun `labels renamed and deleted at random stay consistent`() {
         var operations = 0
-        var knownBug = 0
         for (seed in 0 until 80) {
             val random = Random(seed)
             database.clearAllTables()
@@ -203,19 +237,13 @@ class LabelFuzzTest {
                     }
                 }
                 if (failures.isNotEmpty()) {
-                    // Every failure involves a label JSON escapes: BUG-2-03
-                    val involved = history.last() + failures.joinToString()
-                    if ((labels + label).any { it.isEscapedInJson() && it in involved }) {
-                        knownBug++
-                        break
-                    }
                     fail(
                         "seed $seed: ${history.joinToString(", ")}\n${failures.joinToString("\n")}"
                     )
                 }
             }
         }
-        println("Labels: $operations operations, $knownBug stopped by BUG-2-03")
+        println("Labels: $operations operations")
         assertTrue(operations > 300)
     }
 }
