@@ -33,6 +33,8 @@ import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 public class SQLCipherUtils {
     /**
@@ -218,8 +220,9 @@ public class SQLCipherUtils {
             st.close();
             db.close();
 
-            originalFile.delete();
-            newFile.renameTo(originalFile);
+            // Replaced in one step, never missing: a failure is reported
+            Files.move(newFile.toPath(), originalFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } else {
             throw new FileNotFoundException(originalFile.getAbsolutePath() + " not found");
         }
@@ -274,8 +277,9 @@ public class SQLCipherUtils {
                     File.createTempFile("sqlcipherutils", "tmp",
                         originalFile.getParentFile());
             decrypt(ctxt, originalFile, newFile, passphrase);
-            originalFile.delete();
-            newFile.renameTo(originalFile);
+            // Replaced in one step, never missing: a failure is reported
+            Files.move(newFile.toPath(), originalFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         }
 
     }
