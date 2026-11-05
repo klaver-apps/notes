@@ -79,6 +79,7 @@ import java.io.File.createTempFile
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStreamWriter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -123,35 +124,133 @@ private val periodicBackupMutex = Mutex()
 /** Size of the end of central directory record of a ZIP file, without its comment. */
 private const val ZIP_END_RECORD_SIZE = 22
 private const val ZIP_MAX_COMMENT_SIZE = 0xFFFF
+private const val ZIP_TAIL_SIZE = ZIP_END_RECORD_SIZE + ZIP_MAX_COMMENT_SIZE
+
+/** Size of the ZIP64 end of central directory locator, just before the end record. */
+private const val ZIP64_LOCATOR_SIZE = 20
+private const val ZIP64_END_RECORD_MIN_SIZE = 56
 
 /**
  * Whether the ZIP file [document] is complete: it ends with its end of central directory record,
- * written last. A ZIP cut short (the app killed while writing it) doesn't. Null if it can't be
- * read: then nothing is known.
+ * written last, and this record is the one of the file (its central directory ends just before it,
+ * its comment ends the file). A ZIP cut short (the app killed while writing it) doesn't, even when
+ * it was cut just after an attachment that is itself a ZIP (docx, odt...) with its own end record.
+ *
+ * The size the provider gives is only a hint: a provider can give 0 (unknown) or an outdated size,
+ * then the file is read whole. Null if it can't be read: then nothing is known.
  */
 internal fun ContextWrapper.isCompleteZip(document: DocumentFile): Boolean? {
     return try {
-        contentResolver.openInputStream(document.uri)?.use { input ->
-            val length = document.length()
-            val tailSize = minOf(length, (ZIP_END_RECORD_SIZE + ZIP_MAX_COMMENT_SIZE).toLong())
-            var toSkip = length - tailSize
-            while (toSkip > 0) {
-                val skipped = input.skip(toSkip)
-                if (skipped <= 0) return null
-                toSkip -= skipped
-            }
-            val tail = input.readNBytes(tailSize.toInt())
-            (tail.size - ZIP_END_RECORD_SIZE downTo 0).any { index ->
-                tail[index] == 0x50.toByte() &&
-                    tail[index + 1] == 0x4B.toByte() &&
-                    tail[index + 2] == 0x05.toByte() &&
-                    tail[index + 3] == 0x06.toByte()
-            }
-        }
+        val length = document.length()
+        val tail =
+            if (length > 0) {
+                contentResolver.openInputStream(document.uri)?.use { it.readTail(length) }
+            } else null
+        val (bytes, tailStart) =
+            tail
+                ?: contentResolver.openInputStream(document.uri)?.use { it.readWholeTail() }
+                ?: return null
+        bytes.endsWithZipEndRecord(tailStart)
     } catch (e: IOException) {
         null
     } catch (e: SecurityException) {
         null
+    }
+}
+
+/**
+ * The last bytes of a stream of [length] bytes and their position, by skipping the beginning. Null
+ * when the stream is not of that length.
+ */
+private fun InputStream.readTail(length: Long): Pair<ByteArray, Long>? {
+    val tailSize = minOf(length, ZIP_TAIL_SIZE.toLong())
+    var toSkip = length - tailSize
+    while (toSkip > 0) {
+        val skipped = skip(toSkip)
+        if (skipped <= 0) return null
+        toSkip -= skipped
+    }
+    val tail = readNBytes(tailSize.toInt())
+    if (tail.size.toLong() != tailSize || read() != -1) return null
+    return tail to length - tailSize
+}
+
+/** The last bytes of the stream and their position, by reading it whole. */
+private fun InputStream.readWholeTail(): Pair<ByteArray, Long> {
+    val tail = ByteArray(ZIP_TAIL_SIZE)
+    var filled = 0
+    var total = 0L
+    val chunk = ByteArray(64 * 1024)
+    while (true) {
+        val read = read(chunk)
+        if (read < 0) break
+        total += read
+        if (read >= ZIP_TAIL_SIZE) {
+            System.arraycopy(chunk, read - ZIP_TAIL_SIZE, tail, 0, ZIP_TAIL_SIZE)
+            filled = ZIP_TAIL_SIZE
+        } else {
+            val kept = minOf(filled, ZIP_TAIL_SIZE - read)
+            System.arraycopy(tail, filled - kept, tail, 0, kept)
+            System.arraycopy(chunk, 0, tail, kept, read)
+            filled = kept + read
+        }
+    }
+    return tail.copyOf(filled) to total - filled
+}
+
+/** Whether these last bytes of a file, from the position [tailStart], end a whole ZIP file. */
+private fun ByteArray.endsWithZipEndRecord(tailStart: Long): Boolean {
+    for (index in size - ZIP_END_RECORD_SIZE downTo 0) {
+        if (!hasSignature(index, 0x05, 0x06)) continue
+        // The comment of the record ends the file
+        if (index + ZIP_END_RECORD_SIZE + uint(index + 20, 2) != size.toLong()) continue
+        val position = tailStart + index
+        // The central directory ends just before the record
+        if (uint(index + 16, 4) + uint(index + 12, 4) == position) return true
+        // ZIP64: its own end record, pointed to by the locator just before, does it
+        val locator = index - ZIP64_LOCATOR_SIZE
+        if (locator >= 0 && hasSignature(locator, 0x06, 0x07)) {
+            val endRecordPosition = uint(locator + 8, 8)
+            val endRecord = endRecordPosition - tailStart
+            if (
+                endRecord in 0..(locator - ZIP64_END_RECORD_MIN_SIZE).toLong() &&
+                    hasSignature(endRecord.toInt(), 0x06, 0x06) &&
+                    uint(endRecord.toInt() + 48, 8) + uint(endRecord.toInt() + 40, 8) ==
+                        endRecordPosition
+            ) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+/** Whether a ZIP signature `PK` [third] [fourth] starts at [index]. */
+private fun ByteArray.hasSignature(index: Int, third: Int, fourth: Int) =
+    this[index] == 0x50.toByte() &&
+        this[index + 1] == 0x4B.toByte() &&
+        this[index + 2] == third.toByte() &&
+        this[index + 3] == fourth.toByte()
+
+/** The unsigned little endian integer of [bytes] bytes at [index]. */
+private fun ByteArray.uint(index: Int, bytes: Int): Long {
+    var value = 0L
+    for (i in bytes - 1 downTo 0) value = (value shl 8) or (this[index + i].toLong() and 0xFF)
+    return value
+}
+
+/**
+ * Whether [document] is empty. The size the provider gives is only a hint (0 when unknown): the
+ * file is read when it says 0.
+ */
+private fun ContextWrapper.isEmptyDocument(document: DocumentFile): Boolean {
+    if (document.length() > 0) return false
+    return try {
+        contentResolver.openInputStream(document.uri)?.use { it.read() == -1 } ?: false
+    } catch (e: IOException) {
+        false
+    } catch (e: SecurityException) {
+        false
     }
 }
 
@@ -173,7 +272,7 @@ suspend fun ContextWrapper.createBackup(): Result {
             try {
                 val backupFilePrefix = PERIODIC_BACKUP_FILE_PREFIX
                 folder.listZipFiles(backupFilePrefix).forEach {
-                    if (it.length() == 0L) {
+                    if (app.isEmptyDocument(it)) {
                         log(TAG, msg = "Deleting empty backup leftover '${it.name}'")
                         it.delete()
                     }
