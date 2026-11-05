@@ -227,23 +227,51 @@ abstract class NotesDatabase : RoomDatabase() {
             biometricLock: BiometricLock = preferences.biometricLock.value,
         ): Builder<NotesDatabase> {
             return this.apply {
-                val dbFile = getCurrentDatabaseFile(context)
-                if (
-                    preferences.biometricLockEncryptsDb.value ||
-                        (biometricLock == BiometricLock.ENABLED &&
-                            dbFile.isEncryptedDatabase(context))
-                ) {
-                    if (dbFile.isEncryptedDatabase(context)) {
-                        initializeDecryption(context, preferences, this)
-                    } else {
+                if (shouldDecrypt(context, preferences, biometricLock)) {
+                    initializeDecryption(context, preferences, this)
+                }
+            }
+        }
+
+        /**
+         * Whether the database must be opened decrypted. The state of its file decides, not the
+         * preferences: the app can be killed while the database is encrypted or decrypted, before
+         * the preferences are saved. An encrypted database opened as a plain one would be seen as
+         * corrupted, and deleted. The preferences are repaired to match the file.
+         */
+        @VisibleForTesting
+        internal fun shouldDecrypt(
+            context: ContextWrapper,
+            preferences: NotesPreferences,
+            biometricLock: BiometricLock = preferences.biometricLock.value,
+        ): Boolean {
+            val encrypted = getCurrentDatabaseFile(context).isEncryptedDatabase(context)
+            val saidEncrypted = preferences.biometricLockEncryptsDb.value
+            val hasKey =
+                preferences.iv.value != null && preferences.databaseEncryptionKey.value.isNotEmpty()
+            return when {
+                encrypted &&
+                    (saidEncrypted || biometricLock == BiometricLock.ENABLED || hasKey) -> {
+                    if (!saidEncrypted) {
                         context.log(
                             DATABASE_NAME,
-                            "Database is not encrypted even though biometric lock is enabled, disabling biometric lock",
+                            "Database is encrypted, its encryption was interrupted: enabling encryption",
                         )
-
-                        preferences.biometricLock.save(BiometricLock.DISABLED)
+                        preferences.biometricLockEncryptsDb.save(true)
+                        preferences.biometricLock.save(BiometricLock.ENABLED)
                     }
+                    true
                 }
+                !encrypted && saidEncrypted -> {
+                    context.log(
+                        DATABASE_NAME,
+                        "Database is not encrypted even though biometric lock is enabled, disabling biometric lock",
+                    )
+                    preferences.biometricLock.save(BiometricLock.DISABLED)
+                    preferences.biometricLockEncryptsDb.save(false)
+                    false
+                }
+                else -> false
             }
         }
 

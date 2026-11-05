@@ -1,6 +1,7 @@
 package com.klaver.notes.data
 
 import android.app.Application
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.model.BaseNote
@@ -8,10 +9,10 @@ import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
-import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.utils.copyToLarge
+import com.klaver.notes.utils.renameAtomicallyTo
 import com.klaver.notes.utils.security.encryptDatabase
 import com.klaver.notes.utils.security.isEncryptedDatabase
 import io.mockk.every
@@ -22,19 +23,21 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The app killed in the middle of the encryption of the database
- * ([DatabaseTransitionActivity.enableBiometricsEncryption]): the database left must open on the
- * next start. SQLCipher has no native library on the JVM: its encryption is replaced by the copy of
- * an encrypted database (test resource).
+ * The app killed at any moment of the encryption of the database
+ * ([DatabaseTransitionActivity.enableBiometricsEncryption]): the database left is whole and opens
+ * on the next start, decrypted if it is encrypted ([NotesDatabase.shouldDecrypt]). SQLCipher has no
+ * native library on the JVM: its encryption is replaced by the copy of an encrypted database (test
+ * resource).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
@@ -46,17 +49,55 @@ class EncryptionTransitionCrashTest {
     private lateinit var application: Application
     private lateinit var preferences: NotesPreferences
 
+    /** Where the process is killed: the n-th step of a file operation, -1 for never. */
+    private var killAt = -1
+    private var steps = 0
+
     @Before
     fun setUp() {
         FakeAndroidKeyStore.setup
         application = ApplicationProvider.getApplicationContext()
+        mockkStatic("com.klaver.notes.utils.security.EncryptionUtilsKt")
+        every { encryptDatabase(any(), any(), any()) } answers
+            {
+                encryptedDatabase.copyTo(secondArg(), overwrite = true)
+            }
+        mockkStatic("com.klaver.notes.utils.IOExtensionsKt")
+        // Each copy can be killed before, in the middle (half written) or after it
+        every { any<File>().copyToLarge(any(), any(), any(), any()) } answers
+            {
+                val source = firstArg<File>()
+                val target = secondArg<File>()
+                step()
+                if (steps++ == killAt) {
+                    target.writeBytes(source.readBytes().copyOf((source.length() / 2).toInt()))
+                    throw ProcessKilled()
+                }
+                callOriginal().also { step() }
+            }
+        every { any<File>().renameAtomicallyTo(any()) } answers
+            {
+                step()
+                callOriginal().also { step() }
+            }
+    }
+
+    /** Counts a step, the process killed if it is the one. */
+    private fun step() {
+        if (steps++ == killAt) throw ProcessKilled()
+    }
+
+    /** A database with a note, as the app has it before enabling the encryption. */
+    private fun prepare() {
+        NotesDatabase.clearInstance()
+        NotesDatabase.endReplacement()
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(application)
             .edit()
             .clear()
             .commit()
         NotesPreferences.clearInstance()
         preferences = NotesPreferences.getInstance(application)
-        NotesDatabase.clearInstance()
+        application.deleteDatabase(NotesDatabase.DATABASE_NAME)
         Room.databaseBuilder(application, NotesDatabase::class.java, NotesDatabase.DATABASE_NAME)
             .allowMainThreadQueries()
             .build()
@@ -94,6 +135,7 @@ class EncryptionTransitionCrashTest {
     fun tearDown() {
         unmockkAll()
         NotesDatabase.clearInstance()
+        NotesDatabase.endReplacement()
         NotesPreferences.clearInstance()
         application.deleteDatabase(NotesDatabase.DATABASE_NAME)
     }
@@ -106,31 +148,16 @@ class EncryptionTransitionCrashTest {
                     .use { input -> file.outputStream().use { input.copyTo(it) } }
             }
 
-    @Ignore(
-        "BUG-1-07: tué pendant le chiffrement, la base chiffrée est ensuite ouverte en clair puis effacée"
-    )
-    @Test
-    fun `killed while encrypting, the database opens on the next start`() {
-        val databaseFile = NotesDatabase.getInternalDatabaseFile(application)
-        mockkStatic("com.klaver.notes.utils.security.EncryptionUtilsKt")
-        every { encryptDatabase(any(), any(), any()) } answers
-            {
-                encryptedDatabase.copyTo(secondArg(), overwrite = true)
-            }
-        mockkStatic("com.klaver.notes.utils.IOExtensionsKt")
-        every { any<File>().copyToLarge(any(), any(), any(), any()) } answers
-            {
-                val copy = callOriginal()
-                // Killed once the encrypted database replaced the plain one
-                if (secondArg<File>() == databaseFile) throw ProcessKilled()
-                copy
-            }
+    /** Enables the encryption, killed at the step [killAt]: true if it was killed. */
+    private fun encrypt(killAt: Int): Boolean {
+        prepare()
+        this.killAt = killAt
+        steps = 0
         val cipher =
             Cipher.getInstance("AES/CBC/PKCS5Padding").apply {
                 init(Cipher.ENCRYPT_MODE, KeyGenerator.getInstance("AES").generateKey())
             }
-
-        try {
+        return try {
             runBlocking {
                 DatabaseTransitionActivity.enableBiometricsEncryption(
                     application,
@@ -138,16 +165,55 @@ class EncryptionTransitionCrashTest {
                     cipher,
                 )
             }
-        } catch (killed: ProcessKilled) {}
+            false
+        } catch (killed: ProcessKilled) {
+            true
+        } finally {
+            this.killAt = -1
+        }
+    }
 
-        // On the next start (NotesDatabase.setupEncryption) the database is decrypted only if:
-        val decryptedOnStart =
-            preferences.biometricLockEncryptsDb.value ||
-                preferences.biometricLock.value == BiometricLock.ENABLED
-        assertTrue(databaseFile.isEncryptedDatabase(application))
-        assertTrue(
-            "the database is encrypted but will be opened as a plain one, then deleted as corrupted",
-            decryptedOnStart,
-        )
+    @Test
+    fun `killed at any moment while encrypting, the database opens on the next start`() {
+        var killAt = 0
+        while (encrypt(killAt)) {
+            // The next start
+            NotesDatabase.clearInstance()
+            NotesDatabase.endReplacement()
+            NotesPreferences.clearInstance()
+            preferences = NotesPreferences.getInstance(application)
+            val databaseFile = NotesDatabase.getInternalDatabaseFile(application)
+
+            assertTrue("killed at $killAt: no database", databaseFile.exists())
+            if (databaseFile.isEncryptedDatabase(application)) {
+                assertEquals(
+                    "killed at $killAt: encrypted database not whole",
+                    encryptedDatabase.length(),
+                    databaseFile.length(),
+                )
+                assertTrue(
+                    "killed at $killAt: encrypted database opened as a plain one, then deleted",
+                    NotesDatabase.shouldDecrypt(application, preferences),
+                )
+                assertTrue(preferences.biometricLockEncryptsDb.value)
+            } else {
+                assertFalse(
+                    "killed at $killAt: plain database opened as an encrypted one",
+                    NotesDatabase.shouldDecrypt(application, preferences),
+                )
+                SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY)
+                    .use { db ->
+                        db.rawQuery("SELECT COUNT(*) FROM BaseNote", null).use { cursor ->
+                            cursor.moveToFirst()
+                            assertEquals("killed at $killAt: notes", 1, cursor.getInt(0))
+                        }
+                    }
+            }
+            killAt++
+        }
+        assertTrue("never killed", killAt > 0)
+        // Not killed: encrypted, opened decrypted
+        assertTrue(NotesDatabase.getInternalDatabaseFile(application).isEncryptedDatabase(null))
+        assertTrue(NotesDatabase.shouldDecrypt(application, preferences))
     }
 }

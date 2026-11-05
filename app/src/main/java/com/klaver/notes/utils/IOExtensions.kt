@@ -28,6 +28,7 @@ import java.io.OutputStream
 import java.net.URLConnection
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.CRC32
 import kotlin.collections.map
@@ -317,6 +318,26 @@ fun File.copyToLarge(
             }
         }
     }
+}
+
+/** Writes this file to the storage device: once it returns, it survives the death of the app. */
+fun File.sync() {
+    FileOutputStream(this, true).use { it.fd.sync() }
+}
+
+/**
+ * Renames this file to [target], replacing it in one step: at any moment [target] is the former
+ * file or this one, never missing nor half written. Both must be in the same folder.
+ *
+ * @throws IOException if it fails: [target] is then unchanged.
+ */
+fun File.renameAtomicallyTo(target: File) {
+    Files.move(
+        toPath(),
+        target.toPath(),
+        StandardCopyOption.REPLACE_EXISTING,
+        StandardCopyOption.ATOMIC_MOVE,
+    )
 }
 
 fun File.moveAllFiles(to: File) {

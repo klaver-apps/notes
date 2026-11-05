@@ -23,6 +23,7 @@ import com.klaver.notes.utils.copyToLarge
 import com.klaver.notes.utils.getExternalBackupsDirectory
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.migrateAllAttachments
+import com.klaver.notes.utils.renameAtomicallyTo
 import com.klaver.notes.utils.security.DecryptionException
 import com.klaver.notes.utils.security.EncryptionException
 import com.klaver.notes.utils.security.decryptDatabase
@@ -30,6 +31,7 @@ import com.klaver.notes.utils.security.encryptDatabase
 import com.klaver.notes.utils.security.isEncryptedDatabase
 import com.klaver.notes.utils.security.isUnencryptedDatabase
 import com.klaver.notes.utils.showErrorDialog
+import com.klaver.notes.utils.sync
 import java.io.File
 import java.util.Date
 import javax.crypto.Cipher
@@ -310,6 +312,31 @@ class DatabaseTransitionActivity : AppCompatActivity() {
             callback?.invoke()
         }
 
+        /**
+         * Replaces the current database by [newDatabase] in one step: it is copied next to it,
+         * written to the storage, then renamed over it. Killed at any moment, the database is the
+         * former one or the new one, whole, never missing. The WAL files of the former one
+         * (checkpointed and closed) are deleted first: left, they would be read with the new one.
+         */
+        private fun replaceDatabase(
+            app: Application,
+            newDatabase: File,
+            deleteSource: Boolean = true,
+        ): File {
+            val dbFile = NotesDatabase.getCurrentDatabaseFile(app)
+            val replacement = File(dbFile.parentFile, "${dbFile.name}-replacement")
+            newDatabase.copyToLarge(replacement, overwrite = true)
+            replacement.sync()
+            NotesDatabase.getCurrentDatabaseFiles(app)
+                .filter { it != dbFile }
+                .forEach { it.delete() }
+            replacement.renameAtomicallyTo(dbFile)
+            if (deleteSource) {
+                newDatabase.delete()
+            }
+            return dbFile
+        }
+
         suspend fun enableBiometricsEncryption(
             app: Application,
             preferences: NotesPreferences,
@@ -318,22 +345,19 @@ class DatabaseTransitionActivity : AppCompatActivity() {
             val passphrase = preferences.databaseEncryptionKey.init(cipher)
             withContext(Dispatchers.IO) {
                 preferences.iv.save(cipher.iv)
+                val previousFallbackKey = preferences.fallbackDatabaseEncryptionKey.value
+                // Before the database is replaced: once encrypted, it opens with these keys even
+                // if the app is killed before the end, see NotesDatabase.setupEncryption
+                preferences.fallbackDatabaseEncryptionKey.save(passphrase)
                 NotesDatabase.startReplacement()
                 try {
                     val (_, dbFileCopy) = app.copyDatabase(suffix = "-encrypt")
                     val (_, dbFileBackup) = app.copyDatabase(suffix = "-encrypt-backup")
                     NotesDatabase.clearInstance()
                     encryptDatabase(app, dbFileCopy, passphrase)
-                    val originalDbFiles = NotesDatabase.getCurrentDatabaseFiles(app)
-                    originalDbFiles.forEach { it.delete() }
-                    val originalDbFile = NotesDatabase.getCurrentDatabaseFile(app)
-                    dbFileCopy.copyToLarge(
-                        originalDbFile,
-                        overwrite = true,
-                        deleteSourceFile = true,
-                    )
+                    val originalDbFile = replaceDatabase(app, dbFileCopy)
                     if (originalDbFile.isUnencryptedDatabase(app)) {
-                        dbFileBackup.copyToLarge(originalDbFile, overwrite = true)
+                        replaceDatabase(app, dbFileBackup, deleteSource = false)
                         val externalBackupFile =
                             File(
                                 app.getExternalBackupsDirectory(),
@@ -350,15 +374,17 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                             "Encrypt succeeded but overwritten database is not encrypted, restored unencrypted database and created additional backup at ${externalBackupFile.absolutePath}"
                         )
                     }
+                    // A plain copy of the notes: not left in the cache
+                    dbFileBackup.delete()
                 } catch (e: Exception) {
+                    preferences.fallbackDatabaseEncryptionKey.save(previousFallbackKey)
                     NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.DISABLED)
                     throw e
                 }
+                preferences.biometricLock.save(BiometricLock.ENABLED)
+                preferences.biometricLockEncryptsDb.save(true)
             }
             NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.ENABLED)
-            preferences.fallbackDatabaseEncryptionKey.save(passphrase)
-            preferences.biometricLock.save(BiometricLock.ENABLED)
-            preferences.biometricLockEncryptsDb.save(true)
         }
 
         suspend fun disableBiometricsEncryption(
@@ -389,16 +415,9 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                         app.copyDatabase(decrypt = false, suffix = "-decrypt-backup")
                     NotesDatabase.clearInstance()
                     decryptDatabase(app, dbFileCopy, passphrase)
-                    val originalDbFiles = NotesDatabase.getCurrentDatabaseFiles(app)
-                    originalDbFiles.forEach { it.delete() }
-                    val originalDbFile = NotesDatabase.getCurrentDatabaseFile(app)
-                    dbFileCopy.copyToLarge(
-                        originalDbFile,
-                        overwrite = true,
-                        deleteSourceFile = true,
-                    )
+                    val originalDbFile = replaceDatabase(app, dbFileCopy)
                     if (originalDbFile.isEncryptedDatabase(app)) {
-                        dbFileBackup.copyToLarge(originalDbFile, overwrite = true)
+                        replaceDatabase(app, dbFileBackup, deleteSource = false)
                         val externalBackupFile =
                             File(
                                 app.getExternalBackupsDirectory(),
@@ -415,14 +434,15 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                             "Decrypt succeeded but overwritten database is still encrypted, restored encrypted database and created additional backup at ${externalBackupFile.absolutePath}"
                         )
                     }
+                    dbFileBackup.delete()
                 } catch (e: Exception) {
                     NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.ENABLED)
                     throw e
                 }
+                preferences.biometricLock.save(targetLockState)
+                preferences.biometricLockEncryptsDb.save(false)
             }
             NotesDatabase.postNewInstance(app, biometricLock = targetLockState)
-            preferences.biometricLock.save(targetLockState)
-            preferences.biometricLockEncryptsDb.save(false)
             callback?.invoke()
         }
     }
