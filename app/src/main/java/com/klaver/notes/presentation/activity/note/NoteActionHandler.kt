@@ -343,6 +343,8 @@ class NoteActionHandler(
     }
 
     private fun export(mimeType: ExportMimeType) {
+        // Read when the picker answers: the file written in this format (BUG-10-06)
+        noteModel.selectedExportMimeType = mimeType
         activity.exportNote(noteModel.getBaseNote(), mimeType, exportFileActivityResultLauncher)
     }
 

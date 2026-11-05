@@ -5,6 +5,7 @@ import android.net.Uri
 import android.print.PdfPrintListener
 import android.view.View
 import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
@@ -33,13 +34,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class EditActivityViewModel(app: Application, preferences: NotesPreferences) :
-    NoteModel(app, preferences) {
+class EditActivityViewModel(
+    app: Application,
+    preferences: NotesPreferences,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
+) : NoteModel(app, preferences) {
 
     private val labelDao: LabelDao by lazy { database.value!!.getLabelDao() }
     private val commonDao: CommonDao by lazy { database.value!!.getCommonDao() }
 
-    var selectedExportMimeType: ExportMimeType = ExportMimeType.TXT
+    /**
+     * The format chosen for the export of the note, set before the picker of the system is opened:
+     * never set, every export was a text file, a PDF too (BUG-10-06). In the saved state, as the
+     * app may be killed while the picker is open.
+     */
+    var selectedExportMimeType: ExportMimeType
+        get() =
+            savedState.get<String>(KEY_EXPORT_MIME_TYPE)?.let { name ->
+                ExportMimeType.entries.firstOrNull { it.name == name }
+            } ?: ExportMimeType.TXT
+        set(value) {
+            savedState[KEY_EXPORT_MIME_TYPE] = value.name
+        }
 
     val allLabels: StateFlow<List<Label>> by lazy {
         labelDao.getAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -150,5 +166,6 @@ class EditActivityViewModel(app: Application, preferences: NotesPreferences) :
 
     companion object {
         private const val TAG = "EditActivityViewModel"
+        private const val KEY_EXPORT_MIME_TYPE = "exportMimeType"
     }
 }
