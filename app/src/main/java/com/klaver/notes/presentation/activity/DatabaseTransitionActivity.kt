@@ -199,6 +199,17 @@ class DatabaseTransitionActivity : AppCompatActivity() {
             context.startActivity(intent)
         }
 
+        /**
+         * Suffixes of the working copies of the encryption flows: at their end, only these are
+         * removed, not the copy of a backup running at the same time.
+         */
+        private const val ENCRYPT_COPY_SUFFIX = "-encrypt"
+        private const val ENCRYPT_BACKUP_SUFFIX = "-encrypt-backup"
+        private const val DECRYPT_COPY_SUFFIX = "-decrypt"
+        private const val DECRYPT_BACKUP_SUFFIX = "-decrypt-backup"
+        private val ENCRYPT_SUFFIXES = listOf(ENCRYPT_COPY_SUFFIX, ENCRYPT_BACKUP_SUFFIX)
+        private val DECRYPT_SUFFIXES = listOf(DECRYPT_COPY_SUFFIX, DECRYPT_BACKUP_SUFFIX)
+
         fun start(context: Context, action: DatabaseAction, cipher: Cipher? = null) {
             pendingCipher = cipher
             val intent =
@@ -352,8 +363,8 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                 preferences.fallbackDatabaseEncryptionKey.save(passphrase)
                 NotesDatabase.startReplacement()
                 try {
-                    val (_, dbFileCopy) = app.copyDatabase(suffix = "-encrypt")
-                    val (_, dbFileBackup) = app.copyDatabase(suffix = "-encrypt-backup")
+                    val (_, dbFileCopy) = app.copyDatabase(suffix = ENCRYPT_COPY_SUFFIX)
+                    val (_, dbFileBackup) = app.copyDatabase(suffix = ENCRYPT_BACKUP_SUFFIX)
                     NotesDatabase.clearInstance()
                     encryptDatabase(app, dbFileCopy, passphrase)
                     val originalDbFile = replaceDatabase(app, dbFileCopy)
@@ -380,14 +391,14 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     preferences.fallbackDatabaseEncryptionKey.save(previousFallbackKey)
                     NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.DISABLED)
-                    NotesDatabase.removeLeftoverCopies(app, preferences)
+                    NotesDatabase.removeLeftoverCopies(app, preferences, ENCRYPT_SUFFIXES)
                     throw e
                 }
                 preferences.biometricLock.save(BiometricLock.ENABLED)
                 preferences.biometricLockEncryptsDb.save(true)
                 // The working copies, plain copies of the notes for some (killed before, they are
                 // deleted on the next start)
-                NotesDatabase.removeLeftoverCopies(app, preferences)
+                NotesDatabase.removeLeftoverCopies(app, preferences, ENCRYPT_SUFFIXES)
             }
             NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.ENABLED)
         }
@@ -415,9 +426,10 @@ class DatabaseTransitionActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) {
                 NotesDatabase.startReplacement()
                 try {
-                    val (_, dbFileCopy) = app.copyDatabase(decrypt = false, suffix = "-decrypt")
+                    val (_, dbFileCopy) =
+                        app.copyDatabase(decrypt = false, suffix = DECRYPT_COPY_SUFFIX)
                     val (_, dbFileBackup) =
-                        app.copyDatabase(decrypt = false, suffix = "-decrypt-backup")
+                        app.copyDatabase(decrypt = false, suffix = DECRYPT_BACKUP_SUFFIX)
                     NotesDatabase.clearInstance()
                     decryptDatabase(app, dbFileCopy, passphrase)
                     val originalDbFile = replaceDatabase(app, dbFileCopy)
@@ -442,12 +454,12 @@ class DatabaseTransitionActivity : AppCompatActivity() {
                     dbFileBackup.delete()
                 } catch (e: Exception) {
                     NotesDatabase.postNewInstance(app, biometricLock = BiometricLock.ENABLED)
-                    NotesDatabase.removeLeftoverCopies(app, preferences)
+                    NotesDatabase.removeLeftoverCopies(app, preferences, DECRYPT_SUFFIXES)
                     throw e
                 }
                 preferences.biometricLock.save(targetLockState)
                 preferences.biometricLockEncryptsDb.save(false)
-                NotesDatabase.removeLeftoverCopies(app, preferences)
+                NotesDatabase.removeLeftoverCopies(app, preferences, DECRYPT_SUFFIXES)
             }
             NotesDatabase.postNewInstance(app, biometricLock = targetLockState)
             callback?.invoke()
