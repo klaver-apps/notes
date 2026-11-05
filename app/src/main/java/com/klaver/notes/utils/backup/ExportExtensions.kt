@@ -307,7 +307,14 @@ suspend fun ContextWrapper.createBackup(): Result {
                     it.delete()
                 }
                 log(TAG, msg = "Found ${backupFiles.size} backups")
-                val backupsToBeDeleted = backupFiles.drop(maxBackups)
+                // Never the backup just written (whatever the order of the names, even if the
+                // setting is out of its bounds): it is one of the backups kept
+                val olderBackups = backupFiles.filterNot {
+                    it.uri == zipDocument.uri || it.name == zipDocument.name
+                }
+                val olderBackupsToKeep =
+                    if (olderBackups.size < backupFiles.size) maxBackups - 1 else maxBackups
+                val backupsToBeDeleted = olderBackups.drop(olderBackupsToKeep.coerceAtLeast(0))
                 if (backupsToBeDeleted.isNotEmpty()) {
                     log(
                         TAG,

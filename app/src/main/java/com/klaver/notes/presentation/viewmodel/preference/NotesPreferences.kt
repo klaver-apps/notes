@@ -361,7 +361,8 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         // Preferences exported by older versions do not contain the schema id, they are migrated
         // after being imported
         val editor = preferences.edit().remove(PREFERENCES_SCHEMA_KEY)
-        val success = context.importPreferences(uri, editor, importExportIgnored, ::storedType)
+        val success =
+            context.importPreferences(uri, editor, importExportIgnored, ::storedType, ::bounded)
         migratePreferences(isFreshInstall = false)
         importAppearance()
         reload()
@@ -468,6 +469,16 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 key.startsWith(WIDGET_NOTE_TYPE_KEY_PREFIX) -> StoredType.STRING
                 else -> null
             }
+
+    private val preferenceOfKey by lazy {
+        allPreferences
+            .flatMap { preference -> preference.storedTypes.keys.map { it to preference } }
+            .toMap()
+    }
+
+    /** [value] of the setting [key], converted to its [storedType], within its bounds. */
+    internal fun bounded(key: String, value: Any): Any =
+        preferenceOfKey[key]?.bound(key, value) ?: value
 
     /** Preferences without setting since the schema 4: always their default value. */
     private val fixedPreferences

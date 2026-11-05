@@ -23,7 +23,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -121,10 +120,6 @@ class PreferencesImportBackupsTest {
 
     // BUG-4-05
 
-    @Ignore(
-        "BUG-4-05: un fichier de réglages avec \"maxBackups\": 0 est importé tel quel ; chaque " +
-            "sauvegarde périodique supprime alors toutes les sauvegardes, y compris la nouvelle"
-    )
     @Test
     fun `imported backups to keep out of the bounds never delete every backup`() {
         val failures = mutableListOf<String>()
@@ -142,5 +137,50 @@ class PreferencesImportBackupsTest {
                 failures += "maxBackups $maxBackups kept: $kept"
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun `imported numbers out of their bounds are stored and read within them`() {
+        import(
+            """{"preferencesSchemaId":4,"autoBackupPeriodDays":400,"maxBackups":0,""" +
+                """"maxLabelsInNavigation":-3}"""
+        )
+        val stored = androidx.preference.PreferenceManager.getDefaultSharedPreferences(application)
+        assertEquals(
+            PeriodicBackup.BACKUP_PERIOD_DAYS_MAX,
+            stored.getInt("autoBackupPeriodDays", -1),
+        )
+        assertEquals(PeriodicBackup.BACKUP_MAX_MIN, stored.getInt("maxBackups", -1))
+        assertEquals(0, stored.getInt("maxLabelsInNavigation", -1))
+
+        import("""{"preferencesSchemaId":4,"autoBackupPeriodDays":-5,"maxBackups":50}""")
+        assertEquals(0, stored.getInt("autoBackupPeriodDays", -1))
+        assertEquals(PeriodicBackup.BACKUP_MAX_MAX, stored.getInt("maxBackups", -1))
+
+        // Stored out of the bounds by an older version: read within them
+        stored
+            .edit()
+            .putInt("autoBackupPeriodDays", -2)
+            .putInt("maxBackups", -1)
+            .putInt("maxLabelsInNavigation", 100_000)
+            .commit()
+        NotesPreferences.clearInstance()
+        val read = NotesPreferences.getInstance(application)
+        assertEquals(PeriodicBackup(0, PeriodicBackup.BACKUP_MAX_MIN), read.periodicBackups.value)
+        assertEquals(read.maxLabels.max, read.maxLabels.value)
+    }
+
+    @Test
+    fun `the rotation keeps the backup it has just written whatever the names of the others`() {
+        import("""{"preferencesSchemaId":4,"autoBackupPeriodDays":1,"maxBackups":1}""")
+        runBlocking { application.createBackup() }
+        // A complete backup whose name sorts after the next one (clock set back since)
+        val future = File(folder, "${PERIODIC_BACKUP_FILE_PREFIX}2999-01-01_00_00_00_000.zip")
+        backups().single().copyTo(future)
+        Thread.sleep(2)
+        runBlocking { application.createBackup() }
+        val left = backups()
+        assertEquals(left.map { it.name }.toString(), 1, left.size)
+        assertTrue(left.single().name != future.name)
     }
 }
