@@ -140,8 +140,18 @@ abstract class NotesDatabase : RoomDatabase() {
          *
          * Only when the database is usable (see [isUsableDatabase]): else a copy may be the only
          * version of the notes left, and they are all kept.
+         *
+         * @param suffixes at the end of a flow, only the copies of the cache whose name ends with
+         *   one of these suffixes (those of the flow, see
+         *   [com.klaver.notes.utils.backup.copyDatabase]): the copy of a backup or of an export
+         *   running at the same time must be kept. `null` (start of the app, no operation running
+         *   yet) for every copy.
          */
-        fun removeLeftoverCopies(context: ContextWrapper, preferences: NotesPreferences) {
+        fun removeLeftoverCopies(
+            context: ContextWrapper,
+            preferences: NotesPreferences,
+            suffixes: Collection<String>? = null,
+        ) {
             try {
                 val databaseFiles =
                     listOfNotNull(
@@ -154,7 +164,15 @@ abstract class NotesDatabase : RoomDatabase() {
                     )
                 val leftovers =
                     context.cacheDir
-                        .listFiles { file -> file.isFile && file.name.startsWith(DATABASE_NAME) }
+                        .listFiles { file ->
+                            file.isFile &&
+                                // The temporary files of SQLCipherUtils (encrypt, decrypt in
+                                // place), only used by the encryption flows: plain copies for some
+                                (file.name.startsWith(SQLCIPHER_UTILS_TEMP_PREFIX) ||
+                                    (file.name.startsWith(DATABASE_NAME) &&
+                                        (suffixes == null ||
+                                            suffixes.any { file.name.endsWith(it) })))
+                        }
                         .orEmpty()
                         .toList() +
                         databaseFiles
@@ -221,6 +239,9 @@ abstract class NotesDatabase : RoomDatabase() {
                 }
             }
         }
+
+        /** See [com.klaver.notes.utils.security.SQLCipherUtils.encrypt]. */
+        private const val SQLCIPHER_UTILS_TEMP_PREFIX = "sqlcipherutils"
 
         fun startReplacement() {
             replacementInProgress = true

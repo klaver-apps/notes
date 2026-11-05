@@ -12,6 +12,7 @@ import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.utils.backup.copyDatabase
 import com.klaver.notes.utils.copyToLarge
 import com.klaver.notes.utils.renameAtomicallyTo
 import com.klaver.notes.utils.security.decryptDatabase
@@ -398,6 +399,42 @@ class EncryptionToggleCrashTest {
         plainDatabase.copyTo(databaseFile, overwrite = true)
         NotesDatabase.removeLeftoverCopies(application, preferences)
         assertFalse(copy.exists() || replacement.exists())
+    }
+
+    // BUG-3-09
+
+    /**
+     * A backup (periodic, on save, export) copies the database to the cache, then zips the copy:
+     * the end of an encryption flow running meanwhile must not delete it, else the backup fails.
+     */
+    @Test
+    fun `the end of an encryption flow keeps the copy of a backup running at the same time`() {
+        install()
+        postOpenInstance()
+        val (_, backupCopy) = runBlocking { application.copyDatabase() }
+
+        enable()
+        assertTrue("deleted by enabling", backupCopy.exists())
+        disable()
+        assertTrue("deleted by disabling", backupCopy.exists())
+
+        // Left by a backup killed meanwhile: deleted on the next start
+        NotesDatabase.clearInstance()
+        NotesDatabase.endReplacement()
+        NotesDatabase.removeLeftoverCopies(application, preferences)
+        assertFalse(backupCopy.exists())
+    }
+
+    @Test
+    fun `the temporary files of SQLCipherUtils are deleted on the next start`() {
+        install()
+        // Killed while decrypting in place: a plain copy of the notes
+        val temp = File(application.cacheDir, "sqlcipherutils123tmp")
+        plainDatabase.copyTo(temp, overwrite = true)
+
+        NotesDatabase.removeLeftoverCopies(application, preferences)
+
+        assertFalse(temp.exists())
     }
 
     companion object {
