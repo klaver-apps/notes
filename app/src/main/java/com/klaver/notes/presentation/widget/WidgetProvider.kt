@@ -9,6 +9,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import android.util.Log
 import android.widget.RemoteViews
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.baseConfig
@@ -68,24 +69,33 @@ class WidgetProvider : AppWidgetProvider() {
     private fun checkChanged(intent: Intent, context: Context) {
         val noteId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0)
         val position = intent.getIntExtra(EXTRA_POSITION, 0)
-        var checked = intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, false)
+        val checked = intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, false)
         val database = NotesDatabase.getDatabase(context.applicationContext as Application).value
         val pendingResult = goAsync()
         GlobalScope.launch {
             withContext(Dispatchers.IO) {
                 try {
                     val baseNoteDao = database?.getBaseNoteDao() ?: return@withContext
-                    val note = baseNoteDao.get(noteId)!!
-                    val item = note.items[position]
-                    if (checked == null) {
-                        checked = !item.checked
+                    // The widget can show a note that no longer is as it shows it: deleted
+                    // forever (refreshed once the undo snackbar is gone), or with fewer items.
+                    // Outside of the broadcast, an exception would make the app fail.
+                    val note = baseNoteDao.get(noteId)
+                    val item = note?.items?.getOrNull(position)
+                    if (item == null) {
+                        Log.w(TAG, "checkChanged: no item $position in the note $noteId")
+                        return@withContext
                     }
                     if (item.isChild) {
-                        changeChildChecked(note, position, checked!!, baseNoteDao, noteId)
+                        changeChildChecked(note, position, checked, baseNoteDao, noteId)
                     } else {
                         val childrenPositions = note.items.findChildrenPositions(position)
-                        baseNoteDao.updateChecked(noteId, childrenPositions + position, checked!!)
+                        baseNoteDao.updateChecked(noteId, childrenPositions + position, checked)
                     }
+                } catch (e: IllegalArgumentException) {
+                    // Deleted, or changed, while being updated (BaseNoteDao.updateChecked)
+                    Log.w(TAG, "checkChanged: the note $noteId changed", e)
+                } catch (e: IndexOutOfBoundsException) {
+                    Log.w(TAG, "checkChanged: the note $noteId changed", e)
                 } finally {
                     val app = context.applicationContext as NotesApplication
                     val preferences = NotesPreferences.getInstance(app)
@@ -107,7 +117,9 @@ class WidgetProvider : AppWidgetProvider() {
         baseNoteDao: BaseNoteDao,
         noteId: Long,
     ) {
-        val parentPosition = note.items.findParentPosition(childPosition)!!
+        val parentPosition =
+            note.items.findParentPosition(childPosition)
+                ?: return baseNoteDao.updateChecked(noteId, childPosition, checked)
         val parent = note.items[parentPosition]
         val childrenPositions = note.items.findChildrenPositions(parentPosition)
         if (parent.checked != checked) {
@@ -161,6 +173,7 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val TAG = "WidgetProvider"
 
         fun updateWidgets(context: Context, noteIds: LongArray? = null, locked: Boolean) {
             val app = context.applicationContext as Application
