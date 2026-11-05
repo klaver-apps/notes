@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 class EditTextPlainActivity : EditActivity(Type.NOTE) {
 
     private var searchResultIndices: List<Pair<Int, Int>>? = null
+    private var converting = false
     private lateinit var saveAsActivityResultLauncher: ActivityResultLauncher<Intent>
     val originalFileUri: StateFlow<Uri?>
         field = MutableStateFlow<Uri?>(null)
@@ -228,6 +229,9 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
     // We can't override createNoteTypeActions, so we'll add a button to convert to regular note
     // in the bottom menu instead
     private fun convertToTextNote() {
+        // Converted once: a second tap before the editor of the note opens does nothing
+        if (converting) return
+        converting = true
         lifecycleScope.launch {
             // Save the current note
             val noteId = saveNote(checkAutoSave = false)

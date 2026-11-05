@@ -269,7 +269,6 @@ class EditorFileLifecycleFuzzTest {
 
     // BUG-5-06
 
-    @Ignore("BUG-5-06: « Convertir en note » appuyé deux fois crée deux notes")
     @Test
     fun `converting a file into a note twice in a row creates one note`() {
         val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
@@ -288,6 +287,31 @@ class EditorFileLifecycleFuzzTest {
         idle()
 
         assertEquals(listOf("Fichier"), notes().map { it.body })
+        controller.close()
+    }
+
+    /**
+     * BUG-5-06, at its root: the note of the plain text editor is not in the database before it is
+     * saved. Saved again (a second conversion, the handler of a crash after it), it is the same
+     * note.
+     */
+    @Test
+    fun `the note of the plain text editor saved twice is one note`() {
+        val file = File(context.cacheDir, "plain.txt").apply { writeText("Fichier") }
+        val controller =
+            Robolectric.buildActivity(
+                    EditTextPlainActivity::class.java,
+                    fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file)),
+                )
+                .setup()
+        idle()
+
+        val first = runBlocking { controller.get().saveNote(checkAutoSave = false) }
+        controller.get().body.text.append(" modifié")
+        val second = runBlocking { controller.get().saveNote(checkAutoSave = false) }
+
+        assertEquals(first, second)
+        assertEquals(listOf("Fichier modifié"), notes().map { it.body })
         controller.close()
     }
 
