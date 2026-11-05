@@ -326,7 +326,32 @@ open class NoteModel(
         this.items.addAll(items)
     }
 
+    /**
+     * The date of modification the note has without its move (archived, put in the trash, restored
+     * from its editor): its date before the move when it was only moved, the date of its
+     * modification otherwise. "Annuler" gives it back, see [keepDateOfMove]. `null` until the note
+     * is saved moved.
+     */
+    var modifiedTimestampWithoutMove: Long? = null
+        private set
+
+    /**
+     * A note only moved keeps its date of modification, as when a selection is moved
+     * (moveBaseNotes): a move is not a modification. Except put in the trash: it is then dated of
+     * its deletion, the start of its delay before being removed for good
+     * (BaseNoteDao.getDeletedNoteIdsOlderThan).
+     */
+    private fun keepDateOfMove() {
+        val original = originalNote ?: return
+        if (folder == original.folder) return
+        val onlyMoved = getBaseNote().copy(folder = original.folder) == original
+        modifiedTimestampWithoutMove =
+            if (onlyMoved) original.modifiedTimestamp else modifiedTimestamp
+        if (onlyMoved && folder != Folder.DELETED) modifiedTimestamp = original.modifiedTimestamp
+    }
+
     suspend fun saveNote(checkBackupOnSave: Boolean = true): Long {
+        keepDateOfMove()
         return withContext(Dispatchers.IO) {
             // The whole note is written: the attachments read are those written, not a former
             // list written over an attachment added or removed meanwhile

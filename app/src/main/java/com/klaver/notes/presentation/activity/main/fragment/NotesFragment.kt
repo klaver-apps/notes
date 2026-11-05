@@ -28,6 +28,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_FROM
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_TO
+import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_MODIFIED_TIMESTAMP
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_EDITED
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_ID
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
@@ -151,12 +152,17 @@ abstract class NotesFragment : Fragment(), ItemListener {
                         val id = data.getLongExtra(EXTRA_NOTE_ID, -1)
                         val folderFrom = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_FROM)!!)
                         val folderTo = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_TO)!!)
+                        // The date the note has without the move: given back with its folder
+                        val modifiedTimestamp =
+                            if (data.hasExtra(EXTRA_MODIFIED_TIMESTAMP)) {
+                                data.getLongExtra(EXTRA_MODIFIED_TIMESTAMP, 0L)
+                            } else null
                         val activity = requireActivity()
                         activity.showUndoSnackbar(
                             activity.getQuantityString(folderTo.movedToResId(), 1),
                             anchor = activity.undoSnackbarAnchor(),
                         ) {
-                            model.moveBaseNotes(longArrayOf(id), folderFrom)
+                            model.moveBaseNoteBack(id, folderFrom, folderTo, modifiedTimestamp)
                         }
                     }
                 }

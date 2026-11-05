@@ -2,10 +2,13 @@ package com.klaver.notes.presentation.activity.note
 
 import android.app.Application
 import android.content.Intent
+import android.widget.EditText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.dao.moveBaseNoteBack
 import com.klaver.notes.data.dao.moveBaseNotes
 import com.klaver.notes.data.dao.moveBaseNotesBack
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
@@ -24,10 +27,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowLooper
@@ -76,9 +79,10 @@ class EditorMoveUndoTest {
 
     /**
      * Opens the note [id] in its editor and does [action] from it (the sheet "more options"), as
-     * the user does without changing anything else: the note saved as the editor closes.
+     * the user does without changing anything else (or after typing [typed]): the note saved as the
+     * editor closes. The result given to the list (NotesFragment).
      */
-    private fun moveFromEditor(id: Long, action: EditAction) {
+    private fun moveFromEditor(id: Long, action: EditAction, typed: String? = null): Intent {
         val controller =
             Robolectric.buildActivity(
                     EditNoteActivity::class.java,
@@ -87,6 +91,7 @@ class EditorMoveUndoTest {
                 )
                 .setup()
         idle()
+        typed?.let { controller.get().findViewById<EditText>(R.id.EnterBody).text.append(it) }
         val handler =
             EditActivity::class.java.getDeclaredMethod("getActionHandler").let {
                 it.isAccessible = true
@@ -94,8 +99,27 @@ class EditorMoveUndoTest {
             }
         handler.handleAction(action)
         idle()
+        val result = shadowOf(controller.get()).resultIntent
         controller.close()
         idle()
+        return result
+    }
+
+    /**
+     * "Annuler" of NotesFragment (openNoteActivityResultLauncher), from the [result] of the editor.
+     */
+    private fun undo(result: Intent) {
+        runBlocking(Dispatchers.IO) {
+            context.moveBaseNoteBack(
+                database.getBaseNoteDao(),
+                result.getLongExtra(EditActivity.EXTRA_NOTE_ID, -1),
+                Folder.valueOf(result.getStringExtra(EditActivity.EXTRA_FOLDER_FROM)!!),
+                Folder.valueOf(result.getStringExtra(EditActivity.EXTRA_FOLDER_TO)!!),
+                if (result.hasExtra(EditActivity.EXTRA_MODIFIED_TIMESTAMP)) {
+                    result.getLongExtra(EditActivity.EXTRA_MODIFIED_TIMESTAMP, 0L)
+                } else null,
+            )
+        }
     }
 
     private fun insert(folder: Folder) =
@@ -115,7 +139,6 @@ class EditorMoveUndoTest {
 
     // BUG-6-05
 
-    @Ignore("BUG-6-05: archiver une note depuis son éditeur change sa date de modification")
     @Test
     fun `a note archived from its editor keeps its date of modification`() {
         val id = insert(Folder.NOTES)
@@ -130,21 +153,48 @@ class EditorMoveUndoTest {
      * "Annuler" after a note was put in the trash from its editor: the note comes back with its
      * date, not as modified now (at the top of a sort by date of modification).
      */
-    @Ignore(
-        "BUG-6-05: « Annuler » après une mise à la corbeille depuis l'éditeur ne rend pas la date"
-    )
     @Test
     fun `undoing a note put in the trash from its editor gives back its date`() {
         val id = insert(Folder.NOTES)
 
-        moveFromEditor(id, EditAction.DELETE)
-        // "Annuler" of NotesFragment (openNoteActivityResultLauncher)
-        runBlocking(Dispatchers.IO) {
-            context.moveBaseNotes(database.getBaseNoteDao(), longArrayOf(id), Folder.NOTES)
-        }
+        undo(moveFromEditor(id, EditAction.DELETE))
 
         val note = note(id)
         assertEquals(Folder.NOTES to A_YEAR_AGO, note.folder to note.modifiedTimestamp)
+    }
+
+    /**
+     * Restored from its editor, a note keeps its date (the date it was put in the trash), as a
+     * selection restored does; "Annuler" puts it back in the trash with it: its delay before being
+     * removed for good does not start again.
+     */
+    @Test
+    fun `undoing a note restored from its editor gives back its date of deletion`() {
+        val id = insert(Folder.DELETED)
+
+        val result = moveFromEditor(id, EditAction.RESTORE)
+        val restored = note(id)
+        undo(result)
+
+        val note = note(id)
+        assertEquals(Folder.NOTES to A_YEAR_AGO, restored.folder to restored.modifiedTimestamp)
+        assertEquals(Folder.DELETED to A_YEAR_AGO, note.folder to note.modifiedTimestamp)
+    }
+
+    /**
+     * Changed, then put in the trash from its editor: the note is dated of now, and "Annuler" gives
+     * it back with its change and the date of it, not its date before.
+     */
+    @Test
+    fun `undoing a note changed then put in the trash from its editor keeps the change`() {
+        val id = insert(Folder.NOTES)
+        val before = System.currentTimeMillis()
+
+        undo(moveFromEditor(id, EditAction.DELETE, typed = " changé"))
+
+        val note = note(id)
+        assertEquals(Folder.NOTES to "Texte changé", note.folder to note.body)
+        assertEquals(true, note.modifiedTimestamp >= before)
     }
 
     /**
