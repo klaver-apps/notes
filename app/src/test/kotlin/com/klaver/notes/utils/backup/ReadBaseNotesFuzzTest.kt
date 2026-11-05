@@ -17,7 +17,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -87,9 +86,6 @@ class ReadBaseNotesFuzzTest {
 
     // BUG-2-04
 
-    @Ignore(
-        "BUG-2-04: a note of more than 393 216 bytes (but fewer characters) is cut at its first NUL character"
-    )
     @Test
     fun `a long note of accented text with a NUL character is read back whole`() {
         // 200 000 characters, 400 000 bytes: fewer characters than the limit of the app
@@ -97,6 +93,33 @@ class ReadBaseNotesFuzzTest {
         assertTrue(body.length < MAX_BODY_CHAR_LENGTH)
 
         assertEquals(body.length, writeAndRead(listOf(body)).single().length)
+    }
+
+    @Test
+    fun `a long note of CJK text with a NUL character, read by parts, is read back whole`() {
+        // 3 bytes a character: more than a part read with the note
+        val body = "日".repeat(200_000) + "\u0000" + "本".repeat(190_000)
+        assertTrue(body.utf8Size() > 1024 * 1024)
+
+        assertEquals(body, writeAndRead(listOf(body)).single())
+    }
+
+    @Test
+    fun `a note longer than the limit with a NUL character is cut at the limit`() {
+        val body = "a".repeat(1000) + "\u0000" + "é".repeat(MAX_BODY_CHAR_LENGTH)
+
+        val read = writeAndRead(listOf("before", body, "after"))
+
+        assertEquals(listOf("before", body.take(MAX_BODY_CHAR_LENGTH), "after"), read)
+    }
+
+    @Test
+    fun `a note longer than the limit is not cut in the middle of an emoji`() {
+        val body = "a" + "😀".repeat(MAX_BODY_CHAR_LENGTH / 2 + 10)
+
+        val read = writeAndRead(listOf(body)).single()
+
+        assertEquals(body.take(MAX_BODY_CHAR_LENGTH - 1), read)
     }
 
     // Fuzzing
@@ -132,7 +155,6 @@ class ReadBaseNotesFuzzTest {
     @Test
     fun `long notes of any characters are read back whole`() {
         var notes = 0
-        var knownBug = 0
         for (seed in 0 until 30) {
             val random = Random(seed)
             val bodies = List(1 + random.nextInt(2)) { randomBody(random) }
@@ -140,20 +162,14 @@ class ReadBaseNotesFuzzTest {
             assertEquals("seed $seed", bodies.size, read.size)
             bodies.zip(read).forEach { (body, readBody) ->
                 notes++
-                if (readBody == body) return@forEach
-                val cutAtNul =
-                    body.utf8Size() > MAX_BODY_CHAR_LENGTH &&
-                        readBody == body.substringBefore('\u0000')
-                if (cutAtNul) {
-                    knownBug++
-                } else {
+                if (readBody != body) {
                     fail(
                         "seed $seed: ${body.length} characters (${body.utf8Size()} bytes) read as ${readBody.length}"
                     )
                 }
             }
         }
-        println("Read $notes long notes, $knownBug cut by BUG-2-04")
+        println("Read $notes long notes")
         assertTrue(notes >= 30)
     }
 }
