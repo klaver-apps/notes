@@ -264,10 +264,17 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         initListeners: Boolean,
     ) {
         changeHistory.reset()
-        if (persistedId == null || noteModel.originalNote == null) {
+        // Recreated (rotation, change of theme, multi-window) with its ViewModel kept: the note is
+        // already loaded, with what the user typed or changed since it was opened
+        val alreadyLoaded = savedInstanceState != null && noteModel.originalNote != null
+        if (!alreadyLoaded) {
             noteModel.setState(id, intent.data == null)
         }
-        if (noteModel.isNewNote) {
+        // The initial content of a new note (shared text and files, file opened, label of the
+        // view) only once, when the note is created: after a recreation, the current content
+        // comes from the ViewModel kept, or from the note saved before the process was killed
+        // (onSaveInstanceState saves it and keeps its id)
+        if (!alreadyLoaded && noteModel.isNewNote) {
             when (intent.action) {
                 Intent.ACTION_SEND,
                 Intent.ACTION_SEND_MULTIPLE,
