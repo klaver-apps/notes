@@ -50,6 +50,26 @@ object NoteSplitUtils {
     }
 
     /**
+     * The length of the part of [body] from [startIndex], at most [allowed] characters: one less
+     * when the cut would fall between the two halves of a surrogate pair (an emoji), which would be
+     * destroyed in both parts.
+     */
+    private fun chunkLength(body: String, startIndex: Int, allowed: Int): Int {
+        val length = allowed.coerceAtLeast(0)
+        val end = startIndex + length
+        return if (
+            length > 1 &&
+                end < body.length &&
+                Character.isHighSurrogate(body[end - 1]) &&
+                Character.isLowSurrogate(body[end])
+        ) {
+            length - 1
+        } else {
+            length
+        }
+    }
+
+    /**
      * Produce body chunks for [note] such that each non-final chunk reserves bytes for the link
      * text. Spans are sliced and shifted relative to each chunk.
      */
@@ -71,7 +91,7 @@ object NoteSplitUtils {
                 result.add(Pair(finalBody, finalSpans))
                 break
             }
-            val chunkLen = allowedWithLink.coerceAtLeast(0)
+            val chunkLen = chunkLength(body, startIndex, allowedWithLink)
             val chunkBody = body.substring(startIndex, startIndex + chunkLen)
             val chunkSpans = sliceSpans(spans, startIndex, startIndex + chunkLen, -startIndex)
             result.add(Pair(chunkBody, chunkSpans))
@@ -165,7 +185,7 @@ object NoteSplitUtils {
             }
 
             // Non-final part: reserve space for link text
-            val chunkLen = allowedWithLink.coerceAtLeast(0)
+            val chunkLen = chunkLength(originalBody, startIndex, allowedWithLink)
             val chunkBody = originalBody.substring(startIndex, startIndex + chunkLen)
             val chunkSpans =
                 sliceSpans(originalSpans, startIndex, startIndex + chunkLen, shift = -startIndex)

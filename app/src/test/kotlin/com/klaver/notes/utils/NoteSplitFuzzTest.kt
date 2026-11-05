@@ -13,7 +13,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -131,7 +130,6 @@ class NoteSplitFuzzTest {
         }
     }
 
-    @Ignore("BUG-1-05: le découpage d'une note trop longue coupe un emoji en deux")
     @Test
     fun `splitting a note does not cut an emoji in two`() {
         val linkLength = NoteSplitUtils.LINK_TEXT.length
