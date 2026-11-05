@@ -548,6 +548,11 @@ class ListItemVH(
         }
     }
 
+    /**
+     * Turns lines pasted in the item into items. Whether it did: otherwise (no line, or only list
+     * markers, "-⏎-") the text pasted is a change of the item as any other, else the item would
+     * show it while the note keeps, and saves, the text the item had before (BUG-7-08).
+     */
     private fun checkListPasted(
         text: CharSequence,
         start: Int,
@@ -556,12 +561,14 @@ class ListItemVH(
     ): Boolean {
         val changedText = text.substring(start, start + count)
         val containsLines = changedText.isNotBlank() && changedText.contains("\n")
+        var pasted = false
         if (containsLines) {
             changedText
                 .findListSyntaxRegex(checkContains = true, plainNewLineAllowed = true)
                 ?.let { listSyntaxRegex ->
                     val items = changedText.extractListItems(listSyntaxRegex)
                     if (items.isNotEmpty()) {
+                        pasted = true
                         listManager.startBatchChange(start)
                         val position = absoluteAdapterPosition
                         // What the item had before and after the place of the paste is kept, as
@@ -587,7 +594,7 @@ class ListItemVH(
                     }
                 }
         }
-        return containsLines
+        return pasted
     }
 
     private fun EditText.changeText(position: Int, after: CharSequence) {
