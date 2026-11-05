@@ -31,6 +31,9 @@ class NotesSortPreference(sharedPreferences: SharedPreferences) :
         return NotesSort(sortedBy, sortDirection)
     }
 
+    override val storedTypes
+        get() = mapOf(SORTED_BY_KEY to StoredType.STRING, SORT_DIRECTION_KEY to StoredType.STRING)
+
     override fun Editor.put(value: NotesSort) {
         putString(SORTED_BY_KEY, value.sortedBy.value)
         putString(SORT_DIRECTION_KEY, value.sortDirection.name)
