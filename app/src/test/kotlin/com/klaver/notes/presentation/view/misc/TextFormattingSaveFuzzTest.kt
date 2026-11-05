@@ -27,7 +27,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -277,7 +276,6 @@ class TextFormattingSaveFuzzTest {
      * "Effacer la mise en forme" on a selection inside a result of a search in the note: the part
      * of the highlight after the selection stays highlighted once the search is closed.
      */
-    @Ignore("BUG-6-03: le surlignage d'une recherche coupé par « Effacer la mise en forme » reste")
     @Test
     fun `clearing the formatting inside a search result leaves no highlight once closed`() {
         view.setText("Bonjour le monde")

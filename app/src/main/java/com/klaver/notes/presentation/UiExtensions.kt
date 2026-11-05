@@ -183,12 +183,17 @@ fun createBoldSpan() = StyleSpan(Typeface.BOLD, 700)
  *
  * @param selectionStart the start index of the selection
  * @param selectionEnd the end index of the selection
+ * @param spans the spans to take off the selection: by default all, except the highlights of a
+ *   search in the note, which are not a formatting (only removed by the search itself, which keeps
+ *   track of them)
  */
 fun Editable.removeSelectionFromSpans(
     selectionStart: Int,
     selectionEnd: Int,
     spans: Collection<CharacterStyle> =
-        getSpans(selectionStart, selectionEnd, CharacterStyle::class.java).toList(),
+        getSpans(selectionStart, selectionEnd, CharacterStyle::class.java).filterNot {
+            it is HighlightSpan
+        },
 ) {
     for (span in spans) {
         val spanStart = getSpanStart(span)
@@ -226,9 +231,9 @@ fun Editable.removeSelectionFromSpans(
 }
 
 /**
- * A new span with the same style, for the styles of the editor and the highlights of a search;
- * `null` for any other span (spell checking, text being composed by the keyboard), only kept before
- * the selection.
+ * A new span with the same style, for the styles of the editor; `null` for any other span (spell
+ * checking, text being composed by the keyboard, highlight of a search: a copy would not be removed
+ * with the search), only kept before the selection.
  */
 private fun CharacterStyle.copyOrNull(): CharacterStyle? =
     when (javaClass) {
@@ -245,7 +250,6 @@ private fun CharacterStyle.copyOrNull(): CharacterStyle? =
             ForegroundColorSpan((this as ForegroundColorSpan).foregroundColor)
         BackgroundColorSpan::class.java ->
             BackgroundColorSpan((this as BackgroundColorSpan).backgroundColor)
-        HighlightSpan::class.java -> HighlightSpan((this as HighlightSpan).backgroundColor)
         else -> null
     }
 
