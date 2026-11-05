@@ -338,8 +338,13 @@ open class NoteModel(
                             ?: throw DatabaseNotConnectedException())
                 }
             if (note != originalNote) isEdited = true
+            // A note not created yet in the database (a file edited in place, converted into a
+            // note) is inserted with a new id: it keeps it, saved again it is the same note, not
+            // one more
+            val saved =
+                if (note.id == 0L) note.copy(id = id).also { this@NoteModel.id = id } else note
             if (checkBackupOnSave) {
-                checkBackupOnSave(note)
+                checkBackupOnSave(saved)
             }
             if (!note.equalContents(originalNote)) {
                 app.sendBroadcast(
@@ -349,7 +354,7 @@ open class NoteModel(
                     }
                 )
             }
-            originalNote = note.deepCopy()
+            originalNote = saved.deepCopy()
             return@withContext id
         }
     }
