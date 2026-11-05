@@ -6,6 +6,7 @@ import android.net.Uri
 import android.print.PdfPrintListener
 import android.view.View
 import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
@@ -47,10 +48,31 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
-    BaseViewModel(app, preferences) {
+class NotesFragmentViewModel(
+    app: Application,
+    preferences: NotesPreferences,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
+) : BaseViewModel(app, preferences) {
 
-    lateinit var selectedExportMimeType: ExportMimeType
+    /**
+     * The format and the ids of the notes to export, while the picker of the system is open: in the
+     * saved state, as the app may be killed meanwhile. The selection, only in this model, is then
+     * gone when the answer of the picker comes back (BUG-10-04).
+     */
+    private var exportMimeType: ExportMimeType?
+        get() =
+            savedState.get<String>(KEY_EXPORT_MIME_TYPE)?.let { name ->
+                ExportMimeType.entries.firstOrNull { it.name == name }
+            }
+        set(value) {
+            savedState[KEY_EXPORT_MIME_TYPE] = value?.name
+        }
+
+    private var exportIds: LongArray?
+        get() = savedState[KEY_EXPORT_IDS]
+        set(value) {
+            savedState[KEY_EXPORT_IDS] = value
+        }
 
     val imageRoot
         get() = app.getCurrentImagesDirectory()
@@ -231,7 +253,69 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
         viewModelScope.launch(Dispatchers.IO) { preference.save(value) }
     }
 
-    fun exportNoteToFile(fileUri: Uri, note: BaseNote, snackbarView: View) {
+    /**
+     * Before the picker of the system is opened to export the notes selected in [mimeType]: they
+     * are kept, with the format, in the saved state ([exportMimeType]).
+     *
+     * @return the notes selected.
+     */
+    fun prepareExport(mimeType: ExportMimeType): Collection<BaseNote> {
+        exportMimeType = mimeType
+        exportIds = actionMode.selectedIds.toLongArray()
+        return actionMode.selectedNotes.values
+    }
+
+    /**
+     * The notes to export and their format, as kept by [prepareExport], read again from the
+     * database: after the app was killed, the selection is gone. Then forgotten. `null` if there is
+     * nothing to export: no export prepared, or its notes deleted since; the user is told, and the
+     * document [created] by the picker for one note, still empty, is deleted.
+     */
+    private suspend fun takeNotesToExport(created: Uri?): Pair<List<BaseNote>, ExportMimeType>? {
+        val mimeType = exportMimeType
+        val ids = exportIds
+        exportMimeType = null
+        exportIds = null
+        val dao = baseNoteDao
+        val notes =
+            if (mimeType == null || ids == null || dao == null) null
+            else {
+                val order = ids.withIndex().associate { (index, id) -> id to index }
+                withContext(Dispatchers.IO) { dao.getByIds(ids) }.sortedBy { order[it.id] }
+            }
+        if (notes.isNullOrEmpty()) {
+            app.log(TAG, "Nothing to export: ${ids?.size} notes to export, ${notes?.size} found")
+            actionMode.close(true)
+            created?.let { deleteEmptyDocument(it) }
+            app.showToast(
+                if (notes == null) R.string.something_went_wrong else R.string.cant_find_note
+            )
+            return null
+        }
+        return notes to mimeType!!
+    }
+
+    /** Deletes the document [uri] created by the picker, if it is still empty. */
+    private suspend fun deleteEmptyDocument(uri: Uri) {
+        withContext(Dispatchers.IO) {
+            try {
+                val document = DocumentFile.fromSingleUri(app, uri)
+                if (document != null && document.exists() && document.length() == 0L) {
+                    document.delete()
+                }
+            } catch (e: Exception) {
+                // Any error of the provider of documents: the empty document is left
+                app.log(TAG, "Could not delete the document '$uri' left empty", throwable = e)
+            }
+        }
+    }
+
+    fun exportNoteToFile(
+        fileUri: Uri,
+        note: BaseNote,
+        selectedExportMimeType: ExportMimeType,
+        snackbarView: View,
+    ) {
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             app.log(TAG, throwable = throwable)
             actionMode.close(true)
@@ -283,7 +367,12 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
         }
     }
 
-    fun exportNotesToFolder(folderUri: Uri, notes: Collection<BaseNote>, snackbarView: View) {
+    fun exportNotesToFolder(
+        folderUri: Uri,
+        notes: Collection<BaseNote>,
+        selectedExportMimeType: ExportMimeType,
+        snackbarView: View,
+    ) {
         val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
             app.log(TAG, throwable = throwable)
             actionMode.close(true)
@@ -358,12 +447,20 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
         }
     }
 
+    /** The answer of the picker of a folder opened by [prepareExport]. */
     fun exportSelectedNotesToFolder(folderUri: Uri, snackbarView: View) {
-        exportNotesToFolder(folderUri, actionMode.selectedNotes.values, snackbarView)
+        viewModelScope.launch {
+            val (notes, mimeType) = takeNotesToExport(created = null) ?: return@launch
+            exportNotesToFolder(folderUri, notes, mimeType, snackbarView)
+        }
     }
 
+    /** The answer of the picker of a document opened by [prepareExport], for one note. */
     fun exportSelectedNoteToFile(fileUri: Uri, snackbarView: View) {
-        exportNoteToFile(fileUri, actionMode.selectedNotes.values.first(), snackbarView)
+        viewModelScope.launch {
+            val (notes, mimeType) = takeNotesToExport(created = fileUri) ?: return@launch
+            exportNoteToFile(fileUri, notes.first(), mimeType, snackbarView)
+        }
     }
 
     private fun View.showFileSnackbar(msg: String, fileUri: Uri, mimeType: ExportMimeType) {
@@ -372,6 +469,9 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
 
     companion object {
         private const val TAG = "NotesFragmentViewModel"
+
+        private const val KEY_EXPORT_MIME_TYPE = "exportMimeType"
+        private const val KEY_EXPORT_IDS = "exportIds"
 
         const val CURRENT_LABEL_EMPTY = ""
         val CURRENT_LABEL_NONE: String? = null

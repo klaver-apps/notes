@@ -938,9 +938,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>() {
     }
 
     internal fun exportSelectedNotes(mimeType: ExportMimeType) {
-        notesFragmentModel.selectedExportMimeType = mimeType
         exportNotes(
-            notesFragmentModel.actionMode.selectedNotes.values,
+            notesFragmentModel.prepareExport(mimeType),
             mimeType,
             exportFileActivityResultLauncher,
             exportNotesActivityResultLauncher,
