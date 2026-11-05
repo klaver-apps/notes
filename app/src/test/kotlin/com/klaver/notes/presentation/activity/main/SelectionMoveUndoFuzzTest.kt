@@ -19,7 +19,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -143,11 +142,6 @@ class SelectionMoveUndoFuzzTest {
 
     // BUG-4-06
 
-    @Ignore(
-        "BUG-4-06: dans la vue d'un libellé, annuler la suppression (ou l'archivage) d'une " +
-            "sélection de notes actives et archivées les remet toutes dans le dossier de la " +
-            "première note : une note archivée revient dans les notes, ou l'inverse"
-    )
     @Test
     fun `undoing the move of active and archived notes gives each one back its folder`() {
         val failures = mutableListOf<String>()
