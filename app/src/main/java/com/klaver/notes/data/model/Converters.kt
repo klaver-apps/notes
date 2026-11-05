@@ -14,7 +14,8 @@ object Converters {
     @TypeConverter
     fun labelsToJson(labels: List<String>) =
         try {
-            JSONArray(labels).toString().escapeLoneSurrogates()
+            // Each label as the notes of a label are looked for in the column (BaseNoteDao)
+            labels.joinToString(",", "[", "]") { label -> "\"${label.jsonEscaped()}\"" }
         } catch (e: Exception) {
             ConverterErrorReporter.reportError(
                 ConverterException("Failed to convert Labels to JSON", e)
@@ -395,6 +396,16 @@ fun JSONObject.getSafeLong(name: String): Long? {
         null
     }
 }
+
+/**
+ * This text as the JSON of the notes writes it inside a string, without its quotes: the escapes of
+ * JSON ('/' as '\/', '"' as '\"'...) and each lone surrogate as an escape ([escapeLoneSurrogates]).
+ * One form for both: the labels are written so ([Converters.labelsToJson]), and a LIKE on a JSON
+ * column (the notes of a label, BaseNoteDao) looks for this form, else a label with such a
+ * character finds no note.
+ */
+fun String.jsonEscaped(): String =
+    JSONObject.quote(this).let { it.substring(1, it.length - 1) }.escapeLoneSurrogates()
 
 /**
  * Writes each lone surrogate of this JSON (half of a pair, from an unusual paste) as a JSON escape
