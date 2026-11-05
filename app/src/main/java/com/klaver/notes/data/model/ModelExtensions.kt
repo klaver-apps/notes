@@ -445,23 +445,70 @@ fun Reminder.lastNotification(before: Date = Date()): Date? {
     if (repetition == null) {
         return dateTime
     }
-
-    val calendar = dateTime.toCalendar()
-    val field = repetition!!.unit.toCalendarField()
-    val value = repetition!!.value
-
-    var last = calendar.time
-    // Increment until we are at or after 'before'
-    while (true) {
-        calendar.add(field, value)
-        if (calendar.time.after(before) || calendar.time == before) {
-            break
-        }
-        last = calendar.time
-    }
-
-    return last
+    // The last occurrence before 'before': the one before the first at or after it
+    val first = firstOccurrence(minimum = 1, near = before) { !it.before(before) }
+    return occurrence(first - 1)
 }
+
+/**
+ * The [n]th occurrence of this repeated reminder (0 is [Reminder.dateTime]), computed from
+ * [Reminder.dateTime] itself: at its local time on each date for the days, weeks, months and years,
+ * at a fixed interval for the minutes and hours. Adding the repetition step by step to the same
+ * calendar kept the time moved by a change of time (02:30 becomes 01:30 on the day without 02:30)
+ * for every next occurrence, and the day of the month clamped by a short month (31 January, 28
+ * February, then 28 March).
+ */
+private fun Reminder.occurrence(n: Long): Date {
+    val repetition = repetition!!
+    val steps = n * repetition.value
+    return when (repetition.unit) {
+        RepetitionTimeUnit.MINUTES -> Date(dateTime.time + steps * MINUTE_MILLIS)
+        RepetitionTimeUnit.HOURS -> Date(dateTime.time + steps * HOUR_MILLIS)
+        else ->
+            dateTime
+                .toCalendar()
+                .apply {
+                    add(
+                        repetition.unit.toCalendarField(),
+                        steps.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    )
+                }
+                .time
+    }
+}
+
+/**
+ * The first n, at least [minimum], whose [occurrence] satisfies [predicate] (false then true as n
+ * grows, the occurrences always go forward). The search starts from an estimate of the occurrence
+ * [near] this date, without iterating from the first occurrence.
+ */
+private inline fun Reminder.firstOccurrence(
+    minimum: Long,
+    near: Date,
+    predicate: (Date) -> Boolean,
+): Long {
+    val estimate = (near.time - dateTime.time) / repetition!!.approximateMillis()
+    var n = maxOf(minimum, estimate)
+    while (n > minimum && predicate(occurrence(n - 1))) n--
+    while (!predicate(occurrence(n))) n++
+    return n
+}
+
+/** The duration of this repetition, exact for minutes and hours, about it for the others. */
+private fun Repetition.approximateMillis(): Long =
+    value *
+        when (unit) {
+            RepetitionTimeUnit.MINUTES -> MINUTE_MILLIS
+            RepetitionTimeUnit.HOURS -> HOUR_MILLIS
+            RepetitionTimeUnit.DAYS -> DAY_MILLIS
+            RepetitionTimeUnit.WEEKS -> 7 * DAY_MILLIS
+            RepetitionTimeUnit.MONTHS -> 30 * DAY_MILLIS
+            RepetitionTimeUnit.YEARS -> 365 * DAY_MILLIS
+        }
+
+private const val MINUTE_MILLIS = 60_000L
+private const val HOUR_MILLIS = 60 * MINUTE_MILLIS
+private const val DAY_MILLIS = 24 * HOUR_MILLIS
 
 fun Reminder.nextNotification(from: Date = Date()): Date? {
     if (from.before(dateTime)) {
@@ -490,19 +537,8 @@ fun Reminder.nextNotification(from: Date = Date()): Date? {
             next.add(Calendar.MONTH, rep.value)
         }
     }
-    val calendar = dateTime.toCalendar()
-    val field = repetition!!.unit.toCalendarField()
-    val value = repetition!!.value
-
     // If from is exactly at dateTime, we want the next one
-    while (true) {
-        calendar.add(field, value)
-        if (calendar.time.after(from)) {
-            break
-        }
-    }
-
-    return calendar.time
+    return occurrence(firstOccurrence(minimum = 1, near = from) { it.after(from) })
 }
 
 private fun findOccurrenceInMonth(

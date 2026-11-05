@@ -3,6 +3,7 @@ package com.klaver.notes.utils
 import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Repetition
 import com.klaver.notes.data.model.RepetitionTimeUnit
+import com.klaver.notes.data.model.lastNotification
 import com.klaver.notes.data.model.nextNotification
 import java.util.Calendar
 import java.util.Date
@@ -13,7 +14,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -63,9 +63,6 @@ class ReminderDstFuzzTest {
 
     // BUG-3-06
 
-    @Ignore(
-        "BUG-3-06: a daily reminder in the hour skipped by the change of time then rings an hour early"
-    )
     @Test
     fun `a daily reminder keeps its time after the change of time`() {
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
@@ -85,6 +82,28 @@ class ReminderDstFuzzTest {
         val next = Calendar.getInstance().apply { time = reminder.nextNotification(after.time)!! }
 
         assertEquals("2 April 02:30", 2 * 60 + 30, next.localTime())
+    }
+
+    @Test
+    fun `a monthly reminder on the 31st comes back to the 31st after a short month`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
+        val start =
+            Calendar.getInstance().apply {
+                clear()
+                set(2026, Calendar.JANUARY, 31, 9, 0)
+            }
+        val reminder = reminder(start, 1, RepetitionTimeUnit.MONTHS)
+
+        var previous = start.time
+        val days =
+            List(3) {
+                val next = reminder.nextNotification(previous)!!
+                previous = next
+                Calendar.getInstance().apply { time = next }.get(Calendar.DAY_OF_MONTH)
+            }
+
+        assertEquals(listOf(28, 31, 30), days)
+        assertEquals(start.time, reminder.lastNotification(reminder.nextNotification(start.time)!!))
     }
 
     @Test
@@ -158,15 +177,9 @@ class ReminderDstFuzzTest {
                 previous = next
             }
         }
-        val unknown = failures.filter { (case, failure) ->
-            // BUG-3-06: a local time of the day after one where it did not exist
-            !failure.startsWith("after a skipped time")
-        }
-        println(
-            "BUG-3-06: ${failures.size - unknown.size} cases, e.g. ${failures.entries.firstOrNull()}"
-        )
-        if (unknown.isNotEmpty()) {
-            fail(unknown.entries.joinToString("\n") { "${it.key}: ${it.value}" })
+        // BUG-3-06: a local time of the day after one where it did not exist was moved
+        if (failures.isNotEmpty()) {
+            fail(failures.entries.joinToString("\n") { "${it.key}: ${it.value}" })
         }
         assertTrue("$checked occurrences", checked > 15_000)
     }
