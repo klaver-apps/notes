@@ -189,7 +189,7 @@ class NoteModelLifecycleFuzzTest {
                                 3 -> launchSave(Dispatchers.Default, "save off main")
                                 4 -> {
                                     // One adding at a time: the editor shows a dialog meanwhile
-                                    // (two at once share a temporary file, BUG-8-01)
+                                    // (imports at the same time: ConcurrentFileImportTest)
                                     withContext(Dispatchers.IO) { model.awaitFiles(filesExpected) }
                                         ?.let { found += IllegalStateException(it) }
                                     model.addFiles(

@@ -37,6 +37,7 @@ import com.klaver.notes.utils.FileError
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
+import com.klaver.notes.utils.TemporaryFiles
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.clearDirectory
 import com.klaver.notes.utils.copyToFile
@@ -673,14 +674,13 @@ suspend fun Context.importFile(
                 { "importFile: could not read file from: '$uri'" },
             )
         val displayName = document.name ?: getString(R.string.unknown_name)
+        // The file of this import only: imports of the same folder can run at the same time (an
+        // import of notes from Settings while an image is added in an editor, an image shared to
+        // Notes, two editors side by side), and a file shared by them mixed their bytes (BUG-8-01).
+        // In the same folder, so that it gets its final name in one step (rename).
+        var temp: File? = null
         try {
-
-            /*
-            If we have reached this point, an SD card (emulated or real) exists and externalRoot
-            is not null. externalRoot.exists() can be false if the folder `Images` has been deleted after
-            the previous line, but externalRoot itself can't be null
-            */
-            val temp = File(directory, "Temp")
+            temp = TemporaryFiles.create(directory)
 
             val inputStream =
                 requireNotNull(
@@ -758,6 +758,9 @@ suspend fun Context.importFile(
                 null,
                 FileError(displayName, getString(R.string.unknown_error), fileType),
             )
+        } finally {
+            // Deleted unless renamed to the attachment
+            temp?.let { TemporaryFiles.release(it) }
         }
     }
 }

@@ -39,6 +39,7 @@ import com.klaver.notes.utils.backup.isEqualTo
 import com.klaver.notes.utils.backup.modifiedNoteBackupExists
 import com.klaver.notes.utils.backup.scheduleAutoBackup
 import com.klaver.notes.utils.backup.updateAutoBackup
+import com.klaver.notes.utils.deleteOrphanTemporaryFiles
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.security.UnlockReceiver
 import java.util.concurrent.TimeUnit
@@ -83,6 +84,17 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
         restorePinnedNotifications()
         // The texts typed in a file that no editor will read again (privacy)
         EditTextPlainActivity.deleteOrphanDrafts(this)
+        // The copies of files left by imports and exports cut short. Only in the process of the
+        // app (not in the one of the crash screen), the one whose operations use them
+        if (getProcessName() == packageName) {
+            applicationScope.launch(Dispatchers.IO) {
+                try {
+                    deleteOrphanTemporaryFiles()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Deleting the temporary files left failed", e)
+                }
+            }
+        }
 
         applicationScope.launch {
             preferences.backupsFolder.flow.withPrevious().collect {
