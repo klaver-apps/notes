@@ -25,6 +25,7 @@ import io.mockk.clearStaticMockk
 import kotlin.random.Random
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Ignore
 import org.junit.Test
 import org.mockito.Answers
 import org.mockito.Mockito.anyInt
@@ -411,6 +412,10 @@ class ListManagerFuzzTest : ListManagerTestBase() {
             }
             val lost = idsBefore - allIds - removable
             check(lost.isEmpty()) { "items lost: $lost" }
+            if (op is Op.Delete || op is Op.DeleteChecked) {
+                val left = removable.intersect(allIds)
+                check(left.isEmpty()) { "deleted items left: $left" }
+            }
             check(op is Op.Add || op is Op.Paste || (allIds - idsBefore).isEmpty()) {
                 "items appeared: ${allIds - idsBefore}"
             }
@@ -545,12 +550,18 @@ class ListManagerFuzzTest : ListManagerTestBase() {
      * Fuzzes every sorting with [seeds] seeds, reduces each kind of failure to its shortest
      * sequence, and fails on those that aren't [KNOWN_BUGS].
      */
-    private fun fuzzAll(seeds: Int, steps: Int, crash: Boolean = false, reopen: Boolean = false) {
+    private fun fuzzAll(
+        seeds: Int,
+        steps: Int,
+        crash: Boolean = false,
+        reopen: Boolean = false,
+        firstSeed: Int = 0,
+    ) {
         reopening = reopen
         val failures = mutableMapOf<String, Pair<ListItemSort, List<Op>>>()
         val counts = mutableMapOf<String, Int>()
         for (sorting in ListItemSort.entries) {
-            for (seed in 0 until seeds) {
+            for (seed in firstSeed until firstSeed + seeds) {
                 val ops = fuzz(sorting, seed, steps, crash) ?: continue
                 val result = replay(sorting, ops) ?: error("not reproduced: $sorting seed $seed")
                 val last = result.second.last().javaClass.simpleName
@@ -603,6 +614,92 @@ class ListManagerFuzzTest : ListManagerTestBase() {
         fuzzAll(seeds = 150, steps = 30, crash = true)
     }
 
+    // Iteration 2: new seeds, longer sequences
+
+    @Test
+    fun `new seeds, long sequences with undo and redo keep a valid list`() {
+        fuzzAll(seeds = 120, steps = 120, firstSeed = 100_000)
+    }
+
+    @Test
+    fun `new seeds, long sequences saved and reopened keep the list`() {
+        fuzzAll(seeds = 100, steps = 100, reopen = true, firstSeed = 200_000)
+    }
+
+    @Test
+    fun `new seeds, a crash in long sequences leaves every item to save`() {
+        fuzzAll(seeds = 200, steps = 50, crash = true, firstSeed = 300_000)
+    }
+
+    // BUG-2-09
+
+    @Ignore(
+        "BUG-2-09: a drag shifts the orders of checked items by the size of the group, the checked section no longer sorted"
+    )
+    @Test
+    fun `undoing after a drag gives back the checked section in its order`() {
+        val ops =
+            listOf(
+                Op.Paste(position = 0, count = 2, children = true),
+                Op.Delete(position = 0, inChecked = false),
+                Op.Add(position = 2, children = 0),
+                Op.Drag(from = 2, to = 0, indented = false),
+                Op.Drag(from = 5, to = 0, indented = null),
+                Op.Check(position = 4, checked = true, inChecked = false),
+                Op.Check(position = 2, checked = true, inChecked = false),
+                Op.Drag(from = 0, to = 3, indented = true),
+                Op.IsChild(position = 1, isChild = true),
+                Op.Add(position = 2, children = 0),
+                Op.Drag(from = 0, to = 4, indented = null),
+                Op.Check(position = 5, checked = true, inChecked = false),
+                Op.Undo,
+            )
+
+        val failure = replay(ListItemSort.AUTO_SORT_BY_CHECKED, ops)
+
+        assertTrue("${failure?.first?.message}", failure == null)
+    }
+
+    @Ignore(
+        "BUG-2-09: a drag shifts the orders of checked items by the size of the group, the checked section no longer sorted"
+    )
+    @Test
+    fun `deleting a checked task after a drag deletes it`() {
+        val ops =
+            listOf(
+                Op.Add(position = 6, children = 0),
+                Op.Paste(position = 4, count = 2, children = true),
+                Op.Drag(from = 4, to = 7, indented = true),
+                Op.Drag(from = 6, to = 1, indented = null),
+                Op.Add(position = 5, children = 0),
+                Op.Add(position = 9, children = 0),
+                Op.Delete(position = 0, inChecked = false),
+                Op.Drag(from = 5, to = 6, indented = null),
+                Op.Delete(position = 3, inChecked = false),
+                Op.Drag(from = 8, to = 4, indented = false),
+                Op.Drag(from = 1, to = 5, indented = false),
+                Op.Add(position = 4, children = 0),
+                Op.Add(position = 3, children = 0),
+                Op.Add(position = 1, children = 0),
+                Op.CheckAll(checked = true),
+                Op.Add(position = 0, children = 0),
+                Op.Add(position = 0, children = 0),
+                Op.Check(position = 8, checked = false, inChecked = true),
+                Op.Check(position = 5, checked = false, inChecked = true),
+                Op.IsChild(position = 3, isChild = true),
+                Op.Paste(position = 2, count = 1, children = true),
+                Op.Paste(position = 0, count = 2, children = true),
+                // Checked: F N7 B N3 N6 N5, the orders of N3 and N6 shifted past that of N5
+                Op.Drag(from = 5, to = 1, indented = false),
+                // N5, last of the checked section
+                Op.Delete(position = 5, inChecked = true),
+            )
+
+        val failure = replay(ListItemSort.AUTO_SORT_BY_CHECKED, ops)
+
+        assertTrue("${failure?.first?.message}", failure == null)
+    }
+
     @Test
     fun `the simulated crash interrupts changes`() {
         var crashes = 0
@@ -620,6 +717,17 @@ class ListManagerFuzzTest : ListManagerTestBase() {
 
     companion object {
         /** Remove a bug from here once fixed: the fuzzing then fails if it happens again. */
-        private val KNOWN_BUGS = listOf<KnownBug>()
+        private val KNOWN_BUGS =
+            listOf(
+                // The checked section unsorted after a drag: undo, redo and reopening give it in
+                // another order, a checked item can't be deleted
+                KnownBug("BUG-2-09") { kind, ops ->
+                    ops.any { it is Op.Drag } &&
+                        !kind.contains("NO_AUTO_SORT") &&
+                        listOf("undo", "redo", "reopened differently", "deleted items left").any {
+                            kind.startsWith(it)
+                        }
+                }
+            )
     }
 }
