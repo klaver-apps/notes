@@ -38,7 +38,6 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -413,7 +412,6 @@ class RestoreRepackFuzzTest {
      * without its key, storage full while the notes are written) is told as failed ("Invalid
      * backup"), but the theme and the accent of the app are changed.
      */
-    @Ignore("BUG-10-03: a restore that fails changes the theme and the accent anyway")
     @Test
     fun `a restore that fails leaves the appearance as it was`() {
         runBlocking { database.getBaseNoteDao().insert(randomNote(Random(1), 0)) }

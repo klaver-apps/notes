@@ -14,10 +14,12 @@ import com.klaver.commons.extensions.baseConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
+import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
 import com.klaver.notes.data.imports.ImportProgress
 import com.klaver.notes.data.imports.ImportResult
 import com.klaver.notes.data.imports.ImportStage
+import com.klaver.notes.data.imports.duplicateNotes
 import com.klaver.notes.data.model.Audio
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ConverterErrorReporter
@@ -62,6 +64,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.nio.charset.Charset
+import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
@@ -264,6 +267,9 @@ suspend fun ContextWrapper.importZip(
     progress: MutableStateFlow<Progress?>? = null,
 ) {
     progress?.value = ImportProgress(indeterminate = true)
+    // The files of the attachments extracted by this restore: those no note has at the end (the
+    // notes skipped as duplicates, or all of them after a restore that failed) are deleted
+    val extracted = Collections.synchronizedList(mutableListOf<File>())
     try {
         val result =
             withContext(Dispatchers.IO) {
@@ -285,7 +291,9 @@ suspend fun ContextWrapper.importZip(
                     databaseFolder,
                     NotesDatabase.DATABASE_NAME,
                 )
-                importAppearance(zipFile)
+                // Applied only once the notes are restored: a restore that fails leaves the
+                // appearance as it was (BUG-10-03)
+                val appearance = readAppearance(zipFile)
 
                 var dbFile = File(databaseFolder, NotesDatabase.DATABASE_NAME)
                 val state = SQLCipherUtils.getDatabaseState(this@importZip, dbFile)
@@ -335,6 +343,7 @@ suspend fun ContextWrapper.importZip(
                                 current,
                                 total,
                                 progress,
+                                extracted,
                             ),
                         files =
                             importFiles(
@@ -345,13 +354,15 @@ suspend fun ContextWrapper.importZip(
                                 current,
                                 total,
                                 progress,
+                                extracted,
                             ),
                         audios =
                             baseNote.audios.mapNotNull { audio ->
                                 try {
                                     restoreAttachment(SUBFOLDER_AUDIOS, audio.name, zipFile) {
                                         val name = "${UUID.randomUUID()}.m4a"
-                                        zipFile.extractEntryNoLinks(it, audioRoot!!, name)
+                                        extracted.add(File(audioRoot!!, name))
+                                        zipFile.extractEntryNoLinks(it, audioRoot, name)
                                         audio.copy(name = name)
                                     } ?: audio.takeIf { keptAttachment(SUBFOLDER_AUDIOS, it.name) }
                                 } finally {
@@ -365,7 +376,10 @@ suspend fun ContextWrapper.importZip(
                             },
                     )
                 }
-                import(restoredNotes, originalIds, labels, corruptedNotes, checkDuplicates)
+                val result =
+                    import(restoredNotes, originalIds, labels, corruptedNotes, checkDuplicates)
+                appearance?.let { applyAppearance(it) }
+                result
             }
         showToast(toMessage(result))
     } catch (e: ZipException) {
@@ -378,7 +392,13 @@ suspend fun ContextWrapper.importZip(
     } finally {
         // Also after a restore that failed: the backup and its database, in clear even when the
         // backup has a password, are not left in the cache until the next restore (BUG-9-02)
-        withContext(NonCancellable + Dispatchers.IO) { databaseFolder.clearDirectory() }
+        withContext(NonCancellable + Dispatchers.IO) {
+            databaseFolder.clearDirectory()
+            deleteUnreferencedAttachments(
+                NotesDatabase.getDatabase(this@importZip).value?.getBaseNoteDao(),
+                extracted,
+            )
+        }
         progress?.value = ImportProgress(inProgress = false)
     }
 }
@@ -406,11 +426,13 @@ private suspend fun ContextWrapper.import(
     readCorrupted: Int,
     checkDuplicates: Boolean,
 ): ImportResult {
-    val notesDatabase = NotesDatabase.getDatabase(this@import).value
+    val notesDatabase = NotesDatabase.getDatabase(this@import).value!!
+    val duplicateNotes =
+        if (checkDuplicates) duplicateNotes(notesDatabase.getBaseNoteDao()) else null
     val importResult =
-        notesDatabase!!
+        notesDatabase
             .getCommonDao()
-            .importBackup(baseNotes, originalIds, labels, readCorrupted, checkDuplicates)
+            .importBackup(baseNotes, originalIds, labels, readCorrupted, duplicateNotes)
     val notesToRemind = notesDatabase.getBaseNoteDao().getAllWithRemindersOrPinned()
     cancelPinAndReminders(notesToRemind)
     pinAndScheduleReminders(notesToRemind)
@@ -431,14 +453,16 @@ private fun ContextWrapper.importFiles(
     zipFile: ZipFile,
     current: AtomicInteger,
     total: Int,
-    importingBackup: MutableStateFlow<Progress?>? = null,
+    importingBackup: MutableStateFlow<Progress?>?,
+    extracted: MutableList<File>,
 ): List<FileAttachment> {
     return files.mapNotNull { file ->
         try {
             restoreAttachment(subFolder, file.localName, zipFile) { entryName ->
                 val extension = file.localName.substringAfterLast(".")
                 val name = "${UUID.randomUUID()}.$extension"
-                zipFile.extractEntryNoLinks(entryName, localFolder!!, name)
+                extracted.add(File(localFolder!!, name))
+                zipFile.extractEntryNoLinks(entryName, localFolder, name)
                 file.copy(localName = name)
             } ?: file.takeIf { keptAttachment(subFolder, it.localName) }
         } finally {
@@ -838,11 +862,23 @@ suspend fun ContextWrapper.importAudio(original: File, deleteOriginalFile: Boole
     }
 }
 
-/** Restores the theme and the accent saved by [exportAsZip], if the backup contains them. */
-private fun ContextWrapper.importAppearance(zipFile: ZipFile) {
+/**
+ * The theme and the accent saved by [exportAsZip], `null` if the backup does not contain them (or
+ * they can't be read). Applied by [applyAppearance], once the notes are restored.
+ */
+private fun ContextWrapper.readAppearance(zipFile: ZipFile): JSONObject? {
+    return try {
+        val header = zipFile.getFileHeader(APPEARANCE_FILE_NAME) ?: return null
+        zipFile.getInputStream(header).use { JSONObject(it.bufferedReader().readText()) }
+    } catch (e: Exception) {
+        log(TAG, "Reading the theme of the backup failed", throwable = e)
+        null
+    }
+}
+
+/** Restores the theme and the accent [json] read by [readAppearance]. */
+private fun ContextWrapper.applyAppearance(json: JSONObject) {
     try {
-        val header = zipFile.getFileHeader(APPEARANCE_FILE_NAME) ?: return
-        val json = zipFile.getInputStream(header).use { JSONObject(it.bufferedReader().readText()) }
         NotesPreferences.getInstance(this)
             .applyAppearance(
                 json.optInt(NotesPreferences.THEME_MODE_KEY, baseConfig.themeMode),
@@ -850,5 +886,47 @@ private fun ContextWrapper.importAppearance(zipFile: ZipFile) {
             )
     } catch (e: Exception) {
         log(TAG, "Restoring the theme of the backup failed", throwable = e)
+    }
+}
+
+/**
+ * Deletes the files of [created], attachments just written by a restore or an import, that no note
+ * has: the notes skipped (duplicates, notes that could not be added), or all of them when the
+ * restore failed. Without this, they stayed in the folders of the app for ever (BUG-10-05). Only
+ * files of the operation are deleted, never one a note had before; when the notes can't be read,
+ * none is.
+ */
+suspend fun ContextWrapper.deleteUnreferencedAttachments(
+    dao: BaseNoteDao?,
+    created: Collection<File>,
+) {
+    val files = synchronized(created) { created.toList() }
+    if (files.isEmpty()) return
+    withContext(Dispatchers.IO) {
+        try {
+            if (dao == null) {
+                log(TAG, "Not deleting the attachments left: the notes can't be read")
+                return@withContext
+            }
+            val referenced = HashSet<String>()
+            dao.getAllImages().forEach { json ->
+                Converters.jsonToFiles(json).mapTo(referenced) { it.localName }
+            }
+            dao.getAllFiles().forEach { json ->
+                Converters.jsonToFiles(json).mapTo(referenced) { it.localName }
+            }
+            dao.getAllAudios().forEach { json ->
+                Converters.jsonToAudios(json).mapTo(referenced) { it.name }
+            }
+            files
+                .filter { it.name !in referenced }
+                .forEach { file ->
+                    if (file.exists() && !file.delete()) {
+                        log(TAG, "Could not delete the attachment left '${file.name}'")
+                    }
+                }
+        } catch (e: Exception) {
+            log(TAG, "Deleting the attachments left failed", throwable = e)
+        }
     }
 }
