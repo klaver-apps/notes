@@ -21,6 +21,7 @@ import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.mockAndroidLog
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.find
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,6 +29,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.framework
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.doAnswer
@@ -67,6 +69,18 @@ open class ListManagerTestBase {
             ListManager(recyclerView, changeHistory, preferences, inputMethodManager, {}, {}, null)
         // Prepare view holder
         `when`(recyclerView.findViewHolderForAdapterPosition(anyInt())).thenReturn(listItemVH)
+    }
+
+    /**
+     * Mockito keeps the state of the inline mocks in a static map with weak keys, but a stub keeps
+     * the last invocation that used it (`usedAt`) with its arguments: the callbacks passed to
+     * `submitList` reference the [ListManager], which references the mocked adapter, the key. The
+     * mocks of a test, their lists and all their history then stay in memory until the end of the
+     * run (the fuzzing filled the 512 MB of the test JVM).
+     */
+    @After
+    fun clearMocks() {
+        framework().clearInlineMocks()
     }
 
     protected fun setSorting(sorting: ListItemSort) {
