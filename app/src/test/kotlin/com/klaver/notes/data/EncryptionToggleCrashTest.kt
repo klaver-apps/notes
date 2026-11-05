@@ -31,7 +31,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -324,8 +323,10 @@ class EncryptionToggleCrashTest {
     // BUG-2-06
 
     /**
-     * Kills [killed] at every step, then the user goes on until the database is encrypted: the
-     * plain copies of the notes left, by step.
+     * Kills [killed] at every step, the app started again (which removes the copies left, see
+     * [NotesDatabase.removeLeftoverCopies]), then the user goes on until the database is encrypted:
+     * the plain copies of the notes left, by step. A copy exists on the disk when the app is
+     * killed: only the next start can delete it.
      */
     private fun plainCopiesLeftAfterKills(
         before: () -> Unit,
@@ -342,6 +343,8 @@ class EncryptionToggleCrashTest {
             NotesDatabase.endReplacement()
             NotesPreferences.clearInstance()
             preferences = NotesPreferences.getInstance(application)
+            // The next start, before the database is opened
+            NotesDatabase.removeLeftoverCopies(application, preferences)
             if (!NotesDatabase.getInternalDatabaseFile(application).isEncryptedDatabase(null)) {
                 after()
             }
@@ -351,9 +354,6 @@ class EncryptionToggleCrashTest {
         return leaks
     }
 
-    @Ignore(
-        "BUG-2-06: killed while the encryption is enabled or disabled, a plain copy of every note is left in the cache next to the encrypted database"
-    )
     @Test
     fun `killed while enabling the encryption, no plain copy of the notes is left`() {
         val leaks =
@@ -362,9 +362,6 @@ class EncryptionToggleCrashTest {
         assertEquals(listOf<String>(), leaks)
     }
 
-    @Ignore(
-        "BUG-2-06: killed while the encryption is enabled or disabled, a plain copy of every note is left in the cache next to the encrypted database"
-    )
     @Test
     fun `killed while disabling the encryption, no plain copy of the notes is left`() {
         val leaks =
@@ -375,6 +372,32 @@ class EncryptionToggleCrashTest {
             )
 
         assertEquals(listOf<String>(), leaks)
+    }
+
+    @Test
+    fun `the copies left are kept when the database is not usable`() {
+        install()
+        val databaseFile = NotesDatabase.getInternalDatabaseFile(application)
+        val copy = File(application.cacheDir, "${NotesDatabase.DATABASE_NAME}123-encrypt-backup")
+        val replacement =
+            File(databaseFile.parentFile, "${databaseFile.name}${NotesDatabase.REPLACEMENT_SUFFIX}")
+
+        // Encrypted, but no key to open it: the plain copy may be all that is left of the notes
+        encryptedDatabase.copyTo(databaseFile, overwrite = true)
+        plainDatabase.copyTo(copy, overwrite = true)
+        plainDatabase.copyTo(replacement, overwrite = true)
+        NotesDatabase.removeLeftoverCopies(application, preferences)
+        assertTrue(copy.exists() && replacement.exists())
+
+        // Not a database
+        databaseFile.writeText("SQLite format 3\u0000 but cut short")
+        NotesDatabase.removeLeftoverCopies(application, preferences)
+        assertTrue(copy.exists() && replacement.exists())
+
+        // A whole plain database: the copies go
+        plainDatabase.copyTo(databaseFile, overwrite = true)
+        NotesDatabase.removeLeftoverCopies(application, preferences)
+        assertFalse(copy.exists() || replacement.exists())
     }
 
     companion object {

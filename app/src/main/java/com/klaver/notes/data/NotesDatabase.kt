@@ -2,6 +2,8 @@ package com.klaver.notes.data
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.room.Database
@@ -120,6 +122,7 @@ abstract class NotesDatabase : RoomDatabase() {
                             instance.value = getTestDatabase(context)
                         } else {
                             val preferences = NotesPreferences.getInstance(context)
+                            removeLeftoverCopies(context, preferences)
                             instance.value = createInstance(context, preferences)
                         }
                     }
@@ -127,6 +130,86 @@ abstract class NotesDatabase : RoomDatabase() {
             }
             return instance
         }
+
+        /**
+         * Deletes the working copies of the database that an operation leaves when the app is
+         * killed during it: the copies of the cache (encryption, decryption, backups, import), many
+         * of them plain copies of every note even when the database is encrypted, and the
+         * replacement written next to the database. Called before the database is first opened, and
+         * at the end of the encryption flows.
+         *
+         * Only when the database is usable (see [isUsableDatabase]): else a copy may be the only
+         * version of the notes left, and they are all kept.
+         */
+        fun removeLeftoverCopies(context: ContextWrapper, preferences: NotesPreferences) {
+            try {
+                val databaseFiles =
+                    listOfNotNull(
+                        getInternalDatabaseFile(context),
+                        try {
+                            getExternalDatabaseFile(context)
+                        } catch (_: IllegalArgumentException) {
+                            null // No public folder
+                        },
+                    )
+                val leftovers =
+                    context.cacheDir
+                        .listFiles { file -> file.isFile && file.name.startsWith(DATABASE_NAME) }
+                        .orEmpty()
+                        .toList() +
+                        databaseFiles
+                            .map { File(it.parentFile, "${it.name}$REPLACEMENT_SUFFIX") }
+                            .filter { it.exists() }
+                if (leftovers.isEmpty()) {
+                    return
+                }
+                if (!isUsableDatabase(context, preferences, getCurrentDatabaseFile(context))) {
+                    context.log(
+                        DATABASE_NAME,
+                        "Database not usable, keeping the copies ${leftovers.map { it.name }}",
+                    )
+                    return
+                }
+                leftovers.forEach { file ->
+                    context.log(DATABASE_NAME, "Deleting the leftover copy '${file.name}'")
+                    file.delete()
+                }
+            } catch (e: Exception) {
+                // Never prevents the database from opening
+                context.log(DATABASE_NAME, "Removing leftover copies failed", throwable = e)
+            }
+        }
+
+        /**
+         * Whether [file] holds the notes: an encrypted database with the keys to open it, or a
+         * plain database that opens.
+         */
+        private fun isUsableDatabase(
+            context: ContextWrapper,
+            preferences: NotesPreferences,
+            file: File,
+        ): Boolean {
+            if (!file.isFile) return false
+            return if (file.isEncryptedDatabase(context)) {
+                (preferences.iv.value != null &&
+                    preferences.databaseEncryptionKey.value.isNotEmpty()) ||
+                    preferences.fallbackDatabaseEncryptionKey.value?.isNotEmpty() == true
+            } else {
+                try {
+                    SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
+                        .use { db ->
+                            db.rawQuery("SELECT COUNT(*) FROM sqlite_master", null).use {
+                                it.moveToFirst()
+                            }
+                        }
+                } catch (_: SQLiteException) {
+                    false
+                }
+            }
+        }
+
+        /** Suffix of the copy written next to the database before it is replaced. */
+        const val REPLACEMENT_SUFFIX = "-replacement"
 
         fun clearInstance() {
             synchronized(this) {
