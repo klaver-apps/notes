@@ -389,7 +389,7 @@ open class NoteModel(
     fun getBaseNote(): BaseNote {
         val spans = getFilteredSpans(body)
         val body = this.body.toString()
-        val nonEmptyItems = this.items.filter { item -> item.body.isNotEmpty() }
+        val nonEmptyItems = this.items.withoutEmptyItems()
         return BaseNote(
             id,
             type,
@@ -410,6 +410,18 @@ open class NoteModel(
             viewMode.value,
             isPinnedToStatus,
         )
+    }
+
+    /**
+     * The items without text are not saved, but a task without text that has subtasks with text:
+     * without it, its subtasks would become those of the task above once the note is reopened.
+     */
+    private fun List<ListItem>.withoutEmptyItems(): List<ListItem> {
+        return filterIndexed { index, item ->
+            item.body.isNotEmpty() ||
+                (!item.isChild &&
+                    drop(index + 1).takeWhile { it.isChild }.any { it.body.isNotEmpty() })
+        }
     }
 
     private fun getFilteredSpans(spanned: Spanned): ArrayList<SpanRepresentation> {
