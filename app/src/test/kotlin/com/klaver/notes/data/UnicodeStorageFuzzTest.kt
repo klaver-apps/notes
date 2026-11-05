@@ -49,9 +49,9 @@ class UnicodeStorageFuzzTest {
                 "\u0085",
                 " ",
                 " ",
-                "﻿",
+                "\uFEFF",
                 "�",
-                "￾",
+                "\uFFFE",
                 "￿",
                 "\"",
                 "\\",
@@ -165,11 +165,16 @@ class UnicodeStorageFuzzTest {
 
     private lateinit var database: NotesDatabase
 
+    /**
+     * The factory of the app's database (NotesDatabase.createInstance): its texts are bound as
+     * SQLite stores them unchanged (BUG-7-01, BUG-7-07).
+     */
     @Before
     fun setUp() {
         val application = ApplicationProvider.getApplicationContext<Application>()
         database =
             Room.inMemoryDatabaseBuilder(application, NotesDatabase::class.java)
+                .openHelperFactory(BackupOpenHelperFactory(application))
                 .allowMainThreadQueries()
                 .build()
     }
@@ -183,9 +188,6 @@ class UnicodeStorageFuzzTest {
         get() = database.getBaseNoteDao()
 
     private fun save(note: BaseNote): BaseNote = runBlocking { dao.get(dao.insert(note))!! }
-
-    /** Texts that SQLite takes for a byte order mark when they start with it (BUG-7-01). */
-    private fun startsWithBom(text: String) = text.startsWith('﻿') || text.startsWith('￾')
 
     private fun BaseNote.jsonTexts() =
         listOf(
@@ -227,14 +229,12 @@ class UnicodeStorageFuzzTest {
 
     /**
      * The columns of plain text (title, text of a note, label of the label table) come back
-     * exactly, for texts without lone surrogates: SQLite reads a lone surrogate with the character
-     * after it (left as is, see the report). Texts starting with a byte order mark are BUG-7-01:
-     * counted.
+     * exactly, for texts without lone surrogates (see the test of BUG-7-07 for them), byte order
+     * marks at the start included (BUG-7-01).
      */
     @Test
     fun `plain texts without lone surrogates come back as they were`() {
         val failures = mutableListOf<String>()
-        var bom = 0
         for (seed in 0 until 400) {
             val random = Random(seed)
             val title = randomUnicode(random).filterNot { it.isSurrogate() } + "😀"
@@ -251,17 +251,12 @@ class UnicodeStorageFuzzTest {
                     Triple("label", label, labels.singleOrNull()),
                 )
                 .forEach { (name, before, after) ->
-                    when {
-                        before == after -> {}
-                        startsWithBom(before) -> bom++
-                        else ->
-                            failures +=
-                                "seed $seed $name: ${before.visible()} -> ${after?.visible()}"
+                    if (before != after) {
+                        failures += "seed $seed $name: ${before.visible()} -> ${after?.visible()}"
                     }
                 }
             if (failures.size > 5) break
         }
-        println("UnicodeStorageFuzzTest: $bom texts starting with a byte order mark (BUG-7-01)")
         assertEquals(failures.joinToString("\n"), 0, failures.size)
     }
 
@@ -270,15 +265,14 @@ class UnicodeStorageFuzzTest {
      * one starting with U+FFFE is read with its bytes swapped. The styles of the text are then one
      * character off.
      */
-    @org.junit.Ignore("BUG-7-01: un texte qui commence par U+FEFF ou U+FFFE est abîmé en base")
     @Test
     fun `a text starting with a byte order mark is saved as it is`() {
-        val body = "﻿Bonjour le monde"
+        val body = "\uFEFFBonjour le monde"
         val note =
             randomNote(Random(0))
                 .copy(
                     type = Type.NOTE,
-                    title = "￾Titre",
+                    title = "\uFFFETitre",
                     body = body,
                     spans = listOf(SpanRepresentation(1, 8, bold = true)),
                     items = listOf(),
@@ -288,14 +282,69 @@ class UnicodeStorageFuzzTest {
 
         assertEquals("Bonjour", saved.body.substring(saved.spans[0].start, saved.spans[0].end))
         assertEquals(body, saved.body)
-        assertEquals("￾Titre", saved.title)
+        assertEquals("\uFFFETitre", saved.title)
+        // Saved again as it was read: still the same (one byte order mark more is not kept)
+        assertEquals(saved, save(saved))
+    }
+
+    /**
+     * BUG-7-01: a label starting with U+FEFF or U+FFFE, in the label table and in the note: the
+     * notes of the label are found, renamed and deleted with it.
+     */
+    @Test
+    fun `a label starting with a byte order mark keeps its notes`() {
+        val commonDao = database.getCommonDao()
+        for (label in listOf("\uFEFFMaison", "\uFFFEMaison", "\uFEFF\uFEFF", "\uFFFE")) {
+            runBlocking { database.getLabelDao().insert(Label(label, 0)) }
+            val id = runBlocking { dao.insert(randomNote(Random(4)).copy(labels = listOf(label))) }
+            val stored = runBlocking { database.getLabelDao().getAll().first() }.single().value
+            assertEquals(label.visible(), stored.visible())
+            assertEquals(true, runBlocking { database.getLabelDao().exists(label) })
+            assertEquals(listOf(id), notesOf(stored))
+            runBlocking { commonDao.updateLabel(stored, "\uFEFF$label") }
+            assertEquals(listOf("\uFEFF$label"), dao.get(id)!!.labels)
+            assertEquals(listOf(id), notesOf("\uFEFF$label"))
+            runBlocking { commonDao.deleteLabel("\uFEFF$label") }
+            assertEquals(listOf<String>(), dao.get(id)!!.labels)
+            assertEquals(listOf<Label>(), runBlocking { database.getLabelDao().getAll().first() })
+            database.clearAllTables()
+        }
+    }
+
+    /**
+     * BUG-7-07: a lone surrogate (half of an emoji, from an unusual paste) in a plain column was
+     * read by SQLite together with the character after it: that character was lost, and a lone low
+     * surrogate before an emoji broke the emoji and the character after it. The lone surrogate
+     * becomes U+FFFD, every other character is kept, and the styles stay on their characters.
+     */
+    @Test
+    fun `a lone surrogate in a text keeps the characters after it`() {
+        val body = "Maison\uD83D et jardin \uDE00\uD83D\uDE00!"
+        val note =
+            randomNote(Random(5))
+                .copy(
+                    type = Type.NOTE,
+                    title = "Titre\uDBFFx",
+                    body = body,
+                    spans = listOf(SpanRepresentation(8, 10, bold = true)),
+                    items = listOf(),
+                )
+
+        val saved = save(note)
+
+        assertEquals("Maison\uFFFD et jardin \uFFFD\uD83D\uDE00!".visible(), saved.body.visible())
+        assertEquals("et", saved.body.substring(saved.spans[0].start, saved.spans[0].end))
+        assertEquals("Titre\uFFFDx", saved.title)
+        // At the end, SQLite keeps it as it is
+        assertEquals("Fin\uD83D", save(note.copy(title = "Fin\uD83D")).title)
     }
 
     private fun notesOf(label: String) = runBlocking { dao.getByLabel(label).first() }.map { it.id }
 
     /**
-     * Random labels (no lone surrogate, no byte order mark at the start): the notes of a label are
-     * found, a label renamed is renamed in its notes, a label deleted is removed from them.
+     * Random labels (no lone surrogate, byte order marks at the start included): the notes of a
+     * label are found, a label renamed is renamed in its notes, a label deleted is removed from
+     * them.
      */
     @Test
     fun `labels with random unicode stay consistent with their notes`() {
@@ -303,8 +352,7 @@ class UnicodeStorageFuzzTest {
         val commonDao = database.getCommonDao()
         for (seed in 0 until 200) {
             val random = Random(seed)
-            fun label() =
-                randomUnicode(random, 6).filterNot { it.isSurrogate() }.trimStart('﻿', '￾') + seed
+            fun label() = randomUnicode(random, 6).filterNot { it.isSurrogate() } + seed
             val label = label()
             val other = label() + "b"
             runBlocking { database.getLabelDao().insert(Label(label, 0)) }

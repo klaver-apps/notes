@@ -11,7 +11,8 @@ private const val TAG = "BackupOpenHelperFactory"
 
 /**
  * Default [SupportSQLiteOpenHelper.Factory] that creates database dump before default factory
- * deletes the db.
+ * deletes the db. Its texts are bound as SQLite stores them unchanged
+ * ([TextBindingOpenHelperFactory]).
  */
 open class BackupOpenHelperFactory(
     private val app: ContextWrapper,
@@ -21,15 +22,16 @@ open class BackupOpenHelperFactory(
     override fun create(
         configuration: SupportSQLiteOpenHelper.Configuration
     ): SupportSQLiteOpenHelper =
-        delegate.create(
-            SupportSQLiteOpenHelper.Configuration(
-                configuration.context,
-                configuration.name,
-                RecordingCallback(configuration.callback, app),
-                configuration.useNoBackupDirectory,
-                configuration.allowDataLossOnRecovery,
+        TextBindingOpenHelperFactory(delegate)
+            .create(
+                SupportSQLiteOpenHelper.Configuration(
+                    configuration.context,
+                    configuration.name,
+                    RecordingCallback(configuration.callback, app),
+                    configuration.useNoBackupDirectory,
+                    configuration.allowDataLossOnRecovery,
+                )
             )
-        )
 
     open class RecordingCallback(
         private val delegate: SupportSQLiteOpenHelper.Callback,
