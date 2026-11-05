@@ -22,6 +22,31 @@ suspend fun Context.moveBaseNotes(baseNoteDao: BaseNoteDao, ids: LongArray, fold
 }
 
 /**
+ * Undoes the move of the note [id] from its editor to [movedTo] ("Annuler" of the list it goes back
+ * to): it goes back to [folderFrom], with [modifiedTimestamp], its date of modification without the
+ * move (see NoteModel.modifiedTimestampWithoutMove), as [moveBaseNotesBack] does for a selection.
+ * Without this date, the note is only moved back.
+ */
+suspend fun Context.moveBaseNoteBack(
+    baseNoteDao: BaseNoteDao,
+    id: Long,
+    folderFrom: Folder,
+    movedTo: Folder,
+    modifiedTimestamp: Long?,
+) {
+    val note = baseNoteDao.get(id)
+    if (note == null || modifiedTimestamp == null) {
+        moveBaseNotes(baseNoteDao, longArrayOf(id), folderFrom)
+        return
+    }
+    moveBaseNotesBack(
+        baseNoteDao,
+        listOf(note.copy(folder = folderFrom, modifiedTimestamp = modifiedTimestamp)),
+        movedTo,
+    )
+}
+
+/**
  * Undoes [moveBaseNotes] of [notesBefore] to [movedTo] ("Annuler"): each note goes back to the
  * folder it was in, with the date of modification it had. A move to the deleted notes sets this
  * date (it is the date the note was deleted, see [BaseNoteDao.getDeletedNoteIdsOlderThan]), and so

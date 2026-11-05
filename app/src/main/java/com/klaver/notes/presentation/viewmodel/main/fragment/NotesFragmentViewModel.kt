@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.dao.moveBaseNoteBack
 import com.klaver.notes.data.dao.moveBaseNotes
 import com.klaver.notes.data.dao.moveBaseNotesBack
 import com.klaver.notes.data.model.BaseNote
@@ -109,6 +110,16 @@ class NotesFragmentViewModel(app: Application, preferences: NotesPreferences) :
             } finally {
                 callable?.invoke()
             }
+        }
+    }
+
+    /**
+     * "Annuler" of a note moved from its editor: see [com.klaver.notes.data.dao.moveBaseNoteBack].
+     */
+    fun moveBaseNoteBack(id: Long, folderFrom: Folder, movedTo: Folder, modifiedTimestamp: Long?) {
+        val dao = baseNoteDao ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            app.moveBaseNoteBack(dao, id, folderFrom, movedTo, modifiedTimestamp)
         }
     }
 

@@ -168,6 +168,12 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     override fun finish() {
         lifecycleScope.launch(Dispatchers.Main.immediate) {
             if (!closeWithoutSaving) checkSave()
+            // Moved from the editor: the date "Annuler" gives back to the note
+            if (resultData.hasExtra(EXTRA_NOTE_ID)) {
+                noteModel.modifiedTimestampWithoutMove?.let {
+                    resultData.putExtra(EXTRA_MODIFIED_TIMESTAMP, it)
+                }
+            }
             isNoteChanged.value = noteModel.isEdited
             if (noteModel.isEdited) {
                 resultData.putExtra(EXTRA_NOTE_EDITED, true)
@@ -1259,6 +1265,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         const val EXTRA_NOTE_ID = "notallyx.intent.extra.NOTE_ID"
         const val EXTRA_FOLDER_FROM = "notallyx.intent.extra.FOLDER_FROM"
         const val EXTRA_FOLDER_TO = "notallyx.intent.extra.FOLDER_TO"
+        /** The date of modification of a note moved from its editor, without the move. */
+        const val EXTRA_MODIFIED_TIMESTAMP = "notes.intent.extra.MODIFIED_TIMESTAMP"
         /** Whether the note has been changed: the list it was opened from goes back to its top. */
         const val EXTRA_NOTE_EDITED = "notes.intent.extra.NOTE_EDITED"
 
