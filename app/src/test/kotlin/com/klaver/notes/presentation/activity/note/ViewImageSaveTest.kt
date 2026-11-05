@@ -230,7 +230,11 @@ class ViewImageSaveTest {
             "com.klaver.notes.test.pipe",
         )
         val crashes = saveImageTo(Uri.parse("content://com.klaver.notes.test.pipe/copy.png"))
-        Thread.sleep(200)
+        // The provider writes what it reads from the pipe on its own thread: up to 5 s on a busy
+        // machine (a fixed wait of 200 ms was sometimes too short)
+        val copy = File(context.cacheDir, "copy.png")
+        val deadline = System.currentTimeMillis() + 5_000
+        while (copy.length() < 2048 && System.currentTimeMillis() < deadline) Thread.sleep(20)
 
         assertEquals(listOf<String>(), crashes.map { it.toString() })
         assertEquals(2048, File(context.cacheDir, "copy.png").length())
