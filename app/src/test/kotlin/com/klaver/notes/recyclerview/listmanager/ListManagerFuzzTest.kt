@@ -29,6 +29,7 @@ import org.junit.Ignore
 import org.junit.Test
 import org.mockito.Answers
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.framework
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.withSettings
@@ -104,6 +105,8 @@ class ListManagerFuzzTest : ListManagerTestBase() {
             mockAndroidLog()
             logMocked = true
         }
+        // The mocks of the previous sequence: retained by their stubs otherwise (see clearMocks)
+        framework().clearInlineMocks()
         // MockK records every call to Log: forgotten, or the memory fills up
         clearStaticMockk(Log::class, answers = false, recordedCalls = true, childMocks = false)
         commitCallbacks.clear()
