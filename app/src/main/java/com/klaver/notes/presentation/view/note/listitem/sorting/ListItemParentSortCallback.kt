@@ -35,7 +35,7 @@ open class ListItemParentSortCallback(adapter: RecyclerView.Adapter<*>?) :
                         items?.findParent(item2)?.second ?: return compareItems(item1, item2)
                     }
                 return when {
-                    item1.id == parent2.id -> compareItems(item1, item2)
+                    item1.id == parent2.id -> compareParentAndChild(item1, item2)
                     else -> compare(item1, parent2)
                 }
             }
@@ -48,7 +48,7 @@ open class ListItemParentSortCallback(adapter: RecyclerView.Adapter<*>?) :
                         items?.findParent(item1)?.second ?: return compareItems(item1, item2)
                     }
                 when {
-                    item2.id == parent1.id -> compareItems(item1, item2)
+                    item2.id == parent1.id -> compareParentAndChild(item1, item2)
                     else -> compare(parent1, item2)
                 }
             }
@@ -68,6 +68,10 @@ open class ListItemParentSortCallback(adapter: RecyclerView.Adapter<*>?) :
             }
         }
     }
+
+    /** [item1] and [item2] are a task and one of its subtasks, in any order. */
+    protected open fun compareParentAndChild(item1: ListItem, item2: ListItem): Int =
+        compareItems(item1, item2)
 
     protected open fun compareItems(item1: ListItem, item2: ListItem): Int {
         val orderCmp = item1.order!!.compareTo(item2.order!!)
