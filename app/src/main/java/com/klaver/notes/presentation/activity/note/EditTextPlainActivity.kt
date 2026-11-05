@@ -1,11 +1,14 @@
 package com.klaver.notes.presentation.activity.note
 
+import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_CREATE_DOCUMENT
 import android.content.Intent.CATEGORY_OPENABLE
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.Editable
+import android.util.Log
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import androidx.activity.result.ActivityResultLauncher
@@ -32,8 +35,10 @@ import com.klaver.notes.utils.writeWhole
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +87,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         }
         draftName = savedInstanceState?.getString(EXTRA_DRAFT_NAME) ?: UUID.randomUUID().toString()
         restoredState = savedInstanceState
+        draftsInUse += draftName
         setupActivityResultLaunchers()
         super.onCreate(savedInstanceState)
         // The text is kept by onSaveInstanceState, which also keeps a text too big for the saved
@@ -91,6 +97,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
 
     override fun onDestroy() {
         super.onDestroy()
+        draftsInUse -= draftName
         if (isFinishing) {
             val draft = draftFile(draftName)
             draftScope.launch { draft.delete() }
@@ -227,7 +234,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         return text?.let { Editable.Factory.getInstance().newEditable(it) }
     }
 
-    private fun draftFile(name: String) = File(File(cacheDir, DRAFTS_FOLDER), name)
+    private fun draftFile(name: String) = draftsFolder(this).resolve(name)
 
     override suspend fun highlightSearchResults(search: String): Int {
         binding.EnterBody.clearHighlights()
@@ -388,6 +395,41 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         /** The files of the texts kept are written and deleted one at a time, in order. */
         private val draftScope =
             CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+        /** The drafts of the editors of this process: never deleted by [deleteOrphanDrafts]. */
+        private val draftsInUse: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /** Age beyond which a draft no editor uses is deleted, see [deleteOrphanDrafts]. */
+        internal const val ORPHAN_DRAFT_AGE_MS = 7L * 24 * 60 * 60 * 1000
+
+        private fun draftsFolder(context: Context) = File(context.cacheDir, DRAFTS_FOLDER)
+
+        /**
+         * Deletes the drafts that no editor will read again: the text typed in a file, kept in
+         * clear in the cache, should not stay there once useless. A draft is only deleted by its
+         * editor once closed: it stays when the app crashes, or when the task is removed from the
+         * recent apps while the process is dead (the editor never comes back). Deleted at the start
+         * of the app, unless used by an editor of this process: a draft written before the device
+         * started (a saved state does not survive a restart), or not written again for
+         * [ORPHAN_DRAFT_AGE_MS] (each stop of its editor writes it again). The files of a writing
+         * cut ("<name>.tmp") too.
+         */
+        fun deleteOrphanDrafts(context: Context): Job {
+            val folder = draftsFolder(context)
+            return draftScope.launch {
+                val now = System.currentTimeMillis()
+                val bootTime = now - SystemClock.elapsedRealtime()
+                folder.listFiles()?.forEach { draft ->
+                    val modified = draft.lastModified()
+                    val orphan =
+                        draft.name.removeSuffix(".tmp") !in draftsInUse &&
+                            (modified < bootTime || now - modified > ORPHAN_DRAFT_AGE_MS)
+                    if (orphan && !draft.delete()) {
+                        Log.w(TAG, "Deleting a draft left failed")
+                    }
+                }
+            }
+        }
 
         /**
          * Characters of text kept in the saved state, about 2 bytes each: beyond, the text is kept

@@ -19,6 +19,7 @@ import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.di.appModules
+import com.klaver.notes.presentation.activity.note.EditTextPlainActivity
 import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
@@ -80,6 +81,8 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
         lastNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         if (isTestRunner()) return
         restorePinnedNotifications()
+        // The texts typed in a file that no editor will read again (privacy)
+        EditTextPlainActivity.deleteOrphanDrafts(this)
 
         applicationScope.launch {
             preferences.backupsFolder.flow.withPrevious().collect {
