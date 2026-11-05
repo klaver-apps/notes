@@ -14,6 +14,7 @@ import androidx.core.os.BundleCompat
 import androidx.lifecycle.lifecycleScope
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
+import com.klaver.notes.data.model.SharedNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.addIconButton
 import com.klaver.notes.presentation.alertDialogBuilder
@@ -52,6 +53,12 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
     val originalFileUri: StateFlow<Uri?>
         field = MutableStateFlow<Uri?>(null)
 
+    /**
+     * The file opened, when it is longer than a note: shown cut, it is not saved over (its end
+     * would be lost), only to another file.
+     */
+    private var truncatedFileUri: Uri? = null
+
     /** Name of the file that keeps a text too big for the saved state (see [saveUnsavedBody]). */
     private lateinit var draftName: String
 
@@ -64,6 +71,9 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         savedInstanceState
             ?.let { BundleCompat.getParcelable(it, EXTRA_FILE_URI, Uri::class.java) }
             ?.let { originalFileUri.value = it }
+        truncatedFileUri = savedInstanceState?.let {
+            BundleCompat.getParcelable(it, EXTRA_TRUNCATED_FILE_URI, Uri::class.java)
+        }
         draftName = savedInstanceState?.getString(EXTRA_DRAFT_NAME) ?: UUID.randomUUID().toString()
         setupActivityResultLaunchers()
         super.onCreate(savedInstanceState)
@@ -135,6 +145,7 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
             putInt(EXTRA_SELECTION_START, binding.EnterBody.selectionStart)
             putInt(EXTRA_SELECTION_END, binding.EnterBody.selectionEnd)
             originalFileUri.value?.let { putParcelable(EXTRA_FILE_URI, it) }
+            truncatedFileUri?.let { putParcelable(EXTRA_TRUNCATED_FILE_URI, it) }
             putString(EXTRA_DRAFT_NAME, draftName)
         }
         // Not loaded yet (the file still being read): the file is read again
@@ -168,6 +179,10 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
                 }
             }
         }
+    }
+
+    override fun onSharedNoteLoaded(sharedNote: SharedNote) {
+        if (sharedNote.truncated) truncatedFileUri = intent.data
     }
 
     override suspend fun restoreUnsavedBody(savedInstanceState: Bundle?): Editable? {
@@ -261,16 +276,17 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         binding.BottomAppBarRight.apply {
             removeAllViews()
             addIconButton(CommonsR.string.save, R.drawable.save, colorInt) {
-                originalFileUri.value?.let { uri -> saveToUri(uri) }
+                originalFileUri.value?.let { uri ->
+                    if (uri == truncatedFileUri) {
+                        alertDialogBuilder()
+                            .setMessage(R.string.file_too_long_to_save)
+                            .setPositiveButton(R.string.save_to_device) { _, _ -> saveAs() }
+                            .setCancelButton()
+                            .show()
+                    } else saveToUri(uri)
+                }
             }
-            addIconButton(R.string.save_to_device, R.drawable.save_as, colorInt) {
-                val intent =
-                    Intent(ACTION_CREATE_DOCUMENT).apply {
-                        addCategory(CATEGORY_OPENABLE)
-                        this.type = "text/*"
-                    }
-                saveAsActivityResultLauncher.launch(intent)
-            }
+            addIconButton(R.string.save_to_device, R.drawable.save_as, colorInt) { saveAs() }
         }
         setBottomAppBarColor(barColor)
     }
@@ -287,6 +303,15 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
                     redo?.isEnabled = canRedo
                 }
             }
+    }
+
+    private fun saveAs() {
+        val intent =
+            Intent(ACTION_CREATE_DOCUMENT).apply {
+                addCategory(CATEGORY_OPENABLE)
+                this.type = "text/*"
+            }
+        saveAsActivityResultLauncher.launch(intent)
     }
 
     private fun saveToUri(uri: Uri) {
@@ -332,6 +357,8 @@ class EditTextPlainActivity : EditActivity(Type.NOTE) {
         private const val EXTRA_TEXT_IN_DRAFT = "notes.intent.extra.PLAIN_TEXT_IN_DRAFT"
         private const val EXTRA_DRAFT_NAME = "notes.intent.extra.PLAIN_TEXT_DRAFT_NAME"
         private const val EXTRA_FILE_URI = "notes.intent.extra.PLAIN_TEXT_FILE_URI"
+        private const val EXTRA_TRUNCATED_FILE_URI =
+            "notes.intent.extra.PLAIN_TEXT_TRUNCATED_FILE_URI"
         private const val DRAFTS_FOLDER = "plain_text_drafts"
 
         /** The files of the texts kept are written and deleted one at a time, in order. */

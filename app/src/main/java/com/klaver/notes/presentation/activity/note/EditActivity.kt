@@ -305,7 +305,11 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         if (!alreadyLoaded && noteModel.isNewNote) {
             when {
                 restoredBody != null -> noteModel.body = restoredBody
-                sharedNote != null -> if (!unreadable) handleSharedNote(sharedNote)
+                sharedNote != null ->
+                    if (!unreadable) {
+                        handleSharedNote(sharedNote)
+                        onSharedNoteLoaded(sharedNote)
+                    }
                 intent.action !in SHARED_ACTIONS ->
                     intent.getStringExtra(EXTRA_DISPLAYED_LABEL)?.let {
                         noteModel.setLabels(listOf(it))
@@ -335,6 +339,9 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
      * [EditTextPlainActivity]), or `null`.
      */
     protected open suspend fun restoreUnsavedBody(savedInstanceState: Bundle?): Editable? = null
+
+    /** Called once the shared note or the file opened is in the new note. */
+    protected open fun onSharedNoteLoaded(sharedNote: SharedNote) {}
 
     /** Closed without anything to save: a file opened that could not be read. */
     private var closeWithoutSaving = false

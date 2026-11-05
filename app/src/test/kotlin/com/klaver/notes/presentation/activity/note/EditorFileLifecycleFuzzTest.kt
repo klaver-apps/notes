@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.klaver.commons.R as CommonsR
@@ -43,6 +44,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowToast
 
@@ -615,6 +617,38 @@ class EditorFileLifecycleFuzzTest {
             ),
             results,
         )
+    }
+
+    // BUG-5-12
+
+    /**
+     * A file longer than a note opened in the plain text editor is shown cut: "Save" would write
+     * the text cut over the file, and its end would be lost. The editor refuses, and says to save
+     * to another file.
+     */
+    @Test
+    fun `the plain text editor does not save a file opened cut over it`() {
+        val content = "a".repeat(MAX_BODY_CHAR_LENGTH) + " et sa fin"
+        val file = File(context.cacheDir, "long.txt").apply { writeText(content) }
+        val controller =
+            Robolectric.buildActivity(
+                    EditTextPlainActivity::class.java,
+                    fileIntent(EditTextPlainActivity::class.java, Uri.fromFile(file)),
+                )
+                .setup()
+        idle()
+        assertEquals(MAX_BODY_CHAR_LENGTH, controller.get().body.text.length)
+
+        controller.get().button(CommonsR.string.save).performClick()
+        idle()
+
+        assertEquals(content, file.readText())
+        val dialog = ShadowDialog.getLatestDialog()
+        assertEquals(
+            context.getString(R.string.file_too_long_to_save),
+            dialog?.findViewById<TextView>(android.R.id.message)?.text?.toString(),
+        )
+        controller.close()
     }
 
     // Fuzzing of the life of a new note
