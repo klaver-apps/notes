@@ -2,6 +2,7 @@ package com.klaver.notes.presentation.activity.note
 
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.WindowInsets
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
@@ -229,8 +230,20 @@ class EditListActivity : EditActivity(Type.LIST) {
      * them to be created: the others are laid out once it is drawn.
      */
     private fun limitListsToFirstScreen() {
-        binding.MainListView.limitToFirstScreen()
-        binding.CheckedListView.limitToFirstScreen()
+        // Height of the window between the toolbar and the bottom bar, evaluated when the lists are
+        // measured: the note can be loaded before the first layout of the window (the toolbar is
+        // measured before the scroll view, the bottom bar maybe not yet)
+        val visibleHeight = {
+            val window = windowManager.currentWindowMetrics
+            val bars = window.windowInsets.getInsets(WindowInsets.Type.systemBars())
+            window.bounds.height() -
+                bars.top -
+                maxOf(bars.bottom, binding.BottomAppBarLayout.measuredHeight) -
+                binding.Toolbar.measuredHeight -
+                binding.ToolbarDivider.measuredHeight
+        }
+        binding.MainListView.limitToFirstScreen(visibleHeight)
+        binding.CheckedListView.limitToFirstScreen(visibleHeight)
         binding.MainListView.doOnPreDraw { binding.MainListView.post { removeFirstScreenLimits() } }
     }
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Under the last subtask of a task: adds a subtask at the end of them, see ListItemVH. Inflated
+     from a ViewStub of recycler_list_item, which gives its position -->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/TextView.Clickable"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:drawablePadding="@dimen/ardoise_space_3"
+    android:gravity="center_vertical"
+    android:minHeight="40dp"
+    android:paddingStart="62dp"
+    android:paddingEnd="@dimen/ardoise_space_5"
+    android:text="@string/add_subtask"
+    android:textAppearance="@style/TextAppearance.Ardoise.Body"
+    android:textIsSelectable="false"
+    app:drawableStartCompat="@drawable/add" />

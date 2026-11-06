@@ -14,6 +14,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.InputMethodManager
 import android.widget.CompoundButton.OnCheckedChangeListener
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.TextView.INVISIBLE
 import android.widget.TextView.VISIBLE
 import androidx.annotation.ColorInt
@@ -92,13 +93,6 @@ class ListItemVH(
         binding.DragHandle.setOnTouchListener(::onDragTouch)
         binding.IndentSpace.isClickable = true
         binding.IndentSpace.setOnTouchListener(::onDragTouch)
-
-        binding.AddSubtask.setOnClickListener {
-            if (absoluteAdapterPosition != NO_POSITION) {
-                // After this last subtask: the new item is a subtask of the same task
-                listManager.add(absoluteAdapterPosition + 1)
-            }
-        }
 
         binding.SwipeLayout.setOnDrawerChange { view, state, progress ->
             when (state) {
@@ -212,7 +206,7 @@ class ListItemVH(
         binding.Delete.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         binding.DragHandle.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         // Like "Add item": the primary color on notes without color
-        binding.AddSubtask.apply {
+        addSubtask?.apply {
             setTextColor(checkedColor)
             setCompoundDrawableTint(checkedColor)
             backgroundTintList = null
@@ -220,16 +214,46 @@ class ListItemVH(
     }
 
     /**
+     * Button adding a subtask after the last subtask of a task, created the first time it is shown:
+     * most items never show it, and creating it slows the opening of a list.
+     */
+    private var addSubtask: TextView? = null
+
+    private fun addSubtask(): TextView =
+        addSubtask
+            ?: (binding.AddSubtaskStub.inflate() as TextView).also { view ->
+                addSubtask = view
+                view.setOnClickListener {
+                    if (absoluteAdapterPosition != NO_POSITION) {
+                        // After this last subtask: the new item is a subtask of the same task
+                        listManager.add(absoluteAdapterPosition + 1)
+                    }
+                }
+                // Not bound yet: bind() colors it
+                if (backgroundColor != 0) {
+                    view.setControlsContrastColorForAllViews(backgroundColor)
+                    updateColors(backgroundColor)
+                }
+            }
+
+    /**
      * Shows, under the last subtask of a task, the button adding a subtask after it. [hidden] while
      * an item is dragged: it keeps its room, the list doesn't change height.
      */
     fun showAddSubtask(show: Boolean, hidden: Boolean) {
-        binding.AddSubtask.apply {
+        if (!show && addSubtask == null) return
+        addSubtask().apply {
             visibility = if (show) VISIBLE else GONE
             alpha = if (hidden) 0f else 1f
             isEnabled = !hidden
         }
     }
+
+    /** Badge of a dragged parent, created the first time it is shown, see [addSubtask]. */
+    private var dragBadge: TextView? = null
+
+    private fun dragBadge(): TextView =
+        dragBadge ?: (binding.DragBadgeStub.inflate() as TextView).also { dragBadge = it }
 
     /** Reveals the fine editing controls (drag handle, delete) only on the focused item. */
     private fun onFocusChanged(hasFocus: Boolean) {
@@ -273,7 +297,7 @@ class ListItemVH(
                 liftedColor(),
             )
         binding.Delete.visibility = INVISIBLE
-        if (binding.DragBadge.visibility == VISIBLE) {
+        if (dragBadge?.visibility == VISIBLE) {
             showSubtaskBadge(true)
         }
     }
@@ -290,11 +314,11 @@ class ListItemVH(
 
     /** Shows, on a parent whose subtasks are folded during a drag, a badge with their number. */
     fun showSubtaskBadge(show: Boolean) {
-        binding.DragBadge.apply {
-            if (!show || boundSubtaskCount == 0) {
-                visibility = GONE
-                return
-            }
+        if (!show || boundSubtaskCount == 0) {
+            dragBadge?.visibility = GONE
+            return
+        }
+        dragBadge().apply {
             val contentColor = context.getContrastFontColor(backgroundColor)
             val surfaceColor = if (lifted) liftedColor() else backgroundColor
             text =
