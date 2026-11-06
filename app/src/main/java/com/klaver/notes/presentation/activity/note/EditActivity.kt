@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.Editable
 import android.text.Spanned
 import android.text.style.URLSpan
@@ -18,6 +19,7 @@ import android.view.View
 import android.view.View.GONE
 import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.VISIBLE
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
@@ -253,6 +255,7 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         initialiseBinding()
         setContentView(binding.root)
         configureEdgeToEdgeInsets()
+        drawOnceNoteLoaded()
 
         initChangeHistory()
         lifecycleScope.launch {
@@ -277,6 +280,24 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 DEFAULT_EXCEPTION_HANDLER?.uncaughtException(thread, throwable)
             }
         }
+    }
+
+    /**
+     * The first frame waits for the note to be loaded (at most [FIRST_DRAW_TIMEOUT_MS]): the
+     * opening transition shows the note with its color, not an empty window.
+     */
+    private fun drawOnceNoteLoaded() {
+        val start = SystemClock.uptimeMillis()
+        binding.root.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val draw =
+                        isNoteLoaded || SystemClock.uptimeMillis() - start > FIRST_DRAW_TIMEOUT_MS
+                    if (draw) binding.root.viewTreeObserver.removeOnPreDrawListener(this)
+                    return draw
+                }
+            }
+        )
     }
 
     private suspend fun loadNote(
@@ -1251,6 +1272,8 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
     companion object {
         private const val TAG = "EditActivity"
         private const val MORE_OPTIONS_ITEM_ID = 100
+        /** How long the first frame waits for the note at most, see [drawOnceNoteLoaded]. */
+        private const val FIRST_DRAW_TIMEOUT_MS = 1_000L
         private val TOP_ACTIONS = listOf(EditAction.PIN)
         /** The actions of a note shared to the app or of a file opened with it. */
         private val SHARED_ACTIONS =

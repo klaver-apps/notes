@@ -2,6 +2,8 @@ package com.klaver.notes.presentation.activity.note
 
 import android.content.res.ColorStateList
 import android.os.Bundle
+import androidx.core.view.doOnNextLayout
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedList
@@ -213,11 +215,30 @@ class EditListActivity : EditActivity(Type.LIST) {
     }
 
     private fun RecyclerView.scrollToItemPosition(position: Int) {
-        post {
+        val scroll = Runnable {
             findViewHolderForAdapterPosition(position)?.itemView?.let {
                 binding.ScrollView.scrollTo(0, top + it.top)
             }
         }
+        // The item can be beyond the first screen, not laid out yet
+        if (removeFirstScreenLimits()) doOnNextLayout { post(scroll) } else post(scroll)
+    }
+
+    /**
+     * A long list is displayed with only the items of the first screen, without waiting for all of
+     * them to be created: the others are laid out once it is drawn.
+     */
+    private fun limitListsToFirstScreen() {
+        binding.MainListView.limitToFirstScreen()
+        binding.CheckedListView.limitToFirstScreen()
+        binding.MainListView.doOnPreDraw { binding.MainListView.post { removeFirstScreenLimits() } }
+    }
+
+    /** Whether the lists were limited to their first screen. */
+    private fun removeFirstScreenLimits(): Boolean {
+        val main = binding.MainListView.removeFirstScreenLimit()
+        val checked = binding.CheckedListView.removeFirstScreenLimit()
+        return main || checked
     }
 
     override fun configureUI() {
@@ -379,6 +400,8 @@ class EditListActivity : EditActivity(Type.LIST) {
             adapter?.submitList(initializedItems.toMutableList())
         }
         listManager.init(adapter!!, itemsChecked, adapterChecked)
+        // Recreated: the focused item to restore can be anywhere in the list
+        if (savedInstanceState == null) limitListsToFirstScreen()
         binding.MainListView.adapter = adapter
         adapter?.registerAdapterDataObserver(listChangesObserver)
         adapterChecked?.registerAdapterDataObserver(listChangesObserver)

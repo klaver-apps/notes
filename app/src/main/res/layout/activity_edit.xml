@@ -234,7 +234,7 @@
                     android:paddingEnd="@dimen/ardoise_space_6"
                     android:textAppearance="@style/TextAppearance.Ardoise.Body" />
 
-                <androidx.recyclerview.widget.RecyclerView
+                <com.klaver.notes.presentation.view.misc.FirstScreenRecyclerView
                     android:id="@+id/MainListView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -335,7 +335,7 @@
                         android:textIsSelectable="false" />
                 </LinearLayout>
 
-                <androidx.recyclerview.widget.RecyclerView
+                <com.klaver.notes.presentation.view.misc.FirstScreenRecyclerView
                     android:id="@+id/CheckedListView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
