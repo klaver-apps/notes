@@ -56,6 +56,7 @@ import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
 import com.klaver.notes.presentation.withAlpha
+import com.klaver.notes.presentation.withAlphaOver
 import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
 
@@ -381,9 +382,10 @@ class BaseNoteVH(
             binding.ListProgressText.setTextColor(secondaryColor)
             binding.ListProgress.apply {
                 setIndicatorColor(
-                    if (color == BaseNote.COLOR_DEFAULT) primary else controlsColor.withAlpha(0.75f)
+                    if (color == BaseNote.COLOR_DEFAULT) primary
+                    else controlsColor.withAlphaOver(0.75f, colorInt)
                 )
-                trackColor = controlsColor.withAlpha(0.14f)
+                trackColor = controlsColor.withAlphaOver(0.14f, colorInt)
             }
             // The image count badge is always displayed on a dark background
             binding.ImageViewMore.apply {

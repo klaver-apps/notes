@@ -788,6 +788,16 @@ fun @receiver:ColorInt Int.withAlpha(alpha: Float): Int {
     )
 }
 
+/**
+ * Opaque equivalent of this color at [alpha] over [background]. Needed by the Material progress
+ * indicators: they draw each rounded end as a rect plus a circle that overlap, which shows up as a
+ * darker half circle when the color is translucent.
+ */
+@ColorInt
+fun @receiver:ColorInt Int.withAlphaOver(alpha: Float, @ColorInt background: Int): Int {
+    return androidx.core.graphics.ColorUtils.compositeColors(withAlpha(alpha), background)
+}
+
 fun Context.getColorFromAttr(@AttrRes attr: Int): Int {
     val typedValue = TypedValue()
     val resolved = theme.resolveAttribute(attr, typedValue, true)
