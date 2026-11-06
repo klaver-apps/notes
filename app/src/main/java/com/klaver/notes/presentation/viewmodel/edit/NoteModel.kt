@@ -59,8 +59,10 @@ import com.klaver.notes.utils.scheduleReminder
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -336,14 +338,31 @@ open class NoteModel(
         labels = ArrayList(list)
     }
 
+    /** The note read ahead by [prefetch], with its id. */
+    private var prefetchedNote: Pair<Long, Deferred<BaseNote?>>? = null
+
+    /**
+     * Starts reading the note [id] from the database, while the editor is being created: [setState]
+     * then waits less for it.
+     */
+    fun prefetch(id: Long) {
+        val dao = baseNoteDao ?: return
+        prefetchedNote = id to viewModelScope.async(Dispatchers.IO) { dao.get(id) }
+    }
+
     suspend fun setState(id: Long, createInDb: Boolean = true) {
         // Another note: the saves still running for the one before write that one
         savedNote = SavedNote()
+        val prefetched = prefetchedNote?.takeIf { it.first == id }?.second
+        prefetchedNote = null
         if (id != 0L) {
             isNewNote = false
 
             val cachedNote = Cache.list.find { baseNote -> baseNote.id == id }
-            val baseNote = cachedNote ?: withContext(Dispatchers.IO) { baseNoteDao?.get(id) }
+            val baseNote =
+                cachedNote
+                    ?: prefetched?.await()
+                    ?: withContext(Dispatchers.IO) { baseNoteDao?.get(id) }
 
             if (baseNote != null) {
                 originalNote = baseNote.deepCopy()

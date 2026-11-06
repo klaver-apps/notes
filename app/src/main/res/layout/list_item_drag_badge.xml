@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- While a parent is dragged: how many subtasks travel folded under it. Inflated from a ViewStub
+     of recycler_list_item, which gives its position -->
+<TextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/ardoise_space_3"
+    android:paddingTop="@dimen/ardoise_space_1"
+    android:paddingEnd="@dimen/ardoise_space_3"
+    android:paddingBottom="@dimen/ardoise_space_1"
+    android:textAppearance="@style/TextAppearance.Ardoise.Caption" />

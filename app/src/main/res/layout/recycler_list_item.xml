@@ -87,38 +87,27 @@
         </RelativeLayout>
     </cn.leaqi.drawer.SwipeDrawer>
 
-    <!-- Under the last subtask of a task: adds a subtask at the end of them, see ListItemVH -->
-    <TextView
-        android:id="@+id/AddSubtask"
-        style="@style/TextView.Clickable"
+    <!-- Under the last subtask of a task: adds a subtask at the end of them. Only created for the
+         items that show it, see ListItemVH -->
+    <ViewStub
+        android:id="@+id/AddSubtaskStub"
+        android:inflatedId="@+id/AddSubtask"
+        android:layout="@layout/list_item_add_subtask"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/SwipeLayout"
-        android:drawablePadding="@dimen/ardoise_space_3"
-        android:gravity="center_vertical"
-        android:minHeight="40dp"
-        android:paddingStart="62dp"
-        android:paddingEnd="@dimen/ardoise_space_5"
-        android:text="@string/add_subtask"
-        android:textAppearance="@style/TextAppearance.Ardoise.Body"
-        android:textIsSelectable="false"
-        android:visibility="gone"
-        app:drawableStartCompat="@drawable/add" />
+        android:layout_below="@id/SwipeLayout" />
 
-    <!-- While a parent is dragged: how many subtasks travel folded under it -->
-    <TextView
-        android:id="@+id/DragBadge"
+    <!-- While a parent is dragged: how many subtasks travel folded under it. Only created then,
+         see ListItemVH -->
+    <ViewStub
+        android:id="@+id/DragBadgeStub"
+        android:inflatedId="@+id/DragBadge"
+        android:layout="@layout/list_item_drag_badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
         android:layout_centerVertical="true"
-        android:layout_marginEnd="@dimen/ardoise_space_4"
-        android:paddingStart="@dimen/ardoise_space_3"
-        android:paddingTop="@dimen/ardoise_space_1"
-        android:paddingEnd="@dimen/ardoise_space_3"
-        android:paddingBottom="@dimen/ardoise_space_1"
-        android:textAppearance="@style/TextAppearance.Ardoise.Caption"
-        android:visibility="gone" />
+        android:layout_marginEnd="@dimen/ardoise_space_4" />
 
     <ImageButton
         android:id="@+id/Delete"

@@ -252,7 +252,11 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         inputMethodManager =
             ContextCompat.getSystemService(baseContext, InputMethodManager::class.java)
         noteModel.type = type
+        // A note opened (not created nor recreated): read while the screen is created
+        val openedId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0L)
+        if (savedInstanceState == null && openedId != 0L) noteModel.prefetch(openedId)
         initialiseBinding()
+
         setContentView(binding.root)
         configureEdgeToEdgeInsets()
         drawOnceNoteLoaded()
