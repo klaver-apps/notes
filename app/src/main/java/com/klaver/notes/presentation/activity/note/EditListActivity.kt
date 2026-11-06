@@ -36,6 +36,7 @@ import com.klaver.notes.presentation.viewmodel.preference.EditListAction
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
 import com.klaver.notes.presentation.viewmodel.preference.callback
 import com.klaver.notes.presentation.withAlpha
+import com.klaver.notes.presentation.withAlphaOver
 import com.klaver.notes.utils.findAllOccurrences
 import com.klaver.notes.utils.indices
 import com.klaver.notes.utils.mapIndexedSuspended
@@ -423,8 +424,10 @@ class EditListActivity : EditActivity(Type.LIST) {
             setCompoundDrawableTint(accentColor)
         }
         binding.ListProgress.apply {
-            setIndicatorColor(if (isDefaultColor) accentColor else controlsColor.withAlpha(0.75f))
-            trackColor = controlsColor.withAlpha(0.14f)
+            setIndicatorColor(
+                if (isDefaultColor) accentColor else controlsColor.withAlphaOver(0.75f, colorInt)
+            )
+            trackColor = controlsColor.withAlphaOver(0.14f, colorInt)
         }
         binding.ListProgressText.setTextColor(controlsColor.withAlpha(0.72f))
         binding.CheckedHeaderChevron.imageTintList =
