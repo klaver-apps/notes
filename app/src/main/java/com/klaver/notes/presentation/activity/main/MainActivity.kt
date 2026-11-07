@@ -32,6 +32,7 @@ import androidx.navigation.navOptions
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.chip.Chip
 import com.klaver.commons.R as CommonsR
@@ -67,6 +68,7 @@ import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.tintIcons
+import com.klaver.notes.presentation.view.main.BaseNoteAdapter
 import com.klaver.notes.presentation.view.misc.AnchoredMenu
 import com.klaver.notes.presentation.view.misc.withArrowIcons
 import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
@@ -85,6 +87,7 @@ import com.klaver.notes.presentation.viewmodel.preference.directionLabels
 import com.klaver.notes.presentation.viewmodel.preference.labelResId
 import com.klaver.notes.presentation.viewmodel.progress.MigrationProgress
 import com.klaver.notes.utils.LATEST_DATA_SCHEMA
+import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.backup.exportNotes
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.runMigrations
@@ -138,6 +141,19 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
     var getCurrentFragmentNotes: (() -> Collection<BaseNote>?)? = null
 
+    /**
+     * Cards of notes shared by the screens of the notes (overview and its pages, hidden notes,
+     * archived, deleted, labels, search): a screen that comes back takes the cards of the one it
+     * replaces instead of creating them again. Creating a card is slow (about 20 ms on a Pixel 9a
+     * in debug): the overview created its cards again each time it came back, the screen froze
+     * about half a second.
+     */
+    val notesViewPool =
+        RecyclerView.RecycledViewPool().apply {
+            setMaxRecycledViews(BaseNoteAdapter.VIEW_TYPE_HEADER, 10)
+            setMaxRecycledViews(BaseNoteAdapter.VIEW_TYPE_NOTE, 60)
+        }
+
     override fun onSupportNavigateUp(): Boolean {
         when (navController.currentDestination?.id) {
             R.id.Search -> {
@@ -158,6 +174,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        Probe.install(this)
         setSupportActionBar(binding.Toolbar)
         // ⋮ icon of Commons, as in the search bar of the other apps
         binding.Toolbar.overflowIcon =
@@ -215,6 +232,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                         closeSearch()
                     } else if (destinationId !in ROOT_DESTINATIONS) {
                         // Secondary screen: back to the screen it was opened from
+                        Probe.log("back from ${destinationName(destinationId)}")
                         if (!navController.popBackStack()) finish()
                     } else if (
                         !isStartViewFragment &&
@@ -1122,9 +1140,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 }
             // Leaving the hidden notes locks them again. Their screens are never in the recent apps
             // nor in captures
-            val inHiddenNotes = isInHiddenNotes()
-            if (!inHiddenNotes) HiddenNotes.lock()
-            setEnabledSecureFlag(preferences.secureFlag.value || inHiddenNotes)
+            Probe.log("destination ${destinationName(destination.id)}")
+            val inHiddenNotes = Probe.time("  isInHiddenNotes") { isInHiddenNotes() }
+            if (!inHiddenNotes) Probe.time("  lock") { HiddenNotes.lock() }
+            Probe.time("  secure flag ${preferences.secureFlag.value || inHiddenNotes}") {
+                setEnabledSecureFlag(preferences.secureFlag.value || inHiddenNotes)
+            }
             when (destination.id) {
                 R.id.Notes,
                 R.id.Hidden,
@@ -1144,7 +1165,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             // the list is laid out again: its first scroll event updates the large title
             if (destination.id in ROOT_DESTINATIONS) isOverviewAtTop = null
             isStartViewFragment = isStartViewFragment(destination.id, bundle)
-            onHeaderDestinationChanged(destination.id)
+            Probe.time("  header") { onHeaderDestinationChanged(destination.id) }
             // Displayed while locked: unlocked first. A screen restored is checked once resumed
             if (inHiddenNotes && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 checkHiddenNotesLock()
@@ -1182,6 +1203,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             .setDuration(SHARED_AXIS_FADE_OUT_MS)
             .setInterpolator(loadInterpolator(this, CommonsR.interpolator.ardoise_accelerate))
             .withEndAction {
+                Probe.log("header faded out, changed")
                 isHeaderFading = false
                 navController.currentDestination?.id?.let(::updateHeader)
                 binding.AppBar.translationX = shift * SHARED_AXIS_IN_FRACTION
@@ -1196,6 +1218,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             }
             .start()
     }
+
+    /** Name of the screen [id] for the probes. */
+    private fun destinationName(id: Int?) =
+        id?.let { runCatching { resources.getResourceEntryName(it) }.getOrNull() } ?: "$id"
 
     /** Depth of a screen: the root screens, the secondary screens above them, then the search. */
     private fun depthOf(destinationId: Int?) =

@@ -72,12 +72,17 @@ data class BaseNoteVHPreferences(
     val showDate: Boolean = false,
 )
 
+/**
+ * A note card. Its display settings and its listener are given again each time it is bound
+ * ([attach]): a card created for a screen is reused by another one (the pool of cards shared by the
+ * screens of the notes, see [com.klaver.notes.presentation.activity.main.MainActivity]).
+ */
 class BaseNoteVH(
     private val binding: RecyclerBaseNoteBinding,
-    private val dateFormat: DateFormat,
-    private val timeFormat: TimeFormat,
-    private val preferences: BaseNoteVHPreferences,
-    listener: ItemListener,
+    private var dateFormat: DateFormat,
+    private var timeFormat: TimeFormat,
+    private var preferences: BaseNoteVHPreferences,
+    private var listener: ItemListener?,
 ) : RecyclerView.ViewHolder(binding.root) {
 
     private var searchKeyword: String = ""
@@ -87,7 +92,48 @@ class BaseNoteVH(
     }
 
     init {
+        applyPreferences()
+        binding.apply {
+            root.setOnClickListener { listener?.onClick(absoluteAdapterPosition) }
 
+            root.setOnLongClickListener {
+                listener?.onLongClick(absoluteAdapterPosition)
+                return@setOnLongClickListener true
+            }
+
+            ReminderMeta.setOnClickListener { listener?.onReminderClick(absoluteAdapterPosition) }
+            ReminderMeta.setOnLongClickListener {
+                listener?.onLongClick(absoluteAdapterPosition)
+                return@setOnLongClickListener true
+            }
+        }
+    }
+
+    /**
+     * The card is displayed by the screen of [listener], with its display settings: those of the
+     * screen that created it may differ (changed in the settings since).
+     */
+    fun attach(
+        dateFormat: DateFormat,
+        timeFormat: TimeFormat,
+        preferences: BaseNoteVHPreferences,
+        listener: ItemListener,
+    ) {
+        this.dateFormat = dateFormat
+        this.timeFormat = timeFormat
+        this.listener = listener
+        if (preferences != this.preferences) {
+            this.preferences = preferences
+            applyPreferences()
+        }
+    }
+
+    /** The card waits in the pool: it no longer holds the screen that displayed it. */
+    fun detach() {
+        listener = null
+    }
+
+    private fun applyPreferences() {
         binding.apply {
             val titleTextSize = preferences.textSize.displayTitleSize
             val bodyTextSize = preferences.textSize.displayBodySize
@@ -100,19 +146,6 @@ class BaseNoteVH(
 
             Title.maxLines = preferences.maxTitleLines
             Note.maxLines = preferences.maxLines
-
-            root.setOnClickListener { listener.onClick(absoluteAdapterPosition) }
-
-            root.setOnLongClickListener {
-                listener.onLongClick(absoluteAdapterPosition)
-                return@setOnLongClickListener true
-            }
-
-            ReminderMeta.setOnClickListener { listener.onReminderClick(absoluteAdapterPosition) }
-            ReminderMeta.setOnLongClickListener {
-                listener.onLongClick(absoluteAdapterPosition)
-                return@setOnLongClickListener true
-            }
         }
     }
 

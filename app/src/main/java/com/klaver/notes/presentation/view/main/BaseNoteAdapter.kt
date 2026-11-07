@@ -21,6 +21,7 @@ import com.klaver.notes.presentation.viewmodel.preference.DateFormat
 import com.klaver.notes.presentation.viewmodel.preference.NotesSort
 import com.klaver.notes.presentation.viewmodel.preference.NotesSortBy
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
+import com.klaver.notes.utils.Probe
 import java.io.File
 
 class BaseNoteAdapter(
@@ -43,8 +44,8 @@ class BaseNoteAdapter(
 
     override fun getItemViewType(position: Int): Int {
         return when (list[position]) {
-            is Header -> 0
-            is BaseNote -> if (reminderRows) 2 else 1
+            is Header -> VIEW_TYPE_HEADER
+            is BaseNote -> if (reminderRows) VIEW_TYPE_REMINDER_ROW else VIEW_TYPE_NOTE
         }
     }
 
@@ -53,7 +54,11 @@ class BaseNoteAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        when (val item = list[position]) {
+        bindItem(holder, list[position])
+    }
+
+    private fun bindItem(holder: RecyclerView.ViewHolder, item: Item) {
+        when (item) {
             is Header -> (holder as HeaderVH).bind(item)
             is BaseNote -> {
                 if (holder is ReminderRowVH) {
@@ -61,6 +66,8 @@ class BaseNoteAdapter(
                     return
                 }
                 (holder as BaseNoteVH).apply {
+                    // Maybe created for another screen (shared pool of cards)
+                    attach(dateFormat, timeFormat, preferences, listener)
                     setSearchKeyword(searchKeyword)
                     bind(
                         item,
@@ -122,14 +129,23 @@ class BaseNoteAdapter(
         } else handleCheck(holder, position)
     }
 
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        // Back in the pool, maybe shared by the screens: it no longer holds this screen
+        (holder as? BaseNoteVH)?.detach()
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        return Probe.time("  create view type $viewType") { newViewHolder(parent, viewType) }
+    }
+
+    private fun newViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            0 -> {
+            VIEW_TYPE_HEADER -> {
                 val binding = RecyclerHeaderBinding.inflate(inflater, parent, false)
                 HeaderVH(binding)
             }
-            2 -> {
+            VIEW_TYPE_REMINDER_ROW -> {
                 val binding = RecyclerReminderRowBinding.inflate(inflater, parent, false)
                 ReminderRowVH(binding, listener)
             }
@@ -195,6 +211,12 @@ class BaseNoteAdapter(
             mutableList.add(this[i])
         }
         return mutableList.toList()
+    }
+
+    companion object {
+        const val VIEW_TYPE_HEADER = 0
+        const val VIEW_TYPE_NOTE = 1
+        const val VIEW_TYPE_REMINDER_ROW = 2
     }
 }
 

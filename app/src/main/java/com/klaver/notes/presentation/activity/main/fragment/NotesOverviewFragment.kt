@@ -23,6 +23,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.security.HiddenNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.filterNotNull
@@ -83,6 +84,8 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val probeName = if (showsHiddenNotes) "hidden overview" else "overview"
+        Probe.log("$probeName: view created")
         // The screen appears once the notes of its page are known, instead of fading in empty
         // and then filling up (the previous screen stays visible meanwhile)
         postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
@@ -102,11 +105,13 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             notesViewModel.notes.getValue(currentType).filterNotNull().first()
+            Probe.log("$probeName: notes known, enter transition started")
             startPostponedEnterTransition()
         }
     }
 
     override fun onDestroyView() {
+        Probe.log("${if (showsHiddenNotes) "hidden overview" else "overview"}: view destroyed")
         // the selector belongs to the activity (app bar), it outlives this view. The overview of
         // the hidden notes uses it too: the screen that comes is set up before the one that leaves
         // is destroyed, the selector is then left to it
