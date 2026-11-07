@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @TypeConverters(Converters::class)
-@Database(entities = [BaseNote::class, Label::class], version = 12)
+@Database(entities = [BaseNote::class, Label::class], version = 13)
 abstract class NotesDatabase : RoomDatabase() {
 
     abstract fun getLabelDao(): LabelDao
@@ -323,6 +323,7 @@ abstract class NotesDatabase : RoomDatabase() {
                     Migration10,
                     Migration11,
                     Migration12,
+                    Migration13,
                 )
 
         @VisibleForTesting
@@ -533,6 +534,28 @@ abstract class NotesDatabase : RoomDatabase() {
                 db.execSQL(
                     "UPDATE `BaseNote` SET `modifiedTimestamp` = `timestamp` WHERE typeof(`modifiedTimestamp`) != 'integer' OR `modifiedTimestamp` <= 0"
                 )
+            }
+        }
+
+        /**
+         * The hidden notes ([BaseNote.hidden]): none before. The column is only added if missing: a
+         * database that already has it (its version set back, a migration run again) is kept as it
+         * is.
+         */
+        object Migration13 : Migration(12, 13) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val hasColumn =
+                    db.query("PRAGMA table_info(`BaseNote`)").use { cursor ->
+                        val nameIndex = cursor.getColumnIndexOrThrow("name")
+                        generateSequence { if (cursor.moveToNext()) cursor else null }
+                            .any { it.getString(nameIndex) == "hidden" }
+                    }
+                if (!hasColumn) {
+                    db.execSQL(
+                        "ALTER TABLE `BaseNote` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0"
+                    )
+                }
             }
         }
     }

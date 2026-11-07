@@ -63,6 +63,7 @@ open class MoreNoteBottomSheet(
                     model.folder,
                     model.type,
                     model.isPinnedToStatus,
+                    model.hidden,
                 )
             val tile =
                 inflater.inflate(R.layout.bottom_sheet_action_tile, tiles, false) as MaterialButton
@@ -91,15 +92,18 @@ open class MoreNoteBottomSheet(
                 listOf(EditAction.SEARCH, EditAction.SHARE, EditAction.REMINDERS)
             }
 
-        internal fun actionGroups(folder: Folder): List<List<EditAction>> =
+        internal fun actionGroups(folder: Folder, hidden: Boolean = false): List<List<EditAction>> =
             if (folder == Folder.DELETED) {
                 listOf(listOf(EditAction.RESTORE, EditAction.DELETE_FOREVER))
             } else {
                 listOf(
                     // "Duplicate" is in the selection actions of the overview
                     listOf(EditAction.LABELS, EditAction.CONVERT),
-                    listOf(EditAction.EXPORT, EditAction.PIN_TO_STATUS),
-                    listOf(EditAction.ARCHIVE, EditAction.DELETE),
+                    // A hidden note is never pinned in the notifications: its content would be
+                    // shown there
+                    if (hidden) listOf(EditAction.EXPORT)
+                    else listOf(EditAction.EXPORT, EditAction.PIN_TO_STATUS),
+                    listOf(EditAction.HIDE, EditAction.ARCHIVE, EditAction.DELETE),
                 )
             }
 
@@ -107,7 +111,7 @@ open class MoreNoteBottomSheet(
             model: NoteModel,
             actionHandler: NoteActionHandler,
         ): List<Action> {
-            return actionGroups(model.folder).flatMapIndexed { groupIndex, group ->
+            return actionGroups(model.folder, model.hidden).flatMapIndexed { groupIndex, group ->
                 group.mapIndexed { index, editAction ->
                     val (title, icon) =
                         editAction.getTitleAndIcon(
@@ -115,6 +119,7 @@ open class MoreNoteBottomSheet(
                             model.folder,
                             model.type,
                             model.isPinnedToStatus,
+                            model.hidden,
                         )
                     Action(
                         title,

@@ -74,6 +74,7 @@ import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setControlsContrastColorForAllViews
+import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.setLightStatusAndNavBar
 import com.klaver.notes.presentation.setTextSizeSp
 import com.klaver.notes.presentation.setupProgressDialog
@@ -108,6 +109,7 @@ import com.klaver.notes.utils.findWebUrls
 import com.klaver.notes.utils.getUriForFile
 import com.klaver.notes.utils.isInLandscapeMode
 import com.klaver.notes.utils.log
+import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.textMaxLengthFilter
 import com.klaver.notes.utils.wrapWithChooser
 import java.util.Date
@@ -333,8 +335,13 @@ abstract class EditActivity(private val type: Type) :
         // is closed, without a note left empty in the database
         val unreadable = sharedNote?.fileUnreadable == true && sharedNote.isEmpty()
         if (!alreadyLoaded) {
+            // A new note of the hidden notes is hidden
+            if (newNote) noteModel.hidden = intent.getBooleanExtra(HiddenNotes.EXTRA_HIDDEN, false)
             noteModel.setState(id, createInDb = createsNoteInDatabase && !unreadable)
         }
+        // A hidden note is displayed once unlocked, and never in the recent apps nor in captures
+        setEnabledSecureFlag(preferences.secureFlag.value || noteModel.hidden)
+        checkHiddenNotesLock()
         // The initial content of a new note (shared text and files, file opened, label of the
         // view) only once, when the note is created: after a recreation, the current content
         // comes from the ViewModel kept, or from the note saved before the process was killed
@@ -382,6 +389,25 @@ abstract class EditActivity(private val type: Type) :
 
     /** Closed without anything to save: a file opened that could not be read. */
     private var closeWithoutSaving = false
+
+    override fun showsHiddenNotes() = noteModel.hidden
+
+    /**
+     * The hidden note is hidden behind the prompt of the screen lock (back to the app, screen
+     * turned on): saved at once, the user may close the app rather than unlock it to see the note
+     * again.
+     */
+    override fun onHiddenNotesLocked() {
+        if (!isNoteLoaded || isFinishing) return
+        autoSaveHandler.removeCallbacks(autoSaveRunnable)
+        updateModel()
+        if (noteModel.isModified()) {
+            Log.d(TAG, "Saving the hidden note before asking for the screen lock")
+            lifecycleScope.launch(Dispatchers.Main) { saveNote(checkAutoSave = false) }
+        }
+    }
+
+    override val hiddenNotesPromptTitle = R.string.unlock_hidden_note
 
     override fun onRestart() {
         super.onRestart()
@@ -1349,6 +1375,8 @@ abstract class EditActivity(private val type: Type) :
         const val EXTRA_NOTE_ID = "notallyx.intent.extra.NOTE_ID"
         const val EXTRA_FOLDER_FROM = "notallyx.intent.extra.FOLDER_FROM"
         const val EXTRA_FOLDER_TO = "notallyx.intent.extra.FOLDER_TO"
+        /** The note has been hidden (`true`) or shown again (`false`) from its editor. */
+        const val EXTRA_HIDDEN_TO = "notes.intent.extra.HIDDEN_TO"
         /** The date of modification of a note moved from its editor, without the move. */
         const val EXTRA_MODIFIED_TIMESTAMP = "notes.intent.extra.MODIFIED_TIMESTAMP"
         /** Whether the note has been changed: the list it was opened from goes back to its top. */

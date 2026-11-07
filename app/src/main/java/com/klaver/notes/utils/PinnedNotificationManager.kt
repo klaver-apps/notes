@@ -24,7 +24,12 @@ object PinnedNotificationManager {
         return manager.activeNotifications.filter { it.tag == NOTIFICATION_TAG }
     }
 
+    /** Pins [note] in the notifications. Never a hidden note: its content would be shown. */
     fun notify(context: Context, note: BaseNote) {
+        if (note.hidden) {
+            cancel(context, note.id)
+            return
+        }
         val manager = context.getSystemService<NotificationManager>()!!
         manager.createChannelIfNotExists(NOTIFICATION_CHANNEL_ID)
         val unpinIntent =

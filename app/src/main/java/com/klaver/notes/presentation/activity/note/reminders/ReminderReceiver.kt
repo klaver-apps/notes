@@ -217,14 +217,17 @@ class ReminderReceiver : BroadcastReceiver() {
                     GROUP_REMINDERS,
                     context.getString(R.string.reminders),
                     silent = isOnlyUpdate,
+                    // A hidden note is only changed once unlocked
                     actions =
-                        listOf(
-                            NotificationCompat.Action(
-                                R.drawable.notification_delete,
-                                context.getString(CommonsR.string.delete),
-                                deleteNotePendingIntent,
-                            )
-                        ),
+                        if (note.hidden) emptyList()
+                        else
+                            listOf(
+                                NotificationCompat.Action(
+                                    R.drawable.notification_delete,
+                                    context.getString(CommonsR.string.delete),
+                                    deleteNotePendingIntent,
+                                )
+                            ),
                 )
             note.reminders
                 .find { it.id == reminderId }

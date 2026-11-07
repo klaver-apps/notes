@@ -2,6 +2,8 @@ package com.klaver.notes
 
 import android.app.Activity
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
@@ -41,6 +43,7 @@ import com.klaver.notes.utils.backup.scheduleAutoBackup
 import com.klaver.notes.utils.backup.updateAutoBackup
 import com.klaver.notes.utils.deleteOrphanTemporaryFiles
 import com.klaver.notes.utils.log
+import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.security.UnlockReceiver
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +68,9 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
     private var unlockReceiver: UnlockReceiver? = null
 
     val locked = MutableStateFlow(true)
+
+    /** Screens of the app started: none, the app is in the background (hidden notes locked). */
+    private var startedActivities = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -123,6 +129,16 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
         }
 
         val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        // The hidden notes are locked again when the screen turns off, lock of the app or not
+        registerReceiver(
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent) {
+                    if (intent.action == Intent.ACTION_SCREEN_OFF) HiddenNotes.lock()
+                }
+            },
+            filter,
+            RECEIVER_NOT_EXPORTED,
+        )
         applicationScope.launch {
             preferences.biometricLock.flow.collect { biometricLock ->
                 if (biometricLock == BiometricLock.ENABLED) {
@@ -298,13 +314,21 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
         activity.setEnabledSecureFlag(preferences.secureFlag.value)
     }
 
-    override fun onActivityStarted(activity: Activity) {}
+    override fun onActivityStarted(activity: Activity) {
+        startedActivities++
+    }
 
     override fun onActivityResumed(activity: Activity) {}
 
     override fun onActivityPaused(activity: Activity) {}
 
-    override fun onActivityStopped(activity: Activity) {}
+    override fun onActivityStopped(activity: Activity) {
+        startedActivities = (startedActivities - 1).coerceAtLeast(0)
+        // A screen recreated (rotation, theme) is started again at once
+        if (startedActivities == 0 && !activity.isChangingConfigurations) {
+            HiddenNotes.onAppInBackground()
+        }
+    }
 
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 

@@ -27,6 +27,11 @@ data class BaseNote(
     val reminders: List<Reminder>,
     val viewMode: NoteViewMode,
     val isPinnedToStatus: Boolean,
+    /**
+     * Hidden note: only in the hidden notes, opened with the screen lock of the phone. Outside of
+     * them it appears nowhere (lists, search, labels, reminders, widgets, notifications).
+     */
+    val hidden: Boolean = false,
 ) : Item {
 
     companion object {
@@ -57,6 +62,7 @@ data class BaseNote(
         if (reminders != other.reminders) return false
         if (viewMode != other.viewMode) return false
         if (isPinnedToStatus != other.isPinnedToStatus) return false
+        if (hidden != other.hidden) return false
 
         return true
     }
@@ -88,6 +94,7 @@ data class BaseNote(
         result = 31 * result + reminders.hashCode()
         result = 31 * result + viewMode.hashCode()
         result = 31 * result + isPinnedToStatus.hashCode()
+        result = 31 * result + hidden.hashCode()
         return result
     }
 }

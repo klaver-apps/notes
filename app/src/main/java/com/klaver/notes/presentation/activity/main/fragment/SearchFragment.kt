@@ -32,6 +32,8 @@ class SearchFragment : NotesFragment() {
 
         val initialLabel = arguments?.getString(EXTRA_INITIAL_LABEL)
         model.currentLabel = initialLabel
+        // Searched among the hidden notes when opened from them
+        val hidden = showsHiddenNotes
         if (initialLabel?.isEmpty() == true) {
             val checked =
                 when (initialFolder ?: model.folder.value) {
@@ -43,9 +45,9 @@ class SearchFragment : NotesFragment() {
             binding?.ChipGroup?.apply {
                 setOnCheckedStateChangeListener { _, checkedId ->
                     when (checkedId.first()) {
-                        R.id.Notes -> model.setFolder(Folder.NOTES)
-                        R.id.Deleted -> model.setFolder(Folder.DELETED)
-                        R.id.Archived -> model.setFolder(Folder.ARCHIVED)
+                        R.id.Notes -> model.setFolder(Folder.NOTES, hidden)
+                        R.id.Deleted -> model.setFolder(Folder.DELETED, hidden)
+                        R.id.Archived -> model.setFolder(Folder.ARCHIVED, hidden)
                     }
                 }
                 check(checked)

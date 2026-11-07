@@ -535,4 +535,28 @@
         <item quantity="one">%1$d subtask</item>
         <item quantity="other">%1$d subtasks</item>
     </plurals>
+    <!-- Hidden notes: opened with the screen lock of the phone -->
+    <string name="hidden_notes">Hidden notes</string>
+    <string name="hidden_note">Hidden note</string>
+    <string name="hide_note">Hide</string>
+    <string name="unhide_note">Unhide</string>
+    <plurals name="hidden_selected_notes">
+        <item quantity="one">%1$d note hidden</item>
+        <item quantity="other">%1$d notes hidden</item>
+    </plurals>
+    <plurals name="shown_selected_notes">
+        <item quantity="one">%1$d note visible again</item>
+        <item quantity="other">%1$d notes visible again</item>
+    </plurals>
+    <string name="unlock_hidden_notes">Show hidden notes</string>
+    <string name="unlock_hidden_note">Show hidden note</string>
+    <string name="screen_lock_required_title">No screen lock</string>
+    <string name="screen_lock_required_message">Hidden notes open with the screen lock of your phone. Set a PIN, pattern or password in the settings.</string>
+    <string name="empty_hidden_notes_title">No hidden notes</string>
+    <string name="empty_hidden_lists_title">No hidden lists</string>
+    <string name="empty_hidden_notes_message">Notes and lists you hide appear here. They open with the screen lock of your phone.</string>
+    <string name="search_hidden_notes">Search hidden notes</string>
+    <string name="hidden_note_notification">Tap to show it</string>
+    <string name="archived_chip">Archived</string>
+    <string name="deleted_chip">Bin</string>
 </resources>

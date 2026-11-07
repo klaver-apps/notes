@@ -54,6 +54,8 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
     val startView =
         StringPreference("startView", preferences, START_VIEW_DEFAULT, R.string.start_view)
     val overviewTab = StringPreference("overviewTab", preferences, Type.NOTE.name)
+    /** Tab of the hidden notes (Notes / Lists), apart from the one of the overview. */
+    val hiddenOverviewTab = StringPreference("hiddenOverviewTab", preferences, Type.NOTE.name)
     val listItemSorting =
         createEnumPreference(
             preferences,
@@ -426,6 +428,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 notesSorting,
                 startView,
                 overviewTab,
+                hiddenOverviewTab,
                 listItemSorting,
                 maxItems,
                 maxLines,
@@ -513,6 +516,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 notesView,
                 notesSorting,
                 overviewTab,
+                hiddenOverviewTab,
                 listItemSorting,
                 maxItems,
                 maxLines,

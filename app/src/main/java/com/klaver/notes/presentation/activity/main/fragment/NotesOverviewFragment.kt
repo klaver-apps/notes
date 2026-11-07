@@ -23,6 +23,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import com.klaver.notes.utils.security.HiddenNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -34,11 +35,17 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * Notes overview: a page per tab of the Notes / Lists selector ([OverviewPageFragment]). Like the
  * tabs of the other apps, the pages slide side by side when a tab is selected ([TabSlider] of
  * Commons), without horizontal swipe. Each page keeps its own list and scroll position.
+ *
+ * Also the hidden notes ([HiddenNotes.EXTRA_HIDDEN], argument of the screen), with the same tabs.
  */
 class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
     private val model: NotesFragmentViewModel by activityViewModel()
     private val notesViewModel: NotesViewModel by viewModel()
+
+    /** Whether this screen displays the hidden notes (argument of the screen). */
+    private val showsHiddenNotes: Boolean
+        get() = arguments?.getBoolean(HiddenNotes.EXTRA_HIDDEN, false) ?: false
 
     private var pager: ViewPager2? = null
     private var tabSlider: TabSlider? = null
@@ -55,6 +62,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 val type = TAB_TYPES[position]
+                if (!ownsTabs()) return
                 // Only a change of tab ends the selection. On the first page (Notes), ViewPager2
                 // also calls this at its first layout, e.g. after a rotation: the page displayed
                 // is the same, the selection stays
@@ -78,7 +86,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         // The screen appears once the notes of its page are known, instead of fading in empty
         // and then filling up (the previous screen stays visible meanwhile)
         postponeEnterTransition(ENTER_POSTPONE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        model.setFolder(Folder.NOTES)
+        model.setFolder(Folder.NOTES, showsHiddenNotes)
 
         val pager = view.findViewById<ViewPager2>(R.id.OverviewPager)
         this.pager = pager
@@ -99,10 +107,15 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
     }
 
     override fun onDestroyView() {
-        // the selector belongs to the activity (app bar), it outlives this view
-        tabs?.root?.clearOnButtonCheckedListeners()
-        tabs?.OverviewTabNotes?.setOnClickListener(null)
-        tabs?.OverviewTabLists?.setOnClickListener(null)
+        // the selector belongs to the activity (app bar), it outlives this view. The overview of
+        // the hidden notes uses it too: the screen that comes is set up before the one that leaves
+        // is destroyed, the selector is then left to it
+        if (ownsTabs()) {
+            tabs?.root?.clearOnButtonCheckedListeners()
+            tabs?.OverviewTabNotes?.setOnClickListener(null)
+            tabs?.OverviewTabLists?.setOnClickListener(null)
+            tabs?.root?.tag = null
+        }
         pager?.unregisterOnPageChangeCallback(pageChangeCallback)
         pager = null
         tabSlider = null
@@ -116,8 +129,12 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
     private val tabs
         get() = (activity as? MainActivity)?.binding?.OverviewTabs
 
+    /** Whether the selector of the app bar is set up by this screen, see [onDestroyView]. */
+    private fun ownsTabs() = tabs?.root?.tag === this
+
     private fun setupTabs() {
         val tabs = tabs?.root ?: return
+        tabs.tag = this
         tabs.clearOnButtonCheckedListeners()
         selectTab(currentType)
         tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -140,6 +157,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         }
         viewLifecycleOwner.repeatOnLifecycleScope {
             notesViewModel.counts.collect { counts ->
+                if (!ownsTabs()) return@collect
                 TAB_TYPES.forEach { type ->
                     segmentOf(type)?.text = type.tabText(counts[type] ?: 0)
                 }
@@ -206,7 +224,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         override fun getItemCount() = TAB_TYPES.size
 
         override fun createFragment(position: Int) =
-            OverviewPageFragment.newInstance(TAB_TYPES[position])
+            OverviewPageFragment.newInstance(TAB_TYPES[position], showsHiddenNotes)
     }
 
     companion object {

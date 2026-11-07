@@ -451,6 +451,10 @@ fun View.getQuantityString(id: Int, quantity: Int, vararg formatArgs: Any): Stri
     return context.getQuantityString(id, quantity, *formatArgs)
 }
 
+/** Message of notes hidden (`true`), or shown again (`false`). */
+fun Boolean.hiddenToResId(): Int =
+    if (this) R.plurals.hidden_selected_notes else R.plurals.shown_selected_notes
+
 fun Folder.movedToResId(): Int {
     return when (this) {
         Folder.DELETED -> R.plurals.deleted_selected_notes

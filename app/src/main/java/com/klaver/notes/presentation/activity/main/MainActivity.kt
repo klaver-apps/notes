@@ -23,6 +23,7 @@ import androidx.core.view.forEach
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
@@ -41,6 +42,7 @@ import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ConverterErrorReporter
+import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.databinding.ActivityMainBinding
@@ -60,6 +62,7 @@ import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.getColorFromAttr
 import com.klaver.notes.presentation.hideKeyboard
 import com.klaver.notes.presentation.repeatOnLifecycleScope
+import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.showToast
@@ -86,8 +89,10 @@ import com.klaver.notes.utils.backup.exportNotes
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.runMigrations
 import com.klaver.notes.utils.security.AuthenticatorProvider
+import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.showErrorDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -230,6 +235,50 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
     override fun initViewModel() {
         // Observers are started in checkForMigrations -> proceed()
+    }
+
+    /**
+     * Whether the hidden notes are displayed: one of their screens, or the search opened from them
+     * (their overview is then below it).
+     */
+    private fun isInHiddenNotes(): Boolean {
+        if (!::navController.isInitialized) return false
+        if (navController.currentDestination?.id in HIDDEN_DESTINATIONS) return true
+        return try {
+            navController.getBackStackEntry(R.id.Hidden)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    override fun showsHiddenNotes() = isInHiddenNotes()
+
+    /** The hidden notes were not unlocked: back to the screen they were opened from. */
+    override fun onHiddenNotesNotUnlocked() {
+        leaveHiddenNotes()
+        show()
+    }
+
+    private fun leaveHiddenNotes() {
+        if (notesFragmentModel.actionMode.isEnabled()) notesFragmentModel.actionMode.close(true)
+        if (!navController.popBackStack(R.id.Hidden, true)) navigateToStartView(animate = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from a hidden note opened outside of the hidden notes (a link, a notification): they
+        // are locked again
+        if (::navController.isInitialized && !isInHiddenNotes()) HiddenNotes.lock()
+    }
+
+    /** Opens the hidden notes, once unlocked with the screen lock of the phone. */
+    private fun openHiddenNotes() {
+        HiddenNotes.unlock(
+            this,
+            R.string.unlock_hidden_notes,
+            onUnlocked = { navigateWithAnimation(R.id.Hidden) },
+        )
     }
 
     override val hasSearchShortcut = true
@@ -556,6 +605,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             }
         binding.EnterSearchKeyword.setHint(
             when {
+                isInHiddenNotes() -> R.string.search_hidden_notes
                 !searchesNotesOverview -> CommonsR.string.search
                 fabType == Type.LIST -> R.string.search_lists
                 else -> R.string.search_notes
@@ -580,6 +630,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                     SearchFragment.EXTRA_INITIAL_LABEL,
                     notesFragmentModel.currentLabel,
                 )
+                putBoolean(HiddenNotes.EXTRA_HIDDEN, isInHiddenNotes())
             },
             navOptions {
                 anim {
@@ -672,7 +723,17 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     }
 
     /** Type of note created by the FAB, follows the selected tab of the notes overview. */
-    private var fabType: Type = Type.NOTE
+    private val fabType: Type
+        get() =
+            if (
+                ::navController.isInitialized && navController.currentDestination?.id == R.id.Hidden
+            ) {
+                hiddenOverviewType
+            } else overviewType
+
+    /** Selected tab of the notes overview, and of the hidden notes (their own). */
+    private var overviewType: Type = Type.NOTE
+    private var hiddenOverviewType: Type = Type.NOTE
 
     private fun setupFAB() {
         binding.TakeNote.apply {
@@ -694,9 +755,17 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         }
         repeatOnLifecycleScope {
             launch {
-                preferences.overviewTab.flow.collect { tab ->
-                    setFabType(Type.entries.firstOrNull { it.name == tab } ?: Type.NOTE)
-                }
+                combine(preferences.overviewTab.flow, preferences.hiddenOverviewTab.flow) {
+                        tab,
+                        hiddenTab ->
+                        tab to hiddenTab
+                    }
+                    .collect { (tab, hiddenTab) ->
+                        overviewType = Type.entries.firstOrNull { it.name == tab } ?: Type.NOTE
+                        hiddenOverviewType =
+                            Type.entries.firstOrNull { it.name == hiddenTab } ?: Type.NOTE
+                        setFabType(fabType)
+                    }
             }
         }
     }
@@ -721,7 +790,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     }
 
     private fun setFabType(type: Type) {
-        fabType = type
         updateSearchHint()
         updateFilterChips()
         binding.TakeNote.apply {
@@ -772,7 +840,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 Type.NOTE -> EditNoteActivity::class.java
                 Type.LIST -> EditListActivity::class.java
             }
-        startActivity(prepareNewNoteIntent(Intent(this, activity)))
+        val intent = prepareNewNoteIntent(Intent(this, activity))
+        // A note created among the hidden notes is hidden
+        if (navController.currentDestination?.id == R.id.Hidden) {
+            intent.putExtra(HiddenNotes.EXTRA_HIDDEN, true)
+        }
+        startActivity(intent)
     }
 
     private fun prepareNewNoteIntent(intent: Intent): Intent {
@@ -792,6 +865,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private var hiddenLabels: Set<String> = setOf()
     private var hasReminders = false
     private var labelsByType: Map<Type, Set<String>> = emptyMap()
+    private var foldersOfHiddenNotes: Set<Folder> = emptySet()
 
     /**
      * Filter chips of the root screens, below the search bar. Ardoise: a single-purpose app has no
@@ -810,6 +884,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             launch {
                 preferences.labelsHidden.flow.collect { hiddenLabels ->
                     this@MainActivity.hiddenLabels = hiddenLabels
+                    updateFilterChips()
+                }
+            }
+            launch {
+                mainActivityViewModel.foldersOfHiddenNotes.collect { folders ->
+                    foldersOfHiddenNotes = folders
                     updateFilterChips()
                 }
             }
@@ -844,26 +924,53 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         if (!::navController.isInitialized) return
         val destinationId = navController.currentDestination?.id
         val displayedLabel = displayedLabel()
-        val filters = buildList {
-            // Reminders stay discreet for people who don't use them: the chip only appears once a
-            // note has a reminder (they are added from the "More options" sheet of the editor)
-            if (hasReminders || destinationId == R.id.Reminders) {
-                add(RootFilter(R.id.Reminders, getString(R.string.reminders)))
-            }
-            // The labels of the selected tab of the overview: those of the notes, or of the lists
-            val labelsOfType = labelsByType[fabType].orEmpty()
-            labels
-                .filter { label ->
-                    label.value == displayedLabel ||
-                        (label.value !in hiddenLabels && label.value in labelsOfType)
-                }
-                .forEach { label -> add(RootFilter(R.id.DisplayLabel, label.value, label.value)) }
-            // The notes without label are only displayed when chosen as start view (settings):
-            // their chip then shows the filter and leads back to all the notes
-            if (destinationId == R.id.Unlabeled) {
-                add(RootFilter(R.id.Unlabeled, getString(R.string.unlabeled)))
-            }
+        val filters =
+            if (destinationId in HIDDEN_DESTINATIONS) hiddenNotesFilters(destinationId)
+            else rootFilters(destinationId, displayedLabel)
+        showFilterChips(filters, destinationId, displayedLabel)
+    }
+
+    /** Chips of the root screens: the reminders, the labels of the selected tab. */
+    private fun rootFilters(destinationId: Int?, displayedLabel: String?) = buildList {
+        // Reminders stay discreet for people who don't use them: the chip only appears once a
+        // note has a reminder (they are added from the "More options" sheet of the editor)
+        if (hasReminders || destinationId == R.id.Reminders) {
+            add(RootFilter(R.id.Reminders, getString(R.string.reminders)))
         }
+        // The labels of the selected tab of the overview: those of the notes, or of the lists
+        val labelsOfType = labelsByType[fabType].orEmpty()
+        labels
+            .filter { label ->
+                label.value == displayedLabel ||
+                    (label.value !in hiddenLabels && label.value in labelsOfType)
+            }
+            .forEach { label -> add(RootFilter(R.id.DisplayLabel, label.value, label.value)) }
+        // The notes without label are only displayed when chosen as start view (settings):
+        // their chip then shows the filter and leads back to all the notes
+        if (destinationId == R.id.Unlabeled) {
+            add(RootFilter(R.id.Unlabeled, getString(R.string.unlabeled)))
+        }
+    }
+
+    /**
+     * Chips of the hidden notes: their archived and deleted notes, only when they have some (or
+     * displayed). They have no chips of labels nor of reminders.
+     */
+    private fun hiddenNotesFilters(destinationId: Int?) = buildList {
+        if (Folder.ARCHIVED in foldersOfHiddenNotes || destinationId == R.id.HiddenArchived) {
+            add(RootFilter(R.id.HiddenArchived, getString(R.string.archived_chip)))
+        }
+        if (Folder.DELETED in foldersOfHiddenNotes || destinationId == R.id.HiddenDeleted) {
+            add(RootFilter(R.id.HiddenDeleted, getString(R.string.deleted_chip)))
+        }
+    }
+
+    /** Displays the chips [filters], the one of the displayed screen checked. */
+    private fun showFilterChips(
+        filters: List<RootFilter>,
+        destinationId: Int?,
+        displayedLabel: String?,
+    ) {
         val group = binding.FilterChips
         if (filters != displayedFilters) {
             displayedFilters = filters
@@ -896,6 +1003,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         if (notesFragmentModel.actionMode.isEnabled()) {
             notesFragmentModel.actionMode.close(true)
         }
+        if (filter.destinationId in HIDDEN_DESTINATIONS) {
+            onHiddenNotesChipClicked(filter)
+            return
+        }
         if (filter == checkedFilter) {
             navigateToRoot(R.id.Notes)
         } else {
@@ -903,6 +1014,26 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             navigateToRoot(filter.destinationId, arguments)
         }
         // the tapped chip toggled itself, the chips follow the displayed screen
+        updateFilterChips()
+    }
+
+    /**
+     * The archived or deleted hidden notes, or all the hidden notes again if already displayed.
+     * Above the hidden notes, so that the back gesture leads to them.
+     */
+    private fun onHiddenNotesChipClicked(filter: RootFilter) {
+        if (filter == checkedFilter) {
+            navController.popBackStack(R.id.Hidden, false)
+        } else {
+            navController.navigate(
+                filter.destinationId,
+                null,
+                navOptions {
+                    popUpTo(R.id.Hidden) { inclusive = false }
+                    fadeThroughAnimations()
+                },
+            )
+        }
         updateFilterChips()
     }
 
@@ -923,13 +1054,16 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         val folderObserver = ModelFolderObserver(this, menu, notesFragmentModel)
         repeatOnLifecycleScope {
             launch {
-                notesFragmentModel.folder.collect { folder ->
-                    folderObserver.onChanged(folder)
-                    // Icônes de la barre de sélection en ink, comme l'ActionMode de Commons
-                    val ink = getArdoiseColor(ArdoiseColor.INK)
-                    menu.forEach { it.icon?.mutate()?.setTint(ink) }
-                    binding.ActionMode.overflowIcon?.mutate()?.setTint(ink)
-                }
+                combine(notesFragmentModel.folder, notesFragmentModel.hidden) { folder, hidden ->
+                        folder to hidden
+                    }
+                    .collect { (folder, hidden) ->
+                        folderObserver.onChanged(folder, hidden)
+                        // Icônes de la barre de sélection en ink, comme l'ActionMode de Commons
+                        val ink = getArdoiseColor(ArdoiseColor.INK)
+                        menu.forEach { it.icon?.mutate()?.setTint(ink) }
+                        binding.ActionMode.overflowIcon?.mutate()?.setTint(ink)
+                    }
             }
         }
         notesFragmentModel.actionMode.loading.collectIn(this@MainActivity) { loading ->
@@ -986,8 +1120,14 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                     R.id.Unlabeled -> CURRENT_LABEL_NONE
                     else -> CURRENT_LABEL_EMPTY
                 }
+            // Leaving the hidden notes locks them again. Their screens are never in the recent apps
+            // nor in captures
+            val inHiddenNotes = isInHiddenNotes()
+            if (!inHiddenNotes) HiddenNotes.lock()
+            setEnabledSecureFlag(preferences.secureFlag.value || inHiddenNotes)
             when (destination.id) {
                 R.id.Notes,
+                R.id.Hidden,
                 R.id.DisplayLabel,
                 R.id.Unlabeled -> {
                     customFabAction = null
@@ -1005,6 +1145,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             if (destination.id in ROOT_DESTINATIONS) isOverviewAtTop = null
             isStartViewFragment = isStartViewFragment(destination.id, bundle)
             onHeaderDestinationChanged(destination.id)
+            // Displayed while locked: unlocked first. A screen restored is checked once resumed
+            if (inHiddenNotes && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                checkHiddenNotesLock()
+            }
         }
     }
 
@@ -1063,10 +1207,16 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
     /** Top bar of [destinationId]: search bar, large title and chips of the root screens, menu. */
     private fun updateHeader(destinationId: Int) {
+        // Into the hidden notes: their tabs and chips are displayed in full
+        if (destinationId in HIDDEN_DESTINATIONS && headerDestinationId !in HIDDEN_DESTINATIONS) {
+            binding.AppBar.setExpanded(true, false)
+        }
         headerDestinationId = destinationId
         val isRoot = destinationId in ROOT_DESTINATIONS
-        binding.OverviewControls.isVisible = isRoot
-        binding.OverviewTabs.root.isVisible = destinationId == R.id.Notes
+        // The hidden notes have the tabs and chips of the overview, below a regular top bar
+        binding.OverviewControls.isVisible = isRoot || destinationId in HIDDEN_DESTINATIONS
+        binding.OverviewTabs.root.isVisible =
+            destinationId == R.id.Notes || destinationId == R.id.Hidden
         updateFilterChips()
         setSearchBarMode(isRoot || destinationId == R.id.Search)
         setSearchFieldActive(destinationId == R.id.Search)
@@ -1180,6 +1330,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
             menu
                 .add(Menu.NONE, ACTION_OPEN_DELETED, Menu.NONE, R.string.deleted)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            // Always there, whether there are hidden notes or not: it tells nothing about them
+            menu
+                .add(Menu.NONE, ACTION_OPEN_HIDDEN, Menu.NONE, R.string.hidden_notes)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             menu
                 .add(Menu.NONE, ACTION_OPEN_SETTINGS, Menu.NONE, CommonsR.string.settings)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
@@ -1222,6 +1376,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 navigateWithAnimation(R.id.Settings)
                 true
             }
+            ACTION_OPEN_HIDDEN -> {
+                openHiddenNotes()
+                true
+            }
             ACTION_SEARCH -> {
                 val currentFragment =
                     supportFragmentManager
@@ -1248,6 +1406,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         private const val ACTION_OPEN_DELETED = 1004
         private const val ACTION_OPEN_SETTINGS = 1005
         private const val ACTION_OPEN_ARCHIVED = 1006
+        private const val ACTION_OPEN_HIDDEN = 1007
         /** Header between root and secondary screens, same timing as anim/shared_axis_*. */
         private const val SHARED_AXIS_FADE_OUT_MS = 100L
         private const val SHARED_AXIS_FADE_IN_MS = 200L
@@ -1268,6 +1427,12 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
          */
         private val ROOT_DESTINATIONS =
             setOf(R.id.Notes, R.id.Reminders, R.id.DisplayLabel, R.id.Unlabeled)
+        /**
+         * Screens of the hidden notes: their overview, their archived and deleted notes (chips).
+         * Secondary screens, opened above the root screens once unlocked.
+         */
+        private val HIDDEN_DESTINATIONS =
+            setOf(R.id.Hidden, R.id.HiddenArchived, R.id.HiddenDeleted)
         private const val SCROLL_THRESHOLD = 8
         val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Labels)
     }

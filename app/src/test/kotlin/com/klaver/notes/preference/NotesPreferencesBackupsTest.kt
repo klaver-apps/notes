@@ -189,7 +189,7 @@ class NotesPreferencesBackupsTest {
 
             // When database is emptied: backups without notes are skipped when previous backups
             // exist
-            noteDao.deleteFrom(Folder.NOTES)
+            noteDao.deleteFrom(Folder.NOTES, hidden = false)
             repeat(2) {
                 delay(20)
                 application.createBackup()
@@ -214,7 +214,7 @@ class NotesPreferencesBackupsTest {
             assertThat(autoBackupZip().exists()).isTrue()
 
             // Empty the database
-            noteDao.deleteFrom(Folder.NOTES)
+            noteDao.deleteFrom(Folder.NOTES, hidden = false)
             delay(50)
             application.autoBackupOnSave(backupsFolder, "", null)
 

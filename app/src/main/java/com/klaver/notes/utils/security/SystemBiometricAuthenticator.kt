@@ -28,6 +28,15 @@ class SystemBiometricAuthenticator(
         )
     }
 
+    override fun authenticateUser(
+        activity: FragmentActivity,
+        titleResId: Int,
+        onSuccess: () -> Unit,
+        onCancel: () -> Unit,
+    ) {
+        showScreenLockPrompt(activity, titleResId, onSuccess, onCancel)
+    }
+
     override fun canAuthenticateWithBiometrics(context: Context): Int {
         val biometricManager = androidx.biometric.BiometricManager.from(context)
         val authenticators =

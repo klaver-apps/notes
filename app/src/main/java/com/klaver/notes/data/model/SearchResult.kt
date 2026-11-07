@@ -30,7 +30,12 @@ class SearchResult(
     private val transform: (List<BaseNote>) -> List<Item>,
 ) {
 
-    private data class SearchParams(val keyword: String, val folder: Folder, val label: String?)
+    private data class SearchParams(
+        val keyword: String,
+        val folder: Folder,
+        val label: String?,
+        val hidden: Boolean,
+    )
 
     private val searchParams = MutableStateFlow<SearchParams?>(null)
 
@@ -49,7 +54,7 @@ class SearchResult(
                 } else {
                     _isLoading.value = true
                     baseNoteDao
-                        .getByKeyword(params.keyword, params.folder, params.label)
+                        .getByKeyword(params.keyword, params.folder, params.label, params.hidden)
                         .map { transform(it) }
                         .onEach { _isLoading.value = false }
                         .catch {
@@ -69,8 +74,9 @@ class SearchResult(
             initialValue = emptyList(),
         )
 
-    fun fetch(keyword: String, folder: Folder, label: String?) {
-        searchParams.value = SearchParams(keyword, folder, label)
+    /** Searches [keyword] in the notes of [folder], among the hidden notes if [hidden]. */
+    fun fetch(keyword: String, folder: Folder, label: String?, hidden: Boolean = false) {
+        searchParams.value = SearchParams(keyword, folder, label, hidden)
     }
 
     val value: List<Item>

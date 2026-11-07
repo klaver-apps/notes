@@ -27,6 +27,7 @@ import com.klaver.notes.presentation.add
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.setCancelButton
+import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.view.note.image.ImageAdapter
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.getCurrentImagesDirectory
@@ -46,6 +47,13 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
     private var currentImage: FileAttachment? = null
     private lateinit var deletedImages: ArrayList<FileAttachment>
     private lateinit var exportFileActivityResultLauncher: ActivityResultLauncher<Intent>
+
+    /** Whether the images are those of a hidden note, see [checkHiddenNotesLock]. */
+    private var isOfHiddenNote = false
+
+    override fun showsHiddenNotes() = isOfHiddenNote
+
+    override val hiddenNotesPromptTitle = R.string.unlock_hidden_note
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,10 +94,20 @@ class ViewImageActivity : LockedActivity<ActivityViewImageBinding>() {
         val id = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0)
 
         NotesDatabase.getDatabase(this.application).collectIn(this@ViewImageActivity) { database ->
-            val json =
+            val (json, hidden) =
                 database?.let {
-                    withContext(Dispatchers.IO) { database.getBaseNoteDao().getImages(id) }
+                    withContext(Dispatchers.IO) {
+                        val dao = database.getBaseNoteDao()
+                        dao.getImages(id) to (dao.isHidden(id) == true)
+                    }
                 } ?: return@collectIn
+            // The images of a hidden note are displayed once unlocked, never in the recent apps
+            // nor in captures
+            if (hidden && !isOfHiddenNote) {
+                isOfHiddenNote = true
+                setEnabledSecureFlag(true)
+                checkHiddenNotesLock()
+            }
             val original = Converters.jsonToFiles(json)
             val images = ArrayList<FileAttachment>(original.size)
             original.filterNotTo(images) { image -> deletedImages.contains(image) }

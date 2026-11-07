@@ -13,7 +13,7 @@ class ArchivedFragment : NotesFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        model.setFolder(Folder.ARCHIVED)
+        model.setFolder(Folder.ARCHIVED, showsHiddenNotes)
     }
 
     // Secondary screen: it slides in with the header, see MainActivity.navigateWithAnimation()

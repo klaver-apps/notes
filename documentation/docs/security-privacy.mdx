@@ -29,6 +29,22 @@ By default, enabling the app lock protects the user interface with authenticatio
 Optionally, you can enable **Encrypt Database via Biometric** (powered by SQLCipher). Please note that database encryption is an **optional EXPERIMENTAL feature** and should be used with caution, as it is not yet fully stable. It is particularly useful if you store your data in a public folder, but you should always maintain regular backups of your notes when using this feature.
 :::
 
+## Hidden Notes
+
+You can hide notes and lists that should not be seen by someone using your phone. Hidden notes open with the screen lock of your phone, the way the phone asks for it: your fingerprint or face if you have set them up, otherwise its PIN, pattern or password. A screen lock is required to hide notes.
+
+- **Hide a note**: in the note, open **More options** and tap **Hide**. From the notes overview, select notes and tap **Hide** in the selection menu. The note leaves the list at once, and **Undo** brings it back.
+- **Open the hidden notes**: tap ⋮ in the search bar, then **Hidden notes**, and confirm with your screen lock. They have their own **Notes** and **Lists** tabs, their own search, and the **Archived** and **Bin** chips once some hidden notes are archived or deleted. A note created there is hidden.
+- **Show a note again**: in the hidden notes, open the note and tap **Unhide** in **More options**, or select notes and tap **Unhide**.
+
+Hidden notes are locked again as soon as you leave them, when Notes goes to the background and when the screen turns off. Their screens are not shown in the recent apps and cannot be captured.
+
+Outside of the hidden notes, they appear nowhere: not in the overview, the archive, the bin, the labels, the reminders or the search. Their widgets are locked, they are never pinned in the notifications (a pinned note comes back once shown again), and the notification of their reminders only says that a hidden note has a reminder.
+
+:::note
+Hiding a note does not encrypt it: it is stored in the database with the other notes, and kept in your backups as a hidden note. To encrypt the database, see the app lock above.
+:::
+
 ## Backup Encryption (Password Protection)
 
 You can set a password to encrypt your exported backup files:

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +69,23 @@ class MainActivityViewModel(app: Application, val preferences: NotesPreferences)
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = NavigationCounts(),
+            )
+
+    /**
+     * The folders that have hidden notes: the chips of the hidden notes (archived, deleted) only
+     * appear when they have some.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val foldersOfHiddenNotes: StateFlow<Set<Folder>> =
+        NotesDatabase.getDatabase(app)
+            .flatMapLatest { database ->
+                database?.getBaseNoteDao()?.getFoldersOfHiddenNotes()?.map { it.toSet() }
+                    ?: flowOf(emptySet())
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptySet(),
             )
 
     init {

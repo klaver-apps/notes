@@ -44,6 +44,7 @@ import com.klaver.notes.utils.PinnedNotificationManager
 import com.klaver.notes.utils.backup.exportNote
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.openNote
+import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.shareNote
 import com.klaver.notes.utils.showColorSelectDialog
 import com.klaver.notes.utils.wrapWithChooser
@@ -225,7 +226,29 @@ class NoteActionHandler(
             EditAction.CONVERT -> convertTo()
             EditAction.DELETE_FOREVER -> deleteForever()
             EditAction.RESTORE -> restore()
+            EditAction.HIDE -> hide()
         }
+    }
+
+    /**
+     * Hides the note, or shows it again: it leaves the list it was opened from, which offers to
+     * undo it (NotesFragment). Only on a phone with a screen lock, without which the note could not
+     * be opened again.
+     */
+    private fun hide() {
+        val hidden = !noteModel.hidden
+        val apply = {
+            if (hidden) PinnedNotificationManager.cancel(activity, noteModel.id)
+            val resultIntent =
+                activity.resultData.apply {
+                    putExtra(EditActivity.EXTRA_NOTE_ID, noteModel.id)
+                    putExtra(EditActivity.EXTRA_HIDDEN_TO, hidden)
+                }
+            noteModel.hidden = hidden
+            activity.setResult(AppCompatActivity.RESULT_OK, resultIntent)
+            activity.finish()
+        }
+        if (hidden) HiddenNotes.checkCanHide(activity) { apply() } else apply()
     }
 
     private fun pin() {

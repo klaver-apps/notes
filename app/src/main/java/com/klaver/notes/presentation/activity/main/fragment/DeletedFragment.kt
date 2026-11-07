@@ -20,7 +20,7 @@ class DeletedFragment : NotesFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        model.setFolder(Folder.DELETED)
+        model.setFolder(Folder.DELETED, showsHiddenNotes)
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {

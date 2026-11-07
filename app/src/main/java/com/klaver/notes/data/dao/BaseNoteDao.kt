@@ -113,16 +113,36 @@ interface BaseNoteDao {
 
     @Query("DELETE FROM BaseNote WHERE id IN (:ids)") suspend fun delete(ids: LongArray)
 
-    @Query("DELETE FROM BaseNote WHERE folder = :folder") suspend fun deleteFrom(folder: Folder)
+    /** Deletes the notes of [folder] among the hidden notes ([hidden]) or the others. */
+    @Query("DELETE FROM BaseNote WHERE folder = :folder AND hidden = :hidden")
+    suspend fun deleteFrom(folder: Folder, hidden: Boolean)
 
-    @Query("SELECT * FROM BaseNote WHERE folder = :folder ORDER BY pinned DESC, timestamp DESC")
-    fun getByFolder(folder: Folder): Flow<List<BaseNote>>
+    /** The notes of [folder] outside of the hidden notes. */
+    fun getByFolder(folder: Folder): Flow<List<BaseNote>> = getByFolder(folder, hidden = false)
 
+    /** The notes of [folder] among the hidden notes ([hidden]) or the others. */
+    @Query(
+        "SELECT * FROM BaseNote WHERE folder = :folder AND hidden = :hidden ORDER BY pinned DESC, timestamp DESC"
+    )
+    fun getByFolder(folder: Folder, hidden: Boolean): Flow<List<BaseNote>>
+
+    /** The folders that have hidden notes (chips of the hidden notes: archived, deleted). */
+    @Query("SELECT DISTINCT folder FROM BaseNote WHERE hidden = 1")
+    fun getFoldersOfHiddenNotes(): Flow<List<Folder>>
+
+    @Query("UPDATE BaseNote SET hidden = :hidden WHERE id IN (:ids)")
+    suspend fun updateHidden(ids: LongArray, hidden: Boolean)
+
+    /** Whether the note [id] is hidden, `null` if it doesn't exist. */
+    @Query("SELECT hidden FROM BaseNote WHERE id = :id") fun isHidden(id: Long): Boolean?
+
+    /** All the notes of the folder NOTES, the hidden ones included. */
     @Query("SELECT * FROM BaseNote WHERE folder = 'NOTES' ORDER BY pinned DESC, timestamp DESC")
     suspend fun getAllNotes(): List<BaseNote>
 
+    // A hidden note is never pinned in the notifications, its content would be shown
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = 'NOTES' AND isPinnedToStatus = 1 ORDER BY timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = 'NOTES' AND isPinnedToStatus = 1 AND hidden = 0 ORDER BY timestamp DESC"
     )
     suspend fun getAllPinnedToStatusNotes(): List<BaseNote>
 
@@ -164,25 +184,27 @@ interface BaseNoteDao {
 
     @Query("SELECT color FROM BaseNote WHERE id = :id ") fun getColorOfNote(id: Long): String?
 
+    /** The notes with reminders (screen of the reminders), outside of the hidden notes. */
     @Query(
-        "SELECT * FROM BaseNote WHERE reminders IS NOT NULL AND reminders != '[]' AND folder = 'NOTES'"
+        "SELECT * FROM BaseNote WHERE reminders IS NOT NULL AND reminders != '[]' AND folder = 'NOTES' AND hidden = 0"
     )
     fun getAllWithReminders(): Flow<List<BaseNote>>
 
-    @Query("SELECT id FROM BaseNote WHERE folder = 'DELETED'")
-    suspend fun getDeletedNoteIds(): LongArray
+    /** The deleted notes among the hidden notes ([hidden]) or the others (empty the bin). */
+    @Query("SELECT id FROM BaseNote WHERE folder = 'DELETED' AND hidden = :hidden")
+    suspend fun getDeletedNoteIds(hidden: Boolean): LongArray
 
     @Query("SELECT id FROM BaseNote WHERE folder = 'DELETED' AND modifiedTimestamp < :before")
     suspend fun getDeletedNoteIdsOlderThan(before: Long): LongArray
 
-    @Query("SELECT images FROM BaseNote WHERE folder = 'DELETED'")
-    suspend fun getDeletedNoteImages(): List<String>
+    @Query("SELECT images FROM BaseNote WHERE folder = 'DELETED' AND hidden = :hidden")
+    suspend fun getDeletedNoteImages(hidden: Boolean): List<String>
 
-    @Query("SELECT files FROM BaseNote WHERE folder = 'DELETED'")
-    suspend fun getDeletedNoteFiles(): List<String>
+    @Query("SELECT files FROM BaseNote WHERE folder = 'DELETED' AND hidden = :hidden")
+    suspend fun getDeletedNoteFiles(hidden: Boolean): List<String>
 
-    @Query("SELECT audios FROM BaseNote WHERE folder = 'DELETED'")
-    suspend fun getDeletedNoteAudios(): List<String>
+    @Query("SELECT audios FROM BaseNote WHERE folder = 'DELETED' AND hidden = :hidden")
+    suspend fun getDeletedNoteAudios(hidden: Boolean): List<String>
 
     @Query("UPDATE BaseNote SET folder = :folder WHERE id IN (:ids)")
     suspend fun move(ids: LongArray, folder: Folder)
@@ -287,7 +309,7 @@ interface BaseNoteDao {
     }
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder IN (:folders) AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') ORDER BY folder DESC, pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder IN (:folders) AND hidden = 0 AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') ORDER BY folder DESC, pinned DESC, timestamp DESC"
     )
     fun getByLabel(
         label: String,
@@ -296,7 +318,7 @@ interface BaseNoteDao {
     ): Flow<List<BaseNote>>
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND labels == '[]' ORDER BY pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = :folder AND hidden = 0 AND labels == '[]' ORDER BY pinned DESC, timestamp DESC"
     )
     fun getWithoutLabel(folder: Folder): Flow<List<BaseNote>>
 
@@ -313,7 +335,8 @@ interface BaseNoteDao {
     /**
      * The notes of [folder] that contain [keyword] (title, text, items, and the labels among all
      * the notes), among all the notes ([label] empty), the notes without label ([label] null), or
-     * the notes of [label].
+     * the notes of [label]. Among the hidden notes if [hidden] (all of them, they have no view of a
+     * label), else outside of them.
      *
      * The keyword is looked for in Kotlin, ignoring the case of every letter: the SQLite of Android
      * and SQLCipher, built without ICU, ignore in LIKE the case of the ASCII letters only ("école"
@@ -323,11 +346,13 @@ interface BaseNoteDao {
         keyword: String,
         folder: Folder,
         label: String?,
+        hidden: Boolean = false,
     ): Flow<List<BaseNote>> {
         val result =
-            when (label) {
-                null -> getWithoutLabel(folder)
-                "" -> getByFolder(folder)
+            when {
+                hidden -> getByFolder(folder, hidden = true)
+                label == null -> getWithoutLabel(folder)
+                label == "" -> getByFolder(folder)
                 else -> getByLabelImpl(folder, label, label.jsonEscaped())
             }
         // LIKE also finds the notes of the labels that contain this one ('Homework', 'work' for
@@ -335,14 +360,14 @@ interface BaseNoteDao {
         // the labels is searched among all the notes only.
         return result.map { list ->
             list.filter { baseNote ->
-                (label.isNullOrEmpty() || baseNote.labels.contains(label)) &&
-                    matchesKeyword(baseNote, keyword, searchLabels = label == "")
+                (hidden || label.isNullOrEmpty() || baseNote.labels.contains(label)) &&
+                    matchesKeyword(baseNote, keyword, searchLabels = hidden || label == "")
             }
         }
     }
 
     @Query(
-        "SELECT * FROM BaseNote WHERE folder = :folder AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') ORDER BY pinned DESC, timestamp DESC"
+        "SELECT * FROM BaseNote WHERE folder = :folder AND hidden = 0 AND (labels LIKE '%' || :label || '%' OR labels LIKE '%' || :jsonLabel || '%') ORDER BY pinned DESC, timestamp DESC"
     )
     fun getByLabelImpl(folder: Folder, label: String, jsonLabel: String): Flow<List<BaseNote>>
 
