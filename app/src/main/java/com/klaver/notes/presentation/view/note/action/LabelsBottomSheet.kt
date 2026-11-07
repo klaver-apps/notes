@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation.view.note.action
 
 import android.app.Dialog
+import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
@@ -30,7 +31,6 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
 import com.klaver.notes.databinding.BottomSheetLabelsBinding
-import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.displayEditLabelDialog
 import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.getQuantityString
@@ -38,7 +38,6 @@ import com.klaver.notes.presentation.getSlightContrastColor
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setControlsContrastColorForAllViews
 import com.klaver.notes.presentation.showToast
-import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
 import com.klaver.notes.presentation.withAlpha
 import java.text.Normalizer
@@ -46,18 +45,42 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**
- * "Labels" sheet of the editor: the labels as filter chips, checked when the note has them, and a
- * field that filters them or creates the label typed. A change applies at once to the note, there
- * is nothing to save. A long press on a chip renames or deletes the label.
+ * "Labels" sheet: the labels as filter chips, checked when the notes have them, and a field that
+ * filters them or creates the label typed. A change applies at once to the notes, there is nothing
+ * to save. A long press on a chip renames or deletes the label.
  *
- * Without arguments, it is recreated as is after a rotation or the death of the app: the note comes
- * from the [EditActivityViewModel] of its editor.
+ * It changes the notes of its [Target], given by its activity ([Host]): the note of the editor, or
+ * the notes selected on the main screen, where a label of only some of them is "partial". Without
+ * arguments, it is recreated as is after a rotation or the death of the app.
  */
 class LabelsBottomSheet : BottomSheetDialogFragment() {
 
-    private val noteModel: EditActivityViewModel by activityViewModel()
-    // Scoped to the editor: a rename or a deletion still ends if the sheet is closed meanwhile
+    /** What the sheet changes: the labels of one or several notes. */
+    interface Target {
+        /** Labels of each note, in their order. */
+        val labelsOfNotes: List<List<String>>
+
+        /** Applies [labels] (one list per note, in the order of [labelsOfNotes]) now. */
+        fun setLabelsOfNotes(labels: List<List<String>>)
+
+        /** Color of the sheet, the one of the note; `null` for the color of the theme. */
+        @get:ColorInt val color: Int?
+
+        /** The sheet is closed by the person (not recreated). */
+        fun onClosed() {}
+    }
+
+    /** Activity that opens the sheet. */
+    interface Host {
+        /** `null` when there is nothing to change anymore, e.g. the selection is gone. */
+        fun labelsTarget(): Target?
+    }
+
+    // Scoped to the activity: a rename or a deletion still ends if the sheet is closed meanwhile
     private val labelsModel: LabelsViewModel by activityViewModel()
+
+    private val target: Target?
+        get() = (activity as? Host)?.labelsTarget()
 
     private var binding: BottomSheetLabelsBinding? = null
 
@@ -86,7 +109,7 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
 
     /** Color of the note, the sheet takes it like the other sheets of the editor. */
     private val noteColor: Int?
-        get() = (activity as? EditActivity)?.colorInt?.takeIf { it != -1 }
+        get() = target?.color
 
     override fun onStart() {
         super.onStart()
@@ -115,8 +138,14 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val target = target
+        if (target == null || target.labelsOfNotes.isEmpty()) {
+            dismissAllowingStateLoss()
+            return
+        }
         firstLabels =
-            savedInstanceState?.getStringArrayList(KEY_FIRST_LABELS) ?: ArrayList(noteModel.labels)
+            savedInstanceState?.getStringArrayList(KEY_FIRST_LABELS)
+                ?: ArrayList(target.labelsOfNotes.flatten().distinct())
         keyboardShown = savedInstanceState != null
         val binding = requireNotNull(binding)
         binding.Query.apply {
@@ -146,6 +175,11 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    override fun onDismiss(dialog: DialogInterface) {
+        super.onDismiss(dialog)
+        if (activity?.isChangingConfigurations != true) target?.onClosed()
+    }
+
     override fun onDestroyView() {
         binding = null
         super.onDestroyView()
@@ -156,19 +190,34 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
     /** Displays the labels matching the text typed, and the row to create it if none is it. */
     private fun render() {
         val binding = binding ?: return
+        if (!::firstLabels.isInitialized) return
         val allLabels = allLabels ?: return
         val query = query()
         binding.ClearQuery.isVisible = binding.Query.text.isNotEmpty()
 
-        val noteLabels = noteModel.labels
-        // A label of the note missing from the labels (e.g. imported) is displayed too
-        val known = allLabels + noteLabels.filter { it !in allLabels }
+        val labelsOfNotes = target?.labelsOfNotes.orEmpty()
+        // Nothing to change anymore, e.g. the selection is gone
+        if (labelsOfNotes.isEmpty()) {
+            dismissAllowingStateLoss()
+            return
+        }
+        // A label of a note missing from the labels (e.g. imported) is displayed too
+        val known = allLabels + labelsOfNotes.flatten().distinct().filter { it !in allLabels }
         val ordered = firstLabels.filter { it in known } + known.filter { it !in firstLabels }
         val needle = query.normalized()
         val displayed = ordered.filter { needle.isEmpty() || it.normalized().contains(needle) }
 
         binding.Chips.removeAllViews()
-        displayed.forEach { label -> binding.Chips.addView(createChip(label, label in noteLabels)) }
+        displayed.forEach { label ->
+            val count = labelsOfNotes.count { label in it }
+            val state =
+                when (count) {
+                    labelsOfNotes.size -> State.CHECKED
+                    0 -> State.UNCHECKED
+                    else -> State.PARTIAL
+                }
+            binding.Chips.addView(createChip(label, state))
+        }
         binding.Chips.isVisible = displayed.isNotEmpty()
 
         val exists = known.any { it.equals(query, ignoreCase = true) }
@@ -188,15 +237,18 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun createChip(label: String, checked: Boolean): Chip {
+    private fun createChip(label: String, state: State): Chip {
         val chips = requireNotNull(binding).Chips
         val chip = layoutInflater.inflate(R.layout.filter_chip, chips, false) as Chip
         return chip.apply {
             text = label
-            isChecked = checked
+            isChecked = state == State.CHECKED
             noteColor?.let { setNoteColor(it) }
+            // Partial: a "−" instead of the check mark; touching it gives the label to every note
+            setPartial(state == State.PARTIAL)
             setOnCheckedChangeListener { view, isChecked ->
                 view.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
+                setPartial(false)
                 setLabelChecked(label, isChecked)
             }
             setOnLongClickListener { view ->
@@ -225,12 +277,19 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private fun Chip.setPartial(partial: Boolean) {
+        if (partial) setChipIconResource(CommonsR.drawable.ardoise_ic_remove)
+        isChipIconVisible = partial
+        stateDescription = if (partial) getString(R.string.label_partial) else null
+    }
+
     /** Checked chips stand out from the others on the color of the note. */
     private fun Chip.setNoteColor(@ColorInt color: Int) {
         val ink = requireContext().getContrastFontColor(color)
         val checkedState = intArrayOf(android.R.attr.state_checked)
         setTextColor(ink)
         checkedIconTint = ColorStateList.valueOf(ink)
+        chipIconTint = ColorStateList.valueOf(ink)
         chipBackgroundColor =
             ColorStateList(
                 arrayOf(checkedState, intArrayOf()),
@@ -246,22 +305,23 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
             )
     }
 
-    private fun setLabelChecked(label: String, checked: Boolean) {
-        val labels = noteModel.labels.toMutableList()
+    /** Gives [label] to every note when [checked], removes it from every note otherwise. */
+    private fun setLabelChecked(label: String, checked: Boolean) = updateLabels { labels ->
         if (checked) {
-            if (label !in labels) labels.add(label)
-        } else labels.remove(label)
-        applyNoteLabels(labels)
+            if (label in labels) labels else labels + label
+        } else labels - label
     }
 
-    /** Applies [labels] to the note now: its tags under the title change behind the sheet. */
-    private fun applyNoteLabels(labels: List<String>) {
-        if (labels == noteModel.labels) return
-        noteModel.setLabels(labels)
-        (activity as? EditActivity)?.apply {
-            bindLabels()
-            resetIdleTimer()
+    /** Applies [change] to the labels of each note now. */
+    private fun updateLabels(change: (List<String>) -> List<String>) {
+        val target = target
+        val before = target?.labelsOfNotes.orEmpty()
+        if (target == null || before.isEmpty()) {
+            dismissAllowingStateLoss()
+            return
         }
+        val after = before.map(change)
+        if (after != before) target.setLabelsOfNotes(after)
     }
 
     /** Enter: checks the label typed if it exists, creates it otherwise. */
@@ -308,8 +368,8 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
             oldLabel,
             newLabel ->
             firstLabels.replaceAll { if (it == oldLabel) newLabel else it }
-            // The label keeps its place among those of the note
-            applyNoteLabels(noteModel.labels.map { if (it == oldLabel) newLabel else it })
+            // The label keeps its place among those of each note
+            updateLabels { labels -> labels.map { if (it == oldLabel) newLabel else it } }
             render()
         }
     }
@@ -330,10 +390,16 @@ class LabelsBottomSheet : BottomSheetDialogFragment() {
             ) {
                 labelsModel.deleteLabel(label)
                 firstLabels.remove(label)
-                applyNoteLabels(noteModel.labels - label)
+                updateLabels { labels -> labels - label }
                 render()
             }
         }
+    }
+
+    private enum class State {
+        CHECKED,
+        PARTIAL,
+        UNCHECKED,
     }
 
     companion object {

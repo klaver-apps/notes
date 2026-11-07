@@ -230,6 +230,7 @@
     <string name="remove_label">Remove</string>
     <string name="remove_label_named">Remove “%1$s” from the note</string>
     <string name="label_removed_from_note">“%1$s” removed from the note</string>
+    <string name="label_partial">On some of the notes</string>
     <string name="search_or_create_label">Search or create a label</string>
     <string name="create_label_named">Create “%1$s”</string>
     <string name="labels_sheet_empty">Create your first label to organize your notes.</string>

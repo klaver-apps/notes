@@ -66,6 +66,7 @@ import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.misc.AnchoredMenu
 import com.klaver.notes.presentation.view.misc.withArrowIcons
+import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
@@ -90,9 +91,31 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-class MainActivity : LockedActivity<ActivityMainBinding>() {
+class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Host {
 
     private val notesFragmentModel: NotesFragmentViewModel by viewModel()
+
+    /** The labels sheet changes the selected notes, the selection closes with it. */
+    override fun labelsTarget(): LabelsBottomSheet.Target? {
+        val actionMode = notesFragmentModel.actionMode
+        if (actionMode.isEmpty()) return null
+        return object : LabelsBottomSheet.Target {
+            private val ids
+                get() = actionMode.selectedIds.toList()
+
+            override val labelsOfNotes: List<List<String>>
+                get() = ids.mapNotNull { actionMode.selectedNotes[it]?.labels }
+
+            override fun setLabelsOfNotes(labels: List<List<String>>) {
+                notesFragmentModel.setLabelsOfSelectedNotes(ids.zip(labels).toMap())
+            }
+
+            override val color: Int? = null
+
+            override fun onClosed() = notesFragmentModel.onLabelsSheetClosed()
+        }
+    }
+
     private val mainActivityViewModel: MainActivityViewModel by viewModel()
 
     private lateinit var navController: NavController

@@ -188,10 +188,28 @@ class NotesFragmentViewModel(
         viewModelScope.launch(Dispatchers.IO) { dao.updateColor(oldColor, newColor) }
     }
 
-    fun updateBaseNoteLabels(labels: List<String>, id: Long) {
+    /** The labels sheet changed the labels of the selection: it closes when the sheet does. */
+    private var selectionLabelsChanged = false
+
+    /** Applies the labels of the labels sheet to the selected notes now, the selection stays. */
+    fun setLabelsOfSelectedNotes(labelsById: Map<Long, List<String>>) {
         val dao = baseNoteDao ?: return
-        actionMode.close(true)
-        viewModelScope.launch(Dispatchers.IO) { dao.updateLabels(id, labels) }
+        labelsById.forEach { (id, labels) ->
+            actionMode.selectedNotes[id]?.let {
+                actionMode.selectedNotes[id] = it.copy(labels = labels)
+            }
+        }
+        selectionLabelsChanged = true
+        viewModelScope.launch(Dispatchers.IO) {
+            labelsById.forEach { (id, labels) -> dao.updateLabels(id, labels) }
+        }
+    }
+
+    fun onLabelsSheetClosed() {
+        if (selectionLabelsChanged) {
+            selectionLabelsChanged = false
+            actionMode.close(true)
+        }
     }
 
     suspend fun deleteSelectedBaseNotes(): Collection<BaseNote> {
@@ -240,9 +258,6 @@ class NotesFragmentViewModel(
             app.showToast(app.getQuantityString(R.plurals.duplicates, selected.size))
         }
     }
-
-    suspend fun getAllLabels() =
-        withContext(Dispatchers.IO) { labelDao?.getArrayOfAll() ?: emptyArray() }
 
     fun saveNotes(notes: List<BaseNote>) {
         val dao = baseNoteDao ?: return
