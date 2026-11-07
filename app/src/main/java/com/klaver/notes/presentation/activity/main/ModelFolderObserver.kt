@@ -69,11 +69,11 @@ class ModelFolderObserver(
         menu.add(R.string.archive, R.drawable.archive, MenuItem.SHOW_AS_ACTION_ALWAYS) {
             moveNotes(Folder.ARCHIVED)
         }
+        menu.addDelete(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(R.string.duplicate, R.drawable.content_copy) { model.duplicateSelectedBaseNotes() }
         val pinnedToStatus = menu.addPinnedToStatus(MenuItem.SHOW_AS_ACTION_NEVER)
         val share = menu.addShare(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.addExportMenu(MenuItem.SHOW_AS_ACTION_NEVER)
-        menu.addDelete(MenuItem.SHOW_AS_ACTION_NEVER)
         model.actionMode.count.observeCountAndPinned(activity, share, pinned, pinnedToStatus)
     }
 
@@ -159,7 +159,21 @@ class ModelFolderObserver(
     }
 
     private fun Menu.addDelete(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
-        return add(CommonsR.string.delete, R.drawable.delete, showAsAction) {
+        return add(CommonsR.string.delete, R.drawable.delete, showAsAction) { moveToBin() }
+    }
+
+    /** Moves the selected notes to the bin once confirmed (they can be restored from there). */
+    private fun moveToBin() {
+        val count = model.actionMode.selectedNotes.size
+        if (count == 0) {
+            return
+        }
+        ConfirmationDialog(
+            activity,
+            message = activity.getString(R.string.move_to_bin_consequence),
+            positive = CommonsR.string.delete,
+            dialogTitle = activity.getQuantityString(R.plurals.move_notes_to_bin_title, count),
+        ) {
             moveNotes(Folder.DELETED)
         }
     }
