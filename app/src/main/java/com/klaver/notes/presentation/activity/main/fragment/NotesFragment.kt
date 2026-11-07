@@ -52,6 +52,7 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewMo
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.cardDate
+import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.security.HiddenNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
@@ -81,6 +82,9 @@ abstract class NotesFragment : Fragment(), ItemListener {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // Its cards go to the pool shared by the screens of the notes, for the screen that comes
+        // back (see MainActivity.notesViewPool)
+        binding?.MainListView?.adapter = null
         binding = null
         notesAdapter = null
     }
@@ -358,6 +362,10 @@ abstract class NotesFragment : Fragment(), ItemListener {
             }
         )
         binding?.MainListView?.apply {
+            // Before the adapter: the cards come from the pool shared by the screens of the notes
+            if (!useReminderRows()) {
+                (activity as? MainActivity)?.notesViewPool?.let { setRecycledViewPool(it) }
+            }
             adapter = notesAdapter
             itemAnimator = SkippableItemAnimator(::areItemAnimationsEnabled)
             setHasFixedSize(false)
@@ -392,8 +400,15 @@ abstract class NotesFragment : Fragment(), ItemListener {
                 // The view of a screen being left keeps its content during the transition
                 if (isLeaving()) return@collect
                 if (list != lastSubmittedList) {
+                    if (lastSubmittedList == null) {
+                        Probe.log(
+                            "${this@NotesFragment::class.simpleName}" +
+                                "${if (showsHiddenNotes) " (hidden)" else ""}: " +
+                                "first list, ${list.size} items"
+                        )
+                    }
                     lastSubmittedList = list
-                    notesAdapter?.submitList(list)
+                    Probe.time("  submitList") { notesAdapter?.submitList(list) }
                     if (scrollToTopPending) {
                         scrollToTopPending = false
                         binding?.MainListView?.scrollToPosition(0)
