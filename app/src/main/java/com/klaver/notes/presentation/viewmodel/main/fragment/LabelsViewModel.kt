@@ -15,10 +15,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LabelsViewModel(app: Application, val preferences: NotesPreferences) : AndroidViewModel(app) {
 
@@ -34,6 +36,18 @@ class LabelsViewModel(app: Application, val preferences: NotesPreferences) : And
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = emptyList(),
+            )
+
+    /** [labels], `null` until they are read: "no label yet" is told apart from "not read yet". */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val loadedLabels: StateFlow<List<Label>?> =
+        NotesDatabase.getDatabase(app)
+            .filterNotNull()
+            .flatMapLatest { database -> database.getLabelDao().getAll() }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null,
             )
 
     init {
@@ -56,6 +70,10 @@ class LabelsViewModel(app: Application, val preferences: NotesPreferences) : And
             { labelDao.insert(Label(label, (labelDao.getMaxOrder() ?: -1) + 1)) },
             onComplete,
         )
+
+    /** Amount of notes that have the label [value], e.g. to tell what deleting it changes. */
+    suspend fun countNotesWithLabel(value: String): Int =
+        withContext(Dispatchers.IO) { database?.getBaseNoteDao()?.getListByLabel(value)?.size ?: 0 }
 
     fun updateLabels(labels: List<Label>) {
         viewModelScope.launch(Dispatchers.IO) { labelDao.update(labels) }

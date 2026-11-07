@@ -13,15 +13,18 @@ import android.text.Editable
 import android.text.Spanned
 import android.text.style.URLSpan
 import android.util.Log
+import android.view.Gravity
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.GONE
 import android.view.ViewGroup.LayoutParams
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewGroup.VISIBLE
 import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.PopupWindow
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.ColorInt
 import androidx.core.content.ContextCompat
@@ -42,6 +45,7 @@ import androidx.transition.ChangeBounds
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
@@ -50,10 +54,8 @@ import com.klaver.notes.data.model.SharedNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.generateBaseNote
 import com.klaver.notes.databinding.ActivityEditBinding
+import com.klaver.notes.databinding.PopupRemoveLabelBinding
 import com.klaver.notes.presentation.activity.LockedActivity
-import com.klaver.notes.presentation.activity.main.MainActivity
-import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
-import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_SKIP_START_VIEW_ON_BACK
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.add
@@ -62,10 +64,12 @@ import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.bindLabels
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.displayEditLabelDialog
+import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.extractColor
 import com.klaver.notes.presentation.getColorFromAttr
 import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.getQuantityString
+import com.klaver.notes.presentation.getSlightContrastColor
 import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.setCancelButton
@@ -914,17 +918,10 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 if (noteModel.folder != Folder.DELETED) {
                     { actionHandler.handleAction(EditAction.LABELS) }
                 } else null,
-            onClick = { label ->
-                val bundle = Bundle()
-                bundle.putString(EXTRA_DISPLAYED_LABEL, label)
-                startActivity(
-                    Intent(this, MainActivity::class.java).apply {
-                        putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.DisplayLabel)
-                        putExtra(EXTRA_DISPLAYED_LABEL, label)
-                        putExtra(EXTRA_SKIP_START_VIEW_ON_BACK, true)
-                    }
-                )
-            },
+            onClick =
+                if (noteModel.folder != Folder.DELETED) {
+                    { tag, label -> showRemoveLabelButton(tag, label) }
+                } else null,
             onLongClick = { label ->
                 displayEditLabelDialog(label, noteModel) { oldLabel, newLabel ->
                     noteModel.setLabels(noteModel.labels - oldLabel + newLabel)
@@ -932,6 +929,52 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
                 }
             },
         )
+    }
+
+    /**
+     * Small "Remove" button just below the label [tag]: removes [label] from the note at once, a
+     * snackbar gives it back ("Undo").
+     */
+    private fun showRemoveLabelButton(tag: View, label: String) {
+        val button =
+            PopupRemoveLabelBinding.inflate(layoutInflater).root.apply {
+                contentDescription = getString(R.string.remove_label_named, label)
+                if (colorInt != -1) {
+                    val ink = ColorStateList.valueOf(getContrastFontColor(colorInt))
+                    backgroundTintList = ColorStateList.valueOf(colorInt.getSlightContrastColor())
+                    setTextColor(ink)
+                    iconTint = ink
+                }
+            }
+        val popup =
+            PopupWindow(button, WRAP_CONTENT, WRAP_CONTENT, true).apply {
+                isOutsideTouchable = true
+                elevation = 6.dp.toFloat()
+                animationStyle = android.R.style.Animation_Dialog
+            }
+        button.setOnClickListener {
+            popup.dismiss()
+            removeLabel(label)
+        }
+        // The button has 6dp of transparent inset above its visible part (48dp touch target):
+        // its visible part starts 4dp below the label
+        popup.showAsDropDown(tag, 0, (-2).dp, Gravity.START)
+    }
+
+    private fun removeLabel(label: String) {
+        val labelsBefore = noteModel.labels.toList()
+        if (label !in labelsBefore) return
+        noteModel.setLabels(labelsBefore - label)
+        bindLabels()
+        resetIdleTimer()
+        showUndoSnackbar(
+            getString(R.string.label_removed_from_note, label),
+            anchor = binding.BottomAppBarLayout,
+        ) {
+            noteModel.setLabels(labelsBefore)
+            bindLabels()
+            resetIdleTimer()
+        }
     }
 
     private fun handleSharedNote(baseNote: SharedNote) {
@@ -1285,7 +1328,6 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
         const val REQUEST_AUDIO_PERMISSION = 36
 
         const val EXTRA_SELECTED_BASE_NOTE = "notallyx.intent.extra.SELECTED_BASE_NOTE"
-        const val EXTRA_SELECTED_LABELS = "notallyx.intent.extra.SELECTED_LABELS"
         const val EXTRA_NOTE_ID = "notallyx.intent.extra.NOTE_ID"
         const val EXTRA_FOLDER_FROM = "notallyx.intent.extra.FOLDER_FROM"
         const val EXTRA_FOLDER_TO = "notallyx.intent.extra.FOLDER_TO"

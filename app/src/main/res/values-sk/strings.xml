@@ -144,7 +144,6 @@
     <string name="edit_link">Upraviť odkaz</string>
     <string name="edit_reminders">Upraviť pripomienky</string>
     <string name="elapsed">Uplynulý čas</string>
-    <string name="empty_labels">Žiadne štítky. Vytvoriť nový\?</string>
     <string name="empty_list">Prázdny zoznam</string>
     <string name="empty_note">Prázdna poznámka</string>
     <string name="empty_reminders">Zatiaľ žiadne pripomienky. Chcete vytvoriť jednu\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Uložiť do zariadenia</string>
     <string name="saved_to_device">Uložené do zariadenia</string>
     <string name="saved_to_app">Uložené do Notes</string>
-    <string name="select_labels">Vyberte štítky</string>
     <string name="select_note">Vyber poznámku</string>
     <string name="send_feedback">Poslať spätnú väzbu</string>
     <string name="set_as_default_color">Nastaviť ako predvolenú farbu\?</string>

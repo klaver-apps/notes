@@ -144,7 +144,6 @@
     <string name="edit_link">Επεξεργασία συνδέσμου</string>
     <string name="edit_reminders">Επεξεργασία υπενθυμίσεων</string>
     <string name="elapsed">Που έχουν παρέλθει</string>
-    <string name="empty_labels">Καμία ετικέτα. Δημιουργία μίας;</string>
     <string name="empty_list">Κενή λίστα</string>
     <string name="empty_note">Κενή σημείωση</string>
     <string name="empty_reminders">Δεν υπάρχουν ακόμη υπενθυμίσεις. Θέλετε να δημιουργήσετε μία;</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Αποθήκευση στην συσκευή</string>
     <string name="saved_to_device">Αποθηκεύτηκε στην συσκευή</string>
     <string name="saved_to_app">Αποθηκεύτηκε στο Notes</string>
-    <string name="select_labels">Επιλογή ετικετών</string>
     <string name="select_note">Επιλογή σημειώματος</string>
     <string name="send_feedback">Αποστολή σχολίων</string>
     <string name="set_as_default_color">Να οριστεί ως προεπιλεγμένο χρώμα;</string>

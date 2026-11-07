@@ -144,7 +144,6 @@
     <string name="edit_link">Editează link-ul</string>
     <string name="edit_reminders">Editeză memento-urile</string>
     <string name="elapsed">Trecute</string>
-    <string name="empty_labels">Încă nu există etichete. Creezi una\?</string>
     <string name="empty_list">Listă goală</string>
     <string name="empty_note">Notă goală</string>
     <string name="empty_reminders">Încă nu există memento-uri. Creezi unul\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Salvează pe dispozitiv</string>
     <string name="saved_to_device">Salvat pe dispozitiv</string>
     <string name="saved_to_app">Salvat pe Notes</string>
-    <string name="select_labels">Selectează etichetele</string>
     <string name="select_note">Selectează nota</string>
     <string name="send_feedback">Trimite feedback</string>
     <string name="set_as_default_color">Să o setăm ca culoare implicită\?</string>

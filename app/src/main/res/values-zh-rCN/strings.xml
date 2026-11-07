@@ -144,7 +144,6 @@
     <string name="edit_link">编辑链接</string>
     <string name="edit_reminders">编辑提醒</string>
     <string name="elapsed">已过了</string>
-    <string name="empty_labels">还没有标签。创建一个？</string>
     <string name="empty_list">空白列表</string>
     <string name="empty_note">空白笔记</string>
     <string name="empty_reminders">还没有提醒。创建一个？</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">保存到设备</string>
     <string name="saved_to_device">已保存到设备</string>
     <string name="saved_to_app">已保存至 Notes</string>
-    <string name="select_labels">选择标签</string>
     <string name="select_note">选择笔记</string>
     <string name="send_feedback">发送反馈</string>
     <string name="set_as_default_color">设为默认色？</string>

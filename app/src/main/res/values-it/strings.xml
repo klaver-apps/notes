@@ -144,7 +144,6 @@
     <string name="edit_link">Modifica link</string>
     <string name="edit_reminders">Modifica promemoria</string>
     <string name="elapsed">Trascorso</string>
-    <string name="empty_labels">Non ci sono etichette. Vuoi crearne una\?</string>
     <string name="empty_list">Lista vuota</string>
     <string name="empty_note">Nota vuota</string>
     <string name="empty_reminders">Nessun promemoria ancora. Crearne uno\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Salva sul dispositivo</string>
     <string name="saved_to_device">Salvata sul dispositivo</string>
     <string name="saved_to_app">Salvata su Notes</string>
-    <string name="select_labels">Seleziona etichette</string>
     <string name="select_note">Seleziona nota</string>
     <string name="send_feedback">Invia Feedback</string>
     <string name="set_as_default_color">Impostare come colore predefinito\?</string>

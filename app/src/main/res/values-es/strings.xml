@@ -144,7 +144,6 @@
     <string name="edit_link">Editar enlaces</string>
     <string name="edit_reminders">Editar recordatorios</string>
     <string name="elapsed">Transcurrido</string>
-    <string name="empty_labels">No hay etiquetas. ¿Crear una\?</string>
     <string name="empty_list">Vaciar lista</string>
     <string name="empty_note">Vaciar nota</string>
     <string name="empty_reminders">No hay recordatorios todavía. ¿Crear uno\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Guardar en dispositivo</string>
     <string name="saved_to_device">Guardada en dispositivo</string>
     <string name="saved_to_app">Guardada en Notes</string>
-    <string name="select_labels">Seleccionar etiquetas</string>
     <string name="select_note">Seleccionar nota</string>
     <string name="send_feedback">Enviar comentarios</string>
     <string name="set_as_default_color">¿Establecer como color por defecto\?</string>

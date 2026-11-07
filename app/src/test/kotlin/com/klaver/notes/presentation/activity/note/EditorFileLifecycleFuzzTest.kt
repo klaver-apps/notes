@@ -18,12 +18,17 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
+import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.generateBaseNote
 import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment.Companion.EXTRA_DISPLAYED_LABEL
+import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
+import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.database
@@ -217,11 +222,12 @@ class EditorFileLifecycleFuzzTest {
     }
 
     /**
-     * Control of BUG-5-04: the text editor, which saves its state, gets a result after being
-     * recreated (here the labels chosen).
+     * Control of BUG-5-04: the labels sheet, recreated with the editor (rotation, death of the
+     * app), still changes the labels of its note.
      */
     @Test
-    fun `the text editor recreated while choosing labels gets them`() {
+    fun `the labels sheet recreated with the editor changes its note`() {
+        runBlocking(Dispatchers.IO) { database.getLabelDao().insert(Label("Perso", 0)) }
         val controller =
             Robolectric.buildActivity(
                     EditNoteActivity::class.java,
@@ -235,23 +241,18 @@ class EditorFileLifecycleFuzzTest {
                 .getDeclaredMethod("getActionHandler")
                 .apply { isAccessible = true }
                 .invoke(controller.get()) as NoteActionHandler
-        handler.selectLabelsActivityResultLauncher.launch(
-            Intent(context, SelectLabelsActivity::class.java)
-        )
-        val picker = shadowOf(controller.get()).nextStartedActivityForResult
+        handler.handleAction(EditAction.LABELS)
+        idle()
 
         controller.recreate()
         idle()
-        shadowOf(controller.get())
-            .receiveResult(
-                picker.intent,
-                Activity.RESULT_OK,
-                Intent()
-                    .putStringArrayListExtra(
-                        EditActivity.EXTRA_SELECTED_LABELS,
-                        arrayListOf("Perso"),
-                    ),
-            )
+        val sheet =
+            controller.get().supportFragmentManager.findFragmentByTag(LabelsBottomSheet.TAG)
+                as LabelsBottomSheet
+        val chips = requireNotNull(sheet.dialog).findViewById<ChipGroup>(R.id.Chips)
+        val chip = chips.getChildAt(0) as Chip
+        assertEquals("Perso", chip.text.toString())
+        chip.performClick()
         idle()
 
         assertEquals(listOf("Perso"), controller.get().noteModel.labels)

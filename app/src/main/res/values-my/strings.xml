@@ -144,7 +144,6 @@
     <string name="edit_link">လင့်ခ် တည်းဖြတ်ရန်</string>
     <string name="edit_reminders">သတိပေးချက်များ တည်းဖြတ်ခြင်း</string>
     <string name="elapsed">ပြီးဆုံးသွားသောအချိန်</string>
-    <string name="empty_labels">အမှတ်အသား မရှိ​သေးပါ။တစ်ခု ဖန်တီးမလား။</string>
     <string name="empty_list">စာရင်းအလွတ်</string>
     <string name="empty_note">မှတ်စုအလွတ်</string>
     <string name="empty_reminders">သတိပေးချက် မရှိသေးပါ။ တစ်ခု ဖန်တီးမလား\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">ဖုန်းထဲကိုသိမ်းမည်</string>
     <string name="saved_to_device">ဖုန်းထဲသို့သိမ်းပြီး</string>
     <string name="saved_to_app">အက်ပ်ထဲသို့သိမ်းပြီး။</string>
-    <string name="select_labels">တံဆိပ်များကိုရွေးပါ</string>
     <string name="select_note">မှတ်စုကိုရွေးပါ</string>
     <string name="send_feedback">တုံ့ပြန်ချက်​ပေးပို့မည်</string>
     <string name="set_as_default_color">မူလအရောင်အဖြစ် သတ်မှတ်ပါသလား\?</string>

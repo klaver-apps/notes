@@ -29,15 +29,14 @@ import com.klaver.notes.presentation.activity.note.PickNoteActivity.Companion.EX
 import com.klaver.notes.presentation.activity.note.PickNoteActivity.Companion.EXTRA_PICKED_NOTE_ID
 import com.klaver.notes.presentation.activity.note.PickNoteActivity.Companion.EXTRA_PICKED_NOTE_TITLE
 import com.klaver.notes.presentation.activity.note.PickNoteActivity.Companion.EXTRA_PICKED_NOTE_TYPE
-import com.klaver.notes.presentation.activity.note.SelectLabelsActivity.Companion.EXTRA_SELECTED_LABELS
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.alertDialogBuilder
-import com.klaver.notes.presentation.bindLabels
 import com.klaver.notes.presentation.checkNotificationPermission
 import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.note.action.ExportBottomSheet
+import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.preference.EditAction
@@ -59,7 +58,6 @@ class NoteActionHandler(
     lateinit var recordAudioActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var addImagesActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var viewImagesActivityResultLauncher: ActivityResultLauncher<Intent>
-    lateinit var selectLabelsActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var playAudioActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var attachFilesActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var exportFileActivityResultLauncher: ActivityResultLauncher<Intent>
@@ -106,18 +104,6 @@ class NoteActionHandler(
                         }
                     if (!list.isNullOrEmpty()) {
                         noteModel.deleteImages(list)
-                    }
-                }
-            }
-        selectLabelsActivityResultLauncher =
-            activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                result ->
-                if (result.resultCode == AppCompatActivity.RESULT_OK) {
-                    val list = result.data?.getStringArrayListExtra(EXTRA_SELECTED_LABELS)
-                    if (list != null && list != noteModel.labels) {
-                        noteModel.setLabels(list)
-                        activity.bindLabels()
-                        activity.resetIdleTimer()
                     }
                 }
             }
@@ -280,12 +266,10 @@ class NoteActionHandler(
     }
 
     private fun changeLabels() {
-        val intent = Intent(activity, SelectLabelsActivity::class.java)
-        intent.putStringArrayListExtra(
-            EditActivity.EXTRA_SELECTED_LABELS,
-            ArrayList(noteModel.labels),
-        )
-        selectLabelsActivityResultLauncher.launch(intent)
+        val fragmentManager = activity.supportFragmentManager
+        if (fragmentManager.findFragmentByTag(LabelsBottomSheet.TAG) == null) {
+            LabelsBottomSheet().show(fragmentManager, LabelsBottomSheet.TAG)
+        }
     }
 
     /** Applies [color] to the note, e.g. selected in the "more options" sheet. */

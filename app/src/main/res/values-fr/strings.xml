@@ -153,7 +153,6 @@
     <string name="edit_link">Éditer le lien</string>
     <string name="edit_reminders">Éditer les rappels</string>
     <string name="elapsed">Passé</string>
-    <string name="empty_labels">Il n\'existe pas encore de libellés. En créer un \?</string>
     <string name="empty_list">Liste vide</string>
     <string name="empty_note">Note vide</string>
     <string name="empty_reminders">Aucun rappel réglé. En créer un \?</string>
@@ -224,6 +223,12 @@
     <string name="label_exists">Le libellé existe déjà</string>
     <string name="label_visibility">Masquer/Afficher le libellé dans le panneau de navigation</string>
     <string name="labels">Libellés</string>
+    <string name="remove_label">Retirer</string>
+    <string name="remove_label_named">Retirer « %1$s » de la note</string>
+    <string name="label_removed_from_note">« %1$s » retiré de la note</string>
+    <string name="search_or_create_label">Chercher ou créer un libellé</string>
+    <string name="create_label_named">Créer « %1$s »</string>
+    <string name="labels_sheet_empty">Crée ton premier libellé pour classer tes notes.</string>
     <string name="labels_hidden_in_overview_title">Masquer les libellés dans la vue d\'ensemble</string>
     <string name="last_used">Dernière utilisation</string>
     <string name="libraries">Bibliothèques</string>
@@ -317,7 +322,6 @@
     <string name="save_to_device">Sauvegarder sur l\'appareil</string>
     <string name="saved_to_device">Sauvegardé sur l\'appareil</string>
     <string name="saved_to_app">Sauvegardé dans Notes</string>
-    <string name="select_labels">Sélectionner des libellés</string>
     <string name="select_note">Sélectionnez une note</string>
     <string name="send_feedback">Envoyer des commentaires</string>
     <string name="set_as_default_color">Définir comme couleur par défaut \?</string>
@@ -421,7 +425,7 @@
     <string name="empty_search_title">Aucun résultat pour « %1$s »</string>
     <string name="empty_search_no_keyword">Saisissez un mot pour rechercher dans vos notes</string>
     <string name="empty_labels_title">Aucun libellé</string>
-    <string name="empty_labels_message">Les libellés vous aident à organiser vos notes.</string>
+    <string name="empty_labels_message">Les libellés t\'aident à classer tes notes.</string>
     <string name="read_only_chip">Lecture · Modifier</string>
     <string name="read_mode">Mode lecture</string>
     <string name="modified_at">Modifié à %1$s</string>

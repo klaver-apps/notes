@@ -144,7 +144,6 @@
     <string name="edit_link">リンクを編集</string>
     <string name="edit_reminders">リマインダーの編集</string>
     <string name="elapsed">経過時間</string>
-    <string name="empty_labels">新規作成</string>
     <string name="empty_list">空のリスト</string>
     <string name="empty_note">空のノート</string>
     <string name="empty_reminders">まだリマインダーはありません。作成しますか？</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">端末に保存</string>
     <string name="saved_to_device">端末に保存されました</string>
     <string name="saved_to_app">Notesに保存されました</string>
-    <string name="select_labels">ラベルを選択</string>
     <string name="select_note">メモを選択</string>
     <string name="send_feedback">フィードバックを送信</string>
     <string name="set_as_default_color">デフォルトの色に設定する？</string>

@@ -35,7 +35,6 @@
     <string name="deleting_images">Slettar bilete</string>
     <string name="drag_handle">Drahandtak</string>
     <string name="edit_label">Rediger etikett</string>
-    <string name="empty_labels">Ingen etikettar. Vil du oppretta ein\?</string>
     <string name="empty_list">Tom liste</string>
     <string name="empty_note">Tomt notat</string>
     <string name="error_while_renaming_image">Feil under endring av biletenamn</string>

@@ -144,7 +144,6 @@
     <string name="edit_link">Link ändern</string>
     <string name="edit_reminders">Erinnerungen bearbeiten</string>
     <string name="elapsed">Vergangen</string>
-    <string name="empty_labels">Keine Label vorhanden. Tippen, um ein neues Label zu erstellen.</string>
     <string name="empty_list">Leere Liste</string>
     <string name="empty_note">Leere Notiz</string>
     <string name="empty_reminders">Keine Erinnerungen vorhanden. Tippen, um eine neue Erinnerung zu erstellen.</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Speichern</string>
     <string name="saved_to_device">Auf dem Gerät gespeichert</string>
     <string name="saved_to_app">In Notes gespeichert</string>
-    <string name="select_labels">Label auswählen</string>
     <string name="select_note">Notiz auswählen</string>
     <string name="send_feedback">Feedback senden</string>
     <string name="set_as_default_color">Als Standardfarbe setzen\?</string>

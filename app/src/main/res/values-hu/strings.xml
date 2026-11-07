@@ -144,7 +144,6 @@
     <string name="edit_link">Link szerkesztése</string>
     <string name="edit_reminders">Emlékeztetők szerkesztése</string>
     <string name="elapsed">Elmúlt</string>
-    <string name="empty_labels">Nincsenek címkék. Szeretnél készíteni egyet\?</string>
     <string name="empty_list">Üres lista</string>
     <string name="empty_note">Üres jegyzet</string>
     <string name="empty_reminders">Még nincs emlékeztető. Készítsen egyet\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Mentés az eszközre</string>
     <string name="saved_to_device">Elmentve az eszközre</string>
     <string name="saved_to_app">Elmentve a Notes -ban</string>
-    <string name="select_labels">Címkék kiválasztása</string>
     <string name="select_note">Jegyzet kiválasztása</string>
     <string name="send_feedback">Visszajelzés küldése</string>
     <string name="set_as_default_color">Alapértelmezett színként beállítani\?</string>

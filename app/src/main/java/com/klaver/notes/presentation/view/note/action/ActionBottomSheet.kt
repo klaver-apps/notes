@@ -110,13 +110,15 @@ open class ActionBottomSheet(
             layout.addView(textView)
         }
 
-        color?.let {
-            layout.apply {
-                setBackgroundColor(it)
-                setControlsContrastColorForAllViews(it, overwriteBackground = false)
-            }
-        }
+        // The sheet itself is painted in onStart(): its rounded top and the area behind the
+        // navigation bar take the color too
+        color?.let { layout.setControlsContrastColorForAllViews(it, overwriteBackground = false) }
         return scrollView
+    }
+
+    override fun onStart() {
+        super.onStart()
+        color?.let { (dialog as? BottomSheetDialog)?.setSheetColor(it) }
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -125,12 +127,6 @@ open class ActionBottomSheet(
             BottomSheetDialog(requireContext()).apply {
                 window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             }
-        color?.let {
-            dialog.window?.apply {
-                navigationBarColor = it
-                setLightStatusAndNavBar(it.isLightColor())
-            }
-        }
         dialog.setOnShowListener {
             dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {
                 bottomSheet ->
@@ -167,6 +163,16 @@ open class ActionBottomSheet(
             super.dismiss()
         }
     }
+}
+
+/**
+ * Paints the sheet of this dialog with [color], e.g. the one of the note: the container, which has
+ * the rounded top and goes behind the navigation bar, not only its content.
+ */
+fun BottomSheetDialog.setSheetColor(@ColorInt color: Int) {
+    findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.backgroundTintList =
+        ColorStateList.valueOf(color)
+    window?.setLightStatusAndNavBar(color.isLightColor())
 }
 
 data class Action(

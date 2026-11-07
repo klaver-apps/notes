@@ -158,7 +158,6 @@
     <string name="edit_link">Upravit odkaz</string>
     <string name="edit_reminders">Upravit upomínky</string>
     <string name="elapsed">Uplynulé</string>
-    <string name="empty_labels">Žádné štítky. Vytvořit nový\?</string>
     <string name="empty_list">Prázdný seznam</string>
     <string name="empty_note">Prázdná poznámka</string>
     <string name="empty_reminders">Žádné upomínky. Vytvořit novou\?</string>
@@ -331,7 +330,6 @@
     <string name="save_to_device">Uložit do zařízení</string>
     <string name="saved_to_device">Uloženo do zařízení</string>
     <string name="saved_to_app">Uloženo do Notes</string>
-    <string name="select_labels">Vybrat štítky</string>
     <string name="select_note">Vybrat poznámku</string>
     <string name="send_feedback">Odeslat zpětnou vazbu</string>
     <string name="set_as_default_color">Nastavit jako výchozí barvu\?</string>

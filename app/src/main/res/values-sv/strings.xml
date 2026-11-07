@@ -144,7 +144,6 @@
     <string name="edit_link">Redigera länk</string>
     <string name="edit_reminders">Redigera påminnelser</string>
     <string name="elapsed">Förfluten tid</string>
-    <string name="empty_labels">Inga etiketter än. Skapa en\?</string>
     <string name="empty_list">Tom lista</string>
     <string name="empty_note">Tom anteckning</string>
     <string name="empty_reminders">Inga påminnelser än. Vill du skapa en\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Spara till enhet</string>
     <string name="saved_to_device">Sparad till enhet</string>
     <string name="saved_to_app">Sparad till Notes</string>
-    <string name="select_labels">Välj etiketter</string>
     <string name="select_note">Välj anteckning</string>
     <string name="send_feedback">Skicka synpunkter</string>
     <string name="set_as_default_color">Ställ in som standardfärg\?</string>

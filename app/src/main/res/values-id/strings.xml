@@ -144,7 +144,6 @@
     <string name="edit_link">Edit Tautan</string>
     <string name="edit_reminders">Edit Pengingat</string>
     <string name="elapsed">Sudah berlalu</string>
-    <string name="empty_labels">Belum ada label. Buat baru\?</string>
     <string name="empty_list">Daftar kosong</string>
     <string name="empty_note">Catatan kosong</string>
     <string name="empty_reminders">Belum ada pengingat. Mau buat satu\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Simpan ke perangkat</string>
     <string name="saved_to_device">Disimpan ke perangkat</string>
     <string name="saved_to_app">Disimpan ke Notes</string>
-    <string name="select_labels">Pilih label</string>
     <string name="select_note">Pilih catatan</string>
     <string name="send_feedback">Kirim Masukan</string>
     <string name="set_as_default_color">Tetapkan sebagai warna default\?</string>
