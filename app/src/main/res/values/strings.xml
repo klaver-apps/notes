@@ -479,6 +479,11 @@
     </plurals>
     <string name="empty_bin">Empty bin…</string>
     <string name="delete_forever_consequence">This can\'t be undone. Images, files and recordings of these notes are deleted too.</string>
+    <string name="move_to_bin_consequence">Deleted notes stay in the bin until you empty it.</string>
+    <plurals name="move_notes_to_bin_title">
+        <item quantity="one">Delete this note?</item>
+        <item quantity="other">Delete %1$d notes?</item>
+    </plurals>
     <plurals name="delete_notes_forever_title">
         <item quantity="one">Delete this note forever?</item>
         <item quantity="other">Delete %1$d notes forever?</item>

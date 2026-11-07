@@ -474,6 +474,12 @@
     </plurals>
     <string name="empty_bin">Vider la corbeille…</string>
     <string name="delete_forever_consequence">Cette action est définitive. Les images, fichiers et enregistrements de ces notes sont aussi supprimés.</string>
+    <string name="move_to_bin_consequence">Les notes supprimées restent dans la corbeille jusqu\'à ce que vous la vidiez.</string>
+    <plurals name="move_notes_to_bin_title">
+        <item quantity="one">Supprimer cette note ?</item>
+        <item quantity="many">Supprimer %1$d notes ?</item>
+        <item quantity="other">Supprimer %1$d notes ?</item>
+    </plurals>
     <plurals name="delete_notes_forever_title">
         <item quantity="one">Supprimer cette note définitivement ?</item>
         <item quantity="many">Supprimer %1$d notes définitivement ?</item>
