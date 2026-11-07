@@ -436,6 +436,10 @@ abstract class NotesFragment : Fragment(), ItemListener {
                 val isGrid = listView.layoutManager is StableStaggeredGridLayoutManager
                 if (isGrid != (notesView == NotesView.GRID)) {
                     listView.layoutManager = createLayoutManager(notesView)
+                    // The views recycled from the previous layout manager keep layout params
+                    // that the grid converts without their full span: the section headers would
+                    // then fill a single column, mixing the pinned notes with the others.
+                    listView.recycledViewPool.clear()
                 }
             }
         }
