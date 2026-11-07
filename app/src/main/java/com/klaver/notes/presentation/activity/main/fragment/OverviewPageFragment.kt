@@ -4,6 +4,7 @@ import androidx.core.os.bundleOf
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import com.klaver.notes.utils.security.HiddenNotes
 import kotlinx.coroutines.flow.filterNotNull
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -35,24 +36,30 @@ class OverviewPageFragment : NotesFragment() {
 
     override fun getEmptyTitle() =
         getString(
-            when (type) {
-                Type.NOTE -> R.string.empty_notes_title
-                Type.LIST -> R.string.empty_lists_title
+            when {
+                showsHiddenNotes && type == Type.NOTE -> R.string.empty_hidden_notes_title
+                showsHiddenNotes -> R.string.empty_hidden_lists_title
+                type == Type.NOTE -> R.string.empty_notes_title
+                else -> R.string.empty_lists_title
             }
         )
 
     override fun getEmptyMessage() =
         getString(
-            when (type) {
-                Type.NOTE -> R.string.empty_notes_message
-                Type.LIST -> R.string.empty_lists_message
+            when {
+                showsHiddenNotes -> R.string.empty_hidden_notes_message
+                type == Type.NOTE -> R.string.empty_notes_message
+                else -> R.string.empty_lists_message
             }
         )
 
     companion object {
         private const val EXTRA_TYPE = "notes.intent.extra.OVERVIEW_PAGE_TYPE"
 
-        fun newInstance(type: Type) =
-            OverviewPageFragment().apply { arguments = bundleOf(EXTRA_TYPE to type.name) }
+        /** The page of [type], of the hidden notes if [hidden]. */
+        fun newInstance(type: Type, hidden: Boolean) =
+            OverviewPageFragment().apply {
+                arguments = bundleOf(EXTRA_TYPE to type.name, HiddenNotes.EXTRA_HIDDEN to hidden)
+            }
     }
 }

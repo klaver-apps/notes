@@ -599,6 +599,9 @@ private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase, charset: Charset): BaseN
         if (viewModeIndex != -1) {
             NoteViewMode.valueOfOrDefault(getString(viewModeIndex))
         } else NoteViewMode.EDIT
+    // A hidden note stays hidden once restored (backups made before: none)
+    val hiddenIndex = getColumnIndex("hidden")
+    val hidden = hiddenIndex != -1 && getInt(hiddenIndex) == 1
     return BaseNote(
         0,
         type,
@@ -618,6 +621,7 @@ private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase, charset: Charset): BaseN
         reminders,
         viewMode,
         pinnedToStatusBar,
+        hidden,
     )
 }
 

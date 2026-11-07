@@ -78,6 +78,41 @@
             app:argType="string" />
     </fragment>
 
+    <!--
+        Notes masquées : leur vue d'ensemble (onglets Notes / Listes), puis leurs notes archivées
+        et supprimées (puces). Ouvertes une fois déverrouillées avec le verrouillage d'écran du
+        téléphone, voir HiddenNotes.
+    -->
+    <fragment
+        android:id="@+id/Hidden"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.NotesOverviewFragment"
+        android:label="@string/hidden_notes">
+        <argument
+            android:name="notes.intent.extra.HIDDEN"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/HiddenArchived"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.ArchivedFragment"
+        android:label="@string/hidden_notes">
+        <argument
+            android:name="notes.intent.extra.HIDDEN"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/HiddenDeleted"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.DeletedFragment"
+        android:label="@string/hidden_notes">
+        <argument
+            android:name="notes.intent.extra.HIDDEN"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </fragment>
+
     <fragment
         android:id="@+id/Unlabeled"
         android:name="com.klaver.notes.presentation.activity.main.fragment.UnlabeledFragment"

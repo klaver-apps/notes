@@ -588,16 +588,23 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
     CONVERT(R.string.convert_to_list_note, R.drawable.convert_to_text),
     DELETE_FOREVER(R.string.delete_forever, R.drawable.delete),
     RESTORE(R.string.restore, R.drawable.restore),
-    PIN_TO_STATUS(R.string.pin_to_status_bar, R.drawable.pinboard);
+    PIN_TO_STATUS(R.string.pin_to_status_bar, R.drawable.pinboard),
+    /**
+     * Hides the note, or shows it again
+     * ([HiddenNotes][com.klaver.notes.utils.security.HiddenNotes]).
+     */
+    HIDE(R.string.hide_note, R.drawable.visibility_off);
 
     fun getTitleAndIcon(
         pinned: Boolean,
         folder: Folder? = null,
         type: Type? = null,
         isPinnedToStatus: Boolean = false,
+        hidden: Boolean = false,
     ): Pair<Int, Int> {
         val icon =
             when (this) {
+                HIDE -> if (hidden) R.drawable.visibility else R.drawable.visibility_off
                 PIN -> if (pinned) R.drawable.unpin else R.drawable.pin
                 PIN_TO_STATUS ->
                     if (isPinnedToStatus) R.drawable.pinboard_filled else R.drawable.pinboard
@@ -614,6 +621,7 @@ enum class EditAction(override val textResId: Int, val drawableResId: Int) : Sta
                     if (isPinnedToStatus) R.string.unpin_from_status_bar
                     else R.string.pin_to_status_bar
                 ARCHIVE -> if (folder == Folder.ARCHIVED) R.string.unarchive else R.string.archive
+                HIDE -> if (hidden) R.string.unhide_note else R.string.hide_note
                 RESTORE -> if (folder == Folder.ARCHIVED) R.string.unarchive else R.string.restore
                 CONVERT ->
                     if (type == Type.LIST) R.string.convert_to_text_note

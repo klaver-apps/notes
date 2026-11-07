@@ -534,4 +534,28 @@
         <item quantity="one">%1$d sous-tâche</item>
         <item quantity="other">%1$d sous-tâches</item>
     </plurals>
+    <!-- Notes masquées : elles s'ouvrent avec le verrouillage d'écran du téléphone -->
+    <string name="hidden_notes">Notes masquées</string>
+    <string name="hidden_note">Note masquée</string>
+    <string name="hide_note">Masquer</string>
+    <string name="unhide_note">Ne plus masquer</string>
+    <plurals name="hidden_selected_notes">
+        <item quantity="one">%1$d note masquée</item>
+        <item quantity="other">%1$d notes masquées</item>
+    </plurals>
+    <plurals name="shown_selected_notes">
+        <item quantity="one">%1$d note de nouveau visible</item>
+        <item quantity="other">%1$d notes de nouveau visibles</item>
+    </plurals>
+    <string name="unlock_hidden_notes">Afficher les notes masquées</string>
+    <string name="unlock_hidden_note">Afficher la note masquée</string>
+    <string name="screen_lock_required_title">Aucun verrouillage d\'écran</string>
+    <string name="screen_lock_required_message">Les notes masquées s\'ouvrent avec le verrouillage de ton téléphone. Définis un code, un schéma ou un mot de passe dans les réglages.</string>
+    <string name="empty_hidden_notes_title">Aucune note masquée</string>
+    <string name="empty_hidden_lists_title">Aucune liste masquée</string>
+    <string name="empty_hidden_notes_message">Les notes et listes que tu masques apparaissent ici. Elles s\'ouvrent avec le verrouillage de ton téléphone.</string>
+    <string name="search_hidden_notes">Rechercher dans les notes masquées</string>
+    <string name="hidden_note_notification">Touche pour l\'afficher</string>
+    <string name="archived_chip">Archivées</string>
+    <string name="deleted_chip">Corbeille</string>
 </resources>

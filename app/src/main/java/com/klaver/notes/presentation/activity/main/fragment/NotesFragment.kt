@@ -28,6 +28,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_FROM
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_FOLDER_TO
+import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_HIDDEN_TO
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_MODIFIED_TIMESTAMP
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_EDITED
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_ID
@@ -37,6 +38,7 @@ import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.addFastScroll
 import com.klaver.notes.presentation.getQuantityString
+import com.klaver.notes.presentation.hiddenToResId
 import com.klaver.notes.presentation.movedToResId
 import com.klaver.notes.presentation.repeatOnLifecycleScope
 import com.klaver.notes.presentation.undoSnackbarAnchor
@@ -50,6 +52,7 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewMo
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.cardDate
+import com.klaver.notes.utils.security.HiddenNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -71,6 +74,10 @@ abstract class NotesFragment : Fragment(), ItemListener {
     internal var binding: FragmentNotesBinding? = null
 
     internal val model: NotesFragmentViewModel by activityViewModel()
+
+    /** Whether this screen displays the hidden notes (argument of the screen). */
+    protected val showsHiddenNotes: Boolean
+        get() = arguments?.getBoolean(HiddenNotes.EXTRA_HIDDEN, false) ?: false
 
     override fun onDestroyView() {
         super.onDestroyView()
@@ -146,9 +153,21 @@ abstract class NotesFragment : Fragment(), ItemListener {
                 val data = result.data
                 if (result.resultCode == RESULT_OK && data != null) {
                     if (data.getBooleanExtra(EXTRA_NOTE_EDITED, false)) scrollToTopAfterEdit()
-                    // If a note has been moved inside of EditActivity
-                    // present snackbar to undo it
-                    if (data.hasExtra(EXTRA_NOTE_ID)) {
+                    // If a note has been hidden (or shown again) inside of EditActivity, it left
+                    // this list: present snackbar to undo it
+                    if (data.hasExtra(EXTRA_HIDDEN_TO)) {
+                        val id = data.getLongExtra(EXTRA_NOTE_ID, -1)
+                        val hiddenTo = data.getBooleanExtra(EXTRA_HIDDEN_TO, false)
+                        val activity = requireActivity()
+                        activity.showUndoSnackbar(
+                            activity.getQuantityString(hiddenTo.hiddenToResId(), 1),
+                            anchor = activity.undoSnackbarAnchor(),
+                        ) {
+                            model.hideBaseNotes(longArrayOf(id), !hiddenTo)
+                        }
+                    } else if (data.hasExtra(EXTRA_NOTE_ID)) {
+                        // If a note has been moved inside of EditActivity
+                        // present snackbar to undo it
                         val id = data.getLongExtra(EXTRA_NOTE_ID, -1)
                         val folderFrom = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_FROM)!!)
                         val folderTo = Folder.valueOf(data.getStringExtra(EXTRA_FOLDER_TO)!!)

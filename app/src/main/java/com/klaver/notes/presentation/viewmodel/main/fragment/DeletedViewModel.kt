@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation.viewmodel.main.fragment
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.klaver.notes.data.model.Attachment
 import com.klaver.notes.data.model.Audio
@@ -12,6 +13,7 @@ import com.klaver.notes.presentation.createItemsFromNotes
 import com.klaver.notes.presentation.viewmodel.BaseViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.utils.deleteAttachments
+import com.klaver.notes.utils.security.HiddenNotes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,14 +25,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class DeletedViewModel(app: Application, preferences: NotesPreferences) :
-    BaseViewModel(app, preferences) {
+class DeletedViewModel(
+    app: Application,
+    preferences: NotesPreferences,
+    savedState: SavedStateHandle = SavedStateHandle(),
+) : BaseViewModel(app, preferences) {
+
+    /** Deleted hidden notes (argument of the screen), or the others: each has its own bin. */
+    private val hidden: Boolean = savedState[HiddenNotes.EXTRA_HIDDEN] ?: false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val deletedNotes: StateFlow<List<Item>> =
         databaseStateFlow
             .flatMapLatest { database ->
-                database?.getBaseNoteDao()?.getByFolder(Folder.DELETED) ?: flowOf(emptyList())
+                database?.getBaseNoteDao()?.getByFolder(Folder.DELETED, hidden)
+                    ?: flowOf(emptyList())
             }
             .map { list -> app.createItemsFromNotes(list) }
             .stateIn(
@@ -47,14 +56,14 @@ class DeletedViewModel(app: Application, preferences: NotesPreferences) :
             val files = ArrayList<FileAttachment>()
             val audios = ArrayList<Audio>()
             withContext(Dispatchers.IO) {
-                ids = dao.getDeletedNoteIds()
-                val imageStrings = dao.getDeletedNoteImages()
-                val fileStrings = dao.getDeletedNoteFiles()
-                val audioStrings = dao.getDeletedNoteAudios()
+                ids = dao.getDeletedNoteIds(hidden)
+                val imageStrings = dao.getDeletedNoteImages(hidden)
+                val fileStrings = dao.getDeletedNoteFiles(hidden)
+                val audioStrings = dao.getDeletedNoteAudios(hidden)
                 imageStrings.flatMapTo(images) { json -> Converters.jsonToFiles(json) }
                 fileStrings.flatMapTo(files) { json -> Converters.jsonToFiles(json) }
                 audioStrings.flatMapTo(audios) { json -> Converters.jsonToAudios(json) }
-                dao.deleteFrom(Folder.DELETED)
+                dao.deleteFrom(Folder.DELETED, hidden)
             }
             val attachments = ArrayList<Attachment>(images.size + files.size + audios.size)
             attachments.addAll(images)

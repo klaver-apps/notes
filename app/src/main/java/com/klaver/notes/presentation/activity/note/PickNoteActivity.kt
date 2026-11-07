@@ -77,7 +77,10 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
                 database?.let { db ->
                     withContext(Dispatchers.IO) {
                         val raw =
-                            db.getBaseNoteDao().getAllNotes().filter { it.id != excludedNoteId }
+                            db.getBaseNoteDao().getAllNotes().filter {
+                                // Widgets and links: never a hidden note
+                                it.id != excludedNoteId && !it.hidden
+                            }
                         this@PickNoteActivity.createItemsFromNotes(raw)
                     }
                 } ?: return@collectIn

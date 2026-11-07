@@ -52,7 +52,8 @@ class WidgetFactory(
 
     override fun onDataSetChanged() {
         database = NotesDatabase.getDatabase(app).value
-        baseNote = database?.getBaseNoteDao()?.get(id)
+        // A hidden note never shows its content (the widget is locked, see WidgetProvider)
+        baseNote = database?.getBaseNoteDao()?.get(id)?.takeUnless { it.hidden }
     }
 
     override fun getViewAt(position: Int): RemoteViews {

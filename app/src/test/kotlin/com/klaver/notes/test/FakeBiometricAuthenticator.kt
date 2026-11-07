@@ -6,7 +6,7 @@ import androidx.fragment.app.FragmentActivity
 import com.klaver.notes.utils.security.BiometricAuthenticator
 import javax.crypto.Cipher
 
-class FakeBiometricAuthenticator : BiometricAuthenticator {
+open class FakeBiometricAuthenticator : BiometricAuthenticator {
     var cipher: Cipher? = null
     var shouldSucceed: Boolean = true
 
@@ -22,6 +22,15 @@ class FakeBiometricAuthenticator : BiometricAuthenticator {
         } else {
             onError("Authentication failed")
         }
+    }
+
+    override fun authenticateUser(
+        activity: FragmentActivity,
+        titleResId: Int,
+        onSuccess: () -> Unit,
+        onCancel: () -> Unit,
+    ) {
+        if (shouldSucceed) onSuccess() else onCancel()
     }
 
     override fun canAuthenticateWithBiometrics(context: Context) =

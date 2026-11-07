@@ -211,8 +211,11 @@ class WidgetProvider : AppWidgetProvider() {
 
             MainScope().launch {
                 val database = NotesDatabase.getDatabase(context).value ?: return@launch
-                val color =
-                    withContext(Dispatchers.IO) { database.getBaseNoteDao().getColorOfNote(noteId) }
+                val (color, hidden) =
+                    withContext(Dispatchers.IO) {
+                        val dao = database.getBaseNoteDao()
+                        dao.getColorOfNote(noteId) to (dao.isHidden(noteId) == true)
+                    }
                 if (color == null) {
                     val app = context.applicationContext as Application
                     val preferences = NotesPreferences.getInstance(app)
@@ -240,7 +243,8 @@ class WidgetProvider : AppWidgetProvider() {
                     manager.notifyAppWidgetViewDataChanged(id, R.id.ListView)
                     return@launch
                 }
-                if (!locked) {
+                // A hidden note never shows its content: opening it asks for the screen lock
+                if (!locked && !hidden) {
                     val view =
                         RemoteViews(context.packageName, R.layout.widget).apply {
                             setRemoteAdapter(R.id.ListView, intent)

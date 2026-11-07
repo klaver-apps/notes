@@ -21,6 +21,7 @@ import com.klaver.notes.presentation.viewmodel.progress.MigrationProgress
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.secondsBetween
 import com.klaver.notes.utils.security.AuthenticatorProvider
+import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.splitOversizedNotes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,6 +127,57 @@ abstract class LockedActivity<T : ViewBinding> : BaseSimpleActivity() {
             }
         }
         super.onResume()
+        checkHiddenNotesLock()
+    }
+
+    /**
+     * Whether this screen displays hidden notes: they are shown once unlocked, see [HiddenNotes].
+     */
+    protected open fun showsHiddenNotes(): Boolean = false
+
+    /** Title of the prompt that unlocks the hidden notes of this screen. */
+    protected open val hiddenNotesPromptTitle: Int = R.string.unlock_hidden_notes
+
+    /** The user did not unlock the hidden notes displayed by this screen: it is closed. */
+    protected open fun onHiddenNotesNotUnlocked() {
+        finish()
+    }
+
+    /**
+     * The hidden notes of this screen are hidden, the prompt of the system asks for the screen lock
+     * of the phone: the user may close the app instead of unlocking them, what they changed must be
+     * saved now.
+     */
+    protected open fun onHiddenNotesLocked() {}
+
+    /** Set while the prompt of the hidden notes is displayed, it is asked once. */
+    private var isHiddenNotesPromptShown = false
+
+    /**
+     * The hidden notes displayed by this screen ([showsHiddenNotes]) are hidden as long as they are
+     * locked, the prompt of the system asks for the screen lock of the phone. Called when the
+     * screen is resumed, and when it starts displaying hidden notes.
+     */
+    protected fun checkHiddenNotesLock() {
+        if (!showsHiddenNotes() || !HiddenNotes.locked.value) return
+        hide()
+        onHiddenNotesLocked()
+        // The lock of the app asks first, its unlock opens the hidden notes too, see unlock()
+        if (preferences.isLockEnabled && hasToAuthenticateWithBiometric()) return
+        if (isHiddenNotesPromptShown) return
+        isHiddenNotesPromptShown = true
+        HiddenNotes.unlock(
+            this,
+            hiddenNotesPromptTitle,
+            onUnlocked = {
+                isHiddenNotesPromptShown = false
+                show()
+            },
+            onCancelled = {
+                isHiddenNotesPromptShown = false
+                onHiddenNotesNotUnlocked()
+            },
+        )
     }
 
     override fun onPause() {
@@ -147,6 +199,8 @@ abstract class LockedActivity<T : ViewBinding> : BaseSimpleActivity() {
 
     private fun unlock() {
         notesApplication.locked.value = false
+        // The same screen lock of the phone: the hidden notes of this screen are not asked again
+        if (showsHiddenNotes()) HiddenNotes.onAuthenticated()
         show()
     }
 

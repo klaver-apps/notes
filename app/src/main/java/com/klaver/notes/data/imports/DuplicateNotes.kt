@@ -99,6 +99,7 @@ class DuplicateNotes(
             .put(note.color)
             .put(note.pinned)
             .put(note.isPinnedToStatus)
+            .put(note.hidden)
             .put(note.title)
             .put(note.body)
             .put(JSONArray(note.labels.sorted()))

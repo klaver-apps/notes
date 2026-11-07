@@ -1,8 +1,12 @@
 package com.klaver.notes.data.dao
 
 import android.content.Context
+import android.content.Intent
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
+import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver
+import com.klaver.notes.presentation.widget.WidgetProvider
+import com.klaver.notes.utils.PinnedNotificationManager
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.pinAndScheduleReminders
 
@@ -75,4 +79,44 @@ suspend fun Context.moveBaseNotesBack(
                 else -> cancelPinAndReminders(moved)
             }
         }
+}
+
+/**
+ * Hides the notes [ids] ([hidden]), or shows them again. Outside of the app, a hidden note no
+ * longer shows its content: its widgets are locked, its pin in the notifications is removed (it
+ * comes back once the note is shown again), its reminders say only that a hidden note has a
+ * reminder.
+ */
+suspend fun Context.hideBaseNotes(baseNoteDao: BaseNoteDao, ids: LongArray, hidden: Boolean) {
+    baseNoteDao.updateHidden(ids, hidden)
+    if (hidden) ids.forEach { id -> PinnedNotificationManager.cancel(this, id) }
+    refreshNotesShownOutside(ids)
+}
+
+/** Undoes [hideBaseNotes] of [notesBefore] ("Annuler"): each note hidden or not as it was. */
+suspend fun Context.hideBaseNotesBack(baseNoteDao: BaseNoteDao, notesBefore: Collection<BaseNote>) {
+    notesBefore
+        .groupBy { it.hidden }
+        .forEach { (hidden, notes) ->
+            val ids = notes.map { it.id }.toLongArray()
+            baseNoteDao.updateHidden(ids, hidden)
+            if (hidden) ids.forEach { id -> PinnedNotificationManager.cancel(this, id) }
+        }
+    refreshNotesShownOutside(notesBefore.map { it.id }.toLongArray())
+}
+
+/**
+ * The widgets and the notifications (pin, reminders) of the notes [ids], shown outside of the app,
+ * follow whether the notes are hidden (see ReminderReceiver.updateNotifications).
+ */
+private fun Context.refreshNotesShownOutside(ids: LongArray) {
+    WidgetProvider.sendBroadcast(this, ids)
+    ids.forEach { id ->
+        sendBroadcast(
+            Intent(this, ReminderReceiver::class.java).apply {
+                action = ReminderReceiver.ACTION_UPDATE_NOTIFICATIONS
+                putExtra(ReminderReceiver.EXTRA_NOTE_ID, id)
+            }
+        )
+    }
 }

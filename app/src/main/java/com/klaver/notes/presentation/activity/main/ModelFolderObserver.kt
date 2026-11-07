@@ -3,7 +3,6 @@ package com.klaver.notes.presentation.activity.main
 import android.view.Menu
 import android.view.MenuItem
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.google.android.material.snackbar.Snackbar
@@ -18,6 +17,7 @@ import com.klaver.notes.presentation.add
 import com.klaver.notes.presentation.checkNotificationPermission
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.getQuantityString
+import com.klaver.notes.presentation.hiddenToResId
 import com.klaver.notes.presentation.movedToResId
 import com.klaver.notes.presentation.undoSnackbarAnchor
 import com.klaver.notes.presentation.view.main.ColorBottomSheet
@@ -25,6 +25,7 @@ import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.utils.deleteAttachments
+import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.shareNote
 import com.klaver.notes.utils.showColorSelectDialog
 import kotlinx.coroutines.Dispatchers
@@ -32,13 +33,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Actions of the selection, for the notes of the folder displayed, hidden or not. */
 class ModelFolderObserver(
     private val activity: MainActivity,
     private val menu: Menu,
     private val model: NotesFragmentViewModel,
-) : Observer<Folder> {
+) {
 
-    override fun onChanged(value: Folder) {
+    /** Whether the notes displayed are hidden notes. */
+    private var hidden = false
+
+    fun onChanged(value: Folder, hidden: Boolean) {
+        this.hidden = hidden
         menu.clear()
 
         menu.add(
@@ -67,7 +73,10 @@ class ModelFolderObserver(
         }
         menu.addDelete(MenuItem.SHOW_AS_ACTION_ALWAYS)
         menu.add(R.string.duplicate, R.drawable.content_copy) { model.duplicateSelectedBaseNotes() }
-        val pinnedToStatus = menu.addPinnedToStatus(MenuItem.SHOW_AS_ACTION_NEVER)
+        menu.addHide(MenuItem.SHOW_AS_ACTION_NEVER)
+        // A hidden note is never pinned in the notifications: its content would be shown there
+        val pinnedToStatus =
+            if (hidden) null else menu.addPinnedToStatus(MenuItem.SHOW_AS_ACTION_NEVER)
         val share = menu.addShare(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.addExportMenu(MenuItem.SHOW_AS_ACTION_NEVER)
         model.actionMode.count.observeCountAndPinned(activity, share, pinned, pinnedToStatus)
@@ -83,6 +92,7 @@ class ModelFolderObserver(
         val pinned = menu.addPinned()
         menu.addLabels()
         menu.addChangeColor()
+        menu.addHide()
         val share = menu.addShare()
         model.actionMode.count.observeCountAndPinned(activity, share, pinned, null)
     }
@@ -98,6 +108,32 @@ class ModelFolderObserver(
         menu.addChangeColor()
         val share = menu.add(CommonsR.string.share, R.drawable.share) { share() }
         model.actionMode.count.observeCount(activity, share)
+    }
+
+    /** "Masquer", or "Ne plus masquer" among the hidden notes. */
+    private fun Menu.addHide(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
+        return if (hidden) {
+            add(R.string.unhide_note, R.drawable.visibility, showAsAction) { hideNotes(false) }
+        } else {
+            add(R.string.hide_note, R.drawable.visibility_off, showAsAction) {
+                HiddenNotes.checkCanHide(activity) { hideNotes(true) }
+            }
+        }
+    }
+
+    /**
+     * Hides the selected notes ([hidden]), or shows them again: they leave the screen, "Annuler"
+     * brings them back.
+     */
+    internal fun hideNotes(hidden: Boolean) {
+        if (model.actionMode.isLoading() || model.actionMode.isEmpty()) return
+        val notesBefore = model.hideSelectedBaseNotes(hidden)
+        activity.showUndoSnackbar(
+            activity.getQuantityString(hidden.hiddenToResId(), notesBefore.size),
+            anchor = activity.undoSnackbarAnchor(),
+        ) {
+            model.hideBaseNotesBack(notesBefore)
+        }
     }
 
     private fun Menu.addPinned(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {

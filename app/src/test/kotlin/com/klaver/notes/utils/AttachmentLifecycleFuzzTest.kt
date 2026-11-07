@@ -257,12 +257,18 @@ class AttachmentLifecycleFuzzTest {
             }
             Op.EmptyBin -> {
                 // As DeletedViewModel.deleteAllTrashedBaseNotes
-                val ids = dao.getDeletedNoteIds()
+                val ids = dao.getDeletedNoteIds(hidden = false)
                 val attachments =
-                    dao.getDeletedNoteImages().flatMap { Converters.jsonToFiles(it) } +
-                        dao.getDeletedNoteFiles().flatMap { Converters.jsonToFiles(it) } +
-                        dao.getDeletedNoteAudios().flatMap { Converters.jsonToAudios(it) }
-                dao.deleteFrom(Folder.DELETED)
+                    dao.getDeletedNoteImages(hidden = false).flatMap {
+                        Converters.jsonToFiles(it)
+                    } +
+                        dao.getDeletedNoteFiles(hidden = false).flatMap {
+                            Converters.jsonToFiles(it)
+                        } +
+                        dao.getDeletedNoteAudios(hidden = false).flatMap {
+                            Converters.jsonToAudios(it)
+                        }
+                dao.deleteFrom(Folder.DELETED, hidden = false)
                 application.deleteAttachments(attachments, ids)
             }
             Op.AutoRemove -> {

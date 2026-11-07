@@ -42,9 +42,15 @@ fun Context.createNotification(
                 setSubText(subtext)
                 setSmallIcon(iconResId)
                 setCategory(NotificationCompat.CATEGORY_REMINDER)
-                setContentTitle(note.title.ifEmpty { getString(R.string.note) })
-                setContentText(contentText)
-                setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+                if (note.hidden) {
+                    // Neither its title nor its content: opening it asks for the screen lock
+                    setContentTitle(getString(R.string.hidden_note))
+                    setContentText(getString(R.string.hidden_note_notification))
+                } else {
+                    setContentTitle(note.title.ifEmpty { getString(R.string.note) })
+                    setContentText(contentText)
+                    setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+                }
                 setGroup(group)
                 val openIntent = getOpenNotePendingIntent(note)
                 setContentIntent(openIntent)

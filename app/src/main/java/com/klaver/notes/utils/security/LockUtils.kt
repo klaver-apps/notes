@@ -62,3 +62,37 @@ fun showBiometricOrPinPrompt(
         prompt.authenticate(promptInfo)
     }
 }
+
+/**
+ * Prompt of the system that asks for the screen lock of the phone, as the phone itself does:
+ * biometrics if the phone has some, else its PIN, pattern or password. No encryption. A finger not
+ * recognized lets the user try again, [onCancel] is called once the prompt is closed without
+ * success (cancelled, too many attempts).
+ */
+fun showScreenLockPrompt(
+    activity: FragmentActivity,
+    titleResId: Int,
+    onSuccess: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val promptInfo =
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle(activity.getString(titleResId))
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .build()
+    val callback =
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                onSuccess()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                onCancel()
+            }
+        }
+    BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
+        .authenticate(promptInfo)
+}

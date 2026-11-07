@@ -11,6 +11,8 @@ import androidx.lifecycle.viewModelScope
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.dao.hideBaseNotes
+import com.klaver.notes.data.dao.hideBaseNotesBack
 import com.klaver.notes.data.dao.moveBaseNoteBack
 import com.klaver.notes.data.dao.moveBaseNotes
 import com.klaver.notes.data.dao.moveBaseNotesBack
@@ -45,6 +47,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -84,7 +87,13 @@ class NotesFragmentViewModel(
     val folder: StateFlow<Folder>
         field = MutableStateFlow(Folder.NOTES)
 
-    fun setFolder(folder: Folder) {
+    /** Whether the screen displayed shows the hidden notes (of [folder]). */
+    val hidden: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
+    /** The notes of [folder] displayed, among the hidden notes if [hidden]. */
+    fun setFolder(folder: Folder, hidden: Boolean = false) {
+        this.hidden.value = hidden
         this.folder.value = folder
     }
 
@@ -94,7 +103,7 @@ class NotesFragmentViewModel(
         set(value) {
             if (field != value || searchResults?.value?.isEmpty() == true) {
                 field = value
-                searchResults?.fetch(keyword, folder.value, currentLabel)
+                searchResults?.fetch(keyword, folder.value, currentLabel, hidden.value)
             }
         }
 
@@ -102,7 +111,10 @@ class NotesFragmentViewModel(
 
     init {
         viewModelScope.launch {
-            folder.collect { newFolder -> searchResults?.fetch(keyword, newFolder, currentLabel) }
+            combine(folder, hidden) { newFolder, newHidden -> newFolder to newHidden }
+                .collect { (newFolder, newHidden) ->
+                    searchResults?.fetch(keyword, newFolder, currentLabel, newHidden)
+                }
         }
     }
 
@@ -149,6 +161,31 @@ class NotesFragmentViewModel(
     fun moveBaseNotesBack(notesBefore: Collection<BaseNote>, movedTo: Folder) {
         val dao = baseNoteDao ?: return
         viewModelScope.launch(Dispatchers.IO) { app.moveBaseNotesBack(dao, notesBefore, movedTo) }
+    }
+
+    /**
+     * Hides the selected notes ([hidden]), or shows them again. They leave the screen displayed:
+     * the selection is closed.
+     *
+     * @return the notes as they were, for "Annuler" ([hideBaseNotesBack]).
+     */
+    fun hideSelectedBaseNotes(hidden: Boolean): List<BaseNote> {
+        val notesBefore = actionMode.selectedNotes.values.toList()
+        val ids = actionMode.selectedIds.toLongArray()
+        actionMode.close(false)
+        hideBaseNotes(ids, hidden)
+        return notesBefore
+    }
+
+    fun hideBaseNotes(ids: LongArray, hidden: Boolean) {
+        val dao = baseNoteDao ?: return
+        viewModelScope.launch(Dispatchers.IO) { app.hideBaseNotes(dao, ids, hidden) }
+    }
+
+    /** "Annuler" of [hideSelectedBaseNotes]: each note hidden or not, and pinned, as it was. */
+    fun hideBaseNotesBack(notesBefore: Collection<BaseNote>) {
+        val dao = baseNoteDao ?: return
+        viewModelScope.launch(Dispatchers.IO) { app.hideBaseNotesBack(dao, notesBefore) }
     }
 
     fun pinBaseNotes(pinned: Boolean) {

@@ -53,6 +53,7 @@ import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.FakeBiometricAuthenticator
 import com.klaver.notes.test.byContentDescription
 import com.klaver.notes.test.byId
 import com.klaver.notes.test.byText
@@ -63,6 +64,8 @@ import com.klaver.notes.test.onPositionView
 import com.klaver.notes.test.preferences
 import com.klaver.notes.test.toMillis
 import com.klaver.notes.test.waitUntilSucceeds
+import com.klaver.notes.utils.security.AuthenticatorProvider
+import com.klaver.notes.utils.security.HiddenNotes
 import io.mockk.clearStaticMockk
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -399,6 +402,78 @@ class ScreenshotTests {
                     "${ScreenshotTests::class.java.simpleName}/notesOverview/${"%02d".format(it)}_notes_overview_scroll.png"
                 },
             )
+        }
+    }
+
+    /**
+     * The hidden notes, once unlocked with the screen lock of the phone: their own Notes / Lists
+     * tabs below a regular top bar, then their chips (archived, deleted) when they have some. The
+     * notes overview shows none of them.
+     */
+    @Test
+    fun hiddenNotes() = runTest {
+        withContext(Dispatchers.IO) {
+            database
+                .getBaseNoteDao()
+                .insert(
+                    listOf(
+                        createBaseNote(title = "Visible", body = "Une note de tous les jours"),
+                        createBaseNote(title = "Code du portail", body = "4521B")
+                            .copy(hidden = true),
+                        createBaseNote(title = "Idées cadeaux", body = "Pour l'anniversaire")
+                            .copy(hidden = true),
+                        createBaseNote(
+                                type = Type.LIST,
+                                title = "Rendez-vous",
+                                items =
+                                    listOf(
+                                        com.klaver.notes.test.createListItem("Médecin"),
+                                        com.klaver.notes.test.createListItem("Banque"),
+                                    ),
+                            )
+                            .copy(hidden = true),
+                        createBaseNote(
+                                title = "Ancienne note",
+                                folder = com.klaver.notes.data.model.Folder.ARCHIVED,
+                            )
+                            .copy(hidden = true),
+                    )
+                )
+            preferences.hiddenOverviewTab.save(Type.NOTE.name)
+        }
+        AuthenticatorProvider.instance = FakeBiometricAuthenticator()
+        val folder = "${ScreenshotTests::class.java.simpleName}/hiddenNotes"
+        try {
+            val intent =
+                Intent(context, MainActivity::class.java).apply {
+                    putExtra(EXTRA_FRAGMENT_TO_OPEN, R.id.Hidden)
+                }
+            ActivityScenario.launch<MainActivity>(intent).use {
+                waitUntilSucceeds {
+                    onView(withText("Code du portail")).check(matches(isDisplayed()))
+                }
+                ShadowLooper.idleMainLooper()
+                onView(isRoot()).captureRoboImage("$folder/00_notes.png")
+                onView(withId(R.id.OverviewTabLists)).perform(click())
+                waitUntilSucceeds { onView(withText("Rendez-vous")).check(matches(isDisplayed())) }
+                ShadowLooper.idleMainLooper()
+                onView(isRoot()).captureRoboImage("$folder/01_lists.png")
+                onView(
+                        allOf(
+                            withText(R.string.archived_chip),
+                            isDescendantOfA(withId(R.id.FilterChips)),
+                        )
+                    )
+                    .perform(click())
+                waitUntilSucceeds {
+                    onView(withText("Ancienne note")).check(matches(isDisplayed()))
+                }
+                ShadowLooper.idleMainLooper()
+                onView(isRoot()).captureRoboImage("$folder/02_archived.png")
+            }
+        } finally {
+            AuthenticatorProvider.reset()
+            HiddenNotes.lock()
         }
     }
 

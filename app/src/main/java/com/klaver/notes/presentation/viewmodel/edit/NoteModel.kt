@@ -136,6 +136,8 @@ open class NoteModel(
     var title = String()
     var pinned = false
     var isPinnedToStatus = false
+    /** Hidden note, see [BaseNote.hidden]. A new note created among the hidden notes is hidden. */
+    var hidden = false
     var timestamp = System.currentTimeMillis()
     var modifiedTimestamp = System.currentTimeMillis()
 
@@ -388,6 +390,7 @@ open class NoteModel(
                 reminders.value = baseNote.reminders
                 setViewMode(baseNote.viewMode)
                 isPinnedToStatus = baseNote.isPinnedToStatus
+                hidden = baseNote.hidden
             } else {
                 originalNote = createBaseNote(createInDb)
                 app.showToast(R.string.cant_find_note)
@@ -451,8 +454,10 @@ open class NoteModel(
      */
     private fun keepDateOfMove() {
         val original = originalNote ?: return
-        if (folder == original.folder) return
-        val onlyMoved = getBaseNote().copy(folder = original.folder) == original
+        // Hidden or shown again: a move too, to or from the hidden notes
+        if (folder == original.folder && hidden == original.hidden) return
+        val onlyMoved =
+            getBaseNote().copy(folder = original.folder, hidden = original.hidden) == original
         modifiedTimestampWithoutMove =
             if (onlyMoved) original.modifiedTimestamp else modifiedTimestamp
         if (onlyMoved && folder != Folder.DELETED) modifiedTimestamp = original.modifiedTimestamp
@@ -507,7 +512,8 @@ open class NoteModel(
             if (checkBackupOnSave) {
                 checkBackupOnSave(saved, original)
             }
-            if (!saved.equalContents(original)) {
+            // Hidden or shown again: its notifications show its content, or no longer do
+            if (!saved.equalContents(original) || saved.hidden != original?.hidden) {
                 app.sendBroadcast(
                     Intent(app, ReminderReceiver::class.java).apply {
                         action = ReminderReceiver.ACTION_UPDATE_NOTIFICATIONS
@@ -588,6 +594,7 @@ open class NoteModel(
             reminders.value,
             viewMode.value,
             isPinnedToStatus,
+            hidden,
         )
     }
 
