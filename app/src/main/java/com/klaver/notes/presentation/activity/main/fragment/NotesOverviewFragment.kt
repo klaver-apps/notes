@@ -55,7 +55,10 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 val type = TAB_TYPES[position]
-                if (model.actionMode.isEnabled()) {
+                // Only a change of tab ends the selection. On the first page (Notes), ViewPager2
+                // also calls this at its first layout, e.g. after a rotation: the page displayed
+                // is the same, the selection stays
+                if (type != notesViewModel.selectedType.value && model.actionMode.isEnabled()) {
                     model.actionMode.close(true)
                 }
                 selectTab(type)
