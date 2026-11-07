@@ -31,8 +31,9 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowLooper
 
 /**
- * The labels sheet opened from the selection of the main screen: a label of only some of the notes
- * is partial, touching it gives it to every note at once, and the selection closes with the sheet.
+ * The labels sheet opened from the selection of the main screen: it survives a rotation with the
+ * selection, a label of only some of the notes is partial, touching it gives it to every note at
+ * once, and the selection closes with the sheet.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(
@@ -125,6 +126,13 @@ class SelectionLabelsSheetTest {
                 ModelFolderObserver(activity, MenuBuilder(activity), model).label()
             }
             idle()
+            // Rotated with the sheet open, on the Notes page: the selection stays (ViewPager2
+            // selects the first page again at its first layout, it is not a change of tab)
+            scenario.recreate()
+            idle()
+            scenario.onActivity { activity ->
+                assertEquals(2, activity.notesModel().actionMode.selectedNotes.size)
+            }
             scenario.onActivity { activity ->
                 val perso = activity.chip("Perso")
                 assertFalse(perso.isChecked)
