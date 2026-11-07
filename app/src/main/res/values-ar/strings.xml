@@ -144,7 +144,6 @@
     <string name="edit_link">تعديل الرابط</string>
     <string name="edit_reminders">تعديل التذكيرات</string>
     <string name="elapsed">الوقت المنقضي</string>
-    <string name="empty_labels">لا توجد تصنيفات بعد. هل تريد إنشاء واحد؟</string>
     <string name="empty_list">قائمة فارغة</string>
     <string name="empty_note">ملاحظة فارغة</string>
     <string name="empty_reminders">لا توجد تذكيرات بعد. هل تريد إنشاء واحد؟</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">حفظ على الجهاز</string>
     <string name="saved_to_device">تم الحفظ على الجهاز</string>
     <string name="saved_to_app">تم الحفظ في Notes</string>
-    <string name="select_labels">تحديد التسميات</string>
     <string name="select_note">تحديد الملاحظة</string>
     <string name="send_feedback">إرسال ملاحظات</string>
     <string name="set_as_default_color">تعيين كلون افتراضي؟</string>

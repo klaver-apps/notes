@@ -149,7 +149,6 @@
     <string name="edit_link">Изменить ссылку</string>
     <string name="edit_reminders">Изменить напоминания</string>
     <string name="elapsed">Просроченные</string>
-    <string name="empty_labels">Еще нет меток. Создать\?</string>
     <string name="empty_list">Пустой список</string>
     <string name="empty_note">Пустая заметка</string>
     <string name="empty_reminders">Напоминаний нет. Создать\?</string>
@@ -314,7 +313,6 @@
     <string name="save_to_device">Сохранить на устройстве</string>
     <string name="saved_to_device">Сохранено на устройстве</string>
     <string name="saved_to_app">Сохранено в Notes</string>
-    <string name="select_labels">Выбрать метки</string>
     <string name="select_note">Выбрать заметки</string>
     <string name="send_feedback">Сообщить о проблеме</string>
     <string name="set_as_default_color">Установить в качестве цвета по умолчанию\?</string>

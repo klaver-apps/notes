@@ -144,7 +144,6 @@
     <string name="edit_link">Rediger link</string>
     <string name="edit_reminders">Rediger påmindelser</string>
     <string name="elapsed">Forløbet</string>
-    <string name="empty_labels">Ingen etiketter endnu. Opret en\?</string>
     <string name="empty_list">Tom liste</string>
     <string name="empty_note">Tom note</string>
     <string name="empty_reminders">Der er endnu ingen påmindelser. Vil du oprette en\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Gem på enhed</string>
     <string name="saved_to_device">Gemt på enheden</string>
     <string name="saved_to_app">Gemt i Notes</string>
-    <string name="select_labels">Vælg etiketter</string>
     <string name="select_note">Vælg note</string>
     <string name="send_feedback">Send feedback</string>
     <string name="set_as_default_color">Indstilles som standardfarve\?</string>

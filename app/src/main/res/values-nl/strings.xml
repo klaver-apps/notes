@@ -144,7 +144,6 @@
     <string name="edit_link">Link bewerken</string>
     <string name="edit_reminders">Herinneringen bewerken</string>
     <string name="elapsed">Verstreken</string>
-    <string name="empty_labels">Nog geen labels. Nieuw label aanmaken\?</string>
     <string name="empty_list">Lege lijst</string>
     <string name="empty_note">Lege notitie</string>
     <string name="empty_reminders">Nog geen herinneringen. Wil je er een aanmaken\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Opslaan op apparaat</string>
     <string name="saved_to_device">Opgeslagen op apparaat</string>
     <string name="saved_to_app">Opgeslagen in Notes</string>
-    <string name="select_labels">Selecteer labels</string>
     <string name="select_note">Selecteer notitie</string>
     <string name="send_feedback">Stuur feedback</string>
     <string name="set_as_default_color">Als standaardkleur instellen\?</string>

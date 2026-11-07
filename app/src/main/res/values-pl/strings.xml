@@ -156,7 +156,6 @@
     <string name="edit_link">Edytuj link</string>
     <string name="edit_reminders">Edytuj przypomnienia</string>
     <string name="elapsed">Zakończone</string>
-    <string name="empty_labels">Nie masz jeszcze etykiet\? Stworzyć jedną\?</string>
     <string name="empty_list">Pusta lista</string>
     <string name="empty_note">Pusta notatka</string>
     <string name="empty_reminders">Nie masz jeszcze przypomnień. Stworzyć jedno\?</string>
@@ -327,7 +326,6 @@
     <string name="save_to_device">Zapisz w urządzeniu</string>
     <string name="saved_to_device">Zapisano w urządzeniu</string>
     <string name="saved_to_app">Zapisano w Notes</string>
-    <string name="select_labels">Wybierz etykiety</string>
     <string name="select_note">Wybierz notatkę</string>
     <string name="send_feedback">Wyślij opinię</string>
     <string name="set_as_default_color">Ustawić jako kolor domyślny\?</string>

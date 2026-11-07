@@ -148,7 +148,6 @@
     <string name="edit_link">Редагувати посилання</string>
     <string name="edit_reminders">Редагувати нагадування</string>
     <string name="elapsed">Минуло</string>
-    <string name="empty_labels">Мітки відсутні. Створити\?</string>
     <string name="empty_list">Порожній список</string>
     <string name="empty_note">Порожня нотатка</string>
     <string name="empty_reminders">Нагадувань ще немає. Створити\?</string>
@@ -317,7 +316,6 @@
     <string name="save_to_device">Зберегти на пристрої</string>
     <string name="saved_to_device">Збережено на пристрій</string>
     <string name="saved_to_app">Збережено в Notes</string>
-    <string name="select_labels">Вибрати мітки</string>
     <string name="select_note">Вибрати нотатку</string>
     <string name="send_feedback">Надіслати відгук</string>
     <string name="set_as_default_color">Встановити як колір за замовчуванням\?</string>

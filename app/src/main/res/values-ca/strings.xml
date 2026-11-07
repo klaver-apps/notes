@@ -147,7 +147,6 @@
     <string name="edit_link">Editar enllaç</string>
     <string name="edit_reminders">Editar recordatoris</string>
     <string name="elapsed">Transcorregut</string>
-    <string name="empty_labels">Encara no hi ha etiquetes. Crear-ne una\?</string>
     <string name="empty_list">Llista buida</string>
     <string name="empty_note">Nota buida</string>
     <string name="empty_reminders">Encara no hi ha cap recordatori. En vols crear un\?</string>
@@ -309,7 +308,6 @@
     <string name="save_to_device">Desar al dispositiu</string>
     <string name="saved_to_device">Desat al dispositiu</string>
     <string name="saved_to_app">Desat a Notes</string>
-    <string name="select_labels">Selecciona etiquetes</string>
     <string name="select_note">Selecciona una nota</string>
     <string name="send_feedback">Envia els teus comentaris</string>
     <string name="set_as_default_color">Triar com a color per defecte\?</string>

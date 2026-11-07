@@ -144,7 +144,6 @@
     <string name="edit_link">Sửa liên kết</string>
     <string name="edit_reminders">Sửa nhắc nhở</string>
     <string name="elapsed">Thời gian đã qua</string>
-    <string name="empty_labels">Chưa có nhãn nào. Thử tạo mới\?</string>
     <string name="empty_list">Nội dung liệt kê trống</string>
     <string name="empty_note">Nội dung ghi chú trống</string>
     <string name="empty_reminders">Chưa có nhắc nhở nào. Thử tạo mới\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Lưu vào thiết bị</string>
     <string name="saved_to_device">Đã lưu vào thiết bị</string>
     <string name="saved_to_app">Đã lưu trong Notes</string>
-    <string name="select_labels">Chọn nhãn</string>
     <string name="select_note">Chọn ghi chú</string>
     <string name="send_feedback">Gửi phản hồi</string>
     <string name="set_as_default_color">Cài làm màu mặc định\?</string>

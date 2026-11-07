@@ -146,7 +146,6 @@
     <string name="edit_link">Uredi povezavo</string>
     <string name="edit_reminders">Urejanje opomnikov</string>
     <string name="elapsed">Preteklo</string>
-    <string name="empty_labels">Nimate oznak. Ustvari novo\?</string>
     <string name="empty_list">Prazen seznam</string>
     <string name="empty_note">Prazen zapisek</string>
     <string name="empty_reminders">Še ni opomnikov. Želiš ustvariti enega\?</string>
@@ -307,7 +306,6 @@
     <string name="save_to_device">Shrani v napravo</string>
     <string name="saved_to_device">Shranjeno v napravo</string>
     <string name="saved_to_app">Shranjeno v Notes</string>
-    <string name="select_labels">Izberi oznake</string>
     <string name="select_note">Izbira zapiska</string>
     <string name="send_feedback">Pošlji povratne informacije</string>
     <string name="set_as_default_color">Nastavi kot privzeto barvo\?</string>

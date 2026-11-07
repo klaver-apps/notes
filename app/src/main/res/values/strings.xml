@@ -157,7 +157,6 @@
     <string name="edit_link">Edit Link</string>
     <string name="edit_reminders">Edit Reminders</string>
     <string name="elapsed">Elapsed</string>
-    <string name="empty_labels">No labels yet. Create one\?</string>
     <string name="empty_list">Empty list</string>
     <string name="empty_note">Empty note</string>
     <string name="empty_reminders">No reminders yet. Create one\?</string>
@@ -228,6 +227,12 @@
     <string name="label_exists">Label exists</string>
     <string name="label_visibility">Hide/Show the label in the navigation panel</string>
     <string name="labels">Labels</string>
+    <string name="remove_label">Remove</string>
+    <string name="remove_label_named">Remove “%1$s” from the note</string>
+    <string name="label_removed_from_note">“%1$s” removed from the note</string>
+    <string name="search_or_create_label">Search or create a label</string>
+    <string name="create_label_named">Create “%1$s”</string>
+    <string name="labels_sheet_empty">Create your first label to organize your notes.</string>
     <string name="labels_hidden_in_overview_title">Hide Labels in Overview</string>
     <string name="last_used">Last Used</string>
     <string name="libraries">Libraries</string>
@@ -322,7 +327,6 @@
     <string name="save_to_device">Save to device</string>
     <string name="saved_to_device">Saved to device</string>
     <string name="saved_to_app">Saved to Notes</string>
-    <string name="select_labels">Select labels</string>
     <string name="select_note">Select note</string>
     <string name="send_feedback">Send Feedback</string>
     <string name="set_as_default_color">Set as default color\?</string>

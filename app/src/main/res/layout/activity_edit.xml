@@ -210,6 +210,11 @@
                         tools:text="3 of 8" />
                 </LinearLayout>
 
+                <!--
+                    The bottom padding leaves room for the "Remove" button displayed below a
+                    label of the last row (36dp visible, 4dp under the label), see
+                    EditActivity.showRemoveLabelButton()
+                -->
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/LabelGroup"
                     android:layout_width="match_parent"
@@ -217,7 +222,7 @@
                     android:paddingStart="@dimen/ardoise_space_6"
                     android:paddingTop="@dimen/ardoise_space_2"
                     android:paddingEnd="@dimen/ardoise_space_6"
-                    android:paddingBottom="@dimen/ardoise_space_3"
+                    android:paddingBottom="@dimen/ardoise_space_10"
                     app:chipSpacingHorizontal="6dp"
                     app:chipSpacingVertical="6dp" />
 

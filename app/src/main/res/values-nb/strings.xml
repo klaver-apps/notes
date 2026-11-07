@@ -144,7 +144,6 @@
     <string name="edit_link">Rediger lenke</string>
     <string name="edit_reminders">Rediger påminnelser</string>
     <string name="elapsed">Forløpt</string>
-    <string name="empty_labels">Ingen etiketter. Vil du opprette en\?</string>
     <string name="empty_list">Tom liste</string>
     <string name="empty_note">Tomt notat</string>
     <string name="empty_reminders">Ingen påminnelser ennå. Skal du opprette en\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">Lagre til enheten</string>
     <string name="saved_to_device">Lagret til enheten</string>
     <string name="saved_to_app">Lagret i Notes</string>
-    <string name="select_labels">Velg etiketter</string>
     <string name="select_note">Velg notat</string>
     <string name="send_feedback">Send tilbakemelding</string>
     <string name="set_as_default_color">Angi som standardfarge\?</string>

@@ -30,7 +30,6 @@ import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
-import com.klaver.notes.presentation.activity.note.SelectLabelsActivity
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
@@ -240,17 +239,12 @@ class KoinGraphTest {
                 EditNoteActivity::class.java to 0L,
                 EditListActivity::class.java to 0L,
                 RemindersActivity::class.java to ids[0],
-                SelectLabelsActivity::class.java to ids[0],
             )
         for ((activityClass, id) in screens) {
             val intent =
                 Intent(context, activityClass)
                     .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
                     .putExtra(RemindersActivity.NOTE_ID, id)
-                    .putStringArrayListExtra(
-                        SelectLabelsActivity.EXTRA_SELECTED_LABELS,
-                        arrayListOf("Maison"),
-                    )
             val controller = track(Robolectric.buildActivity(activityClass, intent).setup())
             idle()
             assertTrue("$activityClass not open", !controller.get().isFinishing)

@@ -144,7 +144,6 @@
     <string name="edit_link">編輯連結</string>
     <string name="edit_reminders">編輯提醒</string>
     <string name="elapsed">已過</string>
-    <string name="empty_labels">還沒有標籤。建立一個\?</string>
     <string name="empty_list">空白清單</string>
     <string name="empty_note">空白筆記</string>
     <string name="empty_reminders">還沒有提醒。新增一個\?</string>
@@ -305,7 +304,6 @@
     <string name="save_to_device">保存到設備</string>
     <string name="saved_to_device">已保存到設備</string>
     <string name="saved_to_app">已保存到Notes</string>
-    <string name="select_labels">選擇標籤</string>
     <string name="select_note">選擇筆記</string>
     <string name="send_feedback">傳送回饋</string>
     <string name="set_as_default_color">設為預設顏色嗎？</string>

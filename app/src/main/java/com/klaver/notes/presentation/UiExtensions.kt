@@ -1239,7 +1239,7 @@ fun ChipGroup.bindLabels(
     maxLabels: Int = Int.MAX_VALUE,
     large: Boolean = false,
     onAdd: (() -> Unit)? = null,
-    onClick: ((label: String) -> Unit)? = null,
+    onClick: ((tag: View, label: String) -> Unit)? = null,
     onLongClick: ((label: String) -> Unit)? = null,
 ) {
     if (labels.isEmpty() && onAdd == null) {
@@ -1259,7 +1259,7 @@ fun ChipGroup.bindLabels(
             setTextSizeSp(labelSize)
             text = label
             color?.let { setControlsContrastColorForAllViews(it) }
-            onClick?.let { setOnClickListener { it(label) } }
+            onClick?.let { onTagClick -> setOnClickListener { tag -> onTagClick(tag, label) } }
             onLongClick?.let {
                 setOnLongClickListener {
                     it(label)
