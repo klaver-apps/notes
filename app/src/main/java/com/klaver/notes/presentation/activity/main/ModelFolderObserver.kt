@@ -6,26 +6,22 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
-import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.snackbar.Snackbar
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.commons.extensions.showUndoSnackbar
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
-import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
 import com.klaver.notes.presentation.add
-import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.checkNotificationPermission
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.movedToResId
-import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.undoSnackbarAnchor
 import com.klaver.notes.presentation.view.main.ColorBottomSheet
-import com.klaver.notes.presentation.view.misc.tristatecheckbox.setMultiChoiceTriStateItems
+import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.utils.deleteAttachments
@@ -331,70 +327,10 @@ class ModelFolderObserver(
     }
 
     internal fun label() {
-        val baseNotes = model.actionMode.selectedNotes.values
-        activity.lifecycleScope.launch {
-            val labels = model.getAllLabels()
-            if (labels.isNotEmpty()) {
-                displaySelectLabelsDialog(labels, baseNotes)
-            } else {
-                model.actionMode.close(true)
-                activity.navigateWithAnimation(R.id.Labels)
-            }
+        if (model.actionMode.isEmpty()) return
+        val fragmentManager = activity.supportFragmentManager
+        if (fragmentManager.findFragmentByTag(LabelsBottomSheet.TAG) == null) {
+            LabelsBottomSheet().show(fragmentManager, LabelsBottomSheet.TAG)
         }
-    }
-
-    private fun displaySelectLabelsDialog(labels: Array<String>, baseNotes: Collection<BaseNote>) {
-        val checkedPositions =
-            labels
-                .map { label ->
-                    if (baseNotes.all { it.labels.contains(label) }) {
-                        MaterialCheckBox.STATE_CHECKED
-                    } else if (baseNotes.any { it.labels.contains(label) }) {
-                        MaterialCheckBox.STATE_INDETERMINATE
-                    } else {
-                        MaterialCheckBox.STATE_UNCHECKED
-                    }
-                }
-                .toIntArray()
-
-        activity
-            .alertDialogBuilder()
-            .setTitle(R.string.labels)
-            .setCancelButton()
-            .setMultiChoiceTriStateItems(activity, labels, checkedPositions) { idx, state ->
-                checkedPositions[idx] = state
-            }
-            .setPositiveButton(CommonsR.string.save) { _, _ ->
-                val checkedLabels =
-                    checkedPositions.toList().mapIndexedNotNull { index, checked ->
-                        if (checked == MaterialCheckBox.STATE_CHECKED) {
-                            labels[index]
-                        } else null
-                    }
-                val uncheckedLabels =
-                    checkedPositions.toList().mapIndexedNotNull { index, checked ->
-                        if (checked == MaterialCheckBox.STATE_UNCHECKED) {
-                            labels[index]
-                        } else null
-                    }
-                val updatedBaseNotesLabels = baseNotes.map { baseNote ->
-                    val noteLabels = baseNote.labels.toMutableList()
-                    checkedLabels.forEach { checkedLabel ->
-                        if (!noteLabels.contains(checkedLabel)) {
-                            noteLabels.add(checkedLabel)
-                        }
-                    }
-                    uncheckedLabels.forEach { uncheckedLabel ->
-                        if (noteLabels.contains(uncheckedLabel)) {
-                            noteLabels.remove(uncheckedLabel)
-                        }
-                    }
-                    noteLabels
-                }
-                baseNotes.zip(updatedBaseNotesLabels).forEach { (baseNote, updatedLabels) ->
-                    model.updateBaseNoteLabels(updatedLabels, baseNote.id)
-                }
-            }
-            .show()
     }
 }

@@ -226,6 +226,7 @@
     <string name="remove_label">Retirer</string>
     <string name="remove_label_named">Retirer « %1$s » de la note</string>
     <string name="label_removed_from_note">« %1$s » retiré de la note</string>
+    <string name="label_partial">Sur une partie des notes</string>
     <string name="search_or_create_label">Chercher ou créer un libellé</string>
     <string name="create_label_named">Créer « %1$s »</string>
     <string name="labels_sheet_empty">Crée ton premier libellé pour classer tes notes.</string>

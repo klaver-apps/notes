@@ -84,6 +84,7 @@ import com.klaver.notes.presentation.view.misc.SlideFromBottomEdge
 import com.klaver.notes.presentation.view.misc.bindColorSwatches
 import com.klaver.notes.presentation.view.note.ErrorAdapter
 import com.klaver.notes.presentation.view.note.action.AddBottomSheet
+import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
 import com.klaver.notes.presentation.view.note.action.MoreNoteBottomSheet
 import com.klaver.notes.presentation.view.note.audio.AudioAdapter
 import com.klaver.notes.presentation.view.note.preview.PreviewFileAdapter
@@ -121,7 +122,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEditBinding>() {
+abstract class EditActivity(private val type: Type) :
+    LockedActivity<ActivityEditBinding>(), LabelsBottomSheet.Host {
     private lateinit var audioAdapter: AudioAdapter
     private lateinit var fileAdapter: PreviewFileAdapter
     protected var search = Search()
@@ -930,6 +932,22 @@ abstract class EditActivity(private val type: Type) : LockedActivity<ActivityEdi
             },
         )
     }
+
+    /** The labels sheet changes the note, its tags under the title follow. */
+    override fun labelsTarget() =
+        object : LabelsBottomSheet.Target {
+            override val labelsOfNotes: List<List<String>>
+                get() = listOf(noteModel.labels.toList())
+
+            override fun setLabelsOfNotes(labels: List<List<String>>) {
+                noteModel.setLabels(labels.single())
+                bindLabels()
+                resetIdleTimer()
+            }
+
+            override val color: Int?
+                get() = colorInt.takeIf { it != -1 }
+        }
 
     /**
      * Small "Remove" button just below the label [tag]: removes [label] from the note at once, a
