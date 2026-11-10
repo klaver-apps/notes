@@ -6,10 +6,22 @@
     android:layout_height="wrap_content"
     >
 
+    <!-- Above the first of the checked subtasks closing a task: adds a subtask before them and folds
+         them. Only created for the items that show it, see ListItemVH. Inflated with the id of the
+         stub, so that the item stays below it -->
+    <ViewStub
+        android:id="@+id/CheckedSubtasks"
+        android:inflatedId="@+id/CheckedSubtasks"
+        android:layout="@layout/list_item_checked_subtasks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" />
+
     <cn.leaqi.drawer.SwipeDrawer
       android:id="@+id/SwipeLayout"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:layout_below="@id/CheckedSubtasks"
       app:leftMode="drawer"
       app:leftType="view"
       app:leftLayout="@+id/IndentSpace"

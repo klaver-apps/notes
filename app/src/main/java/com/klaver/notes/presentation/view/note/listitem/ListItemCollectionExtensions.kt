@@ -392,3 +392,35 @@ fun ListItem.sortCheckedChildrenLast(): Boolean {
     children.addAll(sorted)
     return true
 }
+
+/**
+ * Positions of the checked subtasks closing a task, after its last unchecked subtask (with
+ * auto-sort, all its checked subtasks), when the item at [position] is one of them. They are folded
+ * under a toggle, see
+ * [com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapterBase].
+ */
+fun List<ListItem>.closingCheckedSubtasks(position: Int): IntRange? {
+    if (position !in indices) {
+        return null
+    }
+    val item = this[position]
+    if (!item.isChild || !item.checked) {
+        return null
+    }
+    var first = position
+    while (first > 0 && this[first - 1].isChild && this[first - 1].checked) {
+        first--
+    }
+    if (first == 0) {
+        // A subtask without a task above it
+        return null
+    }
+    var last = position
+    while (last + 1 < size && this[last + 1].isChild) {
+        if (!this[last + 1].checked) {
+            return null
+        }
+        last++
+    }
+    return first..last
+}

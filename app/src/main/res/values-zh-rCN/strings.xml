@@ -364,4 +364,7 @@
     <plurals name="subtasks_count">
         <item quantity="other">%1$d 个子任务</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="other">%1$d 个已勾选的子任务</item>
+    </plurals>
 </resources>

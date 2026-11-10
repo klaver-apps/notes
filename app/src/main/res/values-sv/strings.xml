@@ -365,4 +365,8 @@
         <item quantity="one">%1$d deluppgift</item>
         <item quantity="other">%1$d deluppgifter</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d avbockad deluppgift</item>
+        <item quantity="other">%1$d avbockade deluppgifter</item>
+    </plurals>
 </resources>

@@ -367,4 +367,10 @@
         <item quantity="many">%1$d podúlohy</item>
         <item quantity="other">%1$d podúloh</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d označená podúloha</item>
+        <item quantity="few">%1$d označené podúlohy</item>
+        <item quantity="many">%1$d označenej podúlohy</item>
+        <item quantity="other">%1$d označených podúloh</item>
+    </plurals>
 </resources>

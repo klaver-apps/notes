@@ -535,6 +535,10 @@
         <item quantity="one">%1$d subtask</item>
         <item quantity="other">%1$d subtasks</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d checked subtask</item>
+        <item quantity="other">%1$d checked subtasks</item>
+    </plurals>
     <!-- Hidden notes: opened with the screen lock of the phone -->
     <string name="hidden_notes">Hidden notes</string>
     <string name="hidden_note">Hidden note</string>

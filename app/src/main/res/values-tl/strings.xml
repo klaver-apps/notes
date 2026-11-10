@@ -52,4 +52,8 @@
         <item quantity="one">%1$d subtask</item>
         <item quantity="other">%1$d na subtask</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d naka-check na subtask</item>
+        <item quantity="other">%1$d naka-check na subtask</item>
+    </plurals>
 </resources>

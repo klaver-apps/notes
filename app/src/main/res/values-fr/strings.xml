@@ -534,6 +534,10 @@
         <item quantity="one">%1$d sous-tâche</item>
         <item quantity="other">%1$d sous-tâches</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d sous-tâche cochée</item>
+        <item quantity="other">%1$d sous-tâches cochées</item>
+    </plurals>
     <!-- Notes masquées : elles s'ouvrent avec le verrouillage d'écran du téléphone -->
     <string name="hidden_notes">Notes masquées</string>
     <string name="hidden_note">Note masquée</string>

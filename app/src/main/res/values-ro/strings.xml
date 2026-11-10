@@ -366,4 +366,9 @@
         <item quantity="few">%1$d subsarcini</item>
         <item quantity="other">%1$d de subsarcini</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d subsarcină bifată</item>
+        <item quantity="few">%1$d subsarcini bifate</item>
+        <item quantity="other">%1$d de subsarcini bifate</item>
+    </plurals>
 </resources>

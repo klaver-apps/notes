@@ -40,6 +40,7 @@ import com.klaver.notes.data.imports.txt.extractListItems
 import com.klaver.notes.data.imports.txt.findListSyntaxRegex
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.databinding.ListItemCheckedSubtasksBinding
 import com.klaver.notes.databinding.RecyclerListItemBinding
 import com.klaver.notes.presentation.clone
 import com.klaver.notes.presentation.createListTextWatcherWithHistory
@@ -67,6 +68,8 @@ class ListItemVH(
     private val touchHelper: ItemTouchHelper,
     textSize: Float,
     private val inCheckedList: Boolean,
+    /** Folds or unfolds the checked subtasks closing a task, the first of them at the position. */
+    private val onToggleCheckedSubtasks: (position: Int) -> Unit = {},
 ) : RecyclerView.ViewHolder(binding.root) {
 
     private var dragHandleInitialY: Float = 0f
@@ -146,15 +149,15 @@ class ListItemVH(
         viewMode: NoteViewMode,
         collapsed: Boolean = false,
         subtasksFolded: Boolean = false,
+        fadeIn: Boolean = false,
     ) {
         boundItemId = item.id
+        boundViewMode = viewMode
         boundIsChild = item.isChild
         boundSubtaskCount = if (item.isChild) 0 else item.children.size
         boundChecked = item.checked
         this.backgroundColor = backgroundColor
-        if (collapsed != this.collapsed) {
-            setCollapsed(collapsed)
-        }
+        fold(collapsed, fadeIn)
         updateEditText(item, position, viewMode)
         showSubtaskBadge(subtasksFolded)
 
@@ -211,6 +214,19 @@ class ListItemVH(
             setCompoundDrawableTint(checkedColor)
             backgroundTintList = null
         }
+        checkedSubtasks?.apply {
+            CheckedSubtasksAdd.root.apply {
+                setTextColor(checkedColor)
+                setCompoundDrawableTint(checkedColor)
+                backgroundTintList = null
+            }
+            // Like the header of the checked items section
+            val toggleColor = controlsColor.withAlpha(0.72f)
+            CheckedSubtasksChevron.imageTintList = ColorStateList.valueOf(toggleColor)
+            CheckedSubtasksChevron.backgroundTintList = null
+            CheckedSubtasksText.setTextColor(toggleColor)
+            CheckedSubtasksText.backgroundTintList = null
+        }
     }
 
     /**
@@ -249,6 +265,115 @@ class ListItemVH(
         }
     }
 
+    /**
+     * Header of the checked subtasks closing a task, on the first of them: "Subtask" (before them),
+     * then the toggle folding them. Created the first time it is shown, see [addSubtask].
+     */
+    private var checkedSubtasks: ListItemCheckedSubtasksBinding? = null
+
+    private fun checkedSubtasks(): ListItemCheckedSubtasksBinding =
+        checkedSubtasks
+            ?: ListItemCheckedSubtasksBinding.bind(binding.CheckedSubtasks.inflate()).also { header
+                ->
+                checkedSubtasks = header
+                header.CheckedSubtasksAdd.root.setOnClickListener {
+                    if (absoluteAdapterPosition != NO_POSITION) {
+                        // Before this first checked subtask: an unchecked subtask of the same task
+                        listManager.add(absoluteAdapterPosition)
+                    }
+                }
+                header.CheckedSubtasksToggle.setOnClickListener {
+                    if (absoluteAdapterPosition != NO_POSITION) {
+                        onToggleCheckedSubtasks(absoluteAdapterPosition)
+                    }
+                }
+                // Not bound yet: bind() colors it
+                if (backgroundColor != 0) {
+                    header.root.setControlsContrastColorForAllViews(backgroundColor)
+                    updateColors(backgroundColor)
+                }
+            }
+
+    /**
+     * Shows, on the first of the [count] checked subtasks closing a task (none: hidden), the header
+     * adding a subtask before them, when [canAdd], and folding them. While an item is [dragging],
+     * "Subtask" fades out as "Add item" and the toggle is disabled: the header keeps its room, the
+     * list doesn't change height.
+     */
+    fun showCheckedSubtasks(
+        count: Int,
+        expanded: Boolean,
+        canAdd: Boolean,
+        dragging: Boolean,
+        animate: Boolean = false,
+    ) {
+        if (count == 0) {
+            checkedSubtasks?.root?.visibility = GONE
+            return
+        }
+        checkedSubtasks().apply {
+            root.visibility = VISIBLE
+            CheckedSubtasksAdd.root.apply {
+                visibility = if (canAdd) VISIBLE else GONE
+                alpha = if (dragging) 0f else 1f
+                isEnabled = !dragging
+            }
+            CheckedSubtasksToggle.isEnabled = !dragging
+            val context = root.context
+            CheckedSubtasksText.text =
+                context.resources.getQuantityString(R.plurals.checked_subtasks_count, count, count)
+            CheckedSubtasksToggle.contentDescription =
+                "${CheckedSubtasksText.text}, ${
+                    context.getString(if (expanded) R.string.expanded else R.string.collapsed)
+                }"
+            val rotation = if (expanded) 90f else 0f
+            CheckedSubtasksChevron.animate().cancel()
+            if (animate) {
+                CheckedSubtasksChevron.animate()
+                    .rotation(rotation)
+                    .setDuration(ListItemDragCallback.FOLD_DURATION)
+                    .setInterpolator(ListItemDragCallback.FOLD_INTERPOLATOR)
+                    .start()
+            } else {
+                CheckedSubtasksChevron.rotation = rotation
+            }
+        }
+    }
+
+    /**
+     * Shows the item itself, or only the header above it: the first of the checked subtasks closing
+     * a task, folded. Fades in when [fadeIn].
+     */
+    fun showRow(show: Boolean, fadeIn: Boolean = false) {
+        val wasShown = binding.SwipeLayout.visibility == VISIBLE
+        binding.SwipeLayout.visibility = if (show) VISIBLE else GONE
+        if (!show) {
+            // Shown by bind() on checked items
+            binding.Delete.visibility = GONE
+        } else if (!wasShown) {
+            binding.Delete.visibility = restingDeleteVisibility()
+            binding.SwipeLayout.animate().cancel()
+            if (fadeIn) {
+                binding.SwipeLayout.alpha = 0f
+                binding.SwipeLayout.animate()
+                    .alpha(1f)
+                    .setDuration(ListItemDragCallback.FOLD_DURATION)
+                    .setInterpolator(ListItemDragCallback.FOLD_INTERPOLATOR)
+                    .start()
+            } else {
+                binding.SwipeLayout.alpha = 1f
+            }
+        }
+    }
+
+    /** Visibility of the delete button, outside of a drag: see [updateDeleteButton]. */
+    private fun restingDeleteVisibility() =
+        when {
+            boundViewMode != NoteViewMode.EDIT -> GONE
+            boundChecked || binding.EditText.hasFocus() -> VISIBLE
+            else -> INVISIBLE
+        }
+
     /** Badge of a dragged parent, created the first time it is shown, see [addSubtask]. */
     private var dragBadge: TextView? = null
 
@@ -280,6 +405,7 @@ class ListItemVH(
         private set
 
     private var boundChecked = false
+    private var boundViewMode = NoteViewMode.EDIT
     @ColorInt private var backgroundColor = 0
 
     /**
@@ -411,8 +537,13 @@ class ListItemVH(
         MaterialShapeDrawable(ShapeAppearanceModel.builder().setAllCornerSizes(radius).build())
             .apply { fillColor = ColorStateList.valueOf(color) }
 
-    /** Whether the item is folded away under its parent being dragged. */
-    private var collapsed = false
+    /**
+     * Whether the item is folded away: under its parent being dragged, or among the checked
+     * subtasks closing a task, folded.
+     */
+    var collapsed = false
+        private set
+
     private var fadeInAnimator: ObjectAnimator? = null
 
     /**
@@ -434,6 +565,13 @@ class ListItemVH(
                     interpolator = ListItemDragCallback.FOLD_INTERPOLATOR
                     start()
                 }
+        }
+    }
+
+    /** Folds the item away or unfolds it, if it isn't already, see [setCollapsed]. */
+    fun fold(collapsed: Boolean, fadeIn: Boolean = false) {
+        if (collapsed != this.collapsed) {
+            setCollapsed(collapsed, fadeIn = fadeIn && !collapsed)
         }
     }
 

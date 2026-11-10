@@ -364,4 +364,7 @@
     <plurals name="subtasks_count">
         <item quantity="other">%1$d nhiệm vụ con</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="other">%1$d nhiệm vụ con đã đánh dấu</item>
+    </plurals>
 </resources>
