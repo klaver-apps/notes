@@ -369,4 +369,12 @@
         <item quantity="many">%1$d مهمة فرعية</item>
         <item quantity="other">%1$d مهمة فرعية</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="zero">%1$d مهمة فرعية محددة</item>
+        <item quantity="one">مهمة فرعية محددة واحدة</item>
+        <item quantity="two">مهمتان فرعيتان محددتان</item>
+        <item quantity="few">%1$d مهام فرعية محددة</item>
+        <item quantity="many">%1$d مهمة فرعية محددة</item>
+        <item quantity="other">%1$d مهمة فرعية محددة</item>
+    </plurals>
 </resources>

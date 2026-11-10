@@ -365,4 +365,8 @@
         <item quantity="one">%1$d részfeladat</item>
         <item quantity="other">%1$d részfeladat</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d kipipált részfeladat</item>
+        <item quantity="other">%1$d kipipált részfeladat</item>
+    </plurals>
 </resources>

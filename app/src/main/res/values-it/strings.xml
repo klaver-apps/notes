@@ -365,4 +365,8 @@
         <item quantity="one">%1$d sottoattività</item>
         <item quantity="other">%1$d sottoattività</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d sottoattività spuntata</item>
+        <item quantity="other">%1$d sottoattività spuntate</item>
+    </plurals>
 </resources>

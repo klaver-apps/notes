@@ -364,4 +364,7 @@
     <plurals name="subtasks_count">
         <item quantity="other">လုပ်ငန်းခွဲ %1$d ခု</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="other">အမှန်ခြစ်ထားသော လုပ်ငန်းခွဲ %1$d ခု</item>
+    </plurals>
 </resources>

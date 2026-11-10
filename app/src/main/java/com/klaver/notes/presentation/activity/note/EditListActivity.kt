@@ -211,7 +211,14 @@ class EditListActivity : EditActivity(Type.LIST) {
                 binding.CheckedListView.scrollToItemPosition(selectedItemPos)
             }
         } else if (selectedItemPos != -1) {
-            binding.MainListView.scrollToItemPosition(selectedItemPos)
+            // Among folded checked subtasks: unfolded, then laid out
+            if (adapter!!.reveal(selectedItemPos)) {
+                binding.MainListView.doOnNextLayout {
+                    binding.MainListView.scrollToItemPosition(selectedItemPos)
+                }
+            } else {
+                binding.MainListView.scrollToItemPosition(selectedItemPos)
+            }
         }
     }
 

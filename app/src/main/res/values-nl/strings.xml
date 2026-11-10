@@ -365,4 +365,8 @@
         <item quantity="one">%1$d subtaak</item>
         <item quantity="other">%1$d subtaken</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d afgevinkte subtaak</item>
+        <item quantity="other">%1$d afgevinkte subtaken</item>
+    </plurals>
 </resources>

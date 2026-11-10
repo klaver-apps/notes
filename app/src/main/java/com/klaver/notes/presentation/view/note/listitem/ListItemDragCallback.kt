@@ -62,6 +62,12 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
 
     internal fun isCollapsed(itemId: Int) = itemId in collapsedIds
 
+    /**
+     * Whether the item at a position is hidden among folded checked subtasks: an item dropped after
+     * their header lands after them. Set by the adapter.
+     */
+    internal var isFoldedAway: (position: Int) -> Boolean = { false }
+
     /** Whether the subtasks are folded: each parent then shows how many it has. */
     internal var subtasksFolded = false
         private set
@@ -263,7 +269,11 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 passed.first().absoluteAdapterPosition > from -> {
                     val last = passed.maxBy { it.absoluteAdapterPosition }.absoluteAdapterPosition
                     val item = listManager.getItem(last)
-                    if (subtasksFolded && !item.isChild) last + item.children.size else last
+                    var to =
+                        if (subtasksFolded && !item.isChild) last + item.children.size else last
+                    // Folded checked subtasks, passed with their header
+                    while (isFoldedAway(to + 1)) to++
+                    to
                 }
                 // Moving up: before the first item passed over
                 else -> passed.minOf { it.absoluteAdapterPosition }
@@ -379,7 +389,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             for (i in 0 until recyclerView.childCount) {
                 val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
                 if (holder is ListItemVH) {
-                    if (holder.boundIsChild) {
+                    // Folded checked subtasks stay folded once dropped
+                    if (holder.boundIsChild && !holder.collapsed) {
                         collapsedIds.add(holder.boundItemId)
                     } else {
                         holder.showSubtaskBadge(true)

@@ -90,4 +90,8 @@
         <item quantity="one">%1$d deloppgåve</item>
         <item quantity="other">%1$d deloppgåver</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d avkryssa deloppgåve</item>
+        <item quantity="other">%1$d avkryssa deloppgåver</item>
+    </plurals>
 </resources>

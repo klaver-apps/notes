@@ -377,4 +377,10 @@
         <item quantity="many">%1$d подзадач</item>
         <item quantity="other">%1$d подзадачи</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d отмеченная подзадача</item>
+        <item quantity="few">%1$d отмеченные подзадачи</item>
+        <item quantity="many">%1$d отмеченных подзадач</item>
+        <item quantity="other">%1$d отмеченной подзадачи</item>
+    </plurals>
 </resources>

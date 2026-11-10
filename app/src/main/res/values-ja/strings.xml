@@ -364,4 +364,7 @@
     <plurals name="subtasks_count">
         <item quantity="other">サブタスク %1$d 件</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="other">チェック済みのサブタスク %1$d 件</item>
+    </plurals>
 </resources>

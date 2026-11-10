@@ -365,4 +365,8 @@
         <item quantity="one">%1$d subtarefa</item>
         <item quantity="other">%1$d subtarefas</item>
     </plurals>
+    <plurals name="checked_subtasks_count">
+        <item quantity="one">%1$d subtarefa marcada</item>
+        <item quantity="other">%1$d subtarefas marcadas</item>
+    </plurals>
 </resources>

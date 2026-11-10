@@ -11,8 +11,11 @@ import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.databinding.RecyclerListItemBinding
 import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
 import com.klaver.notes.presentation.view.note.listitem.ListManager
+import com.klaver.notes.presentation.view.note.listitem.closingCheckedSubtasks
+import com.klaver.notes.presentation.view.note.listitem.findParentPosition
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
+import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
 
 data class ListItemHighlight(
     val itemPos: Int,
@@ -21,6 +24,9 @@ data class ListItemHighlight(
     val endIdx: Int,
     var selected: Boolean,
 )
+
+/** Payload of the items whose checked subtasks are folded or unfolded. */
+internal const val FOLD_CHECKED_SUBTASKS = "foldCheckedSubtasks"
 
 abstract class ListItemAdapterBase(
     private val adapter: RecyclerView.Adapter<*>,
@@ -40,10 +46,79 @@ abstract class ListItemAdapterBase(
 
     private var viewMode = NoteViewMode.EDIT
 
+    /** The items shown, as a list. */
+    private val shownItems =
+        object : AbstractList<ListItem>() {
+            override val size: Int
+                get() = adapter.itemCount
+
+            override fun get(index: Int) = getItem(index)
+        }
+
+    /**
+     * Ids of the tasks whose checked subtasks are unfolded: they are folded by default, under a
+     * toggle, see [closingCheckedSubtasks].
+     */
+    private val expandedCheckedSubtasks = mutableSetOf<Int>()
+
+    init {
+        callback.isFoldedAway = { position -> isFoldedAway(position) }
+    }
+
+    /**
+     * The checked subtasks closing the task of the item at [position], if it is one of them. Only
+     * with auto-sort, which gathers them there, and among the unchecked items: the checked section
+     * is folded as a whole.
+     */
+    private fun closingCheckedSubtasks(position: Int): IntRange? {
+        if (isCheckedListAdapter || !preferences.autoSortByCheckedEnabled) return null
+        if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return null
+        return shownItems.closingCheckedSubtasks(position)
+    }
+
+    private fun isExpanded(checkedSubtasks: IntRange): Boolean {
+        val parentPos = shownItems.findParentPosition(checkedSubtasks.first) ?: return true
+        return getItem(parentPos).id in expandedCheckedSubtasks
+    }
+
+    /** Whether the item at [position] is hidden among folded checked subtasks, see [isExpanded]. */
+    private fun isFoldedAway(position: Int): Boolean {
+        val checkedSubtasks = closingCheckedSubtasks(position) ?: return false
+        return position != checkedSubtasks.first && !isExpanded(checkedSubtasks)
+    }
+
+    /** Folds or unfolds the checked subtasks closing a task, the item at [position] among them. */
+    private fun toggleCheckedSubtasks(position: Int) {
+        val checkedSubtasks = closingCheckedSubtasks(position) ?: return
+        val parentPos = shownItems.findParentPosition(checkedSubtasks.first) ?: return
+        val parentId = getItem(parentPos).id
+        if (!expandedCheckedSubtasks.remove(parentId)) {
+            expandedCheckedSubtasks.add(parentId)
+        }
+        adapter.notifyItemRangeChanged(
+            checkedSubtasks.first,
+            checkedSubtasks.count(),
+            FOLD_CHECKED_SUBTASKS,
+        )
+    }
+
+    /**
+     * Unfolds the checked subtasks among which is the item at [position], e.g. a search result.
+     *
+     * @return whether they were folded
+     */
+    fun reveal(position: Int): Boolean {
+        val checkedSubtasks = closingCheckedSubtasks(position) ?: return false
+        if (isExpanded(checkedSubtasks)) return false
+        toggleCheckedSubtasks(position)
+        return true
+    }
+
     fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         touchHelper.attachToRecyclerView(recyclerView)
         if (isCheckedListAdapter) return
-        // Which subtask is the last of its task changes with the items around it
+        // Which subtask is the last of its task, or the first of its checked ones, changes with
+        // the items around it
         val refresh = Runnable { refreshAddSubtask(recyclerView) }
         adapter.registerAdapterDataObserver(
             object : RecyclerView.AdapterDataObserver() {
@@ -71,10 +146,14 @@ abstract class ListItemAdapterBase(
         callback.onDraggingChanged = { refreshAddSubtask(recyclerView) }
     }
 
-    /** Whether the item at [position] gets the button adding a subtask after it. */
-    private fun showsAddSubtask(position: Int): Boolean {
+    /**
+     * Whether the item at [position] gets the button adding a subtask after it: the last subtask of
+     * a task, unless it closes its checked subtasks (the button is then above them).
+     */
+    private fun showsAddSubtask(position: Int, checkedSubtasks: IntRange?): Boolean {
         if (isCheckedListAdapter || viewMode != NoteViewMode.EDIT) return false
         if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return false
+        if (checkedSubtasks != null) return false
         val next = if (position + 1 < adapter.itemCount) getItem(position + 1) else null
         return getItem(position).isChild && next?.isChild != true
     }
@@ -82,19 +161,49 @@ abstract class ListItemAdapterBase(
     private fun refreshAddSubtask(recyclerView: RecyclerView) {
         for (i in 0 until recyclerView.childCount) {
             val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
-            if (holder is ListItemVH) {
-                holder.showAddSubtask(
-                    showsAddSubtask(holder.absoluteAdapterPosition),
-                    hidden = callback.isDragging,
+            if (
+                holder is ListItemVH && holder.absoluteAdapterPosition != RecyclerView.NO_POSITION
+            ) {
+                decorate(holder, holder.absoluteAdapterPosition)
+                holder.fold(
+                    callback.isCollapsed(holder.boundItemId) ||
+                        isFoldedAway(holder.absoluteAdapterPosition)
                 )
             }
         }
     }
 
-    fun onBindViewHolder(holder: ListItemVH, position: Int, viewMode: NoteViewMode) {
+    /**
+     * Shows around the item at [position] what depends on the items around it: "Subtask" after the
+     * last subtask of a task, or the header of its checked subtasks above the first of them, which
+     * hides the item when they are folded.
+     */
+    private fun decorate(holder: ListItemVH, position: Int, animate: Boolean = false) {
+        val checkedSubtasks = closingCheckedSubtasks(position)
+        val expanded = checkedSubtasks != null && isExpanded(checkedSubtasks)
+        holder.showAddSubtask(
+            showsAddSubtask(position, checkedSubtasks),
+            hidden = callback.isDragging,
+        )
+        holder.showCheckedSubtasks(
+            count = if (checkedSubtasks?.first == position) checkedSubtasks.count() else 0,
+            expanded = expanded,
+            canAdd = viewMode == NoteViewMode.EDIT,
+            dragging = callback.isDragging,
+            animate = animate,
+        )
+        holder.showRow(checkedSubtasks == null || expanded, fadeIn = animate)
+    }
+
+    /** [foldToggled] when bound as its checked subtasks are folded or unfolded. */
+    fun onBindViewHolder(
+        holder: ListItemVH,
+        position: Int,
+        viewMode: NoteViewMode,
+        foldToggled: Boolean = false,
+    ) {
         this.viewMode = viewMode
         val item = getItem(position)
-        holder.showAddSubtask(showsAddSubtask(position), hidden = callback.isDragging)
         holder.bind(
             backgroundColor,
             item,
@@ -102,9 +211,11 @@ abstract class ListItemAdapterBase(
             highlights[position],
             preferences.listItemSorting.value,
             viewMode,
-            collapsed = callback.isCollapsed(item.id),
+            collapsed = callback.isCollapsed(item.id) || isFoldedAway(position),
             subtasksFolded = callback.subtasksFolded,
+            fadeIn = foldToggled,
         )
+        decorate(holder, position, animate = foldToggled)
     }
 
     abstract fun getItem(position: Int): ListItem
@@ -113,7 +224,14 @@ abstract class ListItemAdapterBase(
         val inflater = LayoutInflater.from(parent.context)
         val binding = RecyclerListItemBinding.inflate(inflater, parent, false)
         binding.root.background = parent.background
-        return ListItemVH(binding, listManager, touchHelper, textSize, isCheckedListAdapter)
+        return ListItemVH(
+            binding,
+            listManager,
+            touchHelper,
+            textSize,
+            isCheckedListAdapter,
+            ::toggleCheckedSubtasks,
+        )
     }
 
     internal fun setBackgroundColor(@ColorInt color: Int) {
