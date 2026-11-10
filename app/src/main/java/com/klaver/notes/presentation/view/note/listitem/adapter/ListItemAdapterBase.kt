@@ -25,7 +25,7 @@ data class ListItemHighlight(
     var selected: Boolean,
 )
 
-/** Payload of the items whose checked subtasks are folded or unfolded. */
+/** Payload of the items folded or unfolded: subtasks of a task, or checked subtasks. */
 internal const val FOLD_CHECKED_SUBTASKS = "foldCheckedSubtasks"
 
 abstract class ListItemAdapterBase(
@@ -81,10 +81,33 @@ abstract class ListItemAdapterBase(
         return getItem(parentPos).id in expandedCheckedSubtasks
     }
 
-    /** Whether the item at [position] is hidden among folded checked subtasks, see [isExpanded]. */
+    /** The task of the subtask at [position], if it is a subtask. */
+    private fun parentOf(position: Int): ListItem? {
+        if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return null
+        if (!getItem(position).isChild) return null
+        return shownItems.findParentPosition(position)?.let { getItem(it) }
+    }
+
+    /**
+     * Whether the item at [position] is hidden: a subtask of a folded task ([ListItem.collapsed]),
+     * or among folded checked subtasks, see [isExpanded].
+     */
     private fun isFoldedAway(position: Int): Boolean {
+        if (parentOf(position)?.collapsed == true) return true
         val checkedSubtasks = closingCheckedSubtasks(position) ?: return false
         return position != checkedSubtasks.first && !isExpanded(checkedSubtasks)
+    }
+
+    /**
+     * Folds or unfolds the subtasks of the task at [position]. Kept with the note: it is saved with
+     * it, see [ListItem.collapsed].
+     */
+    private fun toggleSubtasks(position: Int) {
+        if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return
+        val item = getItem(position)
+        if (item.isChild || item.children.isEmpty()) return
+        item.collapsed = !item.collapsed
+        adapter.notifyItemRangeChanged(position, 1 + item.children.size, FOLD_CHECKED_SUBTASKS)
     }
 
     /** Folds or unfolds the checked subtasks closing a task, the item at [position] among them. */
@@ -108,6 +131,12 @@ abstract class ListItemAdapterBase(
      * @return whether they were folded
      */
     fun reveal(position: Int): Boolean {
+        val parent = parentOf(position)
+        if (parent?.collapsed == true) {
+            toggleSubtasks(shownItems.findParentPosition(position)!!)
+            reveal(position)
+            return true
+        }
         val checkedSubtasks = closingCheckedSubtasks(position) ?: return false
         if (isExpanded(checkedSubtasks)) return false
         toggleCheckedSubtasks(position)
@@ -179,6 +208,12 @@ abstract class ListItemAdapterBase(
      * hides the item when they are folded.
      */
     private fun decorate(holder: ListItemVH, position: Int, animate: Boolean = false) {
+        val item = getItem(position)
+        holder.showFoldSubtasks(
+            if (item.isChild) 0 else item.children.size,
+            folded = item.collapsed,
+            animate = animate,
+        )
         val checkedSubtasks = closingCheckedSubtasks(position)
         val expanded = checkedSubtasks != null && isExpanded(checkedSubtasks)
         holder.showAddSubtask(
@@ -231,6 +266,7 @@ abstract class ListItemAdapterBase(
             textSize,
             isCheckedListAdapter,
             ::toggleCheckedSubtasks,
+            ::toggleSubtasks,
         )
     }
 

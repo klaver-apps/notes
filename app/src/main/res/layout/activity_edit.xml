@@ -258,7 +258,7 @@
                     android:drawablePadding="@dimen/ardoise_space_3"
                     android:gravity="center_vertical"
                     android:minHeight="48dp"
-                    android:paddingStart="38dp"
+                    android:paddingStart="54dp"
                     android:paddingTop="@dimen/ardoise_space_2"
                     android:paddingEnd="@dimen/ardoise_space_5"
                     android:paddingBottom="@dimen/ardoise_space_2"

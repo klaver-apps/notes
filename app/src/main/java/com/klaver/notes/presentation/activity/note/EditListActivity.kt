@@ -208,10 +208,17 @@ class EditListActivity : EditActivity(Type.LIST) {
             selectedItemPos = adapterChecked!!.selectHighlight(resultPos)
             if (selectedItemPos != -1) {
                 if (!checkedExpanded) setCheckedSectionExpanded(true)
-                binding.CheckedListView.scrollToItemPosition(selectedItemPos)
+                // Under a folded task: unfolded, then laid out
+                if (adapterChecked!!.reveal(selectedItemPos)) {
+                    binding.CheckedListView.doOnNextLayout {
+                        binding.CheckedListView.scrollToItemPosition(selectedItemPos)
+                    }
+                } else {
+                    binding.CheckedListView.scrollToItemPosition(selectedItemPos)
+                }
             }
         } else if (selectedItemPos != -1) {
-            // Among folded checked subtasks: unfolded, then laid out
+            // Under a folded task or among folded checked subtasks: unfolded, then laid out
             if (adapter!!.reveal(selectedItemPos)) {
                 binding.MainListView.doOnNextLayout {
                     binding.MainListView.scrollToItemPosition(selectedItemPos)

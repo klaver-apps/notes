@@ -70,6 +70,8 @@ class ListItemVH(
     private val inCheckedList: Boolean,
     /** Folds or unfolds the checked subtasks closing a task, the first of them at the position. */
     private val onToggleCheckedSubtasks: (position: Int) -> Unit = {},
+    /** Folds or unfolds the subtasks of the task at the position. */
+    private val onToggleSubtasks: (position: Int) -> Unit = {},
 ) : RecyclerView.ViewHolder(binding.root) {
 
     private var dragHandleInitialY: Float = 0f
@@ -96,6 +98,12 @@ class ListItemVH(
         binding.DragHandle.setOnTouchListener(::onDragTouch)
         binding.IndentSpace.isClickable = true
         binding.IndentSpace.setOnTouchListener(::onDragTouch)
+
+        binding.FoldSubtasks.setOnClickListener {
+            if (absoluteAdapterPosition != NO_POSITION) {
+                onToggleSubtasks(absoluteAdapterPosition)
+            }
+        }
 
         binding.SwipeLayout.setOnDrawerChange { view, state, progress ->
             when (state) {
@@ -208,6 +216,7 @@ class ListItemVH(
             )
         binding.Delete.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         binding.DragHandle.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
+        binding.FoldSubtasks.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         // Like "Add item": the primary color on notes without color
         addSubtask?.apply {
             setTextColor(checkedColor)
@@ -366,6 +375,43 @@ class ListItemVH(
         }
     }
 
+    /**
+     * Shows, on a task with [subtaskCount] subtasks, the chevron folding or unfolding them, as they
+     * are [folded]: pointing to the task when folded, to its subtasks when unfolded. Without
+     * subtasks, its column stays empty.
+     */
+    fun showFoldSubtasks(subtaskCount: Int, folded: Boolean, animate: Boolean = false) {
+        boundSubtaskCount = subtaskCount
+        val show = subtaskCount > 0
+        boundFolded = show && folded
+        binding.FoldSubtasks.apply {
+            visibility = if (show) VISIBLE else INVISIBLE
+            val unfoldedRotation = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) -90f else 90f
+            val rotation = if (folded) 0f else unfoldedRotation
+            animate().cancel()
+            if (animate) {
+                animate()
+                    .rotation(rotation)
+                    .setDuration(ListItemDragCallback.FOLD_DURATION)
+                    .setInterpolator(ListItemDragCallback.FOLD_INTERPOLATOR)
+                    .start()
+            } else {
+                this.rotation = rotation
+            }
+            contentDescription =
+                if (!show) null
+                else
+                    "${
+                        context.resources.getQuantityString(
+                            R.plurals.subtasks_count,
+                            subtaskCount,
+                            subtaskCount,
+                        )
+                    }, ${context.getString(if (folded) R.string.collapsed else R.string.expanded)}"
+        }
+        updateSubtaskBadge()
+    }
+
     /** Visibility of the delete button, outside of a drag: see [updateDeleteButton]. */
     private fun restingDeleteVisibility() =
         when {
@@ -384,6 +430,8 @@ class ListItemVH(
     private fun onFocusChanged(hasFocus: Boolean) {
         binding.Delete.visibility = if (hasFocus) VISIBLE else INVISIBLE
         showDragHandle(hasFocus || dragging)
+        // Not over the text being written, nor over the delete button
+        updateSubtaskBadge()
     }
 
     /** Whether the item is being dragged by its handle. */
@@ -424,7 +472,8 @@ class ListItemVH(
             )
         binding.Delete.visibility = INVISIBLE
         if (dragBadge?.visibility == VISIBLE) {
-            showSubtaskBadge(true)
+            // On the lifted color
+            updateSubtaskBadge()
         }
     }
 
@@ -438,9 +487,27 @@ class ListItemVH(
         return ColorUtils.compositeColors(contentColor.withAlpha(draggedAlpha), backgroundColor)
     }
 
+    /** Whether all the subtasks are folded during a drag: every task shows how many it has. */
+    private var dragFolded = false
+
+    /** Whether the bound task has subtasks, folded under it. */
+    private var boundFolded = false
+
     /** Shows, on a parent whose subtasks are folded during a drag, a badge with their number. */
     fun showSubtaskBadge(show: Boolean) {
-        if (!show || boundSubtaskCount == 0) {
+        dragFolded = show
+        updateSubtaskBadge()
+    }
+
+    /**
+     * Shows the folded subtasks of the task: their number on a badge. Folded by the user, not on
+     * the item being written nor on a checked one (its delete button is there).
+     */
+    private fun updateSubtaskBadge() {
+        val show =
+            boundSubtaskCount > 0 &&
+                (dragFolded || (boundFolded && !boundChecked && !binding.EditText.hasFocus()))
+        if (!show) {
             dragBadge?.visibility = GONE
             return
         }
@@ -643,7 +710,12 @@ class ListItemVH(
                     }
                 }
             }
-            setOnNextAction { listManager.add(bindingAdapterPosition + 1) }
+            setOnNextAction {
+                val position = bindingAdapterPosition
+                // After a folded task: a task after its subtasks, not a hidden subtask
+                if (boundFolded) listManager.addAfterSubtasks(position)
+                else listManager.add(position + 1)
+            }
             setOnKeyListener { _, keyCode, event ->
                 if (
                     event.action == KeyEvent.ACTION_DOWN &&

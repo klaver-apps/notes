@@ -168,12 +168,21 @@ class ListManager(
         // Undo and redo start from the lists as they are, those of the previous undo or redo
         // included: what to save if the app crashes before the state is set
         saveConsistentState()
+        // Folding a task is not a change of the history: undone or redone, the tasks stay folded
+        // or unfolded as they are
+        val folded =
+            (items + (itemsChecked?.toMutableList() ?: listOf())).associate {
+                it.id to it.collapsed
+            }
+        fun MutableList<ListItem>.keepFolds() = onEach { item ->
+            folded[item.id]?.let { item.collapsed = it }
+        }
         // Copies: the items shown are changed in place (indented, checked...), which would change
         // the state kept by the history, given again by the next undo or redo
-        submitList(state.items.cloneList()) {
+        submitList(state.items.cloneList().keepFolds()) {
             state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
         }
-        this.itemsChecked?.setItems(state.checkedItems!!.cloneList())
+        this.itemsChecked?.setItems(state.checkedItems!!.cloneList().keepFolds())
         saveConsistentState()
     }
 
@@ -242,6 +251,7 @@ class ListManager(
         items.notifyPreviousFirstItem(insertPos, count)
         // A checked task given an unchecked subtask is no longer done
         (if (item.isChild) findParent(item)?.second else item)?.updateParentChecked()
+        unfoldParentOf(item)
         if (pushChange) {
             changeHistory.push(ListAddChange(stateBefore, getState(selectedPos = insertPos), this))
         }
@@ -253,6 +263,26 @@ class ListManager(
             }
         }
         onItemSizeChanged?.invoke(items.size + (itemsChecked?.size() ?: 0))
+    }
+
+    /**
+     * Adds a task after the task at [position] and its subtasks, folded under it: the new item
+     * would otherwise be a hidden subtask.
+     */
+    fun addAfterSubtasks(position: Int) {
+        if (position !in items.indices) return
+        val parent = items[position]
+        val at = (position + 1 + parent.children.size).coerceAtMost(items.size)
+        add(at, defaultNewItem(at).apply { isChild = false })
+    }
+
+    /**
+     * Unfolds the task of [item] when it is a subtask: added, dropped or indented under a folded
+     * task, it would be hidden. The list shows it once it is notified of the change.
+     */
+    private fun unfoldParentOf(item: ListItem) {
+        if (!item.isChild) return
+        items.findParent(item)?.second?.collapsed = false
     }
 
     /**
@@ -380,6 +410,7 @@ class ListManager(
         if (item.isChild) {
             items.refreshParent(positionTo)?.updateParentChecked()
         }
+        unfoldParentOf(item)
         parentBefore?.updateParentChecked()
         if (isChildChanged) {
             adapter.notifyItemChanged(positionTo)
@@ -464,6 +495,7 @@ class ListManager(
             }
             item.updateParentChecked()
             nearestParent.updateParentChecked()
+            unfoldParentOf(item)
             sortCheckedSubtasksOf(item)
             // A checked subtask unindented: a checked task, in the checked section
             moveIfCheckedTask(item)

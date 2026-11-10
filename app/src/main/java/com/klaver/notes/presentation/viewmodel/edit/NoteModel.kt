@@ -463,7 +463,21 @@ open class NoteModel(
         if (onlyMoved && folder != Folder.DELETED) modifiedTimestamp = original.modifiedTimestamp
     }
 
+    /**
+     * A list whose tasks were only folded or unfolded keeps its date of modification: folding is
+     * not a modification, though the note is saved with it.
+     */
+    private fun keepDateOfFold() {
+        val original = originalNote ?: return
+        fun BaseNote.unfolded() = copy(items = items.map { it.copy(collapsed = false) })
+        val note = getBaseNote()
+        if (note != original && note.unfolded() == original.unfolded()) {
+            modifiedTimestamp = original.modifiedTimestamp
+        }
+    }
+
     suspend fun saveNote(checkBackupOnSave: Boolean = true): Long {
+        keepDateOfFold()
         keepDateOfMove()
         val note = savedNote
         val order = saves.incrementAndGet()
