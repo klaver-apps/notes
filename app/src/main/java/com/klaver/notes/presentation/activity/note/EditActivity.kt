@@ -911,7 +911,7 @@ abstract class EditActivity(private val type: Type) :
 
     protected open fun setupAdditionalListeners() {
         initEditor()
-        // A thin line separates each bar from the content only while content scrolls below it
+        // A thin line separates the toolbar from the content only while content scrolls below it
         binding.ScrollView.setOnScrollChangeListener { _, _, _, _, _ -> updateBarDividers() }
         binding.ScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBarDividers()
@@ -920,10 +920,6 @@ abstract class EditActivity(private val type: Type) :
 
     private fun updateBarDividers() {
         binding.ToolbarDivider.isInvisible = !binding.ScrollView.canScrollVertically(-1)
-        // The color row has its own line on top: the bottom bar's one then separates it from the
-        // bar
-        binding.BottomAppBarDivider.isInvisible =
-            !binding.ColorPalette.isVisible && !binding.ScrollView.canScrollVertically(1)
     }
 
     open fun setStateFromModel(savedInstanceState: Bundle?) {
