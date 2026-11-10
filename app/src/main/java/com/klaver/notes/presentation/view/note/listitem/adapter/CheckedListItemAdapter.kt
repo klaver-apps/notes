@@ -61,6 +61,15 @@ class CheckedListItemAdapter(
         itemAdapterBase.onBindViewHolder(holder, position, viewMode)
     }
 
+    override fun onBindViewHolder(holder: ListItemVH, position: Int, payloads: List<Any>) {
+        itemAdapterBase.onBindViewHolder(
+            holder,
+            position,
+            viewMode,
+            foldToggled = FOLD_CHECKED_SUBTASKS in payloads,
+        )
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         itemAdapterBase.onCreateViewHolder(parent, viewType)
 
@@ -73,4 +82,7 @@ class CheckedListItemAdapter(
         itemAdapterBase.highlightText(highlight)
 
     internal fun selectHighlight(pos: Int) = itemAdapterBase.selectHighlight(pos)
+
+    /** Unfolds the task hiding the item at [position]: whether it was folded. */
+    internal fun reveal(position: Int) = itemAdapterBase.reveal(position)
 }

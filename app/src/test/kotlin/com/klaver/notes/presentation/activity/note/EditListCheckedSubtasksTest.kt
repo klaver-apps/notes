@@ -3,6 +3,7 @@ package com.klaver.notes.presentation.activity.note
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,8 +35,8 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * The checked subtasks closing a task are folded under a toggle, folded by default, with "Subtask"
- * above them.
+ * The subtasks of a task fold under it, from the chevron left of it, and the checked subtasks
+ * closing a task are folded under a toggle, folded by default, with "Subtask" above them.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -154,6 +155,77 @@ class EditListCheckedSubtasksTest {
             assertEquals(0, holder(5).itemView.height)
         } finally {
             controller.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun `a task folds its subtasks under it, kept with the note`() {
+        val id = insertList()
+        val controller =
+            Robolectric.buildActivity(
+                    EditListActivity::class.java,
+                    Intent(context, EditListActivity::class.java)
+                        .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id),
+                )
+                .setup()
+        val activity = controller.get()
+        val list = activity.findViewById<RecyclerView>(R.id.MainListView)
+        fun holder(position: Int) = list.findViewHolderForAdapterPosition(position) as ListItemVH
+        fun badge() = holder(0).itemView.findViewById<TextView>(R.id.DragBadge)
+        frames()
+
+        // The chevron only on the task with subtasks, pointing to them
+        assertEquals(View.VISIBLE, holder(0).binding.FoldSubtasks.visibility)
+        assertEquals(90f, holder(0).binding.FoldSubtasks.rotation)
+        assertEquals(View.INVISIBLE, holder(1).binding.FoldSubtasks.visibility)
+        assertEquals(View.INVISIBLE, holder(5).binding.FoldSubtasks.visibility)
+
+        // Folded: its subtasks take no room, it shows how many it has
+        holder(0).binding.FoldSubtasks.performClick()
+        frames()
+        (1..4).forEach { assertEquals("subtask $it", 0, holder(it).itemView.height) }
+        assertEquals(0f, holder(0).binding.FoldSubtasks.rotation)
+        assertEquals(View.VISIBLE, badge().visibility)
+        assertEquals("4 subtasks", badge().text.toString())
+        activity.window.decorView.captureRoboImage("$FOLDER/02_task_folded.png")
+
+        // "Next" on it: a task after its subtasks, it stays folded
+        holder(0).binding.EditText.onEditorAction(EditorInfo.IME_ACTION_NEXT)
+        frames()
+        assertEquals(7, list.adapter!!.itemCount)
+        assertFalse(holder(5).boundIsChild)
+        assertEquals(View.VISIBLE, holder(5).binding.SwipeLayout.visibility)
+        assertTrue(holder(5).itemView.height > 0)
+        assertEquals(0, holder(1).itemView.height)
+
+        // Saved folded
+        activity.finish()
+        controller.pause().stop().destroy()
+        frames()
+        val saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(id)!! }
+        assertTrue(saved.items.first { it.body == "Market" }.collapsed)
+        assertFalse(saved.items.first { it.body == "Milk" }.collapsed)
+
+        // Opened again: still folded; unfolded from the chevron
+        val reopened =
+            Robolectric.buildActivity(
+                    EditListActivity::class.java,
+                    Intent(context, EditListActivity::class.java)
+                        .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id),
+                )
+                .setup()
+        try {
+            val list2 = reopened.get().findViewById<RecyclerView>(R.id.MainListView)
+            fun holder2(position: Int) =
+                list2.findViewHolderForAdapterPosition(position) as ListItemVH
+            frames()
+            assertEquals(0, holder2(1).itemView.height)
+            holder2(0).binding.FoldSubtasks.performClick()
+            frames()
+            assertTrue(holder2(1).itemView.height > 0)
+            assertEquals(90f, holder2(0).binding.FoldSubtasks.rotation)
+        } finally {
+            reopened.pause().stop().destroy()
         }
     }
 }

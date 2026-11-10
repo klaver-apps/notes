@@ -10,7 +10,7 @@
     android:drawablePadding="@dimen/ardoise_space_3"
     android:gravity="center_vertical"
     android:minHeight="40dp"
-    android:paddingStart="62dp"
+    android:paddingStart="78dp"
     android:paddingEnd="@dimen/ardoise_space_5"
     android:text="@string/add_subtask"
     android:textAppearance="@style/TextAppearance.Ardoise.Body"

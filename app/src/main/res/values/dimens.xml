@@ -9,4 +9,6 @@
     <dimen name="notes_meta_icon">16dp</dimen>
     <!-- Indent of a subtask, under its task -->
     <dimen name="list_item_indent">32dp</dimen>
+    <!-- Room of the chevron folding the subtasks of a task, before the check box of every item -->
+    <dimen name="list_item_fold_width">28dp</dimen>
 </resources>

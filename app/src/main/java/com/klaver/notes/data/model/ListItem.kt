@@ -8,6 +8,8 @@ data class ListItem(
     var children: MutableList<ListItem>,
     var id: Int = -1,
     var checkedTimestamp: Long? = null,
+    /** Whether the subtasks of this task are folded under it, kept with the note. */
+    var collapsed: Boolean = false,
 ) : Cloneable {
 
     public override fun clone(): Any {
@@ -20,6 +22,7 @@ data class ListItem(
             children.map { it.clone() as ListItem }.toMutableList(),
             id,
             checkedTimestamp,
+            collapsed,
         )
     }
 
@@ -34,7 +37,8 @@ data class ListItem(
             this.order == other.order &&
             this.checked == other.checked &&
             this.isChild == other.isChild &&
-            this.checkedTimestamp == other.checkedTimestamp)
+            this.checkedTimestamp == other.checkedTimestamp &&
+            this.collapsed == other.collapsed)
     }
 
     val itemCount: Int
