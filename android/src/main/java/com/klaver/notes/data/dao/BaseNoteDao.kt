@@ -3,9 +3,9 @@ package com.klaver.notes.data.dao
 import android.content.ContextWrapper
 import androidx.room.Dao
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.klaver.notes.R
@@ -42,7 +42,23 @@ interface BaseNoteDao {
 
     @RawQuery fun query(query: SupportSQLiteQuery): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(baseNote: BaseNote): Long
+    /**
+     * Saves [baseNote]: over the note of its id if there is one, else as a new note (with a new id
+     * if its id is 0). Returns its id.
+     *
+     * A note that exists is updated, not replaced (`INSERT OR REPLACE` deletes the row and inserts
+     * it again): the tracking of the changes ([com.klaver.notes.data.sync.SyncTracking]) sees what
+     * changed, and a note saved as it was is not seen as changed.
+     */
+    @Transaction
+    suspend fun insert(baseNote: BaseNote): Long {
+        if (baseNote.id != 0L && update(baseNote) > 0) return baseNote.id
+        return insertNew(baseNote)
+    }
+
+    @Insert suspend fun insertNew(baseNote: BaseNote): Long
+
+    @Update suspend fun update(baseNote: BaseNote): Int
 
     private fun BaseNote.truncated(): Pair<Boolean, BaseNote> {
         return if (body.length > MAX_BODY_CHAR_LENGTH) {

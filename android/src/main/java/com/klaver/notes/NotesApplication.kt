@@ -20,6 +20,7 @@ import com.klaver.commons.KlaverApp
 import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.sync.AttachmentHashes
 import com.klaver.notes.di.appModules
 import com.klaver.notes.presentation.activity.note.EditTextPlainActivity
 import com.klaver.notes.presentation.setEnabledSecureFlag
@@ -98,6 +99,13 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
                     deleteOrphanTemporaryFiles()
                 } catch (e: Exception) {
                     Log.w(TAG, "Deleting the temporary files left failed", e)
+                }
+                // The fingerprints of the attachments that have none yet (the attachments of
+                // before the synchronisation between devices, those added since the last start)
+                try {
+                    AttachmentHashes.refresh(this@NotesApplication)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Computing the fingerprints of the attachments failed", e)
                 }
             }
         }

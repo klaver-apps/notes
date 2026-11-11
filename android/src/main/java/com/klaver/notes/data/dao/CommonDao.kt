@@ -89,6 +89,11 @@ abstract class CommonDao(private val database: NotesDatabase) {
      * Import backup with remapping of note links inside spans. Uses a single bulk insert to obtain
      * new IDs, builds an oldId->newId mapping based on [originalIds] order, then rewrites any
      * note:// links in spans to reference the newly created IDs.
+     *
+     * A note or a label of a backup that has an identity for the synchronisation between devices
+     * ([syncIds], in the order of [baseNotes], and [labelSyncIds], by label) keeps it, unless this
+     * device knows this identity already (a note it has, or one it deleted): restored on a device
+     * made anew, the notes are still the same notes for the other devices.
      */
     @Transaction
     open suspend fun importBackup(
@@ -97,8 +102,11 @@ abstract class CommonDao(private val database: NotesDatabase) {
         labels: List<Label>,
         readCorrupted: Int,
         duplicateNotes: DuplicateNotes?,
+        syncIds: List<String?> = emptyList(),
+        labelSyncIds: Map<String, String> = emptyMap(),
     ): ImportResult {
         val baseNoteDao = database.getBaseNoteDao()
+        val syncDao = database.getSyncDao()
         // The notes of the app before the restore: never those it adds (BUG-10-02)
         duplicateNotes?.load()
 
@@ -126,6 +134,7 @@ abstract class CommonDao(private val database: NotesDatabase) {
                         NoteSplitUtils.splitAndInsertForImport(original, baseNoteDao)
                     } else {
                         val newId = baseNoteDao.insert(original.copy(id = 0))
+                        syncIds.getOrNull(i)?.let { syncDao.adoptNoteSyncId(newId, it) }
                         Pair(newId, listOf(Pair(newId, original.spans)))
                     }
                 } catch (e: Exception) {
@@ -169,9 +178,15 @@ abstract class CommonDao(private val database: NotesDatabase) {
 
         val labelDaoForRemap = database.getLabelDao()
         val maxOrderForRemap = labelDaoForRemap.getMaxOrder() ?: -1
+        val labelsBefore = labelDaoForRemap.getArrayOfAll().toSet()
         labelDaoForRemap.insert(
             labels.mapIndexed { index, label -> Label(label.value, maxOrderForRemap + 1 + index) }
         )
+        labels
+            .filter { it.value !in labelsBefore }
+            .forEach { label ->
+                labelSyncIds[label.value]?.let { syncDao.adoptLabelSyncId(label.value, it) }
+            }
         return ImportResult(
             inserted = insertedCount,
             duplicates = duplicates,

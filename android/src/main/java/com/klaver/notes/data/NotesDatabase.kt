@@ -1,5 +1,6 @@
 package com.klaver.notes.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.ContextWrapper
 import android.database.sqlite.SQLiteDatabase
@@ -7,6 +8,7 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.room.Database
+import androidx.room.DatabaseConfiguration
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -23,6 +25,14 @@ import com.klaver.notes.data.model.Converters
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.toColorString
+import com.klaver.notes.data.sync.AttachmentHash
+import com.klaver.notes.data.sync.DeletedLabel
+import com.klaver.notes.data.sync.DeletedNote
+import com.klaver.notes.data.sync.LabelSync
+import com.klaver.notes.data.sync.NoteSync
+import com.klaver.notes.data.sync.SyncDao
+import com.klaver.notes.data.sync.SyncState
+import com.klaver.notes.data.sync.SyncTracking
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.utils.getExternalMediaDirectory
@@ -35,7 +45,20 @@ import kotlinx.coroutines.flow.StateFlow
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @TypeConverters(Converters::class)
-@Database(entities = [BaseNote::class, Label::class], version = 13)
+@Database(
+    entities =
+        [
+            BaseNote::class,
+            Label::class,
+            NoteSync::class,
+            DeletedNote::class,
+            LabelSync::class,
+            DeletedLabel::class,
+            SyncState::class,
+            AttachmentHash::class,
+        ],
+    version = 14,
+)
 abstract class NotesDatabase : RoomDatabase() {
 
     abstract fun getLabelDao(): LabelDao
@@ -43,6 +66,23 @@ abstract class NotesDatabase : RoomDatabase() {
     abstract fun getCommonDao(): CommonDao
 
     abstract fun getBaseNoteDao(): BaseNoteDao
+
+    abstract fun getSyncDao(): SyncDao
+
+    /**
+     * Every database of the app tracks its changes ([SyncTracking]), however it is built (the app,
+     * a test with its own builder): the tracking is installed when the database is opened.
+     */
+    // DatabaseConfiguration.copy is restricted to the library, and the only way to add a callback
+    // to a database whatever its builder
+    @SuppressLint("RestrictedApi")
+    override fun init(configuration: DatabaseConfiguration) {
+        super.init(
+            configuration.copy(
+                callbacks = configuration.callbacks.orEmpty() + SyncTracking.callback
+            )
+        )
+    }
 
     fun checkpoint() {
         getBaseNoteDao().query(SimpleSQLiteQuery("pragma wal_checkpoint(FULL)"))
@@ -324,6 +364,7 @@ abstract class NotesDatabase : RoomDatabase() {
                     Migration11,
                     Migration12,
                     Migration13,
+                    Migration14,
                 )
 
         @VisibleForTesting
@@ -556,6 +597,20 @@ abstract class NotesDatabase : RoomDatabase() {
                         "ALTER TABLE `BaseNote` ADD COLUMN `hidden` INTEGER NOT NULL DEFAULT 0"
                     )
                 }
+            }
+        }
+
+        /**
+         * The tracking of the changes for the synchronisation between devices ([SyncTracking]): new
+         * tables next to the notes and the labels, which are not changed. Every note and every
+         * label gets an identity and the first revision. Run again (the version set back), it keeps
+         * what is there.
+         */
+        object Migration14 : Migration(13, 14) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SyncTracking.TABLES.forEach { db.execSQL(it) }
+                SyncTracking.install(db)
             }
         }
     }

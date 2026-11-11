@@ -30,6 +30,7 @@ import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.parseToColorString
+import com.klaver.notes.data.sync.isSyncId
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel.FileType
@@ -205,9 +206,8 @@ suspend fun ContextWrapper.importRawDatabase(
             )
             .use { inputStream ->
                 inputStream.copyToFile(tempDbFile)
-                val (baseNotes, originalIds, labels, corruptedNotes) =
-                    readBaseNotes(tempDbFile, importProgress)
-                val import = import(baseNotes, originalIds, labels, corruptedNotes, checkDuplicates)
+                val read = readBaseNotes(tempDbFile, importProgress)
+                val import = import(read, checkDuplicates)
                 importProgress?.value = ImportProgress(inProgress = false)
                 return import
             }
@@ -216,11 +216,20 @@ suspend fun ContextWrapper.importRawDatabase(
     }
 }
 
+/**
+ * The notes and the labels read from the database of a backup.
+ *
+ * @property syncIds the identity of each note for the synchronisation between devices, in the order
+ *   of [baseNotes]: `null` for a note without one (a backup made before they existed)
+ * @property labelSyncIds the identity of the labels that have one, by label
+ */
 data class BaseNotesImport(
     val baseNotes: List<BaseNote>,
     val originalIds: List<Long>,
     val labels: List<Label>,
     val corruptedNotes: Int,
+    val syncIds: List<String?> = emptyList(),
+    val labelSyncIds: Map<String, String> = emptyMap(),
 )
 
 fun ContextWrapper.readBaseNotes(
@@ -249,11 +258,56 @@ fun ContextWrapper.readBaseNotes(
                 progress?.value = ImportProgress(counter++, total)
                 baseNote
             }
-        return BaseNotesImport(baseNotes, originalIds, labels, corrupted)
+        val noteSyncIds = database.readSyncIds("NoteSync", "noteId") { it.getLong(0) }
+        val labelSyncIds = database.readSyncIds("LabelSync", "value") { it.getString(0) }
+        return BaseNotesImport(
+            baseNotes,
+            originalIds,
+            labels,
+            corrupted,
+            syncIds = originalIds.map { noteSyncIds[it] },
+            labelSyncIds = labelSyncIds,
+        )
     } finally {
         database.close()
     }
 }
+
+/**
+ * The identities for the synchronisation between devices kept in [table] of the database of a
+ * backup, by the [key] of what they name (see [com.klaver.notes.data.sync.SyncTracking]). Empty if
+ * the backup has none (made before they existed) or if they can't be read: the notes are restored
+ * all the same, with new identities.
+ */
+private fun <K> SQLiteDatabase.readSyncIds(
+    table: String,
+    key: String,
+    readKey: (Cursor) -> K,
+): Map<K, String> =
+    try {
+        val hasTable =
+            rawQuery(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                    arrayOf(table),
+                )
+                .use { it.moveToFirst() }
+        if (!hasTable) emptyMap()
+        else
+            rawQuery("SELECT `$key`, syncId FROM `$table`", null).use { cursor ->
+                buildMap {
+                    while (cursor.moveToNext()) {
+                        if (cursor.isNull(0) || cursor.getType(1) != Cursor.FIELD_TYPE_STRING) {
+                            continue
+                        }
+                        val syncId = cursor.getString(1)
+                        if (syncId.isSyncId()) put(readKey(cursor), syncId)
+                    }
+                }
+            }
+    } catch (e: Exception) {
+        Log.e(TAG, "Could not read the identities of '$table'", e)
+        emptyMap()
+    }
 
 /**
  * We only import the images/files referenced in notes. e.g If someone has added garbage to the ZIP
@@ -320,8 +374,8 @@ suspend fun ContextWrapper.importZip(
                 }
 
                 delay(1000)
-                val (baseNotes, originalIds, labels, corruptedNotes) =
-                    readBaseNotes(dbFile, progress)
+                val read = readBaseNotes(dbFile, progress)
+                val baseNotes = read.baseNotes
                 val total =
                     baseNotes.fold(0) { acc, baseNote ->
                         acc + baseNote.images.size + baseNote.files.size + baseNote.audios.size
@@ -376,8 +430,7 @@ suspend fun ContextWrapper.importZip(
                             },
                     )
                 }
-                val result =
-                    import(restoredNotes, originalIds, labels, corruptedNotes, checkDuplicates)
+                val result = import(read.copy(baseNotes = restoredNotes), checkDuplicates)
                 appearance?.let { applyAppearance(it) }
                 result
             }
@@ -420,10 +473,7 @@ private fun SharedPreferences.Editor.putAsInJson(key: String, value: Any) {
 }
 
 private suspend fun ContextWrapper.import(
-    baseNotes: List<BaseNote>,
-    originalIds: List<Long>,
-    labels: List<Label>,
-    readCorrupted: Int,
+    read: BaseNotesImport,
     checkDuplicates: Boolean,
 ): ImportResult {
     val notesDatabase = NotesDatabase.getDatabase(this@import).value!!
@@ -432,7 +482,15 @@ private suspend fun ContextWrapper.import(
     val importResult =
         notesDatabase
             .getCommonDao()
-            .importBackup(baseNotes, originalIds, labels, readCorrupted, duplicateNotes)
+            .importBackup(
+                read.baseNotes,
+                read.originalIds,
+                read.labels,
+                read.corruptedNotes,
+                duplicateNotes,
+                read.syncIds,
+                read.labelSyncIds,
+            )
     val notesToRemind = notesDatabase.getBaseNoteDao().getAllWithRemindersOrPinned()
     cancelPinAndReminders(notesToRemind)
     pinAndScheduleReminders(notesToRemind)
