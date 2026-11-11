@@ -2,8 +2,12 @@ package com.klaver.notes.presentation.view.note.listitem.adapter
 
 import android.animation.ObjectAnimator
 import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.DrawableWrapper
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -44,6 +48,7 @@ import com.klaver.notes.databinding.ListItemCheckedSubtasksBinding
 import com.klaver.notes.databinding.RecyclerListItemBinding
 import com.klaver.notes.presentation.clone
 import com.klaver.notes.presentation.createListTextWatcherWithHistory
+import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.getColorFromAttr
 import com.klaver.notes.presentation.getContrastFontColor
 import com.klaver.notes.presentation.setCompoundDrawableTint
@@ -58,6 +63,7 @@ import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.presentation.viewmodel.preference.editBodySize
 import com.klaver.notes.presentation.viewmodel.preference.isAutoSortChecked
 import com.klaver.notes.presentation.withAlpha
+import com.klaver.notes.utils.DragLog
 import com.klaver.notes.utils.changehistory.EditTextState
 import com.klaver.notes.utils.copyToClipBoard
 import com.klaver.notes.utils.textMaxLengthFilter
@@ -94,10 +100,7 @@ class ListItemVH(
                 }
         }
 
-        // Subtasks can also be dragged from their indent, left of the handle
-        binding.DragHandle.setOnTouchListener(::onDragTouch)
-        binding.IndentSpace.isClickable = true
-        binding.IndentSpace.setOnTouchListener(::onDragTouch)
+        // Dragged from the zone around the handle, by the list: see isInDragZone
 
         binding.FoldSubtasks.setOnClickListener {
             if (absoluteAdapterPosition != NO_POSITION) {
@@ -113,34 +116,49 @@ class ListItemVH(
         }
     }
 
-    private fun onDragTouch(view: View, event: MotionEvent): Boolean {
-        if (binding.DragHandle.visibility != VISIBLE) {
-            return false
-        }
-        when (event.actionMasked) {
+    /**
+     * Whether [x], [y] (in the item) is in the zone that drags it: its row (not "Subtask" under it
+     * nor the header of the checked subtasks above it), from its start (the indent of a subtask) to
+     * a bit past the handle. Taps there still reach the controls (fold, check box): only a vertical
+     * move drags, see [onDragZoneTouch].
+     */
+    internal fun isInDragZone(x: Float, y: Float): Boolean {
+        val handle = binding.DragHandle
+        if (handle.visibility != VISIBLE) return false
+        val row = binding.SwipeLayout
+        if (y < row.top || y > row.bottom) return false
+        val itemLocation = IntArray(2).also { itemView.getLocationInWindow(it) }
+        val handleLocation = IntArray(2).also { handle.getLocationInWindow(it) }
+        val handleRight = handleLocation[0] - itemLocation[0] + handle.width
+        return x >= 0 && x <= handleRight + DRAG_ZONE_EXTRA_DP.dp
+    }
+
+    /**
+     * A touch started in the drag zone ([isInDragZone]), seen by the list ahead of the views of the
+     * item (the drawer of the indent would take it), [y] in the list: reveals the handle, and drags
+     * the item once moved vertically.
+     */
+    internal fun onDragZoneTouch(action: Int, y: Float) {
+        when (action) {
             MotionEvent.ACTION_DOWN -> {
-                dragHandleInitialY = event.y
+                dragHandleInitialY = y
                 // Hidden on items without focus, but still draggable: shown while touched
                 showDragHandle(true)
             }
-            MotionEvent.ACTION_MOVE,
-            MotionEvent.ACTION_CANCEL -> {
-                val dY = Math.abs(dragHandleInitialY - event.y)
+            MotionEvent.ACTION_MOVE -> {
+                val dY = Math.abs(dragHandleInitialY - y)
                 if (!dragging && dY > binding.DragHandle.measuredHeight * 0.15f) {
                     dragging = true
+                    DragLog.d { "drag zone: drag started at ${absoluteAdapterPosition} dY=$dY" }
                     touchHelper.startDrag(this)
                 }
             }
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                // Released without dragging, otherwise hidden again by onDragEnded
+                if (!dragging) showDragHandle(binding.EditText.hasFocus())
+            }
         }
-        // Released without dragging, otherwise hidden again by onDragEnded
-        if (
-            !dragging &&
-                (event.actionMasked == MotionEvent.ACTION_UP ||
-                    event.actionMasked == MotionEvent.ACTION_CANCEL)
-        ) {
-            showDragHandle(binding.EditText.hasFocus())
-        }
-        return false
     }
 
     /** End margin of the text, keeping it clear of the delete button. */
@@ -466,9 +484,11 @@ class ListItemVH(
         backgroundBeforeDrag = itemView.background
         lifted = true
         itemView.background =
-            roundedDrawable(
-                itemView.context.resources.getDimension(CommonsR.dimen.ardoise_radius_md),
-                liftedColor(),
+            rowDrawable(
+                roundedDrawable(
+                    itemView.context.resources.getDimension(CommonsR.dimen.ardoise_radius_md),
+                    liftedColor(),
+                )
             )
         binding.Delete.visibility = INVISIBLE
         if (dragBadge?.visibility == VISIBLE) {
@@ -563,13 +583,14 @@ class ListItemVH(
                 context.resources.getDimension(CommonsR.dimen.ardoise_radius_md),
                 dropHighlightColor(),
             )
-        itemView.background = highlight
+        itemView.background = rowDrawable(highlight)
+        val shown = itemView.background
         dropHighlight =
             ObjectAnimator.ofInt(highlight, "alpha", 255, 0).apply {
                 startDelay = DROP_HIGHLIGHT_HOLD
                 duration = DROP_HIGHLIGHT_FADE
                 doOnEnd {
-                    if (itemView.background === highlight) {
+                    if (itemView.background === shown) {
                         itemView.background = background
                     }
                     dropHighlight = null
@@ -596,6 +617,34 @@ class ListItemVH(
         hsl[2] = (hsl[2] + if (isLight) -0.08f else 0.08f).coerceIn(0f, 1f)
         return ColorUtils.HSLToColor(hsl)
     }
+
+    /**
+     * [drawable] over the row of the item only, not over "Subtask" under it nor over the header of
+     * the checked subtasks above it, which only some items show. Its shadow too, when lifted.
+     */
+    private fun rowDrawable(drawable: Drawable): Drawable =
+        object : DrawableWrapper(drawable) {
+            private fun fitRow() {
+                val row = binding.SwipeLayout
+                val top = if (row.height > 0) bounds.top + row.top else bounds.top
+                val bottom = if (row.height > 0) bounds.top + row.bottom else bounds.bottom
+                drawable.setBounds(bounds.left, top, bounds.right, bottom)
+            }
+
+            override fun onBoundsChange(bounds: Rect) {
+                fitRow()
+            }
+
+            override fun draw(canvas: Canvas) {
+                fitRow()
+                drawable.draw(canvas)
+            }
+
+            override fun getOutline(outline: Outline) {
+                fitRow()
+                drawable.getOutline(outline)
+            }
+        }
 
     private fun roundedDrawable(radius: Float, @ColorInt color: Int) =
         roundedDrawable(AbsoluteCornerSize(radius), color)
@@ -843,5 +892,8 @@ class ListItemVH(
         /** Ardoise: an item restored or moved is highlighted for 1 s in all. */
         private const val DROP_HIGHLIGHT_HOLD = 700L
         private const val DROP_HIGHLIGHT_FADE = 300L
+
+        /** How far past the drag handle (towards the check box) the item can be dragged from. */
+        private const val DRAG_ZONE_EXTRA_DP = 12
     }
 }
