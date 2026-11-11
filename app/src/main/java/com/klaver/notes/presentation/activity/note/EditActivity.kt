@@ -18,6 +18,7 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.GONE
+import android.view.View.INVISIBLE
 import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewGroup.VISIBLE
@@ -44,8 +45,10 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.ChangeBounds
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.showUndoSnackbar
+import com.klaver.commons.helpers.ArdoiseMotion
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
@@ -101,6 +104,7 @@ import com.klaver.notes.presentation.viewmodel.preference.isAutoSortChecked
 import com.klaver.notes.presentation.viewmodel.preference.systemTimeFormat
 import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.presentation.withAlpha
+import com.klaver.notes.presentation.withAlphaOver
 import com.klaver.notes.utils.FileError
 import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.changeStatusAndNavigationBarColor
@@ -766,6 +770,7 @@ abstract class EditActivity(private val type: Type) :
             text = ""
             visibility = VISIBLE
         }
+        updateCompactHeader()
     }
 
     protected fun isInSearchMode(): Boolean = binding.EnterSearchKeyword.visibility == VISIBLE
@@ -797,6 +802,8 @@ abstract class EditActivity(private val type: Type) :
         resetToolbars()
         binding.Toolbar.navigationIcon = navigationIconBeforeSearch
         binding.Toolbar.setControlsContrastColorForAllViews(colorInt, overwriteBackground = false)
+        setCompactHeaderColor(barColor)
+        updateCompactHeader()
     }
 
     /**
@@ -916,10 +923,84 @@ abstract class EditActivity(private val type: Type) :
         binding.ScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBarDividers()
         }
+        binding.EnterTitle.doAfterTextChanged { updateCompactHeader() }
     }
 
     private fun updateBarDividers() {
         binding.ToolbarDivider.isInvisible = !binding.ScrollView.canScrollVertically(-1)
+        updateCompactHeader()
+    }
+
+    private var compactHeaderShown = false
+
+    /**
+     * Top bar of the design system: once the title (and the progress of a list) of the content have
+     * scrolled out of view, they appear in the bar, between "back" and its actions.
+     */
+    protected fun updateCompactHeader() {
+        val header = binding.CompactHeader
+        if (isInSearchMode()) {
+            header.animate().cancel()
+            header.visibility = GONE
+            compactHeaderShown = false
+            return
+        }
+        val title = binding.EnterTitle.text?.toString()?.trim().orEmpty()
+        val hasProgress = binding.ListProgressLayout.isVisible
+        binding.CompactTitle.apply {
+            if (text.toString() != title) text = title
+            isVisible = title.isNotEmpty()
+        }
+        binding.CompactProgressLayout.isVisible = hasProgress
+        val lastBottom =
+            if (hasProgress) binding.ListProgressLayout.bottom
+            else binding.EnterTitle.bottom - binding.EnterTitle.paddingBottom
+        val show =
+            (title.isNotEmpty() || hasProgress) &&
+                binding.ContentLayout.top + lastBottom - binding.ScrollView.scrollY <= 0
+        if (show == compactHeaderShown) {
+            if (header.visibility == GONE) header.visibility = if (show) VISIBLE else INVISIBLE
+            return
+        }
+        compactHeaderShown = show
+        val offset = 4.dp.toFloat()
+        val duration = resources.getInteger(CommonsR.integer.ardoise_duration_state).toLong()
+        header.animate().cancel()
+        if (show) {
+            header.alpha = 0f
+            header.translationY = offset
+            header.visibility = VISIBLE
+            header
+                .animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(duration)
+                .setInterpolator(ArdoiseMotion.emphasized())
+        } else {
+            header
+                .animate()
+                .alpha(0f)
+                .translationY(offset)
+                .setDuration(duration)
+                .setInterpolator(ArdoiseMotion.emphasized())
+                .withEndAction { header.visibility = INVISIBLE }
+        }
+    }
+
+    /** Colors of the progress of a list, on [background] (the note or its top bar). */
+    protected fun LinearProgressIndicator.setListProgressColors(@ColorInt background: Int) {
+        val controlsColor = getContrastFontColor(background)
+        setIndicatorColor(
+            if (noteModel.color == BaseNote.COLOR_DEFAULT)
+                getColorFromAttr(androidx.appcompat.R.attr.colorPrimary)
+            else controlsColor.withAlphaOver(0.75f, background)
+        )
+        trackColor = controlsColor.withAlphaOver(0.14f, background)
+    }
+
+    private fun setCompactHeaderColor(@ColorInt color: Int) {
+        binding.CompactProgress.setListProgressColors(color)
+        binding.CompactProgressText.setTextColor(getContrastFontColor(color).withAlpha(0.72f))
     }
 
     open fun setStateFromModel(savedInstanceState: Bundle?) {
@@ -1217,6 +1298,7 @@ abstract class EditActivity(private val type: Type) :
             // Symboles Ardoise blancs : teintés comme les autres contrôles de la barre
             menu.tintIcons(context, getContrastFontColor(color))
         }
+        setCompactHeaderColor(color)
         setBarDividersColor(color)
     }
 
