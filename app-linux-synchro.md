@@ -1,0 +1,188 @@
+# App Linux synchronisée avec Notes
+
+Une app Linux (Compose Desktop) aux mêmes fonctionnalités et à l'apparence proche de Notes Android, synchronisée sans serveur avec le
+téléphone sur le réseau local, à la manière de KDE Connect. Le dépôt contient les deux apps et un module Kotlin partagé.
+
+## Suivi des sous-étapes
+
+Découpage du 2026-11-11 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur app-linux-synchro.md`, dans
+une nouvelle session. Les sous-étapes d'une même vague (voir [Feuille de route](#feuille-de-route)) peuvent tourner en parallèle, chacune
+dans son worktree ; sinon, un sous-agent à la fois. Statuts : `todo`, `ongoing`, `done`, `canceled`. **Chaque sous-agent met à jour sa
+ligne** (statut, commentaire bref).
+
+| Sous-étape                                                                                 | Description                                                                                         | Dépend de          | Statut | Commentaire | Modèle              |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------ | ------ | ----------- | ------------------- |
+| [01 Restructuration du dépôt](app-linux-synchro/01-restructuration-depot.md)               | `app/` → `android/`, références mises à jour, build et tests Android verts                           | —                  | `todo` |             | `sonnet` / `high`   |
+| [02 Squelettes shared et desktop](app-linux-synchro/02-squelettes-shared-desktop.md)       | Module KMP `:shared`, app Compose Desktop vide, tests hors écran, capture de la fenêtre de l'app     | 01                 | `todo` |             | `opus` / `high`     |
+| [03 Préparation de la synchro (Android)](app-linux-synchro/03-android-preparation-synchro.md) | Migration Room : identifiants globaux, suivi des changements, suppressions, empreintes             | 01                 | `todo` |             | `fable` / `high`    |
+| [04 Modèles communs et fusion](app-linux-synchro/04-shared-modeles-fusion.md)              | Modèles dans `:shared`, format d'échange, logique de fusion et des conflits                         | 02, 03             | `todo` |             | `fable` / `high`    |
+| [05 Transport et appairage](app-linux-synchro/05-transport-appairage.md)                   | Découverte, canal chiffré, appairage, écran « Appareils » Android, permission réseau                | 02                 | `todo` |             | `fable` / `high`    |
+| [06 Base de données desktop](app-linux-synchro/06-desktop-base-donnees.md)                 | Base chiffrée sur le PC, clé, couche d'accès aux données pour l'interface                           | 04                 | `todo` |             | `fable` / `high`    |
+| [07 Synchro bidirectionnelle](app-linux-synchro/07-synchro-bidirectionnelle.md)            | Synchro fluide dans les deux sens, conflits, pièces jointes, essais Pixel 7 ↔ PC                    | 03, 04, 05, 06     | `todo` |             | `fable` / `high`    |
+| [08 Ardoise en Compose](app-linux-synchro/08-ardoise-compose.md)                           | Tokens, icônes et traductions générés depuis Commons, composants de base                            | 02                 | `todo` |             | `opus` / `high`     |
+| [09 Écran principal desktop](app-linux-synchro/09-desktop-ecran-principal.md)              | Liste des notes, dossiers, étiquettes, tris, recherche, actions groupées                            | 06, 08             | `todo` |             | `opus` / `high`     |
+| [10 Éditeur de texte desktop](app-linux-synchro/10-desktop-editeur-texte.md)               | Cadre de l'éditeur, mise en forme, annuler et rétablir, modes lecture et édition                    | 09                 | `todo` |             | `opus` / `xhigh`    |
+| [11 Éditeur de listes desktop](app-linux-synchro/11-desktop-editeur-listes.md)             | Sous-tâches, glisser-déposer, repli, tâches cochées en bas, comme sur Android                        | 10                 | `todo` |             | `opus` / `xhigh`    |
+| [12 Pièces jointes desktop](app-linux-synchro/12-desktop-pieces-jointes.md)                | Images, fichiers, lecture et enregistrement audio                                                   | 10                 | `todo` |             | `opus` / `high`     |
+| [13 Notes masquées et verrouillage](app-linux-synchro/13-desktop-notes-masquees-verrouillage.md) | Déverrouillage par le mot de passe de session, notes masquées, verrouillage de l'app           | 06, 09             | `todo` |             | `opus` / `high`     |
+| [14 Réglages desktop](app-linux-synchro/14-desktop-reglages.md)                            | Écran des réglages, options qui ont un sens sur PC                                                  | 09                 | `todo` |             | `opus` / `high`     |
+| [15 Sauvegarde et import desktop](app-linux-synchro/15-desktop-sauvegarde-import.md)       | Sauvegardes compatibles avec Android, export, import                                                | 06, 09             | `todo` |             | `fable` / `high`    |
+| [16 Intégration au bureau et paquet](app-linux-synchro/16-desktop-integration-paquet.md)   | Barre système, fonctionnement en fond, démarrage automatique, paquet                                | 07, 09             | `todo` |             | `opus` / `high`     |
+| [17 Rappels](app-linux-synchro/17-rappels.md)                                              | Rappels sur le PC, sans doublon avec le téléphone (en dernier, choix de l'utilisateur)              | 07, 10, 11–16      | `todo` |             | `opus` / `high`     |
+| [18 Tests de bout en bout](app-linux-synchro/18-tests-bout-en-bout.md)                     | Scénarios Pixel 7 ↔ PC par script, liste de vérifications pour l'utilisateur                        | 07, 11–17          | `todo` |             | `opus` / `high`     |
+| [19 Documentation](app-linux-synchro/19-documentation.md)                                  | Docusaurus, README, CLAUDE.md, AGENTS.md                                                            | 18                 | `todo` |             | `sonnet` / `high`   |
+| [20 Revue finale](app-linux-synchro/20-revue-finale.md)                                    | Revue complète sans contexte, rapport                                                               | toutes             | `todo` |             | `opus` / `high`     |
+
+## Feuille de route
+
+Une sous-étape démarre quand toutes celles dont elle dépend sont `done`. Dans une vague, tout peut tourner en parallèle (worktrees
+séparés, `isolation: "worktree"`), l'orchestrateur fusionne ensuite. Fichiers communs qui peuvent entrer en conflit : `settings.gradle.kts`,
+`gradle/libs.versions.toml`, les chaînes de texte, ce fichier (lignes du tableau).
+
+| Vague | Sous-étapes en parallèle | Attend                                   |
+| ----- | ------------------------ | ---------------------------------------- |
+| 1     | 01                       | —                                        |
+| 2     | 02 ∥ 03                  | 01                                       |
+| 3     | 04 ∥ 05 ∥ 08             | 04 : 02 et 03 ; 05 et 08 : 02            |
+| 4     | 06 (05 et 08 continuent) | 04                                       |
+| 5     | 07 ∥ 09                  | 07 : 03 à 06 ; 09 : 06 et 08             |
+| 6     | 10 ∥ 13 ∥ 14 ∥ 15 ∥ 16   | 10, 13, 14, 15 : 09 (et 06) ; 16 : 07 et 09 |
+| 7     | 11 ∥ 12                  | 10                                       |
+| 8     | 17                       | 07, 10 à 16                              |
+| 9     | 18, puis 19, puis 20     | l'étape précédente                       |
+
+```mermaid
+graph LR
+  S01[01 Restructuration] --> S02[02 Squelettes]
+  S01 --> S03[03 Prépa synchro Android]
+  S02 --> S04[04 Modèles et fusion]
+  S03 --> S04
+  S02 --> S05[05 Transport et appairage]
+  S02 --> S08[08 Ardoise Compose]
+  S04 --> S06[06 Base desktop]
+  S03 --> S07[07 Synchro]
+  S04 --> S07
+  S05 --> S07
+  S06 --> S07
+  S06 --> S09[09 Écran principal]
+  S08 --> S09
+  S09 --> S10[10 Éditeur texte]
+  S09 --> S13[13 Masquées et verrou]
+  S09 --> S14[14 Réglages]
+  S09 --> S15[15 Sauvegarde]
+  S07 --> S16[16 Bureau et paquet]
+  S09 --> S16
+  S10 --> S11[11 Éditeur listes]
+  S10 --> S12[12 Pièces jointes]
+  S11 --> S17[17 Rappels]
+  S12 --> S17
+  S13 --> S17
+  S14 --> S17
+  S15 --> S17
+  S16 --> S17
+  S17 --> S18[18 Bout en bout]
+  S18 --> S19[19 Documentation]
+  S19 --> S20[20 Revue finale]
+```
+
+## Objectif
+
+- Une app Linux avec **les mêmes fonctionnalités** que Notes Android et une **apparence similaire** (design system Ardoise), notes masquées
+  comprises.
+- Une **synchro sans serveur**, directe entre le téléphone et le PC sur le réseau local, **la plus fluide possible sans notification
+  permanente** sur le téléphone.
+- Un seul dépôt : `android/` (ex `app/`), `desktop/` (Compose Desktop), `shared/` (module Kotlin Multiplatform commun).
+
+## Décisions prises
+
+- **Transport** : protocole maison sur le réseau local, à la manière de KDE Connect (découverte, appairage, canal chiffré direct). Notes
+  Android obtient la permission `INTERNET` ; la permission `ACCESS_LOCAL_NETWORK` (Android 17, cible API 37) est prévue. KDE Connect
+  lui-même n'est pas utilisé, Syncthing non plus.
+- **App Linux** : Kotlin, Compose Desktop, module `:shared` avec les modèles, le format d'échange et la logique de fusion (le même code des
+  deux côtés).
+- **Base de données** : Notes Android garde sa base Room actuelle (SQLCipher, `DatabaseTransitionActivity`) ; le PC a sa propre base.
+  Partager la base Room n'est pas l'objectif (décision finale laissée aux sous-étapes `fable`, avec justification).
+- **Port réseau** : **47231/tcp** pour la synchro, **5353/udp** pour mDNS (Avahi tourne sur le laptop). Un autre port demande une nouvelle
+  règle ufw, donc l'accord de l'utilisateur.
+- **Notes masquées sur PC** : déverrouillage par le **mot de passe de la session Linux** (polkit ou PAM).
+- **Rappels** : implémentés **en dernier** (l'utilisateur ne s'en sert pas).
+- **Hors PC** : widgets, note épinglée dans la barre d'état, raccourcis, scan de texte (OCR), choix d'une note pour un widget.
+
+### Synchro attendue (comportement, pas la conception)
+
+| Situation                              | Comportement attendu                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| Notes ouverte sur le téléphone         | Échanges en direct dans les deux sens (environ une seconde)                           |
+| Sortie de Notes après une modification | Les changements partent aussitôt, sans notification                                   |
+| Notes fermée                           | Synchro périodique en Wi-Fi (15 minutes, minimum Android), widgets mis à jour         |
+| Ouverture de Notes                     | Synchro immédiate                                                                     |
+| PC                                     | L'app tourne en fond (barre système, démarrage avec la session) et accepte la synchro |
+
+Aucun service au premier plan permanent, aucun serveur, aucune notification permanente. Réseau local seulement.
+
+## Environnement de test
+
+- **Pixel 7 de test** : `adb -s $PIXEL7_SERIAL` (modèle `Pixel_7`, `panther`). Réinitialisé, sans données sensibles : **les agents peuvent
+  tout y faire**, captures d'écran et dumps d'interface compris (accord explicite de l'utilisateur pour ce téléphone seulement). Il est sur
+  le même Wi-Fi que le laptop. **Notes n'y est pas encore installée** : l'app sera vide, les agents créent les notes et listes dont ils ont
+  besoin (par l'interface via adb, par un import de sauvegarde de test, etc.).
+- **Pixel 9a (`$PIXEL9A_SERIAL`) : ne jamais y toucher** (téléphone personnel, vraies notes) : ni installation, ni commande adb.
+- **Installer** : `ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug`, ou `adb -s $PIXEL7_SERIAL install -r <apk>`. Toujours vérifier
+  avec `adb devices -l` que la cible est le Pixel 7.
+- **Laptop** : KDE Plasma 6 sous Wayland, interface Wi-Fi `$WIFI_IFACE` (réseau `192.0.2.0/24`), Avahi actif, ufw actif, `mise` installé
+  (`~/.local/bin/mise`). Compiler avec `export JAVA_HOME=~/android-studio/jbr`.
+
+## Règles communes à tous les sous-agents
+
+1. **Pas d'action destructrice ou dangereuse sur le laptop** : ne rien supprimer hors des dossiers `build/` du dépôt et des dossiers
+   temporaires créés par l'agent ; ne pas modifier la configuration système (pare-feu, services, réseau, `/etc`) ; ne pas toucher aux
+   données personnelles de l'utilisateur ; ne jamais pousser, ne jamais réécrire l'historique git (`reset --hard`, `rebase`, `push --force`).
+2. **Données de l'app desktop** : pendant les tests, toujours un dossier de données isolé (mécanisme fourni par la 02), jamais le dossier
+   réel de l'utilisateur ; rien dans `~/.config/autostart` ou `~/.local/share/applications` sans l'accord de l'utilisateur.
+3. **Captures sur le PC** : **jamais l'écran entier** ni une autre fenêtre ; ne pas lister les fenêtres (`xdotool`, `wmctrl`, `kdotool`).
+   Seulement la fenêtre de l'app, par le mécanisme de capture de l'app elle-même ou par le rendu hors écran des tests Compose (fournis par
+   la 02).
+4. **Micro et caméra du laptop** : jamais. L'audio se teste avec des fichiers synthétiques.
+5. **Outils** : si un outil manque, l'installer par `mise` (dans le dépôt, si l'outil y est disponible) ; sinon par `apt`, depuis les dépôts
+   standard de Debian, seulement s'il n'y a pas de conflit (vérifier avec `apt-get install --simulate`). **Toute installation est notée**
+   dans [Outils installés sur le laptop](#outils-installés-sur-le-laptop). Pas de dépôt apt tiers, pas de `curl | sh`.
+6. **Pas d'interface ouverte inutilement** : privilégier les tests hors écran et le mode sans fenêtre de l'app desktop ; une fenêtre
+   ouverte pour un essai est fermée ensuite.
+7. **Projet** : suivre `CLAUDE.md` et `AGENTS.md` (Ardoise et Commons jamais recopiés, identifiants hérités de NotallyX jamais renommés,
+   migrations non destructives, pas de travail lourd sur le fil principal, pas de texte en dur). Un changement de `../commons` se committe à
+   part, dans ce dépôt-là (branche `klaver`).
+8. **Autonomie** : un sous-agent ne pose jamais de question directement ; il tranche seul ce qui est mineur (et le note dans « Choix à
+   vérifier ») et ne s'arrête que pour un vrai blocage, écrit dans « Questions pour l'utilisateur ».
+
+## Pare-feu (ufw)
+
+Ports de la synchro à ouvrir par l'utilisateur (les agents n'ont pas le droit de modifier le pare-feu) :
+
+```bash
+sudo ufw allow in on $WIFI_IFACE to any port 47231 proto tcp comment 'Notes sync'
+sudo ufw allow in on $WIFI_IFACE to any port 5353 proto udp comment 'mDNS'
+```
+
+État : **à faire par l'utilisateur** (en attente de confirmation).
+
+## Outils installés sur le laptop
+
+Tenu à jour par les sous-agents (une ligne par installation).
+
+| Outil | Version | Méthode (`mise`, `apt`) | Sous-étape | Pourquoi | Pour le retirer |
+| ----- | ------- | ----------------------- | ---------- | -------- | --------------- |
+
+## Critères d'acceptation globaux
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug` verts pour Android, et les tâches équivalentes de `:shared`
+  et `:desktop` (définies par la 02) vertes.
+- Une note créée ou modifiée d'un côté apparaît de l'autre selon le tableau « Synchro attendue », sans perte ni doublon, y compris les
+  suppressions, les étiquettes, les pièces jointes et les notes masquées.
+- Une modification simultanée des deux côtés ne perd aucun contenu.
+- Aucune régression sur l'app Android : les données existantes passent la migration sans perte.
+- L'app desktop couvre les fonctionnalités d'Android hors exceptions listées, avec l'apparence d'Ardoise.
+
+## Hors périmètre
+
+Synchro par Internet, serveur ou service tiers ; KDE Connect ; Syncthing ; widgets, barre d'état, raccourcis, OCR sur PC ; autres OS que
+Linux ; installation sur le Pixel 9a.
