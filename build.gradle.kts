@@ -16,6 +16,17 @@ plugins {
     alias(commonsLibs.plugins.ksp) apply false
     alias(libs.plugins.firebase.testlab) apply false
     alias(libs.plugins.roborazzi) apply false
+    // Modules shared/ (Kotlin Multiplatform) et desktop/ (Compose Desktop) : Kotlin et AGP suivent
+    // commonsLibs, qui ne déclare pas ces plugins.
+    id("org.jetbrains.kotlin.multiplatform") version
+        commonsLibs.versions.kotlin.asProvider().get() apply false
+    id("org.jetbrains.kotlin.jvm") version
+        commonsLibs.versions.kotlin.asProvider().get() apply false
+    id("com.android.kotlin.multiplatform.library") version
+        commonsLibs.versions.gradlePlugins.agp.get() apply false
+    alias(commonsLibs.plugins.compose.compiler) apply false
+    alias(libs.plugins.compose.multiplatform) apply false
+    alias(libs.plugins.ktfmt) apply false
 }
 
 tasks.register<Delete>("clean") {

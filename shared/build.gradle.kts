@@ -1,0 +1,35 @@
+import com.ncorti.ktfmt.gradle.tasks.KtfmtFormatTask
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// Code commun à l'app Android (:android) et à l'app Linux (:desktop) : modèles, format d'échange,
+// logique de fusion (sous-étapes suivantes).
+plugins {
+    id("org.jetbrains.kotlin.multiplatform")
+    id("com.android.kotlin.multiplatform.library")
+    alias(libs.plugins.ktfmt)
+}
+
+val javaTarget = JvmTarget.fromTarget(commonsLibs.versions.app.build.kotlinJVMTarget.get())
+
+kotlin {
+    android {
+        namespace = "com.klaver.notes.shared"
+        compileSdk = commonsLibs.versions.app.build.compileSDKVersion.get().toInt()
+        minSdk = commonsLibs.versions.app.build.minimumSDK.get().toInt()
+        compilerOptions { jvmTarget.set(javaTarget) }
+        withHostTest {}
+    }
+
+    jvm { compilerOptions { jvmTarget.set(javaTarget) } }
+
+    sourceSets { commonTest.dependencies { implementation(kotlin("test")) } }
+}
+
+ktfmt { kotlinLangStyle() }
+
+// Utilisée par le hook .scripts/pre-commit (chemins relatifs à ce module)
+tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
+    source = project.fileTree(projectDir)
+    include("**/*.kt")
+    exclude("build/**")
+}
