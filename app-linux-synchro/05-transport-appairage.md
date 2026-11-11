@@ -409,6 +409,11 @@ première ligne « laptop » : l'appairage peut se lancer tout seul au point 2. 
 confirmation sur les deux appareils) ; « Cancel » le referme. Si rien n'apparaît sous « NEARBY DEVICES » : « Add by address », puis
 `192.0.2.10` (adresse du laptop sur le Wi-Fi).
 
+### Appairage par l'utilisateur (ajouté par l'orchestrateur)
+
+Le 2026-11-11 vers 23 h, l'utilisateur a suivi la liste en six points (appairage Pixel 7 ↔ app PC avec fenêtre, codes identiques,
+confirmation des deux côtés, oubli depuis le PC et message côté téléphone) : « tout est bon ».
+
 ## Questions pour l'utilisateur
 
 Aucune question bloquante. Deux constats à lui transmettre (détail dans « Problèmes rencontrés ») :
