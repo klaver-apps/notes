@@ -16,7 +16,7 @@ metadata:
       - Room
       - ActivityScenario
       - RecyclerView
-   scope: Android instrumented tests (app/src/androidTest/)
+   scope: Android instrumented tests (android/src/androidTest/)
    primary-goal: Ensure consistent, reliable, and readable Espresso/UiAutomator UI tests matching Notes patterns
 ---
 
@@ -24,7 +24,7 @@ metadata:
 
 ## Purpose
 
-Use this skill to create, update, or maintain instrumented UI tests in `app/src/androidTest/kotlin/com/klaver/notes/`. This guide standardizes how tests are structured for Activities (`MainActivity`, `EditActivity`) and main drawer fragments (`DeletedFragment`, `ArchivedFragment`, `LabelsFragment`, `RemindersFragment`).
+Use this skill to create, update, or maintain instrumented UI tests in `android/src/androidTest/kotlin/com/klaver/notes/`. This guide standardizes how tests are structured for Activities (`MainActivity`, `EditActivity`) and main drawer fragments (`DeletedFragment`, `ArchivedFragment`, `LabelsFragment`, `RemindersFragment`).
 
 ---
 
