@@ -221,11 +221,8 @@ class SyncServiceTest {
     fun aPortAlreadyTakenIsToldNotThrown() {
         service.start()
         val port = service.state.value.port!!
-        val second =
-            SyncService(
-                Files.createTempDirectory("notes-sync-test2").toFile(),
-                SyncOptions(port, false),
-            )
+        val secondDataDir = Files.createTempDirectory("notes-sync-test2").toFile()
+        val second = SyncService(secondDataDir, SyncOptions(port, false))
         try {
             second.start()
             assertEquals(SyncError.PORT_UNAVAILABLE, second.state.value.error)
@@ -233,6 +230,7 @@ class SyncServiceTest {
             assertFalse(second.acceptPairing())
         } finally {
             second.close()
+            check(secondDataDir.deleteRecursively())
         }
     }
 
