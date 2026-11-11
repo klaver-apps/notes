@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Opruimwerkzaamheden voltooid</string>
     <string name="clear_data">Wis Gegevens</string>
     <string name="clear_formatting">Opmaak wissen</string>
+    <string name="scan_text">Scannen</string>
     <string name="color">Kleur</string>
     <string name="color_exists">Deze kleur bestaat al!</string>
     <string name="content_density">Inhoudsdichtheid</string>

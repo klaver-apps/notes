@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">သန့်ရှင်းရေးပြီးစီး</string>
     <string name="clear_data">သန့်ရှင်းသောဒေတာ</string>
     <string name="clear_formatting">ပုံစံချထားသည်များ ဖျက်မည်</string>
+    <string name="scan_text">စကင်ဖတ်ရန်</string>
     <string name="color">အရောင်</string>
     <string name="color_exists">ဒီအရောင်က ရှိပြီးသားပါပြီ။</string>
     <string name="content_density">စာစု </string>

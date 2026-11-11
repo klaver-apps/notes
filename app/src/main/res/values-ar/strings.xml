@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">اكتمل التنظيف</string>
     <string name="clear_data">مسح البيانات</string>
     <string name="clear_formatting">مسح التنسيق</string>
+    <string name="scan_text">مسح ضوئي</string>
     <string name="color">لون</string>
     <string name="color_exists">هذا اللون موجود بالفعل!</string>
     <string name="content_density">كثافة المحتوى</string>

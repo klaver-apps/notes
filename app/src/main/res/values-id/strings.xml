@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Pembersihan Telah Selesai</string>
     <string name="clear_data">Hapus Data</string>
     <string name="clear_formatting">Hapus pemformatan</string>
+    <string name="scan_text">Pindai</string>
     <string name="color">Warna</string>
     <string name="color_exists">Warna ini sudah ada!</string>
     <string name="content_density">Kerapatan konten</string>

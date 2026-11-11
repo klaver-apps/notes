@@ -87,6 +87,7 @@
     <string name="cleanup_finished_title">Vyčištění bylo dokončeno</string>
     <string name="clear_data">Vymazat data</string>
     <string name="clear_formatting">Odstranit formátování</string>
+    <string name="scan_text">Skenovat</string>
     <string name="color">Barva</string>
     <string name="color_exists">Tato barva již existuje!</string>
     <string name="content_density">Kompaktnost obsahu</string>

@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Ολοκληρώθηκε ο καθαρισμός</string>
     <string name="clear_data">Εκκαθάριση δεδομένων</string>
     <string name="clear_formatting">Απαλοιφή μορφοποίησης</string>
+    <string name="scan_text">Σάρωση</string>
     <string name="color">Χρώμα</string>
     <string name="color_exists">Αυτό το χρώμα υπάρχει ήδη!</string>
     <string name="content_density">Πυκνότητα περιεχομένου</string>

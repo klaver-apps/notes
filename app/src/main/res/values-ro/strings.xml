@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Curățenia s-a încheiat</string>
     <string name="clear_data">Elimină datele</string>
     <string name="clear_formatting">Formatare clară</string>
+    <string name="scan_text">Scanează</string>
     <string name="color">Culoare</string>
     <string name="color_exists">Această culoare există deja!</string>
     <string name="content_density">Densitatea conținutului</string>

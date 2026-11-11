@@ -11,7 +11,9 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
 import android.util.AttributeSet
+import android.util.Log
 import android.view.ActionMode
+import android.view.ContentInfo
 import android.view.LayoutInflater
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.content.ContextCompat
@@ -19,6 +21,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.databinding.DialogTextInput2Binding
+import com.klaver.notes.presentation.activity.note.ScanTextMenuItem
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.clone
 import com.klaver.notes.presentation.createTextWatcherWithHistory
@@ -75,6 +78,19 @@ class StylableEditTextWithHistory(context: Context, attrs: AttributeSet) :
                 updateModel(text.clone())
             }
         this.textWatcher?.let { addTextChangedListener(it) }
+    }
+
+    /** Logs the text returned by a text processing app ("Scan"): length and place only. */
+    override fun onReceiveContent(payload: ContentInfo): ContentInfo? {
+        if (payload.source == ContentInfo.SOURCE_PROCESS_TEXT) {
+            val length = payload.clip.getItemAt(0)?.text?.length ?: 0
+            Log.i(
+                ScanTextMenuItem.TAG,
+                "Text received from a text processing app: $length characters, " +
+                    "replacing $selectionStart..$selectionEnd",
+            )
+        }
+        return super.onReceiveContent(payload)
     }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {

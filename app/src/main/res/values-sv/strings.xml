@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Saneringen är klar</string>
     <string name="clear_data">Rensa data</string>
     <string name="clear_formatting">Rensa formatering</string>
+    <string name="scan_text">Skanna</string>
     <string name="color">Färg</string>
     <string name="color_exists">Den här färgen finns redan!</string>
     <string name="content_density">Innehållstäthet</string>

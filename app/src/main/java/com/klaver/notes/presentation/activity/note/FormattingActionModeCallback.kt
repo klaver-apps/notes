@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.util.Log
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
@@ -15,11 +16,27 @@ import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
 import com.klaver.notes.utils.log
 
+/**
+ * Text action menu of the note body: formatting items, and "Scan" ([ScanTextMenuItem]) in the bar.
+ * [hasSelection]: callback of the menu shown with a selection (`customSelectionActionModeCallback`)
+ * or with the cursor only (`customInsertionActionModeCallback`).
+ */
 class FormattingActionModeCallback(
     private val context: ContextWrapper,
     private val editTextView: StylableEditTextWithHistory,
+    private val hasSelection: Boolean,
 ) : ActionMode.Callback {
-    override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?) = false
+    /** Called by the system after it added its items, the text processing apps included. */
+    override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?): Boolean {
+        if (menu == null) return false
+        val hidden = ScanTextMenuItem.hideDuplicates(menu)
+        Log.d(
+            ScanTextMenuItem.TAG,
+            "Menu (${if (hasSelection) "selection" else "cursor"}): " +
+                "${ScanTextMenuItem.describe(menu)}; overflow duplicates hidden: $hidden",
+        )
+        return hidden > 0
+    }
 
     override fun onActionItemClicked(mode: ActionMode?, item: MenuItem?) = false
 
@@ -29,6 +46,7 @@ class FormattingActionModeCallback(
         // ActionMode implementation
         try {
             menu?.apply {
+                ScanTextMenuItem.addTo(this, context, hasSelection)
                 add(R.string.link, 0, showAsAction = MenuItem.SHOW_AS_ACTION_NEVER) {
                     editTextView.showAddLinkDialog(context, mode = mode)
                 }

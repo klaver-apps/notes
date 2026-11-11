@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Dọn dẹp hoàn tất</string>
     <string name="clear_data">Xóa dữ liệu</string>
     <string name="clear_formatting">Xóa định dạng</string>
+    <string name="scan_text">Quét</string>
     <string name="color">Màu sắc</string>
     <string name="color_exists">Máu này đã tồn tại!</string>
     <string name="content_density">Mật độ hiển thị nội dung</string>

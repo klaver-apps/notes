@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Oppryddingen er fullført</string>
     <string name="clear_data">Slett data</string>
     <string name="clear_formatting">Fjern formatering</string>
+    <string name="scan_text">Skann</string>
     <string name="color">Farge</string>
     <string name="color_exists">Denne fargen finnes allerede!</string>
     <string name="content_density">Innholdstetthet</string>
