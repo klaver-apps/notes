@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation.view.note.listitem.adapter
 
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
 import androidx.core.widget.NestedScrollView
@@ -16,6 +17,7 @@ import com.klaver.notes.presentation.view.note.listitem.findParentPosition
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
+import com.klaver.notes.utils.DragLog
 
 data class ListItemHighlight(
     val itemPos: Int,
@@ -143,7 +145,57 @@ abstract class ListItemAdapterBase(
         return true
     }
 
+    /**
+     * Drags an item from the zone around its handle ([ListItemVH.isInDragZone]): seen by the list
+     * ahead of the views of the item, so that the indent of a subtask (the drawer of its swipe)
+     * drags it too. Never takes the touch: the taps still reach the controls of the zone.
+     */
+    private val dragZoneListener =
+        object : RecyclerView.SimpleOnItemTouchListener() {
+            private var touched: ListItemVH? = null
+
+            override fun onInterceptTouchEvent(
+                recyclerView: RecyclerView,
+                e: MotionEvent,
+            ): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    touched = null
+                    val child = recyclerView.findChildViewUnder(e.x, e.y)
+                    val holder = child?.let { recyclerView.getChildViewHolder(it) as? ListItemVH }
+                    if (
+                        holder != null &&
+                            holder.isInDragZone(
+                                e.x - child.left - child.translationX,
+                                e.y - child.top - child.translationY,
+                            )
+                    ) {
+                        touched = holder
+                        DragLog.d { "drag zone: touched at ${holder.absoluteAdapterPosition}" }
+                    }
+                }
+                touched?.onDragZoneTouch(e.actionMasked, e.y)
+                if (
+                    e.actionMasked == MotionEvent.ACTION_UP ||
+                        e.actionMasked == MotionEvent.ACTION_CANCEL
+                ) {
+                    touched = null
+                }
+                return false
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+                // Swiped sideways (indent): no longer a drag
+                if (disallowIntercept) {
+                    touched?.onDragZoneTouch(MotionEvent.ACTION_CANCEL, 0f)
+                    touched = null
+                }
+            }
+        }
+
     fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        // Ahead of the touch helper: it takes the touch as soon as the drag starts
+        recyclerView.removeOnItemTouchListener(dragZoneListener)
+        recyclerView.addOnItemTouchListener(dragZoneListener)
         touchHelper.attachToRecyclerView(recyclerView)
         if (isCheckedListAdapter) return
         // Which subtask is the last of its task, or the first of its checked ones, changes with
