@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
+    alias(commonsLibs.plugins.kotlinSerialization)
     alias(libs.plugins.ktfmt)
 }
 
@@ -22,7 +23,11 @@ kotlin {
 
     jvm { compilerOptions { jvmTarget.set(javaTarget) } }
 
-    sourceSets { commonTest.dependencies { implementation(kotlin("test")) } }
+    sourceSets {
+        // JSON of the models and of the messages of the synchronisation, part of the API
+        commonMain.dependencies { api(libs.kotlinx.serialization) }
+        commonTest.dependencies { implementation(kotlin("test")) }
+    }
 }
 
 ktfmt { kotlinLangStyle() }
