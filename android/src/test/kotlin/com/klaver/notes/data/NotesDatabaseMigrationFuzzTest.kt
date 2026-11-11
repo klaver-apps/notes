@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Fuzzing of the database migrations: random notes written in a database of the first version
- * (schema `app/schemas/.../1.json`), opened by the current version, all there unchanged.
+ * (schema `android/schemas/.../1.json`), opened by the current version, all there unchanged.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36])

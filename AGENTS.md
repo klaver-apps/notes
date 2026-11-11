@@ -34,7 +34,7 @@
   - Always handle coroutine exceptions using `CoroutineExceptionHandler` or try-catch blocks around suspend calls.
 
 ### Database & Storage Patterns
-- **Database**: Room Database (`NotesDatabase`, versioned with KSP schema exports in `app/schemas/`).
+- **Database**: Room Database (`NotesDatabase`, versioned with KSP schema exports in `android/schemas/`).
 - **Encryption**: Optional SQLCipher database encryption (`net.zetetic:sqlcipher-android`) and AndroidX Security EncryptedSharedPreferences for sensitive settings.
 - **Storage Strategy**:
   - Internal storage for private app data and default SQLite database.
@@ -52,7 +52,7 @@
 
 ```
 Notes/
-├── app/
+├── android/
 │   ├── schemas/                                       # Room schema exports
 │   ├── src/
 │   │   ├── main/
@@ -89,7 +89,7 @@ Notes/
 - **Offload Heavy Work**: Perform file I/O, parsing (JSON/Markdown/HTML), and database queries on `Dispatchers.IO`.
 - **Format with ktfmt**: Ensure Kotlin files comply with `ktfmt` by running `./gradlew ktfmtFormat`.
 - **Follow Existing Patterns**: Match existing naming conventions (`*Activity`, `*Fragment`, `*Model`, `*VH`, `*Adapter`, `*Dao`).
-- **Write Unit, Robolectric & Roborazzi Tests**: Add unit tests under `app/src/test/` and Roborazzi screenshot tests whenever introducing business logic, migration steps, parser utilities, or UI changes.
+- **Write Unit, Robolectric & Roborazzi Tests**: Add unit tests under `android/src/test/` and Roborazzi screenshot tests whenever introducing business logic, migration steps, parser utilities, or UI changes.
 
 ### Don'ts
 - **NO Blocking Main Thread**: Never invoke synchronous database queries, heavy regex, or file operations on the main thread.
@@ -102,14 +102,14 @@ Notes/
 ## Common Tasks & Workflows
 
 ### 1. Adding a New Screen / Feature
-1. **Layout**: Create an XML layout in `app/src/main/res/layout/` with ViewBinding support.
+1. **Layout**: Create an XML layout in `android/src/main/res/layout/` with ViewBinding support.
 2. **ViewModel**: Expose `StateFlow` state in an existing or new `ViewModel` (`AndroidViewModel` / base view models).
 3. **Activity/Fragment**:
    - Create the Activity in `presentation/activity/` or Fragment in `presentation/activity/main/fragment/`.
    - Bind views using `ViewBinding`.
    - Collect ViewModel `StateFlow` states in `onCreate()` / `onViewCreated()` using lifecycle-aware collection (`viewLifecycleOwner.lifecycleScope.launch`).
-4. **Navigation**: If part of the main navigation, declare the fragment/destination in `app/src/main/res/navigation/navigation.xml` and register menu actions in `MainActivity`.
-5. **Manifest**: Register new Activities in `app/src/main/AndroidManifest.xml`.
+4. **Navigation**: If part of the main navigation, declare the fragment/destination in `android/src/main/res/navigation/navigation.xml` and register menu actions in `MainActivity`.
+5. **Manifest**: Register new Activities in `android/src/main/AndroidManifest.xml`.
 
 #### Example ViewModel Pattern with StateFlow:
 ```kotlin
@@ -184,8 +184,8 @@ When modifying Room entities (`BaseNote`, `Label`, etc.):
    }
    ```
 4. Add the migration object to `MIGRATIONS` array in `NotesDatabase.kt`.
-5. Run `./gradlew kspDebugKotlin` to regenerate the Room schema JSON in `app/schemas/`.
-6. Write migration verification tests in `app/src/test/kotlin/com/klaver/notes/data/`.
+5. Run `./gradlew kspDebugKotlin` to regenerate the Room schema JSON in `android/schemas/`.
+6. Write migration verification tests in `android/src/test/kotlin/com/klaver/notes/data/`.
 
 ---
 

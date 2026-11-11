@@ -8,7 +8,16 @@ if [ -z "$initial_staged_files" ]; then
     exit 0
 fi
 
-formatted_files=$(echo "$initial_staged_files" | sed 's|^app/||' | paste -sd "," -)
+# Only the Android module (android/) has the ktfmtPrecommit task for now: its paths are relative to the
+# module. Kotlin files of the other modules (shared/, desktop/) are left untouched by this hook.
+android_staged_files=$(echo "$initial_staged_files" | grep '^android/')
+
+if [ -z "$android_staged_files" ]; then
+    echo "No Kotlin files of the android module staged for commit."
+    exit 0
+fi
+
+formatted_files=$(echo "$android_staged_files" | sed 's|^android/||' | paste -sd "," -)
 echo "Formatting Kotlin files: $formatted_files"
 ./gradlew ktfmtPrecommit --include-only="$formatted_files"
 
@@ -17,8 +26,8 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# Re-stage only the initially staged Kotlin files
-for file in $initial_staged_files; do
+# Re-stage only the initially staged Kotlin files of the android module
+for file in $android_staged_files; do
     git add "$file"
 done
 

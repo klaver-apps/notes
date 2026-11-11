@@ -78,7 +78,7 @@ Il existe aussi des écarts **volontaires**, décidés après tests sur l'appare
 
 ### A8 · Traductions des nouvelles chaînes — ✅ avant une release
 - **Actuel** : 64 nouvelles chaînes (Accueil, états vides, « Modifié… », paramètres, etc.) existent en anglais et en français. Les 30+ autres langues retombent sur l'anglais.
-- **Mise en œuvre** : passer par le flux de traduction du projet (`app/translations.xlsx`, mis à jour au build).
+- **Mise en œuvre** : passer par le flux de traduction du projet (`android/translations.xlsx`, mis à jour au build).
 
 ### A9 · Glissement horizontal sur les cartes — ❌
 - **Analyse (§3.18)** : glisser une carte pour l'archiver (option désactivable).
