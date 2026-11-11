@@ -5,7 +5,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
-import kotlin.math.abs
+import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
+import com.klaver.notes.utils.DragLog
 
 class NestedScrollViewItemTouchHelper(
     callback: Callback,
@@ -16,16 +17,19 @@ class NestedScrollViewItemTouchHelper(
     private var selectedView: View? = null
     private var dragScrollStartTimeInMs: Long = 0
 
-    private var lastmDy = 0f
-    private var lastScrollY = 0
     private var tmpRect: Rect? = null
 
     override fun select(selected: RecyclerView.ViewHolder?, actionState: Int) {
+        DragLog.d {
+            "touchHelper select position=${selected?.absoluteAdapterPosition} state=$actionState" +
+                " scrollY=${scrollView.scrollY} item=${DragLog.describe(selected?.itemView)}" +
+                " list=${DragLog.describe(mRecyclerView)}"
+        }
         super.select(selected, actionState)
         if (selected != null) {
             selectedView = selected.itemView
             selectedStartY = selected.itemView.top
-            selectedStartScrollY = scrollView!!.scrollY.toFloat()
+            selectedStartScrollY = scrollView.scrollY.toFloat()
         }
     }
 
@@ -56,31 +60,31 @@ class NestedScrollViewItemTouchHelper(
             scrollView.height - mRecyclerView.top - mRecyclerView.paddingBottom
 
         lm!!.calculateItemDecorationsForChild(mSelected.itemView, tmpRect!!)
+        // Where the dragged item is shown, not the finger: a subtask is held among the subtasks of
+        // its task, the note mustn't scroll away from it
+        val dragCallback = mCallback as? ListItemDragCallback
+        val dy = dragCallback?.dragTranslationY(mRecyclerView, mSelected.itemView, mDy) ?: mDy
+        var curY = 0
+        var checkDy = 0
+        var topDiff = 0
+        var bottomDiff = 0
         if (lm.canScrollVertically()) {
-            // Keep scrolling if the user didnt change the drag direction
-            if (lastScrollY != 0 && abs(lastmDy) >= abs(mDy)) {
-                scrollY = lastScrollY
-            } else {
-                // The true current Y of the item in NestedScrollView, not in RecyclerView!
-                val curY = (selectedStartY + mDy - currentScrollY).toInt()
-                // The true mDy should plus the initial scrollY and minus current scrollY of
-                // NestedScrollView
-                val checkDy = (mDy + selectedStartScrollY - currentScrollY).toInt()
-                val topDiff = curY - tmpRect!!.top - mRecyclerView.paddingTop
-                if (checkDy < 0 && topDiff < 0) { // User is draging the item out of the top edge.
-                    scrollY = topDiff
-                } else if (checkDy > 0) { // User is draging the item out of the bottom edge.
-                    val bottomDiff = (curY + mSelected.itemView.height - actualShowingHeight) + 10
-                    if (bottomDiff >= 0) {
-                        scrollY = bottomDiff
-                    }
-                } else {
-                    scrollY = 0
-                }
+            // The true current Y of the item in NestedScrollView, not in RecyclerView! mDy follows
+            // the scrolling of the note (see below), the item stays under the finger
+            curY = (selectedStartY + dy - currentScrollY).toInt()
+            // The true mDy should plus the initial scrollY and minus current scrollY of
+            // NestedScrollView
+            checkDy = (dy + selectedStartScrollY - currentScrollY).toInt()
+            topDiff = curY - tmpRect!!.top - mRecyclerView.paddingTop
+            bottomDiff = (curY + mSelected.itemView.height - actualShowingHeight) + 10
+            if (checkDy < 0 && topDiff < 0) { // User is draging the item out of the top edge.
+                scrollY = topDiff
+            } else if (checkDy > 0 && bottomDiff >= 0) {
+                // User is draging the item out of the bottom edge.
+                scrollY = bottomDiff
             }
         }
-        lastScrollY = scrollY
-        lastmDy = mDy
+        val wanted = scrollY
         if (scrollY != 0) {
             scrollY =
                 mCallback.interpolateOutOfBoundsScroll(
@@ -102,15 +106,70 @@ class NestedScrollViewItemTouchHelper(
                     dragScrollStartTimeInMs = now
                 }
                 scrollView.scrollBy(0, scrollY)
+                val scrolled = scrollView.scrollY - currentScrollY
+                // The finger stays where it is on screen: the next touch event, relative to the
+                // list scrolled by that much, would give the same
+                mDy += scrolled
                 // Update the dragged item position as well
-                selectedView?.translationY = selectedView!!.translationY + scrollY
+                selectedView?.let { view ->
+                    view.translationY =
+                        dragCallback?.dragTranslationY(mRecyclerView, view, mDy)
+                            ?: (view.translationY + scrolled)
+                }
+                mRecyclerView.invalidate()
+                logAutoScroll(
+                    dy,
+                    curY,
+                    checkDy,
+                    topDiff,
+                    bottomDiff,
+                    actualShowingHeight,
+                    wanted,
+                    scrollY,
+                    scrolled,
+                    currentScrollY,
+                )
                 return true
             }
         }
+        if (wanted != 0) {
+            logAutoScroll(
+                dy,
+                curY,
+                checkDy,
+                topDiff,
+                bottomDiff,
+                actualShowingHeight,
+                wanted,
+                scrollY,
+                0,
+                currentScrollY,
+            )
+        }
         dragScrollStartTimeInMs = Long.MIN_VALUE
-        lastScrollY = 0
-        lastmDy = 0f
         return false
+    }
+
+    private fun logAutoScroll(
+        dy: Float,
+        curY: Int,
+        checkDy: Int,
+        topDiff: Int,
+        bottomDiff: Int,
+        showingHeight: Int,
+        wanted: Int,
+        interpolated: Int,
+        scrolled: Int,
+        scrollYBefore: Int,
+    ) {
+        DragLog.d {
+            "autoScroll mDy=$mDy dy=$dy startY=$selectedStartY startScrollY=$selectedStartScrollY" +
+                " curY=$curY checkDy=$checkDy topDiff=$topDiff bottomDiff=$bottomDiff" +
+                " showing=$showingHeight wanted=$wanted interpolated=$interpolated" +
+                " scrolled=$scrolled scrollY $scrollYBefore -> ${scrollView.scrollY}" +
+                " max=${scrollView.childrenHeightsSum - scrollView.height}" +
+                " listTop=${mRecyclerView.top} item=${DragLog.describe(mSelected?.itemView)}"
+        }
     }
 
     /**
@@ -119,6 +178,9 @@ class NestedScrollViewItemTouchHelper(
      */
     fun onScrolledWhileDragging(dy: Int) {
         if (mSelected == null || dy == 0) return
+        DragLog.d {
+            "touchHelper scrolled while dragging by $dy: mDy=$mDy initialTouchY=$mInitialTouchY"
+        }
         // Same as moving its start by dy: the drag offset is the touch minus mInitialTouchY
         mInitialTouchY -= dy
         mDy += dy

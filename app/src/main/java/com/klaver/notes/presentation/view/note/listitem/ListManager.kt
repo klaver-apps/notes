@@ -14,6 +14,7 @@ import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.view.note.listitem.sorting.SortedItemsList
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
+import com.klaver.notes.utils.DragLog
 import com.klaver.notes.utils.changehistory.ChangeCheckedForAllChange
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.changehistory.DeleteCheckedChange
@@ -266,6 +267,14 @@ class ListManager(
     }
 
     /**
+     * Adds a task at the bottom of the list, even after a subtask: subtasks are added with the
+     * button of their task.
+     */
+    fun addTask() {
+        add(items.size, defaultNewItem(items.size).apply { isChild = false })
+    }
+
+    /**
      * Adds a task after the task at [position] and its subtasks, folded under it: the new item
      * would otherwise be a hidden subtask.
      */
@@ -345,6 +354,7 @@ class ListManager(
      * @return position of the moved item afterwards and the moved item count.
      */
     fun move(positionFrom: Int, positionTo: Int, onCommitted: Runnable? = null): Pair<Int, Int> {
+        DragLog.d { "ListManager.move $positionFrom -> $positionTo\nbefore ${describeStructure()}" }
         val list = items.toMutableList()
         val movedItem = list[positionFrom]
         // Do not allow to move parent into its own children
@@ -363,6 +373,7 @@ class ListManager(
         list.removeWithChildren(movedItem)
 
         val (insertIdx, count) = list.addWithChildren(movedItem)
+        DragLog.d { "ListManager.move inserted at $insertIdx count=$count" }
         submitList(list, onCommitted)
         return Pair(insertIdx, count)
     }
@@ -420,6 +431,11 @@ class ListManager(
         parentBefore?.let { sortCheckedChildrenLast(it) }
         // A checked subtask dragged out of its task: a checked task, in the checked section
         moveIfCheckedTask(item)
+        DragLog.d {
+            "ListManager.finishMove to=$positionTo count=$count indented=$indented" +
+                " forceIsChild=$forceIsChild canChoose=$canChoose isChild=${item.isChild}" +
+                "\nafter ${describeStructure()}"
+        }
         if (pushChange) {
             changeHistory.push(ListMoveChange(stateBefore, getState(), this))
         }

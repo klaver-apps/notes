@@ -50,6 +50,18 @@ class ListManagerAddDeleteTest : ListManagerTestBase() {
     }
 
     @Test
+    fun `add task after child item`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(5, true)
+        listManager.addTask()
+
+        items.assertOrder("A", "B", "C", "D", "E", "F", "")
+        "E".assertChildren("F")
+        "".assertIsParent()
+        items.assertSize(7)
+    }
+
+    @Test
     fun `add checked item with correct order`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
         val itemToAdd = ListItem("Test", true, false, null, mutableListOf())

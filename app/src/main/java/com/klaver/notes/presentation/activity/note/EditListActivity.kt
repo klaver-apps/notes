@@ -284,7 +284,7 @@ class EditListActivity : EditActivity(Type.LIST) {
 
     override fun setupListeners() {
         super.setupListeners()
-        binding.AddItem.setOnClickListener { listManager.add() }
+        binding.AddItem.setOnClickListener { listManager.addTask() }
         binding.CheckedHeader.setOnClickListener { setCheckedSectionExpanded(!checkedExpanded) }
         // Only 2 actions: visible buttons rather than a menu
         binding.CheckedUncheckAll.setOnClickListener {
