@@ -47,6 +47,22 @@ class ListManagerIsChildTest : ListManagerTestBase() {
     }
 
     @Test
+    fun `changeIsChild leaves the checked subtasks to their task with auto-sort`() {
+        setSorting(ListItemSort.AUTO_SORT_BY_CHECKED)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeChecked(3, true)
+
+        listManager.changeIsChild(1, isChild = false)
+
+        items.assertOrder("A", "D", "B", "C", "E", "F")
+        "A".assertChildren("D")
+        "B".assertChildren("C")
+        "B".assertIsParent()
+    }
+
+    @Test
     fun `changeIsChild unchecks checked parent`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
         listManager.changeIsChild(1, true)
@@ -70,12 +86,13 @@ class ListManagerIsChildTest : ListManagerTestBase() {
         listManager.changeChecked(1, true) // B, moves after D
         listManager.changeChecked(1, true) // C, the most recent, before B
 
-        // D is now the first child: as a parent it takes the checked B and C with it, unchecked
+        // D is now the first child: as a parent it leaves the checked B and C to A, after them
         listManager.changeIsChild(1, isChild = false)
 
-        items.assertOrder("A", "D", "C", "B", "E", "F")
+        items.assertOrder("A", "C", "B", "D", "E", "F")
         itemsChecked!!.assertSize(0)
-        "D".assertChildren("C", "B")
+        "A".assertChildren("C", "B")
+        "D".assertChildren()
         "D".assertIsNotChecked()
     }
 
