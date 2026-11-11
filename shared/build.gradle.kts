@@ -27,6 +27,16 @@ kotlin {
         // JSON of the models and of the messages of the synchronisation, part of the API
         commonMain.dependencies { api(libs.kotlinx.serialization) }
         commonTest.dependencies { implementation(kotlin("test")) }
+
+        // Code written against the JDK (sockets, TLS, java.security), the same for Android and
+        // the desktop: the transport of the synchronisation. Kotlin has no source set shared by
+        // a JVM target and an Android target only, so both targets compile the same folder.
+        val jvmCommonMain = "src/jvmCommonMain/kotlin"
+        val jvmCommonTest = "src/jvmCommonTest/kotlin"
+        jvmMain { kotlin.srcDir(jvmCommonMain) }
+        androidMain { kotlin.srcDir(jvmCommonMain) }
+        jvmTest { kotlin.srcDir(jvmCommonTest) }
+        getByName("androidHostTest") { kotlin.srcDir(jvmCommonTest) }
     }
 }
 

@@ -32,6 +32,23 @@ class LaunchOptionsTest {
     }
 
     @Test
+    fun parsesTheOptionsOfTheSynchronisation() {
+        val defaults = LaunchOptions.parse(emptyArray())
+        assertEquals(47231, defaults.syncPort)
+        assertTrue(defaults.sync && defaults.discovery && !defaults.showDevices)
+        assertEquals(null, defaults.control)
+
+        val options =
+            LaunchOptions.parse(
+                arrayOf("--sync-port=0", "--no-discovery", "--devices", "--control", "pairing open")
+            )
+        assertEquals(0, options.syncPort)
+        assertTrue(!options.discovery && options.sync && options.showDevices)
+        assertEquals("pairing open", options.control)
+        assertTrue(!LaunchOptions.parse(arrayOf("--no-sync")).sync)
+    }
+
+    @Test
     fun rejectsInvalidArguments() {
         listOf(
                 arrayOf("--unknown"),
@@ -39,6 +56,10 @@ class LaunchOptionsTest {
                 arrayOf("--capture-delay", "-1"),
                 arrayOf("--capture-delay", "abc"),
                 arrayOf("--headless", "--capture", "/tmp/a.png"),
+                arrayOf("--headless", "--devices"),
+                arrayOf("--sync-port", "70000"),
+                arrayOf("--sync-port", "x"),
+                arrayOf("--control"),
             )
             .forEach { args ->
                 assertThrows(IllegalArgumentException::class.java) { LaunchOptions.parse(args) }

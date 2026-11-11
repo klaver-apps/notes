@@ -1460,6 +1460,6 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         private val HIDDEN_DESTINATIONS =
             setOf(R.id.Hidden, R.id.HiddenArchived, R.id.HiddenDeleted)
         private const val SCROLL_THRESHOLD = 8
-        val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Labels)
+        val ACTIVITES_WITHOUT_SEARCH = setOf(R.id.Settings, R.id.Labels, R.id.Devices)
     }
 }

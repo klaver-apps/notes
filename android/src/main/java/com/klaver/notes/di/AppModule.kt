@@ -2,11 +2,16 @@ package com.klaver.notes.di
 
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.sync.transport.AndroidKeystoreIdentityStore
+import com.klaver.notes.data.sync.transport.DeviceDiscovery
+import com.klaver.notes.data.sync.transport.NsdDeviceDiscovery
+import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel
 import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.ArchivedViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.DeletedViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.DevicesViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.DisplayLabelViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
@@ -15,12 +20,14 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.RemindersViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.UnlabeledViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.shared.transport.IdentityStore
 import com.klaver.notes.utils.AutoRemoveDeletedNotesWorker
 import com.klaver.notes.utils.backup.AutoBackupWorker
 import com.klaver.notes.utils.backup.CleanupMissingAttachmentsWorker
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.dsl.worker
 import org.koin.androidx.workmanager.dsl.workerOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -28,6 +35,16 @@ import org.koin.dsl.module
 val storageModule = module {
     single { NotesPreferences.getInstance(androidContext() as ContextWrapper) }
     single { NotesDatabase.getDatabase(androidContext() as ContextWrapper) }
+}
+
+/**
+ * Synchronisation between devices: the identity of this phone (Android Keystore), the discovery of
+ * the devices on the local network, and the devices it is paired with.
+ */
+val syncModule = module {
+    single<IdentityStore> { AndroidKeystoreIdentityStore() }
+    single<DeviceDiscovery> { NsdDeviceDiscovery(androidContext()) }
+    single { SyncDevices(androidContext(), get(), get()) }
 }
 
 private const val LEGACY_PACKAGE = "com.philkes.notallyx"
@@ -65,6 +82,7 @@ val viewModelModule = module {
     viewModelOf(::UnlabeledViewModel)
     viewModelOf(::NoteModel)
     viewModelOf(::EditActivityViewModel)
+    viewModel { DevicesViewModel(get()) }
 }
 
-val appModules = listOf(storageModule, workerModule, viewModelModule)
+val appModules = listOf(storageModule, syncModule, workerModule, viewModelModule)

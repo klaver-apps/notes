@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop
 
+import com.klaver.notes.shared.transport.SyncTransport
 import java.io.File
 
 /**
@@ -10,6 +11,11 @@ import java.io.File
  * --headless                démarre sans fenêtre ; s'arrête sur SIGTERM ou SIGINT
  * --capture <fichier.png>   ouvre la fenêtre, enregistre le rendu de son contenu en PNG, puis quitte
  * --capture-delay <ms>      délai avant la capture (défaut 1500)
+ * --sync-port <port>        port TCP de la synchro (défaut 47231 ; 0 : choisi par le système)
+ * --no-discovery            n'annonce pas l'app sur le réseau local (mDNS)
+ * --no-sync                 n'écoute pas le réseau du tout
+ * --devices                 ouvre la fenêtre sur l'écran des appareils
+ * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données
  * --help                    affiche l'aide
  * ```
  *
@@ -20,6 +26,11 @@ data class LaunchOptions(
     val headless: Boolean = false,
     val captureFile: File? = null,
     val captureDelayMillis: Long = DEFAULT_CAPTURE_DELAY_MILLIS,
+    val syncPort: Int = SyncTransport.PORT,
+    val discovery: Boolean = true,
+    val sync: Boolean = true,
+    val showDevices: Boolean = false,
+    val control: String? = null,
     val help: Boolean = false,
 ) {
     companion object {
@@ -32,6 +43,13 @@ data class LaunchOptions(
               --headless                démarre sans fenêtre ; s'arrête sur SIGTERM ou SIGINT
               --capture <fichier.png>   ouvre la fenêtre, enregistre le rendu de son contenu en PNG, puis quitte
               --capture-delay <ms>      délai avant la capture (défaut $DEFAULT_CAPTURE_DELAY_MILLIS)
+              --sync-port <port>        port TCP de la synchro (défaut ${SyncTransport.PORT} ; 0 : choisi par le système)
+              --no-discovery            n'annonce pas l'app sur le réseau local (mDNS)
+              --no-sync                 n'écoute pas le réseau du tout
+              --devices                 ouvre la fenêtre sur l'écran des appareils
+              --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
+                                        status | pairing open | pairing close | pairing accept <code> |
+                                        pairing reject | forget <identité> | send <identité> <texte> | received
               --help                    affiche cette aide
             """
                 .trimIndent()
@@ -62,6 +80,17 @@ data class LaunchOptions(
                                     )
                             options.copy(captureDelayMillis = delay)
                         }
+                        "--sync-port" -> {
+                            val raw = value()
+                            val port =
+                                raw.toIntOrNull()?.takeIf { it in 0..MAX_PORT }
+                                    ?: throw IllegalArgumentException("Port invalide : $raw")
+                            options.copy(syncPort = port)
+                        }
+                        "--no-discovery" -> options.copy(discovery = false)
+                        "--no-sync" -> options.copy(sync = false)
+                        "--devices" -> options.copy(showDevices = true)
+                        "--control" -> options.copy(control = value())
                         "--help",
                         "-h" -> options.copy(help = true)
                         else -> throw IllegalArgumentException("Option inconnue : $arg")
@@ -71,7 +100,12 @@ data class LaunchOptions(
             require(!(options.headless && options.captureFile != null)) {
                 "--capture demande une fenêtre : incompatible avec --headless"
             }
+            require(!(options.headless && options.showDevices)) {
+                "--devices demande une fenêtre : incompatible avec --headless"
+            }
             return options
         }
+
+        private const val MAX_PORT = 65535
     }
 }

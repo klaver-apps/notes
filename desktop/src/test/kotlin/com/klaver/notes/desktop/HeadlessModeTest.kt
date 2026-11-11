@@ -26,6 +26,8 @@ class HeadlessModeTest {
                     "--headless",
                     "--data-dir",
                     dataDir.path,
+                    // The synchronisation has its own tests (SyncHeadlessTest)
+                    "--no-sync",
                 )
                 .redirectErrorStream(true)
                 .redirectOutput(File(dataDir, "stdout.txt"))

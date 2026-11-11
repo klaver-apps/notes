@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Écran « Appareils » (synchronisation) : même page que les réglages, en-têtes SettingsSectionLabelStyle et encarts
+  Widget.Ardoise.SettingsGroup.Divided de Commons. Les lignes (item_device) sont ajoutées par DevicesFragment.
+-->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/DevicesScrollView"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/ardoise_space_6">
+
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sync_paired_devices" />
+
+        <LinearLayout
+            android:id="@+id/PairedDevices"
+            style="@style/Widget.Ardoise.SettingsGroup.Divided"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sync_nearby_devices" />
+
+        <LinearLayout
+            android:id="@+id/NearbyDevices"
+            style="@style/Widget.Ardoise.SettingsGroup.Divided"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            style="@style/Widget.Ardoise.SettingsGroupFooter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sync_devices_footer" />
+
+    </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

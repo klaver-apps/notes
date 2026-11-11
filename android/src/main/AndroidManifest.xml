@@ -6,6 +6,13 @@
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
+    <!--
+        Synchronisation avec les autres appareils de l'utilisateur, sur le réseau local seulement (aucun serveur) :
+        INTERNET pour ouvrir un canal vers l'appareil appairé, ACCESS_LOCAL_NETWORK pour qu'Android 17 (API 37)
+        laisse joindre le réseau local (demandée sur l'écran « Appareils », voir LocalNetworkPermission).
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

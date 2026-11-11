@@ -128,6 +128,9 @@ class ScreenshotTests {
         /** Time for the search to open or close (postponed until its notes are displayed). */
         private const val SEARCH_SETTLE_MS = 500L
 
+        /** Title of the first note of [ShowcaseData], displayed at the top of the search. */
+        private const val SHOWCASE_FIRST_NOTE = "Idées week-end"
+
         @JvmStatic
         @BeforeClass
         fun beforeClass() {
@@ -536,6 +539,19 @@ class ScreenshotTests {
                 activity.findViewById<View>(R.id.EnterSearchKeyword).performClick()
             }
             waitUntilSucceeds { onView(withId(R.id.ChipGroup)).check(matches(isDisplayed())) }
+            // The notes of the search are read on another thread: the clock of the test doesn't
+            // make them come, they are waited for in real time
+            val searchDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (true) {
+                ShadowLooper.idleMainLooper()
+                try {
+                    onView(withText(SHOWCASE_FIRST_NOTE)).check(matches(isDisplayed()))
+                    break
+                } catch (e: Throwable) {
+                    if (System.nanoTime() > searchDeadline) throw e
+                    Thread.sleep(20)
+                }
+            }
             ShadowLooper.idleMainLooper(SEARCH_SETTLE_MS, TimeUnit.MILLISECONDS)
             onView(isRoot()).captureRoboImage("$folder/15_search.png")
             // Back to the overview

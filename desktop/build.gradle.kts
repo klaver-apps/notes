@@ -51,7 +51,8 @@ tasks.test {
 
 // Lance la vraie fenêtre, enregistre une capture PNG de son contenu (rendu de l'app elle-même, pas
 // une capture d'écran) dans desktop/build/captures/window.png, puis ferme l'app. Dossier de données
-// temporaire dans build/. Paramètres : -Pcapture.file=<png>, -Pcapture.delay=<ms>.
+// temporaire dans build/. Paramètres : -Pcapture.file=<png>, -Pcapture.delay=<ms>,
+// -Pcapture.devices (écran des appareils).
 tasks.register<JavaExec>("captureWindow") {
     group = "verification"
     description = "Ouvre l'app, capture le contenu de sa fenêtre en PNG, puis la ferme."
@@ -67,6 +68,7 @@ tasks.register<JavaExec>("captureWindow") {
             )
     val delay = providers.gradleProperty("capture.delay").orElse("1500")
     val dataDir = layout.buildDirectory.dir("tmp/capture-data")
+    val devicesScreen = providers.gradleProperty("capture.devices")
     argumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -76,7 +78,14 @@ tasks.register<JavaExec>("captureWindow") {
                 captureFile.get(),
                 "--capture-delay",
                 delay.get(),
-            )
+            ) +
+                // La capture n'annonce rien sur le réseau ; avec -Pcapture.devices, l'écran des
+                // appareils, sur un port choisi par le système
+                if (devicesScreen.isPresent) {
+                    listOf("--devices", "--sync-port", "0", "--no-discovery")
+                } else {
+                    listOf("--no-sync")
+                }
         }
     )
     outputs.upToDateWhen { false }
