@@ -8,12 +8,14 @@ téléphone sur le réseau local, à la manière de KDE Connect. Le dépôt cont
 Découpage du 2026-11-11 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur app-linux-synchro.md`, dans
 une nouvelle session. Les sous-étapes d'une même vague (voir [Feuille de route](#feuille-de-route)) peuvent tourner en parallèle, chacune
 dans son worktree ; sinon, un sous-agent à la fois. Statuts : `todo`, `ongoing`, `done`, `canceled`. **Chaque sous-agent met à jour sa
-ligne** (statut, commentaire bref).
+ligne** (statut, commentaire bref). Choix de l'utilisateur (2026-11-11) : si une sous-étape `sonnet` échoue ou
+fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
 
 | Sous-étape                                                                                 | Description                                                                                         | Dépend de          | Statut | Commentaire | Modèle              |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------ | ------ | ----------- | ------------------- |
 | [01 Restructuration du dépôt](app-linux-synchro/01-restructuration-depot.md)               | `app/` → `android/`, références mises à jour, build et tests Android verts                           | —                  | `done` | Module Gradle `:android` ; 5 tests Roborazzi déjà rouges avant (voir fichier) | `sonnet` / `high`   |
 | [02 Squelettes shared et desktop](app-linux-synchro/02-squelettes-shared-desktop.md)       | Module KMP `:shared`, app Compose Desktop vide, tests hors écran, capture de la fenêtre de l'app     | 01                 | `done` | `:shared` (KMP), `:desktop` (Compose 1.12.2), `captureWindow`, `--headless`, `--data-dir`, `verifyRoborazziJvm` ; HiDPI : échelle 1 sous XWayland (voir fichier) | `opus` / `high`     |
+| [02b Tests Roborazzi Android rouges](app-linux-synchro/02b-roborazzi-android.md)          | Les 5 tests Roborazzi rouges avant la 01 : changement voulu, régression ou test cassé ; garde-fou au vert | 01 | `ongoing` | Ajoutée par l'orchestrateur | `opus` / `high`   |
 | [03 Préparation de la synchro (Android)](app-linux-synchro/03-android-preparation-synchro.md) | Migration Room : identifiants globaux, suivi des changements, suppressions, empreintes             | 01                 | `todo` |             | `fable` / `high`    |
 | [04 Modèles communs et fusion](app-linux-synchro/04-shared-modeles-fusion.md)              | Modèles dans `:shared`, format d'échange, logique de fusion et des conflits                         | 02, 03             | `todo` |             | `fable` / `high`    |
 | [05 Transport et appairage](app-linux-synchro/05-transport-appairage.md)                   | Découverte, canal chiffré, appairage, écran « Appareils » Android, permission réseau                | 02                 | `todo` |             | `fable` / `high`    |
