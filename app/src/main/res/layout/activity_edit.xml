@@ -48,6 +48,60 @@
                     android:textIsSelectable="false"
                     android:textAppearance="@style/TextAppearance.Ardoise.Body"
                     android:visibility="gone" />
+
+                <!--
+                    Compact title (and progress of a list), shown once the title and the progress
+                    of the content have scrolled out of view, see EditActivity.updateCompactHeader()
+                -->
+                <LinearLayout
+                    android:id="@+id/CompactHeader"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:visibility="invisible">
+
+                    <TextView
+                        android:id="@+id/CompactTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Headline"
+                        android:textIsSelectable="false"
+                        tools:text="Courses" />
+
+                    <LinearLayout
+                        android:id="@+id/CompactProgressLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/CompactProgress"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:importantForAccessibility="no"
+                            app:indicatorTrackGapSize="0dp"
+                            app:trackCornerRadius="2dp"
+                            app:trackStopIndicatorSize="0dp"
+                            app:trackThickness="4dp" />
+
+                        <TextView
+                            android:id="@+id/CompactProgressText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/ardoise_space_2"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+                            android:textIsSelectable="false"
+                            tools:text="3/8" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
         </com.google.android.material.appbar.MaterialToolbar>

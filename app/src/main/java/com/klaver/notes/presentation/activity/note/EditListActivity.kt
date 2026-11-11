@@ -39,7 +39,6 @@ import com.klaver.notes.presentation.viewmodel.preference.EditListAction
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
 import com.klaver.notes.presentation.viewmodel.preference.callback
 import com.klaver.notes.presentation.withAlpha
-import com.klaver.notes.presentation.withAlphaOver
 import com.klaver.notes.utils.findAllOccurrences
 import com.klaver.notes.utils.indices
 import com.klaver.notes.utils.mapIndexedSuspended
@@ -337,7 +336,15 @@ class EditListActivity : EditActivity(Type.LIST) {
         binding.ListProgressText.text = getString(R.string.list_progress, checked, total)
         binding.ListProgressText.contentDescription =
             getString(R.string.checked_items_progress, checked, total)
+        // Same progress in the top bar, once the content's one has scrolled out of view
+        binding.CompactProgress.apply {
+            max = total.coerceAtLeast(1)
+            setProgressCompat(checked, false)
+        }
+        binding.CompactProgressText.text = "$checked/$total"
+        binding.CompactProgressText.contentDescription = binding.ListProgressText.contentDescription
         updateCheckedSection()
+        updateCompactHeader()
     }
 
     private val listChangesObserver =
@@ -473,12 +480,7 @@ class EditListActivity : EditActivity(Type.LIST) {
             setTextColor(accentColor)
             setCompoundDrawableTint(accentColor)
         }
-        binding.ListProgress.apply {
-            setIndicatorColor(
-                if (isDefaultColor) accentColor else controlsColor.withAlphaOver(0.75f, colorInt)
-            )
-            trackColor = controlsColor.withAlphaOver(0.14f, colorInt)
-        }
+        binding.ListProgress.setListProgressColors(colorInt)
         binding.ListProgressText.setTextColor(controlsColor.withAlpha(0.72f))
         binding.CheckedHeaderChevron.imageTintList =
             ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
