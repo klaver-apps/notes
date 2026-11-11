@@ -440,6 +440,9 @@ class ScreenshotTests {
                     )
                 )
             preferences.hiddenOverviewTab.save(Type.NOTE.name)
+            // The preferences are shared between the tests of this class: redesignHome() leaves
+            // the grid view behind, this test shows the default list view
+            preferences.notesView.save(NotesView.LIST)
         }
         AuthenticatorProvider.instance = FakeBiometricAuthenticator()
         val folder = "${ScreenshotTests::class.java.simpleName}/hiddenNotes"

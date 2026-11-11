@@ -66,12 +66,58 @@ Aucune, sauf écart ambigu (voir tâche 3).
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+- **Méthode** : `:android:verifyRoborazziDebug --tests '*ScreenshotTests' --tests '*EditListCheckedSubtasksTest'` (5 échecs sur 13,
+  comme en 01), lecture des images de comparaison, mesures au pixel (Python/PIL) entre référence et rendu, `git log` des références,
+  des tests et des layouts. Attention : `redesignEditorLight` et `redesignEditorDark` écrivent le même fichier
+  `12_editor_more_options_compare.png` (le second écrase le premier) ; et un test s'arrête à sa première capture différente, donc les
+  captures suivantes du même test n'étaient pas vérifiées.
+- **`ScreenshotTests.hiddenNotes` : test cassé (dépendance à l'ordre des tests), test corrigé.** Le rendu montre les notes masquées en
+  grille au lieu de la liste de la référence. Le test passe seul : `redesignHome()` enregistre `notesView = GRID` et les préférences
+  ne sont pas remises à zéro entre les tests de la classe ; dans l'ordre JUnit, `redesignHomeDark` passe avant `hiddenNotes`. La
+  référence (commit `d09746b0`, qui a ajouté le test) avait donc été enregistrée en lançant ce test seul. Correction : `hiddenNotes`
+  enregistre lui-même `NotesView.LIST` (vue par défaut), avec un commentaire. Aucune référence changée.
+- **`ScreenshotTests.redesignEditorLight` / `redesignEditorDark` : changements voulus, références réenregistrées.** Les références de
+  l'éditeur datent de `629cdd2d` (2026-11-03) ; les commits suivants ont changé l'éditeur sans les réenregistrer :
+  - `12_editor_more_options` (l'image qui échouait) : entrée « Hide » ajoutée à « Plus d'options » par `d09746b0` (notes masquées,
+    `MoreNoteBottomSheet.actionGroups`).
+  - `10_editor_note`, `13_editor_colors`, `14_editor_format_panel`, `16_editor_format_panel_compact` (sous le seuil de 5 %, donc
+    vertes, mais périmées) : trait au-dessus de la barre du bas toujours visible (`2b96e640`) et plus d'espace sous les libellés
+    (`73cb671d` « plus de marge entre les labels et le premier élément », puis `69cef2c4` : `paddingBottom` 40 dp pour le bouton
+    « Retirer » d'un libellé, commenté dans `activity_edit.xml`).
+  - `11_editor_list`, `11_editor_list_focused`, `11_editor_list_dragging` (jamais vérifiées : après la capture en échec) : mêmes
+    changements, plus le chevron de repli des tâches et le décalage des cases de 16 dp (`a6138c84`), « + Subtask » sous une tâche
+    (`79acebbc`), cases plus près de la poignée (`73cb671d`), texte d'un élément descendu de 2 dp (`05caae5c`).
+  Toutes les images de ces deux tests ont été réenregistrées (thèmes clair et sombre) et regardées une à une.
+- **`EditListCheckedSubtasksTest` (deux tests) : changement voulu, références réenregistrées.** `00_folded`, `01_unfolded`,
+  `02_task_folded` : seul le texte des éléments descend de 6 px (2 dp à 2,75), les cases ne bougent pas (écart d'un pixel
+  d'anticrénelage), « + Subtask » et l'en-tête des cochées ne bougent pas : c'est exactement `05caae5c` (« le texte d'un élément de
+  liste descend de 2 dp pour s'aligner sur sa case » : `paddingTop` 8 → 10 dp et `translationY -2dp` sur la case alignée sur la ligne
+  de base), commité après l'enregistrement des références (`a6138c84`, 2026-11-10). `9b9e45df` ne touche que le glisser (invisible ici).
+- **Aucune régression trouvée** ; aucun code de l'app modifié.
+- **Fichiers changés** : `ScreenshotTests.kt` (3 lignes) ; références `ScreenshotTests/redesign_{light,dark}/{10,11×3,12,13,14,16}_*.png`
+  et `EditListCheckedSubtasksTest/{00,01,02}_*.png`. Aucune autre référence touchée.
+- **Vérifications** (JBR) : `./gradlew ktfmtFormat`, puis `./gradlew :android:testDebugUnitTest :android:verifyRoborazziDebug ktfmtCheck
+  --continue` : **BUILD SUCCESSFUL** (10 min 56 s), 668 tests, 0 échec, `ktfmtCheck` vert sur les trois modules. La sortie contient 5 lignes
+  `java.lang.instrument ASSERTION FAILED ... JPLISAgent.c` (agent d'instrumentation des tests, sans effet sur les résultats). Aucun
+  téléphone utilisé, aucun outil installé.
+- **Statut** : `done`, commit « test: tests Roborazzi Android au vert (ordre des tests, références de l'éditeur et des sous-tâches) »
+  (celui qui contient ce fichier), non poussé.
+- **Pour la suite** : d'autres tests de `ScreenshotTests` dépendent sans doute du même partage de préférences (par exemple la référence
+  `filterChips/00_overview.png` est en grille, vue laissée par `redesignHomeDark`) ; ils passent dans l'ordre de la classe complète,
+  mais pourraient échouer lancés seuls avec `--tests`. Non corrigé (hors périmètre : ils ne sont pas rouges).
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+- `hiddenNotes` corrigé en fixant la vue liste dans le test, plutôt qu'en remettant les préférences à zéro entre tous les tests de
+  la classe (ce qui aurait changé le rendu d'autres tests, dont les références ont été enregistrées avec la grille laissée par
+  `redesignHome`).
+- Les images de `redesignEditor*` qui passaient encore sous le seuil (10, 13, 14, 16) ont aussi été réenregistrées, pour que les
+  références reflètent l'éditeur actuel (changements voulus, listés ci-dessus).
+- Observation sur `11_editor_list_dragging` : pendant un glisser, la tâche soulevée « Fromage » affiche le badge « 1 subtask » (sous-
+  tâches repliées pour le glisser, `02c6c932`) mais son chevron reste vers le bas (« déplié », `a6138c84`), car le repli du glisser ne
+  tourne pas le chevron. C'est le comportement actuel de l'app (le test appelle les mêmes méthodes que `ListItemDragCallback`) ; à
+  confirmer si le chevron devrait passer à « replié » pendant un glisser.
