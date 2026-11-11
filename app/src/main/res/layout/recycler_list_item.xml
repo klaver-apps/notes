@@ -63,7 +63,8 @@
                 android:layout_toEndOf="@id/FoldSubtasks"
                 android:layout_marginStart="-14dp"
                 android:layout_alignBaseline="@id/EditText"
-                app:lastBaselineToBottomHeight="7sp" />
+                app:lastBaselineToBottomHeight="7sp"
+                android:translationY="-2dp" />
 
             <ImageButton
               android:id="@+id/DragHandle"
@@ -105,7 +106,7 @@
               android:layout_height="wrap_content"
               android:minHeight="48dp"
               android:gravity="top|start"
-              android:paddingTop="@dimen/ardoise_space_2"
+              android:paddingTop="10dp"
               android:paddingBottom="@dimen/ardoise_space_2"
               android:layout_alignParentTop="true"
               android:layout_toEndOf="@id/CheckBox"
