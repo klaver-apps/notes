@@ -17,7 +17,6 @@ import com.klaver.notes.presentation.view.note.listitem.findParentPosition
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
-import com.klaver.notes.utils.DragLog
 
 data class ListItemHighlight(
     val itemPos: Int,
@@ -170,7 +169,6 @@ abstract class ListItemAdapterBase(
                             )
                     ) {
                         touched = holder
-                        DragLog.d { "drag zone: touched at ${holder.absoluteAdapterPosition}" }
                     }
                 }
                 touched?.onDragZoneTouch(e.actionMasked, e.y)

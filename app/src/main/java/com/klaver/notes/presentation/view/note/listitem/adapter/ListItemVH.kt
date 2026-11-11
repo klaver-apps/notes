@@ -63,7 +63,6 @@ import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.presentation.viewmodel.preference.editBodySize
 import com.klaver.notes.presentation.viewmodel.preference.isAutoSortChecked
 import com.klaver.notes.presentation.withAlpha
-import com.klaver.notes.utils.DragLog
 import com.klaver.notes.utils.changehistory.EditTextState
 import com.klaver.notes.utils.copyToClipBoard
 import com.klaver.notes.utils.textMaxLengthFilter
@@ -149,7 +148,6 @@ class ListItemVH(
                 val dY = Math.abs(dragHandleInitialY - y)
                 if (!dragging && dY > binding.DragHandle.measuredHeight * 0.15f) {
                     dragging = true
-                    DragLog.d { "drag zone: drag started at ${absoluteAdapterPosition} dY=$dY" }
                     touchHelper.startDrag(this)
                 }
             }

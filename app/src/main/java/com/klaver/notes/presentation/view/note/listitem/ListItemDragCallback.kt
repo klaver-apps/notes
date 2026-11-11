@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import com.klaver.notes.R
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
-import com.klaver.notes.utils.DragLog
 import kotlin.math.abs
 
 /**
@@ -58,8 +57,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     private var indented: Boolean? = null
 
     /**
-     * Positions of the subtasks of the task of the dragged subtask, itself included: it stays among
-     * them until moved left, out of its task.
+     * Positions of the subtasks of the task of the dragged subtask, itself included, but the
+     * checked ones kept at its bottom: it stays among them until moved left, out of its task.
      */
     private var siblings: IntRange? = null
 
@@ -189,7 +188,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             updateIndent(itemView, dX, dY)
         }
         val drop = dropTop
-        val translationBefore = itemView.translationY
         itemView.translationY =
             when {
                 // Dropped: stays where it was let go, even once the list shows the move
@@ -198,14 +196,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                     dragTranslationY(recyclerView, itemView, dY)
                 else -> dY
             }
-        if (DragLog.active) {
-            DragLog.d {
-                "onChildDraw position=${viewHolder.absoluteAdapterPosition} state=$actionState" +
-                    " active=$isCurrentlyActive dX=$dX dY=$dY ty $translationBefore ->" +
-                    " ${itemView.translationY} top=${itemView.top} drop=$drop" +
-                    " confined=$confined indented=$indented scrollY=${scrollYOf(recyclerView)}"
-            }
-        }
         if (isCurrentlyActive) {
             itemView.elevation = elevation
         }
@@ -241,7 +231,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         val indentWidth = itemView.resources.getDimension(R.dimen.list_item_indent)
         if (startIndented && !leftTask && !movedInTask && abs(dY) > itemView.height / 2f) {
             movedInTask = true
-            DragLog.d { "updateIndent: moved within its task first (dY=$dY), stays a subtask" }
         }
         val indent =
             when {
@@ -253,15 +242,10 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             }
         if (indent != (indented ?: startIndented)) {
             itemView.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
-            DragLog.d {
-                "updateIndent: indented ${indented ?: startIndented} -> $indent dX=$dX dY=$dY" +
-                    " leftTask=$leftTask"
-            }
         }
         indented = indent
         if (startIndented && !indent && !leftTask) {
             leftTask = true
-            DragLog.d { "updateIndent: moved left out of its task, siblings were $siblings" }
         }
         val translationX =
             (if (indent) indentWidth else 0f) - (if (startIndented) indentWidth else 0f)
@@ -298,12 +282,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 }
             for (child in group) {
                 if ((shifts[child] ?: 0f) != shift) {
-                    DragLog.d {
-                        "makeRoom position=${recyclerView.getChildViewHolder(child).absoluteAdapterPosition}" +
-                            " shift ${shifts[child] ?: 0f} -> $shift group=${group.size}" +
-                            " groupTop=$top center=$center dragged=$draggedTop..$draggedBottom" +
-                            " confined=$confined leftTask=$leftTask indented=$indented"
-                    }
                     shifts[child] = shift
                     child
                         .animate()
@@ -379,25 +357,19 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                     val item = listManager.getItem(last)
                     var to =
                         if (subtasksFolded && !item.isChild) last + item.children.size else last
-                    // Folded checked subtasks, passed with their header
-                    while (isFoldedAway(to + 1)) to++
+                    // Folded checked subtasks, passed with their header (a subtask kept in its
+                    // task stays above them)
+                    while (!confined && isFoldedAway(to + 1)) to++
                     to
                 }
                 // Moving up: before the first item passed over
                 else -> passed.minOf { it.absoluteAdapterPosition }
             }
-        DragLog.d {
-            "onDrop from=$from to=$to passed=${passed.map { it.absoluteAdapterPosition }}" +
-                " dropTop=$dropTop itemTop=${holder.itemView.top} scrollY=${scrollYOf(recyclerView)}" +
-                " confined=$confined leftTask=$leftTask movedInTask=$movedInTask" +
-                " indented=$indented subtasksFolded=$subtasksFolded"
-        }
         // The list lays out the move at once, the items stay where they are on screen
         itemAnimator = recyclerView.itemAnimator
         recyclerView.itemAnimator = null
         awaitingCommit = to != null
         dropMoved = to != null && move(from, to) { onCommitted(recyclerView) }
-        DragLog.d { "onDrop moved=$dropMoved scrollY=${scrollYOf(recyclerView)}" }
         if (!dropMoved) {
             awaitingCommit = false
             onCommitted(recyclerView)
@@ -406,12 +378,7 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
 
     /** The list shows the move: the items slid aside now are where they were shown. */
     private fun onCommitted(recyclerView: RecyclerView) {
-        DragLog.d { "onCommitted: list shows the move, scrollY=${scrollYOf(recyclerView)}" }
         recyclerView.doOnPreDraw {
-            DragLog.d {
-                "onCommitted preDraw scrollY=${scrollYOf(recyclerView)} focused=" +
-                    DragLog.describe(recyclerView.findFocus())
-            }
             shifts.keys.forEach { view ->
                 view.animate().cancel()
                 view.translationY = 0f
@@ -424,10 +391,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     }
 
     override fun clearView(recyclerView: RecyclerView, viewHolder: ViewHolder) {
-        DragLog.d {
-            "clearView position=${viewHolder.absoluteAdapterPosition} awaitingCommit=$awaitingCommit" +
-                " scrollY=${scrollYOf(recyclerView)}"
-        }
         awaitingClear = false
         settleIfDone(recyclerView)
     }
@@ -441,12 +404,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         val holder = dragged ?: return
         val itemView = holder.itemView
         val drop = dropTop
-        DragLog.d {
-            "settle position=${holder.absoluteAdapterPosition} drop=$drop top=${itemView.top}" +
-                " ty=${itemView.translationY} scrollY=${scrollYOf(recyclerView)}" +
-                " unfolding=${collapsedIds.size} focused=${DragLog.describe(recyclerView.findFocus())}"
-        }
-        DragLog.onDragSettled()
         dragged = null
         onDraggingChanged?.invoke()
         dropTop = null
@@ -482,7 +439,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             }
         }
         fold(recyclerView, ids, collapsed = false, dragged = itemView)
-        DragLog.d { "settle done scrollY=${scrollYOf(recyclerView)}" }
     }
 
     /** The text cursor of the focused item is hidden while dragging. */
@@ -499,7 +455,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             return
         }
         this.recyclerView = recyclerView
-        DragLog.onDragStarted()
         dragged = viewHolder
         onDraggingChanged?.invoke()
         shifts.clear()
@@ -511,22 +466,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         indented = null
         leftTask = false
         movedInTask = false
-        siblings =
-            if (item.isChild) {
-                listManager.findParent(item)?.let { (position, parent) ->
-                    position + 1..position + parent.children.size
-                }
-            } else null
-        DragLog.d {
-            val scrollView =
-                recyclerView.ancestors.filterIsInstance<NestedScrollView>().firstOrNull()
-            "onDragStart position=$startPosition id=${item.id} isChild=${item.isChild}" +
-                " subtasks=${item.children.size} siblings=$siblings" +
-                " item=${DragLog.describe(viewHolder.itemView)} list=${DragLog.describe(recyclerView)}" +
-                " children=${recyclerView.childCount} scrollY=${scrollView?.scrollY}" +
-                " scrollViewH=${scrollView?.height} focused=${DragLog.describe(recyclerView.findFocus())}" +
-                "\n${listManager.describeStructure()}"
-        }
+        // Not among the checked subtasks of its task either, kept at its bottom
+        siblings = if (item.isChild) listManager.draggableSubtaskPositions(item) else null
         (viewHolder as? ListItemVH)?.onDragStarted()
         listManager.onDragStateChanged?.invoke(true)
         setCursorsVisible(recyclerView, false)
@@ -591,11 +532,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                     it.scrollBy(0, heightChangeAbove)
                     it.scrollY - scrollYBefore
                 } ?: 0
-            DragLog.d {
-                "fold collapsed=$collapsed ids=${ids.size} heightChangeAbove=$heightChangeAbove" +
-                    " scrolled=$scrolled scrollY=${scrollView?.scrollY} draggedTop" +
-                    " $draggedFormerTop -> ${dragged.top}"
-            }
             if (collapsed) {
                 touchHelper?.onScrolledWhileDragging(scrolled)
             } else if (draggedFormerTop - dragged.top + scrolled != 0) {
@@ -626,11 +562,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     }
 
     internal fun onDragEnd() {
-        DragLog.d {
-            "onDragEnd from=$positionFrom to=$positionTo indented=$indented" +
-                " startIndented=$startIndented leftTask=$leftTask movedInTask=$movedInTask" +
-                " startPosition=$startPosition"
-        }
         val indented = indented
         this.indented = null
         if (positionTo != null && positionTo != -1 && stateBefore != null) {
@@ -649,9 +580,6 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             recyclerView?.adapter?.notifyItemChanged(startPosition)
         }
     }
-
-    private fun scrollYOf(recyclerView: RecyclerView) =
-        recyclerView.ancestors.filterIsInstance<NestedScrollView>().firstOrNull()?.scrollY
 
     internal fun reset() {
         positionFrom = null

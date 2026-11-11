@@ -14,7 +14,6 @@ import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.view.note.listitem.sorting.SortedItemsList
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
-import com.klaver.notes.utils.DragLog
 import com.klaver.notes.utils.changehistory.ChangeCheckedForAllChange
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.changehistory.DeleteCheckedChange
@@ -354,7 +353,6 @@ class ListManager(
      * @return position of the moved item afterwards and the moved item count.
      */
     fun move(positionFrom: Int, positionTo: Int, onCommitted: Runnable? = null): Pair<Int, Int> {
-        DragLog.d { "ListManager.move $positionFrom -> $positionTo\nbefore ${describeStructure()}" }
         val list = items.toMutableList()
         val movedItem = list[positionFrom]
         // Do not allow to move parent into its own children
@@ -373,7 +371,6 @@ class ListManager(
         list.removeWithChildren(movedItem)
 
         val (insertIdx, count) = list.addWithChildren(movedItem)
-        DragLog.d { "ListManager.move inserted at $insertIdx count=$count" }
         submitList(list, onCommitted)
         return Pair(insertIdx, count)
     }
@@ -431,11 +428,6 @@ class ListManager(
         parentBefore?.let { sortCheckedChildrenLast(it) }
         // A checked subtask dragged out of its task: a checked task, in the checked section
         moveIfCheckedTask(item)
-        DragLog.d {
-            "ListManager.finishMove to=$positionTo count=$count indented=$indented" +
-                " forceIsChild=$forceIsChild canChoose=$canChoose isChild=${item.isChild}" +
-                "\nafter ${describeStructure()}"
-        }
         if (pushChange) {
             changeHistory.push(ListMoveChange(stateBefore, getState(), this))
         }
@@ -502,11 +494,26 @@ class ListManager(
             if (isChild) {
                 items.refreshParent(position)
             } else {
+                // Takes the subtasks below it, but the checked ones, kept at the bottom of their
+                // task with auto-sort, stay in it
+                var kept = emptyList<ListItem>()
                 nearestParent.children.apply {
                     val childIndex = indexOfFirst { it === item }
                     val childrenBelow = filterIndexed { idx, _ -> idx > childIndex }
-                    removeAll { child -> child === item || childrenBelow.any { it === child } }
-                    item.children = childrenBelow.toMutableList()
+                    if (preferences.autoSortByCheckedEnabled) {
+                        kept = childrenBelow.filter { it.checked }
+                    }
+                    val taken = childrenBelow.filterNot { child -> kept.any { it === child } }
+                    removeAll { child -> child === item || taken.any { it === child } }
+                    item.children = taken.toMutableList()
+                }
+                if (kept.isNotEmpty()) {
+                    // Before the new task, at the bottom of their own
+                    moveOrders(kept, item, after = false, items)
+                    val list = items.toMutableList()
+                    list.removeAll { removed -> kept.any { it === removed } }
+                    list.addAll(list.indexOfFirst { it === item }, kept)
+                    submitList(list)
                 }
             }
             item.updateParentChecked()
@@ -521,6 +528,19 @@ class ListManager(
             changeHistory.push(ListIsChildChange(stateBefore, getState(), this))
         }
         onIndentChanged?.invoke()
+    }
+
+    /**
+     * Positions where the subtask [item] can be dragged: among the subtasks of its task, above the
+     * checked ones kept at its bottom with auto-sort. Null if not a subtask.
+     */
+    internal fun draggableSubtaskPositions(item: ListItem): IntRange? {
+        val (position, parent) = items.findParent(item) ?: return null
+        val count =
+            if (preferences.autoSortByCheckedEnabled && !item.checked) {
+                parent.children.count { !it.checked }
+            } else parent.children.size
+        return position + 1..position + count
     }
 
     fun moveFocusToNext(position: Int) {
