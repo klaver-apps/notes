@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Limpieza finalizada</string>
     <string name="clear_data">Limpiar datos</string>
     <string name="clear_formatting">Borrar formato</string>
+    <string name="scan_text">Escanear</string>
     <string name="color">Color</string>
     <string name="color_exists">¡Este color ya existe!</string>
     <string name="content_density">Densidad de contenido</string>

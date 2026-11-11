@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">清理完毕</string>
     <string name="clear_data">清除数据</string>
     <string name="clear_formatting">清除格式</string>
+    <string name="scan_text">扫描</string>
     <string name="color">颜色</string>
     <string name="color_exists">此颜色已存在！</string>
     <string name="content_density">内容密度</string>

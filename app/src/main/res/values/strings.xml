@@ -87,6 +87,8 @@
     <string name="cleanup_finished_title">Cleanup Finished</string>
     <string name="clear_data">Clear Data</string>
     <string name="clear_formatting">Clear formatting</string>
+    <!-- Text action menu of the note body: opens a text scanner app (ScanTextMenuItem) -->
+    <string name="scan_text">Scan</string>
     <string name="color">Color</string>
     <string name="color_exists">This color already exists!</string>
     <string name="content_density">Content density</string>

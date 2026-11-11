@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">A takarítás befejeződött</string>
     <string name="clear_data">Adatok törlése</string>
     <string name="clear_formatting">Formázás törlése</string>
+    <string name="scan_text">Beolvasás</string>
     <string name="color">Szín</string>
     <string name="color_exists">Ez a szín már létezik!</string>
     <string name="content_density">Tartalom sűrűsége</string>

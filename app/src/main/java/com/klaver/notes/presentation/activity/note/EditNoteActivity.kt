@@ -120,9 +120,9 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
     private fun setupEditor() {
         setupMovementMethod()
         binding.EnterBody.customSelectionActionModeCallback =
-            FormattingActionModeCallback(this, binding.EnterBody)
+            FormattingActionModeCallback(this, binding.EnterBody, hasSelection = true)
         binding.EnterBody.customInsertionActionModeCallback =
-            FormattingActionModeCallback(this, binding.EnterBody)
+            FormattingActionModeCallback(this, binding.EnterBody, hasSelection = false)
         // The "Aa" panel follows the selection while it is open
         binding.EnterBody.setOnSelectionChange { _, _ -> textFormattingPanel.update() }
         binding.ContentLayout.setOnClickListener {

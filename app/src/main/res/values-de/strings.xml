@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Cleanup abgeschlossen</string>
     <string name="clear_data">Alle Daten löschen</string>
     <string name="clear_formatting">Normal</string>
+    <string name="scan_text">Scannen</string>
     <string name="color">Farbe</string>
     <string name="color_exists">Diese Farbe existiert bereits!</string>
     <string name="content_density">Notizvorschau</string>

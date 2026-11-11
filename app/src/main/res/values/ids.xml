@@ -2,4 +2,6 @@
 <resources>
   <!-- Thumb of the fast scroller added by addFastScroll(), kept to retint it -->
   <item name="fast_scroll_thumb" type="id" />
+  <!-- "Scan" in the text action menu of the note body (ScanTextMenuItem) -->
+  <item name="scan_text" type="id" />
 </resources>

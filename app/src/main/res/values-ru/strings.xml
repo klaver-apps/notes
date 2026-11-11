@@ -82,6 +82,7 @@
     <string name="cleanup_finished_title">Очистка завершена</string>
     <string name="clear_data">Очистить данные</string>
     <string name="clear_formatting">Стандартный стиль</string>
+    <string name="scan_text">Сканировать</string>
     <string name="color">Цвет</string>
     <string name="color_exists">Этот цвет уже существует!</string>
     <string name="content_density">Плотность контента</string>

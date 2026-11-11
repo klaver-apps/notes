@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">Temizlik Tamamlandı</string>
     <string name="clear_data">Verileri Sil</string>
     <string name="clear_formatting">Biçimlendirmeyi temizle</string>
+    <string name="scan_text">Tara</string>
     <string name="color">Renk</string>
     <string name="color_exists">Bu renk zaten mevcut!</string>
     <string name="content_density">İçerik yoğunluğu</string>

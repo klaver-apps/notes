@@ -79,6 +79,7 @@
     <string name="cleanup_finished_title">片付け完了</string>
     <string name="clear_data">データを消去</string>
     <string name="clear_formatting">書式を削除</string>
+    <string name="scan_text">スキャン</string>
     <string name="color">色</string>
     <string name="color_exists">この色はすでにあります！</string>
     <string name="content_density">プレビュー</string>
