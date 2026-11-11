@@ -370,6 +370,8 @@ roborazzi {
 }
 
 dependencies {
+    // Code commun avec l'app Linux (module Kotlin Multiplatform)
+    implementation(project(":shared"))
     implementation(libs.klaver.commons)
     implementation(libs.androidx.documentfile)
     implementation(libs.bundles.navigation)
