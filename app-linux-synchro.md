@@ -163,7 +163,7 @@ sudo ufw allow in on $WIFI_IFACE to any port 47231 proto tcp comment 'Notes sync
 sudo ufw allow in on $WIFI_IFACE to any port 5353 proto udp comment 'mDNS'
 ```
 
-État : **à faire par l'utilisateur** (en attente de confirmation).
+État : **fait** par l'utilisateur le 2026-11-11 (les deux règles sont en place).
 
 ## Outils installés sur le laptop
 
