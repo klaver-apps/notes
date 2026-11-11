@@ -12,6 +12,10 @@ koin = "4.2.2"
 koinCompilerPlugin = "1.2.1"
 # Compose Multiplatform (app desktop) ; le compilateur Compose suit Kotlin (commonsLibs)
 composeMultiplatform = "1.12.2"
+# --- Ardoise en Compose (sous-étape 08) ---
+# Material 3 de Compose Multiplatform : version associée à Compose 1.12.2 (accesseur compose.material3 du plugin)
+composeMaterial3 = "1.9.0"
+# --- fin Ardoise ---
 
 # Libraries
 # 2.10 exige lifecycle 2.11, dont les artefacts Compose (tirés par Commons) exigent compileSdk 37
@@ -119,6 +123,10 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 # Desktop (Compose Multiplatform) ; compose.desktop.currentOs vient du plugin org.jetbrains.compose
 compose-desktop-ui-test-junit4 = { group = "org.jetbrains.compose.ui", name = "ui-test-junit4", version.ref = "composeMultiplatform" }
 roborazzi-compose-desktop = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-desktop", version.ref = "roborazzi" }
+# --- Ardoise en Compose (sous-étape 08) : Material 3 et ressources Compose (chaînes, police) ---
+compose-desktop-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
+compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
+# --- fin Ardoise ---
 
 zstd-jni-test = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstd" }
 
