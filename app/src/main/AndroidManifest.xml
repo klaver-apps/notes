@@ -27,6 +27,12 @@
         tools:node="remove" />
 
     <queries>
+        <!-- Apps qui traitent un texte (Lens OCR, traducteurs…) : sans cette déclaration, Android 11+ les cache à
+             Notes, et le menu d'une sélection dans une note ne les propose pas. -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
         <package
             android:name="com.klaver.thankyou"
             tools:node="remove" />
