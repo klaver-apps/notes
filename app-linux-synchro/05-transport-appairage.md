@@ -343,6 +343,9 @@ automatique du Pixel 7 remise.
 - **La fenêtre de capture prenait le clavier** de l'utilisateur à chaque lancement (signalé par l'utilisateur pendant la session) :
   avec `--capture`, la fenêtre s'ouvre maintenant sans prendre le focus.
 - `uiautomator dump` laisse parfois un ancien fichier quand il échoue : supprimer `/sdcard/ui.xml` avant chaque dump.
+- **Dossiers temporaires restés** : un test du PC (`SyncServiceTest.aPortAlreadyTakenIsToldNotThrown`) ne supprimait pas son dossier ;
+  corrigé dans le commit suivant. Sept dossiers `/tmp/notes-sync-test2<chiffres>` (une clé d'essai chacun, rien d'autre) sont restés :
+  leur suppression a été refusée par le garde-fou de la session, ils partiront au prochain nettoyage de `/tmp` ou à la main.
 
 ### Vérifications
 
@@ -372,8 +375,8 @@ touchées.
 
 ### Statut
 
-`done` côté sous-agent, commit « feat: transport et appairage entre le téléphone et le PC (découverte, canal chiffré, écran Appareils) »
-(celui qui contient ce fichier), non poussé. Reste l'action de l'utilisateur ci-dessous (appairage à la main), que l'orchestrateur lui
+`done` côté sous-agent, commit `4e4e06fc` « feat: transport et appairage entre le téléphone et le PC (découverte, canal chiffré, écran
+Appareils) », suivi d'un commit « test: … » (dossier temporaire d'un test, ce statut), non poussés. Reste l'action de l'utilisateur ci-dessous (appairage à la main), que l'orchestrateur lui
 transmet.
 
 ### Action de l'utilisateur : faire un appairage soi-même
