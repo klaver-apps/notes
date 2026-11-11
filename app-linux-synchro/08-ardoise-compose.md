@@ -180,8 +180,12 @@ Aucune.
   proposer. Même chose pour l'accent (préréglages seulement : pas de schéma tonal depuis une couleur source sur le PC).
 - Les composants du PC reprennent le code Compose de Commons (Android) adapté au PC : à terme, un module Kotlin Multiplatform
   d'Ardoise dans Commons éviterait ce double code (hors périmètre, voir « Choix à vérifier »).
+- `desktop/build.gradle.kts` : l'accesseur `compose.runtime` (runtime Compose pour compiler le générateur) est déprécié par le
+  plugin (avertissement à la configuration) ; le remplacer par la coordonnée directe si l'avertissement gêne.
 - `ArdoiseTopAppBar` prend un `TopAppBarScrollBehavior` (API expérimentale de Material 3) : l'appelant met
   `@OptIn(ExperimentalMaterial3Api::class)`.
+- **Fin** : commit `18104f2f` (« feat: Ardoise en Compose pour l'app PC, généré depuis Commons ») sur `sous-etape-08`, puis ce
+  commit de documentation. Non poussé, non fusionné.
 
 ## Questions pour l'utilisateur
 
