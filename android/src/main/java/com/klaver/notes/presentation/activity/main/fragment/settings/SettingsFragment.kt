@@ -34,11 +34,13 @@ import com.klaver.commons.extensions.getProperTextColor
 import com.klaver.commons.helpers.MEDIUM_ALPHA
 import com.klaver.commons.models.RadioItem
 import com.klaver.notes.R
+import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.databinding.DialogImportBinding
 import com.klaver.notes.databinding.DialogTextInputBinding
 import com.klaver.notes.databinding.FragmentSettingsBinding
 import com.klaver.notes.presentation.activity.DatabaseAction
 import com.klaver.notes.presentation.activity.DatabaseTransitionActivity
+import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.format
@@ -67,16 +69,21 @@ import com.klaver.notes.utils.getExtraBooleanFromBundleOrIntent
 import com.klaver.notes.utils.security.AuthenticatorProvider
 import com.klaver.notes.utils.toReadablePath
 import com.klaver.notes.utils.wrapWithChooser
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class SettingsFragment : Fragment() {
 
     private val model: SettingsViewModel by viewModel()
+    private val syncDevices: SyncDevices by inject()
 
     private lateinit var importBackupActivityResultLauncher: ActivityResultLauncher<Intent>
     private lateinit var exportBackupActivityResultLauncher: ActivityResultLauncher<Intent>
@@ -101,7 +108,30 @@ class SettingsFragment : Fragment() {
             setupSecurity(binding)
             setupSettings(binding)
         }
+        setupDevices(binding)
         return binding.root
+    }
+
+    /** "Devices": the paired devices, named in the row; the screen pairs and forgets them. */
+    private fun setupDevices(binding: FragmentSettingsBinding) {
+        binding.DevicesHolder.setOnClickListener {
+            (activity as? MainActivity)?.navigateWithAnimation(R.id.Devices)
+        }
+        viewLifecycleOwnerLiveData.observe(this) { owner ->
+            owner?.repeatOnLifecycleScope {
+                val names =
+                    withContext(Dispatchers.IO) {
+                        try {
+                            syncDevices.paired.all().map { it.name }
+                        } catch (e: IOException) {
+                            emptyList()
+                        }
+                    }
+                binding.PairedDevicesSummary.text =
+                    if (names.isEmpty()) getString(R.string.sync_no_paired_device)
+                    else names.joinToString(", ")
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

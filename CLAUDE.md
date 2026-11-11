@@ -73,12 +73,55 @@ kill -TERM $!
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/capture.png [--capture-delay 1500]
 ```
 
+### Synchro et appairage (desktop)
+
+L'app écoute sur **47231/tcp** et s'annonce sur le réseau local par mDNS (`_notes-sync._tcp`), avec ou sans fenêtre. Pendant les
+essais qui n'ont pas besoin du téléphone : `--sync-port 0 --no-discovery` (port libre choisi par le système, aucune annonce) ou
+`--no-sync` (aucun réseau). Une seule app par dossier de données (code de sortie 4 sinon).
+
+```bash
+# Sans fenêtre, comme les tests : port libre, pas d'annonce
+desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --sync-port 0 --no-discovery &
+
+# Commandes envoyées à l'app déjà lancée avec ce dossier de données (code 0 : ok, 1 : refus, 3 : aucune app lancée)
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control status        # JSON : port, appairage en cours, appareils
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing open"
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing accept 123456"   # le code affiché par status
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing reject"
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing close"
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "forget <identité>"
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "send <identité> <texte>"  # essais du canal
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control received                   # derniers textes reçus
+
+# Fenêtre ouverte sur l'écran « Appareils » (les demandes d'appairage ne sont acceptées que tant qu'il est ouvert)
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --devices"
+./gradlew :desktop:captureWindow -Pcapture.devices        # capture de cet écran (port libre, pas d'annonce)
+
+# Vérifier l'annonce mDNS depuis le laptop (avahi-utils)
+avahi-browse -rt _notes-sync._tcp
+```
+
+- **Fichiers** : `<dossier de données>/sync/identity.p12` (clé de l'appareil, lisible par l'utilisateur seul) et `sync/devices.json`
+  (appareils appairés). Le canal de commandes est le socket Unix `control.sock` du dossier de données (dans `$XDG_RUNTIME_DIR` si le
+  chemin est trop long).
+- **Côté Android (build debug seulement)**, envoyer un texte à l'appareil appairé et lire sa réponse :
+  `adb -s <série> shell am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC_SEND --es text "bonjour"`,
+  puis `adb -s <série> logcat -d -s NotesSyncDebug`. Ouvrir directement l'écran « Appareils » : extra entier
+  `notallyx.intent.extra.FRAGMENT_TO_OPEN` = `R.id.Devices` (valeur dans `android/build/intermediates/runtime_symbol_list/debug/*/R.txt`).
+- Détails du protocole et de l'interface pour la synchro : `app-linux-synchro/05-transport-appairage.md`.
+
+### Divers (desktop)
+
 - **Dossier de données** : option `--data-dir <dossier>`, sinon variable `NOTES_DATA_DIR`, sinon `$XDG_DATA_HOME/com.klaver.notes`
   (par défaut `~/.local/share/com.klaver.notes`, le vrai dossier de l'utilisateur : jamais pendant les essais). `:desktop:test` fixe
   `NOTES_DATA_DIR` sur `desktop/build/tmp/test-data` ; les tests créent leurs propres dossiers temporaires.
 - **Journal** : sortie d'erreur et `<dossier de données>/logs/notes-desktop.log`.
 - **Captures** : jamais d'outil de capture du système (`spectacle`, `grim`, `import`…), seulement `captureWindow`/`--capture` ou les
-  tests Roborazzi. Le journal donne la taille de la fenêtre, l'échelle (HiDPI) et le rendu utilisé.
+  tests Roborazzi. Le journal donne la taille de la fenêtre, l'échelle (HiDPI) et le rendu utilisé. La fenêtre d'une capture ne prend
+  pas le focus (l'utilisateur continue de taper ailleurs) ; préférer quand même les tests hors écran, et éviter d'ouvrir la fenêtre en
+  série.
+- **Arrêt avec fenêtre** : `Main.kt` arrête lui-même le processus après la fermeture de la fenêtre (synchro fermée, courte attente,
+  code de sortie). Ne pas revenir à l'arrêt immédiat par Compose (`exitProcessOnExit`) : le processus se bloque une fois sur deux.
 - **Wayland** : l'app tourne par XWayland (`XToolkit`, rendu OpenGL). Avec le réglage KDE actuel (applications X11 mises à l'échelle
   par KWin), l'app voit une échelle 1 et KWin l'agrandit.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).

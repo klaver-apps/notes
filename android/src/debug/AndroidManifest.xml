@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!--
+            Builds de debug seulement : envoie un message à l'appareil appairé depuis adb, pour les essais de la
+            synchronisation par script (voir SyncDebugReceiver). Absent des builds release et beta.
+        -->
+        <receiver
+            android:name=".debug.SyncDebugReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.klaver.notes.debug.SYNC_SEND" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

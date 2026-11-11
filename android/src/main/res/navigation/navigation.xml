@@ -60,6 +60,12 @@
         android:name="com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment"
         android:label="@string/settings" />
 
+    <!-- Appareils avec lesquels le téléphone se synchronise (appairage), ouvert depuis les réglages -->
+    <fragment
+        android:id="@+id/Devices"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.DevicesFragment"
+        android:label="@string/sync_devices" />
+
     <fragment
         android:id="@+id/Search"
         android:name="com.klaver.notes.presentation.activity.main.fragment.SearchFragment"

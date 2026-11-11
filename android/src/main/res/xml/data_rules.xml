@@ -7,6 +7,10 @@
         <exclude
             domain="database"
             path="." />
+        <!-- Appareils appairés : liés à l'identité de ce téléphone (Keystore), qui ne se transfère pas -->
+        <exclude
+            domain="file"
+            path="sync/" />
     </cloud-backup>
     <device-transfer>
         <exclude
@@ -15,5 +19,9 @@
         <exclude
             domain="database"
             path="." />
+        <!-- Appareils appairés : liés à l'identité de ce téléphone (Keystore), qui ne se transfère pas -->
+        <exclude
+            domain="file"
+            path="sync/" />
     </device-transfer>
 </data-extraction-rules>

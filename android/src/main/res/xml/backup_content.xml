@@ -14,4 +14,8 @@
     <exclude
         domain="database"
         path="." />
+    <!-- Appareils appairés : liés à l'identité de ce téléphone (Keystore), qui ne se transfère pas -->
+    <exclude
+        domain="file"
+        path="sync/" />
 </full-backup-content>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ligne de l'écran « Appareils » : un nom et, dessous, un état ou une action (ligne de réglage de Commons). -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsHolderTextViewStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.klaver.commons.views.MyTextView
+        android:id="@+id/DeviceName"
+        style="@style/SettingsTextLabelStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/DeviceStatus"
+        style="@style/SettingsTextValueStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/DeviceName" />
+
+</RelativeLayout>

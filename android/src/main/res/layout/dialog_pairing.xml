@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appairage : le code à comparer avec celui de l'autre appareil, puis l'attente de sa réponse. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/ardoise_space_6"
+    android:paddingTop="@dimen/ardoise_space_4"
+    android:paddingEnd="@dimen/ardoise_space_6">
+
+    <TextView
+        android:id="@+id/PairingMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Ardoise.Body" />
+
+    <TextView
+        android:id="@+id/PairingCode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:paddingTop="@dimen/ardoise_space_4"
+        android:paddingBottom="@dimen/ardoise_space_4"
+        android:textAppearance="@style/TextAppearance.Ardoise.LargeTitle"
+        android:textIsSelectable="false" />
+
+    <TextView
+        android:id="@+id/PairingWaiting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/sync_pairing_waiting"
+        android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
+        android:textColor="?android:attr/textColorSecondary"
+        android:visibility="gone" />
+
+</LinearLayout>
