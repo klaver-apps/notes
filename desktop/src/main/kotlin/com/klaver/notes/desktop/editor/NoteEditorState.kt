@@ -9,6 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.klaver.notes.desktop.data.StoredNote
+import com.klaver.notes.desktop.editor.list.ItemMatch
+import com.klaver.notes.desktop.editor.list.ListEditorState
+import com.klaver.notes.desktop.editor.list.ListItemSort
+import com.klaver.notes.desktop.editor.list.listItemsOfText
 import com.klaver.notes.desktop.main.isEmpty
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
@@ -16,6 +20,7 @@ import com.klaver.notes.shared.model.MAX_NOTE_TEXT_LENGTH
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.dateWithoutMove
 import com.klaver.notes.shared.model.datedForSave
 import com.klaver.notes.shared.model.isSameAs
@@ -80,6 +85,8 @@ class NoteEditorState(
     private val writes: (suspend () -> Unit) -> Unit = { block -> scope.launch { block() } },
     private val clock: () -> Long = System::currentTimeMillis,
     private val onEvent: (EditorEvent) -> Unit = {},
+    /** Where the checked items of a list go (Android: a setting, see the sous-étape 14). */
+    private val listSorting: ListItemSort = ListItemSort.DEFAULT,
 ) {
     /** The identity of the note, `null` while a new note is not created. */
     var id: String? by mutableStateOf(id)
@@ -125,8 +132,41 @@ class NoteEditorState(
     /** The move made in the editor, told once the note is saved ([EditorEvent.Moved]). */
     private var moveFrom: NoteFolder? = null
 
+    /** The items of a list, `null` for a note. */
+    var list: ListEditorState? by mutableStateOf(null)
+        private set
+
     init {
         if (id != null) hold(id)
+        if (initial.type == NoteType.LIST) {
+            val list = newList(initial.items)
+            // As Android: an empty list gets an item to write in, with the focus
+            if (list.manager.allItems.isEmpty()) list.focusFirst()
+            this.list = list
+            // The items as the editor has them (Android saves them so when it closes)
+            note = note.copy(items = list.noteItems())
+        }
+    }
+
+    private fun newList(items: List<NoteItem>): ListEditorState =
+        ListEditorState(
+            items,
+            sorting = listSorting,
+            clock = clock,
+            noteKey = id,
+            onStep = { step ->
+                history.push(step)
+                itemsChanged()
+            },
+            onItemsChanged = ::itemsChanged,
+            onSeal = history::seal,
+            onEndSearch = { if (searchQuery != null) closeSearch() },
+        )
+
+    /** The items of the list changed: the note follows them. */
+    private fun itemsChanged() {
+        val list = list ?: return
+        update { it.copy(items = list.noteItems()) }
     }
 
     // --- The text fields ---
@@ -443,6 +483,17 @@ class NoteEditorState(
     /** Makes again the change taken back; returns the field it was made in. */
     fun redo(): EditorField? = history.redo()?.also { apply(it, undo = false) }?.field
 
+    private fun apply(step: EditStep, undo: Boolean) {
+        when (step) {
+            is FieldChange -> apply(step, undo)
+            is ListStep -> {
+                list?.restore(if (undo) step.before else step.after)
+                list?.let { list -> note = note.copy(items = list.noteItems()) }
+                changed()
+            }
+        }
+    }
+
     private fun apply(change: FieldChange, undo: Boolean) {
         val selection = if (undo) change.selectionBefore else change.selectionAfter
         when (change.field) {
@@ -458,6 +509,7 @@ class NoteEditorState(
                     (if (undo) change.runsBefore else change.runsAfter).within(text.length),
                 )
             }
+            EditorField.ITEMS -> Unit
         }
         changed()
     }
@@ -494,8 +546,36 @@ class NoteEditorState(
         )
     }
 
-    /** The items of a list (provisional editor of the lists, until the sous-étape 11). */
-    fun setItems(items: List<NoteItem>) = update { it.copy(items = items) }
+    /**
+     * Makes the note a list, or the list a note ("Convert to list", "Convert to note" of Android,
+     * `NoteModel.convertTo`): the lines of the text become items (their list syntax taken off), the
+     * items the lines of the text. The history starts again, as in the editor Android opens then.
+     */
+    fun convert() {
+        val list = list
+        if (list != null) {
+            val text = list.shownBodies().joinToString("\n")
+            this.list = null
+            body = TextFieldValue(text)
+            runs = emptyList()
+            note =
+                note.copy(
+                    type = NoteType.NOTE,
+                    body = text,
+                    spans = emptyList(),
+                    items = emptyList(),
+                )
+        } else {
+            val items = listItemsOfText(body.text)
+            body = TextFieldValue("")
+            runs = emptyList()
+            note = note.copy(type = NoteType.LIST, body = "", spans = emptyList(), items = items)
+            this.list = newList(items)
+        }
+        closeSearch()
+        history.clear()
+        changed()
+    }
 
     /**
      * Moves the note to [folder] (archive, bin, restore): saved when the editor closes, which the
@@ -598,7 +678,10 @@ class NoteEditorState(
     /** The note [merged] in the editor, the fields following its title and its text. */
     private fun applyMerged(merged: Note) {
         val textChanged =
-            merged.title != note.title || merged.body != note.body || merged.spans != note.spans
+            merged.title != note.title ||
+                merged.body != note.body ||
+                merged.spans != note.spans ||
+                merged.items != note.items
         if (merged.title != note.title) {
             title =
                 TextFieldValue(merged.title, title.selection.following(title.text, merged.title))
@@ -607,7 +690,13 @@ class NoteEditorState(
             body = TextFieldValue(merged.body, body.selection.following(body.text, merged.body))
             runs = merged.spans.toStyleRuns().within(merged.body.length)
         }
+        if (merged.type != note.type) {
+            list = if (merged.type == NoteType.LIST) newList(merged.items) else null
+        } else if (merged.items != note.items) {
+            list?.load(merged.items)
+        }
         note = merged
+        list?.let { list -> note = note.copy(items = list.noteItems()) }
         if (textChanged) {
             // The steps of "Undo" were made on a text that is not there any more
             history.clear()
@@ -686,8 +775,24 @@ class NoteEditorState(
 
     /** Where the searched text is in the text of the note. */
     val searchResults: List<IntRange> by derivedStateOf {
-        searchQuery?.let { body.text.occurrencesOf(it) } ?: emptyList()
+        searchQuery?.takeIf { list == null }?.let { body.text.occurrencesOf(it) } ?: emptyList()
     }
+
+    /** Where the searched text is in the items of a list, in the order shown. */
+    val listMatches: List<ItemMatch> by derivedStateOf {
+        val list = list
+        val query = searchQuery
+        if (list == null || query == null) emptyList()
+        else {
+            // Read: the matches follow the changes of the items
+            list.version
+            list.matches(query)
+        }
+    }
+
+    /** How many times the searched text is found. */
+    val searchCount: Int
+        get() = if (list != null) listMatches.size else searchResults.size
 
     fun openSearch() {
         if (searchQuery == null) searchQuery = ""
@@ -695,12 +800,12 @@ class NoteEditorState(
 
     fun setSearch(query: String) {
         searchQuery = query
-        searchPosition = if (searchResults.isEmpty()) -1 else 0
+        searchPosition = if (searchCount == 0) -1 else 0
     }
 
     /** The next occurrence ([step] 1) or the previous one (-1), around the ends. */
     fun moveSearch(step: Int) {
-        val count = searchResults.size
+        val count = searchCount
         if (count == 0) return
         searchPosition = ((searchPosition + step) % count + count) % count
     }

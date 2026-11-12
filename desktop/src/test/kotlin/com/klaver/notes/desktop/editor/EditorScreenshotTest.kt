@@ -105,7 +105,7 @@ class EditorScreenshotTest {
     /** A new note: its fields empty. */
     @Test fun newNoteLight() = capture("Editor_new_light", dark = false, open = null)
 
-    /** A list, its items edited the provisional way until the sous-étape 11. */
+    /** A list of the sample notes (its editor: the sous-étape 11, images List_*). */
     @Test
     fun listDark() =
         capture("Editor_list_dark", dark = true, open = MainTestData.id("Courses de la semaine"))
