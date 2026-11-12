@@ -16,6 +16,7 @@ import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
 import java.sql.SQLException
 import kotlinx.coroutines.CoroutineScope
@@ -79,7 +80,10 @@ sealed interface Screen {
         val session: EditorSession = EditorSession(id),
     ) : Screen
 
-    /** Reserved for the sous-étape 17: hidden until [DesktopFeatures.reminders]. */
+    /**
+     * The notes with reminders (sous-étape 17, chip "Reminders"), upcoming, elapsed or all
+     * ([MainModel.reminderFilter]), as `RemindersFragment` of Android.
+     */
     data object Reminders : Screen
 
     /**
@@ -114,13 +118,20 @@ sealed interface Screen {
  */
 object DesktopFeatures {
     /** Chip "Reminders" and the reminder of the cards (sous-étape 17). */
-    const val reminders = false
+    const val reminders = true
 
     /** Entry "Hidden notes" of the menu and action "Hide" of the selection (sous-étape 13). */
     const val hiddenNotes = true
 
     /** Entry "Settings" of the menu (sous-étape 14). */
     const val settings = true
+}
+
+/** The reminders the screen of the reminders shows (Android: `FilterOptions`). */
+enum class ReminderFilter {
+    UPCOMING,
+    ELAPSED,
+    ALL,
 }
 
 /** How the notes are laid out: one column, or cards side by side. */
@@ -326,6 +337,9 @@ class MainModel(
     /** The folder searched (chips of the search). */
     val searchFolder = MutableStateFlow(NoteFolder.NOTES)
 
+    /** The reminders shown by [Screen.Reminders] (Android: upcoming when the screen opens). */
+    val reminderFilter = MutableStateFlow(ReminderFilter.UPCOMING)
+
     val display =
         MutableStateFlow(
             DisplayOptions(
@@ -433,6 +447,10 @@ class MainModel(
                     }
                 is Screen.LabelNotes ->
                     NoteQuery.ofLabel(screen.label, sort).copy(keyword = keyword)
+                Screen.Reminders ->
+                    if (keyword.isNotEmpty()) {
+                        NoteQuery(folders = setOf(source.folder), keyword = keyword, sort = sort)
+                    } else return database.observe { notesWithReminders() }
                 Screen.Archived -> NoteQuery(folders = setOf(NoteFolder.ARCHIVED), sort = sort)
                 Screen.Deleted -> NoteQuery(folders = setOf(NoteFolder.DELETED), sort = sort)
                 else -> return flowOf(emptyList())
@@ -956,6 +974,34 @@ class MainModel(
         }
         openNote(stored)
         return true
+    }
+
+    /**
+     * Opens the note of the notification of a reminder (sous-étape 17), above a root screen; a
+     * hidden note once the hidden notes are unlocked, above them (Android: the notification of a
+     * hidden note asks for the lock of the screen).
+     */
+    fun openReminderNote(id: String) {
+        scope.launch {
+            val stored = database.note(id)
+            if (stored == null) {
+                _feedback.emit(Feedback(FeedbackKind.CANT_FIND_NOTE, undo = null))
+                return@launch
+            }
+            if (stored.note.hidden) {
+                if (!lock.unlockHiddenNotes()) return@launch
+                open(Screen.HiddenNotes())
+            }
+            openNote(stored)
+        }
+    }
+
+    /**
+     * Gives the note [id] the reminders [reminders] (sous-étape 17), without changing its date, as
+     * Android writes them (`BaseNoteDao.updateReminders`); an editor open on the note merges them.
+     */
+    suspend fun setReminders(id: String, reminders: List<NoteReminder>) {
+        database.write { updateNote(id) { it.copy(reminders = reminders) } }
     }
 
     /**

@@ -6,25 +6,28 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 
-/** What the system tray, a second launch or the window ask of the app. */
-enum class AppRequest {
+/** What the system tray, a second launch, a notification or the window ask of the app. */
+sealed interface AppRequest {
     /** Show the window: open it again if it was closed, else bring it to the front. */
-    SHOW,
+    data object SHOW : AppRequest
 
     /** The same, on a new note. */
-    NEW_NOTE,
+    data object NEW_NOTE : AppRequest
 
     /**
      * Show the window without taking the focus from the window in use (trials by a script:
      * `--control "window show-unfocused"`).
      */
-    SHOW_UNFOCUSED,
+    data object SHOW_UNFOCUSED : AppRequest
 
     /** Close the window, as its close button does (trials by a script). */
-    CLOSE_WINDOW,
+    data object CLOSE_WINDOW : AppRequest
 
     /** Stop the app (synchronisation included). */
-    QUIT,
+    data object QUIT : AppRequest
+
+    /** Show the window on the note [id] (the notification of a reminder, sous-étape 17). */
+    data class OpenNote(val id: String) : AppRequest
 }
 
 /**

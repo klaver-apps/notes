@@ -392,8 +392,10 @@ internal fun LabelTags(
     editable: Boolean,
     onRemove: (String) -> Unit,
     onAdd: () -> Unit,
+    /** The reminder of the note (sous-étape 17), before its labels. */
+    reminder: (@Composable () -> Unit)? = null,
 ) {
-    if (labels.isEmpty() && !editable) return
+    if (labels.isEmpty() && !editable && reminder == null) return
     FlowRow(
         modifier =
             Modifier.fillMaxWidth()
@@ -406,6 +408,7 @@ internal fun LabelTags(
         horizontalArrangement = Arrangement.spacedBy(TAG_SPACING),
         verticalArrangement = Arrangement.spacedBy(TAG_SPACING),
     ) {
+        reminder?.invoke()
         labels.forEach { label -> LabelTag(label, ink, editable, onRemove) }
         if (editable) AddLabelTag(ink, onAdd)
     }

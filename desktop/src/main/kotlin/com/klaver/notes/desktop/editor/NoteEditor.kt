@@ -96,13 +96,17 @@ import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsDialog
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.Screen
+import com.klaver.notes.desktop.main.isEmpty
 import com.klaver.notes.desktop.main.needsLightInk
 import com.klaver.notes.desktop.main.noteColor
 import com.klaver.notes.desktop.main.noteInk
+import com.klaver.notes.desktop.reminders.NoteRemindersDialog
+import com.klaver.notes.desktop.reminders.ReminderChip
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.action_delete_forever
 import com.klaver.notes.desktop.resources.action_export
 import com.klaver.notes.desktop.resources.action_labels
+import com.klaver.notes.desktop.resources.action_reminder
 import com.klaver.notes.desktop.resources.add_images
 import com.klaver.notes.desktop.resources.archive
 import com.klaver.notes.desktop.resources.attach_file
@@ -240,6 +244,7 @@ private fun NoteEditorScreen(
     var linkRequest by remember { mutableStateOf<LinkRequest?>(null) }
     var notePick by remember { mutableStateOf<NotePick?>(null) }
     var labelsDialog by remember { mutableStateOf(false) }
+    var remindersDialog by remember { mutableStateOf(false) }
     var confirmDeleteForever by remember { mutableStateOf(false) }
     var exportDialog by remember { mutableStateOf(false) }
     var confirmDeleteChecked by remember { mutableStateOf(false) }
@@ -497,6 +502,13 @@ private fun NoteEditorScreen(
                                     }
                                 },
                                 onLabels = { labelsDialog = true },
+                                onReminders = {
+                                    scope.launch {
+                                        // A new note is created first, as Android saves it
+                                        if (state.id == null) state.save()
+                                        if (state.id != null) remindersDialog = true
+                                    }
+                                },
                                 onExport =
                                     if (LocalBackups.current != null) ({ exportDialog = true })
                                     else null,
@@ -611,6 +623,17 @@ private fun NoteEditorScreen(
                                 editable = note.folder != NoteFolder.DELETED,
                                 onRemove = state::removeLabel,
                                 onAdd = { labelsDialog = true },
+                                reminder =
+                                    if (note.reminders.isNotEmpty()) {
+                                        {
+                                            ReminderChip(
+                                                note.reminders,
+                                                model.clock(),
+                                                ink,
+                                                onClick = { remindersDialog = true },
+                                            )
+                                        }
+                                    } else null,
                             )
                             when (note.type) {
                                 NoteType.NOTE ->
@@ -826,6 +849,19 @@ private fun NoteEditorScreen(
         // The note as the editor shows it now, saved or not yet
         ExportNotesDialog(model, listOf(state.note), onDismiss = { exportDialog = false })
     }
+    if (remindersDialog) {
+        NoteRemindersDialog(
+            reminders = note.reminders,
+            now = model.clock,
+            onChange = { reminders ->
+                state.id?.let { id -> scope.launch { model.setReminders(id, reminders) } }
+            },
+            onDismiss = {
+                remindersDialog = false
+                focus(null)
+            },
+        )
+    }
     if (labelsDialog) {
         val allLabels by model.labels.collectAsState()
         LabelsDialog(
@@ -895,6 +931,7 @@ private fun editorMenu(
     state: NoteEditorState,
     onSearch: () -> Unit,
     onLabels: () -> Unit,
+    onReminders: () -> Unit,
     onExport: (() -> Unit)?,
     onConvert: () -> Unit,
     onCheckAll: (Boolean) -> Unit,
@@ -934,6 +971,14 @@ private fun editorMenu(
             listOfNotNull(
                 listOfNotNull(
                     search,
+                    // Sous-étape 17, as the sheet of Android: the reminders of the note (a new note
+                    // has some content first)
+                    ArdoiseMenuItem(
+                        stringResource(Res.string.action_reminder),
+                        onReminders,
+                        NotesIcons.Notifications,
+                        enabled = state.id != null || !note.isEmpty(),
+                    ),
                     ArdoiseMenuItem(
                         stringResource(Res.string.action_labels),
                         onLabels,

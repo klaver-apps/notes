@@ -11,6 +11,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseListRow
 import com.klaver.notes.desktop.ardoise.ArdoiseRowTrailing
 import com.klaver.notes.desktop.lock.LockSettingsSection
 import com.klaver.notes.desktop.main.Screen
+import com.klaver.notes.desktop.reminders.ReminderSettingsSection
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.advanced
 import com.klaver.notes.desktop.resources.desktop_data_folder
@@ -34,6 +35,7 @@ object SettingsSections {
             BackupSettingsSection,
             SyncSettingsSection,
             SecuritySettingsSection,
+            ReminderSettingsSection,
             DesktopIntegrationSettingsSection,
             AdvancedSettingsSection,
             ManageSettingsSection,

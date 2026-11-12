@@ -17,6 +17,7 @@ import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.sync.AttachmentHashes
 import com.klaver.notes.data.sync.NotesBeingEdited
@@ -37,6 +38,7 @@ import com.klaver.notes.utils.backup.importZip
 import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
+import com.klaver.notes.utils.scheduleReminder
 import java.io.File
 import java.net.InetSocketAddress
 import kotlin.concurrent.thread
@@ -63,7 +65,8 @@ import org.koin.core.component.inject
  * `files/sync-debug/` to attach, `audio` = a recording of `files/sync-debug/` to attach (added as
  * the editor adds a recording, `importAudio`), `synth-audio` = seconds of a tone of `hz` Hz (440 by
  * default) recorded by the encoder of the phone (AAC in MPEG-4, as `MediaRecorder`), `hidden` =
- * true, `list` = true for a list whose items are the lines of `body`), `probe-audio` (`id`: each
+ * true, `list` = true for a list whose items are the lines of `body`, `reminder-at` = a reminder at
+ * this date in milliseconds, its alarm set as the editor sets it), `probe-audio` (`id`: each
  * recording of the note read by `MediaMetadataRetriever` and prepared by `MediaPlayer`, as the
  * player of the app does: its length, or the error), `update` (`id` = identity of the note,
  * `title`, `body`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good), `label`
@@ -183,12 +186,19 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                         images = listOfNotNull(image),
                         files = emptyList(),
                         audios = listOfNotNull(audio),
-                        reminders = emptyList(),
+                        reminders =
+                            listOfNotNull(
+                                text("reminder-at")?.toLongOrNull()?.let {
+                                    Reminder(0, java.util.Date(it), null)
+                                }
+                            ),
                         viewMode = NoteViewMode.EDIT,
                         isPinnedToStatus = false,
                         hidden = text("hidden") == "true",
                     )
                 val noteId = notes.insert(created)
+                // As the editor does for a reminder added (NoteModel.addReminder)
+                created.reminders.forEach { app.scheduleReminder(noteId, it) }
                 ok("id" to sync.getNoteSync(noteId)?.syncId)
             }
             "update" -> {

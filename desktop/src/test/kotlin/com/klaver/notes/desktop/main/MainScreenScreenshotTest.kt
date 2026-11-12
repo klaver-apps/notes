@@ -9,6 +9,7 @@ import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.shared.model.NoteType
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
+import java.util.TimeZone
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -21,18 +22,23 @@ import org.junit.Test
 @OptIn(ExperimentalTestApi::class)
 class MainScreenScreenshotTest {
     private lateinit var defaultLocale: Locale
+    private lateinit var defaultZone: TimeZone
     private lateinit var data: MainTestData
 
     @Before
     fun setUp() {
         defaultLocale = Locale.getDefault()
+        defaultZone = TimeZone.getDefault()
         Locale.setDefault(Locale.FRANCE)
+        // The time of the reminder of a card (sous-étape 17) doesn't depend on the computer
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
         data = MainTestData()
     }
 
     @After
     fun tearDown() {
         Locale.setDefault(defaultLocale)
+        TimeZone.setDefault(defaultZone)
         data.close()
     }
 

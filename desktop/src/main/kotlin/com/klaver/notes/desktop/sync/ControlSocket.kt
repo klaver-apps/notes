@@ -57,6 +57,12 @@ interface AppCommands {
 
     /** The window and the system tray, in JSON. */
     fun statusJson(): String
+
+    /**
+     * The notifications of the reminders (sous-étape 17): `status` (JSON), `close` (takes away the
+     * notifications the app shows); `null` without them.
+     */
+    fun reminders(action: String): String? = null
 }
 
 /**
@@ -78,6 +84,8 @@ interface AppCommands {
  * window show-unfocused    shows the window without taking the focus (trials)
  * window close             closes the window, as its close button (trials)
  * window status            whether the window is open and the icon of the system tray shown, in JSON
+ * reminders status         the notifications of the reminders: on or off, shown, next one, in JSON
+ * reminders close          takes away the notifications of reminders the app shows (trials)
  * quit                     stops the app, as "Quit" of the system tray
  * ```
  *
@@ -247,6 +255,12 @@ class ControlSocket(
                             "window show|new-note|show-unfocused|close|status"
                         )
                 }
+            }
+            "reminders" -> {
+                val app = app ?: return "error: no reminders"
+                val action = words.getOrNull(1)
+                require(action == "status" || action == "close") { "reminders status|close" }
+                app.reminders(action)?.let { "ok\n$it".trimEnd() } ?: "error: no reminders"
             }
             "quit" -> {
                 val app = app ?: return "error: not here"

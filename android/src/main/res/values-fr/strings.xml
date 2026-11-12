@@ -278,7 +278,7 @@
         <item quantity="other">%1$s notes sont trop volumineuses pour être sauvegardées ; elles ont été tronquées à %2$s caractères</item>
     </plurals>
     <string name="of_the_month">%1$s du mois</string>
-    <string name="of_the_month_last">Dernier jour du%1$s mois</string>
+    <string name="of_the_month_last">Dernier %1$s du mois</string>
     <string name="open_link">Ouvrir le lien</string>
     <string name="open_note">Ouvrir la note</string>
     <string name="others">Autres</string>
@@ -679,4 +679,14 @@
     <string name="desktop_import_failed">Les notes n\'ont pas pu être importées. Voir le journal de Notes.</string>
     <string name="desktop_export_failed">Les notes n\'ont pas pu être exportées.</string>
     <string name="desktop_import_folder">Importer un dossier</string>
+
+    <!-- Rappels de l'app PC (sous-étape 17) -->
+    <string name="desktop_reminder_late">Rappel manqué : %1$s</string>
+    <string name="desktop_hidden_note_notification">Cliquez pour l\'afficher avec le mot de passe de votre session</string>
+    <string name="desktop_reminders_notify">Notifier sur cet ordinateur</string>
+    <string name="desktop_reminders_notify_summary">À l\'heure de chaque rappel, même fenêtre fermée</string>
+    <string name="desktop_reminders_footer">Votre téléphone notifie les mêmes rappels. Un rappel manqué pendant que Notes ne tournait pas est notifié à son lancement, jusqu\'à un jour après.</string>
+    <string name="desktop_edit_reminder">Modifier le rappel</string>
+    <string name="desktop_repetition_custom_choice">Personnalisée…</string>
+    <string name="desktop_date_invalid">Saisissez une date valide</string>
 </resources>

@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,7 +80,10 @@ import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SortDirection
 import com.klaver.notes.desktop.data.StoredNote
+import com.klaver.notes.desktop.reminders.reminderEntries
+import com.klaver.notes.desktop.reminders.reminderRows
 import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.all
 import com.klaver.notes.desktop.resources.app_title
 import com.klaver.notes.desktop.resources.archived
 import com.klaver.notes.desktop.resources.archived_chip
@@ -91,6 +95,7 @@ import com.klaver.notes.desktop.resources.deleted
 import com.klaver.notes.desktop.resources.deleted_chip
 import com.klaver.notes.desktop.resources.desktop_empty_hidden_notes_message
 import com.klaver.notes.desktop.resources.edit_labels
+import com.klaver.notes.desktop.resources.elapsed
 import com.klaver.notes.desktop.resources.empty_archived_title
 import com.klaver.notes.desktop.resources.empty_bin
 import com.klaver.notes.desktop.resources.empty_bin_title
@@ -103,6 +108,7 @@ import com.klaver.notes.desktop.resources.empty_lists_message
 import com.klaver.notes.desktop.resources.empty_lists_title
 import com.klaver.notes.desktop.resources.empty_notes_message
 import com.klaver.notes.desktop.resources.empty_notes_title
+import com.klaver.notes.desktop.resources.empty_reminders_title
 import com.klaver.notes.desktop.resources.empty_search_title
 import com.klaver.notes.desktop.resources.empty_unlabeled_title
 import com.klaver.notes.desktop.resources.grid
@@ -138,10 +144,12 @@ import com.klaver.notes.desktop.resources.sort_reverse_order
 import com.klaver.notes.desktop.resources.sort_z_a
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.unlabeled
+import com.klaver.notes.desktop.resources.upcoming
 import com.klaver.notes.desktop.resources.view_and_sort
 import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -156,6 +164,10 @@ const val CHIP_TAG = "chip-"
 const val FOLDER_CHIP_TAG = "folder-chip-"
 const val HIDDEN_FOLDER_CHIP_TAG = "hidden-folder-chip-"
 const val HIDDEN_NOTES_BAR_TAG = "hidden-notes-bar"
+const val REMINDER_FILTER_TAG = "reminder-filter"
+
+/** How often the screen of the reminders looks at the time again (what is due, what is past). */
+private const val REMINDERS_REFRESH_MILLIS = 30_000L
 
 /**
  * A screen of notes: the root screens (overview, a label, the notes without label: large title,
@@ -704,6 +716,21 @@ private fun NotesList(
     thumbnails: Thumbnails?,
 ) {
     val entries = remember(notes) { sectioned(notes.orEmpty()) }
+    // The screen of the reminders (sous-étape 17): rows by period, seen at a time that goes on
+    val reminderFilter by model.reminderFilter.collectAsState()
+    val now by
+        produceState(model.clock(), model) {
+            while (true) {
+                delay(REMINDERS_REFRESH_MILLIS)
+                value = model.clock()
+            }
+        }
+    val reminderEntries =
+        if (screen == Screen.Reminders && !searching) {
+            remember(notes, reminderFilter, now) {
+                reminderEntries(notes.orEmpty(), reminderFilter, now)
+            }
+        } else null
     val gridState = rememberLazyStaggeredGridState()
     val selectionActive = selection.isNotEmpty()
     val keyboard = LocalWindowInfo.current
@@ -745,42 +772,64 @@ private fun NotesList(
                     HiddenFilters(model, screen, searching)
                 }
             }
-            items(
-                entries,
-                key = { it.key },
-                span = {
-                    if (it is ListEntry.Header) StaggeredGridItemSpan.FullLine
-                    else StaggeredGridItemSpan.SingleLane
-                },
-            ) { entry ->
-                when (entry) {
-                    is ListEntry.Header -> SectionHeader(entry.section, othersInfo)
-                    is ListEntry.Card -> {
-                        val stored = entry.note
-                        NoteCard(
-                            stored = stored,
-                            options = display.cards,
-                            sortBy = display.sort.by,
-                            keyword = keyword,
-                            selected = stored.id in selection,
-                            selectionActive = selectionActive,
-                            thumbnails = thumbnails,
-                            onClick = {
-                                val modifiers = keyboard.keyboardModifiers
-                                when {
-                                    modifiers.isShiftPressed && selectionActive ->
-                                        model.selectRange(stored.id)
-                                    modifiers.isCtrlPressed || selectionActive ->
-                                        model.toggleSelection(stored.id)
-                                    else -> model.openNote(stored)
-                                }
-                            },
-                            onSecondaryClick = { model.toggleSelection(stored.id) },
-                        )
+            if (reminderEntries != null) {
+                reminderRows(
+                    reminderEntries,
+                    now,
+                    selection,
+                    onClick = { row ->
+                        val modifiers = keyboard.keyboardModifiers
+                        when {
+                            modifiers.isShiftPressed && selectionActive ->
+                                model.selectRange(row.note.id)
+                            modifiers.isCtrlPressed || selectionActive ->
+                                model.toggleSelection(row.note.id)
+                            else -> model.openNote(row.note)
+                        }
+                    },
+                    onSecondaryClick = { model.toggleSelection(it.note.id) },
+                )
+            } else
+                items(
+                    entries,
+                    key = { it.key },
+                    span = {
+                        if (it is ListEntry.Header) StaggeredGridItemSpan.FullLine
+                        else StaggeredGridItemSpan.SingleLane
+                    },
+                ) { entry ->
+                    when (entry) {
+                        is ListEntry.Header -> SectionHeader(entry.section, othersInfo)
+                        is ListEntry.Card -> {
+                            val stored = entry.note
+                            NoteCard(
+                                stored = stored,
+                                options = display.cards,
+                                sortBy = display.sort.by,
+                                keyword = keyword,
+                                selected = stored.id in selection,
+                                selectionActive = selectionActive,
+                                thumbnails = thumbnails,
+                                onClick = {
+                                    val modifiers = keyboard.keyboardModifiers
+                                    when {
+                                        modifiers.isShiftPressed && selectionActive ->
+                                            model.selectRange(stored.id)
+                                        modifiers.isCtrlPressed || selectionActive ->
+                                            model.toggleSelection(stored.id)
+                                        else -> model.openNote(stored)
+                                    }
+                                },
+                                onSecondaryClick = { model.toggleSelection(stored.id) },
+                                now = now,
+                            )
+                        }
                     }
                 }
-            }
-            if (notes != null && notes.isEmpty()) {
+            val empty =
+                if (reminderEntries != null) notes != null && reminderEntries.isEmpty()
+                else notes != null && notes.isEmpty()
+            if (empty) {
                 item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
                     EmptyNotes(model, screen, searching, keyword)
                 }
@@ -856,6 +905,27 @@ private fun Filters(model: MainModel, screen: Screen, searching: Boolean) {
                     )
                 }
             }
+        }
+        if (screen == Screen.Reminders) {
+            // Below the chip "Reminders", which names the screen, as Android
+            val filter by model.reminderFilter.collectAsState()
+            val options = ReminderFilter.entries
+            ArdoiseSegmentedControl(
+                options =
+                    options.map {
+                        stringResource(
+                            when (it) {
+                                ReminderFilter.UPCOMING -> Res.string.upcoming
+                                ReminderFilter.ELAPSED -> Res.string.elapsed
+                                ReminderFilter.ALL -> Res.string.all
+                            }
+                        )
+                    },
+                selectedIndex = options.indexOf(filter),
+                onSelect = { model.reminderFilter.value = options[it] },
+                label = stringResource(Res.string.reminders),
+                modifier = Modifier.testTag(REMINDER_FILTER_TAG),
+            )
         }
     }
 }
@@ -1028,6 +1098,12 @@ private fun EmptyNotes(model: MainModel, screen: Screen, searching: Boolean, key
                 Triple(NotesIcons.LabelOff, stringResource(Res.string.empty_unlabeled_title), null)
             screen == Screen.Archived ->
                 Triple(NotesIcons.Archive, stringResource(Res.string.empty_archived_title), null)
+            screen == Screen.Reminders ->
+                Triple(
+                    NotesIcons.Notifications,
+                    stringResource(Res.string.empty_reminders_title),
+                    null,
+                )
             else ->
                 Triple(
                     NotesIcons.Delete,
