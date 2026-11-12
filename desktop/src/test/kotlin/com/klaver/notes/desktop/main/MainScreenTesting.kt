@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import com.klaver.notes.desktop.AppShortcuts
 import com.klaver.notes.desktop.NotesWindow
+import com.klaver.notes.desktop.lock.NotesLock
 
 /**
  * Shows the main window on [data] (rendered off screen) and returns its model, once the notes of
@@ -18,13 +19,16 @@ internal fun ComposeUiTest.showMainWindow(
     data: MainTestData,
     darkTheme: Boolean = false,
     shortcuts: AppShortcuts? = null,
+    lock: NotesLock = NotesLock.unavailable(),
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
     val thumbnails = data.thumbnails()
     setContent {
         val scope = rememberCoroutineScope()
-        model = remember { MainModel(data.database, scope, clock = { data.now }).also(setUp) }
+        model = remember {
+            MainModel(data.database, scope, clock = { data.now }, lock = lock).also(setUp)
+        }
         NotesWindow(darkTheme, model, thumbnails, shortcuts = shortcuts)
     }
     waitUntil(timeoutMillis = TIMEOUT) { model.notes.value != null }

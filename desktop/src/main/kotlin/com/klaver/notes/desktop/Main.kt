@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
@@ -15,6 +16,9 @@ import com.klaver.notes.desktop.data.KeyPlace
 import com.klaver.notes.desktop.data.KeyVault
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.lock.FileLockSettingsStore
+import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.lock.PolkitAuthenticator
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
@@ -288,6 +292,14 @@ private fun ApplicationScope.MainWindow(
 ) {
     val state = rememberWindowState(width = 960.dp, height = 680.dp)
     val shortcuts = remember { AppShortcuts() }
+    // Notes masquées et verrouillage de l'app (sous-étape 13) : mot de passe de la session demandé
+    // par polkit, options dans lock.properties du dossier de données
+    val lock = remember {
+        NotesLock(PolkitAuthenticator(), FileLockSettingsStore.inDataDir(storage.dataDir))
+    }
+    LaunchedEffect(lock, state) {
+        snapshotFlow { state.isMinimized }.collect { lock.onWindowMinimized(it) }
+    }
     Window(
         onCloseRequest = ::exitApplication,
         title = APP_NAME,
@@ -307,6 +319,7 @@ private fun ApplicationScope.MainWindow(
             writes = writes,
             openNote = options.openNote,
             temp = temp,
+            lock = lock,
         )
         LaunchedEffect(Unit) {
             // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus

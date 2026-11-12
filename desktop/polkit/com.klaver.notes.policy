@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Actions polkit de Notes (app PC, sous-étape 13) : les notes masquées et le verrouillage de l'app
+  s'ouvrent avec le mot de passe de la session. L'app demande seulement si l'utilisateur l'a tapé
+  (pkcheck) ; l'agent d'authentification du bureau affiche le dialogue. auth_self sans _keep : le
+  mot de passe est demandé à chaque fois, polkit ne garde rien. Aucun programme n'est lancé avec
+  des droits en plus.
+
+  Installation (par le paquet, ou à la main pendant les essais) :
+    sudo install -m 644 desktop/polkit/com.klaver.notes.policy /usr/share/polkit-1/actions/
+  Retrait :
+    sudo rm /usr/share/polkit-1/actions/com.klaver.notes.policy
+-->
+<policyconfig>
+  <vendor>Notes</vendor>
+
+  <action id="com.klaver.notes.show-hidden-notes">
+    <description>Show the hidden notes</description>
+    <description xml:lang="fr">Afficher les notes masquées</description>
+    <message>Authentication is required to show the hidden notes</message>
+    <message xml:lang="fr">Authentification requise pour afficher les notes masquées</message>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+
+  <action id="com.klaver.notes.unlock">
+    <description>Unlock Notes</description>
+    <description xml:lang="fr">Déverrouiller Notes</description>
+    <message>Authentication is required to unlock Notes</message>
+    <message xml:lang="fr">Authentification requise pour déverrouiller Notes</message>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

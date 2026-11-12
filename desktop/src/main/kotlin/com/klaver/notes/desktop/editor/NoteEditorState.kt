@@ -57,6 +57,12 @@ sealed interface EditorEvent {
         val dateWithoutMove: Long,
     ) : EditorEvent
 
+    /**
+     * The note [id] was hidden ([hidden]) or shown again from the editor and saved: "Undo" gives it
+     * back its place (sous-étape 13).
+     */
+    data class HiddenChanged(val id: String, val hidden: Boolean) : EditorEvent
+
     /** The note was deleted for good by something else while it was open: the editor closes. */
     data object NoteGone : EditorEvent
 }
@@ -133,6 +139,9 @@ class NoteEditorState(
 
     /** The move made in the editor, told once the note is saved ([EditorEvent.Moved]). */
     private var moveFrom: NoteFolder? = null
+
+    /** Whether the note was hidden when the editor hid it or showed it again. */
+    private var hiddenFrom: Boolean? = null
 
     /** The items of a list, `null` for a note. */
     var list: ListEditorState? by mutableStateOf(null)
@@ -617,6 +626,16 @@ class NoteEditorState(
         update { it.copy(folder = folder) }
     }
 
+    /**
+     * Hides the note ([hidden]) or shows it again: saved when the editor closes, which the screen
+     * does next ([EditorEvent.HiddenChanged] then offers "Undo"). A move for the dates.
+     */
+    fun setHidden(hidden: Boolean) {
+        if (hidden == note.hidden) return
+        if (hiddenFrom == null) hiddenFrom = note.hidden
+        update { it.copy(hidden = hidden) }
+    }
+
     /** Deletes the note for good when the editor closes ("Delete forever" of a note of the bin). */
     fun deleteForever() {
         deleteOnClose = true
@@ -774,6 +793,10 @@ class NoteEditorState(
                     val now = clock()
                     val toSave = snapshot.datedForSave(base, now)
                     if (toSave != null && store.save(id, base, toSave) != null) {
+                        val wasHidden = hiddenFrom
+                        if (wasHidden != null && wasHidden != snapshot.hidden) {
+                            onEvent(EditorEvent.HiddenChanged(id, snapshot.hidden))
+                        }
                         val from = moveFrom
                         if (from != null && from != snapshot.folder) {
                             onEvent(

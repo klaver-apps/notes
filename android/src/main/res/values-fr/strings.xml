@@ -633,4 +633,24 @@
     <string name="desktop_drop_to_attach">Déposer pour joindre à la note</string>
     <string name="desktop_cant_play_audio">Impossible de lire cet enregistrement</string>
     <string name="desktop_audio_needs_ffmpeg">Installe ffmpeg pour lire cet enregistrement</string>
+    <!-- Notes masquées et verrouillage de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_empty_hidden_notes_message">Les notes et les listes que vous masquez apparaissent ici. Elles s\'ouvrent avec le mot de passe de votre session.</string>
+    <string name="desktop_lock_screen_title">Notes est verrouillée</string>
+    <string name="desktop_lock_screen_message">Déverrouillez-la avec le mot de passe de votre session.</string>
+    <string name="desktop_unlock">Déverrouiller</string>
+    <string name="desktop_app_lock">Verrouiller l\'app avec le mot de passe de session</string>
+    <string name="desktop_app_lock_summary">Demandé à l\'ouverture de Notes, puis après le délai ci-dessous</string>
+    <string name="desktop_lock_delay">Verrouiller après</string>
+    <string name="desktop_lock_delay_immediately">Dès que la fenêtre est quittée</string>
+    <plurals name="desktop_lock_delay_minutes">
+        <item quantity="one">%1$d minute sans utilisation</item>
+        <item quantity="other">%1$d minutes sans utilisation</item>
+    </plurals>
+    <string name="desktop_lock_delay_hour">1 heure sans utilisation</string>
+    <string name="desktop_lock_footer">Les notes masquées s\'ouvrent toujours avec le mot de passe de votre session. Elles se verrouillent de nouveau quand vous les quittez, réduisez la fenêtre ou ne l\'utilisez pas pendant 2 minutes.</string>
+    <string name="desktop_password_unavailable_title">Mot de passe de session indisponible</string>
+    <string name="desktop_polkit_not_installed">Les notes masquées et le verrouillage de l\'app s\'ouvrent avec le mot de passe de votre session, demandé par polkit. L\'action polkit de Notes n\'est pas installée sur cet ordinateur.</string>
+    <string name="desktop_polkit_missing">Les notes masquées et le verrouillage de l\'app s\'ouvrent avec le mot de passe de votre session, demandé par polkit. polkit n\'est pas installé sur cet ordinateur.</string>
+    <string name="desktop_no_auth_agent">Aucun agent d\'authentification ne tourne dans votre session : le mot de passe ne peut pas être demandé.</string>
+    <string name="desktop_auth_failed">Le mot de passe de votre session ne peut pas être demandé. Voir le journal de Notes.</string>
 </resources>

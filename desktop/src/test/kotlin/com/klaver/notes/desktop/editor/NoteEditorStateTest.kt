@@ -183,6 +183,26 @@ class NoteEditorStateTest {
         )
     }
 
+    /** Sous-étape 13: "Hide" in the menu of the editor, then "Unhide". */
+    @Test
+    fun aNoteHiddenFromTheEditorKeepsItsDateAndTellsIt() = runBlocking {
+        val id = create(opened)
+        val editor = editor(id, stored(id)!!)
+        data.now = LATER
+        editor.setHidden(true)
+        editor.close()
+        val note = stored(id)!!
+        assertEquals(true to CREATED, note.hidden to note.modifiedTimestamp)
+        assertEquals(listOf(EditorEvent.HiddenChanged(id, true)), events)
+
+        events.clear()
+        val again = editor(id, stored(id)!!)
+        again.setHidden(false)
+        again.close()
+        assertFalse(stored(id)!!.hidden)
+        assertEquals(listOf(EditorEvent.HiddenChanged(id, false)), events)
+    }
+
     @Test
     fun aNoteMovedToTheBinIsDatedOfItsDeletion() = runBlocking {
         val id = create(opened)

@@ -635,4 +635,24 @@
     <string name="desktop_drop_to_attach">Drop to attach to the note</string>
     <string name="desktop_cant_play_audio">This recording can\'t be played</string>
     <string name="desktop_audio_needs_ffmpeg">Install ffmpeg to play this recording</string>
+    <!-- Notes masquées et verrouillage de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_empty_hidden_notes_message">Notes and lists you hide appear here. They open with the password of your session.</string>
+    <string name="desktop_lock_screen_title">Notes is locked</string>
+    <string name="desktop_lock_screen_message">Unlock it with the password of your session.</string>
+    <string name="desktop_unlock">Unlock</string>
+    <string name="desktop_app_lock">Lock app with the session password</string>
+    <string name="desktop_app_lock_summary">Asked when Notes opens, and after the delay below</string>
+    <string name="desktop_lock_delay">Lock after</string>
+    <string name="desktop_lock_delay_immediately">Leaving the window</string>
+    <plurals name="desktop_lock_delay_minutes">
+        <item quantity="one">%1$d minute without use</item>
+        <item quantity="other">%1$d minutes without use</item>
+    </plurals>
+    <string name="desktop_lock_delay_hour">1 hour without use</string>
+    <string name="desktop_lock_footer">Hidden notes always open with the password of your session. They lock again when you leave them, minimise the window or don\'t use it for 2 minutes.</string>
+    <string name="desktop_password_unavailable_title">Session password unavailable</string>
+    <string name="desktop_polkit_not_installed">Hidden notes and the app lock open with the password of your session, which polkit asks for. The polkit action of Notes is not installed on this computer.</string>
+    <string name="desktop_polkit_missing">Hidden notes and the app lock open with the password of your session, which polkit asks for. polkit is not installed on this computer.</string>
+    <string name="desktop_no_auth_agent">No authentication agent runs in your session: the password can\'t be asked.</string>
+    <string name="desktop_auth_failed">The password of your session can\'t be asked. See the log of Notes.</string>
 </resources>

@@ -29,7 +29,11 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseSnackbarHost
@@ -41,6 +45,10 @@ import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.editor.EDITOR_BOTTOM_BAR_HEIGHT
 import com.klaver.notes.desktop.editor.NoteEditor
+import com.klaver.notes.desktop.lock.LockProblemDialog
+import com.klaver.notes.desktop.lock.LockScreen
+import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.lock.ProvisionalSettingsScreen
 import com.klaver.notes.desktop.main.Feedback
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsScreen
@@ -58,18 +66,23 @@ import com.klaver.notes.desktop.resources.copied_link
 import com.klaver.notes.desktop.resources.deleted_selected_notes
 import com.klaver.notes.desktop.resources.desktop_attachment_waiting
 import com.klaver.notes.desktop.resources.desktop_file_saved
+import com.klaver.notes.desktop.resources.hidden_selected_notes
 import com.klaver.notes.desktop.resources.label_exists
 import com.klaver.notes.desktop.resources.label_removed_from_note
 import com.klaver.notes.desktop.resources.no_app_found
 import com.klaver.notes.desktop.resources.note_text_too_long_truncated
 import com.klaver.notes.desktop.resources.restored_selected_notes
+import com.klaver.notes.desktop.resources.shown_selected_notes
 import com.klaver.notes.desktop.resources.something_went_wrong
 import com.klaver.notes.desktop.sync.DevicesScreen
 import com.klaver.notes.desktop.sync.SyncService
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
@@ -113,11 +126,16 @@ fun NotesApp(
     openNote: String? = null,
     /** Where the attachments in clear live while they are used (see [PrivateTemp]). */
     temp: PrivateTemp? = null,
+    /**
+     * The locks of the hidden notes and of the app (sous-étape 13), made by `Main.kt` with the
+     * password of the session; none can be unlocked without it (tests).
+     */
+    lock: NotesLock = remember { NotesLock.unavailable() },
 ) {
     val scope = rememberCoroutineScope()
     val model =
         remember(storage) {
-            MainModel(storage.database, scope, writes = writes).also {
+            MainModel(storage.database, scope, writes = writes, lock = lock).also {
                 // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y mène
                 if (showDevices && sync != null) it.open(Screen.Devices)
             }
@@ -148,6 +166,9 @@ fun NotesWindow(
 ) {
     ArdoiseTheme(darkTheme = darkTheme) {
         val screen by model.screen.collectAsState()
+        val lock = model.lock
+        val appLocked by lock.appLocked.collectAsState()
+        WatchUse(lock)
         val snackbar = remember { SnackbarHostState() }
         val rootFocus = remember { FocusRequester() }
         val searchFocus = remember { FocusRequester() }
@@ -155,7 +176,9 @@ fun NotesWindow(
         FeedbackSnackbars(model, snackbar)
 
         val handler: (KeyEvent) -> Boolean = { event ->
-            handleShortcut(event, model, snackbar, onSearch = { searchRequest++ })
+            // Locked: nothing of the app answers the keyboard
+            !lock.appLocked.value &&
+                handleShortcut(event, model, snackbar, onSearch = { searchRequest++ })
         }
         DisposableEffect(shortcuts) {
             shortcuts?.handler = handler
@@ -183,6 +206,19 @@ fun NotesWindow(
             modifier =
                 Modifier.fillMaxSize()
                     .testTag(APP_ROOT_TAG)
+                    // A key or a move of the mouse: the app is used (its lock waits)
+                    .onPreviewKeyEvent {
+                        lock.onActivity()
+                        false
+                    }
+                    .pointerInput(lock) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent(PointerEventPass.Initial)
+                                lock.onActivity()
+                            }
+                        }
+                    }
                     .focusRequester(rootFocus)
                     .onKeyEvent(handler)
                     .focusable(),
@@ -190,25 +226,28 @@ fun NotesWindow(
             contentColor = ArdoiseTheme.colors.ink,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                key(screen) {
-                    when (val current = screen) {
-                        Screen.Labels -> LabelsScreen(model)
-                        Screen.Devices ->
-                            if (sync != null) DevicesOf(sync, onBack = { model.back() })
-                        is Screen.Editor -> NoteEditor(model, current, attachments)
-                        // Réservés aux sous-étapes 13, 14 et 17 : jamais ouverts tant qu'elles
-                        // n'existent pas (DesktopFeatures)
-                        Screen.HiddenNotes,
-                        Screen.Settings -> Unit
-                        else ->
-                            NotesScreen(
-                                model = model,
-                                thumbnails = thumbnails,
-                                searchFocus = searchFocus,
-                                hasDevices = sync != null,
-                            )
+                // Verrouillée : rien des notes, seulement l'écran de verrouillage (sous-étape 13)
+                if (appLocked) LockScreen(lock)
+                else
+                    key(screen) {
+                        when (val current = screen) {
+                            Screen.Labels -> LabelsScreen(model)
+                            Screen.Devices ->
+                                if (sync != null) DevicesOf(sync, onBack = { model.back() })
+                            is Screen.Editor -> NoteEditor(model, current, attachments)
+                            // Écran provisoire (section « Sécurité » seule) jusqu'aux réglages de
+                            // la 14
+                            Screen.Settings ->
+                                ProvisionalSettingsScreen(lock, onBack = { model.back() })
+                            else ->
+                                NotesScreen(
+                                    model = model,
+                                    thumbnails = thumbnails,
+                                    searchFocus = searchFocus,
+                                    hasDevices = sync != null,
+                                )
+                        }
                     }
-                }
                 ArdoiseSnackbarHost(
                     snackbar,
                     modifier =
@@ -224,6 +263,26 @@ fun NotesWindow(
             }
         }
     }
+}
+
+/**
+ * Ce que la fenêtre dit au verrou (sous-étape 13) : quand elle prend ou perd le focus, et chaque
+ * seconde, pour qu'il verrouille ce qui est resté sans usage. Hors de l'horloge des tests : un fil
+ * à part, au temps réel.
+ */
+@Composable
+private fun WatchUse(lock: NotesLock) {
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(lock, focused) { lock.onWindowFocus(focused) }
+    LaunchedEffect(lock) {
+        withContext(Dispatchers.Default) {
+            while (true) {
+                delay(NotesLock.CHECK_PERIOD_MILLIS)
+                lock.check()
+            }
+        }
+    }
+    LockProblemDialog(lock)
 }
 
 /**
@@ -255,6 +314,8 @@ private suspend fun Feedback.message(): String =
         FeedbackKind.DELETED_FOREVER ->
             getPluralString(Res.plurals.deleted_selected_notes, count, count)
         FeedbackKind.RESTORED -> getPluralString(Res.plurals.restored_selected_notes, count, count)
+        FeedbackKind.HIDDEN -> getPluralString(Res.plurals.hidden_selected_notes, count, count)
+        FeedbackKind.SHOWN -> getPluralString(Res.plurals.shown_selected_notes, count, count)
         FeedbackKind.LABEL_EXISTS -> getString(Res.string.label_exists)
         FeedbackKind.LABEL_REMOVED_FROM_NOTE ->
             getString(Res.string.label_removed_from_note, argument)
@@ -283,7 +344,11 @@ private fun handleShortcut(
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val screen = model.screen.value
-    val notesScreen = screen.isRoot || screen == Screen.Archived || screen == Screen.Deleted
+    val notesScreen =
+        screen.isRoot ||
+            screen == Screen.Archived ||
+            screen == Screen.Deleted ||
+            screen is Screen.HiddenNotes
     val hasSelection = model.selection.value.isNotEmpty()
     return when {
         // In the editor, Ctrl+F searches the note (the editor handles it)
@@ -300,8 +365,8 @@ private fun handleShortcut(
         }
         event.isCtrlPressed && event.key == Key.N && (notesScreen || screen is Screen.Editor) -> {
             // From the archived notes, the bin or the editor: a new note of the screen below
-            if (!screen.isRoot) model.back()
-            val type = if (model.screen.value.isRoot) model.fabType() else NoteType.NOTE
+            if (!model.hasNewNote(screen)) model.back()
+            val type = if (model.hasNewNote(model.screen.value)) model.fabType() else NoteType.NOTE
             val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
             model.newNote(if (event.isShiftPressed) other else type)
             true
@@ -317,11 +382,11 @@ private fun handleShortcut(
                 true
             } else false
         }
-        event.isCtrlPressed && event.key == Key.One && screen == Screen.Overview -> {
+        event.isCtrlPressed && event.key == Key.One && screen.hasTabs -> {
             model.selectType(NoteType.NOTE)
             true
         }
-        event.isCtrlPressed && event.key == Key.Two && screen == Screen.Overview -> {
+        event.isCtrlPressed && event.key == Key.Two && screen.hasTabs -> {
             model.selectType(NoteType.LIST)
             true
         }
@@ -333,7 +398,7 @@ private fun handleShortcut(
         event.key == Key.Escape -> {
             when {
                 hasSelection -> model.clearSelection()
-                screen.isRoot && model.keyword.value.isNotEmpty() -> model.setKeyword("")
+                screen.hasSearch && model.keyword.value.isNotEmpty() -> model.setKeyword("")
                 else -> return model.back()
             }
             true
@@ -342,6 +407,10 @@ private fun handleShortcut(
         else -> false
     }
 }
+
+/** The screens with the Notes / Lists tabs: the overview, the hidden notes. */
+private val Screen.hasTabs
+    get() = this == Screen.Overview || this == Screen.HiddenNotes()
 
 @Composable
 private fun DevicesOf(sync: SyncService, onBack: () -> Unit) {
