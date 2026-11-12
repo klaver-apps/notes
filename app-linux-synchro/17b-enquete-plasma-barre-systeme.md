@@ -85,13 +85,13 @@ réel de la liste préparée.
 
 ## Notes du sous-agent
 
-### État : en pause (2026-11-12, vers 20:40, demande de l'utilisateur)
+### État
 
-Travail commité en `wip`. Tous les processus d'essai arrêtés (app PC, faux Plasma, faux serveur de notifications,
-`dbus-monitor`, bus privé) ; dossier de données d'essai supprimé ; sur le Pixel 7, la note d'essai « Gros fichier 17b »
-supprimée et l'appairage du PC d'essai (`3511e5d3…`) retiré, celui de l'utilisateur (`eb0060f3…`, « laptop ») gardé ; pas
-d'`adb reverse`. Aucune commande vers Plasma hormis le `Ping` témoin (20:21:18 : `plasmashell` redémarré, pid 891294,
-répond aussitôt).
+Pause de 20:40 à 21:33 (demande de l'utilisateur, commit `wip` `a7eaa0cb`), puis reprise et fin. Aucune commande vers Plasma
+hormis le `Ping` témoin (20:21:18 : `plasmashell` redémarré, pid 891294, répond aussitôt). Après chaque essai : app PC, faux
+Plasma, faux serveur de notifications, `dbus-monitor` et bus privé arrêtés, dossiers de données d'essai supprimés ; sur le
+Pixel 7, notes d'essai supprimées et appairage du PC d'essai retiré (celui de l'utilisateur, `eb0060f3…` « laptop », gardé) ;
+aucun `adb reverse`. Pixel 9a, `Notes-essai` et `/tmp/notes-essai-2` jamais touchés.
 
 ### Cause : très probablement pas l'app (preuves)
 
@@ -136,35 +136,98 @@ propriété, `GetGroupProperties`, `GetProperty`, `AboutToShowGroup`, `EventGrou
   du même rappel après 2 essais** → avec un Plasma qui se débloque après N minutes, N fois la même notification (jusqu'à 1 440
   en un jour) → corrigé.
 
-### Corrections (dans le commit `wip`)
+### Corrections
 
-| Où | Quoi | Test |
+| Où | Quoi | Test (échoue avec l'ancien code → passe) |
 | --- | --- | --- |
-| `integration/DesktopTray.kt` | Menu et infobulle changés **au plus une fois par seconde**, dernier état toujours montré (`conflate` + `delay`, `UPDATE_INTERVAL_MILLIS`) | `DesktopTrayTest.aFileOnItsWayChangesTheMenuAtMostOnceASecond` (0 → 100 % en ~0,6 s puis « À jour » : ≤ 5 `LayoutUpdated`, au lieu de ~100) |
-| `integration/tray/StatusNotifierItem.kt` | Infobulle **sans image** (réponse `GetAll` 86 → ~43 Ko) | `StatusNotifierItemTest.registersWithTheWatcherAndIsRead` (image de l'infobulle vide) |
-| `integration/DesktopNotifications.kt` | Après un `Notify` sans réponse, les essais suivants attendent que le serveur réponde à un `Peer.Ping` (une erreur compte comme réponse) ; délai d'appel réglable (`timeoutMillis`) | `DesktopNotificationsTest.aServerThatStoppedReadingGetsTheNotificationOnce` (pair `FrozenPeer` qui ne lit plus : reçoit `Notify, Ping, Ping` au lieu de 3 `Notify`) |
+| `integration/DesktopTray.kt` | Menu et infobulle changés **au plus une fois par seconde**, dernier état toujours montré (`conflate` + `delay`, `UPDATE_INTERVAL_MILLIS`) | `DesktopTrayTest.aFileOnItsWayChangesTheMenuAtMostOnceASecond` : 0 → 100 % en ~0,6 s puis « À jour » ; avant **101 `LayoutUpdated`**, après ≤ 4 (2 mesurés) |
+| `integration/tray/StatusNotifierItem.kt` | Infobulle **sans image** (réponse `GetAll` 86 → 43 Ko) | `StatusNotifierItemTest.registersWithTheWatcherAndIsRead` : avant, l'image de l'infobulle est là ; après, vide |
+| `integration/DesktopNotifications.kt` | Après un `Notify` sans réponse, les essais suivants attendent que le serveur réponde à un `Peer.Ping` (une erreur compte comme réponse) ; délai d'appel réglable (`timeoutMillis`) | `DesktopNotificationsTest.aServerThatStoppedReadingGetsTheNotificationOnce` (pair `FrozenPeer` qui ne lit plus le bus) : avant **3 `Notify`** en attente pour 3 essais, après `Notify, Ping, Ping` |
 
-Les 3 classes de test passent (16 tests). **Reste à prouver « échoue avant »** : relancer ces 3 tests avec le code de
-`main` de chaque correction (git stash des fichiers de `src/main`, le test du notificateur a besoin du paramètre
-`timeoutMillis` : enlever seulement la ligne `if (unanswered && !answers(connection))`).
+« Échoue avant » vérifié en remettant l'ancien comportement dans `src/main` (sans toucher aux tests), puis `git checkout`.
+Les 3 classes passent trois fois de suite (16 tests).
 
-### Prochaine étape (après la pause)
+**Remesure avec le code corrigé** (même déroulé, bus privé, faux Plasma, Pixel 7 en Wi-Fi, 21:35) : fichier de 60 Mo
+PC → téléphone (même empreinte des deux côtés), **4 `LayoutUpdated` + 4 `NewToolTip`** (au lieu de 103 + 103), 2 signaux/s
+au plus, 4 `GetAll` de 43 Ko (173 Ko au lieu de 1 Mo pour mon hôte, ~8 Mo pour Plasma). Serveur de notifications figé
+(`SIGSTOP`) pendant 4 essais du rappel (21:41 → 21:44) : au réveil il reçoit **1 `Notify`**, puis l'app le renvoie à l'essai
+suivant (21:45:34, « en retard ») : 2 au total, et jamais plus quelle que soit la durée du blocage.
 
-1. Preuve « échoue avant / passe après » des 3 tests (ci-dessus).
-2. Suite complète (`./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
-   :desktop:verifyRoborazziJvm`), tests sensibles au temps relancés seuls si besoin.
-3. Facultatif : remesurer sur bus privé avec le code corrigé (`fake_plasma.py`, même déroulé) pour chiffrer la baisse.
-4. Liste numérotée pour l'essai réel de l'utilisateur (dans « Actions de l'utilisateur ») ; ligne du tableau ; commit final
-   (remplace le `wip` par un commit `fix:` à part, sans réécrire l'historique).
+**Réseau** (demande de l'utilisateur, mesuré à 21:41, 50 pings) : laptop → 1.1.1.1 0 % de pertes, 11 ms ; laptop → Pixel 7
+0 % de pertes, 484 ms en moyenne (jusqu'à 1,8 s, économie d'énergie du Wi-Fi du téléphone) ; Pixel 7 → laptop 0 %, 12 ms. Les
+deux transferts de 60 Mo ont réussi en Wi-Fi (~3 s). La commande de debug `sync` du téléphone a répondu `ok:false` les deux
+fois alors que la synchro était faite (journal du PC « à jour », fichier arrivé) : sans lien avec cette sous-étape, non creusé.
 
-Écart noté (sans conséquence ici) : `StatusNotifierItem.register()` est appelé depuis le fil des signaux D-Bus (changement de
+**Écart noté** (sans conséquence ici) : `StatusNotifierItem.register()` est appelé depuis le fil des signaux D-Bus (changement de
 propriétaire du watcher) et y fait des appels bloquants ; pendant ce temps (10 s au plus par appel si le watcher ne répond pas)
 les appels de Plasma à l'icône attendent. Plasma les fait en asynchrone : pas de blocage de son côté. Non corrigé.
 
+### Action de l'utilisateur : essai réel (liste)
+
+Témoin, à lancer à chaque point marqué (T) dans un terminal : `busctl --user call org.kde.plasmashell /PlasmaShell
+org.freedesktop.DBus.Peer Ping` → doit rendre la main **aussitôt**, sans rien afficher. Une attente de ~25 s puis
+« Connection timed out » = Plasma bloqué.
+
+1. (T) Avant tout : le témoin répond aussitôt.
+2. Lancer l'app PC avec son icône (dossier d'essai déjà appairé au Pixel 7, par exemple `/tmp/notes-essai-2` ; sinon un
+   dossier neuf, puis appairer par ⋮ › Paramètres › Synchronisation › Appareils) :
+   `cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:launcher &&
+   XDG_CONFIG_HOME=/tmp/notes-config-17b desktop/build/launcher/notes-desktop --background --data-dir /tmp/notes-essai-2`
+   → l'icône ronde bleue de Notes apparaît dans la barre système. (T)
+3. Clic droit sur l'icône → le menu de Plasma s'ouvre aussitôt (« Ouvrir Notes », « Nouvelle note », ligne grisée
+   « Pixel 7 — … », « Quitter Notes »). Le refermer. (T)
+4. Sur le Pixel 7, ouvrir Notes, ajouter une grosse image (photo) à une note, revenir à la liste ; tout de suite, sur le PC,
+   rouvrir le menu de l'icône → la ligne « Pixel 7 » passe par « fichier : N % » (le pourcentage change environ une fois par
+   seconde, pas plus), puis « À jour ». (T)
+5. Clic gauche sur l'icône → la fenêtre s'ouvre ; ouvrir une note, ⋮ › « Rappel… », heure dans 2 minutes, « Aucune
+   répétition », « Enregistrer » ; fermer la fenêtre (l'icône reste). À l'heure : **une** notification « Notes » avec le titre
+   de la note ; un clic dessus rouvre la fenêtre sur la note. (T)
+6. Laisser l'app tourner au moins 45 minutes en travaillant normalement (le blocage du 12 est venu après ~40 min), le
+   panneau et les notifications des autres applications répondent ; (T) de temps en temps.
+7. Menu de l'icône › « Quitter Notes » → l'icône disparaît. (T) Puis, si vous voulez : `rm -r /tmp/notes-config-17b`.
+8. **Si le témoin ne répond plus à un point** : noter l'heure et le point ; si possible, **avant** de redémarrer Plasma, lancer
+   la commande de « Questions pour l'utilisateur » (où le fil D-Bus de Plasma est arrêté) ; puis
+   `systemctl --user restart plasma-plasmashell`.
+9. Dire ce qui s'est passé à chaque point, ou seulement « tout est bon ».
+
+### Vérifications
+
+- Suite complète (JBR), au premier passage : `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug
+  :shared:allTests :desktop:check :desktop:verifyRoborazziJvm --continue` : **BUILD SUCCESSFUL** (11 min 39 s). Android
+  761 tests, `:desktop` 685 (+3), `:shared` 210 JVM et 210 Android : aucun échec, aucun test sensible au temps à relancer ;
+  images Android et PC à jour.
+- Les 3 tests nouveaux ou modifiés échouent avec l'ancien comportement, puis passent (trois passages de suite).
+- Remesure sur bus privé avec l'app corrigée et le Pixel 7 (voir « Corrections »).
+
+### Statut
+
+`done`. Cause : très probablement Plasma (blocages identiques avant l'app), l'app n'envoyant que des messages corrects et
+Plasma ne faisant que des appels asynchrones ; trois défauts de charge et de comportement de l'app corrigés. L'essai réel
+(liste ci-dessus) est l'action de l'utilisateur. Commits : `a7eaa0cb` (`wip`, pause), puis « fix: barre système et
+notifications de l'app desktop… » (celui-ci), non poussés.
+
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante.
+
+- (Non bloquant) Si Plasma se bloque encore **sans** l'app PC lancée, c'est confirmé hors de l'app. Pour trouver le
+  coupable (widget, Qt), au prochain blocage et **avant** de redémarrer Plasma, cette commande (lecture seule, sur votre
+  machine) dit où le fil D-Bus de Plasma est arrêté : `gdb -p $(pidof plasmashell) -batch -ex "thread apply all bt" 2>/dev/null
+  | grep -B2 -A25 QDBusConnection > /tmp/plasma-bt.txt`. Un agent ne l'a pas fait : c'est votre session (sans `sudo`). Le fichier peut se
+  joindre à un rapport de bogue KDE.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Menu et infobulle de la barre système mis à jour au plus une fois par seconde** (le dernier état toujours montré, une
+   seconde de retard au plus sur « fichier : N % »). Où : `DesktopTray.UPDATE_INTERVAL_MILLIS`.
+2. **Infobulle sans image** : Plasma 6 ne l'affiche pas (`StatusNotifierItem.qml` n'utilise pas `ToolTipIcon`) ; un autre
+   bureau qui l'affiche montrerait l'infobulle sans icône. Où : `StatusNotifierItem.properties`.
+3. **Notification face à un serveur qui ne répond plus** : après un `Notify` sans réponse, les essais suivants (chaque
+   minute, un jour au plus, règle de la 17) commencent par un `Peer.Ping` et n'envoient rien sans réponse. Si le serveur se
+   débloque, il peut montrer une fois la notification restée en attente, puis l'app la renvoie au retry suivant : **deux
+   fois au plus** (au lieu d'une par minute de blocage). Où : `FreedesktopNotifier.unanswered`.
+4. **Non corrigé** (sans effet sur Plasma) : la réinscription de l'icône quand le watcher redémarre fait des appels bloquants
+   dans le fil des signaux D-Bus de l'app (voir notes). Où : `StatusNotifierItem.register`.
+5. Le chemin et le nom de l'icône (`IconName`) restent vides : Plasma décode donc toujours `IconPixmap` (43 Ko, 7 tailles)
+   à chaque relecture ; donner `com.klaver.notes` quand l'app est installée par le paquet (Plasma charge alors l'icône du
+   thème, sans décoder) serait un petit plus, non fait ici (hors enquête).
