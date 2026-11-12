@@ -82,6 +82,10 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
+import com.klaver.notes.desktop.attachments.LocalAudioDevices
+import com.klaver.notes.desktop.attachments.LocalFileOpener
+import com.klaver.notes.desktop.attachments.LocalFilePicker
+import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.editor.list.CompactProgress
 import com.klaver.notes.desktop.editor.list.ListColors
 import com.klaver.notes.desktop.editor.list.ListEditor
@@ -97,7 +101,9 @@ import com.klaver.notes.desktop.main.noteInk
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.action_delete_forever
 import com.klaver.notes.desktop.resources.action_labels
+import com.klaver.notes.desktop.resources.add_images
 import com.klaver.notes.desktop.resources.archive
+import com.klaver.notes.desktop.resources.attach_file
 import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.change_color
 import com.klaver.notes.desktop.resources.check_all_items
@@ -115,6 +121,7 @@ import com.klaver.notes.desktop.resources.pin_note
 import com.klaver.notes.desktop.resources.previous
 import com.klaver.notes.desktop.resources.redo
 import com.klaver.notes.desktop.resources.restore
+import com.klaver.notes.desktop.resources.save_as
 import com.klaver.notes.desktop.resources.search
 import com.klaver.notes.desktop.resources.text_formatting
 import com.klaver.notes.desktop.resources.title
@@ -125,7 +132,9 @@ import com.klaver.notes.desktop.resources.unpin
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.sync.AttachmentKind
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -156,7 +165,7 @@ private data class NotePick(val link: StyleRun?)
  * [NoteEditorState].
  */
 @Composable
-fun NoteEditor(model: MainModel, screen: Screen.Editor) {
+fun NoteEditor(model: MainModel, screen: Screen.Editor, attachments: NoteAttachments? = null) {
     val scope = rememberCoroutineScope()
     val newNote = remember(screen) { screen.id == null && screen.session.id == null }
     val state =
@@ -182,7 +191,7 @@ fun NoteEditor(model: MainModel, screen: Screen.Editor) {
     LaunchedEffect(id) {
         if (id != null) model.editorStore.observe(id).collect { state.onStored(it) }
     }
-    NoteEditorScreen(state, model, newNote, scope)
+    NoteEditorScreen(state, model, newNote, scope, attachments)
 }
 
 @Composable
@@ -191,6 +200,7 @@ private fun NoteEditorScreen(
     model: MainModel,
     newNote: Boolean,
     scope: CoroutineScope,
+    attachments: NoteAttachments?,
 ) {
     val colors = ArdoiseTheme.colors
     val note = state.note
@@ -233,6 +243,37 @@ private fun NoteEditorScreen(
     val positions = remember { EditorPositions() }
     var bodyLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var panelHeight by remember { mutableIntStateOf(0) }
+
+    // Attachments (sous-étape 12): absent without their files (some tests)
+    val picker = LocalFilePicker.current
+    val opener = LocalFileOpener.current
+    val devices = LocalAudioDevices.current
+    val attachmentTexts =
+        AttachmentsController.Texts(
+            addImages = stringResource(Res.string.add_images),
+            attachFile = stringResource(Res.string.attach_file),
+            saveAs = stringResource(Res.string.save_as),
+        )
+    val controller =
+        remember(state, attachments) {
+            attachments?.let {
+                AttachmentsController(
+                    state = state,
+                    attachments = it,
+                    scope = scope,
+                    picker = picker,
+                    opener = opener,
+                    devices = devices,
+                    clock = model.clock,
+                    message = model::showMessage,
+                    texts = attachmentTexts,
+                )
+            }
+        }
+    val availability by
+        remember(controller) { controller?.availability ?: flowOf(emptyMap()) }
+            .collectAsState(emptyMap())
+    val editable = note.folder != NoteFolder.DELETED
 
     /** Gives the focus to [field], or to the editor itself (`null`: its shortcuts still work). */
     fun focus(field: EditorField?) {
@@ -404,224 +445,315 @@ private fun NoteEditorScreen(
     val selectionColors =
         TextSelectionColors(handleColor = noteColors.accent, backgroundColor = noteColors.selection)
     CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(background)
-                    .onPreviewKeyEvent(::onKey)
-                    .focusRequester(editorFocus)
-                    .focusable()
-        ) {
-            val hasProgress = list != null && list.progress.second > 0
-            val compactHeader =
-                (note.title.isNotBlank() || hasProgress) &&
-                    headerBottom > 0 &&
-                    scroll.value >= headerBottom
-            if (state.searchQuery != null) {
-                EditorSearchBar(state, ink, placeholder, barColor, searchFocus, bodyFocus)
-            } else {
-                EditorTopBar(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(background)
+                        .onPreviewKeyEvent(::onKey)
+                        .focusRequester(editorFocus)
+                        .focusable()
+                        .fileDropTarget(
+                            enabled = controller != null && editable,
+                            onHover = { controller?.dropping = it },
+                            onDrop = { controller?.drop(it) },
+                        )
+            ) {
+                val hasProgress = list != null && list.progress.second > 0
+                val compactHeader =
+                    (note.title.isNotBlank() || hasProgress) &&
+                        headerBottom > 0 &&
+                        scroll.value >= headerBottom
+                if (state.searchQuery != null) {
+                    EditorSearchBar(state, ink, placeholder, barColor, searchFocus, bodyFocus)
+                } else {
+                    EditorTopBar(
+                        state = state,
+                        ink = ink,
+                        barColor = barColor,
+                        compactTitle = if (compactHeader) note.title else null,
+                        compactProgress =
+                            if (compactHeader && list != null && hasProgress) {
+                                { CompactProgress(list.progress, listColors) }
+                            } else null,
+                        menu =
+                            editorMenu(
+                                state,
+                                onSearch = {
+                                    state.openSearch()
+                                    scope.launch {
+                                        withFrameNanos {}
+                                        try {
+                                            searchFocus.requestFocus()
+                                        } catch (_: IllegalStateException) {
+                                            // Not laid out
+                                        }
+                                    }
+                                },
+                                onLabels = { labelsDialog = true },
+                                onConvert = state::convert,
+                                onCheckAll = { checked -> list?.checkAll(checked) },
+                                onDeleteChecked = { confirmDeleteChecked = true },
+                                onMove = { folder ->
+                                    state.moveTo(folder)
+                                    leave()
+                                },
+                                onDeleteForever = { confirmDeleteForever = true },
+                            ),
+                        showDates = state.id != null,
+                        now = model.clock(),
+                        onBack = ::leave,
+                    )
+                }
+                HorizontalDivider(
+                    thickness = ArdoiseDimens.lineWidth,
+                    color = if (scroll.value > 0) line else Color.Transparent,
+                )
+                ImportProgress(controller?.importing, ink)
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .verticalScroll(scroll)
+                                .testTag(EDITOR_CONTENT_TAG),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Column(
+                            modifier =
+                                Modifier.widthIn(
+                                        max =
+                                            ArdoiseDimens.readingMaxWidth + ArdoiseDimens.space6 * 2
+                                    )
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { positions.content = it }
+                        ) {
+                            if (controller != null) {
+                                ImagePager(
+                                    images = note.images,
+                                    thumbnails = controller.thumbnails,
+                                    availability = availability,
+                                    ink = ink,
+                                    onOpen = { controller.viewedImage = it },
+                                )
+                            }
+                            TitleField(
+                                state = state,
+                                ink = ink,
+                                placeholder = placeholder,
+                                focusRequester = titleFocus,
+                                onEnter = {
+                                    if (list != null) list.focusFirst() else focus(EditorField.BODY)
+                                },
+                                modifier =
+                                    Modifier.onGloballyPositioned {
+                                        titleBottom =
+                                            (it.positionInParent().y + it.size.height).toInt()
+                                        if (list == null) headerBottom = titleBottom
+                                    },
+                            )
+                            if (controller != null) {
+                                FileChips(
+                                    files = note.files,
+                                    availability = availability,
+                                    ink = ink,
+                                    editable = editable,
+                                    onOpen = { file ->
+                                        controller.openFile(
+                                            file,
+                                            availability.of(AttachmentKind.FILE, file.localName),
+                                        )
+                                    },
+                                    onSaveAs = { file ->
+                                        controller.saveAs(
+                                            AttachmentKind.FILE,
+                                            file.localName,
+                                            file.originalName.ifEmpty { file.localName },
+                                            availability.of(AttachmentKind.FILE, file.localName),
+                                        )
+                                    },
+                                    onDelete = {
+                                        controller.deletion = AttachmentDeletion.File(it)
+                                    },
+                                )
+                            }
+                            if (list != null) {
+                                ListProgress(
+                                    list.progress,
+                                    listColors,
+                                    modifier =
+                                        Modifier.onGloballyPositioned {
+                                            headerBottom =
+                                                (it.positionInParent().y + it.size.height).toInt()
+                                        },
+                                )
+                            }
+                            LabelTags(
+                                labels = note.labels,
+                                ink = ink,
+                                editable = note.folder != NoteFolder.DELETED,
+                                onRemove = state::removeLabel,
+                                onAdd = { labelsDialog = true },
+                            )
+                            when (note.type) {
+                                NoteType.NOTE ->
+                                    BodyField(
+                                        state = state,
+                                        ink = ink,
+                                        placeholder = placeholder,
+                                        linkColor = noteColors.link,
+                                        highlights =
+                                            state.searchQuery?.let {
+                                                SearchHighlights(
+                                                    state.searchResults,
+                                                    state.searchPosition,
+                                                    noteColors.accentSoft,
+                                                    noteColors.accent,
+                                                    noteColors.onAccent,
+                                                )
+                                            },
+                                        focusRequester = bodyFocus,
+                                        showLinkBubble = linkRequest == null && notePick == null,
+                                        onFocusChanged = { bodyFocused = it },
+                                        onLayout = { bodyLayout = it },
+                                        onOpenLink = ::openLink,
+                                        onEditLink = { link ->
+                                            linkRequest =
+                                                LinkRequest(
+                                                    link,
+                                                    state.textOf(link),
+                                                    link.url.orEmpty(),
+                                                )
+                                        },
+                                        onCopyLink = { link ->
+                                            scope.launch {
+                                                clipboard.setPlainText(link.url.orEmpty())
+                                                model.showMessage(FeedbackKind.LINK_COPIED)
+                                            }
+                                        },
+                                        onChangeNote = { link -> notePick = NotePick(link) },
+                                        onPlaced = { positions.field = it },
+                                    )
+                                NoteType.LIST ->
+                                    if (list != null) {
+                                        ListEditor(
+                                            state = list,
+                                            colors = listColors,
+                                            search =
+                                                state.searchQuery?.let {
+                                                    ListSearch(
+                                                        state.listMatches,
+                                                        state.searchPosition,
+                                                    )
+                                                },
+                                            onDeleteChecked = { confirmDeleteChecked = true },
+                                            viewport = {
+                                                positions.listTop()?.let { top ->
+                                                    val start = scroll.value - top
+                                                    start..(start + scroll.viewportSize)
+                                                }
+                                            },
+                                            scrollBy = { scroll.scrollBy(it) },
+                                            modifier =
+                                                Modifier.padding(top = ArdoiseDimens.space2)
+                                                    .onGloballyPositioned { positions.list = it },
+                                        )
+                                    }
+                            }
+                            if (controller != null) {
+                                AudioSection(
+                                    audios = note.audios,
+                                    controller = controller,
+                                    availability = availability,
+                                    ink = ink,
+                                    accent = if (isDefaultColor) colors.accent else ink,
+                                    editable = editable,
+                                )
+                            }
+                            // Clicked, the empty end of the note places the cursor at the end of
+                            // the
+                            // text (as the content of the editor of Android)
+                            Spacer(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .height(ArdoiseDimens.floatingBarClearance)
+                                        .clickableWithoutIndication {
+                                            if (note.type == NoteType.NOTE) {
+                                                state.placeCursorAtEnd()
+                                                focus(EditorField.BODY)
+                                            }
+                                        }
+                            )
+                            if (panel == EditorPanel.FORMATTING) {
+                                // The end of the text can scroll above the panel
+                                Spacer(
+                                    Modifier.height(
+                                        with(LocalDensity.current) { panelHeight.toDp() }
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    if (panel == EditorPanel.FORMATTING) {
+                        FormattingPanel(
+                            formats = TOGGLED_FORMATS.filter(state::hasFormat).toSet(),
+                            hasSelection = !state.body.selection.collapsed,
+                            canSelectWord = state.body.text.isNotBlank(),
+                            actions = formattingActions,
+                            modifier =
+                                Modifier.align(Alignment.BottomCenter).onGloballyPositioned {
+                                    panelHeight = it.size.height
+                                },
+                        )
+                    }
+                    DropOverlay(controller?.dropping == true, noteColors.accent)
+                }
+                if (panel == EditorPanel.COLORS) {
+                    ColorRow(
+                        current = note.color,
+                        background = barColor,
+                        line = line,
+                        onColor = state::setColor,
+                    )
+                }
+                EditorBottomBar(
                     state = state,
                     ink = ink,
                     barColor = barColor,
-                    compactTitle = if (compactHeader) note.title else null,
-                    compactProgress =
-                        if (compactHeader && list != null && hasProgress) {
-                            { CompactProgress(list.progress, listColors) }
-                        } else null,
-                    menu =
-                        editorMenu(
-                            state,
-                            onSearch = {
-                                state.openSearch()
-                                scope.launch {
-                                    withFrameNanos {}
-                                    try {
-                                        searchFocus.requestFocus()
-                                    } catch (_: IllegalStateException) {
-                                        // Not laid out
-                                    }
-                                }
-                            },
-                            onLabels = { labelsDialog = true },
-                            onConvert = state::convert,
-                            onCheckAll = { checked -> list?.checkAll(checked) },
-                            onDeleteChecked = { confirmDeleteChecked = true },
-                            onMove = { folder ->
-                                state.moveTo(folder)
-                                leave()
-                            },
-                            onDeleteForever = { confirmDeleteForever = true },
-                        ),
-                    showDates = state.id != null,
-                    now = model.clock(),
-                    onBack = ::leave,
-                )
-            }
-            HorizontalDivider(
-                thickness = ArdoiseDimens.lineWidth,
-                color = if (scroll.value > 0) line else Color.Transparent,
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize().verticalScroll(scroll).testTag(EDITOR_CONTENT_TAG),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Column(
-                        modifier =
-                            Modifier.widthIn(
-                                    max = ArdoiseDimens.readingMaxWidth + ArdoiseDimens.space6 * 2
-                                )
-                                .fillMaxWidth()
-                                .onGloballyPositioned { positions.content = it }
-                    ) {
-                        TitleField(
-                            state = state,
-                            ink = ink,
-                            placeholder = placeholder,
-                            focusRequester = titleFocus,
-                            onEnter = {
-                                if (list != null) list.focusFirst() else focus(EditorField.BODY)
-                            },
-                            modifier =
-                                Modifier.onGloballyPositioned {
-                                    titleBottom = (it.positionInParent().y + it.size.height).toInt()
-                                    if (list == null) headerBottom = titleBottom
-                                },
-                        )
-                        if (list != null) {
-                            ListProgress(
-                                list.progress,
-                                listColors,
-                                modifier =
-                                    Modifier.onGloballyPositioned {
-                                        headerBottom =
-                                            (it.positionInParent().y + it.size.height).toInt()
-                                    },
-                            )
-                        }
-                        LabelTags(
-                            labels = note.labels,
-                            ink = ink,
-                            editable = note.folder != NoteFolder.DELETED,
-                            onRemove = state::removeLabel,
-                            onAdd = { labelsDialog = true },
-                        )
-                        when (note.type) {
-                            NoteType.NOTE ->
-                                BodyField(
-                                    state = state,
-                                    ink = ink,
-                                    placeholder = placeholder,
-                                    linkColor = noteColors.link,
-                                    highlights =
-                                        state.searchQuery?.let {
-                                            SearchHighlights(
-                                                state.searchResults,
-                                                state.searchPosition,
-                                                noteColors.accentSoft,
-                                                noteColors.accent,
-                                                noteColors.onAccent,
-                                            )
-                                        },
-                                    focusRequester = bodyFocus,
-                                    showLinkBubble = linkRequest == null && notePick == null,
-                                    onFocusChanged = { bodyFocused = it },
-                                    onLayout = { bodyLayout = it },
-                                    onOpenLink = ::openLink,
-                                    onEditLink = { link ->
-                                        linkRequest =
-                                            LinkRequest(
-                                                link,
-                                                state.textOf(link),
-                                                link.url.orEmpty(),
-                                            )
-                                    },
-                                    onCopyLink = { link ->
-                                        scope.launch {
-                                            clipboard.setPlainText(link.url.orEmpty())
-                                            model.showMessage(FeedbackKind.LINK_COPIED)
-                                        }
-                                    },
-                                    onChangeNote = { link -> notePick = NotePick(link) },
-                                    onPlaced = { positions.field = it },
-                                )
-                            NoteType.LIST ->
-                                if (list != null) {
-                                    ListEditor(
-                                        state = list,
-                                        colors = listColors,
-                                        search =
-                                            state.searchQuery?.let {
-                                                ListSearch(state.listMatches, state.searchPosition)
-                                            },
-                                        onDeleteChecked = { confirmDeleteChecked = true },
-                                        viewport = {
-                                            positions.listTop()?.let { top ->
-                                                val start = scroll.value - top
-                                                start..(start + scroll.viewportSize)
-                                            }
-                                        },
-                                        scrollBy = { scroll.scrollBy(it) },
-                                        modifier =
-                                            Modifier.padding(top = ArdoiseDimens.space2)
-                                                .onGloballyPositioned { positions.list = it },
-                                    )
-                                }
-                        }
-                        // Clicked, the empty end of the note places the cursor at the end of the
-                        // text (as the content of the editor of Android)
-                        Spacer(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .height(ArdoiseDimens.floatingBarClearance)
-                                    .clickableWithoutIndication {
-                                        if (note.type == NoteType.NOTE) {
-                                            state.placeCursorAtEnd()
-                                            focus(EditorField.BODY)
-                                        }
-                                    }
-                        )
-                        if (panel == EditorPanel.FORMATTING) {
-                            // The end of the text can scroll above the panel
-                            Spacer(
-                                Modifier.height(with(LocalDensity.current) { panelHeight.toDp() })
-                            )
-                        }
-                    }
-                }
-                if (panel == EditorPanel.FORMATTING) {
-                    FormattingPanel(
-                        formats = TOGGLED_FORMATS.filter(state::hasFormat).toSet(),
-                        hasSelection = !state.body.selection.collapsed,
-                        canSelectWord = state.body.text.isNotBlank(),
-                        actions = formattingActions,
-                        modifier =
-                            Modifier.align(Alignment.BottomCenter).onGloballyPositioned {
-                                panelHeight = it.size.height
-                            },
-                    )
-                }
-            }
-            if (panel == EditorPanel.COLORS) {
-                ColorRow(
-                    current = note.color,
-                    background = barColor,
                     line = line,
-                    onColor = state::setColor,
+                    panel = panel,
+                    onPanel = { panel = if (panel == it) null else it },
+                    onUndo = { state.undo()?.let(::focus) },
+                    onRedo = { state.redo()?.let(::focus) },
+                    addButton =
+                        if (controller != null && editable) {
+                            {
+                                AddAttachmentButton(
+                                    controller,
+                                    ink,
+                                    onLinkNote =
+                                        if (note.type == NoteType.NOTE) {
+                                            { notePick = NotePick(null) }
+                                        } else null,
+                                )
+                            }
+                        } else null,
                 )
             }
-            EditorBottomBar(
-                state = state,
-                ink = ink,
-                barColor = barColor,
-                line = line,
-                panel = panel,
-                onPanel = { panel = if (panel == it) null else it },
-                onUndo = { state.undo()?.let(::focus) },
-                onRedo = { state.redo()?.let(::focus) },
-            )
+            val viewed = controller?.viewedImage
+            if (controller != null && viewed != null) {
+                ImageViewer(
+                    images = note.images,
+                    index = viewed,
+                    controller = controller,
+                    availability = availability,
+                    editable = editable,
+                    onIndex = { controller.viewedImage = it },
+                    onClose = {
+                        controller.viewedImage = null
+                        focus(null)
+                    },
+                )
+            }
         }
     }
 
@@ -700,6 +832,21 @@ private fun NoteEditorScreen(
             onCancel = { confirmDeleteChecked = false },
             destructive = true,
         )
+    }
+    if (controller != null) {
+        AttachmentDialogs(
+            controller,
+            onClosed = { if (controller.viewedImage == null) focus(null) },
+        )
+        if (controller.recording) {
+            RecordAudioDialog(
+                controller,
+                onClose = {
+                    controller.recording = false
+                    focus(null)
+                },
+            )
+        }
     }
     if (confirmDeleteForever) {
         ArdoiseConfirmationDialog(
@@ -923,7 +1070,10 @@ private fun CompactTitle(title: String?, progress: (@Composable () -> Unit)?, in
     }
 }
 
-/** The bottom bar of the editor: "Aa" (a note), the colours, then "Undo" and "Redo". */
+/**
+ * The bottom bar of the editor: "+" (the attachments), "Aa" (a note), the colours, then "Undo" and
+ * "Redo".
+ */
 @Composable
 private fun EditorBottomBar(
     state: NoteEditorState,
@@ -934,6 +1084,7 @@ private fun EditorBottomBar(
     onPanel: (EditorPanel) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
+    addButton: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxWidth().background(barColor)) {
         HorizontalDivider(thickness = ArdoiseDimens.lineWidth, color = line)
@@ -944,6 +1095,7 @@ private fun EditorBottomBar(
                     .padding(horizontal = ArdoiseDimens.space2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            addButton?.invoke()
             if (state.note.type == NoteType.NOTE) {
                 BarButton(
                     NotesIcons.TextFormat,

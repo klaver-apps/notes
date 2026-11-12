@@ -13,16 +13,28 @@ import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 
 /**
- * The images of the cards: the first image of a note, decrypted ([AttachmentStore]) and made small
- * off the thread of the interface, kept for the next times (the last [CAPACITY] ones).
+ * The images of the cards (and of the editor, [maxWidth] wider): decrypted ([AttachmentStore]) and
+ * made small off the thread of the interface, kept for the next times (the last [capacity] ones).
+ *
+ * An image whose file is not here yet (it comes from another device) is read again after the next
+ * change of the database ([changes]): the card shows it once it has arrived.
  */
-class Thumbnails(private val attachments: AttachmentStore) {
+class Thumbnails(
+    private val attachments: AttachmentStore,
+    /**
+     * The counter of changes of the database ([NotesDatabase.changes]), `null`: never read again.
+     */
+    val changes: StateFlow<Long>? = null,
+    private val maxWidth: Int = MAX_WIDTH,
+    private val capacity: Int = CAPACITY,
+) {
     /** What is known of an image: its thumbnail, or [Missing] if it can't be read. */
     sealed interface Result {
         data class Loaded(val image: ImageBitmap) : Result
@@ -31,21 +43,36 @@ class Thumbnails(private val attachments: AttachmentStore) {
     }
 
     private val cache =
-        object : LinkedHashMap<String, Result>(CAPACITY, LOAD_FACTOR, true) {
+        object : LinkedHashMap<String, Result>(capacity, LOAD_FACTOR, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Result>?) =
-                size > CAPACITY
+                size > capacity
         }
 
-    /** The thumbnail of [name] if it is known already. */
-    fun peek(name: String): Result? = synchronized(cache) { cache[name] }
+    /** When each image found missing was read ([changes]). */
+    private val missingAt = HashMap<String, Long>()
 
-    /** The thumbnail of the image [name], read once. */
+    /**
+     * The thumbnail of [name] if it is known already; not a missing image the database changed
+     * since (it may have arrived).
+     */
+    fun peek(name: String): Result? =
+        synchronized(cache) {
+            val result = cache[name]
+            if (result == Result.Missing && (missingAt[name] ?: 0) < (changes?.value ?: 0)) null
+            else result
+        }
+
+    /** The thumbnail of the image [name], read once (again if it was missing). */
     suspend fun load(name: String): Result {
         peek(name)?.let {
             return it
         }
+        val version = changes?.value ?: 0
         val result = withContext(Dispatchers.IO) { read(name) }
-        synchronized(cache) { cache[name] = result }
+        synchronized(cache) {
+            cache[name] = result
+            if (result == Result.Missing) missingAt[name] = version else missingAt.remove(name)
+        }
         return result
     }
 
@@ -70,26 +97,42 @@ class Thumbnails(private val attachments: AttachmentStore) {
             } catch (_: IllegalArgumentException) {
                 return null
             }
-        if (image.width <= MAX_WIDTH) return image.toComposeImageBitmap()
-        val width = MAX_WIDTH
-        val height = (image.height.toLong() * MAX_WIDTH / image.width).toInt().coerceAtLeast(1)
+        if (image.width <= maxWidth) return image.toComposeImageBitmap()
+        val width = maxWidth
+        val height = (image.height.toLong() * maxWidth / image.width).toInt().coerceAtLeast(1)
         val surface = Surface.makeRasterN32Premul(width, height)
         surface.canvas.drawImageRect(image, Rect.makeWH(width.toFloat(), height.toFloat()))
         return surface.makeImageSnapshot().toComposeImageBitmap()
     }
 
-    private companion object {
-        const val CAPACITY = 96
-        const val LOAD_FACTOR = 0.75f
+    companion object {
+        private const val CAPACITY = 96
+        private const val LOAD_FACTOR = 0.75f
         /** Wide enough for a card of the widest window. */
         const val MAX_WIDTH = 720
+
+        /** Wide enough for the images of the editor (640dp, at twice the scale). */
+        const val EDITOR_WIDTH = 1_400
+        const val EDITOR_CAPACITY = 16
+
+        /** The image shown alone, in the whole window: big, few kept. */
+        const val VIEWER_WIDTH = 3_000
+        const val VIEWER_CAPACITY = 3
     }
 }
 
-/** The thumbnail of [name], `null` while it is read. */
+/**
+ * The thumbnail of [name], `null` while it is read; a missing image is read again when the database
+ * changes (it may have been received).
+ */
 @Composable
 fun rememberThumbnail(thumbnails: Thumbnails, name: String): Thumbnails.Result? {
-    var result by remember(name) { mutableStateOf(thumbnails.peek(name)) }
-    LaunchedEffect(name) { if (result == null) result = thumbnails.load(name) }
+    var result by remember(thumbnails, name) { mutableStateOf(thumbnails.peek(name)) }
+    LaunchedEffect(thumbnails, name) {
+        if (result == null) result = thumbnails.load(name)
+        thumbnails.changes?.collect {
+            if (result == Thumbnails.Result.Missing) result = thumbnails.load(name)
+        }
+    }
     return result
 }

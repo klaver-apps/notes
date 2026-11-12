@@ -13,8 +13,11 @@
 #             ne cherche pas le PC sur le réseau mobile seul). Le scénario « conflit » est sauté (il
 #             sépare les appareils en coupant le Wi-Fi).
 #   scénarios (tous par défaut, dans cet ordre) :
-#     appairage creation modification suppression conflit etiquettes pieces-jointes masquees
+#     appairage creation modification suppression conflit etiquettes pieces-jointes audio masquees
 #     editeur arriere-plan periodique app-tuee notifications
+#   (audio, sous-étape 12 : un enregistrement fait par l'app PC, son micro remplacé par un son
+#   synthétique, lu par le lecteur d'Android ; un enregistrement fait par l'encodeur du téléphone,
+#   sans micro non plus, lu par le décodeur de l'app PC)
 #
 # Le téléphone est piloté par adb, sans toucher à l'écran : le récepteur SyncDebugReceiver des builds
 # debug fait ce qu'un utilisateur ferait dans l'app (créer, modifier, supprimer…). Le PC est piloté
@@ -53,7 +56,7 @@ for arg in "$@"; do
     esac
 done
 [ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression conflit
-    etiquettes pieces-jointes masquees editeur arriere-plan periodique app-tuee notifications)
+    etiquettes pieces-jointes audio masquees editeur arriere-plan periodique app-tuee notifications)
 
 [ "$SERIAL" != "$FORBIDDEN" ] || { echo "Jamais le Pixel 9a" >&2; exit 2; }
 adb -s "$SERIAL" get-state >/dev/null 2>&1 || { echo "Téléphone $SERIAL non branché" >&2; exit 2; }
@@ -351,6 +354,40 @@ scenario_pieces-jointes() {
         [ "$(pc_ok "attachment info image $file" | jq -r .sha256)" = "$2" ]
     }
     wait_for 20 "image du téléphone sur le PC, même empreinte" pc_file_sha "$id" "$sha"
+}
+
+scenario_audio() {
+    step "Enregistrements audio (sans micro : sons synthétiques, lus de l'autre côté)"
+    local made name duration sha id probe
+    # Le PC enregistre comme sa fenêtre (« Enregistrer un audio »), un son de 440 Hz à la place du micro
+    made=$(pc_ok "attachment record-synthetic 3 440")
+    name=$(jq -r .name <<<"$made")
+    duration=$(jq -r .duration <<<"$made")
+    sha=$(jq -r .sha256 <<<"$made")
+    [ -n "$name" ] && [ "$name" != null ] && pass "enregistrement fait sur le PC ($name, $duration ms)" ||
+        { fail "enregistrement sur le PC : $made"; return 1; }
+    id=$(pc_ok "note create $(jq -cn --arg n "$name" --argjson d "$duration" '{title:"Audio du PC",audios:[{name:$n,duration:$d,timestamp:1}]}')")
+    wait_for 10 "note à enregistrement du PC sur le téléphone" phone_has "$id" .title "Audio du PC"
+    phone_audio_sha() { [ "$(phone dump | jq -r --arg id "$1" '.audios[] | select(.id == $id) | .sha256')" = "$2" ]; }
+    wait_for 30 "enregistrement du PC sur le téléphone, même empreinte" phone_audio_sha "$id" "$sha"
+    probe=$(phone probe-audio id "$id" | jq -c '.audios[0]')
+    if [ "$(jq -r '.error // empty' <<<"$probe")" = "" ] &&
+        [ "$(jq -r '.playerDuration' <<<"$probe")" -ge 2800 ] &&
+        [ "$(jq -r '.playerDuration' <<<"$probe")" -le 3300 ]; then
+        pass "lu par le lecteur d'Android ($probe)"
+    else fail "le téléphone ne lit pas l'enregistrement du PC : $probe"; fi
+
+    # Le téléphone enregistre avec son encodeur (AAC, MPEG-4, comme MediaRecorder), un son de 660 Hz
+    id=$(phone create title "Audio du téléphone" synth-audio 3 hz 660 | jq -r .id)
+    wait_for 10 "note à enregistrement du téléphone sur le PC" pc_has "$id" .title "Audio du téléphone"
+    name=$(pc_note "$id" | jq -r '.audios[0].name')
+    sha=$(phone dump | jq -r --arg id "$id" '.audios[] | select(.id == $id) | .sha256')
+    pc_audio_sha() { [ "$(pc_ok "attachment info audio $1" | jq -r .sha256)" = "$2" ]; }
+    wait_for 30 "enregistrement du téléphone sur le PC, même empreinte" pc_audio_sha "$name" "$sha"
+    probe=$(pc_ok "attachment probe $name 660")
+    if [ "$(jq -r '(.millis >= 2800 and .millis <= 3300 and .tone > 0.8)' <<<"$probe")" = true ]; then
+        pass "lu par le décodeur de l'app PC, son de 660 Hz retrouvé ($probe)"
+    else fail "l'app PC ne lit pas l'enregistrement du téléphone : $probe"; fi
 }
 
 scenario_masquees() {

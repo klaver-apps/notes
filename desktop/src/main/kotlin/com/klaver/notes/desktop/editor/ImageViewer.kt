@@ -1,0 +1,156 @@
+package com.klaver.notes.desktop.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
+import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.back
+import com.klaver.notes.desktop.resources.delete
+import com.klaver.notes.desktop.resources.next
+import com.klaver.notes.desktop.resources.previous
+import com.klaver.notes.desktop.resources.save_as
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.sync.AttachmentKind
+import org.jetbrains.compose.resources.stringResource
+
+const val IMAGE_VIEWER_TAG = "image-viewer"
+
+/**
+ * An image of the note in the whole window, as `ViewImageActivity` of Android: "2 / 3" in the bar,
+ * "Save as…" and "Delete" (after a question), the previous and the next image (buttons, ← and →);
+ * Escape or "Back" closes it.
+ */
+@Composable
+internal fun ImageViewer(
+    images: List<NoteFile>,
+    index: Int,
+    controller: AttachmentsController,
+    availability: Availability,
+    editable: Boolean,
+    onIndex: (Int) -> Unit,
+    onClose: () -> Unit,
+) {
+    val image = images.getOrNull(index) ?: return
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        try {
+            focus.requestFocus()
+        } catch (_: IllegalStateException) {
+            // Not laid out
+        }
+    }
+    val state = availability.of(AttachmentKind.IMAGE, image.localName)
+    Column(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(VIEWER_BACKGROUND)
+                .testTag(IMAGE_VIEWER_TAG)
+                .focusRequester(focus)
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.Escape -> onClose()
+                        Key.DirectionLeft -> if (index > 0) onIndex(index - 1)
+                        Key.DirectionRight -> if (index < images.size - 1) onIndex(index + 1)
+                        Key.Delete ->
+                            if (editable) controller.deletion = AttachmentDeletion.Image(image)
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    true
+                }
+                .focusable()
+    ) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .height(ArdoiseDimens.topBar)
+                    .padding(horizontal = ArdoiseDimens.space1),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArdoiseIconButton(
+                ArdoiseIcons.ArrowBack,
+                stringResource(Res.string.back),
+                onClose,
+                tint = Color.White,
+            )
+            Text(
+                text = "${index + 1} / ${images.size}",
+                style = ArdoiseTheme.textStyles.headline,
+                color = Color.White,
+                modifier = Modifier.weight(1f).padding(horizontal = ArdoiseDimens.space2),
+            )
+            ArdoiseIconButton(
+                NotesIcons.SaveAs,
+                stringResource(Res.string.save_as),
+                {
+                    controller.saveAs(
+                        AttachmentKind.IMAGE,
+                        image.localName,
+                        image.originalName.ifEmpty { image.localName },
+                        state,
+                    )
+                },
+                tint = Color.White,
+            )
+            if (editable) {
+                ArdoiseIconButton(
+                    NotesIcons.Delete,
+                    stringResource(Res.string.delete),
+                    { controller.deletion = AttachmentDeletion.Image(image) },
+                    tint = Color.White,
+                )
+            }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            AttachmentImage(image, controller.bigImages, state, Color.White, ContentScale.Fit)
+            if (index > 0) {
+                RoundButton(
+                    ArdoiseIcons.ChevronLeft,
+                    stringResource(Res.string.previous),
+                    Modifier.align(Alignment.CenterStart).padding(ArdoiseDimens.space4),
+                ) {
+                    onIndex(index - 1)
+                }
+            }
+            if (index < images.size - 1) {
+                RoundButton(
+                    ArdoiseIcons.ChevronRight,
+                    stringResource(Res.string.next),
+                    Modifier.align(Alignment.CenterEnd).padding(ArdoiseDimens.space4),
+                ) {
+                    onIndex(index + 1)
+                }
+            }
+        }
+    }
+}
+
+/** Behind an image shown alone: black, as the viewers of photos. */
+private val VIEWER_BACKGROUND = Color(0xFF101010)

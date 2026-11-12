@@ -172,6 +172,15 @@ enum class FeedbackKind {
     LINK_COPIED,
     CANT_OPEN_LINK,
     CANT_FIND_NOTE,
+    /** An attachment saved elsewhere ("Save as…"): [Feedback.argument] is its file name. */
+    FILE_SAVED,
+    /** No application opens this file. */
+    NO_APP_FOUND,
+    /** The file of an attachment is still expected from another device. */
+    ATTACHMENT_WAITING,
+    /** The file of an attachment is not here, or can't be read. */
+    CANT_LOAD_FILE,
+    SOMETHING_WENT_WRONG,
 }
 
 /**
@@ -748,8 +757,8 @@ class MainModel(
     }
 
     /** A message of the editor without action (a link copied, a link that can't be opened…). */
-    fun showMessage(kind: FeedbackKind) {
-        _feedback.tryEmit(Feedback(kind, undo = null))
+    fun showMessage(kind: FeedbackKind, argument: String = "") {
+        _feedback.tryEmit(Feedback(kind, argument = argument, undo = null))
     }
 
     /**
