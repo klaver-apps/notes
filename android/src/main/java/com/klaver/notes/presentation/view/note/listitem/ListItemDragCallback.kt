@@ -480,8 +480,9 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             for (i in 0 until recyclerView.childCount) {
                 val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
                 if (holder is ListItemVH) {
-                    // Folded checked subtasks stay folded once dropped
-                    if (holder.boundIsChild && !holder.collapsed) {
+                    // Folded checked subtasks stay folded once dropped. Never the dragged task
+                    // itself: it would vanish under the finger
+                    if (holder !== viewHolder && holder.boundIsChild && !holder.collapsed) {
                         collapsedIds.add(holder.boundItemId)
                     } else {
                         holder.showSubtaskBadge(true)
@@ -575,9 +576,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 indented = indented,
             )
         } else if (indented != null && indented != startIndented && startPosition > 0) {
-            // Dropped where it was, only indented or unindented
+            // Dropped where it was, only indented or unindented (its row is bound again)
             listManager.changeIsChild(startPosition, indented)
-            recyclerView?.adapter?.notifyItemChanged(startPosition)
         }
     }
 

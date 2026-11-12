@@ -99,7 +99,7 @@ class ListManagerWithChangeHistoryTest : ListManagerTestBase() {
         listManager.changeIsChild(3, true)
         listManager.changeIsChild(4, false)
         listManager.changeIsChild(4, true)
-        // Afterwards: B has children C,D,E
+        // Afterwards: A has the child C, B the children D, E (B left A after C)
 
         while (changeHistory.canUndo) {
             changeHistory.undo()
@@ -108,8 +108,9 @@ class ListManagerWithChangeHistoryTest : ListManagerTestBase() {
         while (changeHistory.canRedo) {
             changeHistory.redo()
         }
-        "A".assertChildren()
-        "B".assertChildren("C", "D", "E")
+        items.assertOrder("A", "C", "B", "D", "E", "F")
+        "A".assertChildren("C")
+        "B".assertChildren("D", "E")
         "F".assertChildren()
     }
 

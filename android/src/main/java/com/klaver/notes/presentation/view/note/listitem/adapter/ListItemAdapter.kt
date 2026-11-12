@@ -66,12 +66,15 @@ class ListItemAdapter(
     }
 
     override fun onBindViewHolder(holder: ListItemVH, position: Int, payloads: List<Any>) {
-        itemAdapterBase.onBindViewHolder(
-            holder,
-            position,
-            viewMode,
-            foldToggled = FOLD_CHECKED_SUBTASKS in payloads,
-        )
+        // Indented or unindented while written: the cursor stays where it was
+        holder.keepingCursor(INDENT_CHANGED in payloads) {
+            itemAdapterBase.onBindViewHolder(
+                holder,
+                position,
+                viewMode,
+                foldToggled = FOLD_CHECKED_SUBTASKS in payloads,
+            )
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
