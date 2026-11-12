@@ -2,7 +2,7 @@
 # Essais de bout en bout de la synchronisation entre le Pixel 7 de test et l'app PC (sous-étape 07).
 # Rejouable : un dossier de données d'essai pour le PC, des notes de test sur le téléphone.
 #
-#   scripts/sync-e2e.sh [--build] [--keep] [--usb] [scénario…]
+#   scripts/sync-e2e.sh [--build] [--keep] [--usb] [--window] [scénario…]
 #
 #   --build   compile et installe le debug sur le téléphone, et le lanceur du PC, avant les essais
 #   --keep    laisse l'app PC lancée et le téléphone appairé à la fin (pour regarder à la main)
@@ -12,6 +12,9 @@
 #             avec une app PC déjà lancée sur 47231. Le Wi-Fi du téléphone doit rester allumé (Notes
 #             ne cherche pas le PC sur le réseau mobile seul). Le scénario « conflit » est sauté (il
 #             sépare les appareils en coupant le Wi-Fi).
+#   --window  l'app PC tourne comme sur le bureau (sous-étape 16) : lancée avec sa barre système,
+#             sa fenêtre ouverte (sans prendre le clavier) puis fermée avant les essais ; les essais
+#             vérifient donc la synchro de l'app restée en fond, fenêtre fermée
 #   scénarios (tous par défaut, dans cet ordre) :
 #     appairage creation modification suppression conflit etiquettes pieces-jointes audio masquees
 #     editeur arriere-plan periodique app-tuee notifications
@@ -46,12 +49,14 @@ export JAVA_HOME=${JAVA_HOME:-$HOME/android-studio/jbr}
 BUILD=0
 KEEP=0
 USB=0
+WINDOW=0
 SCENARIOS=()
 for arg in "$@"; do
     case $arg in
     --build) BUILD=1 ;;
     --keep) KEEP=1 ;;
     --usb) USB=1 ;;
+    --window) WINDOW=1 ;;
     *) SCENARIOS+=("$arg") ;;
     esac
 done
@@ -166,17 +171,44 @@ fi
 
 PC_PID=""
 start_pc() {
-    "$LAUNCHER" --headless --data-dir "$DATA" "${PC_OPTIONS[@]}" >"$DATA.log" 2>&1 &
+    local mode=--headless
+    [ $WINDOW = 1 ] && mode=--background
+    "$LAUNCHER" $mode --data-dir "$DATA" "${PC_OPTIONS[@]}" >"$DATA.log" 2>&1 &
     PC_PID=$!
     for _ in $(seq 1 100); do
-        pc status >/dev/null && return 0
+        pc status >/dev/null && break
         sleep 0.2
     done
-    echo "L'app PC ne démarre pas (voir $DATA.log)" >&2
-    exit 2
+    pc status >/dev/null || { echo "L'app PC ne démarre pas (voir $DATA.log)" >&2; exit 2; }
+    [ $WINDOW = 1 ] || return 0
+    # La fenêtre ouverte puis fermée : l'app reste dans la barre système, la synchro continue
+    pc "window show-unfocused" >/dev/null
+    for _ in $(seq 1 100); do
+        [ "$(pc_ok "window status" | jq -r .window)" = true ] && break
+        sleep 0.2
+    done
+    pc "window close" >/dev/null
+    local window
+    for _ in $(seq 1 50); do
+        window=$(pc_ok "window status")
+        [ "$(jq -r .window <<<"$window")" = false ] && break
+        sleep 0.2
+    done
+    sleep 1
+    if [ "$(jq -r .window <<<"$window")" = false ] && [ "$(jq -r .tray <<<"$window")" = true ] &&
+        kill -0 "$PC_PID" 2>/dev/null; then
+        echo "  fenêtre ouverte puis fermée : l'app reste lancée, dans la barre système"
+    else
+        echo "L'app PC ne reste pas en fond après la fermeture de sa fenêtre : $window" >&2
+        exit 2
+    fi
 }
 stop_pc() {
-    [ -n "$PC_PID" ] && kill -TERM "$PC_PID" 2>/dev/null && wait "$PC_PID" 2>/dev/null
+    if [ -n "$PC_PID" ]; then
+        # Comme « Quitter » de la barre système (sans fenêtre : SIGTERM)
+        if [ $WINDOW = 1 ]; then pc quit >/dev/null; else kill -TERM "$PC_PID" 2>/dev/null; fi
+        wait "$PC_PID" 2>/dev/null
+    fi
     PC_PID=""
 }
 cleanup() {
@@ -202,7 +234,7 @@ adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP
 adb -s "$SERIAL" shell wm dismiss-keyguard
 phone_wifi enable
 if pc status >/dev/null; then
-    PC_PID=$(pgrep -f -- "[M]ainKt --headless --data-dir $DATA" | head -1)
+    PC_PID=$(pgrep -f -- "[M]ainKt --(headless|background) --data-dir $DATA" | head -1)
     echo "  app PC déjà lancée sur $DATA (pid $PC_PID)"
 else
     rm -rf "$DATA" "$DATA.files"

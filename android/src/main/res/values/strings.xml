@@ -659,4 +659,17 @@
     <string name="desktop_language_session">Language of the session</string>
     <string name="desktop_data_folder">Data folder</string>
     <string name="desktop_data_folder_footer">The notes and attachments of this computer (encrypted), and its settings.</string>
+    <!-- Bureau de l'app PC (desktop) : barre système, fond, démarrage avec la session, paquet. Chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_app_comment">Notes and lists, synchronised with your phone</string>
+    <string name="desktop_tray_open">Open Notes</string>
+    <string name="desktop_tray_quit">Quit Notes</string>
+    <string name="desktop_sync_off">Synchronisation off</string>
+    <string name="desktop_section">Desktop</string>
+    <string name="desktop_run_in_background">Keep running after closing the window</string>
+    <string name="desktop_run_in_background_summary">Notes stays in the system tray and keeps synchronising</string>
+    <string name="desktop_no_system_tray">No system tray in this session: closing the window quits Notes</string>
+    <string name="desktop_autostart">Start with the session</string>
+    <string name="desktop_autostart_summary">Notes starts in the system tray when you log in</string>
+    <string name="desktop_autostart_unavailable">Available once Notes is installed from its package</string>
+    <string name="desktop_autostart_failed">The start with the session can\'t be changed. See the log of Notes.</string>
 </resources>

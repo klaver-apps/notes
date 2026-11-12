@@ -123,4 +123,23 @@ class LaunchOptionsTest {
         assertTrue(options.showSettings)
         assertEquals(ArdoiseThemeMode.System, LaunchOptions.parse(arrayOf("--theme=system")).theme)
     }
+
+    /** Sous-étape 16: started in the system tray, or on a new note. */
+    @Test
+    fun parsesTheOptionsOfTheDesktop() {
+        val defaults = LaunchOptions.parse(emptyArray())
+        assertTrue(!defaults.background && !defaults.newNote)
+        assertTrue(LaunchOptions.parse(arrayOf("--background")).background)
+        assertTrue(LaunchOptions.parse(arrayOf("--new-note")).newNote)
+        listOf(
+                arrayOf("--headless", "--background"),
+                arrayOf("--headless", "--new-note"),
+                arrayOf("--background", "--capture", "/tmp/a.png"),
+            )
+            .forEach { args ->
+                assertThrows(args.joinToString(" "), IllegalArgumentException::class.java) {
+                    LaunchOptions.parse(args)
+                }
+            }
+    }
 }

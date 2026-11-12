@@ -366,6 +366,50 @@ l'écran des réglages d'Android : Aspect et comportement (Apparence : thème et
   celle d'avant. Liste des langues générée depuis les traductions de Notes (`NotesLanguages`, par `generateArdoise`).
 - Détails (tableau des options d'Android reprises ou non, choix) : `app-linux-synchro/14-desktop-reglages.md`.
 
+### Bureau et paquet (desktop)
+
+Sous-étape 16 : `desktop/src/main/kotlin/com/klaver/notes/desktop/integration/`. L'app vit dans la **barre système** (icône
+`StatusNotifierItem` par D-Bus, menu `com.canonical.dbusmenu` : ouvrir, nouvelle note, état de la synchro par appareil, quitter) ;
+**fermer la fenêtre la laisse en fond** (synchro comprise) tant que l'icône est affichée et que le réglage « Continuer après la
+fermeture de la fenêtre » est actif ; **une seule app par dossier de données** (un second lancement montre la fenêtre de la première
+par `control.sock`, puis s'arrête). Ctrl+Q ou « Quitter Notes » arrêtent tout.
+
+```bash
+# Démarrer dans la barre système, sans fenêtre (ce que fait le démarrage avec la session) ; dossier et config d'essai
+XDG_CONFIG_HOME=/tmp/notes-config desktop/build/launcher/notes-desktop --background --data-dir /tmp/notes-essai --sync-port 0 --no-discovery
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window status"          # {"window":…,"tray":…}
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window show-unfocused"  # essais : sans prendre le clavier
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window close"           # comme le bouton de fermeture
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control quit                     # comme « Quitter Notes »
+# Synchro de bout en bout avec l'app restée en fond, fenêtre fermée
+scripts/sync-e2e.sh --usb --window
+# Tests : D-Bus (bus privé dbus-daemon, jamais celui de la session), icône et menu, réglages, instance unique
+./gradlew :desktop:test --tests '*integration*' --tests '*SingleInstanceTest*' --tests '*DesktopIntegrationSettingsTest*'
+# Paquet Debian (construit, jamais installé par un agent) : build/package/notes-desktop_<version>_amd64.deb
+./gradlew :desktop:packageDebian
+```
+
+- **D-Bus** : `integration/dbus/` (format, connexion qui appelle et exporte des objets, sans bibliothèque) ; le `SessionBus` de la 06
+  (portefeuille) reste à part. Les tests lancent leur propre `dbus-daemon` (`TestBus`) : jamais d'icône de test sur le bureau.
+- **Fenêtre** : `Main.kt` (`runDesktop`) ouvre une fenêtre par `application {}` et la rouvre à chaque demande (`AppWindows` :
+  barre système, second lancement, `--new-note`) ; le verrou (13) est gardé d'une fenêtre à l'autre, une fenêtre fermée compte comme
+  réduite (`lock.onWindowMinimized(true)`). Classe X11 des fenêtres `com.klaver.notes` (`--add-opens java.desktop/sun.awt.X11`,
+  dans `run`, `launcher`, `captureWindow` et le paquet) : la barre des tâches de Plasma la relie à l'entrée du menu.
+- **Réglages** : section « Bureau » (`settings/DesktopIntegrationSettingsSection.kt`) : `desktopRunInBackground` (exporté avec les
+  autres), « Lancer avec la session » (copie de l'entrée du paquet dans `$XDG_CONFIG_HOME/autostart`, seulement pour l'app installée
+  ; `:desktop:test` fixe `XDG_CONFIG_HOME` sur `desktop/build/tmp/test-config`). **Jamais rien dans `~/.config/autostart` ou
+  `~/.local/share/applications` pendant les essais** : `XDG_CONFIG_HOME` d'essai.
+- **Icône** : `files/com.klaver.notes.svg`, générée par `generateArdoise` depuis l'icône de lancement ronde d'Android
+  (`AppIconGenerator`) ; dessinée par Skia pour la fenêtre et la barre système (`AppIcon`).
+- **Paquet** : `.deb` (dépend de `ffmpeg`, `polkitd` ; recommande `kdialog | zenity`, un agent polkit) : `/usr/lib/notes-desktop`
+  (lanceur natif de jpackage, JVM réduite par jlink, jars, `libsqlitejdbc.so` hors du jar), `/usr/bin/notes-desktop`, entrée
+  `com.klaver.notes.desktop`, icône, action polkit (13), entrée de démarrage avec la session. Il faut un JDK avec jlink, ses jmods et
+  jpackage (pas le JBR d'Android Studio) : le JBR 21 de `mise` (`mise install java@jetbrains-21.0.11-b1163.125`), ou
+  `-Pnotes.packageJdk=<dossier>` / `NOTES_PACKAGE_JDK`.
+- **Démarrage avec la session** (`--background`) : si le portefeuille du bureau ne répond pas encore, l'app réessaie pendant 15 min
+  (sauf refus de l'utilisateur) au lieu de s'arrêter avec le code 5.
+- Détails (choix, contenu du paquet, limites) : `app-linux-synchro/16-desktop-integration-paquet.md`.
+
 ### Divers (desktop)
 
 - **Dossier de données** : option `--data-dir <dossier>`, sinon variable `NOTES_DATA_DIR`, sinon `$XDG_DATA_HOME/com.klaver.notes`
@@ -376,8 +420,9 @@ l'écran des réglages d'Android : Aspect et comportement (Apparence : thème et
   tests Roborazzi. Le journal donne la taille de la fenêtre, l'échelle (HiDPI) et le rendu utilisé. La fenêtre d'une capture ne prend
   pas le focus (l'utilisateur continue de taper ailleurs) ; préférer quand même les tests hors écran, et éviter d'ouvrir la fenêtre en
   série.
-- **Arrêt avec fenêtre** : `Main.kt` arrête lui-même le processus après la fermeture de la fenêtre (synchro fermée, courte attente,
-  code de sortie). Ne pas revenir à l'arrêt immédiat par Compose (`exitProcessOnExit`) : le processus se bloque une fois sur deux.
+- **Arrêt avec fenêtre** : `Main.kt` arrête lui-même le processus quand l'app est quittée (synchro fermée, courte attente, code
+  de sortie) ; une fenêtre fermée avec l'icône de la barre système affichée laisse l'app en fond (16). Ne pas revenir à l'arrêt
+  immédiat par Compose (`exitProcessOnExit`) : le processus se bloque une fois sur deux.
 - **Wayland** : l'app tourne par XWayland (`XToolkit`, rendu OpenGL). Avec le réglage KDE actuel (applications X11 mises à l'échelle
   par KWin), l'app voit une échelle 1 et KWin l'agrandit.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
