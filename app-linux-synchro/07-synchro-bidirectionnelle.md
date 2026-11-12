@@ -188,12 +188,14 @@ Risques et limites connus :
   ouverte synchronise quand même.
 - **Sur un autre Wi-Fi, app ouverte** : le téléphone cherche quand même le PC (une tentative, puis toutes les 2 min au plus) ;
   sur le réseau mobile seul, il ne cherche pas.
-- **Gros fichiers sur le Pixel 7 (non résolu)** : voir « Problèmes rencontrés », point 1.
+- **Gros fichiers sur le Pixel 7** : voir « Problèmes rencontrés », point 1 (expliqué par la 07b : le réseau).
 - Les traces de suppression reçues d'un appareil ne sont purgées qu'après un envoi vers lui (elles n'ont pas d'accusé propre).
 
 ### Problèmes rencontrés
 
-1. **Non résolu : le transfert d'un gros fichier (60 Mo) se fige par moments sur le Pixel 7.** Au milieu du transfert, le
+1. **Expliqué par la [07b](07b-depannage-synchro-lente.md) : c'était le partage de connexion, pas le code** (le même transfert
+   passe à 25 Mo/s par le câble, dix fois de suite, et un simple `nc` se fige de la même façon sur ce réseau). Constat d'origine :
+   **le transfert d'un gros fichier (60 Mo) se fige par moments sur le Pixel 7.** Au milieu du transfert, le
    téléphone cesse de lire ou d'écrire sur le canal pendant des dizaines de secondes (vu dans les deux sens ; l'app est au premier
    plan, écran allumé ; le même volume passe en 2,5 s par `nc` entre le téléphone et le laptop, donc pas le Wi-Fi). Cause non
    trouvée (piste : le fil de lecture ou d'envoi du téléphone attend autre chose que le réseau ; un `kill -3` du processus pendant
@@ -273,17 +275,28 @@ non poussés. Reste l'action de l'utilisateur ci-dessous.
 
 ### Action de l'utilisateur : vérifier la synchro à la main
 
-Préparé pour être transmis tel quel. Le Pixel 7 a le build debug de cette sous-étape (permissions données) ; il est en anglais, les
-libellés anglais sont donnés (le français entre parenthèses). L'écran du Pixel 7 reçoit des appuis fantômes vers le milieu de
-l'écran (voir la 05) : si une note s'ouvre toute seule, la refermer.
+Préparé pour être transmis tel quel. **Mis à jour par la sous-étape 07b (2026-11-12)** : le premier essai a échoué à cause du
+réseau (partage de connexion), pas du code ; voir [07b](07b-depannage-synchro-lente.md). Le Pixel 7 est en anglais, les libellés
+anglais sont donnés (le français entre parenthèses). L'écran du Pixel 7 reçoit des appuis fantômes vers le milieu de l'écran
+(voir la 05) : si une note s'ouvre toute seule, la refermer.
 
-1. **Sur le laptop**, lancer l'app PC avec un dossier d'essai, sur l'écran des appareils :
-   `cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --devices"`
-   → la fenêtre s'ouvre sur « Devices » (« Appareils »). Le laptop est en `198.51.100.10` sur le Wi-Fi actuel.
+Avant de commencer :
+
+- **Le laptop et le Pixel 7 sur le vrai point d'accès Wi-Fi**, pas sur le partage de connexion d'un téléphone (il relaie mal
+  entre ses clients et compte comme réseau « mesuré » : les points 8 et 9 n'y passent pas).
+- **Fermer la fenêtre de l'app PC restée ouverte de l'essai du matin** (dossier `/tmp/notes-essai`), sinon le port 47231 est pris.
+- Le Pixel 7 a le build debug de la 07b, n'est appairé à rien, et n'a plus les images de 60 Mo des essais : la première synchro
+  envoie une soixantaine de notes de test et quelques petites images.
+
+1. **Sur le laptop**, lancer l'app PC avec un dossier d'essai neuf, sur l'écran des appareils :
+   `cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-2 --devices"`
+   → la fenêtre s'ouvre sur « Devices » (« Appareils »).
 2. **Sur le Pixel 7**, ouvrir Notes, ⋮ › « Settings » › « Devices », toucher « laptop » (s'il n'apparaît pas : « Add by address »,
-   `198.51.100.10`), vérifier que le code est le même sur les
+   avec l'adresse du laptop donnée par `ip -4 addr show $WIFI_IFACE`), vérifier que le code est le même sur les
    deux écrans, toucher « Pair » sur le téléphone puis cliquer « Pair » sur le PC
-   → en moins de 5 secondes : sur le PC, « Pixel 7 — Connected · Up to date » ; sur le téléphone, « laptop — Available · Up to date ».
+   → en moins de 10 secondes : sur le PC, « Pixel 7 — Connected · Up to date » ; sur le téléphone, « laptop — Available · Up to
+   date ». Tant que ce n'est pas fini, la ligne dit « Synchronising… », et « Synchronising… file: 40% » quand un fichier est en
+   route : le pourcentage doit avancer.
 3. **Sur le PC**, cliquer « ← », puis créer une note (bouton « + » ou Ctrl+N), taper un titre et une ligne, revenir à la liste
    → **sur le Pixel 7**, revenir à la liste des notes : la note est là **en 2 secondes au plus**, sans rien toucher.
 4. **Sur le Pixel 7**, ouvrir cette note, ajouter une ligne, revenir à la liste
@@ -302,6 +315,10 @@ l'écran (voir la 05) : si une note s'ouvre toute seule, la refermer.
    → la note est déjà dans la liste à l'ouverture (elle y est aussi tout de suite en ouvrant Notes sans attendre).
 10. **Aucune notification** : pendant tout l'essai, la barre d'état du Pixel 7 ne montre aucune icône de Notes.
 11. Fermer la fenêtre du PC. Dire ce qui s'est passé à chaque point, ou seulement « tout est bon ».
+
+Si la synchro reste sur « Synchronising… » plus d'une minute : noter si le pourcentage avance, puis lancer
+`ping -c 20 <adresse du Pixel 7>` depuis le laptop (des pertes ou des temps de plus de 100 ms désignent le réseau) et garder le
+journal `/tmp/notes-essai-2/logs/notes-desktop.log` (il dit pourquoi un canal a été fermé et combien de temps un fichier a mis).
 
 ## Questions pour l'utilisateur
 
