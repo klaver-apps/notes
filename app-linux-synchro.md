@@ -58,6 +58,8 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
   - pas de bell tmux (terminal sans tmux) ; respecter les heures que l'utilisateur donne pour ne pas lancer d'agent (limites d'usage) ;
   - réseau de l'utilisateur sujet aux pertes de paquets (2026-11-12) : avant d'accuser l'app d'un échec réseau, mesurer (`ping -c 50 1.1.1.1`,
     ping laptop ↔ Pixel 7 dans les deux sens) et noter pertes et latence ; si le réseau perd, essais par le câble (`--usb`) ;
+  - toute correction de bug commence par un test qui échoue avant et passe après (section en tête de `CLAUDE.md`, à garder telle
+    quelle par la 19) ;
   - Pixel 7 de test : tout permis (captures, dumps, installations), plus de code de verrouillage ; jamais le Pixel 9a.
 - **Déjà validé à la main par l'utilisateur** : appairage (05), essai complet de la synchro sur le Wi-Fi stable (07, points 0 à 10).
 - **Attend l'utilisateur à la revue** : les listes de vérification des 09, 10, 11, 12 (vrai micro), 13 (installer l'action polkit),
