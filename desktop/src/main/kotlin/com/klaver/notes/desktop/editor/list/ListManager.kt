@@ -342,7 +342,10 @@ class ListManager(
         if (pushChange) onChange(ListChangeKind.CHECKED_FOR_ALL, stateBefore, getState())
     }
 
-    /** Indents the item at [position] under the task above it ([isChild]), or unindents it. */
+    /**
+     * Indents the item at [position] under the task above it ([isChild]), or unindents it: after
+     * its task and all its subtasks, see [unindentAfterTask].
+     */
     fun changeIsChild(position: Int, isChild: Boolean, pushChange: Boolean = true) {
         // Already indented or not: nothing to change
         if (items.getOrNull(position)?.isChild == isChild) return
@@ -354,25 +357,7 @@ class ListManager(
             if (isChild) {
                 items.refreshParent(position)
             } else {
-                // Takes the subtasks below it, but the checked ones, kept at the bottom of their
-                // task with auto-sort, stay in it
-                var kept = emptyList<ListItem>()
-                nearestParent.children.apply {
-                    val childIndex = indexOfFirst { it === item }
-                    val childrenBelow = filterIndexed { idx, _ -> idx > childIndex }
-                    if (autoSort) kept = childrenBelow.filter { it.checked }
-                    val taken = childrenBelow.filterNot { child -> kept.any { it === child } }
-                    removeAll { child -> child === item || taken.any { it === child } }
-                    item.children = taken.toMutableList()
-                }
-                if (kept.isNotEmpty()) {
-                    // Before the new task, at the bottom of their own
-                    moveOrders(kept, item, after = false, items)
-                    val list = items.toMutableList()
-                    list.removeAll { removed -> kept.any { it === removed } }
-                    list.addAll(list.indexOfFirst { it === item }, kept)
-                    submitList(list)
-                }
+                unindentAfterTask(item, nearestParent)
             }
             item.updateParentChecked()
             nearestParent.updateParentChecked()
@@ -382,6 +367,24 @@ class ListManager(
             moveIfCheckedTask(item)
         }
         if (pushChange) onChange(ListChangeKind.IS_CHILD, stateBefore, getState())
+    }
+
+    /**
+     * Takes the subtask [item], already marked as a task, out of its task [parent]: it goes after
+     * the task and all its subtasks, without any of them. The subtasks below it stay with their
+     * task: kept where it was, it would cut its task in two and take them.
+     */
+    private fun unindentAfterTask(item: ListItem, parent: ListItem) {
+        val lastSubtask = parent.children.lastOrNull()
+        parent.children.removeAll { it === item }
+        item.children.clear()
+        // Already after them: a task where it is
+        if (lastSubtask == null || lastSubtask === item) return
+        moveOrders(listOf(item), lastSubtask, after = true, items)
+        val list = items.toMutableList()
+        list.removeAll { it === item }
+        list.add(list.indexOfFirst { it === lastSubtask } + 1, item)
+        submitList(list)
     }
 
     /**

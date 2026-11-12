@@ -9,6 +9,7 @@ import com.klaver.notes.data.model.findChild
 import com.klaver.notes.data.model.plus
 import com.klaver.notes.data.model.shouldParentBeUnchecked
 import com.klaver.notes.presentation.view.note.listitem.adapter.CheckedListItemAdapter
+import com.klaver.notes.presentation.view.note.listitem.adapter.INDENT_CHANGED
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.view.note.listitem.sorting.SortedItemsList
@@ -421,7 +422,8 @@ class ListManager(
         unfoldParentOf(item)
         parentBefore?.updateParentChecked()
         if (isChildChanged) {
-            adapter.notifyItemChanged(positionTo)
+            // Once the list shows the move: notified now, it would bind the item that was there
+            rebindRowOf(item)
         }
         // Dropped among checked subtasks, or checked among unchecked ones: back in its place
         sortCheckedSubtasksOf(item)
@@ -494,27 +496,7 @@ class ListManager(
             if (isChild) {
                 items.refreshParent(position)
             } else {
-                // Takes the subtasks below it, but the checked ones, kept at the bottom of their
-                // task with auto-sort, stay in it
-                var kept = emptyList<ListItem>()
-                nearestParent.children.apply {
-                    val childIndex = indexOfFirst { it === item }
-                    val childrenBelow = filterIndexed { idx, _ -> idx > childIndex }
-                    if (preferences.autoSortByCheckedEnabled) {
-                        kept = childrenBelow.filter { it.checked }
-                    }
-                    val taken = childrenBelow.filterNot { child -> kept.any { it === child } }
-                    removeAll { child -> child === item || taken.any { it === child } }
-                    item.children = taken.toMutableList()
-                }
-                if (kept.isNotEmpty()) {
-                    // Before the new task, at the bottom of their own
-                    moveOrders(kept, item, after = false, items)
-                    val list = items.toMutableList()
-                    list.removeAll { removed -> kept.any { it === removed } }
-                    list.addAll(list.indexOfFirst { it === item }, kept)
-                    submitList(list)
-                }
+                unindentAfterTask(item, nearestParent)
             }
             item.updateParentChecked()
             nearestParent.updateParentChecked()
@@ -522,12 +504,45 @@ class ListManager(
             sortCheckedSubtasksOf(item)
             // A checked subtask unindented: a checked task, in the checked section
             moveIfCheckedTask(item)
+            rebindRowOf(item)
         }
 
         if (pushChange) {
             changeHistory.push(ListIsChildChange(stateBefore, getState(), this))
         }
         onIndentChanged?.invoke()
+    }
+
+    /**
+     * Binds the row of [item] again once the list shows it, indented or unindented in place: the
+     * adapter can't tell (the same item, changed), and the row would still show and fold it as the
+     * subtask or task it was, e.g. fold a task away with the subtasks when another one is dragged.
+     */
+    private fun rebindRowOf(item: ListItem) {
+        submitList(items) {
+            val position = items.indexOfFirst { it === item }
+            if (position >= 0) adapter.notifyItemChanged(position, INDENT_CHANGED)
+        }
+    }
+
+    /**
+     * Takes the subtask [item], already marked as a task, out of its task [parent]: it goes after
+     * the task and all its subtasks, without any of them. The subtasks below it stay with their
+     * task: kept where it was, it would cut its task in two and take them.
+     */
+    private fun unindentAfterTask(item: ListItem, parent: ListItem) {
+        val lastSubtask = parent.children.lastOrNull()
+        parent.children.removeAll { it === item }
+        item.children.clear()
+        if (lastSubtask == null || lastSubtask === item) {
+            // Already after them: a task where it is
+            return
+        }
+        moveOrders(listOf(item), lastSubtask, after = true, items)
+        val list = items.toMutableList()
+        list.removeAll { it === item }
+        list.add(list.indexOfFirst { it === lastSubtask } + 1, item)
+        submitList(list)
     }
 
     /**

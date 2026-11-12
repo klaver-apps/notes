@@ -223,6 +223,38 @@ class ListEditorScreenTest {
         }
 
     @Test
+    fun aSubtaskDraggedLeftOutOfTheMiddleOfItsTaskGoesAfterItWithoutSubtasks() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // "Lait", above "Pain" and the checked subtasks, dragged left and dropped in place
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.MILK).performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(0f, 12f))
+                moveBy(Offset(-30f, -12f))
+                release()
+            }
+            waitForIdle()
+            leave(model)
+            // After "Marché" and all its subtasks, which stay with it; a task without subtasks
+            awaitItems(
+                data,
+                id,
+                "Marché",
+                ">Pain",
+                "x>Œufs",
+                "x>Beurre",
+                "Lait",
+                "xTomates",
+                "Appeler la banque",
+                "Fromage",
+                ">Comté",
+                "xCafé",
+                "x>Grains",
+            )
+        }
+
+    @Test
     fun aSubtaskDraggedDownStaysInItsTask() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val (model, id) = openList(data)
