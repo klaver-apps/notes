@@ -3,8 +3,10 @@ package com.klaver.notes.desktop.main
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.lock.APP_LOCK_SWITCH_TAG
 import com.klaver.notes.desktop.lock.FakeAuthenticator
 import com.klaver.notes.desktop.lock.LOCK_SCREEN_TAG
 import com.klaver.notes.desktop.lock.LockDelay
@@ -56,7 +58,7 @@ class HiddenNotesScreenshotTest {
 
     @Test fun lockScreenDark() = captureLocked("Lock_screen_dark", dark = true)
 
-    /** The provisional settings: the section "Security", the lock on. */
+    /** The settings, at the section "Security": the lock on. */
     @Test fun settingsLight() = captureSettings("Lock_settings_light", dark = false)
 
     @Test fun settingsDark() = captureSettings("Lock_settings_dark", dark = true)
@@ -105,6 +107,7 @@ class HiddenNotesScreenshotTest {
                 kotlinx.coroutines.runBlocking { lock.unlockApp() }
                 model.open(Screen.Settings)
             }
+            onNodeWithTag(APP_LOCK_SWITCH_TAG).performScrollTo()
             waitForIdle()
             onNodeWithTag(APP_ROOT_TAG).captureRoboImage("$name.png")
         }

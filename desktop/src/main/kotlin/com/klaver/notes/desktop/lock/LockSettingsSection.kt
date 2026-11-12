@@ -1,15 +1,7 @@
 package com.klaver.notes.desktop.lock
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,18 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.klaver.notes.desktop.ardoise.ArdoiseDialog
-import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseListDivider
 import com.klaver.notes.desktop.ardoise.ArdoiseListGroup
 import com.klaver.notes.desktop.ardoise.ArdoiseRadioRow
 import com.klaver.notes.desktop.ardoise.ArdoiseSwitchRow
-import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
-import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
 import com.klaver.notes.desktop.ardoise.ArdoiseValueRow
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.resources.Res
@@ -40,7 +28,6 @@ import com.klaver.notes.desktop.resources.desktop_lock_delay_immediately
 import com.klaver.notes.desktop.resources.desktop_lock_delay_minutes
 import com.klaver.notes.desktop.resources.desktop_lock_footer
 import com.klaver.notes.desktop.resources.security
-import com.klaver.notes.desktop.resources.settings
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -51,10 +38,10 @@ const val LOCK_DELAY_TAG = "lock-delay"
 const val LOCK_DELAY_OPTION_TAG = "lock-delay-"
 
 /**
- * The section "Security" of the settings (sous-étape 13), for the screen of the settings of the
- * sous-étape 14: the lock of the app with the password of the session (Android: "Lock app with
- * device biometric or PIN") and its delay; the footer says how the hidden notes lock. Turning the
- * lock on asks for the password first ([NotesLock.setAppLock]).
+ * The section "Security" of the settings (sous-étape 13), on the screen of the settings
+ * (`settings/SettingsSections.kt`, sous-étape 14): the lock of the app with the password of the
+ * session (Android: "Lock app with device biometric or PIN") and its delay; the footer says how the
+ * hidden notes lock. Turning the lock on asks for the password first ([NotesLock.setAppLock]).
  */
 @Composable
 fun LockSettingsSection(lock: NotesLock, modifier: Modifier = Modifier) {
@@ -118,30 +105,3 @@ private fun delayText(delay: LockDelay): String =
             pluralStringResource(Res.plurals.desktop_lock_delay_minutes, minutes, minutes)
         }
     }
-
-/**
- * **Provisional** screen of the settings, with the section "Security" only, until the screen of the
- * sous-étape 14 (which takes [LockSettingsSection] and replaces this one).
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ProvisionalSettingsScreen(lock: NotesLock, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        ArdoiseTopAppBar(
-            title = stringResource(Res.string.settings),
-            navigation = ArdoiseTopBarNavigation.Back,
-            onNavigate = onBack,
-        )
-        Box(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            LockSettingsSection(
-                lock,
-                modifier =
-                    Modifier.widthIn(max = ArdoiseDimens.readingMaxWidth)
-                        .padding(top = ArdoiseDimens.space4),
-            )
-        }
-    }
-}

@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop
 
+import com.klaver.notes.desktop.ardoise.ArdoiseThemeMode
 import com.klaver.notes.desktop.data.KeyStorePreference
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -58,6 +59,8 @@ class LaunchOptionsTest {
                 arrayOf("--capture-delay", "abc"),
                 arrayOf("--headless", "--capture", "/tmp/a.png"),
                 arrayOf("--headless", "--devices"),
+                arrayOf("--headless", "--settings"),
+                arrayOf("--theme", "sepia"),
                 arrayOf("--headless", "--open-note", "5a3b1e00000000000000000000000001"),
                 arrayOf("--open-note"),
                 arrayOf("--sync-port", "70000"),
@@ -107,5 +110,17 @@ class LaunchOptionsTest {
             "5a3b1e00000000000000000000000001",
             LaunchOptions.parse(arrayOf("--open-note=5a3b1e00000000000000000000000001")).openNote,
         )
+    }
+
+    /** The theme of the settings, unless `--theme` forces one; the settings opened at start. */
+    @Test
+    fun parsesTheThemeAndTheSettingsScreen() {
+        val defaults = LaunchOptions.parse(emptyArray())
+        assertEquals(null, defaults.theme)
+        assertTrue(!defaults.showSettings)
+        val options = LaunchOptions.parse(arrayOf("--theme", "dark", "--settings"))
+        assertEquals(ArdoiseThemeMode.Dark, options.theme)
+        assertTrue(options.showSettings)
+        assertEquals(ArdoiseThemeMode.System, LaunchOptions.parse(arrayOf("--theme=system")).theme)
     }
 }

@@ -20,6 +20,9 @@ import com.klaver.notes.desktop.lock.FileLockSettingsStore
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.lock.PolkitAuthenticator
 import com.klaver.notes.desktop.main.PendingWrites
+import com.klaver.notes.desktop.settings.AppLanguage
+import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
@@ -66,7 +69,11 @@ fun main(args: Array<String>) {
     // Le dernier enregistrement de l'éditeur se fait quand la fenêtre se ferme : attendu avant
     // de fermer les données
     val writes = PendingWrites()
-    val running = RunningApp(storage, sync, writes, temp)
+    // Réglages (sous-étape 14) : settings.json du dossier de données ; la langue choisie s'applique
+    // avant la fenêtre
+    val settings = SettingsStore.inDataDir(dataDir)
+    AppLanguage.apply(settings[AppSettings.Language])
+    val running = RunningApp(storage, sync, writes, temp, settings)
     // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
     // réseau, retire son canal de commandes et ferme sa base
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
@@ -76,7 +83,7 @@ fun main(args: Array<String>) {
                 HeadlessRunner().run()
                 true
             } else {
-                runWindow(options, storage, sync?.service, writes, temp)
+                runWindow(options, storage, sync?.service, writes, temp, settings)
             }
         } finally {
             running.close()
@@ -126,6 +133,7 @@ private class RunningApp(
     private val sync: RunningSync?,
     private val writes: PendingWrites,
     private val temp: PrivateTemp,
+    private val settings: SettingsStore,
 ) {
     private val closed = AtomicBoolean(false)
 
@@ -135,6 +143,7 @@ private class RunningApp(
             if (!writes.awaitAll(WRITES_TIMEOUT_MILLIS)) {
                 AppLog.warning("Arrêt avant la fin d'un enregistrement")
             }
+            settings.close()
             sync?.close()
         } finally {
             try {
@@ -271,12 +280,21 @@ private fun runWindow(
     sync: SyncService?,
     writes: PendingWrites,
     temp: PrivateTemp,
+    settings: SettingsStore,
 ): Boolean {
     var success = true
     // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
     // (synchro fermée, code de sortie)
     application(exitProcessOnExit = false) {
-        MainWindow(options, storage, sync, writes, temp, onCaptureFailed = { success = false })
+        MainWindow(
+            options,
+            storage,
+            sync,
+            writes,
+            temp,
+            settings,
+            onCaptureFailed = { success = false },
+        )
     }
     return success
 }
@@ -288,6 +306,7 @@ private fun ApplicationScope.MainWindow(
     sync: SyncService?,
     writes: PendingWrites,
     temp: PrivateTemp,
+    settings: SettingsStore,
     onCaptureFailed: () -> Unit,
 ) {
     val state = rememberWindowState(width = 960.dp, height = 680.dp)
@@ -311,15 +330,18 @@ private fun ApplicationScope.MainWindow(
         onKeyEvent = shortcuts::handle,
     ) {
         NotesApp(
-            darkTheme = options.theme.isDark(isSystemInDarkTheme()),
+            // Forcé par --theme, sinon celui des réglages
+            darkTheme = options.theme?.isDark(isSystemInDarkTheme()),
             storage = storage,
             sync = sync,
             showDevices = options.showDevices,
+            showSettings = options.showSettings,
             shortcuts = shortcuts,
             writes = writes,
             openNote = options.openNote,
             temp = temp,
             lock = lock,
+            settings = settings,
         )
         LaunchedEffect(Unit) {
             // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus

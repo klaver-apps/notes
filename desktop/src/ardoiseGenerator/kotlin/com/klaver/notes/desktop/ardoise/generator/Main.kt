@@ -63,10 +63,12 @@ class ArdoiseGenerator(private val options: Options) {
         type.fontFiles.forEach { it.copyTo(File(fontDir, it.name), overwrite = true) }
         val strings = StringsGenerator(options.notesRes, options.commonsRes, options.scanDirs)
         strings.generate(options.resourcesOut)
+        val languages = strings.languagesFile(options.packageName)
+        languages.writeTo(options.kotlinOut)
 
         return buildString {
             appendLine("Ardoise généré depuis ${options.commonsRes}")
-            appendLine("  Kotlin : ${files.joinToString { it.fileName }}")
+            appendLine("  Kotlin : ${(files + languages).joinToString { it.fileName }}")
             appendLine("  Polices : ${type.fontFiles.joinToString { it.name }}")
             appendLine(
                 "  Chaînes : ${strings.counts.size} langues (${strings.counts["values"]} par défaut)"

@@ -36,8 +36,9 @@ data class LockSettings(val appLock: Boolean = false, val delay: LockDelay = Loc
 
 /**
  * Where the options of the lock are kept: a small file of the data folder (`lock.properties`), read
- * at start, written off the thread of the interface. The settings of the sous-étape 14 may take it
- * over (same keys).
+ * at start, written off the thread of the interface. Kept apart from the other settings
+ * (`settings.json`, sous-étape 14): not exported, imported nor reset with them, as Android keeps
+ * its lock out of its exported settings.
  */
 interface LockSettingsStore {
     val settings: StateFlow<LockSettings>

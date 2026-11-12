@@ -60,12 +60,15 @@ import com.klaver.notes.desktop.resources.drag_handle
 import com.klaver.notes.desktop.resources.edit_label
 import com.klaver.notes.desktop.resources.empty_labels_message
 import com.klaver.notes.desktop.resources.empty_labels_title
+import com.klaver.notes.desktop.resources.hide_in_navigation
 import com.klaver.notes.desktop.resources.label
+import com.klaver.notes.desktop.resources.label_hidden_in_navigation
 import com.klaver.notes.desktop.resources.labels
 import com.klaver.notes.desktop.resources.new_label
 import com.klaver.notes.desktop.resources.notes_count
 import com.klaver.notes.desktop.resources.rename
 import com.klaver.notes.desktop.resources.save
+import com.klaver.notes.desktop.resources.show_in_navigation
 import com.klaver.notes.desktop.resources.your_notes_associated
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -77,14 +80,15 @@ const val NEW_LABEL_TAG = "new-label"
 
 /**
  * The management of the labels, as `LabelsFragment` of Notes Android: each label with the count of
- * its notes; a click renames it, its menu renames, moves or deletes it, its handle drags it to
- * another place; "New label" adds one.
+ * its notes; a click renames it, its menu renames, hides from home (or shows there again), moves or
+ * deletes it, its handle drags it to another place; "New label" adds one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LabelsScreen(model: MainModel) {
     val labels by model.labels.collectAsState()
     val summary by model.overview.collectAsState()
+    val hiddenLabels by model.hiddenLabels.collectAsState()
     var editing by remember { mutableStateOf<LabelEdit?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -126,6 +130,10 @@ fun LabelsScreen(model: MainModel) {
                         LabelRow(
                             value = value,
                             count = summary.labelCounts[value] ?: 0,
+                            hiddenFromHome = value in hiddenLabels,
+                            onToggleHidden = {
+                                model.setLabelHidden(value, value !in hiddenLabels)
+                            },
                             first = index == 0,
                             last = index == order.lastIndex,
                             onRename = { editing = LabelEdit(value) },
@@ -232,6 +240,8 @@ private fun List<String>.moved(from: Int, to: Int) =
 private fun LabelRow(
     value: String,
     count: Int,
+    hiddenFromHome: Boolean,
+    onToggleHidden: () -> Unit,
     first: Boolean,
     last: Boolean,
     onRename: () -> Unit,
@@ -257,8 +267,12 @@ private fun LabelRow(
         }
         ArdoiseListRow(
             title = value,
-            subtitle = pluralStringResource(Res.plurals.notes_count, count, count),
-            leadingIcon = NotesIcons.Label,
+            subtitle =
+                pluralStringResource(Res.plurals.notes_count, count, count).let {
+                    if (hiddenFromHome) stringResource(Res.string.label_hidden_in_navigation, it)
+                    else it
+                },
+            leadingIcon = if (hiddenFromHome) NotesIcons.VisibilityOff else NotesIcons.Label,
             onClick = onRename,
             modifier = Modifier.weight(1f),
         )
@@ -269,6 +283,14 @@ private fun LabelRow(
                         stringResource(Res.string.rename),
                         onRename,
                         ArdoiseIcons.DriveFileRename,
+                    ),
+                    ArdoiseMenuItem(
+                        stringResource(
+                            if (hiddenFromHome) Res.string.show_in_navigation
+                            else Res.string.hide_in_navigation
+                        ),
+                        onToggleHidden,
+                        if (hiddenFromHome) NotesIcons.Visibility else NotesIcons.VisibilityOff,
                     ),
                     ArdoiseMenuItem(
                         stringResource(Res.string.desktop_move_up),

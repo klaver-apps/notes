@@ -655,4 +655,8 @@
     <string name="desktop_polkit_missing">Hidden notes and the app lock open with the password of your session, which polkit asks for. polkit is not installed on this computer.</string>
     <string name="desktop_no_auth_agent">No authentication agent runs in your session: the password can\'t be asked.</string>
     <string name="desktop_auth_failed">The password of your session can\'t be asked. See the log of Notes.</string>
+    <!-- Réglages de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_language_session">Language of the session</string>
+    <string name="desktop_data_folder">Data folder</string>
+    <string name="desktop_data_folder_footer">The notes and attachments of this computer (encrypted), and its settings.</string>
 </resources>

@@ -653,4 +653,8 @@
     <string name="desktop_polkit_missing">Les notes masquées et le verrouillage de l\'app s\'ouvrent avec le mot de passe de votre session, demandé par polkit. polkit n\'est pas installé sur cet ordinateur.</string>
     <string name="desktop_no_auth_agent">Aucun agent d\'authentification ne tourne dans votre session : le mot de passe ne peut pas être demandé.</string>
     <string name="desktop_auth_failed">Le mot de passe de votre session ne peut pas être demandé. Voir le journal de Notes.</string>
+    <!-- Réglages de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_language_session">Langue de la session</string>
+    <string name="desktop_data_folder">Dossier des données</string>
+    <string name="desktop_data_folder_footer">Les notes et pièces jointes de cet ordinateur (chiffrées), et ses réglages.</string>
 </resources>

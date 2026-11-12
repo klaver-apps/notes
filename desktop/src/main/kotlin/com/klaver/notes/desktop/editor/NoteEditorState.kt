@@ -93,7 +93,10 @@ class NoteEditorState(
     private val writes: (suspend () -> Unit) -> Unit = { block -> scope.launch { block() } },
     private val clock: () -> Long = System::currentTimeMillis,
     private val onEvent: (EditorEvent) -> Unit = {},
-    /** Where the checked items of a list go (Android: a setting, see the sous-étape 14). */
+    /**
+     * Where the checked items of a list go: the default of Android, which has no such setting any
+     * more (preferences schema 4: `listItemSorting` keeps its default).
+     */
     private val listSorting: ListItemSort = ListItemSort.DEFAULT,
 ) {
     /** The identity of the note, `null` while a new note is not created. */

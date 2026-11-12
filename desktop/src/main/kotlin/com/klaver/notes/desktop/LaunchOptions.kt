@@ -17,10 +17,11 @@ import java.io.File
  * --no-discovery            n'annonce pas l'app sur le réseau local (mDNS)
  * --no-sync                 n'écoute pas le réseau du tout
  * --devices                 ouvre la fenêtre sur l'écran des appareils
+ * --settings                ouvre la fenêtre sur les réglages
  * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données
  * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
  * --sample-data             remplit une base vide avec le jeu de notes d'essai
- * --theme <choix>           thème : system (défaut, celui de la session), light ou dark
+ * --theme <choix>           thème forcé : system (celui de la session), light ou dark ; sans : celui des réglages
  * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
  * --help                    affiche l'aide
  * ```
@@ -36,10 +37,12 @@ data class LaunchOptions(
     val discovery: Boolean = true,
     val sync: Boolean = true,
     val showDevices: Boolean = false,
+    val showSettings: Boolean = false,
     val control: String? = null,
     val keyStore: KeyStorePreference = KeyStorePreference.AUTO,
     val sampleData: Boolean = false,
-    val theme: ArdoiseThemeMode = ArdoiseThemeMode.System,
+    /** Thème forcé (essais, captures) ; `null` : celui des réglages. */
+    val theme: ArdoiseThemeMode? = null,
     val openNote: String? = null,
     val help: Boolean = false,
 ) {
@@ -57,6 +60,7 @@ data class LaunchOptions(
               --no-discovery            n'annonce pas l'app sur le réseau local (mDNS)
               --no-sync                 n'écoute pas le réseau du tout
               --devices                 ouvre la fenêtre sur l'écran des appareils
+              --settings                ouvre la fenêtre sur les réglages
               --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
                                         status | pairing open | pairing close | pairing accept <code> |
                                         pairing reject | forget <identité> | sync wait [<ms>] |
@@ -69,7 +73,8 @@ data class LaunchOptions(
                                         ou file (défaut : ${'$'}${KeyStorePreference.ENV})
               --sample-data             remplit une base vide avec le jeu de notes d'essai (jamais le dossier
                                         de données de l'utilisateur)
-              --theme <choix>           thème : system (défaut, celui de la session), light ou dark
+              --theme <choix>           thème forcé : system (celui de la session), light ou dark ;
+                                        sans cette option, celui des réglages
               --open-note <identité>    ouvre cette note dans l'éditeur au lancement (essais, captures)
               --help                    affiche cette aide
             """
@@ -121,6 +126,7 @@ data class LaunchOptions(
                         "--no-discovery" -> options.copy(discovery = false)
                         "--no-sync" -> options.copy(sync = false)
                         "--devices" -> options.copy(showDevices = true)
+                        "--settings" -> options.copy(showSettings = true)
                         "--control" -> options.copy(control = value())
                         "--key-store" -> options.copy(keyStore = KeyStorePreference.parse(value()))
                         "--sample-data" -> options.copy(sampleData = true)
@@ -137,6 +143,9 @@ data class LaunchOptions(
             }
             require(!(options.headless && options.showDevices)) {
                 "--devices demande une fenêtre : incompatible avec --headless"
+            }
+            require(!(options.headless && options.showSettings)) {
+                "--settings demande une fenêtre : incompatible avec --headless"
             }
             require(!(options.headless && options.openNote != null)) {
                 "--open-note demande une fenêtre : incompatible avec --headless"

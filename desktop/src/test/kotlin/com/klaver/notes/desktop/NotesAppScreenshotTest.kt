@@ -44,7 +44,10 @@ class NotesAppScreenshotTest {
 
     @Test fun emptyWindowDark() = capture(darkTheme = true, name = "NotesApp_empty_dark")
 
-    /** L'écran des appareils, dans le menu de l'écran principal quand la synchro tourne. */
+    /**
+     * L'écran des appareils, ouvert depuis les réglages (section « Synchronisation ») quand la
+     * synchro tourne, comme sur le téléphone.
+     */
     @Test
     fun devicesScreenOpensThePairingWhileItIsShown() {
         val dataDir = Files.createTempDirectory("notes-app-test").toFile()
@@ -56,10 +59,15 @@ class NotesAppScreenshotTest {
                     setContent { NotesApp(darkTheme = false, storage = data.storage, sync = sync) }
                     assertFalse(sync.state.value.pairingOpen)
                     onNodeWithContentDescription("Plus d’options").performClick()
+                    onNodeWithText("Paramètres").performClick()
+                    onNodeWithText("Aucun appareil appairé").assertIsDisplayed()
                     onNodeWithText("Appareils").performClick()
                     onNodeWithText("Appareils appairés", ignoreCase = true).assertIsDisplayed()
                     onNodeWithText("Aucun appareil appairé").assertIsDisplayed()
                     assertTrue(sync.state.value.pairingOpen)
+                    onNodeWithContentDescription("Retour").performClick()
+                    onNodeWithText("Synchronisation", ignoreCase = true).assertIsDisplayed()
+                    assertFalse(sync.state.value.pairingOpen)
                     onNodeWithContentDescription("Retour").performClick()
                     onNodeWithTag(NEW_NOTE_TAG).assertIsDisplayed()
                     assertFalse(sync.state.value.pairingOpen)
