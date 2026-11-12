@@ -2,10 +2,16 @@
 # Essais de bout en bout de la synchronisation entre le Pixel 7 de test et l'app PC (sous-étape 07).
 # Rejouable : un dossier de données d'essai pour le PC, des notes de test sur le téléphone.
 #
-#   scripts/sync-e2e.sh [--build] [--keep] [scénario…]
+#   scripts/sync-e2e.sh [--build] [--keep] [--usb] [scénario…]
 #
 #   --build   compile et installe le debug sur le téléphone, et le lanceur du PC, avant les essais
 #   --keep    laisse l'app PC lancée et le téléphone appairé à la fin (pour regarder à la main)
+#   --usb     le téléphone joint l'app PC par le câble (adb reverse) au lieu du Wi-Fi : les essais ne
+#             dépendent plus de la qualité du réseau (un partage de connexion peut être très lent
+#             ou couper, voir la sous-étape 07b). Port 47300 par défaut : ni règle ufw, ni conflit
+#             avec une app PC déjà lancée sur 47231. Le Wi-Fi du téléphone doit rester allumé (Notes
+#             ne cherche pas le PC sur le réseau mobile seul). Le scénario « conflit » est sauté (il
+#             sépare les appareils en coupant le Wi-Fi).
 #   scénarios (tous par défaut, dans cet ordre) :
 #     appairage creation modification suppression conflit etiquettes pieces-jointes masquees
 #     editeur arriere-plan periodique app-tuee notifications
@@ -15,8 +21,14 @@
 # par les commandes `--control` de l'app lancée sans fenêtre.
 #
 # Prérequis : Pixel 7 branché (jamais le Pixel 9a), même Wi-Fi que le laptop, ports 47231/tcp et
-# 5353/udp ouverts dans ufw, permission Réseau de Notes donnée sur le téléphone (le script la donne
-# par adb). Code de sortie : 0 si tout passe, 1 sinon.
+# 5353/udp ouverts dans ufw (sauf --usb), permission Réseau de Notes donnée sur le téléphone (le
+# script la donne par adb). Code de sortie : 0 si tout passe, 1 sinon.
+#
+# Variables : ANDROID_SERIAL, NOTES_E2E_DIR (dossier de données d'essai du PC), NOTES_E2E_PORT (port
+# de l'app PC : 47231 par défaut, 47300 avec --usb).
+#
+# Sur un Wi-Fi « mesuré » (partage de connexion), les tâches de fond du téléphone ne tournent pas :
+# la fin du scénario « arriere-plan » (modification app fermée) échoue alors, c'est attendu.
 set -uo pipefail
 
 SERIAL=${ANDROID_SERIAL:-$PIXEL7_SERIAL}
@@ -30,11 +42,13 @@ export JAVA_HOME=${JAVA_HOME:-$HOME/android-studio/jbr}
 
 BUILD=0
 KEEP=0
+USB=0
 SCENARIOS=()
 for arg in "$@"; do
     case $arg in
     --build) BUILD=1 ;;
     --keep) KEEP=1 ;;
+    --usb) USB=1 ;;
     *) SCENARIOS+=("$arg") ;;
     esac
 done
@@ -134,12 +148,22 @@ adb -s "$SERIAL" shell pm grant $PACKAGE android.permission.INTERNET 2>/dev/null
 adb -s "$SERIAL" shell pm grant $PACKAGE android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null
 adb -s "$SERIAL" shell pm grant $PACKAGE android.permission.NEARBY_WIFI_DEVICES 2>/dev/null
 
-HOST_IP=$(ip -4 -o addr show $WIFI_IFACE 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
-[ -n "$HOST_IP" ] || { echo "Pas d'adresse Wi-Fi sur le laptop ($WIFI_IFACE)" >&2; exit 2; }
+if [ $USB = 1 ]; then
+    # Par le câble : le port du téléphone est renvoyé vers celui de l'app PC, sur le laptop
+    PORT=${NOTES_E2E_PORT:-47300}
+    HOST_IP=127.0.0.1
+    PC_OPTIONS=(--sync-port "$PORT" --no-discovery)
+    adb -s "$SERIAL" reverse "tcp:$PORT" "tcp:$PORT" >/dev/null || { echo "adb reverse impossible" >&2; exit 2; }
+else
+    PORT=${NOTES_E2E_PORT:-47231}
+    HOST_IP=$(ip -4 -o addr show $WIFI_IFACE 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
+    [ -n "$HOST_IP" ] || { echo "Pas d'adresse Wi-Fi sur le laptop ($WIFI_IFACE)" >&2; exit 2; }
+    PC_OPTIONS=(--sync-port "$PORT")
+fi
 
 PC_PID=""
 start_pc() {
-    "$LAUNCHER" --headless --data-dir "$DATA" >"$DATA.log" 2>&1 &
+    "$LAUNCHER" --headless --data-dir "$DATA" "${PC_OPTIONS[@]}" >"$DATA.log" 2>&1 &
     PC_PID=$!
     for _ in $(seq 1 100); do
         pc status >/dev/null && return 0
@@ -158,6 +182,7 @@ cleanup() {
         phone unpair >/dev/null 2>&1
         stop_pc
         rm -rf "$DATA" "$DATA.log" "$DATA.files"
+        [ $USB = 1 ] && adb -s "$SERIAL" reverse --remove "tcp:$PORT" >/dev/null 2>&1
     else
         echo "App PC laissée lancée (pid $PC_PID, dossier $DATA) ; arrêt : kill -TERM $PC_PID"
     fi
@@ -183,7 +208,7 @@ else
 fi
 mkdir -p "$DATA.files"
 PC_ID=$(pc_status | jq -r .id)
-echo "  PC $HOST_IP ($PC_ID), téléphone $SERIAL"
+echo "  PC $HOST_IP:$PORT ($PC_ID), téléphone $SERIAL$([ $USB = 1 ] && echo ", par le câble (adb reverse)")"
 # (la sortie est lue en entier avant d'y chercher : avec pipefail, « grep -q » qui s'arrête au
 # premier résultat ferait échouer la commande d'avant)
 phone_front() {
@@ -208,7 +233,7 @@ scenario_appairage() {
     else
         phone unpair >/dev/null
         pc "pairing open" >/dev/null
-        phone pair host "$HOST_IP" >"$DATA.files/pair.json" &
+        phone pair host "$HOST_IP" port "$PORT" >"$DATA.files/pair.json" &
         local pairing=$!
         local code=""
         for _ in $(seq 1 100); do
@@ -265,6 +290,11 @@ scenario_suppression() {
 
 scenario_conflit() {
     step "Conflit (même note modifiée des deux côtés, téléphone hors Wi-Fi)"
+    if [ $USB = 1 ]; then
+        # Par le câble, couper le Wi-Fi ne sépare pas les deux appareils : le canal reste ouvert
+        echo "  (sauté avec --usb : ce scénario a besoin que le téléphone joigne le PC par le Wi-Fi)"
+        return 0
+    fi
     local id
     id=$(phone create title "Conflit" body "début" | jq -r .id)
     wait_for 5 "note arrivée sur le PC" pc_has "$id" .title Conflit

@@ -441,6 +441,104 @@ class TransportTest {
         socket.close()
     }
 
+    /**
+     * A phone made by hand, to behave as no [SyncConnection] would: its channel is open on the
+     * computer ([RecordingListener.connected]). [receiveBuffer] small: what it doesn't read stays
+     * with the sender.
+     */
+    private fun handMadePhone(devices: TwoDevices, receiveBuffer: Int? = null): ControlChannel {
+        val socket = Socket()
+        if (receiveBuffer != null) socket.receiveBufferSize = receiveBuffer
+        socket.connect(devices.address, 2_000)
+        socket.soTimeout = 10_000
+        val (tls, key) = TlsChannel.handshake(socket, devices.phone.identity, null, server = false)
+        val channel = ControlChannel(socket, tls, key)
+        channel.send(
+            Hello(SyncTransport.VERSION, SyncTransport.OLDEST_VERSION, "Phone", purpose = "CONNECT")
+        )
+        channel.expect<Hello>()
+        return channel
+    }
+
+    /** Says "still there" on [channel] until it is closed, as a device that only receives does. */
+    private fun keepSayingStillThere(channel: ControlChannel) =
+        daemon("test-ping") {
+            try {
+                while (true) {
+                    synchronized(channel.output) {
+                        channel.output.writeFrame(FrameKind.PING, ByteArray(0), 0, 0)
+                    }
+                    Thread.sleep(testTimings.pingIntervalMillis)
+                }
+            } catch (_: IOException) {} catch (_: InterruptedException) {}
+        }
+
+    @Test
+    fun aSlowDeviceIsNotLost() = twoDevices { devices ->
+        devices.pair()
+        // A phone on a slow network: a piece of a file takes longer to reach it than the delay
+        // after which a silent device is lost, but it keeps coming
+        val channel = handMadePhone(devices, receiveBuffer = 16 * 1024)
+        val onComputer = devices.events.connected.await()
+        keepSayingStillThere(channel)
+        val content = Random(7).nextBytes(8 * 1024 * 1024)
+        val sent = LinkedBlockingQueue<String>()
+        daemon("test-send") {
+            sent +=
+                try {
+                    onComputer.sendBytes(content)
+                    "sent"
+                } catch (e: IOException) {
+                    "lost: ${e.message}"
+                }
+        }
+        val start = System.nanoTime()
+        val received = ByteArray(content.size)
+        while (true) {
+            val kind = channel.input.read()
+            val length = channel.input.readInt()
+            if (kind != FrameKind.BINARY) {
+                // (a "still there" of the computer, sent before the file)
+                channel.input.readFully(ByteArray(length))
+                continue
+            }
+            assertEquals(content.size, length)
+            var done = 0
+            while (done < length) {
+                val count = minOf(SLOW_PIECE_BYTES, length - done)
+                channel.input.readFully(received, done, count)
+                done += count
+                Thread.sleep(SLOW_PAUSE_MILLIS)
+            }
+            break
+        }
+        val took = (System.nanoTime() - start) / 1_000_000
+        assertEquals("sent", sent.await())
+        assertContentEquals(content, received)
+        assertTrue(onComputer.isOpen)
+        // Else the test shows nothing
+        assertTrue(took > testTimings.idleMillis * 2, "the frame took only $took ms")
+        channel.abort()
+    }
+
+    @Test
+    fun aDeviceThatStopsReadingIsLost() = twoDevices { devices ->
+        devices.pair()
+        // A phone that still says it is there, but doesn't read any more: who writes to it is
+        // set free
+        val channel = handMadePhone(devices, receiveBuffer = 16 * 1024)
+        val onComputer = devices.events.connected.await()
+        keepSayingStillThere(channel)
+        val content = ByteArray(8 * 1024 * 1024)
+        val start = System.nanoTime()
+        val error = assertFailsWith<IOException> { repeat(8) { onComputer.sendBytes(content) } }
+        val waited = (System.nanoTime() - start) / 1_000_000
+        assertTrue(waited >= testTimings.idleMillis - 300, "lost after $waited ms")
+        assertFalse(onComputer.isOpen)
+        assertNotNull(devices.events.disconnected.await().second, error.message)
+        channel.abort()
+    }
+
     @Test
     fun anIdleChannelStaysOpen() = twoDevices { devices ->
         devices.pair()
@@ -510,5 +608,11 @@ class TransportTest {
             client.pair(InetSocketAddress(InetAddress.getLoopbackAddress(), port))
         }
         assertFailsWith<IOException> { client.pair(InetSocketAddress("no-such-host.invalid", 1)) }
+    }
+
+    private companion object {
+        /** The slow phone reads this much, then waits: 1.6 Mo a second at most. */
+        const val SLOW_PIECE_BYTES = 64 * 1024
+        const val SLOW_PAUSE_MILLIS = 40L
     }
 }

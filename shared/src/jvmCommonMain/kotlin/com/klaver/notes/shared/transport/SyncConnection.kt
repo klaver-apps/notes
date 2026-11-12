@@ -35,7 +35,10 @@ data class TransportTimings(
     val pairingMillis: Int = 120_000,
     /** A device that has sent nothing for this long says it is still there. */
     val pingIntervalMillis: Long = 15_000,
-    /** A channel on which nothing came for this long is lost. */
+    /**
+     * A channel on which nothing came for this long is lost, and so is one on which what is being
+     * sent has not moved forward for this long.
+     */
     val idleMillis: Int = 45_000,
     /** For the other end to see that the channel is being closed. */
     val closeMillis: Int = 2_000,
@@ -69,9 +72,10 @@ internal constructor(
     private val writeLock = ReentrantLock()
 
     /**
-     * When the frame being written started to be (nanoseconds), 0 when none is: a write that
-     * doesn't end means the other end doesn't read any more, and nothing else tells it (see
-     * [pingLoop]).
+     * When the frame being written last moved forward (nanoseconds: when it started, then each time
+     * a piece of it has left), 0 when none is being written: a write that doesn't move any more
+     * means the other end doesn't read any more, and nothing else tells it (see [pingLoop]). A long
+     * frame that keeps moving, however slowly, is a slow network: the channel is kept.
      */
     @Volatile private var writingSince = 0L
 
@@ -131,7 +135,11 @@ internal constructor(
     private fun send(kind: Int, content: ByteArray, offset: Int, length: Int) {
         if (!isOpen) throw IOException("Channel closed")
         try {
-            write { output.writeFrame(kind, content, offset, length) }
+            write {
+                output.writeFrame(kind, content, offset, length) {
+                    writingSince = System.nanoTime()
+                }
+            }
             lastSentNanos = System.nanoTime()
         } catch (e: IOException) {
             finish(e)
@@ -367,8 +375,9 @@ internal constructor(
                 val writing = writingSince
                 if (writing != 0L) {
                     // A frame is being sent, which says "still there" itself. One that doesn't
-                    // end: the other end doesn't read any more (gone without a word, network cut
-                    // while it was written); the channel is lost, and who writes is set free
+                    // move forward any more: the other end doesn't read any more (gone without a
+                    // word, network cut while it was written); the channel is lost, and who
+                    // writes is set free
                     if (System.nanoTime() - writing >= stuck) {
                         finish(IOException("The other device stopped reading"))
                         return

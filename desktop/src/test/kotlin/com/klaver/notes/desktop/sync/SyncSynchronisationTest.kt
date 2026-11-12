@@ -22,9 +22,13 @@ import com.klaver.notes.shared.transport.SyncClient
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -82,6 +86,8 @@ class SyncSynchronisationTest {
         assertEquals("ok", control.execute("pairing open"))
         val session = client.pair(address)
         session.accept()
+        // (the phone has its code a moment before the computer shows the request)
+        waitUntil { service.state.value.pairing != null }
         assertEquals("ok", control.execute("pairing accept ${session.code}"))
         assertEquals(PairingSession.Result.PAIRED, session.await())
         waitUntil {
@@ -306,6 +312,40 @@ class SyncSynchronisationTest {
             content,
             computer.attachments.readBytes(AttachmentKind.FILE, "rapport.pdf"),
         )
+    }
+
+    @Test
+    fun longFileOnItsWayIsShownWithHowFarItIs() {
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+        val shown = CopyOnWriteArrayList<Int>()
+        val watcher =
+            CoroutineScope(Dispatchers.Unconfined).launch {
+                service.state.collect { state ->
+                    state.devices.singleOrNull()?.filePercent?.let { shown += it }
+                }
+            }
+
+        val content = ByteArray(6_000_000) { (it * 11).toByte() }
+        val source = File(phoneDir.dir, "source.bin").apply { writeBytes(content) }
+        phone.attachments.add(AttachmentKind.FILE, "film.bin", source)
+        source.delete()
+        val id =
+            phone.database.writeBlocking {
+                createNote(Note(title = "Film", files = listOf(NoteFile("film.bin", "Film.bin"))))
+                    .id
+            }
+        session.runner.localChanged()
+        waitUntil { computer.notes()[id] != null }
+        session.settle()
+        waitUntil { service.state.value.devices.single().upToDate }
+        watcher.cancel()
+
+        // The screen "Devices" had something to show while the file came; nothing is left of it
+        assertTrue("$shown", shown.any { it in 1..99 })
+        assertEquals(shown.sorted(), shown.toList())
+        assertNull(service.state.value.devices.single().filePercent)
     }
 
     @Test

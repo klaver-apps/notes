@@ -46,6 +46,8 @@ data class SyncOptions(val port: Int = SyncTransport.PORT, val discovery: Boolea
  *
  * @property connected its channel is open: what changes on either device goes to the other at once
  * @property upToDate with [connected]: both devices have everything of each other
+ * @property filePercent with [connected]: how far the file being received or sent is, from 0 to
+ *   100, `null` when none is on its way (a long file on a slow network shows that it moves)
  * @property lastSync when they last had (milliseconds), `null` if never
  * @property problem why the last synchronisation stopped, if it did
  */
@@ -55,6 +57,7 @@ data class DeviceRow(
     val kind: DeviceKind,
     val connected: Boolean,
     val upToDate: Boolean = false,
+    val filePercent: Int? = null,
     val lastSync: Long? = null,
     val problem: SyncProblem? = null,
 )
@@ -137,6 +140,9 @@ class SyncService(
     private val progress = ConcurrentHashMap<String, SyncProgress>()
     private val lastSync = ConcurrentHashMap<String, Long>()
     private val problems = ConcurrentHashMap<String, SyncProblem>()
+
+    /** When the file on its way with a device started to be exchanged (nanoseconds). */
+    private val fileSince = ConcurrentHashMap<String, Long>()
     private val editingListener: () -> Unit = { localChanged() }
 
     /**
@@ -341,7 +347,15 @@ class SyncService(
         problems -= id
         val end = runner.run()
         // (a new channel of the same device may have taken its place already)
-        if (runners.remove(id, runner)) progress -= id
+        if (runners.remove(id, runner)) {
+            progress -= id
+            fileSince.remove(id)?.let {
+                AppLog.info(
+                    "Échange d'un fichier interrompu avec « ${connection.peer.name} » après " +
+                        "${seconds(it)} s : il reprendra où il s'est arrêté"
+                )
+            }
+        }
         when {
             end.failure == SyncFailure.UPDATE_THIS_APP -> problems[id] = SyncProblem.UPDATE_THIS_APP
             end.failure == SyncFailure.UPDATE_OTHER_APP ->
@@ -366,6 +380,18 @@ class SyncService(
 
     private fun onProgress(id: String, now: SyncProgress) {
         val before = progress.put(id, now)
+        // The journal tells a file that took long (never which one): a slow network shows there.
+        // (The channel over, the file was cut short: told when the session ends)
+        if (now.transferringFiles && before?.transferringFiles != true) {
+            fileSince[id] = System.nanoTime()
+        } else if (!now.transferringFiles && connection(id)?.isOpen == true) {
+            fileSince.remove(id)?.let {
+                val seconds = seconds(it)
+                if (seconds >= SLOW_FILE_SECONDS) {
+                    AppLog.info("Fichier échangé avec l'appareil $id en $seconds s")
+                }
+            }
+        }
         if (now.settled && before?.settled != true) {
             lastSync[id] = System.currentTimeMillis()
             AppLog.info("Synchronisation à jour avec l'appareil $id")
@@ -408,6 +434,9 @@ class SyncService(
         }
     }
 
+    private fun seconds(sinceNanos: Long): Long =
+        (System.nanoTime() - sinceNanos) / NANOS_PER_MILLI / MILLIS_PER_SECOND
+
     private fun publish(change: (SyncState) -> SyncState = { it }) {
         val server = server
         val paired: List<PairedDevice> = devices?.all().orEmpty()
@@ -429,6 +458,10 @@ class SyncService(
                                 kind = it.kind,
                                 connected = it.id in connected,
                                 upToDate = it.id in connected && progress[it.id]?.settled == true,
+                                filePercent =
+                                    progress[it.id]?.filePercent?.takeIf { _ ->
+                                        it.id in connected
+                                    },
                                 lastSync = lastSync[it.id],
                                 problem = problems[it.id],
                             )
@@ -471,6 +504,10 @@ class SyncService(
 
         private const val DEFAULT_NAME = "Linux"
         private const val NANOS_PER_MILLI = 1_000_000L
+        private const val MILLIS_PER_SECOND = 1_000L
+
+        /** A file exchanged faster than this is not worth a line of the journal. */
+        private const val SLOW_FILE_SECONDS = 5L
         private const val TRACE_ID_CHARS = 8
     }
 }

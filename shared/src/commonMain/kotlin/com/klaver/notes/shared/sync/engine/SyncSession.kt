@@ -206,7 +206,8 @@ class SyncSession(
     private val owed = LinkedHashSet<SyncAttachmentName>()
     private var filesChanged = false
 
-    private class Download(val sha256: String, val incoming: IncomingAttachment)
+    /** @property size the bytes of the whole content, 0 as long as it is not known */
+    private class Download(val sha256: String, val incoming: IncomingAttachment, var size: Long)
 
     private var download: Download? = null
     private var expectedBytes: SyncAttachmentData? = null
@@ -251,6 +252,21 @@ class SyncSession(
     /** Whether a file is being received or sent. */
     val isTransferringFiles: Boolean
         get() = download != null || upload != null || uploads.isNotEmpty()
+
+    /**
+     * How far the file on its way is, from 0 to 100: for a screen to show that a long
+     * synchronisation moves forward. `null` when no file is on its way, or as long as its size is
+     * not known. The file being received, when another one is sent meanwhile.
+     */
+    val filePercent: Int?
+        get() {
+            download?.let { if (it.size > 0) return percent(it.incoming.length, it.size) }
+            upload?.let { if (it.source.size > 0) return percent(it.offset, it.source.size) }
+            return null
+        }
+
+    private fun percent(done: Long, size: Long): Int =
+        (done * PERCENT / size).toInt().coerceIn(0, PERCENT)
 
     /**
      * The next thing to send, `null` when there is nothing to send now: until something is received
@@ -486,7 +502,7 @@ class SyncSession(
             refs.clear()
             refs += missing
             val incoming = store.receiveAttachment(sha256)
-            download = Download(sha256, incoming)
+            download = Download(sha256, incoming, refs.maxOf { it.size })
             return SyncAttachmentRequest(sha256, incoming.length)
         }
         return null
@@ -861,6 +877,7 @@ class SyncSession(
         if (message.size >= 0 && message.length > 0) expectedBytes = message
         val current = download
         if (current == null || current.sha256 != message.sha256) return
+        if (message.size > 0) current.size = message.size
         when {
             message.size < 0 -> giveUp(current)
             message.length > 0 -> Unit
@@ -886,6 +903,10 @@ class SyncSession(
         } else {
             unavailable += current.sha256
         }
+    }
+
+    private companion object {
+        const val PERCENT = 100
     }
 }
 
