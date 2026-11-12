@@ -44,10 +44,12 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
 
 État au 2026-11-12, 21:35 (session d'orchestration du 11 au 12 novembre, contexte devenu gros) :
 
-- **Faites** : 01 à 17, plus les sous-étapes ajoutées 02b, 07b, 08b, 16b. **En cours** : 17b (enquête sur Plasma figé, reprise à
-  21:33 après une pause demandée par l'utilisateur ; conclusion provisoire : défaut de Plasma, pas de l'app ; deux corrections faites).
+- **Faites** (état au 2026-11-12, 22:50) : 01 à 17, plus les sous-étapes ajoutées 02b, 07b, 08b, 16b, 17b (Plasma figé : défaut de
+  Plasma, pas de l'app ; trois corrections de charge), 17c (plantage du Pixel 9a dans l'éditeur de listes, corrigé sur Android et PC).
   **Restent** : 18 (opus / high), 19 (**opus / high**, changé par l'utilisateur), 20 (revue finale, opus / high), puis la revue avec
   l'utilisateur et les corrections.
+- **Deux téléphones peuvent être branchés** : toujours `adb -s` et `ANDROID_SERIAL=$PIXEL7_SERIAL` (`installDebug` sans série installe
+  partout). Pixel 9a : rien sans l'accord de l'utilisateur ; il décidera lui-même d'y installer la nouvelle version (base 13 → 15).
 - **Réponses et règles de l'utilisateur** :
   - un sous-agent à la fois, sauf zéro risque de conflit (ou accord explicite ; les parallèles faits l'ont été en worktree frère
     `../Notes-<id>`, Gradle avec `-x installLocalGitHooks`, tableau tenu par l'orchestrateur) ;
@@ -58,7 +60,7 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
   - Pixel 7 de test : tout permis (captures, dumps, installations), plus de code de verrouillage ; jamais le Pixel 9a.
 - **Déjà validé à la main par l'utilisateur** : appairage (05), essai complet de la synchro sur le Wi-Fi stable (07, points 0 à 10).
 - **Attend l'utilisateur à la revue** : les listes de vérification des 09, 10, 11, 12 (vrai micro), 13 (installer l'action polkit),
-  14, 16 (installer le `.deb`, démarrage avec la session), 17 (notification affichée par Plasma), 17b (essai réel de la barre système) ;
+  14, 16 (installer le `.deb`, démarrage avec la session), 17 (notification affichée par Plasma), 17b (essai réel de la barre système), 17c (sortie d'une sous-tâche, Pixel 7) ;
   la question KDE Wallet de la 06 (essai réel du portefeuille) ; la question de la 15 (restauration Android qui renomme les pièces
   jointes) ; les choix à vérifier de chaque fichier.
 - **Divers** : worktree `../Notes-essai` (détaché, sur 9057a124) gardé pour les essais de l'utilisateur, à retirer en fin de chantier ;
