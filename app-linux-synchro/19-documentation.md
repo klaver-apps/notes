@@ -1,6 +1,6 @@
 # 19 Documentation
 
-> Sous-étape de [app-linux-synchro](../app-linux-synchro.md). Modèle : `sonnet` / `high`. Dépend de : 18. Statut : tableau de la spec.
+> Sous-étape de [app-linux-synchro](../app-linux-synchro.md). Modèle : `opus` / `high` (changé par l'utilisateur le 2026-11-12). Dépend de : 18. Statut : tableau de la spec.
 
 ## Objectif
 

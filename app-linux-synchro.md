@@ -35,7 +35,7 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
 | [16b Android : tests instrumentés et worker de la corbeille](app-linux-synchro/16b-android-tests-instrumentes-worker.md) | `androidTest` qui ne compile pas ; `AutoRemoveDeletedNotesWorker` peut-être jamais créé (fabrique Koin) | 07 | `ongoing` | Ajoutée par l'orchestrateur ; worktree ../Notes-16b, en parallèle de la 15 | `opus` / `high`   |
 | [17 Rappels](app-linux-synchro/17-rappels.md)                                              | Rappels sur le PC, sans doublon avec le téléphone (en dernier, choix de l'utilisateur)              | 07, 10, 11–16      | `todo` |             | `opus` / `high`     |
 | [18 Tests de bout en bout](app-linux-synchro/18-tests-bout-en-bout.md)                     | Scénarios Pixel 7 ↔ PC par script, liste de vérifications pour l'utilisateur                        | 07, 11–17          | `todo` |             | `opus` / `high`     |
-| [19 Documentation](app-linux-synchro/19-documentation.md)                                  | Docusaurus, README, CLAUDE.md, AGENTS.md                                                            | 18                 | `todo` |             | `sonnet` / `high`   |
+| [19 Documentation](app-linux-synchro/19-documentation.md)                                  | Docusaurus, README, CLAUDE.md, AGENTS.md                                                            | 18                 | `todo` |             | `opus` / `high`     |
 | [20 Revue finale](app-linux-synchro/20-revue-finale.md)                                    | Revue complète sans contexte, rapport                                                               | toutes             | `todo` |             | `opus` / `high`     |
 
 ## Feuille de route
