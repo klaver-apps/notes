@@ -14,6 +14,8 @@ import kotlin.concurrent.withLock
  * @property settled both devices have everything of each other (until the next change)
  * @property waitingForEditor what was received waits for a note to be closed in its editor
  * @property transferringFiles a file is being received or sent
+ * @property filePercent how far that file is, from 0 to 100 ([SyncSession.filePercent]); `null`
+ *   when none is on its way
  * @property failure why the session can't go on, if it can't
  */
 data class SyncProgress(
@@ -21,6 +23,7 @@ data class SyncProgress(
     val settled: Boolean = false,
     val waitingForEditor: Boolean = false,
     val transferringFiles: Boolean = false,
+    val filePercent: Int? = null,
     val failure: SyncFailure? = null,
 )
 
@@ -171,6 +174,7 @@ class SyncRunner(
                     settled = !stopped && session.isSettled,
                     waitingForEditor = session.isWaitingForEditor,
                     transferringFiles = session.isTransferringFiles,
+                    filePercent = session.filePercent,
                     failure = session.failure,
                 )
             if (now == current) return

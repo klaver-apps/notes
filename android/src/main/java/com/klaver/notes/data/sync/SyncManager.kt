@@ -79,12 +79,15 @@ enum class SyncProblem {
  * @property connecting the device is being reached
  * @property connected its channel is open: what changes on either device goes to the other at once
  * @property upToDate with [connected]: both devices have everything of each other
+ * @property filePercent with [connected]: how far the file being sent or received is, from 0 to
+ *   100, `null` when none is on its way (a long file on a slow network shows that it moves)
  * @property lastSync when they last had (milliseconds), `null` if never
  */
 data class DeviceSyncStatus(
     val connecting: Boolean = false,
     val connected: Boolean = false,
     val upToDate: Boolean = false,
+    val filePercent: Int? = null,
     val lastSync: Long? = null,
     val problem: SyncProblem? = null,
 )
@@ -420,10 +423,17 @@ class SyncManager(
                     end.error != null && end.error !is IOException -> SyncProblem.INTERRUPTED
                     else -> null
                 }
-            if (end.error != null && end.error !is IOException) {
-                Log.w(TAG, "Synchronisation interrupted", end.error)
+            val error = end.error
+            if (error != null && error !is IOException) {
+                Log.w(TAG, "Synchronisation interrupted", error)
+            } else if (error != null) {
+                // Why the channel was lost (what the transport says, nothing of the notes): a
+                // network that stops shows here
+                Log.i(TAG, "Channel lost: ${error.message}")
             }
-            setStatus(id) { it.copy(connected = false, upToDate = false, problem = problem) }
+            setStatus(id) {
+                it.copy(connected = false, upToDate = false, filePercent = null, problem = problem)
+            }
             return Outcome.ENDED
         } catch (e: CancellationException) {
             // Stopped from outside (the app left, the device forgotten)
@@ -442,7 +452,14 @@ class SyncManager(
                 // Stopped from outside (the app left): the channel goes with the session
                 if (runners.remove(id, runner)) runner.close()
             }
-            setStatus(id) { it.copy(connecting = false, connected = false, upToDate = false) }
+            setStatus(id) {
+                it.copy(
+                    connecting = false,
+                    connected = false,
+                    upToDate = false,
+                    filePercent = null,
+                )
+            }
             tell(null)
         }
     }
@@ -529,7 +546,7 @@ class SyncManager(
 
     private fun onProgress(id: String, progress: SyncProgress) {
         val before = _status.value[id]
-        setStatus(id) { it.copy(upToDate = progress.settled) }
+        setStatus(id) { it.copy(upToDate = progress.settled, filePercent = progress.filePercent) }
         if (progress.settled && before?.upToDate != true) {
             scope.launch {
                 try {

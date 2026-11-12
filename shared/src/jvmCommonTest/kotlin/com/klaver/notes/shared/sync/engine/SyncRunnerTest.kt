@@ -16,6 +16,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 fun sha256(content: ByteArray): String =
@@ -27,7 +28,11 @@ fun sha256(content: ByteArray): String =
  */
 class SyncRunnerTest {
 
-    private class Side(val store: MemorySyncStore, val runner: SyncRunner) {
+    private class Side(
+        val store: MemorySyncStore,
+        val runner: SyncRunner,
+        val told: LinkedBlockingQueue<SyncProgress>,
+    ) {
         val ended = LinkedBlockingQueue<SyncEnd>()
 
         fun start() {
@@ -35,14 +40,18 @@ class SyncRunnerTest {
         }
     }
 
-    private fun side(store: MemorySyncStore, connection: SyncConnection, local: String) =
-        Side(
+    private fun side(store: MemorySyncStore, connection: SyncConnection, local: String): Side {
+        val told = LinkedBlockingQueue<SyncProgress>()
+        return Side(
             store,
             SyncRunner(
                 connection,
                 SyncSession(store, local, connection.peer.id, System::currentTimeMillis),
+                onProgress = { told += it },
             ),
+            told,
         )
+    }
 
     private fun connected(
         devices: TwoDevices,
@@ -102,6 +111,30 @@ class SyncRunnerTest {
         assertTrue(phone.ended.await().isClean)
         assertTrue(computer.ended.await().isClean)
         assertFalse(phone.runner.awaitSettled(100))
+    }
+
+    @Test
+    fun aFileOnItsWayTellsHowFarItIs() = twoDevices { devices ->
+        devices.pair()
+        val phoneStore = MemorySyncStore("phone-db", ::sha256)
+        val film = ByteArray(5_000_000) { (it * 17).toByte() }
+        phoneStore.addAttachment(AttachmentKind.FILE, "film.bin", film)
+        phoneStore.put(noteId(1), Note(title = "Film", files = listOf(NoteFile("film.bin"))))
+
+        val (phone, computer) = connected(devices, phoneStore)
+        assertTrue(phone.runner.awaitSettled(20_000), "the phone is not settled")
+        assertTrue(computer.runner.awaitSettled(20_000), "the computer is not settled")
+
+        for (side in listOf(phone, computer)) {
+            val told = side.told.toList()
+            val percents = told.mapNotNull { it.filePercent }
+            // A piece of 256 Kio is 5 % of the file: told all along, never backwards
+            assertTrue(percents.distinct().size >= 10, "$percents")
+            assertEquals(percents.sorted(), percents)
+            assertTrue(told.filter { it.filePercent != null }.all { it.transferringFiles })
+            assertNull(told.last().filePercent)
+            assertTrue(told.last().settled)
+        }
     }
 
     @Test

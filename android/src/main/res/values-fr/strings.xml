@@ -599,6 +599,7 @@
     <string name="sync_discovery_failed">Notes ne peut pas chercher sur le réseau local. Vérifie qu\'elle a le droit d\'utiliser le réseau.</string>
     <string name="sync_open_app_settings">Ouvrir les réglages de l\'app</string>
     <string name="sync_status_syncing">Synchronisation…</string>
+    <string name="sync_status_syncing_file">Synchronisation… fichier : %1$s</string>
     <string name="sync_status_synced">À jour</string>
     <string name="sync_last_sync">Dernière synchronisation : %1$s</string>
     <string name="sync_never_synced">Jamais synchronisé</string>

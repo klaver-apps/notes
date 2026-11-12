@@ -131,6 +131,7 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 scripts/sync-e2e.sh --build            # tout : appairage, création, modification, suppression, conflit, étiquettes,
                                        # pièces jointes, notes masquées, éditeur, arrière-plan, périodique, app tuée, notifications
 scripts/sync-e2e.sh creation conflit   # seulement ces scénarios (l'appairage se fait avec « appairage »)
+scripts/sync-e2e.sh --usb              # par le câble (adb reverse, port 47300) : ne dépend ni du Wi-Fi ni du port 47231
 
 # Commandes d'essai de l'app PC lancée avec un dossier d'essai (refusées sur les données de l'utilisateur)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control 'note create {"title":"Essai","body":"texte"}'
@@ -144,6 +145,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
   la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait.
 - **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 2 (`desktop/schemas/2.sql`).
+- **Synchro lente ou figée** (sous-étape 07b) : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
+  entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),
+  `ss -tni` des deux côtés (`cwnd`, `retrans`, `notsent`). Pour écarter le réseau : `scripts/sync-e2e.sh --usb`. L'écran
+  « Appareils » dit où en est le fichier en cours (`SyncProgress.filePercent`), le journal du PC les fichiers lents ou coupés et
+  la raison d'un canal perdu, logcat `NotesSync` de même. Un canal sans aucun octet pendant 45 s est fermé puis rouvert, le
+  fichier reprend où il s'était arrêté. Détails : `app-linux-synchro/07b-depannage-synchro-lente.md`.
 - Détails (protocole, choix, limites) : `app-linux-synchro/07-synchro-bidirectionnelle.md`.
 
 ### Données (desktop)

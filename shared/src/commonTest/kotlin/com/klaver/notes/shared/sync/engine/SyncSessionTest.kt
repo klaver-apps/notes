@@ -498,12 +498,18 @@ class SyncSessionTest {
         assertEquals(4, pieces)
         assertNull(link.computer.attachment(AttachmentKind.IMAGE, "photo.jpg"))
         assertEquals(1, link.computer.pendingAttachments().size)
+        // Both devices can show how far the file is
+        assertTrue(link.onComputer.isTransferringFiles)
+        assertEquals(40, link.onComputer.filePercent)
+        assertTrue(link.onPhone.filePercent in 40..60, "${link.onPhone.filePercent}")
 
         link.connect()
         link.sent.clear()
         link.run()
 
         link.assertSettled()
+        assertNull(link.onComputer.filePercent)
+        assertNull(link.onPhone.filePercent)
         assertContentEquals(photo, link.computer.attachment(AttachmentKind.IMAGE, "photo.jpg"))
         assertTrue(link.sent.any { "attachment-request" in it && "\"offset\":4000" in it })
         assertEquals(6, link.sent.count { "\"type\":\"attachment\"" in it })

@@ -15,6 +15,8 @@ import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.data.sync.transport.TestComputer
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
 import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
@@ -223,6 +225,28 @@ class SyncManagerTest {
         await("channel closed") { status()?.connected == false }
         assertTrue(computer.server.connections.isEmpty() || sessions.isNotEmpty())
         await("no channel on the computer") { computer.server.connections.isEmpty() }
+    }
+
+    @Test
+    fun `a long file on its way tells how far it is`() {
+        pair()
+        val film = ByteArray(6_000_000) { (it * 17).toByte() }
+        computerStore.addAttachment(AttachmentKind.FILE, "film.bin", film)
+        computerStore.put(COMPUTER_NOTE, Note(title = "Film", files = listOf(NoteFile("film.bin"))))
+        val told = CopyOnWriteArrayList<DeviceSyncStatus>()
+        collector.launch { manager.status.collect { now -> told += now.values } }
+        manager.start()
+
+        manager.onForeground()
+        await("connected and up to date") { status()?.upToDate == true }
+        // The screen "Devices" had something to show while the file came, and nothing is left
+        // of it once the devices are up to date
+        val percents = told.mapNotNull { it.filePercent }
+        assertTrue("$percents", percents.any { it in 1..99 })
+        assertEquals(percents.sorted(), percents)
+        assertTrue(told.filter { it.filePercent != null }.all { it.connected && !it.upToDate })
+        assertNull(status()?.filePercent)
+        assertEquals("Film", title(COMPUTER_NOTE))
     }
 
     @Test
