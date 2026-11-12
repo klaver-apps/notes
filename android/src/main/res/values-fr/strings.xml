@@ -598,4 +598,16 @@
     <string name="sync_local_network_allow">Autoriser</string>
     <string name="sync_discovery_failed">Notes ne peut pas chercher sur le réseau local. Vérifie qu\'elle a le droit d\'utiliser le réseau.</string>
     <string name="sync_open_app_settings">Ouvrir les réglages de l\'app</string>
+    <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="sync_this_computer">Cet ordinateur</string>
+    <string name="sync_visible_as">Visible sur le réseau local sous le nom « %1$s »</string>
+    <string name="sync_not_discoverable">Non annoncé sur le réseau local. Sur le téléphone, ajoute cet ordinateur par son adresse.</string>
+    <string name="sync_port_unavailable">Synchronisation indisponible : le port %1$s est occupé (Notes est-elle déjà lancée ?)</string>
+    <string name="sync_identity_unavailable">Synchronisation indisponible : l\'identité de cet ordinateur est illisible.</string>
+    <string name="sync_computer_footer">Pour appairer un téléphone, ouvre Notes dessus, puis Réglages › Appareils, et choisis cet ordinateur. Les deux appareils doivent être sur le même réseau Wi-Fi. Les demandes d\'appairage ne sont acceptées que tant que cet écran est ouvert.</string>
+    <string name="sync_connected">Connecté</string>
+    <string name="sync_not_connected">Non connecté</string>
+    <string name="sync_pairing_request">« %1$s » demande à être appairé</string>
+    <string name="sync_refuse">Refuser</string>
+    <string name="sync_pairing_done">Appairage réussi</string>
 </resources>

@@ -600,4 +600,16 @@
     <string name="sync_local_network_allow">Allow</string>
     <string name="sync_discovery_failed">Notes can\'t search the local network. Check that it is allowed to use the network.</string>
     <string name="sync_open_app_settings">Open the settings of the app</string>
+    <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="sync_this_computer">This computer</string>
+    <string name="sync_visible_as">Visible on the local network as “%1$s”</string>
+    <string name="sync_not_discoverable">Not announced on the local network. On the phone, add this computer by its address.</string>
+    <string name="sync_port_unavailable">Synchronisation unavailable: port %1$s is in use (is Notes already running?)</string>
+    <string name="sync_identity_unavailable">Synchronisation unavailable: the identity of this computer can\'t be read.</string>
+    <string name="sync_computer_footer">To pair a phone, open Notes on it, then Settings › Devices, and choose this computer. Both devices must be on the same Wi-Fi network. Pairing requests are only accepted while this screen is open.</string>
+    <string name="sync_connected">Connected</string>
+    <string name="sync_not_connected">Not connected</string>
+    <string name="sync_pairing_request">“%1$s” asks to be paired</string>
+    <string name="sync_refuse">Refuse</string>
+    <string name="sync_pairing_done">Pairing done</string>
 </resources>
