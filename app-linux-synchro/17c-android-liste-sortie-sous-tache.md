@@ -221,6 +221,9 @@ Aucune question bloquante.
 7. Toucher la flèche « Annuler » en bas plusieurs fois → chaque changement est défait, sans fermeture de l'app.
 8. Dire ce qui ne va pas à chaque point (ou « tout est bon »).
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-12, 22:55)** : l'utilisateur a fait la liste sur le Pixel 7 : « ça fonctionne ».
+Suites demandées dans la sous-étape [17d](17d-android-liste-defilement-repli.md).
+
 **Plus tard, sur le Pixel 9a, seulement si l'utilisateur décide d'y installer cette version** : refaire les points 4 et 5 dans une
 liste à lui (glisser à gauche une sous-tâche du milieu, la saisir et la monter) ; la nouvelle version garde ses notes (même
 paquet, installation par-dessus).
