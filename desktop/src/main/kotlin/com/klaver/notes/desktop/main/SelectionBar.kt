@@ -60,6 +60,7 @@ import com.klaver.notes.desktop.resources.close
 import com.klaver.notes.desktop.resources.create_label_named
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_forever
+import com.klaver.notes.desktop.resources.hide_note
 import com.klaver.notes.desktop.resources.label_partial
 import com.klaver.notes.desktop.resources.labels
 import com.klaver.notes.desktop.resources.labels_sheet_empty
@@ -70,6 +71,7 @@ import com.klaver.notes.desktop.resources.restore
 import com.klaver.notes.desktop.resources.search_or_create_label
 import com.klaver.notes.desktop.resources.select_all
 import com.klaver.notes.desktop.resources.unarchive
+import com.klaver.notes.desktop.resources.unhide_note
 import com.klaver.notes.desktop.resources.unpin
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteColor
@@ -88,6 +90,8 @@ class SelectionActions(
     val onDeleteForever: () -> Unit,
     val onSelectAll: () -> Unit,
     val onClose: () -> Unit,
+    /** Hides the notes (`true`) or shows them again (sous-étape 13). */
+    val onHide: (Boolean) -> Unit = {},
 )
 
 /**
@@ -96,9 +100,17 @@ class SelectionActions(
  *
  * @param folder the folder of the notes: notes, archived notes or bin
  * @param allPinned whether every selected note is pinned (then "Unpin")
+ * @param hidden whether the notes are hidden ones: "Unhide" in place of "Hide" (in the menu, as
+ *   Android; none in the bin)
  */
 @Composable
-fun SelectionBar(count: Int, folder: NoteFolder, allPinned: Boolean, actions: SelectionActions) {
+fun SelectionBar(
+    count: Int,
+    folder: NoteFolder,
+    allPinned: Boolean,
+    actions: SelectionActions,
+    hidden: Boolean = false,
+) {
     val colors = ArdoiseTheme.colors
     val pin =
         if (allPinned)
@@ -120,6 +132,20 @@ fun SelectionBar(count: Int, folder: NoteFolder, allPinned: Boolean, actions: Se
             actions.onSelectAll,
             NotesIcons.SelectAll,
         )
+    val hide =
+        if (hidden) {
+            ArdoiseMenuItem(
+                stringResource(Res.string.unhide_note),
+                { actions.onHide(false) },
+                NotesIcons.Visibility,
+            )
+        } else {
+            ArdoiseMenuItem(
+                stringResource(Res.string.hide_note),
+                { actions.onHide(true) },
+                NotesIcons.VisibilityOff,
+            )
+        }
     val (shown, menu) =
         when (folder) {
             NoteFolder.NOTES ->
@@ -133,7 +159,7 @@ fun SelectionBar(count: Int, folder: NoteFolder, allPinned: Boolean, actions: Se
                         actions.onArchive,
                     ),
                     delete,
-                ) to listOf(selectAll)
+                ) to listOfNotNull(selectAll, hide.takeIf { DesktopFeatures.hiddenNotes })
             NoteFolder.ARCHIVED ->
                 listOf(
                     ArdoiseBarAction(
@@ -142,7 +168,14 @@ fun SelectionBar(count: Int, folder: NoteFolder, allPinned: Boolean, actions: Se
                         actions.onRestore,
                     ),
                     delete,
-                ) to listOf(selectAll, pin.toMenuItem(), labels.toMenuItem(), color.toMenuItem())
+                ) to
+                    listOfNotNull(
+                        selectAll,
+                        pin.toMenuItem(),
+                        labels.toMenuItem(),
+                        color.toMenuItem(),
+                        hide.takeIf { DesktopFeatures.hiddenNotes },
+                    )
             NoteFolder.DELETED ->
                 listOf(
                     ArdoiseBarAction(

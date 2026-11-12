@@ -11,6 +11,7 @@ import com.klaver.notes.desktop.data.StoredLabel
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.EditorEvent
 import com.klaver.notes.desktop.editor.EditorStore
+import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
@@ -79,8 +80,13 @@ sealed interface Screen {
     /** Reserved for the sous-étape 17: hidden until [DesktopFeatures.reminders]. */
     data object Reminders : Screen
 
-    /** Reserved for the sous-étape 13: hidden until [DesktopFeatures.hiddenNotes]. */
-    data object HiddenNotes : Screen
+    /**
+     * The hidden notes of [folder] (sous-étape 13): the notes and the lists of [folder] NOTES
+     * (their own tabs, [MainModel.hiddenType]), or their archived notes or their bin above them.
+     * Only open while they are unlocked ([NotesLock.hiddenNotesLocked]): leaving them locks them
+     * again.
+     */
+    data class HiddenNotes(val folder: NoteFolder = NoteFolder.NOTES) : Screen
 
     /** Reserved for the sous-étape 14: hidden until [DesktopFeatures.settings]. */
     data object Settings : Screen
@@ -88,6 +94,10 @@ sealed interface Screen {
     /** Whether this screen has the search bar and the chips (root screen). */
     val isRoot: Boolean
         get() = this == Overview || this is LabelNotes || this == Unlabeled || this == Reminders
+
+    /** Whether this screen has a search bar: the root screens, and the hidden notes (their own). */
+    val hasSearch: Boolean
+        get() = isRoot || this is HiddenNotes
 }
 
 /**
@@ -99,10 +109,14 @@ object DesktopFeatures {
     const val reminders = false
 
     /** Entry "Hidden notes" of the menu and action "Hide" of the selection (sous-étape 13). */
-    const val hiddenNotes = false
+    const val hiddenNotes = true
 
-    /** Entry "Settings" of the menu (sous-étape 14). */
-    const val settings = false
+    /**
+     * Entry "Settings" of the menu (sous-étape 14). On since the sous-étape 13: a provisional
+     * screen with the section "Security" only
+     * ([com.klaver.notes.desktop.lock.ProvisionalSettingsScreen]), until the screen of the 14.
+     */
+    const val settings = true
 }
 
 /** How the notes are laid out: one column, or cards side by side. */
@@ -162,6 +176,10 @@ data class Feedback(
 enum class FeedbackKind {
     ARCHIVED,
     MOVED_TO_BIN,
+    /** Notes hidden (sous-étape 13). */
+    HIDDEN,
+    /** Hidden notes shown again. */
+    SHOWN,
     RESTORED,
     DELETED_FOREVER,
     LABEL_EXISTS,
@@ -237,6 +255,8 @@ class MainModel(
     initialScreen: Screen = Screen.Overview,
     /** The writes that outlive the window (see [PendingWrites]). */
     val writes: PendingWrites = PendingWrites(),
+    /** The locks of the hidden notes and of the app (sous-étape 13). */
+    val lock: NotesLock = NotesLock.unavailable(),
 ) {
     private val _backStack = MutableStateFlow(listOf(initialScreen))
     private val _screen = MutableStateFlow(initialScreen)
@@ -248,12 +268,36 @@ class MainModel(
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 
     private fun setBackStack(stack: List<Screen>) {
+        val wasInHiddenNotes = _backStack.value.any { it is Screen.HiddenNotes }
+        val inHiddenNotes = stack.any { it is Screen.HiddenNotes }
         _backStack.value = stack
         _screen.value = stack.last()
+        if (wasInHiddenNotes != inHiddenNotes) {
+            // Their search is their own
+            keyword.value = ""
+            searchFolder.value = NoteFolder.NOTES
+        }
+        // Leaving the hidden notes locks them again, as on Android
+        if (wasInHiddenNotes && !inHiddenNotes) lock.lockHiddenNotes()
+    }
+
+    /**
+     * The hidden notes locked while shown (time without use, app locked): their screens, and the
+     * notes opened from them, are left. The editors save as they close.
+     */
+    private fun leaveHiddenNotes() {
+        val stack = _backStack.value
+        val first = stack.indexOfFirst { it is Screen.HiddenNotes }
+        if (first < 0) return
+        clearSelection()
+        setBackStack(stack.subList(0, first).ifEmpty { listOf(Screen.Overview) })
     }
 
     /** The tab of the overview: notes or lists. */
     val overviewType = MutableStateFlow(NoteType.NOTE)
+
+    /** The tab of the hidden notes, their own (Android: `hiddenOverviewTab`). */
+    val hiddenType = MutableStateFlow(NoteType.NOTE)
 
     /** The text of the search bar; the root screens show the results while it is not blank. */
     val keyword = MutableStateFlow("")
@@ -279,19 +323,42 @@ class MainModel(
             .map { notes -> notes.orEmpty().summary() }
             .stateIn(scope, SharingStarted.Eagerly, OverviewSummary())
 
+    /**
+     * What the hidden notes have: their notes of each type (their tabs) and the folders they are in
+     * (the chips of their archived notes and of their bin). Read only while they are unlocked.
+     */
+    val hiddenSummary: StateFlow<HiddenSummary> =
+        lock.hiddenNotesLocked
+            .flatMapLatest { locked ->
+                if (locked) flowOf(HiddenSummary())
+                else
+                    database.observe {
+                        HiddenSummary(
+                            counts =
+                                notes(NoteQuery(hidden = true))
+                                    .groupingBy { it.note.type }
+                                    .eachCount(),
+                            folders = foldersOfHiddenNotes(),
+                        )
+                    }
+            }
+            .stateIn(scope, SharingStarted.Eagerly, HiddenSummary())
+
     /** Whether the displayed list is the result of a search. */
     val searching: StateFlow<Boolean> =
-        combine(screen, keyword) { screen, keyword -> screen.isRoot && keyword.isNotBlank() }
+        combine(screen, keyword) { screen, keyword -> screen.hasSearch && keyword.isNotBlank() }
             .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** The notes of the displayed screen, `null` while they are read. */
     val notes: StateFlow<List<StoredNote>?> =
-        combine(screen, overviewType, keyword, searchFolder, display.map { it.sort }) {
+        combine(
                 screen,
-                type,
+                combine(overviewType, hiddenType) { overview, hidden -> overview to hidden },
                 keyword,
-                folder,
-                sort ->
+                searchFolder,
+                display.map { it.sort },
+            ) { screen, (overviewType, hiddenType), keyword, folder, sort ->
+                val type = if (screen is Screen.HiddenNotes) hiddenType else overviewType
                 ListSource(screen, type, keyword.trim(), folder, sort)
             }
             .distinctUntilChanged()
@@ -308,8 +375,9 @@ class MainModel(
 
     private fun notesOf(source: ListSource): Flow<List<StoredNote>?> {
         val screen = source.screen
-        val keyword = if (screen.isRoot) source.keyword else ""
+        val keyword = if (screen.hasSearch) source.keyword else ""
         val sort = source.sort
+        if (screen is Screen.HiddenNotes) return hiddenNotesOf(screen, source, keyword)
         val query =
             when (screen) {
                 Screen.Overview,
@@ -334,6 +402,37 @@ class MainModel(
                 else -> return flowOf(emptyList())
             }
         return database.observeNotes(query)
+    }
+
+    /**
+     * The hidden notes of [screen], or the result of their search; nothing while they are locked
+     * (whatever the screen displayed, they are never read locked).
+     */
+    private fun hiddenNotesOf(
+        screen: Screen.HiddenNotes,
+        source: ListSource,
+        keyword: String,
+    ): Flow<List<StoredNote>?> {
+        val query =
+            if (keyword.isNotEmpty()) {
+                NoteQuery(
+                    folders = setOf(source.folder),
+                    hidden = true,
+                    keyword = keyword,
+                    sort = source.sort,
+                )
+            } else NoteQuery(folders = setOf(screen.folder), hidden = true, sort = source.sort)
+        val byType = keyword.isEmpty() && screen.folder == NoteFolder.NOTES
+        return lock.hiddenNotesLocked.flatMapLatest { locked ->
+            when {
+                locked -> flowOf(emptyList())
+                byType ->
+                    database.observeNotes(query).map { notes ->
+                        notes.filter { it.note.type == source.type }
+                    }
+                else -> database.observeNotes(query)
+            }
+        }
     }
 
     // --- Navigation ---
@@ -368,10 +467,37 @@ class MainModel(
         return true
     }
 
+    /** The tab of the overview, or of the hidden notes when they are displayed. */
     fun selectType(type: NoteType) {
-        if (type == overviewType.value) return
+        val tab = if (screen.value is Screen.HiddenNotes) hiddenType else overviewType
+        if (type == tab.value) return
         clearSelection()
-        overviewType.value = type
+        tab.value = type
+    }
+
+    // --- Hidden notes ---
+
+    /**
+     * Opens the hidden notes, once unlocked with the password of the session (the dialog of the
+     * system); nothing if the user didn't type it.
+     */
+    fun openHiddenNotes() {
+        scope.launch { if (lock.unlockHiddenNotes()) open(Screen.HiddenNotes()) }
+    }
+
+    /**
+     * The archived hidden notes or their bin (their chips), above their notes; the chip touched
+     * again goes back to their notes, as on Android.
+     */
+    fun showHiddenFolder(folder: NoteFolder) {
+        val stack = _backStack.value
+        val current = stack.last() as? Screen.HiddenNotes ?: return
+        clearSelection()
+        val base = if (current.folder == NoteFolder.NOTES) stack else stack.dropLast(1)
+        setBackStack(
+            if (current.folder == folder || folder == NoteFolder.NOTES) base
+            else base + Screen.HiddenNotes(folder)
+        )
     }
 
     fun setKeyword(value: String) {
@@ -391,6 +517,11 @@ class MainModel(
      */
     fun startSearch(folder: NoteFolder = NoteFolder.NOTES) {
         val current = screen.value
+        if (current is Screen.HiddenNotes) {
+            // Their own search
+            if (keyword.value.isBlank()) searchFolder.value = current.folder
+            return
+        }
         if (!current.isRoot) {
             clearSelection()
             setBackStack(listOf(Screen.Overview))
@@ -605,20 +736,53 @@ class MainModel(
     }
 
     /** How many notes are in the bin (the question of "Empty bin"). */
-    fun binCount(): Int = if (screen.value == Screen.Deleted) notes.value.orEmpty().size else 0
+    fun binCount(): Int = if (screen.value.isBin) notes.value.orEmpty().size else 0
+
+    private val Screen.isBin
+        get() = this == Screen.Deleted || this == Screen.HiddenNotes(NoteFolder.DELETED)
 
     /**
-     * Deletes for good every note of the bin, but the hidden ones (once confirmed by the
-     * interface). No "Undo", as Android.
+     * Deletes for good every note of the bin displayed (once confirmed by the interface): the bin
+     * of the notes, but the hidden ones, or the bin of the hidden notes. No "Undo", as Android.
      */
     fun emptyBin() {
+        val hidden = screen.value is Screen.HiddenNotes
         clearSelection()
         scope.launch {
+            if (hidden && lock.hiddenNotesLocked.value) return@launch
             val ids =
                 database
-                    .read { notes(NoteQuery(folders = setOf(NoteFolder.DELETED))) }
+                    .read { notes(NoteQuery(folders = setOf(NoteFolder.DELETED), hidden = hidden)) }
                     .map { it.id }
             database.deleteNotes(ids)
+        }
+    }
+
+    /**
+     * Hides the selected notes ([hidden]), or shows them again, with "Undo": they leave the list.
+     * Hiding asks first whether their password can be asked on this computer (else a dialog says
+     * why, and nothing is hidden), as `HiddenNotes.checkCanHide` of Android. Their date stays (a
+     * move).
+     */
+    fun hide(hidden: Boolean) {
+        val before = selectedNotes()
+        if (before.isEmpty()) return
+        scope.launch {
+            if (hidden && !lock.checkCanHide()) return@launch
+            clearSelection()
+            database.updateNotes(before.map { it.id }) { it.copy(hidden = hidden) }
+            _feedback.emit(
+                Feedback(
+                    if (hidden) FeedbackKind.HIDDEN else FeedbackKind.SHOWN,
+                    before.size,
+                ) {
+                    database.write {
+                        before.forEach { old ->
+                            updateNote(old.id) { it.copy(hidden = old.note.hidden) }
+                        }
+                    }
+                }
+            )
         }
     }
 
@@ -687,6 +851,8 @@ class MainModel(
                 timestamp = now,
                 modifiedTimestamp = now,
                 labels = listOfNotNull(label),
+                // A note created among the hidden notes is hidden
+                hidden = screen.value is Screen.HiddenNotes,
             )
         open(Screen.Editor(null, draft))
     }
@@ -695,11 +861,12 @@ class MainModel(
 
     /**
      * Opens the note [id] in the editor, above the displayed screen (a link to a note); `false` if
-     * there is no such note (or it is hidden: never opened by a link).
+     * there is no such note (or it is hidden and the hidden notes are locked: it is not even said
+     * to exist).
      */
     suspend fun openNote(id: String): Boolean {
         val stored = database.note(id)
-        if (stored == null || stored.note.hidden) {
+        if (stored == null || stored.note.hidden && lock.hiddenNotesLocked.value) {
             _feedback.emit(Feedback(FeedbackKind.CANT_FIND_NOTE, undo = null))
             return false
         }
@@ -750,6 +917,13 @@ class MainModel(
                     )
                 is EditorEvent.TextTruncated ->
                     Feedback(FeedbackKind.TEXT_TRUNCATED, event.max, undo = null)
+                is EditorEvent.HiddenChanged ->
+                    Feedback(
+                        if (event.hidden) FeedbackKind.HIDDEN else FeedbackKind.SHOWN,
+                        1,
+                    ) {
+                        database.write { updateNote(event.id) { it.copy(hidden = !event.hidden) } }
+                    }
                 is EditorEvent.Created,
                 EditorEvent.NoteGone -> null
             }
@@ -800,14 +974,35 @@ class MainModel(
         scope.launch { block() }
     }
 
-    /** The type of note "New note" creates on the displayed screen (the tab of the overview). */
+    /**
+     * The type of note "New note" creates on the displayed screen (the tab of the overview, or of
+     * the hidden notes).
+     */
     fun fabType(): NoteType =
-        if (screen.value == Screen.Overview) overviewType.value else NoteType.NOTE
+        when (screen.value) {
+            Screen.Overview -> overviewType.value
+            Screen.HiddenNotes() -> hiddenType.value
+            else -> NoteType.NOTE
+        }
+
+    /** Whether "New note" is offered on [screen]: the root screens and the hidden notes. */
+    fun hasNewNote(screen: Screen): Boolean = screen.isRoot || screen == Screen.HiddenNotes()
+
+    init {
+        // Locked while shown (time without use, app locked): their screens are left
+        scope.launch { lock.hiddenNotesLocked.collect { locked -> if (locked) leaveHiddenNotes() } }
+    }
 
     private companion object {
         const val FEEDBACK_BUFFER = 8
     }
 }
+
+/** What the hidden notes have (their tabs and chips), see [MainModel.hiddenSummary]. */
+data class HiddenSummary(
+    val counts: Map<NoteType, Int> = emptyMap(),
+    val folders: Set<NoteFolder> = emptySet(),
+)
 
 /** A question before an action that can't be undone, or that empties the bin. */
 sealed interface Confirmation {

@@ -203,8 +203,9 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 
 - **Navigation** (`Screen`, pile dans `MainModel.backStack`) : écrans racine (vue d'ensemble Notes / Listes, une étiquette, sans
   étiquette) avec grand titre, barre de recherche et puces ; écrans secondaires (archives, corbeille, étiquettes, appareils,
-  éditeur) avec « Retour ». Emplacements réservés : `Screen.HiddenNotes` (13), `Screen.Settings` (14), `Screen.Reminders` (17),
-  affichés quand leur drapeau de `DesktopFeatures` passe à `true` (menu ⋮, puce « Rappels », action « Masquer »).
+  éditeur) avec « Retour ». Emplacements réservés : `Screen.Settings` (14 ; écran provisoire de la 13 en attendant),
+  `Screen.Reminders` (17), affichés quand leur drapeau de `DesktopFeatures` passe à `true` (menu ⋮, puce « Rappels »). Notes
+  masquées : `Screen.HiddenNotes` (13, voir plus bas).
 - **Options d'affichage** (`DisplayOptions` : grille ou liste, tri, `CardOptions` des cartes) : en mémoire, aux valeurs par défaut
   d'Android (grille sur le PC) ; à enregistrer par les réglages (14).
 - **Raccourcis** (`App.kt`, `handleShortcut`) : Ctrl+F, Ctrl+N (Ctrl+Maj+N : l'autre type), Ctrl+A, Suppr, Ctrl+Z (« Annuler » du
@@ -302,6 +303,37 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour (06). Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites, ce que la suite doit savoir) : `app-linux-synchro/12-desktop-pieces-jointes.md`.
+
+### Notes masquées et verrouillage (desktop)
+
+Sous-étape 13 : `desktop/src/main/kotlin/com/klaver/notes/desktop/lock/`. Les notes masquées et le verrouillage de l'app s'ouvrent
+avec le **mot de passe de la session Linux**, demandé par polkit (`pkcheck`, dialogue de l'agent du bureau : l'app ne voit jamais le
+mot de passe). `NotesLock` tient les deux verrous (créé par `Main.kt`, passé à `NotesApp` puis à `MainModel.lock`) ;
+`PolkitAuthenticator` pose la question ; options dans `<dossier de données>/lock.properties`.
+
+```bash
+# Tests : verrou (faux mot de passe, horloge de test), polkit (faux pkcheck ; sur le vrai système seulement ce qui ne demande rien),
+# notes masquées dans la fenêtre (modèle, souris, clavier), images Hidden_* et Lock_*
+./gradlew :desktop:test --tests '*lock*' --tests '*HiddenNotes*'
+./gradlew :desktop:recordRoborazziJvm --tests '*HiddenNotesScreenshotTest*'
+# L'action polkit de Notes est-elle installée ? (ne demande rien)
+pkaction --action-id com.klaver.notes.unlock
+```
+
+- **Jamais le vrai mot de passe dans un test ou un essai** : les tests passent un `FakeAuthenticator` (`lock/FakeAuthenticator.kt`) ;
+  `NotesLock.unavailable()` (défaut de `NotesApp` et `MainModel`) ne déverrouille jamais rien. Ne jamais lancer `pkcheck` avec
+  `--allow-user-interaction` dans un test.
+- **Action polkit** : `desktop/polkit/com.klaver.notes.policy` (deux actions `auth_self`, rien de gardé par polkit). Sans elle,
+  masquer est refusé et un dialogue dit pourquoi. À installer par le paquet (16) ; pendant les essais, par l'utilisateur seulement :
+  `sudo install -m 644 desktop/polkit/com.klaver.notes.policy /usr/share/polkit-1/actions/` (jamais par un agent).
+- **Notes masquées** : menu ⋮ « Notes masquées » → mot de passe → `Screen.HiddenNotes(folder)` (onglets, puces Archivées / Corbeille,
+  recherche à elles) ; « Masquer » / « Ne plus masquer » dans le menu de la sélection et de l'éditeur, avec « Annuler ». Reverrouillées
+  en quittant leurs écrans, fenêtre réduite, 2 min sans usage (`HIDDEN_NOTES_IDLE_MILLIS`), app verrouillée ; leurs écrans (et
+  l'éditeur ouvert depuis eux) sont alors quittés. Lues seulement déverrouillées (`hiddenNotesOf`, `hiddenSummary`).
+- **Verrouillage de l'app** (désactivé par défaut) : section « Sécurité » (`LockSettingsSection`, sur un écran de réglages provisoire
+  `ProvisionalSettingsScreen` en attendant la 14) ; l'activer demande le mot de passe. Verrouillée au lancement puis après le délai
+  sans usage (touche ou souris dans la fenêtre) ou dès que la fenêtre est quittée ; la fenêtre ne montre alors que `LockScreen`.
+- Détails (choix, limites, ce que 14, 16 et 17 doivent savoir) : `app-linux-synchro/13-desktop-notes-masquees-verrouillage.md`.
 
 ### Divers (desktop)
 

@@ -116,6 +116,7 @@ import com.klaver.notes.desktop.resources.delete_checked_items_message
 import com.klaver.notes.desktop.resources.delete_checked_items_title
 import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_note_forever
+import com.klaver.notes.desktop.resources.hide_note
 import com.klaver.notes.desktop.resources.next
 import com.klaver.notes.desktop.resources.pin_note
 import com.klaver.notes.desktop.resources.previous
@@ -128,6 +129,7 @@ import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.unarchive
 import com.klaver.notes.desktop.resources.uncheck_all_items
 import com.klaver.notes.desktop.resources.undo
+import com.klaver.notes.desktop.resources.unhide_note
 import com.klaver.notes.desktop.resources.unpin
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
@@ -497,6 +499,15 @@ private fun NoteEditorScreen(
                                 onMove = { folder ->
                                     state.moveTo(folder)
                                     leave()
+                                },
+                                onHide = { hidden ->
+                                    scope.launch {
+                                        // A note is hidden only where its password can be asked
+                                        if (!hidden || model.lock.checkCanHide()) {
+                                            state.setHidden(hidden)
+                                            leave()
+                                        }
+                                    }
                                 },
                                 onDeleteForever = { confirmDeleteForever = true },
                             ),
@@ -877,6 +888,7 @@ private fun editorMenu(
     onCheckAll: (Boolean) -> Unit,
     onDeleteChecked: () -> Unit,
     onMove: (NoteFolder) -> Unit,
+    onHide: (Boolean) -> Unit,
     onDeleteForever: () -> Unit,
 ): List<List<ArdoiseMenuItem>> {
     val note = state.note
@@ -937,7 +949,21 @@ private fun editorMenu(
                             { onMove(NoteFolder.ARCHIVED) },
                             NotesIcons.Archive,
                         )
-                    }
+                    },
+                    // Sous-étape 13, as the sheet of Android: "Hide", or "Unhide" a hidden note
+                    if (note.hidden) {
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.unhide_note),
+                            { onHide(false) },
+                            NotesIcons.Visibility,
+                        )
+                    } else {
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.hide_note),
+                            { onHide(true) },
+                            NotesIcons.VisibilityOff,
+                        )
+                    },
                 ),
                 listOf(
                     ArdoiseMenuItem(
