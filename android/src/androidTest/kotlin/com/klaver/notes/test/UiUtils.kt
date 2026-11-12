@@ -769,53 +769,54 @@ fun UiTestBase.checkAndUpdateNoteTitle(noteIdx: Int, textToMatch: String, textTo
     }
 }
 
+/** Waits until the value shown under the setting [settingId] (its value view) is [valueResId]. */
 fun waitUntilSettingsValue(settingId: Int, valueResId: Int, timeoutMs: Long = 15_000L) {
     waitUntilSucceeds(timeoutMs) {
-        onView(withId(settingId))
-            .perform(scrollTo())
-            .check(matches(hasDescendant(allOf(withId(R.id.Value), withText(valueResId)))))
+        onView(withId(settingId)).perform(scrollTo()).check(matches(withText(valueResId)))
     }
 }
 
-/** Waits until the switch of the boolean preference [settingId] is [checked]. */
+/**
+ * Waits until the switch of the boolean preference [settingId] is [checked]. The switch of a row
+ * carries the id of the setting (`SettingsHolderSwitchStyle` of Commons, the row is its holder).
+ */
 fun waitUntilSettingsSwitch(settingId: Int, checked: Boolean, timeoutMs: Long = 15_000L) {
     waitUntilSucceeds(timeoutMs) {
         onView(withId(settingId))
             .perform(scrollTo())
-            .check(
-                matches(
-                    hasDescendant(
-                        allOf(withId(R.id.Switch), if (checked) isChecked() else isNotChecked())
-                    )
-                )
-            )
+            .check(matches(if (checked) isChecked() else isNotChecked()))
     }
 }
 
+/**
+ * Turns the biometric lock on from the settings: the row asks first to export a backup ("Continue"
+ * skips it), then whether to encrypt the database.
+ */
 fun enableBiometricLock(encryptDb: Boolean = false) {
     onView(withId(R.id.BiometricLock)).perform(scrollTo(), click())
-    R.string.enabled.byText().perform(click())
-    R.string.continue_.byText().perform(scrollTo(), click())
+    R.string.continue_.byText().perform(click())
     if (encryptDb) {
         R.string.encrypt_database_via_biometric.byText().perform(click())
     }
     R.string.continue_.byText().perform(scrollTo(), click())
-    val expectedValueResId =
-        if (encryptDb) R.string.biometric_lock_enabled_with_encryption else R.string.enabled
-    waitUntilSettingsValue(R.id.BiometricLock, expectedValueResId)
+    waitUntilSettingsSwitch(R.id.BiometricLock, true)
+    if (encryptDb) {
+        waitUntilSucceeds {
+            onView(withId(R.id.BiometricLockEncryption)).check(matches(isDisplayed()))
+        }
+    }
 }
 
 fun disableBiometricLock() {
     onView(withId(R.id.BiometricLock)).perform(scrollTo(), click())
-    R.string.disabled.byText().perform(click())
-    R.string.continue_.byText().perform(scrollTo(), click())
-    waitUntilSettingsValue(R.id.BiometricLock, R.string.disabled)
+    R.string.continue_.byText().perform(click())
+    waitUntilSettingsSwitch(R.id.BiometricLock, false)
 }
 
+/** The row moves the data at once (`DatabaseTransitionActivity`), without asking. */
 fun UiTestBase.enableDataInPublic() {
     onView(withId(R.id.DataInPublicFolder)).perform(scrollTo(), click())
-    R.string.enabled.byText().perform(click())
-    waitUntilSettingsValue(R.id.DataInPublicFolder, R.string.enabled)
+    waitUntilSettingsSwitch(R.id.DataInPublicFolder, true)
     waitUntil(15_000L) {
         NotesDatabase.getCurrentDatabaseFile(context) ==
             NotesDatabase.getExternalDatabaseFile(context)
@@ -824,8 +825,7 @@ fun UiTestBase.enableDataInPublic() {
 
 fun UiTestBase.disableDataInPublic() {
     onView(withId(R.id.DataInPublicFolder)).perform(scrollTo(), click())
-    R.string.disabled.byText().perform(click())
-    waitUntilSettingsValue(R.id.DataInPublicFolder, R.string.disabled)
+    waitUntilSettingsSwitch(R.id.DataInPublicFolder, false)
     waitUntil(15_000L) {
         NotesDatabase.getCurrentDatabaseFile(context) ==
             NotesDatabase.getInternalDatabaseFile(context)

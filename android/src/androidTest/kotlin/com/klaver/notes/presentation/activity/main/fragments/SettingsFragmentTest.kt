@@ -23,7 +23,6 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
-import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -55,7 +54,6 @@ import com.klaver.notes.test.onDisplayView
 import com.klaver.notes.test.onPositionView
 import com.klaver.notes.test.waitUntil
 import com.klaver.notes.test.waitUntilSettingsSwitch
-import com.klaver.notes.test.waitUntilSettingsValue
 import com.klaver.notes.test.waitUntilSucceeds
 import com.klaver.notes.utils.backup.ON_SAVE_BACKUP_FILE
 import com.klaver.notes.utils.backup.PERIODIC_BACKUP_FILE_PREFIX
@@ -138,19 +136,8 @@ class SettingsFragmentTest : UiTestBase() {
 
         navigateTo(R.id.Settings)
 
-        // "View" is a segmented button
-        onView(allOf(withText(CommonsR.string.grid), isDescendantOfA(withId(R.id.View))))
-            .perform(scrollTo(), click())
-
-        // Boolean preferences are switches: tapping the row toggles them
-        onView(withId(R.id.ShowDateOnCards)).perform(scrollTo(), click())
-
-        onView(withId(R.id.NotesSortOrder)).perform(scrollTo(), click())
-        onDisplayView(withText(CommonsR.string.ascending)).perform(click())
-        val saveSortOrderButton =
-            onDisplayView(allOf(withId(android.R.id.button1), withText(CommonsR.string.save)))
-        saveSortOrderButton.perform(scrollTo(), click())
-
+        // The view, the sort and the dates of the cards are no longer settings (main screen, and
+        // removed options): the secure flag is the boolean setting exported, reset and imported
         onView(withId(R.id.BackupPassword)).perform(scrollTo(), click())
         val backupPasswordInput =
             onDisplayView(allOf(withId(R.id.InputText), withContentDescription("Input")))
@@ -165,6 +152,9 @@ class SettingsFragmentTest : UiTestBase() {
         onView(withId(R.id.SecureFlag)).perform(scrollTo(), click())
         waitUntilSettingsSwitch(R.id.SecureFlag, false)
 
+        onView(withId(R.id.SecureFlag)).perform(scrollTo(), click())
+        waitUntilSettingsSwitch(R.id.SecureFlag, true)
+
         enableDataInPublic()
 
         enableBiometricLock()
@@ -173,22 +163,22 @@ class SettingsFragmentTest : UiTestBase() {
         checkAndUpdateNoteTitle(0, "Test", " Foo")
 
         navigateTo(R.id.Settings)
-        onView(withId(R.id.ExportSettings)).perform(scrollTo(), click())
+        onView(withId(R.id.ExportSettingsHolder)).perform(scrollTo(), click())
         R.string.export.byText(withId(android.R.id.button1)).perform(click())
         waitUntil(10_000) { settingsExportFile.exists() }
 
-        onView(withId(R.id.ResetSettings)).perform(scrollTo(), click())
+        onView(withId(R.id.ResetSettingsHolder)).perform(scrollTo(), click())
         R.string.reset_settings.byText(withId(android.R.id.button1)).perform(click())
-        waitUntilSettingsSwitch(R.id.ShowDateOnCards, false)
-        waitUntilSettingsValue(R.id.BiometricLock, R.string.disabled)
+        waitUntilSettingsSwitch(R.id.SecureFlag, false)
+        waitUntilSettingsSwitch(R.id.BiometricLock, false)
         waitUntilSettingsSwitch(R.id.DataInPublicFolder, false)
 
-        onView(withId(R.id.ImportSettings)).perform(scrollTo(), click())
+        onView(withId(R.id.ImportSettingsHolder)).perform(scrollTo(), click())
         R.string.import_action.byText(withId(android.R.id.button1)).perform(click())
 
-        waitUntilSettingsSwitch(R.id.ShowDateOnCards, true)
+        waitUntilSettingsSwitch(R.id.SecureFlag, true)
         waitUntilSettingsSwitch(R.id.DataInPublicFolder, false)
-        waitUntilSettingsValue(R.id.BiometricLock, R.string.disabled)
+        waitUntilSettingsSwitch(R.id.BiometricLock, false)
 
         navigateTo(R.id.Notes)
         checkAndUpdateNoteTitle(0, "Test Foo", " Bar")
@@ -245,7 +235,7 @@ class SettingsFragmentTest : UiTestBase() {
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Settings)
-        R.id.ImportBackup.byId(checkDisplayed = false).perform(scrollTo(), click())
+        R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(scrollTo(), click())
         R.string.import_backup.byText(withId(android.R.id.button1)).perform(click())
         waitUntil(15_000L) {
             runBlocking {
@@ -316,9 +306,9 @@ class SettingsFragmentTest : UiTestBase() {
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Settings)
-        R.id.ImportBackup.byId(checkDisplayed = false).perform(scrollTo())
+        R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(scrollTo())
         SystemClock.sleep(3000)
-        R.id.ImportBackup.byId(checkDisplayed = false).perform(click())
+        R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(click())
         R.string.import_backup.byText(withId(android.R.id.button1)).perform(click())
         waitUntil(15_000L) {
             runBlocking {

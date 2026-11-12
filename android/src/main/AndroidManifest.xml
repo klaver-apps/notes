@@ -61,6 +61,23 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/AppTheme">
 
+        <!--
+            WorkManager est initialisé par Koin (workManagerFactory() dans NotesApplication.onCreate), avec sa
+            fabrique : sans ce retrait, l'initialiseur d'androidx.startup passait avant (fabrique par défaut,
+            constructeur (Context, WorkerParameters) seulement) et Koin ne faisait rien. AutoRemoveDeletedNotesWorker
+            et les anciens noms NotallyX (workerModule) n'étaient alors jamais créés (sous-étape 16b, WorkerFactoryTest).
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

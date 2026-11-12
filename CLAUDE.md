@@ -34,6 +34,29 @@ Il n'y a pas de flavor `foss` : les tâches sont `assembleDebug`, `installDebug`
 ./gradlew kspDebugKotlin
 ```
 
+### Tests instrumentés (Android)
+
+Dans `android/src/androidTest` (Espresso, UI Automator, orchestrateur de tests). Sur le **Pixel 7 seulement**
+(`ANDROID_SERIAL=$PIXEL7_SERIAL`, vérifier `adb devices -l` ; jamais le Pixel 9a). Ils **effacent les données de l'app avant
+chaque test** (`clearPackageData`) **puis la désinstallent** : réinstaller ensuite. Garder l'écran du téléphone allumé et
+déverrouillé (sans code de verrouillage) ; certains tests l'éteignent et le rallument.
+
+```bash
+# Compiler seulement (APK de test)
+./gradlew assembleDebugAndroidTest
+
+# Tous les tests instrumentés, puis remettre l'app
+ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest
+ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug
+
+# Une classe (ou une méthode : …Test#methode) ; plusieurs : séparées par des virgules
+ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.utils.WorkersCreatedByWorkManagerTest
+
+# Rapport : android/build/reports/androidTests/connected/debug/index.html
+# (résultats bruts : android/build/outputs/androidTest-results/connected/debug/)
+```
+
 ## Desktop
 
 Trois modules Gradle : `:android` (app Android), `:shared` (Kotlin Multiplatform, cibles Android et JVM, code commun) et `:desktop`
