@@ -186,7 +186,7 @@ private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean) {
 /**
  * Bouton icône (48dp touchables) en ink, jamais l'accent sauf [selected] (action à deux états :
  * icône [selectedIcon] et annoncée comme sélectionnée). [label] est le nom accessible et
- * l'infobulle.
+ * l'infobulle. [tint] et [disabledTint] : sur une couleur de note, l'encre qui s'y lit.
  */
 @Composable
 fun ArdoiseIconButton(
@@ -198,6 +198,7 @@ fun ArdoiseIconButton(
     selected: Boolean? = null,
     selectedIcon: ImageVector = icon,
     tint: Color = ArdoiseTheme.colors.ink,
+    disabledTint: Color = ArdoiseTheme.colors.inkTertiary,
 ) {
     val colors = ArdoiseTheme.colors
     val isSelected = selected == true
@@ -219,7 +220,7 @@ fun ArdoiseIconButton(
             colors =
                 IconButtonDefaults.iconButtonColors(
                     contentColor = if (isSelected) colors.accent else tint,
-                    disabledContentColor = colors.inkTertiary,
+                    disabledContentColor = disabledTint,
                 ),
         ) {
             Icon(if (isSelected) selectedIcon else icon, contentDescription = label)

@@ -1,16 +1,24 @@
 package com.klaver.notes.desktop.main
 
+import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.desktop.data.LabelFilter
 import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.NoteSort
+import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.NotesDatabase
+import com.klaver.notes.desktop.data.SortDirection
 import com.klaver.notes.desktop.data.StoredLabel
 import com.klaver.notes.desktop.data.StoredNote
+import com.klaver.notes.desktop.editor.EditorEvent
+import com.klaver.notes.desktop.editor.EditorStore
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import java.sql.SQLException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +34,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What the main window shows. The root screens (overview, a label, the notes without label) have
@@ -54,10 +65,16 @@ sealed interface Screen {
     data object Devices : Screen
 
     /**
-     * A note in the editor, [id] `null` for a new note that is not saved yet ([draft] is then the
-     * new note). Provisional editor until the sous-étape 10.
+     * A note in the editor (sous-étape 10), [id] `null` for a new note that is not saved yet
+     * ([draft] is then the new note, else the note as it was when it was opened). [session] keeps
+     * the identity of a new note once it is created, for when the editor is shown again (back from
+     * a note opened by a link).
      */
-    data class Editor(val id: String?, val draft: Note) : Screen
+    data class Editor(
+        val id: String?,
+        val draft: Note,
+        val session: EditorSession = EditorSession(id),
+    ) : Screen
 
     /** Reserved for the sous-étape 17: hidden until [DesktopFeatures.reminders]. */
     data object Reminders : Screen
@@ -131,8 +148,16 @@ data class OverviewSummary(
     val hasUnlabeled: Boolean = false,
 )
 
-/** A message of the snackbar, with "Undo" when [undo] is given. */
-data class Feedback(val kind: FeedbackKind, val count: Int = 0, val undo: (suspend () -> Unit)?)
+/**
+ * A message of the snackbar, with "Undo" when [undo] is given; [argument] for the messages that
+ * name something (a label).
+ */
+data class Feedback(
+    val kind: FeedbackKind,
+    val count: Int = 0,
+    val argument: String = "",
+    val undo: (suspend () -> Unit)?,
+)
 
 enum class FeedbackKind {
     ARCHIVED,
@@ -140,6 +165,50 @@ enum class FeedbackKind {
     RESTORED,
     DELETED_FOREVER,
     LABEL_EXISTS,
+    /** A label taken from the note of the editor ([Feedback.argument]). */
+    LABEL_REMOVED_FROM_NOTE,
+    /** Text cut at [Feedback.count] characters in the editor. */
+    TEXT_TRUNCATED,
+    LINK_COPIED,
+    CANT_OPEN_LINK,
+    CANT_FIND_NOTE,
+}
+
+/**
+ * What the window keeps of an editor while it is in the back stack: the identity of its note once a
+ * new note is created.
+ */
+class EditorSession(id: String?) {
+    @Volatile var id: String? = id
+}
+
+/**
+ * Writes that end even when the window closes (the last save of an editor, which is made as the
+ * editor goes away): the app waits for them ([awaitAll]) before it closes its data.
+ */
+class PendingWrites {
+    private val job = SupervisorJob()
+    private val scope = CoroutineScope(job + Dispatchers.IO)
+
+    fun launch(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (e: IllegalStateException) {
+                // The database closed meanwhile (the app stops)
+                AppLog.warning("Écriture abandonnée : ${e.message}")
+            } catch (e: SQLException) {
+                AppLog.error("Écriture impossible", e)
+            }
+        }
+    }
+
+    /**
+     * Waits for the writes launched, at most [timeoutMillis]; `false` if some are still running.
+     */
+    fun awaitAll(timeoutMillis: Long): Boolean = runBlocking {
+        withTimeoutOrNull(timeoutMillis) { job.children.toList().joinAll() } != null
+    }
 }
 
 /**
@@ -154,8 +223,11 @@ enum class FeedbackKind {
 class MainModel(
     private val database: NotesDatabase,
     private val scope: CoroutineScope,
-    private val clock: () -> Long = System::currentTimeMillis,
+    /** The clock of the dates of the notes (the editor dates its saves with it). */
+    val clock: () -> Long = System::currentTimeMillis,
     initialScreen: Screen = Screen.Overview,
+    /** The writes that outlive the window (see [PendingWrites]). */
+    val writes: PendingWrites = PendingWrites(),
 ) {
     private val _backStack = MutableStateFlow(listOf(initialScreen))
     private val _screen = MutableStateFlow(initialScreen)
@@ -613,6 +685,20 @@ class MainModel(
     fun openNote(note: StoredNote) = open(Screen.Editor(note.id, note.note))
 
     /**
+     * Opens the note [id] in the editor, above the displayed screen (a link to a note); `false` if
+     * there is no such note (or it is hidden: never opened by a link).
+     */
+    suspend fun openNote(id: String): Boolean {
+        val stored = database.note(id)
+        if (stored == null || stored.note.hidden) {
+            _feedback.emit(Feedback(FeedbackKind.CANT_FIND_NOTE, undo = null))
+            return false
+        }
+        openNote(stored)
+        return true
+    }
+
+    /**
      * Saves the note of the editor: creates it (and returns its identity) the first time it has
      * some content, updates it after. `null` while a new note is still empty.
      */
@@ -626,6 +712,69 @@ class MainModel(
             else -> database.createNote(note).id
         }
 
+    /** What the editor reads and writes of the database. */
+    val editorStore = EditorStore(database)
+
+    /**
+     * The notes a link of the editor can open ("Link note"): the notes and the archived notes,
+     * never a hidden one, those with [keyword] if it is not blank, the last modified first.
+     */
+    fun notesToLink(keyword: String): Flow<List<StoredNote>> =
+        database.observeNotes(
+            NoteQuery(
+                folders = setOf(NoteFolder.NOTES, NoteFolder.ARCHIVED),
+                keyword = keyword.trim(),
+                sort = NoteSort(NoteSortBy.MODIFIED_DATE, SortDirection.DESC),
+            )
+        )
+
+    /** What the editor tells: the snackbar of a move (with "Undo"), of a label taken away… */
+    fun onEditorEvent(event: EditorEvent) {
+        val feedback =
+            when (event) {
+                is EditorEvent.Moved -> movedFromEditor(event)
+                is EditorEvent.LabelRemoved ->
+                    Feedback(
+                        FeedbackKind.LABEL_REMOVED_FROM_NOTE,
+                        undo = { event.undo() },
+                        argument = event.label,
+                    )
+                is EditorEvent.TextTruncated ->
+                    Feedback(FeedbackKind.TEXT_TRUNCATED, event.max, undo = null)
+                is EditorEvent.Created,
+                EditorEvent.NoteGone -> null
+            }
+        feedback?.let { _feedback.tryEmit(it) }
+    }
+
+    /** A message of the editor without action (a link copied, a link that can't be opened…). */
+    fun showMessage(kind: FeedbackKind) {
+        _feedback.tryEmit(Feedback(kind, undo = null))
+    }
+
+    /**
+     * The snackbar of a note moved from the editor, as the list of Android shows it when the editor
+     * closes: "Undo" puts it back in its folder, with its date when the bin is involved.
+     */
+    private fun movedFromEditor(event: EditorEvent.Moved): Feedback {
+        val kind =
+            when (event.to) {
+                NoteFolder.ARCHIVED -> FeedbackKind.ARCHIVED
+                NoteFolder.DELETED -> FeedbackKind.MOVED_TO_BIN
+                NoteFolder.NOTES -> FeedbackKind.RESTORED
+            }
+        val restoresDate = event.to == NoteFolder.DELETED || event.from == NoteFolder.DELETED
+        return Feedback(kind, 1) {
+            database.write {
+                updateNote(event.id) { note ->
+                    if (restoresDate) {
+                        note.copy(folder = event.from, modifiedTimestamp = event.dateWithoutMove)
+                    } else note.copy(folder = event.from)
+                }
+            }
+        }
+    }
+
     /**
      * An editor holds the note [id] (it will save it whole): what the synchronisation receives for
      * it waits until [endEditing], after the last save of the editor. See `EditingNotes`.
@@ -636,7 +785,7 @@ class MainModel(
 
     /**
      * Runs [block] in the scope of the main window: it goes on when the screen that asked for it is
-     * left (the last save of the editor).
+     * left ("Undo" of a snackbar).
      */
     fun launch(block: suspend () -> Unit) {
         scope.launch { block() }

@@ -3,7 +3,6 @@ package com.klaver.notes.desktop.main
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.data.SampleData
@@ -124,19 +123,6 @@ class MainScreenScreenshotTest {
     @Test
     fun labelsDark() =
         capture("Main_labels_dark", dark = true, waitFor = null) { it.open(Screen.Labels) }
-
-    /** The provisional editor (until the sous-étape 10), opened by a click on a card. */
-    @Test
-    fun editorLight() =
-        capture(
-            "Main_editor_light",
-            dark = false,
-            waitFor = meeting,
-            then = {
-                onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
-                waitForIdle()
-            },
-        )
 
     private fun capture(
         name: String,

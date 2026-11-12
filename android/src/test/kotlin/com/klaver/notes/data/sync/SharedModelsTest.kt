@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.model.Audio
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Color
@@ -24,6 +25,7 @@ import com.klaver.notes.presentation.view.note.listitem.splitByChecked
 import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.shared.merge.MergeAction
 import com.klaver.notes.shared.merge.mergeNote
+import com.klaver.notes.shared.model.MAX_NOTE_TEXT_LENGTH
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteAudio
 import com.klaver.notes.shared.model.NoteColor
@@ -272,6 +274,8 @@ class SharedModelsTest {
         assertEquals(SUBFOLDER_IMAGES, AttachmentKind.IMAGE.subfolder)
         assertEquals(SUBFOLDER_FILES, AttachmentKind.FILE.subfolder)
         assertEquals(SUBFOLDER_AUDIOS, AttachmentKind.AUDIO.subfolder)
+        // The longest text the editor of the PC keeps is the one of this app
+        assertEquals(BaseNoteDao.MAX_BODY_CHAR_LENGTH, MAX_NOTE_TEXT_LENGTH)
     }
 
     @Test

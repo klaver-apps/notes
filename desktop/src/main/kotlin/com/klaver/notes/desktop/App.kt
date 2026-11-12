@@ -37,18 +37,25 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.showMessageSnackbar
 import com.klaver.notes.desktop.ardoise.showUndoSnackbar
 import com.klaver.notes.desktop.data.NotesStorage
-import com.klaver.notes.desktop.editor.DraftEditor
+import com.klaver.notes.desktop.editor.EDITOR_BOTTOM_BAR_HEIGHT
+import com.klaver.notes.desktop.editor.NoteEditor
 import com.klaver.notes.desktop.main.Feedback
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsScreen
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.NotesScreen
+import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.Screen
 import com.klaver.notes.desktop.main.Thumbnails
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.archived_selected_notes
+import com.klaver.notes.desktop.resources.cant_find_note
+import com.klaver.notes.desktop.resources.cant_open_link
+import com.klaver.notes.desktop.resources.copied_link
 import com.klaver.notes.desktop.resources.deleted_selected_notes
 import com.klaver.notes.desktop.resources.label_exists
+import com.klaver.notes.desktop.resources.label_removed_from_note
+import com.klaver.notes.desktop.resources.note_text_too_long_truncated
 import com.klaver.notes.desktop.resources.restored_selected_notes
 import com.klaver.notes.desktop.sync.DevicesScreen
 import com.klaver.notes.desktop.sync.SyncService
@@ -84,6 +91,9 @@ class AppShortcuts {
  * @param sync la synchro de l'app ; `null` quand elle est coupée (`--no-sync`) : pas d'écran des
  *   appareils
  * @param showDevices ouvre directement l'écran des appareils
+ * @param writes les écritures qui finissent après la fermeture de la fenêtre (le dernier
+ *   enregistrement de l'éditeur) : l'app les attend avant de fermer ses données
+ * @param openNote l'identité d'une note à ouvrir dans l'éditeur au lancement
  */
 @Composable
 fun NotesApp(
@@ -92,15 +102,19 @@ fun NotesApp(
     sync: SyncService? = null,
     showDevices: Boolean = false,
     shortcuts: AppShortcuts? = null,
+    writes: PendingWrites = remember { PendingWrites() },
+    openNote: String? = null,
 ) {
     val scope = rememberCoroutineScope()
     val model =
         remember(storage) {
-            MainModel(storage.database, scope).also {
+            MainModel(storage.database, scope, writes = writes).also {
                 // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y mène
                 if (showDevices && sync != null) it.open(Screen.Devices)
             }
         }
+    // Une note ouverte au lancement (--open-note), au-dessus de la vue d'ensemble
+    LaunchedEffect(model, openNote) { if (openNote != null) model.openNote(openNote) }
     val thumbnails = remember(storage) { Thumbnails(storage.attachments) }
     NotesWindow(darkTheme, model, thumbnails, sync, shortcuts)
 }
@@ -163,7 +177,7 @@ fun NotesWindow(
                         Screen.Labels -> LabelsScreen(model)
                         Screen.Devices ->
                             if (sync != null) DevicesOf(sync, onBack = { model.back() })
-                        is Screen.Editor -> DraftEditor(model, current.id, current.draft)
+                        is Screen.Editor -> NoteEditor(model, current)
                         // Réservés aux sous-étapes 13, 14 et 17 : jamais ouverts tant qu'elles
                         // n'existent pas (DesktopFeatures)
                         Screen.HiddenNotes,
@@ -181,7 +195,13 @@ fun NotesWindow(
                     snackbar,
                     modifier =
                         Modifier.align(Alignment.BottomCenter)
-                            .padding(bottom = ArdoiseDimens.space4),
+                            .padding(
+                                // Above the bottom bar of the editor, as Android anchors it
+                                bottom =
+                                    if (screen is Screen.Editor) {
+                                        EDITOR_BOTTOM_BAR_HEIGHT + ArdoiseDimens.space2
+                                    } else ArdoiseDimens.space4
+                            ),
                 )
             }
         }
@@ -218,6 +238,12 @@ private suspend fun Feedback.message(): String =
             getPluralString(Res.plurals.deleted_selected_notes, count, count)
         FeedbackKind.RESTORED -> getPluralString(Res.plurals.restored_selected_notes, count, count)
         FeedbackKind.LABEL_EXISTS -> getString(Res.string.label_exists)
+        FeedbackKind.LABEL_REMOVED_FROM_NOTE ->
+            getString(Res.string.label_removed_from_note, argument)
+        FeedbackKind.TEXT_TRUNCATED -> getString(Res.string.note_text_too_long_truncated, count)
+        FeedbackKind.LINK_COPIED -> getString(Res.string.copied_link)
+        FeedbackKind.CANT_OPEN_LINK -> getString(Res.string.cant_open_link)
+        FeedbackKind.CANT_FIND_NOTE -> getString(Res.string.cant_find_note)
     }
 
 /**
@@ -237,7 +263,8 @@ private fun handleShortcut(
     val notesScreen = screen.isRoot || screen == Screen.Archived || screen == Screen.Deleted
     val hasSelection = model.selection.value.isNotEmpty()
     return when {
-        event.isCtrlPressed && event.key == Key.F -> {
+        // In the editor, Ctrl+F searches the note (the editor handles it)
+        event.isCtrlPressed && event.key == Key.F && screen !is Screen.Editor -> {
             model.startSearch(
                 when (screen) {
                     Screen.Archived -> NoteFolder.ARCHIVED
@@ -248,10 +275,11 @@ private fun handleShortcut(
             onSearch()
             true
         }
-        event.isCtrlPressed && event.key == Key.N && notesScreen -> {
-            val type = if (screen.isRoot) model.fabType() else NoteType.NOTE
-            val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
+        event.isCtrlPressed && event.key == Key.N && (notesScreen || screen is Screen.Editor) -> {
+            // From the archived notes, the bin or the editor: a new note of the screen below
             if (!screen.isRoot) model.back()
+            val type = if (model.screen.value.isRoot) model.fabType() else NoteType.NOTE
+            val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
             model.newNote(if (event.isShiftPressed) other else type)
             true
         }

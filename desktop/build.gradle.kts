@@ -72,7 +72,7 @@ tasks.test {
 // une capture d'écran) dans desktop/build/captures/window.png, puis ferme l'app. Dossier de données
 // temporaire dans build/. Paramètres : -Pcapture.file=<png>, -Pcapture.delay=<ms>,
 // -Pcapture.devices (écran des appareils), -Pcapture.sampleData (jeu d'essai),
-// -Pcapture.theme=dark.
+// -Pcapture.theme=dark, -Pcapture.note=<identité> (une note dans l'éditeur).
 tasks.register<JavaExec>("captureWindow") {
     group = "verification"
     description = "Ouvre l'app, capture le contenu de sa fenêtre en PNG, puis la ferme."
@@ -93,6 +93,9 @@ tasks.register<JavaExec>("captureWindow") {
     // -Pcapture.theme=light|dark force le thème
     val sampleData = providers.gradleProperty("capture.sampleData")
     val theme = providers.gradleProperty("capture.theme")
+    // Éditeur (sous-étape 10) : -Pcapture.note=<identité> ouvre cette note (avec le jeu d'essai :
+    // 5a3b1e00000000000000000000000001 pour la première)
+    val note = providers.gradleProperty("capture.note")
     argumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -105,6 +108,7 @@ tasks.register<JavaExec>("captureWindow") {
             ) +
                 (if (sampleData.isPresent) listOf("--sample-data") else emptyList()) +
                 (if (theme.isPresent) listOf("--theme", theme.get()) else emptyList()) +
+                (if (note.isPresent) listOf("--open-note", note.get()) else emptyList()) +
                 // La capture n'annonce rien sur le réseau ; avec -Pcapture.devices, l'écran des
                 // appareils, sur un port choisi par le système
                 if (devicesScreen.isPresent) {

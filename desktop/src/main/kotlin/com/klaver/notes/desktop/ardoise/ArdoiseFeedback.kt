@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -269,8 +270,8 @@ private fun DialogSurface(title: String, modifier: Modifier, content: @Composabl
 /**
  * Dialogue au contenu libre (un champ à remplir, des choix), dans le cadre du dialogue de
  * confirmation : titre, [content], puis « Annuler » et [confirmLabel] (absent : seulement
- * [dismissLabel], pour un dialogue dont les choix s'appliquent aussitôt). Échap et le voile
- * ferment.
+ * [dismissLabel], pour un dialogue dont les choix s'appliquent aussitôt), et [neutralLabel] à part
+ * au début (« Effacer » d'un lien). Échap et le voile ferment.
  */
 @Composable
 fun ArdoiseDialog(
@@ -281,6 +282,8 @@ fun ArdoiseDialog(
     onConfirm: () -> Unit = {},
     confirmEnabled: Boolean = true,
     dismissLabel: String = stringResource(Res.string.cancel),
+    neutralLabel: String? = null,
+    onNeutral: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -300,6 +303,15 @@ fun ArdoiseDialog(
                     horizontalArrangement =
                         Arrangement.spacedBy(ArdoiseDimens.space2, Alignment.End),
                 ) {
+                    if (neutralLabel != null) {
+                        // À part, au début, comme le bouton neutre d'un dialogue d'Android
+                        ArdoiseButton(
+                            text = neutralLabel,
+                            onClick = onNeutral,
+                            variant = ArdoiseButtonVariant.Plain,
+                        )
+                        Spacer(Modifier.weight(1f))
+                    }
                     ArdoiseButton(
                         text = dismissLabel,
                         onClick = onDismissRequest,

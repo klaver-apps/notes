@@ -181,9 +181,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data
 
 ### Écran principal (desktop)
 
-Sous-étape 09 : `desktop/src/main/kotlin/com/klaver/notes/desktop/main/` (écran principal) et `editor/DraftEditor.kt` (éditeur
-**provisoire**, remplacé par la sous-étape 10). `NotesApp(darkTheme, storage, sync)` crée un `MainModel` (état et actions, comme
-les view models de l'écran principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les tests.
+Sous-étape 09 : `desktop/src/main/kotlin/com/klaver/notes/desktop/main/` (écran principal ; l'éditeur est celui de la 10, voir
+« Éditeur (desktop) »). `NotesApp(darkTheme, storage, sync)` crée un `MainModel` (état et actions, comme les view models de l'écran
+principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les tests.
 
 ```bash
 # Fenêtre avec le jeu d'essai, thème forcé (system par défaut)
@@ -204,6 +204,41 @@ les view models de l'écran principal d'Android) ; `NotesWindow(darkTheme, model
   snackbar), Ctrl+1 / Ctrl+2, Échap, Alt+←. Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic sélectionne une plage.
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
   l'interface (`Thumbnails`). Détails : `app-linux-synchro/09-desktop-ecran-principal.md`.
+
+### Éditeur (desktop)
+
+Sous-étape 10 : `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. `NoteEditor(model, screen)` (ouvert par
+`Screen.Editor`) : cadre de l'éditeur d'Android (barre du haut : retour, titre compact, épingler, menu ⋮ avec les dates ; titre,
+étiquettes, texte ; barre du bas : « Aa », couleurs, annuler, rétablir). L'état et les règles sont dans `NoteEditorState` (testé
+sans interface), la mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base
+dans `EditorStore`. Les listes gardent l'édition provisoire de leurs éléments (`ListItemsDraft.kt`) jusqu'à la sous-étape 11.
+
+```bash
+# Fenêtre ouverte sur une note du jeu d'essai (la première : 5a3b1e00000000000000000000000001)
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --no-sync --open-note 5a3b1e00000000000000000000000001"
+# Capture de la vraie fenêtre sur cette note (base de capture vide la première fois : rm -r desktop/build/tmp/capture-data)
+./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.note=5a3b1e00000000000000000000000001 -Pcapture.theme=dark
+# Tests de l'éditeur (logique, base réelle, souris et clavier, images Editor_* en français, clair et sombre)
+./gradlew :desktop:test --tests '*editor*'
+# Règles des dates d'enregistrement (communes, dans :shared, celles de NoteModel d'Android)
+./gradlew :shared:jvmTest --tests '*NoteEditsTest*'
+```
+
+- **Enregistrement** : 1 s après le dernier changement, à la fermeture (« Retour », Échap, fenêtre fermée : `PendingWrites`,
+  attendu par `Main.kt` avant de fermer les données) et par Ctrl+S. Dates : `Note.datedForSave` de `:shared` (une modification
+  date la note, un simple déplacement garde sa date, la corbeille la date de la suppression, un repli de tâches la garde). Une
+  note neuve n'est créée qu'une fois non vide ; une note vidée puis fermée est supprimée définitivement (comme Android).
+- **Synchro** : l'éditeur tient sa note (`database.editing.begin/end`) de l'ouverture (ou de la création) à son dernier
+  enregistrement. Ce qui change la note en base pendant l'édition (étiquette renommée, commande d'essai, action de l'écran
+  principal) est fusionné dans l'éditeur (`NoteEditorState.onStored`, `mergeNote`), et un enregistrement ne l'écrase jamais
+  (`EditorStore.save` fusionne dans la même transaction si la base a changé).
+- **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la
+  mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Échap (ferme la recherche ou le
+  panneau, puis l'éditeur), Ctrl+N (nouvelle note). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle
+  (ouvrir, copier, modifier, supprimer). Liens vers une note : `note://<identité>/<NOTE|LIST>`.
+- **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
+  session ni le navigateur.
+- Détails (choix, limites, ce que 11, 12, 13, 14 et 17 doivent savoir) : `app-linux-synchro/10-desktop-editeur-texte.md`.
 
 ### Divers (desktop)
 
