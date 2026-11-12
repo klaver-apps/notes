@@ -71,6 +71,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the screen of the devices, for the tests. */
@@ -276,34 +277,42 @@ private fun PairedDevices(devices: List<DeviceRow>, onForget: (String) -> Unit) 
  * done.
  */
 @Composable
-private fun deviceStatus(device: DeviceRow): String {
+private fun deviceStatus(device: DeviceRow): String =
+    deviceStatusParts(device).map { stringResource(it.text, *it.arguments) }.joinToString(" · ")
+
+/** A text of [deviceStatusParts], with what it says. */
+class StatusPart(val text: StringResource, vararg val arguments: Any)
+
+/**
+ * The texts of the state of [device] ([deviceStatus]), in order: for the screens and for the system
+ * tray (sous-étape 16), which reads them outside of a composition.
+ */
+fun deviceStatusParts(device: DeviceRow): List<StatusPart> {
     if (!device.connected) {
         when (device.problem) {
-            SyncProblem.UPDATE_THIS_APP -> return stringResource(Res.string.sync_update_this_device)
+            SyncProblem.UPDATE_THIS_APP ->
+                return listOf(StatusPart(Res.string.sync_update_this_device))
             SyncProblem.UPDATE_OTHER_APP ->
-                return stringResource(Res.string.sync_update_other_device)
-            SyncProblem.INTERRUPTED -> return stringResource(Res.string.sync_failed)
+                return listOf(StatusPart(Res.string.sync_update_other_device))
+            SyncProblem.INTERRUPTED -> return listOf(StatusPart(Res.string.sync_failed))
             null -> Unit
         }
     }
     val link =
-        stringResource(
+        StatusPart(
             if (device.connected) Res.string.sync_connected else Res.string.sync_not_connected
         )
     val state =
         when {
-            device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
+            device.connected && device.upToDate -> StatusPart(Res.string.sync_status_synced)
             device.connected && device.filePercent != null ->
-                stringResource(
-                    Res.string.sync_status_syncing_file,
-                    formatPercent(device.filePercent),
-                )
-            device.connected -> stringResource(Res.string.sync_status_syncing)
+                StatusPart(Res.string.sync_status_syncing_file, formatPercent(device.filePercent))
+            device.connected -> StatusPart(Res.string.sync_status_syncing)
             device.lastSync != null ->
-                stringResource(Res.string.sync_last_sync, formatSyncTime(device.lastSync))
-            else -> stringResource(Res.string.sync_never_synced)
+                StatusPart(Res.string.sync_last_sync, formatSyncTime(device.lastSync))
+            else -> StatusPart(Res.string.sync_never_synced)
         }
-    return "$link · $state"
+    return listOf(link, state)
 }
 
 /** The date and the time of a synchronisation, as the session of the user writes them. */

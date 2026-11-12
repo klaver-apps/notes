@@ -94,6 +94,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
@@ -153,6 +154,11 @@ fun NotesApp(
      * (tests).
      */
     settings: SettingsStore? = null,
+    /**
+     * What the system tray and a second launch ask of the window (sous-étape 16: a new note), done
+     * on its model.
+     */
+    actions: Flow<(MainModel) -> Unit>? = null,
 ) {
     val scope = rememberCoroutineScope()
     val model =
@@ -171,6 +177,7 @@ fun NotesApp(
                     if (showSettings) it.open(Screen.Settings)
                 }
         }
+    LaunchedEffect(model, actions) { actions?.collect { it(model) } }
     // Une note ouverte au lancement (--open-note), au-dessus de la vue d'ensemble
     LaunchedEffect(model, openNote) { if (openNote != null) model.openNote(openNote) }
     val thumbnails = remember(storage) { Thumbnails(storage.attachments, storage.database.changes) }

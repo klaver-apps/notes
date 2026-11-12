@@ -23,6 +23,8 @@ import java.io.File
  * --sample-data             remplit une base vide avec le jeu de notes d'essai
  * --theme <choix>           thème forcé : system (celui de la session), light ou dark ; sans : celui des réglages
  * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
+ * --background              démarre dans la barre système, sans fenêtre (démarrage avec la session)
+ * --new-note                ouvre la fenêtre sur une nouvelle note (celle de l'app déjà lancée s'il y en a une)
  * --help                    affiche l'aide
  * ```
  *
@@ -44,6 +46,10 @@ data class LaunchOptions(
     /** Thème forcé (essais, captures) ; `null` : celui des réglages. */
     val theme: ArdoiseThemeMode? = null,
     val openNote: String? = null,
+    /** Démarre sans fenêtre, dans la barre système (sous-étape 16). */
+    val background: Boolean = false,
+    /** Ouvre la fenêtre sur une nouvelle note. */
+    val newNote: Boolean = false,
     val help: Boolean = false,
 ) {
     companion object {
@@ -64,7 +70,8 @@ data class LaunchOptions(
               --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
                                         status | pairing open | pairing close | pairing accept <code> |
                                         pairing reject | forget <identité> | sync wait [<ms>] |
-                                        data status | data dump ; pour les essais (jamais sur les données
+                                        data status | data dump | window show | window new-note |
+                                        window status | quit ; pour les essais (jamais sur les données
                                         de l'utilisateur) : note create|update|delete|get, label
                                         add|rename|delete, attachment add|info, edit begin|end
                                         (voir ControlSocket)
@@ -76,6 +83,10 @@ data class LaunchOptions(
               --theme <choix>           thème forcé : system (celui de la session), light ou dark ;
                                         sans cette option, celui des réglages
               --open-note <identité>    ouvre cette note dans l'éditeur au lancement (essais, captures)
+              --background              démarre dans la barre système, sans fenêtre (démarrage avec la
+                                        session) ; rien si l'app est déjà lancée
+              --new-note                ouvre la fenêtre sur une nouvelle note ; l'app déjà lancée avec
+                                        ce dossier de données le fait si elle tourne
               --help                    affiche cette aide
             """
                 .trimIndent()
@@ -132,6 +143,8 @@ data class LaunchOptions(
                         "--sample-data" -> options.copy(sampleData = true)
                         "--theme" -> options.copy(theme = parseTheme(value()))
                         "--open-note" -> options.copy(openNote = value())
+                        "--background" -> options.copy(background = true)
+                        "--new-note" -> options.copy(newNote = true)
                         "--help",
                         "-h" -> options.copy(help = true)
                         else -> throw IllegalArgumentException("Option inconnue : $arg")
@@ -149,6 +162,15 @@ data class LaunchOptions(
             }
             require(!(options.headless && options.openNote != null)) {
                 "--open-note demande une fenêtre : incompatible avec --headless"
+            }
+            require(!(options.headless && options.background)) {
+                "--background garde l'icône de la barre système : incompatible avec --headless"
+            }
+            require(!(options.headless && options.newNote)) {
+                "--new-note demande une fenêtre : incompatible avec --headless"
+            }
+            require(!(options.background && options.captureFile != null)) {
+                "--capture demande une fenêtre : incompatible avec --background"
             }
             return options
         }

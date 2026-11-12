@@ -657,4 +657,17 @@
     <string name="desktop_language_session">Langue de la session</string>
     <string name="desktop_data_folder">Dossier des données</string>
     <string name="desktop_data_folder_footer">Les notes et pièces jointes de cet ordinateur (chiffrées), et ses réglages.</string>
+    <!-- Bureau de l'app PC (desktop) : barre système, fond, démarrage avec la session, paquet. Chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_app_comment">Notes et listes, synchronisées avec votre téléphone</string>
+    <string name="desktop_tray_open">Ouvrir Notes</string>
+    <string name="desktop_tray_quit">Quitter Notes</string>
+    <string name="desktop_sync_off">Synchronisation désactivée</string>
+    <string name="desktop_section">Bureau</string>
+    <string name="desktop_run_in_background">Continuer après la fermeture de la fenêtre</string>
+    <string name="desktop_run_in_background_summary">Notes reste dans la barre système et continue de synchroniser</string>
+    <string name="desktop_no_system_tray">Pas de barre système dans cette session : fermer la fenêtre quitte Notes</string>
+    <string name="desktop_autostart">Lancer avec la session</string>
+    <string name="desktop_autostart_summary">Notes démarre dans la barre système à l\'ouverture de la session</string>
+    <string name="desktop_autostart_unavailable">Disponible une fois Notes installée par son paquet</string>
+    <string name="desktop_autostart_failed">Le lancement avec la session ne peut pas être modifié. Voir le journal de Notes.</string>
 </resources>

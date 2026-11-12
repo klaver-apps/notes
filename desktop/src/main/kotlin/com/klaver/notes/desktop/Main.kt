@@ -2,30 +2,51 @@ package com.klaver.notes.desktop
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.DataDirectoryInUseException
+import com.klaver.notes.desktop.data.KeyLostException
 import com.klaver.notes.desktop.data.KeyPlace
+import com.klaver.notes.desktop.data.KeyUnavailableException
 import com.klaver.notes.desktop.data.KeyVault
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.data.WalletRefusedException
+import com.klaver.notes.desktop.integration.AppIcon
+import com.klaver.notes.desktop.integration.AppRequest
+import com.klaver.notes.desktop.integration.AppWindows
+import com.klaver.notes.desktop.integration.Autostart
+import com.klaver.notes.desktop.integration.DesktopTray
 import com.klaver.notes.desktop.lock.FileLockSettingsStore
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.lock.PolkitAuthenticator
+import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.settings.AppLanguage
 import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.desktop.settings.DesktopIntegration
+import com.klaver.notes.desktop.settings.DesktopSettings
+import com.klaver.notes.desktop.settings.LocalDesktopIntegration
 import com.klaver.notes.desktop.settings.SettingsStore
+import com.klaver.notes.desktop.sync.AppCommands
 import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
+import com.klaver.notes.shared.model.NoteType
 import java.awt.AWTError
 import java.awt.Dimension
 import java.awt.Toolkit
@@ -35,8 +56,13 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 fun main(args: Array<String>) {
     val options =
@@ -56,6 +82,9 @@ fun main(args: Array<String>) {
 
     val dataDir = resolveDataDirectory(options.dataDir)
     options.control?.let { exitProcess(sendControlCommand(dataDir, it)) }
+    // Une seule app par dossier de données (sous-étape 16) : un second lancement montre la fenêtre
+    // de la première, puis s'arrête
+    handOver(dataDir, options)?.let { exitProcess(it) }
     dataDir.mkdirs()
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
@@ -65,7 +94,16 @@ fun main(args: Array<String>) {
     // ailleurs) : dans la mémoire de la session, vidées à l'arrêt (sous-étape 12)
     PrivateTemp.sweep(dataDir)
     val temp = PrivateTemp.forThisProcess(dataDir)
-    val sync = if (options.sync) startSync(dataDir, options, storage, temp) else null
+    // La clé de cet ordinateur est fermée par la clé des données
+    val sync =
+        if (options.sync) {
+            SyncService(
+                dataDir,
+                SyncOptions(options.syncPort, options.discovery),
+                storage.identityStore(),
+                storage,
+            )
+        } else null
     // Le dernier enregistrement de l'éditeur se fait quand la fenêtre se ferme : attendu avant
     // de fermer les données
     val writes = PendingWrites()
@@ -73,25 +111,104 @@ fun main(args: Array<String>) {
     // avant la fenêtre
     val settings = SettingsStore.inDataDir(dataDir)
     AppLanguage.apply(settings[AppSettings.Language])
-    val running = RunningApp(storage, sync, writes, temp, settings)
+    // La fenêtre va et vient, l'app reste (sous-étape 16) : barre système, demandes d'un second
+    // lancement
+    val windows = AppWindows()
+    val headless = if (options.headless) HeadlessRunner() else null
+    val tray =
+        if (options.headless || options.captureFile != null) null
+        else DesktopTray(windows, sync?.state, settings).also { it.start() }
+    val control =
+        startControl(dataDir, sync, storage, temp, AppControl(windows, tray, headless), storage)
+    sync?.start()
+    val running = RunningApp(storage, sync, control, tray, writes, temp, settings)
     // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
     // réseau, retire son canal de commandes et ferme sa base
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
+    var openedWindow = false
     val success =
         try {
-            if (options.headless) {
-                HeadlessRunner().run()
+            if (headless != null) {
+                headless.run()
                 true
             } else {
-                runWindow(options, storage, sync?.service, writes, temp, settings)
+                // Notes masquées et verrouillage de l'app (sous-étape 13) : mot de passe de la
+                // session demandé par polkit, options dans lock.properties du dossier de données.
+                // Gardé d'une fenêtre à l'autre : une fenêtre fermée compte comme réduite.
+                val lock =
+                    NotesLock(PolkitAuthenticator(), FileLockSettingsStore.inDataDir(dataDir))
+                // Une capture n'a pas de barre système : sa fenêtre fermée arrête l'app
+                val desktop =
+                    DesktopIntegration(
+                        Autostart.fromEnvironment(),
+                        tray?.shown ?: MutableStateFlow(false),
+                    )
+                runDesktop(options, storage, sync, writes, temp, settings, lock, windows, desktop) {
+                    openedWindow = true
+                }
             }
         } finally {
             running.close()
         }
     AppLog.info("Arrêt de $APP_NAME")
-    if (!options.headless) letWindowSystemSettle()
+    if (openedWindow) letWindowSystemSettle()
     // Explicite : sans cela les fils d'AWT retiennent le processus quelques secondes
     exitProcess(if (success) 0 else 1)
+}
+
+/**
+ * Un second lancement avec le même dossier de données : demande à l'app déjà lancée de montrer sa
+ * fenêtre (sur une nouvelle note avec `--new-note`) ; rien avec `--background`. Renvoie le code de
+ * sortie, ou `null` si aucune app ne tourne avec ce dossier.
+ */
+private fun handOver(dataDir: File, options: LaunchOptions): Int? {
+    if (options.headless || options.captureFile != null) return null
+    val command =
+        when {
+            options.background -> "ping"
+            options.newNote -> "window new-note"
+            else -> "window show"
+        }
+    val answer =
+        try {
+            ControlSocket.send(dataDir, command)
+        } catch (_: IOException) {
+            return null
+        }
+    if (answer.startsWith("ok")) {
+        println("$APP_NAME est déjà lancée avec le dossier de données ${dataDir.path}")
+        return 0
+    }
+    System.err.println(
+        "Une autre app utilise le dossier de données ${dataDir.path} sans fenêtre : $answer"
+    )
+    return EXIT_ALREADY_RUNNING
+}
+
+/** Ce que le canal de commandes demande à la fenêtre et à l'app. */
+private class AppControl(
+    private val windows: AppWindows,
+    private val tray: DesktopTray?,
+    private val headless: HeadlessRunner?,
+) : AppCommands {
+    override fun window(request: AppRequest): Boolean {
+        if (headless != null) return false
+        // Fermer une fenêtre qui n'est pas ouverte : rien à faire (pas de demande en attente)
+        if (request == AppRequest.CLOSE_WINDOW && !windows.windowOpen.value) return true
+        windows.request(request)
+        return true
+    }
+
+    override fun quit() {
+        headless?.requestStop() ?: windows.request(AppRequest.QUIT)
+    }
+
+    override fun statusJson(): String = buildJsonObject {
+        put("window", windows.windowOpen.value)
+        put("tray", tray?.shown?.value == true)
+        put("headless", headless != null)
+    }
+        .toString()
 }
 
 /**
@@ -116,21 +233,15 @@ private fun letWindowSystemSettle() {
 
 private const val WINDOW_SETTLE_MILLIS = 500L
 
-/** La synchro de l'app et son canal de commandes, arrêtés ensemble. */
-private class RunningSync(val service: SyncService, private val control: ControlSocket) {
-    fun close() {
-        control.close()
-        service.close()
-    }
-}
-
 /**
  * Ce que l'app tient ouvert, fermé dans l'ordre (une seule fois) : les derniers enregistrements
- * attendus, la synchro, puis les données.
+ * attendus, la barre système, le canal de commandes, la synchro, puis les données.
  */
 private class RunningApp(
     private val storage: NotesStorage,
-    private val sync: RunningSync?,
+    private val sync: SyncService?,
+    private val control: ControlSocket,
+    private val tray: DesktopTray?,
     private val writes: PendingWrites,
     private val temp: PrivateTemp,
     private val settings: SettingsStore,
@@ -144,6 +255,8 @@ private class RunningApp(
                 AppLog.warning("Arrêt avant la fin d'un enregistrement")
             }
             settings.close()
+            tray?.close()
+            control.close()
             sync?.close()
         } finally {
             try {
@@ -165,16 +278,33 @@ private const val WRITES_TIMEOUT_MILLIS = 5_000L
  */
 private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
     val isUserDataDir = NotesStorage.isUserDataDirectory(dataDir)
-    val storage =
-        try {
-            NotesStorage.open(dataDir, options.keyStore, isUserDataDir)
-        } catch (e: DataDirectoryInUseException) {
-            AppLog.error("Démarrage impossible : ${e.message}")
-            exitProcess(EXIT_ALREADY_RUNNING)
-        } catch (e: IOException) {
-            AppLog.error("Démarrage impossible, données inaccessibles (rien n'est supprimé)", e)
-            exitProcess(EXIT_DATA_UNAVAILABLE)
-        }
+    // Démarrée avec la session (--background), l'app peut passer avant le portefeuille du bureau :
+    // elle attend qu'il réponde (sous-étape 16), sauf si l'utilisateur a refusé de l'ouvrir
+    val deadline = System.nanoTime() + WALLET_WAIT_NANOS
+    var storage: NotesStorage? = null
+    while (storage == null) {
+        storage =
+            try {
+                NotesStorage.open(dataDir, options.keyStore, isUserDataDir)
+            } catch (e: DataDirectoryInUseException) {
+                AppLog.error("Démarrage impossible : ${e.message}")
+                exitProcess(EXIT_ALREADY_RUNNING)
+            } catch (e: IOException) {
+                if (options.background && isWaitingForWallet(e) && System.nanoTime() < deadline) {
+                    AppLog.warning(
+                        "Clé des données pas encore lisible, nouvel essai : ${e.message}"
+                    )
+                    Thread.sleep(WALLET_RETRY_MILLIS)
+                    null
+                } else {
+                    AppLog.error(
+                        "Démarrage impossible, données inaccessibles (rien n'est supprimé)",
+                        e,
+                    )
+                    exitProcess(EXIT_DATA_UNAVAILABLE)
+                }
+            }
+    }
     storage.walletFailure?.let {
         AppLog.warning("Portefeuille du bureau inutilisable, clé gardée dans un fichier", it)
     }
@@ -202,6 +332,20 @@ private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
 }
 
 /**
+ * La clé est dans le portefeuille du bureau, qui ne répond pas encore (pas encore lancé avec la
+ * session, ou sa question à l'utilisateur restée sans réponse) : à réessayer. Pas une clé perdue,
+ * ni un portefeuille que l'utilisateur a refusé d'ouvrir.
+ */
+private fun isWaitingForWallet(e: IOException): Boolean {
+    if (e !is KeyUnavailableException || e is KeyLostException) return false
+    return generateSequence(e.cause) { it.cause }.none { it is WalletRefusedException }
+}
+
+/** Combien de temps l'app démarrée avec la session attend le portefeuille, et entre deux essais. */
+private const val WALLET_WAIT_NANOS = 15 * 60 * 1_000_000_000L
+private const val WALLET_RETRY_MILLIS = 20_000L
+
+/**
  * Supprime en fond les fichiers de pièces jointes qu'aucune note ne désigne plus depuis un jour
  * (note supprimée définitivement, pièce jointe retirée, réception abandonnée).
  */
@@ -224,33 +368,27 @@ private fun cleanAttachments(storage: NotesStorage) {
 }
 
 /**
- * Démarre la synchro (écoute, annonce sur le réseau local) et le canal de commandes. Une autre
- * instance déjà lancée avec le même dossier de données : arrêt, code [EXIT_ALREADY_RUNNING].
+ * Démarre le canal de commandes (les commandes d'essai, et la main passée par un second lancement).
+ * Une autre instance déjà lancée avec le même dossier de données : arrêt, code
+ * [EXIT_ALREADY_RUNNING].
  */
-private fun startSync(
+private fun startControl(
     dataDir: File,
-    options: LaunchOptions,
+    sync: SyncService?,
     storage: NotesStorage,
     temp: PrivateTemp,
-): RunningSync {
-    // La clé de cet ordinateur est fermée par la clé des données
-    val service =
-        SyncService(
-            dataDir,
-            SyncOptions(options.syncPort, options.discovery),
-            storage.identityStore(),
-            storage,
-        )
-    val control = ControlSocket(dataDir, service, storage, temp)
+    app: AppCommands,
+    toClose: AutoCloseable,
+): ControlSocket {
+    val control = ControlSocket(dataDir, sync, storage, temp, app)
     try {
         control.start()
     } catch (e: IOException) {
         AppLog.error("Démarrage impossible : ${e.message}")
-        storage.close()
+        toClose.close()
         exitProcess(EXIT_ALREADY_RUNNING)
     }
-    service.start()
-    return RunningSync(service, control)
+    return control
 }
 
 /** Envoie une commande à l'app déjà lancée et affiche sa réponse ; renvoie le code de sortie. */
@@ -273,31 +411,155 @@ const val EXIT_ALREADY_RUNNING = 4
 /** La clé des données est introuvable ou la base est illisible : rien n'est ouvert ni supprimé. */
 const val EXIT_DATA_UNAVAILABLE = 5
 
-/** Ouvre la fenêtre principale ; renvoie false si la capture demandée par `--capture` a échoué. */
-private fun runWindow(
+/** Comment une fenêtre s'est fermée. */
+private enum class WindowEnd {
+    /** Fermée, l'app reste dans la barre système. */
+    CLOSED,
+
+    /** L'app s'arrête. */
+    QUIT,
+
+    /** La capture demandée par `--capture` a échoué : l'app s'arrête (code 1). */
+    CAPTURE_FAILED,
+}
+
+/**
+ * L'app avec un bureau : ouvre la fenêtre (sauf avec `--background`), la rouvre à chaque demande
+ * (barre système, second lancement) tant que l'app n'est pas quittée. Renvoie false si la capture
+ * demandée par `--capture` a échoué.
+ */
+private fun runDesktop(
     options: LaunchOptions,
     storage: NotesStorage,
     sync: SyncService?,
     writes: PendingWrites,
     temp: PrivateTemp,
     settings: SettingsStore,
+    lock: NotesLock,
+    windows: AppWindows,
+    desktop: DesktopIntegration,
+    onWindow: () -> Unit,
 ): Boolean {
-    var success = true
-    // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
-    // (synchro fermée, code de sortie)
-    application(exitProcessOnExit = false) {
-        MainWindow(
-            options,
-            storage,
-            sync,
-            writes,
-            temp,
-            settings,
-            onCaptureFailed = { success = false },
-        )
+    var next: AppRequest? =
+        when {
+            options.background -> null
+            options.newNote -> AppRequest.NEW_NOTE
+            else -> AppRequest.SHOW
+        }
+    if (next == null) AppLog.info("Démarré dans la barre système, sans fenêtre")
+    var first = true
+    while (true) {
+        val request = next ?: windows.next()
+        next = null
+        if (request == AppRequest.QUIT || windows.quitting) return true
+        if (request == AppRequest.CLOSE_WINDOW) continue
+        // Ce qui était dû pendant l'absence de fenêtre (verrouillage après son délai), avant que
+        // rien ne s'affiche
+        lock.onWindowMinimized(false)
+        onWindow()
+        val end =
+            try {
+                openWindow(
+                    // Les écrans et la note demandés au lancement : la première fenêtre seulement
+                    if (first) options else LaunchOptions(theme = options.theme),
+                    storage,
+                    sync,
+                    writes,
+                    temp,
+                    settings,
+                    lock,
+                    windows,
+                    desktop,
+                    newNote = request == AppRequest.NEW_NOTE,
+                    takeFocus = request != AppRequest.SHOW_UNFOCUSED,
+                )
+            } finally {
+                windows.setWindowOpen(false)
+            }
+        first = false
+        when (end) {
+            WindowEnd.CLOSED -> {
+                AppLog.info("Fenêtre fermée, $APP_NAME reste dans la barre système")
+                lock.onWindowMinimized(true)
+            }
+            WindowEnd.QUIT -> return true
+            WindowEnd.CAPTURE_FAILED -> return false
+        }
     }
-    return success
 }
+
+/** Ouvre la fenêtre principale et attend sa fermeture. */
+private fun openWindow(
+    options: LaunchOptions,
+    storage: NotesStorage,
+    sync: SyncService?,
+    writes: PendingWrites,
+    temp: PrivateTemp,
+    settings: SettingsStore,
+    lock: NotesLock,
+    windows: AppWindows,
+    desktop: DesktopIntegration,
+    newNote: Boolean,
+    takeFocus: Boolean,
+): WindowEnd {
+    nameWindowClass()
+    var end = WindowEnd.QUIT
+    // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
+    // (synchro fermée, code de sortie) ou garde la synchro et la barre système
+    application(exitProcessOnExit = false) {
+        CompositionLocalProvider(LocalDesktopIntegration provides desktop) {
+            MainWindow(
+                options,
+                storage,
+                sync,
+                writes,
+                temp,
+                settings,
+                lock,
+                windows,
+                canStayInBackground = {
+                    options.captureFile == null &&
+                        settings[DesktopSettings.RunInBackground] &&
+                        desktop.trayShown.value
+                },
+                newNote = newNote,
+                takeFocus = takeFocus,
+                onEnd = {
+                    end = it
+                    exitApplication()
+                },
+            )
+        }
+    }
+    return end
+}
+
+/**
+ * Nomme la classe X11 des fenêtres (`WM_CLASS`) comme l'entrée du menu des applications
+ * (`com.klaver.notes`) : la barre des tâches de Plasma y trouve le nom et l'icône de l'app. Sans
+ * l'option `--add-opens java.desktop/sun.awt.X11=ALL-UNNAMED` (paquet, `:desktop:run`), le nom
+ * reste celui que donne AWT (d'après la classe principale).
+ */
+private fun nameWindowClass() {
+    try {
+        val toolkit = Toolkit.getDefaultToolkit()
+        if (toolkit.javaClass.name != "sun.awt.X11.XToolkit") return
+        val field = toolkit.javaClass.getDeclaredField("awtAppClassName")
+        field.isAccessible = true
+        if (field.get(null) != WINDOW_CLASS) {
+            field.set(null, WINDOW_CLASS)
+            AppLog.info("Classe des fenêtres X11 : $WINDOW_CLASS")
+        }
+    } catch (e: ReflectiveOperationException) {
+        AppLog.info("Classe des fenêtres X11 laissée à AWT (${e.javaClass.simpleName})")
+    } catch (e: RuntimeException) {
+        // InaccessibleObjectException : sans --add-opens
+        AppLog.info("Classe des fenêtres X11 laissée à AWT (${e.javaClass.simpleName})")
+    }
+}
+
+/** La classe X11 des fenêtres, le nom de l'entrée du menu des applications. */
+const val WINDOW_CLASS = "com.klaver.notes"
 
 @Composable
 private fun ApplicationScope.MainWindow(
@@ -307,25 +569,36 @@ private fun ApplicationScope.MainWindow(
     writes: PendingWrites,
     temp: PrivateTemp,
     settings: SettingsStore,
-    onCaptureFailed: () -> Unit,
+    lock: NotesLock,
+    windows: AppWindows,
+    canStayInBackground: () -> Boolean,
+    newNote: Boolean,
+    takeFocus: Boolean,
+    onEnd: (WindowEnd) -> Unit,
 ) {
     val state = rememberWindowState(width = 960.dp, height = 680.dp)
     val shortcuts = remember { AppShortcuts() }
-    // Notes masquées et verrouillage de l'app (sous-étape 13) : mot de passe de la session demandé
-    // par polkit, options dans lock.properties du dossier de données
-    val lock = remember {
-        NotesLock(PolkitAuthenticator(), FileLockSettingsStore.inDataDir(storage.dataDir))
-    }
+    // Ce que la barre système et un second lancement demandent à la fenêtre ouverte
+    val actions = remember { Channel<(MainModel) -> Unit>(Channel.UNLIMITED) }
+    val actionFlow = remember(actions) { actions.receiveAsFlow() }
     LaunchedEffect(lock, state) {
         snapshotFlow { state.isMinimized }.collect { lock.onWindowMinimized(it) }
     }
+    val close = { onEnd(if (canStayInBackground()) WindowEnd.CLOSED else WindowEnd.QUIT) }
     Window(
-        onCloseRequest = ::exitApplication,
+        onCloseRequest = close,
         title = APP_NAME,
         state = state,
-        // Une capture ne prend pas le clavier : la fenêtre s'ouvre pendant que l'utilisateur
-        // travaille ailleurs
-        focusable = options.captureFile == null,
+        // Une capture, ou une fenêtre ouverte par un script d'essai, ne prend pas le clavier : elle
+        // s'ouvre pendant que l'utilisateur travaille ailleurs
+        focusable = options.captureFile == null && takeFocus,
+        // Ctrl+Q quitte l'app (synchro comprise), d'où que vienne le clavier
+        onPreviewKeyEvent = { event ->
+            val quit =
+                event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.Q
+            if (quit) onEnd(WindowEnd.QUIT)
+            quit
+        },
         // Raccourcis quand rien dans le contenu n'a le focus (après un dialogue)
         onKeyEvent = shortcuts::handle,
     ) {
@@ -342,23 +615,66 @@ private fun ApplicationScope.MainWindow(
             temp = temp,
             lock = lock,
             settings = settings,
+            actions = actionFlow,
         )
+        LaunchedEffect(Unit) {
+            // L'icône de l'app (barre des tâches, alt+tab), dessinée hors du fil de l'interface
+            window.iconImages =
+                withContext(Dispatchers.Default) { AppIcon.WINDOW_SIZES.map(AppIcon::image) }
+        }
+        LaunchedEffect(Unit) {
+            if (newNote) actions.trySend(::openNewNote)
+            while (true) {
+                when (windows.receive()) {
+                    AppRequest.SHOW -> raise(window, state)
+                    AppRequest.SHOW_UNFOCUSED -> state.isMinimized = false
+                    AppRequest.NEW_NOTE -> {
+                        raise(window, state)
+                        actions.trySend(::openNewNote)
+                    }
+                    AppRequest.CLOSE_WINDOW -> close()
+                    AppRequest.QUIT -> onEnd(WindowEnd.QUIT)
+                }
+            }
+        }
         LaunchedEffect(Unit) {
             // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus
             window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
             // Taille et échelle connues seulement une fois la fenêtre affichée
             while (!window.isShowing || window.width == 0) delay(WINDOW_POLL_MILLIS)
+            windows.setWindowOpen(true)
             AppLog.info(describeWindow(window))
         }
         val captureFile = options.captureFile
         if (captureFile != null) {
             LaunchedEffect(captureFile) {
                 delay(options.captureDelayMillis)
-                if (!captureAndReport(window, captureFile)) onCaptureFailed()
-                exitApplication()
+                onEnd(
+                    if (captureAndReport(window, captureFile)) WindowEnd.QUIT
+                    else WindowEnd.CAPTURE_FAILED
+                )
             }
         }
     }
+}
+
+/**
+ * Une nouvelle note, comme Ctrl+N depuis la vue d'ensemble : on revient d'abord à un écran racine
+ * (l'éditeur ouvert enregistre sa note en se fermant).
+ */
+private fun openNewNote(model: MainModel) {
+    while (!model.screen.value.isRoot) {
+        if (!model.back()) break
+    }
+    model.newNote(NoteType.NOTE)
+}
+
+/** Montre la fenêtre au premier plan (réduite : rétablie). */
+private fun raise(window: AwtWindow, state: WindowState) {
+    state.isMinimized = false
+    window.isVisible = true
+    window.toFront()
+    window.requestFocus()
 }
 
 private suspend fun captureAndReport(window: AwtWindow, file: File): Boolean =

@@ -64,6 +64,13 @@ class FileSecretStore(private val file: File) : SecretStore {
 }
 
 /**
+ * The wallet answered that it was not opened: the user refused to open it (or to let Notes use it).
+ * Asking again at once would ask the user again (sous-étape 16: the start with the session waits
+ * for the wallet, but not after a refusal).
+ */
+class WalletRefusedException(message: String) : IOException(message)
+
+/**
  * The secret in KDE Wallet (the password manager of Plasma, opened with the session): the entry
  * [entry] of the folder [folder] of the wallet [wallet], as text (Base64). The app talks to the
  * wallet daemon on the session bus ([SessionBus]); the tool `kwallet-query` is not used (the one of
@@ -172,7 +179,7 @@ internal class KWalletSecretStore(
                             timeoutMillis = OPEN_TIMEOUT_MILLIS,
                         )
                         .single() as Int
-                if (handle < 0) throw IOException("Wallet not opened: $name")
+                if (handle < 0) throw WalletRefusedException("Wallet not opened: $name")
                 block(WalletSession(bus, service, handle))
             }
         } catch (e: ClassCastException) {

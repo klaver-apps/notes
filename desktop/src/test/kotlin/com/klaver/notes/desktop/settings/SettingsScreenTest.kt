@@ -96,7 +96,9 @@ class SettingsScreenTest {
             onNodeWithTag(DATA_FOLDER_ROW_TAG).performScrollTo().assertIsDisplayed()
             onNodeWithText(SHOWN_DATA_DIR.path).assertIsDisplayed()
             onNodeWithTag(RESET_SETTINGS_TAG).performScrollTo().assertIsDisplayed()
-            // Places of the backups (15) and of the desktop (16): nothing yet
+            // The desktop (16), between the security and the advanced settings
+            onNodeWithText("Bureau", ignoreCase = true).performScrollTo().assertIsDisplayed()
+            // Place of the backups (15): nothing yet
             onAllNodesWithText("Sauvegardes", ignoreCase = true).fetchSemanticsNodes().let {
                 assertTrue(it.isEmpty())
             }

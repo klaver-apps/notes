@@ -2,7 +2,13 @@
 
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.ncorti.ktfmt.gradle.tasks.KtfmtFormatTask
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // App Linux (Compose Desktop). Options de lancement : voir LaunchOptions.kt et CLAUDE.md (« Desktop
@@ -48,7 +54,16 @@ dependencies {
 
 val mainClassName = "com.klaver.notes.desktop.MainKt"
 
-compose.desktop { application { mainClass = mainClassName } }
+// Options de la JVM de l'app (run, captureWindow, launcher, paquet) : la classe X11 des fenêtres
+// est nommée comme l'entrée du menu des applications (sous-étape 16, Main.kt, nameWindowClass)
+val appJvmArgs = listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+
+compose.desktop {
+    application {
+        mainClass = mainClassName
+        jvmArgs += appJvmArgs
+    }
+}
 
 roborazzi {
     // Images de référence des tests d'interface (rendu hors écran), comme android/src/screenshots
@@ -60,7 +75,13 @@ tasks.test {
     // Les tests ne doivent jamais toucher au vrai dossier de données de l'utilisateur
     val testDataDir = layout.buildDirectory.dir("tmp/test-data")
     environment("NOTES_DATA_DIR", testDataDir.get().asFile.absolutePath)
-    doFirst { testDataDir.get().asFile.mkdirs() }
+    // … ni à sa configuration (démarrage avec la session : ~/.config/autostart, sous-étape 16)
+    val testConfigDir = layout.buildDirectory.dir("tmp/test-config")
+    environment("XDG_CONFIG_HOME", testConfigDir.get().asFile.absolutePath)
+    doFirst {
+        testDataDir.get().asFile.mkdirs()
+        testConfigDir.get().asFile.mkdirs()
+    }
     // Schéma de la base (sous-étape 06) : -Pnotes.schema.record enregistre
     // desktop/schemas/<version>.sql
     if (providers.gradleProperty("notes.schema.record").isPresent) {
@@ -79,6 +100,7 @@ tasks.register<JavaExec>("captureWindow") {
     val runtime = sourceSets.main.get().runtimeClasspath
     classpath = runtime
     mainClass.set(mainClassName)
+    jvmArgs(appJvmArgs)
     val captureFile =
         providers
             .gradleProperty("capture.file")
@@ -142,7 +164,7 @@ tasks.register("launcher") {
         file.writeText(
             """
             |#!/bin/sh
-            |exec '${javaHome.get()}/bin/java' -cp '${runtime.asPath}' $mainClassName "${'$'}@"
+            |exec '${javaHome.get()}/bin/java' ${appJvmArgs.joinToString(" ")} -cp '${runtime.asPath}' $mainClassName "${'$'}@"
             |"""
                 .trimMargin()
         )
@@ -303,3 +325,389 @@ tasks.register("updateArdoiseSources") {
 }
 
 tasks.named("check") { dependsOn(checkArdoiseSources) }
+
+// --- Paquet Debian (sous-étape 16) ---
+// ./gradlew :desktop:packageDebian → build/package/notes-desktop_<version>_amd64.deb (construit,
+// jamais installé). Contenu : /usr/lib/notes-desktop (lanceur natif, JVM réduite à ce que l'app
+// utilise, jar de l'app et de ses bibliothèques, bibliothèque native de SQLite),
+// /usr/bin/notes-desktop,
+// l'entrée du menu des applications, l'icône, l'action polkit des notes masquées (13), et l'entrée
+// de démarrage avec la session que l'app copie dans ~/.config/autostart quand l'utilisateur
+// l'active. La JVM et le lanceur viennent d'un JDK qui a jlink, ses jmods et jpackage (le JBR
+// d'Android Studio n'en a pas) : -Pnotes.packageJdk=<dossier>, NOTES_PACKAGE_JDK, sinon le JBR 21
+// installé par mise (mise install java@jetbrains-21.0.11-b1163.125).
+val packageName = "notes-desktop"
+val packageVersion = providers.gradleProperty("app.versionName")
+val packageInstallDir = "/usr/lib/$packageName"
+val packageDir = layout.buildDirectory.dir("package")
+// Ce que l'app utilise du JDK (jdeps par :desktop:suggestRuntimeModules, plus les données des
+// langues et les clés EC du TLS de la synchro)
+val packageModules =
+    listOf(
+        "java.base",
+        "java.desktop",
+        "java.logging",
+        "java.sql",
+        "jdk.unsupported",
+        "jdk.crypto.ec",
+        "jdk.localedata",
+    )
+val packageJdk: Provider<File> =
+    providers
+        .gradleProperty("notes.packageJdk")
+        .orElse(providers.environmentVariable("NOTES_PACKAGE_JDK"))
+        .map { file(it) }
+        .orElse(
+            provider {
+                File(System.getProperty("user.home"), ".local/share/mise/installs/java")
+                    .listFiles { dir -> dir.name.startsWith("jetbrains-21.") }
+                    .orEmpty()
+                    .filter { File(it, "jmods").isDirectory && File(it, "bin/jpackage").isFile }
+                    .maxByOrNull { it.name }
+            }
+        )
+
+fun packageTool(name: String): String {
+    val jdk =
+        packageJdk.orNull
+            ?: throw GradleException(
+                "Aucun JDK pour le paquet (jlink, jmods, jpackage) : " +
+                    "mise install java@jetbrains-21.0.11-b1163.125, ou -Pnotes.packageJdk=<dossier>"
+            )
+    val tool = File(jdk, "bin/$name")
+    if (!tool.canExecute() || !File(jdk, "jmods").isDirectory) {
+        throw GradleException("$jdk n'a pas $name ou ses jmods : il faut un JDK complet")
+    }
+    return tool.absolutePath
+}
+
+/** Une chaîne de Notes Android dans toutes ses langues : `""` (défaut), `fr`, `pt_BR`… */
+fun androidTranslations(name: String): Map<String, String> {
+    val regex = Regex("<string name=\"$name\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
+    return notesResDir.asFile
+        .listFiles { dir -> dir.name == "values" || dir.name.startsWith("values-") }
+        .orEmpty()
+        .mapNotNull { dir ->
+            val qualifier = dir.name.removePrefix("values").removePrefix("-")
+            val locale =
+                when {
+                    qualifier.isEmpty() -> ""
+                    qualifier.matches(Regex("[a-z]{2,3}")) -> qualifier
+                    qualifier.matches(Regex("[a-z]{2,3}-r[A-Z]{2}")) -> qualifier.replace("-r", "_")
+                    else -> return@mapNotNull null
+                }
+            val text =
+                File(dir, "strings.xml")
+                    .takeIf { it.isFile }
+                    ?.readText()
+                    ?.let { regex.find(it)?.groupValues?.get(1) } ?: return@mapNotNull null
+            locale to text.replace("\\'", "'").replace("\\\"", "\"").trim()
+        }
+        .toMap()
+        .toSortedMap()
+}
+
+/** `Clé=texte` puis `Clé[fr]=texte`… pour une entrée de bureau. */
+fun desktopEntryKey(key: String, texts: Map<String, String>): String =
+    texts.entries.joinToString("\n") { (locale, text) ->
+        if (locale.isEmpty()) "$key=$text" else "$key[$locale]=$text"
+    }
+
+val packageEntries = layout.buildDirectory.dir("package/entries")
+
+// Entrée du menu des applications et entrée de démarrage avec la session, avec les traductions de
+// Notes (desktop_app_comment, new_note)
+val packageDesktopEntries =
+    tasks.register("packageDesktopEntries") {
+        group = "distribution"
+        description = "Écrit les entrées de bureau du paquet (menu, démarrage avec la session)."
+        inputs
+            .files(fileTree(notesResDir) { include("values*/strings.xml") })
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        outputs.dir(packageEntries)
+        doLast {
+            val dir = packageEntries.get().asFile
+            dir.mkdirs()
+            val comment = desktopEntryKey("Comment", androidTranslations("desktop_app_comment"))
+            File(dir, "com.klaver.notes.desktop")
+                .writeText(
+                    """
+                    |[Desktop Entry]
+                    |Type=Application
+                    |Name=Notes
+                    |$comment
+                    |Icon=com.klaver.notes
+                    |Exec=$packageName %U
+                    |TryExec=$packageName
+                    |Terminal=false
+                    |Categories=Office;Utility;
+                    |Keywords=notes;lists;checklist;todo;sync;
+                    |StartupNotify=true
+                    |StartupWMClass=com.klaver.notes
+                    |SingleMainWindow=true
+                    |Actions=new-note;
+                    |
+                    |[Desktop Action new-note]
+                    |${desktopEntryKey("Name", androidTranslations("new_note"))}
+                    |Exec=$packageName --new-note
+                    |"""
+                        .trimMargin()
+                )
+            // Copiée par l'app (Réglages > Bureau > Lancer avec la session) dans
+            // ~/.config/autostart/com.klaver.notes.desktop : l'app démarre dans la barre système
+            File(dir, "com.klaver.notes-autostart.desktop")
+                .writeText(
+                    """
+                    |[Desktop Entry]
+                    |Type=Application
+                    |Name=Notes
+                    |$comment
+                    |Icon=com.klaver.notes
+                    |Exec=/usr/bin/$packageName --background
+                    |Terminal=false
+                    |NoDisplay=true
+                    |X-GNOME-Autostart-enabled=true
+                    |X-KDE-autostart-phase=2
+                    |"""
+                        .trimMargin()
+                )
+        }
+    }
+
+// Le jar de l'app et ses bibliothèques ; celle de SQLite sans ses bibliothèques natives (16 Mo pour
+// tous les systèmes), sa bibliothèque native de Linux x86-64 à part (chargée depuis le paquet, plus
+// extraite dans /tmp à chaque lancement)
+val sqliteJarName = "sqlite-jdbc"
+val packageInput = layout.buildDirectory.dir("package/input")
+val packageInputTask =
+    tasks.register("packageInput") {
+        group = "distribution"
+        description = "Rassemble les jars de l'app pour le paquet."
+        val runtime = sourceSets.main.get().runtimeClasspath
+        val appJar = tasks.named<Jar>("jar")
+        dependsOn(appJar, packageDesktopEntries)
+        inputs.files(runtime, appJar)
+        inputs.dir(packageEntries)
+        outputs.dir(packageInput)
+        doLast {
+            val dir = packageInput.get().asFile
+            dir.deleteRecursively()
+            File(dir, "native").mkdirs()
+            val jars = runtime.files.filter { it.isFile && it.extension == "jar" }
+            val sqlite = jars.single { it.name.startsWith("$sqliteJarName-") }
+            (jars - sqlite + appJar.get().archiveFile.get().asFile).forEach {
+                it.copyTo(File(dir, it.name))
+            }
+            ZipFile(sqlite).use { zip ->
+                zip.getInputStream(zip.getEntry("org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"))
+                    .use { input ->
+                        File(dir, "native/libsqlitejdbc.so").outputStream().use { input.copyTo(it) }
+                    }
+                ZipOutputStream(File(dir, sqlite.name).outputStream()).use { out ->
+                    zip.entries().asSequence().forEach { entry ->
+                        if (entry.name.startsWith("org/sqlite/native/")) return@forEach
+                        out.putNextEntry(ZipEntry(entry.name))
+                        if (!entry.isDirectory) zip.getInputStream(entry).use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+                }
+            }
+            File(packageEntries.get().asFile, "com.klaver.notes-autostart.desktop")
+                .copyTo(File(dir, "com.klaver.notes-autostart.desktop"))
+        }
+    }
+
+val packageRuntime =
+    tasks.register<Exec>("packageRuntime") {
+        group = "distribution"
+        description = "JVM réduite aux modules dont l'app se sert (jlink)."
+        val output = packageDir.map { it.dir("runtime") }
+        inputs.property("modules", packageModules)
+        // Les données de langue (dates, nombres) des langues de Notes seulement : jdk.localedata
+        // les a toutes (une trentaine de Mo)
+        val locales =
+            listOf("en", "en-*") +
+                notesResDir.asFile
+                    .listFiles { dir -> dir.name.matches(Regex("values-[a-z]{2,3}(-r[A-Z]{2})?")) }
+                    .orEmpty()
+                    .map { it.name.removePrefix("values-").substringBefore("-r") }
+                    .distinct()
+                    .sorted()
+                    .flatMap { listOf(it, "$it-*") }
+        inputs.property("locales", locales)
+        inputs.property("jdk", packageJdk.map { it.absolutePath }.orElse(""))
+        outputs.dir(output)
+        doFirst {
+            output.get().asFile.deleteRecursively()
+            executable = packageTool("jlink")
+        }
+        argumentProviders.add(
+            CommandLineArgumentProvider {
+                listOf(
+                    "--add-modules",
+                    packageModules.joinToString(","),
+                    "--include-locales=${locales.joinToString(",")}",
+                    "--strip-debug",
+                    "--no-header-files",
+                    "--no-man-pages",
+                    "--output",
+                    output.get().asFile.absolutePath,
+                )
+            }
+        )
+    }
+
+val packageAppFolder =
+    tasks.register<Exec>("packageAppFolder") {
+        group = "distribution"
+        description = "Lanceur natif et dossier de l'app (jpackage --type app-image)."
+        dependsOn(packageInputTask, packageRuntime)
+        val output = packageDir.map { it.dir("app-image") }
+        inputs.dir(packageInput)
+        inputs.dir(packageDir.map { it.dir("runtime") })
+        inputs.property("version", packageVersion)
+        outputs.dir(output)
+        doFirst {
+            output.get().asFile.deleteRecursively()
+            executable = packageTool("jpackage")
+        }
+        argumentProviders.add(
+            CommandLineArgumentProvider {
+                val javaOptions =
+                    appJvmArgs +
+                        listOf(
+                            // $APPDIR : lib/app de l'app installée, remplacé par le lanceur
+                            "-Dorg.sqlite.lib.path=\$APPDIR/native",
+                            "-Dorg.sqlite.lib.name=libsqlitejdbc.so",
+                            "-Dnotes.autostart.entry=\$APPDIR/com.klaver.notes-autostart.desktop",
+                        )
+                listOf(
+                    "--type",
+                    "app-image",
+                    "--name",
+                    packageName,
+                    "--app-version",
+                    packageVersion.get(),
+                    "--input",
+                    packageInput.get().asFile.absolutePath,
+                    "--main-jar",
+                    tasks.named<Jar>("jar").get().archiveFileName.get(),
+                    "--main-class",
+                    mainClassName,
+                    "--runtime-image",
+                    packageDir.get().dir("runtime").asFile.absolutePath,
+                    "--dest",
+                    output.get().asFile.absolutePath,
+                ) + javaOptions.flatMap { listOf("--java-options", it) }
+            }
+        )
+    }
+
+tasks.register("packageDebian") {
+    group = "distribution"
+    description = "Construit le paquet Debian de l'app PC (sans l'installer)."
+    dependsOn(packageAppFolder, packageDesktopEntries, generateArdoise)
+    val tree = packageDir.map { it.dir("deb") }
+    val icon = ardoiseResourcesDir.map { it.file("files/com.klaver.notes.svg") }
+    val policy = layout.projectDirectory.file("polkit/com.klaver.notes.policy")
+    val license = rootProject.layout.projectDirectory.file("LICENSE.md")
+    inputs.dir(packageDir.map { it.dir("app-image") })
+    inputs.dir(packageEntries)
+    inputs.file(icon)
+    inputs.file(policy)
+    outputs.dir(tree)
+    outputs.file(packageVersion.map { packageDir.get().file("${packageName}_${it}_amd64.deb") })
+    doLast {
+        val root = tree.get().asFile
+        root.deleteRecursively()
+        fun into(path: String) = File(root, path.removePrefix("/")).apply { mkdirs() }
+        val image = packageDir.get().dir("app-image/$packageName").asFile
+        val installDir = into(packageInstallDir)
+        // cp -a : les droits d'exécution (lanceur, java, jspawnhelper) restent
+        providers
+            .exec { commandLine("cp", "-a", "${image.absolutePath}/.", installDir.absolutePath) }
+            .result
+            .get()
+            .assertNormalExitValue()
+        // Le lanceur natif retrouve son dossier par /proc/self/exe : un lien suffit (relatif, comme
+        // le veut Debian, et valable dans le dossier du paquet, que Gradle parcourt)
+        Files.createSymbolicLink(
+            File(into("/usr/bin"), packageName).toPath(),
+            Path.of("../lib/$packageName/bin/$packageName"),
+        )
+        File(packageEntries.get().asFile, "com.klaver.notes.desktop")
+            .copyTo(File(into("/usr/share/applications"), "com.klaver.notes.desktop"))
+        icon
+            .get()
+            .asFile
+            .copyTo(File(into("/usr/share/icons/hicolor/scalable/apps"), "com.klaver.notes.svg"))
+        policy.asFile.copyTo(File(into("/usr/share/polkit-1/actions"), policy.asFile.name))
+        val docDir = into("/usr/share/doc/$packageName")
+        File(docDir, "copyright")
+            .writeText(
+                "Notes (app PC), fork de NotallyX.\n\nLicence : GNU GPL v3.\n\n" +
+                    license.asFile.readText()
+            )
+        // Droits : 755 pour les dossiers et les exécutables, 644 pour le reste
+        root.walkTopDown().forEach { file ->
+            if (Files.isSymbolicLink(file.toPath())) return@forEach
+            val executable = file.isDirectory || file.canExecute()
+            Files.setPosixFilePermissions(
+                file.toPath(),
+                PosixFilePermissions.fromString(if (executable) "rwxr-xr-x" else "rw-r--r--"),
+            )
+        }
+        val installedKb =
+            root.walkTopDown().filter { it.isFile }.sumOf { it.length() }.div(1024).toInt()
+        val debian = into("/DEBIAN")
+        File(debian, "control")
+            .writeText(
+                """
+                |Package: $packageName
+                |Version: ${packageVersion.get()}
+                |Architecture: amd64
+                |Maintainer: Notes <notes@localhost>
+                |Installed-Size: $installedKb
+                |Section: utils
+                |Priority: optional
+                |Depends: ffmpeg, polkitd, libc6, libgcc-s1, libstdc++6, zlib1g, libx11-6, libxext6, libxi6, libxrender1, libxtst6, libfreetype6, libfontconfig1, libgl1, libasound2t64 | libasound2
+                |Recommends: kdialog | zenity, polkit-1-auth-agent
+                |Description: Notes and lists synchronised with your phone
+                | The Linux app of Notes: the same notes and lists as on the phone, synchronised
+                | directly on the local network, without a server. Runs in the system tray.
+                |"""
+                    .trimMargin()
+            )
+        val deb = packageDir.get().file("${packageName}_${packageVersion.get()}_amd64.deb").asFile
+        providers
+            .exec {
+                commandLine(
+                    "dpkg-deb",
+                    "--root-owner-group",
+                    "-Zxz",
+                    "--build",
+                    root.absolutePath,
+                    deb.absolutePath,
+                )
+            }
+            .result
+            .get()
+            .assertNormalExitValue()
+        // Vérifie les entrées de bureau quand l'outil est là (desktop-file-utils)
+        if (File("/usr/bin/desktop-file-validate").canExecute()) {
+            val check = providers.exec {
+                commandLine(
+                    "desktop-file-validate",
+                    File(root, "usr/share/applications/com.klaver.notes.desktop").path,
+                    File(installDir, "lib/app/com.klaver.notes-autostart.desktop").path,
+                )
+                isIgnoreExitValue = true
+            }
+            val output = check.standardOutput.asText.get() + check.standardError.asText.get()
+            if (check.result.get().exitValue != 0 || output.contains("error:")) {
+                throw GradleException("Entrée de bureau invalide :\n$output")
+            }
+        }
+        logger.lifecycle("Paquet : ${deb.absolutePath} (${deb.length() / 1024 / 1024} Mo)")
+    }
+}

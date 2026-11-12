@@ -13,6 +13,8 @@ import com.klaver.notes.desktop.attachments.FilePicker
 import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.PickKind
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.settings.DesktopIntegration
+import com.klaver.notes.desktop.settings.LocalDesktopIntegration
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.SyncService
 import java.io.File
@@ -34,6 +36,8 @@ internal fun ComposeUiTest.showMainWindow(
     sync: SyncService? = null,
     /** The data folder the settings show: a fixed one (stable images). */
     dataDir: File = SHOWN_DATA_DIR,
+    /** The desktop of the settings (sous-étape 16): no tray, the app not installed by default. */
+    desktop: DesktopIntegration = DesktopIntegration.detached(),
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -44,7 +48,10 @@ internal fun ComposeUiTest.showMainWindow(
             MainModel(data.database, scope, clock = { data.now }, lock = lock, settings = settings)
                 .also(setUp)
         }
-        CompositionLocalProvider(LocalFilePicker provides (filePicker ?: NoFilePicker)) {
+        CompositionLocalProvider(
+            LocalFilePicker provides (filePicker ?: NoFilePicker),
+            LocalDesktopIntegration provides desktop,
+        ) {
             NotesWindow(
                 darkTheme,
                 model,

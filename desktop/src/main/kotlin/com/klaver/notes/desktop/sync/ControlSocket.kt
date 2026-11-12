@@ -15,6 +15,7 @@ import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.dumpJson
 import com.klaver.notes.desktop.data.statusJson
+import com.klaver.notes.desktop.integration.AppRequest
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncFormat
@@ -40,6 +41,18 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** What [ControlSocket] asks of the window and of the life of the app (sous-étape 16). */
+interface AppCommands {
+    /** Asks [request] of the window; `false` if there is none (no display). */
+    fun window(request: AppRequest): Boolean
+
+    /** Stops the app (after the reply is sent). */
+    fun quit()
+
+    /** The window and the system tray, in JSON. */
+    fun statusJson(): String
+}
+
 /**
  * Commands for the running app, sent by a second launch with `--control "<command>"`: how a script
  * (or a person without the window) answers a pairing, lists the devices, forgets one. They go
@@ -54,7 +67,16 @@ import kotlinx.serialization.json.put
  * sync wait [<ms>]         waits until every device connected is up to date (trials)
  * data status              what the database holds, in a few numbers, in JSON
  * data dump                everything the database holds, notes included, in JSON (trials)
+ * window show              shows the window (opened again if it was closed), in front
+ * window new-note          the same, on a new note
+ * window show-unfocused    shows the window without taking the focus (trials)
+ * window close             closes the window, as its close button (trials)
+ * window status            whether the window is open and the icon of the system tray shown, in JSON
+ * quit                     stops the app, as "Quit" of the system tray
  * ```
+ *
+ * The commands `window` and `quit` are how a second launch of the app hands over to the one that
+ * runs (sous-étape 16: one instance a data folder).
  *
  * For the trials of the synchronisation, with a data folder that is not the one of the user (they
  * are refused on the real data): what a user would do in the window, done by a script.
@@ -83,11 +105,14 @@ import kotlinx.serialization.json.put
  */
 class ControlSocket(
     private val dataDir: File,
-    private val service: SyncService,
+    /** The synchronisation; `null` when it is off (`--no-sync`): its commands are refused. */
+    private val service: SyncService?,
     /** What the app keeps (commands `data …`); `null` in the tests of the synchronisation alone. */
     private val storage: NotesStorage? = null,
     /** Where the recordings of the trials are made (`attachment record-synthetic`). */
     private val temp: PrivateTemp? = null,
+    /** The window and the life of the app (sous-étape 16); `null`: commands refused. */
+    private val app: AppCommands? = null,
 ) : AutoCloseable {
     private var channel: ServerSocketChannel? = null
     private var path: Path? = null
@@ -153,30 +178,31 @@ class ControlSocket(
     internal fun execute(command: String): String {
         val words = command.split(Regex("\\s+"), limit = 3)
         fun ok(done: Boolean, otherwise: String) = if (done) "ok" else "error: $otherwise"
+        val sync by lazy { service ?: throw IllegalStateException("synchronisation off") }
         return when (words[0]) {
             "ping" -> "ok"
-            "status" -> "ok\n" + statusJson()
+            "status" -> "ok\n" + statusJson(sync)
             "pairing" ->
                 when (words.getOrNull(1)) {
-                    "open" -> "ok".also { service.setPairingOpen(true) }
-                    "close" -> "ok".also { service.setPairingOpen(false) }
+                    "open" -> "ok".also { sync.setPairingOpen(true) }
+                    "close" -> "ok".also { sync.setPairingOpen(false) }
                     "accept" -> {
                         val code = requireNotNull(words.getOrNull(2)) { "code missing" }
-                        ok(service.acceptPairing(code), "no pairing with this code")
+                        ok(sync.acceptPairing(code), "no pairing with this code")
                     }
-                    "reject" -> ok(service.rejectPairing(), "no pairing")
+                    "reject" -> ok(sync.rejectPairing(), "no pairing")
                     else ->
                         throw IllegalArgumentException("pairing open|close|accept <code>|reject")
                 }
             "forget" -> {
                 val id = requireNotNull(words.getOrNull(1)) { "identity missing" }
-                ok(service.forget(id), "unknown device")
+                ok(sync.forget(id), "unknown device")
             }
             "sync" ->
                 when (words.getOrNull(1)) {
                     "wait" -> {
                         val millis = words.getOrNull(2)?.toLongOrNull() ?: DEFAULT_WAIT_MILLIS
-                        ok(service.awaitSettled(millis), "not up to date")
+                        ok(sync.awaitSettled(millis), "not up to date")
                     }
                     else -> throw IllegalArgumentException("sync wait [<ms>]")
                 }
@@ -189,6 +215,24 @@ class ControlSocket(
                     return "error: not on the data of the user"
                 }
                 trial(storage, words[0], words.getOrNull(1), words.getOrNull(2).orEmpty())
+            }
+            "window" -> {
+                val app = app ?: return "error: no window"
+                when (words.getOrNull(1)) {
+                    "show" -> ok(app.window(AppRequest.SHOW), "no window")
+                    "new-note" -> ok(app.window(AppRequest.NEW_NOTE), "no window")
+                    "show-unfocused" -> ok(app.window(AppRequest.SHOW_UNFOCUSED), "no window")
+                    "close" -> ok(app.window(AppRequest.CLOSE_WINDOW), "no window")
+                    "status" -> "ok\n" + app.statusJson()
+                    else ->
+                        throw IllegalArgumentException(
+                            "window show|new-note|show-unfocused|close|status"
+                        )
+                }
+            }
+            "quit" -> {
+                val app = app ?: return "error: not here"
+                "ok".also { app.quit() }
             }
             "data" -> {
                 val storage = storage ?: return "error: no database"
@@ -337,7 +381,7 @@ class ControlSocket(
         }
     }
 
-    private fun statusJson(): String {
+    private fun statusJson(service: SyncService): String {
         val state = service.state.value
         return buildJsonObject {
             put("name", state.deviceName)
