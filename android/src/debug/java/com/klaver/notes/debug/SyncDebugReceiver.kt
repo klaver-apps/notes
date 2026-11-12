@@ -65,19 +65,19 @@ import org.koin.core.component.inject
  * `files/sync-debug/` to attach, `audio` = a recording of `files/sync-debug/` to attach (added as
  * the editor adds a recording, `importAudio`), `synth-audio` = seconds of a tone of `hz` Hz (440 by
  * default) recorded by the encoder of the phone (AAC in MPEG-4, as `MediaRecorder`), `hidden` =
- * true, `list` = true for a list whose items are the lines of `body`, `reminder-at` = a reminder at
- * this date in milliseconds, its alarm set as the editor sets it), `probe-audio` (`id`: each
- * recording of the note read by `MediaMetadataRetriever` and prepared by `MediaPlayer`, as the
- * player of the app does: its length, or the error), `update` (`id` = identity of the note,
- * `title`, `body`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good), `label`
- * (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` / `edit-end` (`id`: the
- * note is open in an editor), `sync` (synchronises once, as the periodic job does), `job` (has
- * WorkManager run the job of the synchronisation now), `dump` (everything, as JSON), `status`,
- * `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side), `unpair`
- * (forgets every paired device, or only the device `id`), `backup-export` (`file`: "Back up now" to
- * this file of `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a
- * backup" from this file of `files/sync-debug/`, optional `password`, `duplicates` = false to
- * restore the notes the phone has already).
+ * true, `list` = true for a list whose items are the lines of `body` (">" before a line: a
+ * subtask), `reminder-at` = a reminder at this date in milliseconds, its alarm set as the editor
+ * sets it), `probe-audio` (`id`: each recording of the note read by `MediaMetadataRetriever` and
+ * prepared by `MediaPlayer`, as the player of the app does: its length, or the error), `update`
+ * (`id` = identity of the note, `title`, `body`), `append` (`id`, `body`: a line added), `bin`,
+ * `delete` (for good), `label` (adds the label `label`), `rename-label` (`label`, `to`),
+ * `edit-begin` / `edit-end` (`id`: the note is open in an editor), `sync` (synchronises once, as
+ * the periodic job does), `job` (has WorkManager run the job of the synchronisation now), `dump`
+ * (everything, as JSON), `status`, `pair` (`host`, optional `port`: pairs with the computer there,
+ * accepted on this side), `unpair` (forgets every paired device, or only the device `id`),
+ * `backup-export` (`file`: "Back up now" to this file of `files/sync-debug/`, optional `password`)
+ * and `backup-restore` (`file`: "Restore a backup" from this file of `files/sync-debug/`, optional
+ * `password`, `duplicates` = false to restore the notes the phone has already).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -181,7 +181,15 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                             if (!list) emptyList()
                             else
                                 body.split("\n").mapIndexed { index, line ->
-                                    ListItem(line, false, false, index, mutableListOf())
+                                    // ">" before a line: a subtask
+                                    val isChild = line.startsWith(">")
+                                    ListItem(
+                                        line.removePrefix(">"),
+                                        false,
+                                        isChild,
+                                        index,
+                                        mutableListOf(),
+                                    )
                                 },
                         images = listOfNotNull(image),
                         files = emptyList(),

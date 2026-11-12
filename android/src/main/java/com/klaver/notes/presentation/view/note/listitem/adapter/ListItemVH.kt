@@ -597,6 +597,20 @@ class ListItemVH(
             }
     }
 
+    /** Whether the item is highlighted, see [highlightDrop]. */
+    internal val highlighted: Boolean
+        get() = dropHighlight != null
+
+    /**
+     * Shows the item moved away by a change other than a drag (a subtask unindented out of its
+     * task): the note scrolls to its row if out of sight, and it is highlighted as a dropped task.
+     */
+    fun showMovedAway() {
+        val row = binding.SwipeLayout
+        itemView.requestRectangleOnScreen(Rect(0, row.top, itemView.width, row.bottom), false)
+        highlightDrop()
+    }
+
     /**
      * `selection`, softened, on a note without color; on a colored note, a deeper shade of its own
      * color, so that the highlight fits it.

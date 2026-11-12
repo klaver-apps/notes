@@ -20,6 +20,9 @@ import com.klaver.notes.shared.model.NoteItem
 /** A request to give the focus to the item [id], its cursor at [cursor] (`null`: at its end). */
 @Immutable data class ItemFocusRequest(val id: Int, val cursor: Int?, val serial: Int)
 
+/** A request to bring the item [id] into view, moved away (see [ListEditorState.movedAway]). */
+@Immutable data class ItemRevealRequest(val id: Int, val serial: Int)
+
 /**
  * The checked subtasks closing a task, shown above the first of them: their [count], whether they
  * are [expanded], and the button adding a subtask before them.
@@ -122,6 +125,29 @@ class ListEditorState(
         private set
 
     private var focusSerial = 0
+
+    /**
+     * The item last moved away by a change other than a drag: a subtask unindented out of its task
+     * (Shift+Tab, dragged left and dropped in place) goes after the task and its subtasks, maybe
+     * out of view. The screen brings it into view, as Android scrolls to it.
+     */
+    var movedAway: ItemRevealRequest? by mutableStateOf(null)
+        private set
+
+    private var revealSerial = 0
+
+    /**
+     * Indents or unindents the item at [position] ([ListManager.changeIsChild]); followed by
+     * [movedAway] when it moves away.
+     */
+    private fun changeIsChild(position: Int, isChild: Boolean) {
+        val item = manager.items.getOrNull(position) ?: return
+        manager.changeIsChild(position, isChild)
+        val now = manager.items.indexOfFirst { it === item }
+        if (now >= 0 && now != position) {
+            movedAway = ItemRevealRequest(item.id, ++revealSerial)
+        }
+    }
 
     /** The tasks whose checked subtasks are unfolded (folded by default, Android). */
     private val expandedCheckedSubtasks = mutableStateMapOf<Int, Boolean>()
@@ -442,7 +468,7 @@ class ListEditorState(
         val row = rows.firstOrNull { it.id == id } ?: return false
         if (!row.canIndent || row.isChild == isChild) return false
         val cursor = fields[id]?.selection?.start
-        manager.changeIsChild(row.position, isChild)
+        changeIsChild(row.position, isChild)
         refresh()
         // The item can have moved (checked subtasks left to their task)
         val position = manager.items.indexOfFirst { it.id == id }
@@ -509,7 +535,7 @@ class ListEditorState(
         }
         if (!moved && indented != null && indented != startIndented && from > 0) {
             // Dropped where it was, only indented or unindented
-            manager.changeIsChild(from, indented)
+            changeIsChild(from, indented)
         }
         refresh()
     }

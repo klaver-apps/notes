@@ -3,10 +3,13 @@ package com.klaver.notes.presentation.activity.note
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
+import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
@@ -43,7 +46,8 @@ import org.robolectric.annotation.SQLiteMode
  * A subtask swiped left, out of the middle of the subtasks of its task (sous-étape 17c, seen on a
  * phone): it became a task in place, cutting its task in two and taking the subtasks below it;
  * picked up afterwards, it vanished with the other items, and moving it crashed the app
- * (StackOverflowError while drawing it).
+ * (StackOverflowError while drawing it). Sous-étape 17d: the note follows it to its new place, and
+ * a task without subtasks dragged folds the subtasks of the others, as a task with subtasks does.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,14 +76,42 @@ class EditListUnindentSubtaskTest {
     }
 
     private fun frames() {
-        repeat(5) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
-            Thread.sleep(20)
-        }
+        repeat(5) { frame() }
     }
 
-    private fun insertList() =
+    private fun frame() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        Thread.sleep(20)
+    }
+
+    /**
+     * Lets the list show the item [body] moved away and follow it: whether it was highlighted on
+     * the way, the note scrolling meanwhile (drawn: a scroll moves as the note is drawn). Each
+     * frame is looked at: an animation runs to its end in one idling of the looper.
+     */
+    private fun Editor.followed(body: String): Boolean {
+        var highlighted = false
+        val check = ViewTreeObserver.OnPreDrawListener {
+            highlighted = highlighted || holder(body).highlighted
+            true
+        }
+        list.viewTreeObserver.addOnPreDrawListener(check)
+        repeat(10) {
+            frame()
+            draw()
+        }
+        list.viewTreeObserver.removeOnPreDrawListener(check)
+        return highlighted
+    }
+
+    /** "Market" with the [subtasks] (folded when [marketFolded]), then the [tasks]. */
+    private fun insertList(
+        subtasks: List<String> = listOf("Milk", "Bread", "Eggs", "Butter"),
+        marketFolded: Boolean = false,
+        tasks: List<String> = listOf("Call the bank"),
+    ) =
         runBlocking(Dispatchers.IO) {
+            val market = createListItem("Market", order = 0).apply { collapsed = marketFolded }
             database
                 .getBaseNoteDao()
                 .insert(
@@ -87,17 +119,21 @@ class EditListUnindentSubtaskTest {
                         type = Type.LIST,
                         title = "Groceries",
                         items =
-                            listOf(
-                                createListItem("Market", order = 0),
-                                createListItem("Milk", isChild = true, order = 1),
-                                createListItem("Bread", isChild = true, order = 2),
-                                createListItem("Eggs", isChild = true, order = 3),
-                                createListItem("Butter", isChild = true, order = 4),
-                                createListItem("Call the bank", order = 5),
-                            ),
+                            listOf(market) +
+                                subtasks.mapIndexed { index, body ->
+                                    createListItem(body, isChild = true, order = index + 1)
+                                } +
+                                tasks.mapIndexed { index, body ->
+                                    createListItem(body, order = subtasks.size + 1 + index)
+                                },
                     )
                 )
         }
+
+    private fun savedItems(id: Long) =
+        runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(id)!! }
+            .items
+            .sortedBy { it.order }
 
     private class Editor(val controller: ActivityController<EditListActivity>) {
         val activity: EditListActivity = controller.get()
@@ -144,6 +180,22 @@ class EditListUnindentSubtaskTest {
             val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
             list.dispatchTouchEvent(event)
             event.recycle()
+        }
+
+        val scrollView: NestedScrollView = activity.findViewById(R.id.ScrollView)
+
+        /** Whether the row of [holder] is entirely in sight. */
+        fun inSight(holder: ListItemVH): Boolean {
+            val row = holder.binding.SwipeLayout
+            val visible = Rect()
+            return row.getGlobalVisibleRect(visible) && visible.height() == row.height
+        }
+
+        /** Moves sideways, as a finger dragging an item left or right. */
+        fun moveSideways(dx: Float) {
+            x += dx
+            touch(MotionEvent.ACTION_MOVE, lastY)
+            draw()
         }
 
         /** Picks up the item of [holder] by its drag zone, at the start of its row. */
@@ -226,10 +278,9 @@ class EditListUnindentSubtaskTest {
             editor.close()
         }
         frames()
-        val saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(id)!! }
         assertEquals(
             listOf("Market", ">Milk", ">Eggs", ">Butter", "Bread", "Call the bank"),
-            saved.items.sortedBy { it.order }.map { (if (it.isChild) ">" else "") + it.body },
+            savedItems(id).map { (if (it.isChild) ">" else "") + it.body },
         )
     }
 
@@ -246,15 +297,17 @@ class EditListUnindentSubtaskTest {
             editor.pickUp(bread)
             frames()
             editor.draw()
-            fun assertNothingFolded() {
+            fun assertFolded() {
                 assertFalse("Bread folded away", bread.collapsed)
                 assertTrue(bread.itemView.height > 0)
-                // A task without subtasks: nothing folds while it is dragged
-                (0 until editor.list.adapter!!.itemCount).forEach { position ->
-                    assertFalse("item $position folded", editor.holder(position).collapsed)
+                // A task, even without subtasks: the subtasks of the others fold (17d)
+                listOf("Milk", "Eggs", "Butter").forEach {
+                    assertTrue("$it folded", editor.holder(it).collapsed)
                 }
+                assertFalse(editor.holder("Market").collapsed)
+                assertFalse(editor.holder("Call the bank").collapsed)
             }
-            assertNothingFolded()
+            assertFolded()
             editor.activity.window.decorView.captureRoboImage("$FOLDER/01_unindented_dragged.png")
 
             // Then moved up
@@ -262,10 +315,13 @@ class EditListUnindentSubtaskTest {
             editor.moveBy(-40f)
             frames()
             editor.draw()
-            assertNothingFolded()
+            assertFolded()
             editor.release()
             frames()
             editor.draw()
+            (0 until editor.list.adapter!!.itemCount).forEach { position ->
+                assertFalse("item $position folded", editor.holder(position).collapsed)
+            }
         } finally {
             editor.close()
         }
@@ -353,5 +409,213 @@ class EditListUnindentSubtaskTest {
         } finally {
             editor.close()
         }
+    }
+
+    /** "Market" with subtasks enough for the list to go out of sight. */
+    private val manySubtasks = (1..20).map { "Item $it" }
+
+    @Test
+    fun `a subtask swiped left out of sight is followed and highlighted`() {
+        val editor = open(insertList(manySubtasks))
+        try {
+            assertEquals(0, editor.scrollView.scrollY)
+            assertFalse("already in sight", editor.inSight(editor.holder("Item 20")))
+
+            editor.swipeLeft(editor.holder("Item 2"))
+            val highlighted = editor.followed("Item 2")
+
+            assertEquals(
+                listOf("Market") +
+                    (manySubtasks - "Item 2").map { ">$it" } +
+                    listOf("Item 2", "Call the bank"),
+                editor.items(),
+            )
+            // The note scrolled to its new place, after "Item 20", and it is highlighted as a
+            // dropped task
+            val moved = editor.holder("Item 2")
+            assertTrue("scrolled", editor.scrollView.scrollY > 0)
+            assertTrue("in sight", editor.inSight(moved))
+            assertTrue("highlighted", highlighted)
+            editor.activity.window.decorView.captureRoboImage("$FOLDER/02_unindented_followed.png")
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a subtask dragged left and dropped in place is followed and highlighted once it settles`() {
+        val editor = open(insertList(manySubtasks))
+        try {
+            val item = editor.holder("Item 2")
+            editor.pickUp(item)
+            // Left, out of its task, and let go where it was
+            editor.moveSideways(-item.itemView.resources.getDimension(R.dimen.list_item_indent))
+            frames()
+            editor.release()
+            val highlighted = editor.followed("Item 2")
+
+            assertEquals(
+                listOf("Market") +
+                    (manySubtasks - "Item 2").map { ">$it" } +
+                    listOf("Item 2", "Call the bank"),
+                editor.items(),
+            )
+            assertEquals(editor.items(), editor.shown())
+            val moved = editor.holder("Item 2")
+            assertTrue("scrolled", editor.scrollView.scrollY > 0)
+            assertTrue("in sight", editor.inSight(moved))
+            assertTrue("highlighted", highlighted)
+            // No longer lifted: settled, then highlighted
+            assertEquals(0f, moved.itemView.elevation)
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `the last subtask swiped left stays where it is, without being highlighted`() {
+        val editor = open(insertList())
+        try {
+            editor.swipeLeft(editor.holder("Butter"))
+            assertFalse(editor.followed("Butter"))
+            assertEquals(
+                listOf("Market", ">Milk", ">Bread", ">Eggs", "Butter", "Call the bank"),
+                editor.items(),
+            )
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task without subtasks dragged folds all the subtasks, unfolded once dropped`() {
+        val id = insertList()
+        val editor = open(id)
+        try {
+            val bank = editor.holder("Call the bank")
+            editor.pickUp(bank)
+            editor.moveBy(-10f)
+            frames()
+            editor.draw()
+
+            // As for a task with subtasks: all of them fold, never the dragged task
+            listOf("Milk", "Bread", "Eggs", "Butter").forEach {
+                assertTrue("$it folded", editor.holder(it).collapsed)
+            }
+            assertFalse(editor.holder("Market").collapsed)
+            assertFalse(bank.collapsed)
+            assertTrue(bank.itemView.height > 0)
+            editor.activity.window.decorView.captureRoboImage("$FOLDER/03_task_dragged.png")
+
+            // Let go where it was: everything unfolds, nothing changes
+            editor.moveBy(10f)
+            editor.release()
+            frames()
+            editor.draw()
+            (0 until editor.list.adapter!!.itemCount).forEach { position ->
+                assertFalse("item $position folded", editor.holder(position).collapsed)
+                assertTrue(editor.holder(position).itemView.height > 0)
+            }
+            val expected = listOf("Market", ">Milk", ">Bread", ">Eggs", ">Butter", "Call the bank")
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
+        } finally {
+            editor.activity.finish()
+            editor.close()
+        }
+        frames()
+        // The folds kept with the note are unchanged
+        assertTrue(savedItems(id).none { it.collapsed })
+    }
+
+    @Test
+    fun `a task without subtasks dragged up passes over a task with its subtasks, not among them`() {
+        val editor = open(insertList())
+        try {
+            val bank = editor.holder("Call the bank")
+            editor.pickUp(bank)
+            frames()
+            editor.draw()
+            // The subtasks folded, it is shown under "Market" (the note can't scroll): moved up by
+            // one item and a half, over "Market" with its subtasks (formerly over "Butter" and half
+            // of "Eggs", among the subtasks)
+            repeat(3) { editor.moveBy(-bank.itemView.height / 2f) }
+            frames()
+            editor.release()
+            frames()
+            editor.draw()
+
+            // A task, before "Market" and its subtasks
+            val expected = listOf("Call the bank", "Market", ">Milk", ">Bread", ">Eggs", ">Butter")
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task without subtasks picked up and let go stays where it is, between two tasks`() {
+        val editor = open(insertList(tasks = listOf("Call the bank", "Post office")))
+        try {
+            val bank = editor.holder("Call the bank")
+            editor.pickUp(bank)
+            frames()
+            editor.draw()
+            editor.moveBy(-4f)
+            frames()
+            editor.draw()
+            editor.release()
+            frames()
+            editor.draw()
+
+            val expected =
+                listOf(
+                    "Market",
+                    ">Milk",
+                    ">Bread",
+                    ">Eggs",
+                    ">Butter",
+                    "Call the bank",
+                    "Post office",
+                )
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task folded by the user stays folded once a task without subtasks is dropped`() {
+        val id = insertList(marketFolded = true)
+        val editor = open(id)
+        try {
+            listOf("Milk", "Bread", "Eggs", "Butter").forEach {
+                assertTrue("$it folded", editor.holder(it).collapsed)
+            }
+            val bank = editor.holder("Call the bank")
+            editor.pickUp(bank)
+            editor.moveBy(-10f)
+            frames()
+            editor.moveBy(10f)
+            editor.release()
+            frames()
+            editor.draw()
+
+            listOf("Milk", "Bread", "Eggs", "Butter").forEach {
+                assertTrue("$it still folded", editor.holder(it).collapsed)
+            }
+            assertFalse(editor.holder("Market").collapsed)
+            assertFalse(editor.holder("Call the bank").collapsed)
+        } finally {
+            editor.activity.finish()
+            editor.close()
+        }
+        frames()
+        assertEquals(
+            listOf(true),
+            savedItems(id).filter { it.body == "Market" }.map { it.collapsed },
+        )
     }
 }
