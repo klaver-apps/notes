@@ -61,6 +61,10 @@ Aucune.
   3. on peut passer à la suite (oui / non, et pourquoi).
 - Ne jamais poser de question directement à l'utilisateur : l'écrire ci-dessous ; si elle bloque, s'arrêter et le dire dans le rapport.
 
+**Statut : `done`** (2026-11-12). Branche `sous-etape-16b`, deux commits : `308be3c0` (correctif WorkManager, compilation de
+`androidTest`) et le commit « test: tests instrumentés Android verts sur le Pixel 7 » qui le suit. Rien de fusionné ni poussé.
+Pixel 7 laissé avec le build debug de la branche, animations et « rester allumé » remis comme avant.
+
 ## Notes du sous-agent
 
 ### B. Fabrique de WorkManager : défaut réel, corrigé
@@ -112,17 +116,49 @@ Erreurs de compilation (toutes dues à l'évolution de l'app, aucune à un défa
 
 `./gradlew assembleDebugAndroidTest` compile (APK de test).
 
-### Pixel 7
+### Pixel 7 (`$PIXEL7_SERIAL`, téléphone libéré par la 15)
 
-**En attente du téléphone** (partagé avec la 15) : tests instrumentés pas encore lancés. Seulement en lecture (logcat, `dumpsys
-jobscheduler`) : l'app installée (build de `main`) n'a aucune tâche `AutoRemoveDeletedNotes` planifiée (réglage fixé à 0, voir
-plus haut) ; `AutoBackupWorker` (nom actuel, deux paramètres) y tourne bien (« Worker result SUCCESS »).
+- **Preuve de B sur le téléphone** (`WorkersCreatedByWorkManagerTest`, vrai démarrage de l'app) : **avec le correctif 2/2 verts**
+  (la vraie tâche WorkManager supprime la note de la corbeille vieille de 3 jours, garde les deux autres) ; **sans le correctif**
+  (manifeste de `634c0dfc` remis le temps de l'essai, non committé) **2/2 rouges**, logcat :
+  `WM-WorkerFactory: java.lang.NoSuchMethodException: com.klaver.notes.utils.AutoRemoveDeletedNotesWorker.<init> [Context,
+  WorkerParameters]`, `Could not create Worker com.klaver.notes.utils.AutoRemoveDeletedNotesWorker`,
+  `Invalid class: com.philkes.notallyx.utils.AutoRemoveDeletedNotesWorker` (et les deux autres anciens noms).
+- **Tous les tests instrumentés** (`connectedDebugAndroidTest`, animations du téléphone coupées pendant l'essai puis remises à 1,
+  écran gardé allumé puis réglage remis à 0) : premier passage **43 tests, 15 échecs** ; après correction des tests, **43 tests,
+  0 échec** (8 min 19 s), deux fois de suite pour les classes corrigées. Les deux fichiers `BaseNoteModel*Test` de `androidTest`
+  sont entièrement commentés depuis NotallyX : laissés tels quels.
+- Échecs du premier passage, **tous dus à l'évolution de l'app, aucun à un défaut** (tests adaptés, app non modifiée) :
+  - `Migration14EncryptedTest` : la base est passée à la version 15 (07) ; le test ajoute `Migration15` (13 → 15).
+  - Mettre à la corbeille demande maintenant une confirmation (`DeletedFragmentTest`, `SettingsFragmentTest`) ; « Vider la
+    corbeille… » remplace « Tout supprimer » ; l'éditeur met à la corbeille (plus de « Supprimer définitivement ») ; « Archiver »
+    est une action de la barre de sélection (`ArchivedFragmentTest`).
+  - Le ⋮ n'existe que sur les écrans racine : `navigateTo` revient en arrière avant de l'ouvrir. Le snackbar « Annuler » (10 s,
+    Ardoise) couvrait « Restaurer une sauvegarde » : le test attend qu'il parte (`waitUntilNoSnackbar`).
+  - Étiquettes : le dialogue est devenu une feuille (`LabelsBottomSheet` : puces cochées aussitôt, champ « Créer ») ; la ligne de
+    l'écran Étiquettes n'a plus la même profondeur sous `MainListView`. Désépingler termine la sélection.
+  - Éditeur : couleurs en rangée de pastilles (« Coral ») au lieu du dialogue ; « Ajouter » = `adding_files` ; « Rappel… » dans le
+    ⋮ ; « Effacer la mise en forme » en texte ou en icône selon la place du panneau ; les images sont au-dessus du titre (l'éditeur
+    peut les avoir fait défiler hors de l'écran) ; les pièces jointes de test sont données en `content://` (le FileProvider de
+    l'app, comme un sélecteur) : l'app lit leur nom par le content resolver, un `file://` est refusé (`DocumentFile`).
+  - Listes : une sous-tâche cochée descend sous les non cochées de sa tâche ; **une tâche dont toutes les sous-tâches sont cochées
+    n'est plus cochée automatiquement** (choix de `cac6ec5a`) : le test vérifie qu'elle reste non cochée.
+  - `DataSchemaMigrationsTest` (2 tests, processus planté) : course du test, pas de l'app. Au lancement de l'app de test, la
+    première sauvegarde automatique ouvre la base pendant que le test la chiffre ; l'instance restée ouverte « en clair » plante à
+    la première requête. Le test oublie l'instance une fois la base chiffrée.
+- App réinstallée à la fin (`installDebug` de la branche, 7.11.4-DEBUG) ; lancée : pas d'erreur WorkManager ni de plantage dans
+  logcat. Les 81 notes de test de la 15 ont été effacées par les tests instrumentés (prévu par l'orchestrateur).
 
 ### Vérifications (JBR, worktree, `-x installLocalGitHooks`)
 
 - `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug assembleDebugAndroidTest --continue` :
   **BUILD SUCCESSFUL** (12 min 56 s), **756 tests, 0 échec** (754 + 2 de `WorkerFactoryTest`), Roborazzi vert, ktfmt vert.
 - `WorkerFactoryTest` seul : 2 échecs avant le retrait de l'initialiseur dans le manifeste, 2 verts après.
+- `ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest` : **43 tests, 0 échec** (8 min 19 s). Puis
+  `ktfmtFormat`, `ktfmtCheck`, `assembleDebugAndroidTest`, `installDebug` : verts (seuls des tests instrumentés ont changé depuis
+  la suite complète ci-dessus ; l'app est la même).
+- Une liste de classes séparées par des virgules dans `-Pandroid.testInstrumentationRunnerArguments.class` ne lance que la
+  première avec l'orchestrateur de tests : une classe par commande (noté dans `CLAUDE.md`).
 
 ### Fichiers
 
@@ -130,6 +166,9 @@ plus haut) ; `AutoBackupWorker` (nom actuel, deux paramètres) y tourne bien («
   (commentaire), `android/src/androidTest/kotlin/com/klaver/notes/test/{UiUtils,FakeBiometricAuthenticator}.kt`,
   `android/src/androidTest/kotlin/com/klaver/notes/presentation/activity/main/fragments/SettingsFragmentTest.kt`, `CLAUDE.md`
   (« Tests instrumentés (Android) »), `AGENTS.md` (WorkManager initialisé par Koin).
+- Tests instrumentés adaptés (Pixel 7) : `Migration14EncryptedTest`, `EditActivityTest`, `MainActivityTest`,
+  `ArchivedFragmentTest`, `DeletedFragmentTest`, `LabelsFragmentTest`, `SettingsFragmentTest`, `DataSchemaMigrationsTest`,
+  `AutoBackupTest`, `UiUtils` (`navigateTo`, `onLabelItem`, `waitUntilNoSnackbar`).
 - Nouveaux : `android/src/test/kotlin/com/klaver/notes/di/WorkerFactoryTest.kt`,
   `android/src/androidTest/kotlin/com/klaver/notes/utils/WorkersCreatedByWorkManagerTest.kt`.
 - Aucun outil installé sur le laptop.
@@ -143,6 +182,8 @@ Aucune.
 1. **Suppression automatique de la corbeille** : elle n'est plus réglable depuis le schéma 4 des préférences (valeur fixe 0 =
    jamais) ; le travailleur est réparé mais ne tourne donc pas. Garder ainsi (corbeille vidée à la main seulement), ou rendre le
    réglage (hors de cette sous-étape) ?
-2. **`SettingsFragmentTest`** : les étapes « Vue », « Tri », « Date sur les cartes » ont été retirées (ce ne sont plus des
+2. **Tâche à sous-tâches toutes cochées** : depuis `cac6ec5a` elle n'est plus cochée automatiquement ; `EditActivityTest.listItems`
+   vérifie désormais ce comportement (il attendait l'inverse, celui de NotallyX).
+3. **`SettingsFragmentTest`** : les étapes « Vue », « Tri », « Date sur les cartes » ont été retirées (ce ne sont plus des
    réglages) plutôt que déplacées vers l'écran principal ; « Interdire les captures d'écran » sert de réglage témoin pour
    exporter / réinitialiser / importer.

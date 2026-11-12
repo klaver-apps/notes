@@ -103,6 +103,9 @@ class DataSchemaMigrationsTest : UiTestBase() {
             preferences.setDataSchemaId(2)
             preferences.biometricLock.save(BiometricLock.ENABLED)
             preferences.biometricLockEncryptsDb.save(false)
+            // The work of the app at its start (the first backup) may have opened the database
+            // again meanwhile, as a plain one: forgotten, the activity opens the encrypted file
+            NotesDatabase.clearInstance()
         }
 
         // 2. Launch MainActivity to trigger DataSchemaMigrations (Migration 3)
@@ -161,6 +164,9 @@ class DataSchemaMigrationsTest : UiTestBase() {
             preferences.setDataSchemaId(2)
             preferences.biometricLock.save(BiometricLock.ENABLED)
             preferences.biometricLockEncryptsDb.save(false)
+            // The work of the app at its start (the first backup) may have opened the database
+            // again meanwhile, as a plain one: forgotten, the activity opens the encrypted file
+            NotesDatabase.clearInstance()
         }
 
         // 2. Launch MainActivity to trigger DataSchemaMigrations (Migration 3)

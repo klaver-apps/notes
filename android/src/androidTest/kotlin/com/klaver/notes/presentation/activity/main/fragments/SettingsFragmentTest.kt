@@ -53,6 +53,7 @@ import com.klaver.notes.test.navigateTo
 import com.klaver.notes.test.onDisplayView
 import com.klaver.notes.test.onPositionView
 import com.klaver.notes.test.waitUntil
+import com.klaver.notes.test.waitUntilNoSnackbar
 import com.klaver.notes.test.waitUntilSettingsSwitch
 import com.klaver.notes.test.waitUntilSucceeds
 import com.klaver.notes.utils.backup.ON_SAVE_BACKUP_FILE
@@ -228,13 +229,19 @@ class SettingsFragmentTest : UiTestBase() {
                 .isNotEmpty()
         }
 
+        // The editor moves the note to the bin, deleted for good from there
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, click()))
         R.string.tap_for_more_options.byContentDescription().perform(click())
-        R.string.delete_forever.byText().perform(click())
+        CommonsR.string.delete.byText().perform(click())
+        "Test".byText(checkDisplayed = false).check(doesNotExist())
+        navigateTo(R.id.Deleted)
+        R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
+        R.string.delete_forever.byContentDescription().perform(click())
         CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Settings)
+        waitUntilNoSnackbar()
         R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(scrollTo(), click())
         R.string.import_backup.byText(withId(android.R.id.button1)).perform(click())
         waitUntil(15_000L) {
@@ -298,6 +305,8 @@ class SettingsFragmentTest : UiTestBase() {
 
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
         CommonsR.string.delete.byContentDescription().perform(click())
+        // Moving to the bin asks first
+        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
         onView(withText("Test Foo")).check(doesNotExist())
         navigateTo(R.id.Deleted)
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
@@ -306,9 +315,8 @@ class SettingsFragmentTest : UiTestBase() {
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Settings)
-        R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(scrollTo())
-        SystemClock.sleep(3000)
-        R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(click())
+        waitUntilNoSnackbar()
+        R.id.ImportBackupHolder.byId(checkDisplayed = false).perform(scrollTo(), click())
         R.string.import_backup.byText(withId(android.R.id.button1)).perform(click())
         waitUntil(15_000L) {
             runBlocking {

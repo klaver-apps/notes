@@ -40,7 +40,6 @@ import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withParent
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -77,7 +76,7 @@ fun onLabelItem(labelText: String): ViewInteraction =
         allOf(
             withId(com.klaver.notes.R.id.LabelText),
             withText(labelText),
-            withParent(withParent(withId(R.id.MainListView))),
+            isDescendantOfA(withId(R.id.MainListView)),
             isDisplayed(),
         )
     )
@@ -534,8 +533,21 @@ fun navigateTo(fragmentId: Int) {
     }
 }
 
+/**
+ * The ⋮ menu is only on the root screens (overview, a label): from another screen (bin, archives,
+ * settings…), goes back first.
+ */
 private fun clickOverflowMenuItem(titleResId: Int) {
-    openActionBarOverflowOrOptionsMenu(InstrumentationRegistry.getInstrumentation().targetContext)
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    repeat(MAX_BACK_TO_OVERVIEW) {
+        val opened = runCatching { openActionBarOverflowOrOptionsMenu(context) }.isSuccess
+        if (opened) {
+            onDisplayView(withText(titleResId)).perform(click())
+            return
+        }
+        pressBack()
+    }
+    openActionBarOverflowOrOptionsMenu(context)
     onDisplayView(withText(titleResId)).perform(click())
 }
 
@@ -722,6 +734,17 @@ fun waitUntilSucceeds(timeoutMs: Long = 5000, interaction: () -> ViewInteraction
         SystemClock.sleep(100)
     }
     throw AssertionError("Condition not met within ${timeoutMs}ms", last)
+}
+
+/**
+ * Waits until the snackbar is gone ("Undo" stays 10 s, Ardoise): it covers the bottom of the
+ * screen, where a click lands on it instead of the view under it.
+ */
+fun waitUntilNoSnackbar(timeoutMs: Long = 20_000L) {
+    waitUntilSucceeds(timeoutMs) {
+        onView(withId(com.google.android.material.R.id.snackbar_text))
+            .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+    }
 }
 
 fun waitUntil(timeoutMs: Long = 5000, condition: () -> Boolean) {
