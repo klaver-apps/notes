@@ -65,12 +65,93 @@ Aucune.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Fusion (2026-11-12)
+
+- `main` propre (la ligne `ongoing` du tableau committée à part : `docs: 08b en cours`), puis `git merge --no-ff sous-etape-08`
+  (18104f2f, 5b549011). **Un seul conflit**, `desktop/src/main/kotlin/com/klaver/notes/desktop/App.kt` : la 05 y avait ajouté la synchro
+  (bouton « Appareils », paramètres `sync`, `strings`, `showDevices`) dans un thème Material 2, la 08 y passait le thème à `ArdoiseTheme`.
+  Résolu en gardant les deux : `NotesApp(darkTheme, sync, showDevices)` sous `ArdoiseTheme` (fond `bg`), le bouton devient un
+  `ArdoiseButton` (Plain). `CLAUDE.md`, `desktop/build.gradle.kts`, `gradle/libs.versions.toml` fusionnés sans conflit (la 05 n'avait
+  touché ni aux versions ni aux dépendances : aucune bibliothèque en double). `Main.kt` de la 05 gardé tel quel, sauf la ligne
+  `strings = Strings.of()` retirée. Le fichier de la 08 est celui de la branche.
+- Rien d'installé par la 08 ni par la 08b ; la ligne 08 du tableau était déjà `done`.
+
+### Écran « Appareils » du PC passé à Ardoise
+
+- `desktop/…/sync/DevicesScreen.kt` réécrit avec les composants de la 08, sur le modèle de l'écran Android (`fragment_devices.xml`) :
+  `ArdoiseTopAppBar` (retour), page centrée de largeur `ArdoiseDimens.readingMaxWidth`, groupes `ArdoiseListGroup` à en-tête
+  (« Cet ordinateur », « Appareils appairés ») et pied de groupe (comment appairer), lignes `ArdoiseListRow`, séparateurs
+  `ArdoiseListDivider`. Demande d'appairage dans une `ArdoiseCard` : code en `largeTitle` à chiffres tabulaires (comme
+  `dialog_pairing.xml`), boutons Plain « Refuser » / « Annuler » et Filled « Appairer ». Résultat du dernier appairage dans une carte.
+  « Oublier » : bouton DangerPlain sur chaque ligne, puis `ArdoiseConfirmationDialog` destructif (« Oublier Pixel 7 ? » / « Notes ne se
+  synchronisera plus avec cet appareil. »), comme le `ConfirmationDialog` d'Android. Erreur de port ou d'identité : ligne en `danger`.
+  Aucune couleur, dimension ou police écrite à la main ; plus aucun import Material 2 dans `desktop/src`.
+- **Textes** : `Strings.kt` et `LocalStrings` supprimés. Tout passe par `stringResource(Res.string.…)`. Repris tels quels des chaînes
+  Android de la 05 : `sync_devices`, `sync_paired_devices`, `sync_no_paired_device`, `sync_pairing_compare`, `sync_pairing_waiting`,
+  `sync_pair`, `sync_pairing_refused`, `sync_pairing_failed`, `sync_forget`, `sync_forget_device`, `sync_forget_device_message` ; de
+  Commons : `back` (barre du haut), `cancel`. Ajoutés en anglais et en français dans `android/src/main/res/values{,-fr}/strings.xml`
+  (bloc commenté « app PC », inutilisé sur le téléphone) : `sync_this_computer`, `sync_visible_as`, `sync_not_discoverable`,
+  `sync_port_unavailable`, `sync_identity_unavailable`, `sync_computer_footer`, `sync_connected`, `sync_not_connected`,
+  `sync_pairing_request`, `sync_refuse`, `sync_pairing_done` (mêmes textes que l'ancien `Strings.kt`). Les 29 autres langues
+  affichent l'anglais pour ces textes, comme sur Android. Langue : celle de la session (`Locale.getDefault()`), 31 langues au lieu
+  de deux. `android/translations.xlsx` régénéré par le build.
+- **Icône** : aucune n'a été nécessaire (l'écran Android et sa ligne des réglages n'en ont pas ; le bouton « Appareils » du PC est un
+  bouton texte). Commons non modifié.
+- **Tests** : `DevicesScreenTest` (7) rendu sous `ArdoiseTheme` + fond `bg`, langue forcée (anglais, ou français pour les images
+  `_fr`) ; le test des boutons vérifie aussi le dialogue d'oubli (annuler puis confirmer) et le retour par la description
+  « Back » de la barre. `NotesAppScreenshotTest` : langue française forcée, retour par « Retour ». Les 6 images
+  `desktop/src/screenshots/Devices_*.png` réenregistrées et regardées (clair, sombre, français, demande en attente, port occupé).
+- `CLAUDE.md` (règle Ardoise du desktop) : où mettre un texte propre au PC.
+- Le comportement de la 05 ne change pas : transport, appairage, port, mDNS, `--control`, ouverture de l'appairage tant que l'écran
+  est affiché (même `DisposableEffect`).
+
+### Test de la 05 qui échouait : course dans `PairingSession`
+
+Au premier passage complet, `:shared:allTests` a échoué (`TransportTest`, code de `shared/` que la fusion ne touche pas) ; relancé
+seul, `pairingLeftUnansweredFails` échouait encore deux fois sur trois : `PairingSession.finish` débloquait `await()` avant
+d'appeler ses écouteurs, donc celui qui attendait le résultat pouvait trouver le serveur encore occupé par l'appairage fini (refus
+`BUSY` possible juste après, en vrai aussi). Corrigé dans `shared/…/transport/PairingSession.kt` : écouteurs d'abord, puis
+`await()` débloqué (dans un `finally`). Six passages de `:shared:allTests` de suite sans échec ensuite. Les deux autres échecs du
+premier passage (`theNameOfADeviceFollowsWhatItSays`, `deviceForgottenByThePhoneIsForgottenByTheComputerToo`) ne se sont produits que
+sous la charge du passage complet (tests Robolectric en parallèle, délais de test courts : `testTimings`) ; voir « Vérifications ».
+
+### Vérifications
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test :desktop:check
+  :desktop:verifyRoborazziJvm --continue` (JBR), après la correction de `PairingSession` : **BUILD SUCCESSFUL (11 min 17 s)**.
+  Android 737 tests, `:shared` 160 sur la JVM et 160 sur Android, `:desktop` 65 (36 de la 08 + 29 de la 05 et de la fusion), 0 échec ;
+  `checkArdoiseSources` vert ; images Android et desktop vérifiées. Le premier passage complet (avant la correction) n'avait échoué
+  que sur `:shared:allTests` (voir plus haut).
+- Images de référence desktop réenregistrées et regardées : les 6 `Devices_*.png`. `NotesApp_empty_*` et `ArdoiseGallery_*` sont
+  celles de la 08, inchangées.
+- **Lancement réel** (`:desktop:captureWindow`, dossier de données dans `desktop/build/tmp`, port libre, pas d'annonce) : fenêtre
+  vide au thème sombre de la session, puis avec `-Pcapture.devices` l'écran « Appareils » en Ardoise (« Not announced on the local
+  network… », « No paired device ») ; journal sans erreur, appairage ouvert puis fermé, arrêt propre ; captures regardées, fenêtres
+  refermées par l'app. Aucun téléphone utilisé.
+
+### Statut
+
+`done`. Commits sur `main`, non poussés : `78723c3c` (docs : ligne `ongoing`), `af999e9d` (fusion `--no-ff` de `sous-etape-08` et
+passage de l'écran « Appareils » à Ardoise), `7e56335e` (fix : course de `PairingSession`), puis le commit de cette documentation.
+Worktree `Notes-08` et branche `sous-etape-08` laissés en place pour l'orchestrateur. Aucun outil installé, Commons non modifié,
+aucun téléphone utilisé.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Textes propres au PC dans les chaînes de Notes Android** (11 chaînes `sync_*`, anglais et français), inutilisées sur le
+   téléphone : c'est la proposition de la 08 ; l'autre voie (dossier de chaînes propre au PC fusionné par le générateur) reste
+   ouverte pour la 14 / 16.
+2. **Confirmation d'oubli dans un dialogue** (`ArdoiseConfirmationDialog`, comme Android) au lieu de la carte dans la page de la 05 ;
+   le bouton « Oublier » reste visible sur chaque ligne (en rouge, DangerPlain) plutôt que « toucher la ligne » comme sur Android,
+   plus lisible à la souris.
+3. **Demande d'appairage toujours dans la page** (carte en haut), pas dans un dialogue : l'écran n'existe que pour ça et la demande
+   n'arrive que lorsqu'il est ouvert.
+4. **Pas d'icône « appareils »** : aucune place n'en demandait ; rien ajouté à Commons.
+5. **Texte de confirmation d'oubli repris d'Android** (« Oublier Pixel 7 ? / Notes ne se synchronisera plus avec cet appareil. »)
+   au lieu de celui du PC de la 05 (« Oublier « Pixel 7 » ? Il ne se synchronisera plus avec cet ordinateur. »).
+6. **Erreur de port ou d'identité en rouge** (ligne `destructive`) et pied de groupe (comment appairer) masqué dans ce cas, comme
+   l'ancien écran.
