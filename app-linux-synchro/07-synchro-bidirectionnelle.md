@@ -72,15 +72,6 @@ délai attendu à chaque point.
 
 ## Notes du sous-agent
 
-### État d'avancement (commit intermédiaire, 2026-11-12)
-
-Fait et testé : moteur commun et ses simulations, branchement PC et Android, migrations (Android 15, PC 2), déclencheurs
-Android, écrans « Appareils », script `scripts/sync-e2e.sh`. Dernier passage complet du script sur le Pixel 7 : 37 vérifications
-sur 40 (restent deux vérifications du scénario « étiquettes » et l'attente finale du scénario « app tuée », à reprendre). Reste à
-faire : relancer la suite complète (`assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug`, `:shared`, `:desktop`) après
-les derniers correctifs du transport (`SyncConnection` : réponse aux « toujours là » sans attendre, écriture bloquée détectée),
-compléter cette section (problèmes rencontrés, vérifications), ligne du tableau de la spec, commit final.
-
 ### Ce qui a été fait (2026-11-12)
 
 Les notes, les étiquettes et les pièces jointes se synchronisent dans les deux sens entre le téléphone et le PC. Le même moteur tourne
@@ -171,9 +162,12 @@ base (`observeRevision`) : l'envoi est immédiat tant que le téléphone est con
    retrouve donc les suppressions à son retour ; le coût est d'une centaine d'octets par note supprimée. *Écarté* : une limite de
    temps (une note supprimée reviendrait d'un appareil resté éteint plus longtemps). Pour arrêter d'attendre un appareil disparu :
    l'oublier dans « Appareils ».
-6. **Tâches Android** : périodique 15 min avec contrainte « réseau non mesuré » (le Wi-Fi, sans demander `ACCESS_NETWORK_STATE`,
-   que la 05 a retirée) ; tâche unique accélérée pour la sortie de l'app, avec repli en tâche normale quand le système n'accorde
-   plus l'accéléré. *Écarté* : un service au premier plan (notification) ; une alarme exacte (inutile, et visible dans la batterie).
+6. **Tâches Android** : périodique 15 min avec contrainte « réseau non mesuré » (le Wi-Fi) ; tâche unique accélérée pour la
+   sortie de l'app, avec repli en tâche normale quand le système n'accorde plus l'accéléré. **La permission
+   `ACCESS_NETWORK_STATE` est de nouveau déclarée** (accordée sans question) : Android refuse de planifier une tâche avec une
+   contrainte de réseau sans elle (`SecurityException` constatée sur le Pixel 7). Elle sert aussi à ne pas chercher le PC quand
+   le téléphone n'est que sur le réseau mobile (`SyncManager.isOnLocalNetwork`). `SyncWorker` prend `SyncManager` dans Koin
+   lui-même : sur le téléphone, WorkManager crée les tâches avec sa fabrique par défaut (voir « Problèmes rencontrés »). *Écarté* : un service au premier plan (notification) ; une alarme exacte (inutile, et visible dans la batterie).
 7. **Liens d'une note vers une autre** (signalé par la 06) : traité. Envoyé, un lien `note://<id local>/<type>` devient
    `note://<identité de la note>/<type>` ; reçu, il est gardé sous cette forme, que l'éditeur Android sait ouvrir
    (`EditNoteActivity.navigateToNote`) et que la restauration d'une sauvegarde laisse tel quel. Sur le PC (sous-étape 10), un lien
@@ -192,9 +186,76 @@ Risques et limites connus :
   reçue telle quelle. L'éditeur du PC (10) doit garder la même limite.
 - **Wi-Fi « mesuré »** : les tâches de fond ne tournent pas sur un Wi-Fi marqué « mesuré » (partage de connexion) ; l'app
   ouverte synchronise quand même.
-- **Hors de chez soi, app ouverte** : le téléphone tente de joindre le PC (une tentative de 5 s, puis toutes les 2 min au plus) ;
-  il ne sait pas s'il est en Wi-Fi sans la permission retirée par la 05.
+- **Sur un autre Wi-Fi, app ouverte** : le téléphone cherche quand même le PC (une tentative, puis toutes les 2 min au plus) ;
+  sur le réseau mobile seul, il ne cherche pas.
+- **Gros fichiers sur le Pixel 7 (non résolu)** : voir « Problèmes rencontrés », point 1.
 - Les traces de suppression reçues d'un appareil ne sont purgées qu'après un envoi vers lui (elles n'ont pas d'accusé propre).
+
+### Problèmes rencontrés
+
+1. **Non résolu : le transfert d'un gros fichier (60 Mo) se fige par moments sur le Pixel 7.** Au milieu du transfert, le
+   téléphone cesse de lire ou d'écrire sur le canal pendant des dizaines de secondes (vu dans les deux sens ; l'app est au premier
+   plan, écran allumé ; le même volume passe en 2,5 s par `nc` entre le téléphone et le laptop, donc pas le Wi-Fi). Cause non
+   trouvée (piste : le fil de lecture ou d'envoi du téléphone attend autre chose que le réseau ; un `kill -3` du processus pendant
+   le blocage, lu par `su 0 cat /data/anr/trace_*`, le dirait). Ce qui est en place : le transport voit maintenant le blocage
+   (45 s sans lecture ou sans écriture → canal perdu, `SyncConnection.pingLoop`), le téléphone rouvre un canal et **le fichier
+   reprend où il s'était arrêté** ; rien n'est perdu ni corrompu (empreinte vérifiée), mais un fichier de 60 Mo peut mettre
+   plusieurs minutes. Les notes et les fichiers de quelques centaines de Ko passent en une seconde, à chaque essai. Le scénario
+   « app-tuee » du script (fichier de 60 Mo) a passé trois fois puis échoué trois fois sur son délai de 2 minutes.
+2. **Blocage possible du transport de la 05, corrigé** : le fil qui lit répondait aux « toujours là » en attendant son tour
+   d'écrire ; si l'écriture en cours ne finissait pas, il ne lisait plus et le canal restait pendu sans fin. Il ne répond plus que
+   si rien n'est en train d'être écrit, et une écriture qui dure plus de 45 s déclare le canal perdu.
+3. **WorkManager n'utilise pas la fabrique de Koin sur le téléphone** : l'initialisation par défaut d'androidx.startup passe
+   avant `workManagerFactory()` de Koin, donc une tâche dont le constructeur a d'autres paramètres que `(Context,
+   WorkerParameters)` ne peut pas être créée (`NoSuchMethodException` dans logcat pour `SyncWorker`, corrigé en le rendant
+   constructible ainsi). **`AutoRemoveDeletedNotesWorker` (trois paramètres) est probablement dans ce cas depuis avant cette
+   sous-étape** : la suppression automatique de la corbeille ne tournerait pas. Hors périmètre, à vérifier.
+4. **Une tâche périodique de WorkManager ne se force pas** (`cmd jobscheduler run -f` : « executed before schedule », reportée).
+   Le script vérifie qu'elle est planifiée avec la contrainte Wi-Fi, puis fait lancer la même tâche une fois par WorkManager
+   (`SyncDebugReceiver`, commande `job`).
+5. **Défauts du moteur trouvés par les simulations** avant tout essai réel, tous corrigés : changement local caché par un
+   renommage d'étiquette reçu, bases de fusion en retard ou en avance après une coupure ou une note ouverte, renvois perdus à la
+   coupure du canal, copie de conflit réécrite, fichier d'une copie jamais demandé, étiquettes qui divergeaient quand les deux
+   appareils n'avaient pas la même base.
+6. **Tests Android pollués par un test** : `SyncManagerTest` laissait tourner la synchro après lui ; la base fermée par les tests
+   suivants la faisait échouer chez eux (64 échecs en cascade). `SyncManager.close()` et un garde-fou sur ses coroutines.
+7. Écran du Pixel 7 verrouillé (simple balayage) pendant un essai : Notes s'ouvrait derrière et le système figeait son
+   processus. Le script réveille l'écran, lève le verrou et vérifie que Notes est au premier plan.
+8. Pendant la session, deux builds Gradle se sont chevauchés après un arrêt raté du premier (journal mélangé, un échec
+   `EOFException` sans rapport avec le code) ; relancés proprement ensuite.
+
+### Vérifications
+
+- Commande (JBR) : `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test
+  :desktop:verifyRoborazziJvm :desktop:check --continue` → **BUILD SUCCESSFUL (11 min 59 s)** : Android **753 tests, 0 échec**
+  (737 avant), `:shared` **193 sur la JVM et 193 sur Android** (161 avant), `:desktop` **214** (206 avant), `ktfmtCheck` vert,
+  images de référence Android inchangées, deux images du PC réenregistrées (`Devices_paired_fr_light.png`,
+  `Devices_pairing_light.png` : ligne d'état des appareils).
+- **Moteur** (`:shared`, JVM et Android) : 31 tests de `SyncSession` (27 scénarios pas à pas, 4 simulations : 15 000 scénarios
+  aléatoires par cible, deux appareils qui modifient notes, étiquettes et fichiers pendant que les messages circulent dans
+  n'importe quel ordre, canaux coupés, notes ouvertes ; à la fin mêmes notes, mêmes étiquettes, aucun mot perdu, bases égales
+  aux notes) ; 160 000 simulations de plus lancées une fois sans échec. `SyncRunnerTest` (2) sur le vrai canal TLS.
+- **PC** : `SyncSynchronisationTest` (8, deux dossiers de données réels face à face : première synchro du jeu d'essai avec
+  fichiers chiffrés, en direct dans les deux sens, fusion, étiquettes, note ouverte, oubli, commandes d'essai),
+  `SyncHeadlessTest` (app sans fenêtre dans un autre processus), schéma 2 enregistré.
+- **Android** : `AndroidSyncStoreTest` (10, la vraie base Room et les vrais fichiers face à un appareil en mémoire),
+  `SyncManagerTest` (5, face à un vrai serveur sur l'interface de bouclage : en direct, sortie de l'app, tâche, PC qui a changé
+  d'adresse, PC qui a oublié le téléphone), `Migration15Test`.
+- **Pixel 7 ↔ PC** (`scripts/sync-e2e.sh`, app PC sans fenêtre, port 47231, découverte mDNS) : appairage, création,
+  modification, suppression (corbeille et définitive), conflit hors Wi-Fi (les deux modifications des deux côtés, 8 s après le
+  retour du Wi-Fi), étiquettes, pièces jointes dans les deux sens (empreintes égales), note masquée, note ouverte dans l'éditeur,
+  sortie de l'app (note partie en moins d'une seconde, canal fermé), modification app fermée (envoyée par la tâche accélérée en
+  5 s), tâche de synchro app fermée, aucune notification ni service au premier plan (`dumpsys notification`) : **tout passe**,
+  en 0 à 2 s par vérification. Seul le scénario « app-tuee » (60 Mo) est instable (point 1 ci-dessus). Après un changement de
+  réseau Wi-Fi en cours de journée (laptop passé de 192.0.2.10 à 198.51.100.10), le téléphone a retrouvé le PC tout seul.
+- Fin des essais : téléphone désappairé, app PC arrêtée, dossier `/tmp/notes-sync-e2e` supprimé, réglage « rester allumé » du
+  Pixel 7 remis à 0. Les notes de test restent sur le Pixel 7 (dont quatre images de 60 Mo). Rien installé sur le laptop.
+
+### Statut
+
+`done` côté sous-agent, avec un point non résolu (gros fichiers sur le Pixel 7, « Problèmes rencontrés » point 1). Commits
+`6b62a11b` (intermédiaire) puis « feat: synchro bidirectionnelle entre le téléphone et le PC » (celui qui contient ce statut),
+non poussés. Reste l'action de l'utilisateur ci-dessous.
 
 ### Ce que la suite doit savoir
 
@@ -218,8 +279,9 @@ l'écran (voir la 05) : si une note s'ouvre toute seule, la refermer.
 
 1. **Sur le laptop**, lancer l'app PC avec un dossier d'essai, sur l'écran des appareils :
    `cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --devices"`
-   → la fenêtre s'ouvre sur « Devices » (« Appareils »).
-2. **Sur le Pixel 7**, ouvrir Notes, ⋮ › « Settings » › « Devices », toucher « laptop », vérifier que le code est le même sur les
+   → la fenêtre s'ouvre sur « Devices » (« Appareils »). Le laptop est en `198.51.100.10` sur le Wi-Fi actuel.
+2. **Sur le Pixel 7**, ouvrir Notes, ⋮ › « Settings » › « Devices », toucher « laptop » (s'il n'apparaît pas : « Add by address »,
+   `198.51.100.10`), vérifier que le code est le même sur les
    deux écrans, toucher « Pair » sur le téléphone puis cliquer « Pair » sur le PC
    → en moins de 5 secondes : sur le PC, « Pixel 7 — Connected · Up to date » ; sur le téléphone, « laptop — Available · Up to date ».
 3. **Sur le PC**, cliquer « ← », puis créer une note (bouton « + » ou Ctrl+N), taper un titre et une ligne, revenir à la liste
@@ -249,6 +311,9 @@ Aucune question bloquante.
 
 Structurants (détail et options écartées dans « Notes du sous-agent ») :
 
+0. **La permission `ACCESS_NETWORK_STATE` revient dans le manifeste Android** (accordée sans question à l'installation ; elle
+   avait été retirée quand l'app n'avait aucun accès au réseau). Sans elle, Android refuse les synchros de fond « en Wi-Fi
+   seulement ». Où le changer : `AndroidManifest.xml` ; sans elle il faudrait des tâches sans contrainte de réseau.
 1. **Conflit de texte : les deux versions restent dans la note** (politique `KEEP_BOTH` de la 04, son choix 1 resté ouvert), plutôt
    qu'une note « copie de conflit ». Où le changer : `MergeOptions` passé à `SyncSession` (`SyncManager.session`,
    `SyncService.synchronise`), le même des deux côtés.
