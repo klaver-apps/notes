@@ -2,6 +2,20 @@
 
 Voir aussi `AGENTS.md` pour les conventions du projet.
 
+## Corriger un bug : d'abord un test qui échoue
+
+Toute correction de bug (Android, PC ou `:shared`) commence par un test qui **reproduit le bug et échoue** sur le code actuel. Ensuite
+seulement vient la correction, et le même test doit alors passer.
+
+- Lancer le test avant la correction et constater l'échec, avec le message ou la pile d'appel attendus. Un test qui passe déjà ne
+  prouve rien : le refaire jusqu'à ce qu'il reproduise vraiment le bug, par exemple en rejouant les vrais gestes ou le vrai ordre de
+  démarrage.
+- Quand une correction a plusieurs parties, retirer chaque partie une à une, le temps d'un essai, pour vérifier que son test échoue
+  sans elle.
+- Noter dans le rapport ou la description du commit que le test échouait avant la correction et passe après.
+- Si le bug touche l'affichage, ajouter une image Roborazzi. Si la logique des listes est concernée, corriger et tester des deux
+  côtés, Android et PC, puisque l'éditeur de listes du PC est un portage de celui d'Android.
+
 ## Commandes
 
 Compiler avec le JBR d'Android Studio (le JDK 25 système n'a pas de compilateur Java utilisable par Gradle) :
