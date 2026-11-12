@@ -51,6 +51,8 @@ class DeletedFragmentTest : UiTestBase() {
         R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
 
         CommonsR.string.delete.byContentDescription().perform(click())
+        // Moving to the bin asks first
+        CommonsR.string.delete.byText(withId(android.R.id.button1)).perform(click())
         "Test".byText(checkDisplayed = false).check(doesNotExist())
 
         navigateTo(R.id.Deleted)
@@ -61,7 +63,7 @@ class DeletedFragmentTest : UiTestBase() {
                 .check(matches(withText("Test")))
         }
 
-        R.string.delete_all.byContentDescription().perform(click())
+        R.string.empty_bin.byContentDescription().perform(click())
 
         val confirmDeleteAllButton =
             onDisplayView(allOf(withId(android.R.id.button1), withText(CommonsR.string.delete)))

@@ -99,7 +99,12 @@ class Migration14EncryptedTest {
     private fun open(encrypted: Boolean): NotesDatabase {
         val builder =
             Room.databaseBuilder(context, NotesDatabase::class.java, file.path)
-                .addMigrations(NotesDatabase.Companion.Migration14)
+                // 13 → 15: the database is now at version 15 (Migration15 adds the tables of the
+                // paired devices, sous-étape 07)
+                .addMigrations(
+                    NotesDatabase.Companion.Migration14,
+                    NotesDatabase.Companion.Migration15,
+                )
                 .allowMainThreadQueries()
         // As NotesDatabase opens it, encrypted or not
         if (encrypted) {
