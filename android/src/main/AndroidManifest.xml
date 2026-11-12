@@ -3,14 +3,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
-    <uses-permission
-        android:name="android.permission.ACCESS_NETWORK_STATE"
-        tools:node="remove" />
     <!--
         Synchronisation avec les autres appareils de l'utilisateur, sur le réseau local seulement (aucun serveur) :
         INTERNET pour ouvrir un canal vers l'appareil appairé, ACCESS_LOCAL_NETWORK pour qu'Android 17 (API 37)
         laisse joindre le réseau local (demandée sur l'écran « Appareils », voir LocalNetworkPermission).
+        ACCESS_NETWORK_STATE (accordée sans question) pour savoir si le téléphone est en Wi-Fi : Android l'exige
+        pour planifier les synchros de fond « en Wi-Fi seulement » (SyncWorker), et l'app ne cherche pas le PC
+        quand elle n'y est pas (SyncManager). Elle était retirée tant que l'app n'avait aucun accès au réseau.
     -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

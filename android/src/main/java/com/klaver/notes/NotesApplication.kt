@@ -21,6 +21,7 @@ import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.sync.AttachmentHashes
+import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.di.appModules
 import com.klaver.notes.presentation.activity.note.EditTextPlainActivity
 import com.klaver.notes.presentation.setEnabledSecureFlag
@@ -73,6 +74,9 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
     /** Screens of the app started: none, the app is in the background (hidden notes locked). */
     private var startedActivities = 0
 
+    /** The synchronisation with the paired devices, in the process of the app only. */
+    private var syncManager: SyncManager? = null
+
     override fun onCreate() {
         super.onCreate()
         if (GlobalContext.getOrNull() == null) {
@@ -108,6 +112,9 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
                     Log.w(TAG, "Computing the fingerprints of the attachments failed", e)
                 }
             }
+            // The synchronisation between devices follows the app: live while it is on screen,
+            // by jobs without notification otherwise
+            syncManager = GlobalContext.get().get<SyncManager>().also { it.start() }
         }
 
         applicationScope.launch {
@@ -323,7 +330,7 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityStarted(activity: Activity) {
-        startedActivities++
+        if (startedActivities++ == 0) syncManager?.onForeground()
     }
 
     override fun onActivityResumed(activity: Activity) {}
@@ -335,6 +342,7 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
         // A screen recreated (rotation, theme) is started again at once
         if (startedActivities == 0 && !activity.isChangingConfigurations) {
             HiddenNotes.onAppInBackground()
+            syncManager?.onBackground()
         }
     }
 

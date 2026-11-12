@@ -1,0 +1,304 @@
+package com.klaver.notes.data.sync
+
+import android.app.Application
+import android.os.Environment
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.Folder
+import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.Type
+import com.klaver.notes.data.sync.transport.FakeDeviceDiscovery
+import com.klaver.notes.data.sync.transport.SyncDevices
+import com.klaver.notes.data.sync.transport.TestComputer
+import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.sync.engine.MemorySyncStore
+import com.klaver.notes.shared.sync.engine.SyncRunner
+import com.klaver.notes.shared.sync.engine.SyncSession
+import com.klaver.notes.shared.transport.PairedDevice
+import com.klaver.notes.shared.transport.PairingSession
+import com.klaver.notes.test.FakeAndroidKeyStore
+import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.security.MessageDigest
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowEnvironment
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * When the phone synchronises ([SyncManager]): the app on screen, the app left, and the jobs. The
+ * phone is the real database of the app; the computer really listens on the loopback interface and
+ * synchronises a device in memory.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [36], shadows = [ShadowContextImplMedia::class])
+class SyncManagerTest {
+
+    private lateinit var application: Application
+    private lateinit var database: NotesDatabase
+    private lateinit var devices: SyncDevices
+    private lateinit var manager: SyncManager
+    private val computer = TestComputer()
+    private val computerStore = MemorySyncStore("computer-database", ::sha256)
+    private val discovery = FakeDeviceDiscovery()
+    private val sessions = CopyOnWriteArrayList<SyncRunner>()
+    private val collector = CoroutineScope(Dispatchers.Unconfined)
+    private val forgotten = CopyOnWriteArrayList<PairedDevice>()
+    @Volatile private var stopped = false
+
+    @Before
+    fun setUp() {
+        FakeAndroidKeyStore.setup
+        application = ApplicationProvider.getApplicationContext()
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(application)
+            .edit()
+            .clear()
+            .commit()
+        NotesPreferences.clearInstance()
+        NotesDatabase.clearInstance()
+        ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
+        database =
+            Room.inMemoryDatabaseBuilder(application, NotesDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+                .also { NotesDatabase.postInstance(it) }
+        File(application.filesDir, "sync").deleteRecursively()
+        devices = TestComputer.phoneDevices(application, discovery)
+        manager =
+            SyncManager(
+                application,
+                devices,
+                newDiscovery = { discovery },
+                onLocalNetwork = { true },
+                timings =
+                    SyncManager.Timings(
+                        graceMillis = 1_500,
+                        lingerMillis = 100,
+                        retryMillis = 100,
+                        retryMaxMillis = 300,
+                        discoveryMillis = 800,
+                        backgroundDebounceMillis = 50,
+                    ),
+            )
+        collector.launch { manager.forgotten.collect { forgotten += it } }
+        // The computer synchronises each phone that opens a channel, as the desktop app does
+        thread(isDaemon = true) {
+            while (!stopped) {
+                val connection = computer.connections.poll(100, TimeUnit.MILLISECONDS) ?: continue
+                val session =
+                    SyncSession(
+                        computerStore,
+                        computer.local.id,
+                        connection.peer.id,
+                        System::currentTimeMillis,
+                    )
+                val runner = SyncRunner(connection, session)
+                sessions += runner
+                thread(isDaemon = true) { runner.run() }
+            }
+        }
+    }
+
+    @After
+    fun tearDown() {
+        stopped = true
+        collector.cancel()
+        manager.close()
+        computer.close()
+        Thread.sleep(200)
+        NotesDatabase.clearInstance()
+        NotesPreferences.clearInstance()
+        File(application.filesDir, "sync").deleteRecursively()
+        File(application.filesDir, "test-identity.p12").delete()
+    }
+
+    private val address
+        get() = InetSocketAddress(InetAddress.getLoopbackAddress(), computer.server.port)
+
+    private fun pair(): PairedDevice {
+        computer.server.pairingOpen = true
+        val onPhone = devices.client.pair(address)
+        val onComputer = computer.nextPairing()
+        onPhone.accept()
+        onComputer.accept()
+        assertEquals(PairingSession.Result.PAIRED, onPhone.await())
+        assertEquals(PairingSession.Result.PAIRED, onComputer.await())
+        computer.server.pairingOpen = false
+        return devices.paired.all().single()
+    }
+
+    private fun await(what: String, timeoutMillis: Long = 15_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMillis
+        while (!condition()) {
+            ShadowLooper.idleMainLooper()
+            check(System.currentTimeMillis() < end) { "$what: ${manager.status.value}" }
+            Thread.sleep(20)
+        }
+    }
+
+    private fun status() = manager.status.value.values.singleOrNull()
+
+    private fun insert(title: String, body: String = ""): String = runBlocking {
+        val id =
+            database
+                .getBaseNoteDao()
+                .insert(
+                    BaseNote(
+                        0,
+                        Type.NOTE,
+                        Folder.NOTES,
+                        BaseNote.COLOR_DEFAULT,
+                        title,
+                        false,
+                        1,
+                        2,
+                        emptyList(),
+                        body,
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                        emptyList(),
+                        NoteViewMode.EDIT,
+                        false,
+                        false,
+                    )
+                )
+        database.getSyncDao().getNoteSync(id)!!.syncId
+    }
+
+    private fun title(identity: String): String? = runBlocking {
+        database.getSyncDao().getNoteBySyncId(identity)?.title
+    }
+
+    @Test
+    fun `while the app is on screen changes go both ways at once`() {
+        pair()
+        val first = insert("Du téléphone")
+        computerStore.put(COMPUTER_NOTE, Note(title = "Du PC"))
+        manager.start()
+        assertNull(status()?.takeIf { it.connected })
+
+        manager.onForeground()
+        await("connected and up to date") { status()?.upToDate == true }
+        assertEquals("Du téléphone", computerStore.note(first)?.title)
+        assertEquals("Du PC", title(COMPUTER_NOTE))
+        await("date of the synchronisation") { status()?.lastSync != null }
+
+        // Typed on the phone while the app is open: sent without anything to ask
+        val second = insert("Pendant que l'app est ouverte")
+        await("the note of the phone on the computer") { computerStore.note(second) != null }
+        // Changed on the computer: pushed on the channel the phone keeps open
+        computerStore.put(COMPUTER_NOTE, Note(title = "Du PC, modifiée"))
+        sessions.forEach { it.localChanged() }
+        await("the change of the computer on the phone") {
+            title(COMPUTER_NOTE) == "Du PC, modifiée"
+        }
+
+        // The app is left: the channel is closed once everything is sent
+        manager.onBackground()
+        await("channel closed") { status()?.connected == false }
+        assertTrue(computer.server.connections.isEmpty() || sessions.isNotEmpty())
+        await("no channel on the computer") { computer.server.connections.isEmpty() }
+    }
+
+    @Test
+    fun `a change made just before the app is left still leaves`() {
+        pair()
+        manager.start()
+        manager.onForeground()
+        await("up to date") { status()?.upToDate == true }
+
+        val last = insert("Juste avant de quitter")
+        manager.onBackground()
+        await("the last note on the computer") { computerStore.note(last) != null }
+        await("channel closed") { status()?.connected == false }
+    }
+
+    @Test
+    fun `a job synchronises once without the app on screen and closes the channel`() {
+        pair()
+        val mine = insert("Écrite hors ligne")
+        computerStore.put(COMPUTER_NOTE, Note(title = "En attente sur le PC"))
+        manager.start()
+
+        assertTrue(runBlocking { manager.syncOnce(15_000) })
+
+        assertEquals("Écrite hors ligne", computerStore.note(mine)?.title)
+        assertEquals("En attente sur le PC", title(COMPUTER_NOTE))
+        await("channel closed") { computer.server.connections.isEmpty() }
+        await("status not connected") { status()?.connected != true }
+        runBlocking {
+            assertNotNull(database.getSyncDao().getDevice(computer.local.id)?.lastSyncTimestamp)
+        }
+
+        // The computer is switched off: the job gives up, nothing is lost
+        computer.server.stop()
+        insert("Pour la prochaine fois")
+        assertFalse(runBlocking { manager.syncOnce(3_000) })
+        assertEquals(SyncProblem.UNREACHABLE, status()?.problem)
+    }
+
+    @Test
+    fun `a computer that moved on the network is found again`() {
+        val paired = pair()
+        // Where it was last reached, nothing answers any more
+        devices.paired.save(paired.copy(port = 1))
+        insert("À envoyer")
+        manager.start()
+        discovery.found(computer.discovered)
+        manager.onForeground()
+        await("found and up to date") { status()?.upToDate == true }
+        assertEquals(computer.server.port, devices.paired.all().single().port)
+    }
+
+    @Test
+    fun `a computer that forgot the phone is removed from the paired devices`() {
+        val paired = pair()
+        val identity = insert("Reste sur le téléphone")
+        manager.start()
+        manager.onForeground()
+        await("up to date") { status()?.upToDate == true }
+        runBlocking { assertNotNull(database.getSyncDao().getDevice(paired.id)) }
+
+        computer.devices.remove(devices.local.id)
+        await("pairing removed") { devices.paired.all().isEmpty() }
+        await("nothing kept for it") {
+            runBlocking { database.getSyncDao().getDevice(paired.id) == null }
+        }
+        assertEquals("Reste sur le téléphone", title(identity))
+        assertEquals(emptyMap<String, DeviceSyncStatus>(), manager.status.value)
+    }
+
+    private companion object {
+        const val COMPUTER_NOTE = "computernote00000000000000000001"
+
+        fun sha256(content: ByteArray): String =
+            MessageDigest.getInstance("SHA-256").digest(content).joinToString("") {
+                "%02x".format(it)
+            }
+    }
+}

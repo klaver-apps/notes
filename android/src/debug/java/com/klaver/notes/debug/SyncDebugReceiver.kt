@@ -2,69 +2,294 @@ package com.klaver.notes.debug
 
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.util.Log
+import androidx.work.OneTimeWorkRequest
+import androidx.work.WorkManager
+import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.FileAttachment
+import com.klaver.notes.data.model.Folder
+import com.klaver.notes.data.model.Label
+import com.klaver.notes.data.model.ListItem
+import com.klaver.notes.data.model.NoteViewMode
+import com.klaver.notes.data.model.Type
+import com.klaver.notes.data.sync.AttachmentHashes
+import com.klaver.notes.data.sync.NotesBeingEdited
+import com.klaver.notes.data.sync.SyncManager
+import com.klaver.notes.data.sync.SyncWorker
+import com.klaver.notes.data.sync.toNote
 import com.klaver.notes.data.sync.transport.SyncDevices
-import com.klaver.notes.shared.transport.Frame
-import java.io.IOException
+import com.klaver.notes.shared.sync.SyncFormat
+import com.klaver.notes.shared.transport.PairingSession
+import com.klaver.notes.shared.transport.SyncTransport
+import com.klaver.notes.utils.SUBFOLDER_IMAGES
+import com.klaver.notes.utils.getCurrentImagesDirectory
+import java.io.File
+import java.net.InetSocketAddress
 import kotlin.concurrent.thread
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
- * Debug builds only: lets a script try the channel with the paired devices, from adb.
+ * Debug builds only: lets a script do on the phone what a user would do in the app, and look at the
+ * result, for the trials of the synchronisation from adb (`scripts/sync-e2e.sh`).
  *
  * ```
- * adb shell am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver \
- *     -a com.klaver.notes.debug.SYNC_SEND --es text "hello"
- * adb logcat -s NotesSyncDebug
+ * adb shell am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC \
+ *     --es do <command> [--es title … --es body … --es id … --es label … --es file …]
+ * adb shell run-as com.klaver.notes cat files/sync-debug/result.json
  * ```
  *
- * Opens a channel to each paired device (where it was last reached), sends the text as a frame of
- * text, waits for one frame in answer and writes it to the log, then closes.
+ * Commands (`do`): `create` (a note: `title`, `body`, optional `label`, `image` = a file of
+ * `files/sync-debug/` to attach, `hidden` = true, `list` = true for a list whose items are the
+ * lines of `body`), `update` (`id` = identity of the note, `title`, `body`), `append` (`id`,
+ * `body`: a line added), `bin`, `delete` (for good), `label` (adds the label `label`),
+ * `rename-label` (`label`, `to`), `edit-begin` / `edit-end` (`id`: the note is open in an editor),
+ * `sync` (synchronises once, as the periodic job does), `job` (has WorkManager run the job of the
+ * synchronisation now), `dump` (everything, as JSON), `status`, `pair` (`host`, optional `port`:
+ * pairs with the computer there, accepted on this side) and `unpair` (forgets every paired device).
+ *
+ * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
+ * so that the script knows the command is done.
  */
 class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
-    private val sync: SyncDevices by inject()
+    private val devices: SyncDevices by inject()
+    private val manager: SyncManager by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_SEND) return
-        val text = intent.getStringExtra(EXTRA_TEXT) ?: "ping"
+        if (intent.action != ACTION) return
         val pending = goAsync()
+        val app = context.applicationContext as ContextWrapper
         thread(name = "notes-sync-debug") {
-            try {
-                val devices = sync.paired.all()
-                if (devices.isEmpty()) Log.i(TAG, "no paired device")
-                for (device in devices) {
-                    try {
-                        sync.client.connect(device).use { connection ->
-                            connection.sendText(text)
-                            val answer =
-                                when (val frame = connection.receive(ANSWER_TIMEOUT_MILLIS)) {
-                                    is Frame.Text -> "text \"${frame.text}\""
-                                    is Frame.Binary -> "${frame.bytes.size} bytes"
-                                    null -> "channel closed"
-                                }
-                            Log.i(TAG, "sent \"$text\" to ${device.name}, answer: $answer")
-                        }
-                    } catch (e: IOException) {
-                        Log.i(
-                            TAG,
-                            "failed with ${device.name}: ${e.javaClass.simpleName}: ${e.message}",
-                        )
+            val tag = intent.getStringExtra("tag").orEmpty()
+            val result =
+                try {
+                    runBlocking { run(app, intent) }
+                } catch (e: Exception) {
+                    Log.w(TAG, "failed", e)
+                    buildJsonObject {
+                        put("ok", false)
+                        put("error", "${e.javaClass.simpleName}: ${e.message}")
                     }
                 }
-            } catch (e: IOException) {
-                Log.i(TAG, "failed: ${e.message}")
-            } finally {
-                pending.finish()
+            val answer = buildJsonObject {
+                put("tag", tag)
+                result.forEach { (key, value) -> put(key, value) }
             }
+            val directory = File(app.filesDir, DIRECTORY).apply { mkdirs() }
+            val temporary = File(directory, "result.tmp")
+            temporary.writeText(answer.toString())
+            temporary.renameTo(File(directory, "result.json"))
+            Log.i(TAG, "done: ${intent.getStringExtra("do")} $tag")
+            pending.finish()
+        }
+    }
+
+    private suspend fun run(
+        app: ContextWrapper,
+        intent: Intent,
+    ): kotlinx.serialization.json.JsonObject {
+        val database = NotesDatabase.getDatabase(app).value ?: error("no database")
+        val notes = database.getBaseNoteDao()
+        val sync = database.getSyncDao()
+        fun text(name: String) = intent.getStringExtra(name)
+        suspend fun note(): BaseNote {
+            val id = text("id") ?: error("id missing")
+            return sync.getNoteBySyncId(id) ?: error("unknown note")
+        }
+        fun ok(vararg values: Pair<String, String?>) = buildJsonObject {
+            put("ok", true)
+            values.forEach { (key, value) -> put(key, value?.let(::JsonPrimitive) ?: JsonNull) }
+        }
+        val now = System.currentTimeMillis()
+        return when (val command = text("do")) {
+            "create" -> {
+                val list = text("list") == "true"
+                val body = text("body").orEmpty()
+                val image =
+                    text("image")?.let { name ->
+                        val source = File(File(app.filesDir, DIRECTORY), name)
+                        val local = java.util.UUID.randomUUID().toString() + ".png"
+                        source.copyTo(File(app.getCurrentImagesDirectory(), local))
+                        AttachmentHashes.of(app, SUBFOLDER_IMAGES, local)
+                        FileAttachment(local, name, "image/png")
+                    }
+                val label = text("label")
+                if (label != null) database.getLabelDao().insert(Label(label, 0))
+                val created =
+                    BaseNote(
+                        id = 0,
+                        type = if (list) Type.LIST else Type.NOTE,
+                        folder = Folder.NOTES,
+                        color = BaseNote.COLOR_DEFAULT,
+                        title = text("title").orEmpty(),
+                        pinned = false,
+                        timestamp = now,
+                        modifiedTimestamp = now,
+                        labels = listOfNotNull(label),
+                        body = if (list) "" else body,
+                        spans = emptyList(),
+                        items =
+                            if (!list) emptyList()
+                            else
+                                body.split("\n").mapIndexed { index, line ->
+                                    ListItem(line, false, false, index, mutableListOf())
+                                },
+                        images = listOfNotNull(image),
+                        files = emptyList(),
+                        audios = emptyList(),
+                        reminders = emptyList(),
+                        viewMode = NoteViewMode.EDIT,
+                        isPinnedToStatus = false,
+                        hidden = text("hidden") == "true",
+                    )
+                val noteId = notes.insert(created)
+                ok("id" to sync.getNoteSync(noteId)?.syncId)
+            }
+            "update" -> {
+                val before = note()
+                notes.insert(
+                    before.copy(
+                        title = text("title") ?: before.title,
+                        body = text("body") ?: before.body,
+                        modifiedTimestamp = now,
+                    )
+                )
+                ok()
+            }
+            "append" -> {
+                val before = note()
+                val line = text("body").orEmpty()
+                notes.insert(
+                    before.copy(
+                        body = if (before.body.isEmpty()) line else before.body + "\n" + line,
+                        modifiedTimestamp = now,
+                    )
+                )
+                ok()
+            }
+            "bin" -> ok().also { notes.move(longArrayOf(note().id), Folder.DELETED) }
+            "delete" -> ok().also { notes.delete(note().id) }
+            "label" -> ok().also { database.getLabelDao().insert(Label(text("label")!!, 0)) }
+            "rename-label" ->
+                ok().also { database.getCommonDao().updateLabel(text("label")!!, text("to")!!) }
+            "edit-begin" -> ok().also { NotesBeingEdited.begin(note().id) }
+            "edit-end" -> ok().also { NotesBeingEdited.end(note().id) }
+            "pair" -> {
+                // Asks the computer at `host` to be paired and accepts on this side: the script
+                // accepts on the computer, with the code its status shows
+                val host = text("host") ?: error("host missing")
+                val port = text("port")?.toIntOrNull() ?: SyncTransport.PORT
+                val session = devices.client.pair(InetSocketAddress(host, port))
+                session.accept()
+                val result = session.await()
+                buildJsonObject {
+                    put("ok", result == PairingSession.Result.PAIRED)
+                    put("result", result.name)
+                    put("code", session.code)
+                }
+            }
+            "unpair" -> {
+                devices.paired.all().forEach { devices.client.forget(it) }
+                ok()
+            }
+            "job" -> {
+                // The job itself, run by WorkManager now (the periodic one can't be run before its
+                // time): what the periodic job does when its time comes
+                WorkManager.getInstance(app)
+                    .enqueue(OneTimeWorkRequest.Builder(SyncWorker::class.java).build())
+                ok()
+            }
+            "sync" -> {
+                val done = manager.syncOnce(text("timeout")?.toLongOrNull() ?: SYNC_TIMEOUT_MILLIS)
+                buildJsonObject { put("ok", done) }
+            }
+            "status" ->
+                buildJsonObject {
+                    put("ok", true)
+                    put("device", devices.local.id)
+                    put("revision", sync.getRevision())
+                    put(
+                        "devices",
+                        JsonArray(
+                            devices.paired.all().map { device ->
+                                val status = manager.status.value[device.id]
+                                val kept = sync.getDevice(device.id)
+                                buildJsonObject {
+                                    put("id", device.id)
+                                    put("name", device.name)
+                                    put("host", device.host)
+                                    put("connected", status?.connected == true)
+                                    put("upToDate", status?.upToDate == true)
+                                    put("problem", status?.problem?.name)
+                                    put("lastSync", kept?.lastSyncTimestamp)
+                                    put("received", kept?.receivedRevision)
+                                    put("acknowledged", kept?.acknowledgedRevision)
+                                }
+                            }
+                        ),
+                    )
+                }
+            "dump" ->
+                buildJsonObject {
+                    put("ok", true)
+                    put("revision", sync.getRevision())
+                    put(
+                        "notes",
+                        JsonArray(
+                            notes.getAll().map { stored ->
+                                buildJsonObject {
+                                    put("id", sync.getNoteSync(stored.id)?.syncId)
+                                    put(
+                                        "note",
+                                        SyncFormat.json.encodeToJsonElement(
+                                            com.klaver.notes.shared.model.Note.serializer(),
+                                            stored.toNote(),
+                                        ),
+                                    )
+                                    put(
+                                        "files",
+                                        JsonArray(
+                                            stored.images.map { image ->
+                                                val hash =
+                                                    AttachmentHashes.of(
+                                                        app,
+                                                        SUBFOLDER_IMAGES,
+                                                        image.localName,
+                                                    )
+                                                buildJsonObject {
+                                                    put("name", image.localName)
+                                                    put("sha256", hash?.sha256)
+                                                }
+                                            }
+                                        ),
+                                    )
+                                }
+                            }
+                        ),
+                    )
+                    put("labels", JsonArray(sync.getLabels().map { JsonPrimitive(it.value) }))
+                    put(
+                        "deletedNotes",
+                        JsonArray(sync.getDeletedNotesSince(0).map { JsonPrimitive(it.syncId) }),
+                    )
+                }
+            else -> error("unknown command: $command")
         }
     }
 
     private companion object {
         const val TAG = "NotesSyncDebug"
-        const val ACTION_SEND = "com.klaver.notes.debug.SYNC_SEND"
-        const val EXTRA_TEXT = "text"
-        const val ANSWER_TIMEOUT_MILLIS = 8_000L
+        const val ACTION = "com.klaver.notes.debug.SYNC"
+        const val DIRECTORY = "sync-debug"
+        const val SYNC_TIMEOUT_MILLIS = 60_000L
     }
 }

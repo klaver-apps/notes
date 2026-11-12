@@ -2,7 +2,6 @@ package com.klaver.notes.desktop.sync
 
 import com.klaver.notes.shared.transport.DeviceIdentity
 import com.klaver.notes.shared.transport.DeviceKind
-import com.klaver.notes.shared.transport.Frame
 import com.klaver.notes.shared.transport.LocalDevice
 import com.klaver.notes.shared.transport.MemoryPairedDeviceStore
 import com.klaver.notes.shared.transport.PairedDevice
@@ -148,7 +147,7 @@ class SyncServiceTest {
     }
 
     @Test
-    fun pairedPhoneExchangesMessagesAndIsShownConnected() {
+    fun pairedPhoneIsShownConnected() {
         service.start()
         val computer = pair()
         val connection = phone.connect(computer)
@@ -163,16 +162,6 @@ class SyncServiceTest {
                 .jsonPrimitive
                 .boolean
         )
-
-        connection.sendText("bonjour")
-        assertEquals(Frame.Text("echo:bonjour"), connection.receive())
-        assertEquals("ok\n[\"bonjour\"]", control.execute("received"))
-        connection.sendBytes(byteArrayOf(1, 2, 3))
-        assertEquals(listOf<Byte>(1, 2, 3), (connection.receive() as Frame.Binary).bytes.toList())
-        val id = phoneDevices.all().single().let { service.state.value.devices.single().id }
-        assertEquals("ok", control.execute("send $id from the  computer"))
-        assertEquals(Frame.Text("from the  computer"), connection.receive())
-        assertEquals("error: device not connected", control.execute("send ${"0".repeat(32)} x"))
 
         connection.close()
         waitUntil { !service.state.value.devices.single().connected }

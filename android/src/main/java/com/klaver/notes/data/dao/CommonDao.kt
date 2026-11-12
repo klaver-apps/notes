@@ -13,7 +13,7 @@ import com.klaver.notes.data.model.LabelsInBaseNote
 import com.klaver.notes.data.model.SpanRepresentation
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.createNoteUrl
-import com.klaver.notes.data.model.getNoteIdFromUrl
+import com.klaver.notes.data.model.getNoteIdFromUrlOrNull
 import com.klaver.notes.data.model.getNoteTypeFromUrl
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.utils.NoteSplitUtils
@@ -158,9 +158,11 @@ abstract class CommonDao(private val database: NotesDatabase) {
             val updated = spans.map { span ->
                 if (span.link && span.linkData?.isNoteUrl() == true) {
                     val url = span.linkData!!
-                    val oldTargetId = url.getNoteIdFromUrl()
+                    // A link that names its note by its identity on every device (it came from
+                    // another device) needs no new id
+                    val oldTargetId = url.getNoteIdFromUrlOrNull()
                     val type = url.getNoteTypeFromUrl()
-                    val newTargetId = idMap[oldTargetId]
+                    val newTargetId = oldTargetId?.let { idMap[it] }
                     if (newTargetId != null) {
                         changed = true
                         span.copy(linkData = newTargetId.createNoteUrl(type))

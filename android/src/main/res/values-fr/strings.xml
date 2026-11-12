@@ -598,6 +598,13 @@
     <string name="sync_local_network_allow">Autoriser</string>
     <string name="sync_discovery_failed">Notes ne peut pas chercher sur le réseau local. Vérifie qu\'elle a le droit d\'utiliser le réseau.</string>
     <string name="sync_open_app_settings">Ouvrir les réglages de l\'app</string>
+    <string name="sync_status_syncing">Synchronisation…</string>
+    <string name="sync_status_synced">À jour</string>
+    <string name="sync_last_sync">Dernière synchronisation : %1$s</string>
+    <string name="sync_never_synced">Jamais synchronisé</string>
+    <string name="sync_update_this_device">Mets Notes à jour sur cet appareil pour synchroniser</string>
+    <string name="sync_update_other_device">Mets Notes à jour sur l\'autre appareil pour synchroniser</string>
+    <string name="sync_failed">Synchronisation interrompue, elle sera retentée</string>
     <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="sync_this_computer">Cet ordinateur</string>
     <string name="sync_visible_as">Visible sur le réseau local sous le nom « %1$s »</string>

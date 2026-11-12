@@ -13,7 +13,9 @@ import kotlinx.serialization.Serializable
  * The messages say what a device has; the order in which they are sent is up to the engine of the
  * synchronisation. A usual session: each device sends [SyncHello], then [SyncLabels], then its
  * [SyncChanges] since what the other acknowledged, and answers those of the other with a [SyncAck];
- * the attachments are asked for with [SyncAttachmentRequest].
+ * the attachments are asked for with [SyncAttachmentRequest]; a device with nothing left to send
+ * says so with [SyncSettled]. The order is the one of
+ * [com.klaver.notes.shared.sync.engine.SyncSession].
  */
 @Serializable sealed interface SyncMessage
 
@@ -50,11 +52,18 @@ data class SyncHello(
  * the notes, whose labels are named by their text.
  *
  * @property deleted the identities of the labels deleted on the device (its traces of deletion)
+ * @property base the fingerprint of the labels the sender keeps as the base of the merge with the
+ *   receiver ([com.klaver.notes.shared.sync.engine.labelsFingerprint]), empty if it keeps none. The
+ *   receiver only merges against its own base if it is the same one: two devices that don't agree
+ *   on what they last had in common (a session cut short) merge without base, both alike
  */
 @Serializable
 @SerialName("labels")
-data class SyncLabels(val labels: List<SyncLabel>, val deleted: List<String> = emptyList()) :
-    SyncMessage
+data class SyncLabels(
+    val labels: List<SyncLabel>,
+    val deleted: List<String> = emptyList(),
+    val base: String = "",
+) : SyncMessage
 
 /**
  * @property id the identity of the label on every device, kept when it is renamed
@@ -86,6 +95,12 @@ data class SyncChanges(
  * @property revision the revision of its last change on the sending device
  * @property attachments the fingerprint of the file of each attachment of [note] (images, files,
  *   recordings): the receiver asks for those it doesn't have
+ * @property labelIds the identity of each label of [note] ([Note.labels], same order; an empty text
+ *   for a label that has none): the receiver gives the note the text its own label of this identity
+ *   has now, whatever was renamed on either device while the note was on its way
+ * @property after this version was made after the sender merged the version of this note that was
+ *   in the [SyncChanges] number [after] of the receiver (counted from 1 in the session): it comes
+ *   from that version, even if the acknowledgement of that message is not there yet. 0: none
  */
 @Serializable
 data class SyncNoteChange(
@@ -93,15 +108,24 @@ data class SyncNoteChange(
     val revision: Long = 0,
     val note: Note,
     val attachments: List<SyncAttachmentRef> = emptyList(),
+    val labelIds: List<String> = emptyList(),
+    val after: Long = 0,
 )
 
 /**
  * A note deleted for good (not a note put in the bin, which is a change of its folder).
  *
  * @property timestamp the date of the deletion on the clock of the sending device, for information
+ * @property after see [SyncNoteChange.after]: the note was deleted after the sender had merged that
+ *   version of it
  */
 @Serializable
-data class SyncNoteDeletion(val id: String, val revision: Long = 0, val timestamp: Long = 0)
+data class SyncNoteDeletion(
+    val id: String,
+    val revision: Long = 0,
+    val timestamp: Long = 0,
+    val after: Long = 0,
+)
 
 @Serializable
 enum class AttachmentKind {
@@ -161,4 +185,39 @@ data class SyncAttachmentData(
     val size: Long,
     val offset: Long = 0,
     val length: Long = 0,
+) : SyncMessage
+
+/**
+ * The sending device has nothing more to send for now: its changes are sent and acknowledged, those
+ * it received are applied, no attachment is on its way in either direction. Sent again each time it
+ * comes back to rest. When both devices are at rest and each one has seen everything the other
+ * sent, the synchronisation is done (until the next change).
+ *
+ * @property seen how many messages of the receiver the sender had read when it came to rest, these
+ *   messages of rest not counted: the receiver knows whether the sender has read all it sent
+ */
+@Serializable @SerialName("settled") data class SyncSettled(val seen: Long = 0) : SyncMessage
+
+/** The file [name] of the attachments of kind [kind]. */
+@Serializable data class SyncAttachmentName(val kind: AttachmentKind, val name: String)
+
+/**
+ * Asks for the fingerprints of files that notes of the sender name and that it doesn't hold, when
+ * they were not given with the notes (the device that sent the notes didn't hold the files then).
+ * Answered by a [SyncAttachmentFiles] with those the receiver holds.
+ */
+@Serializable
+@SerialName("attachment-query")
+data class SyncAttachmentQuery(val files: List<SyncAttachmentName>) : SyncMessage
+
+/**
+ * The fingerprints of files the sender holds: the answer to a [SyncAttachmentQuery] ([answer] is
+ * then set, the list has the files asked for that the sender holds), or the files of notes it sent
+ * before it held them.
+ */
+@Serializable
+@SerialName("attachment-files")
+data class SyncAttachmentFiles(
+    val files: List<SyncAttachmentRef> = emptyList(),
+    val answer: Boolean = false,
 ) : SyncMessage

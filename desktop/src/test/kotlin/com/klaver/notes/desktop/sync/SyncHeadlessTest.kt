@@ -3,9 +3,14 @@ package com.klaver.notes.desktop.sync
 import com.klaver.notes.desktop.EXIT_ALREADY_RUNNING
 import com.klaver.notes.desktop.EXIT_NOT_RUNNING
 import com.klaver.notes.desktop.LOG_FILE
+import com.klaver.notes.desktop.data.containsPlainText
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.sync.engine.MemorySyncStore
+import com.klaver.notes.shared.sync.engine.SyncEnd
+import com.klaver.notes.shared.sync.engine.SyncRunner
+import com.klaver.notes.shared.sync.engine.SyncSession
 import com.klaver.notes.shared.transport.DeviceIdentity
 import com.klaver.notes.shared.transport.DeviceKind
-import com.klaver.notes.shared.transport.Frame
 import com.klaver.notes.shared.transport.LocalDevice
 import com.klaver.notes.shared.transport.MemoryPairedDeviceStore
 import com.klaver.notes.shared.transport.PairingSession
@@ -17,23 +22,27 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * The app without a window, in another process, as a script drives it: a phone (played by
- * [SyncClient]) is paired with it, exchanges a message, and is forgotten; everything on the app is
- * done with `--control` commands.
+ * [SyncClient] and a device in memory) is paired with it, synchronises its notes with it, and is
+ * forgotten; everything on the app is done with `--control` commands.
  */
 class SyncHeadlessTest {
     private val dataDir: File = Files.createTempDirectory("notes-sync-headless").toFile()
@@ -77,7 +86,7 @@ class SyncHeadlessTest {
     }
 
     @Test
-    fun phoneIsPairedExchangesAMessageAndIsForgotten() {
+    fun phoneIsPairedSynchronisesAndIsForgotten() {
         assertEquals(EXIT_NOT_RUNNING, control("status").first)
 
         val app = launch("--headless", "--sync-port", "0", "--no-discovery")
@@ -95,7 +104,8 @@ class SyncHeadlessTest {
         assertEquals(EXIT_ALREADY_RUNNING, second.exitValue())
 
         val phoneDevices = MemoryPairedDeviceStore()
-        val phone = SyncClient(newPhone("Pixel 7"), phoneDevices)
+        val phoneDevice = newPhone("Pixel 7")
+        val phone = SyncClient(phoneDevice, phoneDevices)
         assertEquals(
             Refusal.PAIRING_CLOSED,
             assertThrows(RefusedException::class.java) { phone.pair(address) }.refusal,
@@ -110,17 +120,31 @@ class SyncHeadlessTest {
         val computer = phoneDevices.all().single()
         assertEquals(status.getValue("id").jsonPrimitive.content, computer.id)
 
+        // The phone synchronises: its note goes to the app, the one made on the app comes back
+        val phoneStore = MemorySyncStore("phone-database", ::sha256)
+        phoneStore.put("phonenote0000000000000000000001", Note(title = "Écrit sur le téléphone"))
+        val computerNote = ok("""note create {"title":"Écrit sur le PC","body":"bonjour du PC"}""")
         val connection = phone.connect(computer)
-        connection.sendText("bonjour du téléphone")
-        assertEquals(Frame.Text("echo:bonjour du téléphone"), connection.receive())
+        val runner =
+            SyncRunner(
+                connection,
+                SyncSession(phoneStore, phoneDevice.id, computer.id, System::currentTimeMillis),
+            )
+        val ended = LinkedBlockingQueue<SyncEnd>()
+        thread(isDaemon = true) { ended += runner.run() }
+        assertTrue(runner.awaitSettled(30_000))
+        ok("sync wait 30000")
+        assertEquals("bonjour du PC", phoneStore.note(computerNote)?.body)
+        assertTrue("Écrit sur le téléphone" in ok("note get phonenote0000000000000000000001"))
+        // A change made on the app while the phone is connected reaches it at once
+        ok("""note update $computerNote {"title":"Écrit sur le PC","body":"modifié sur le PC"}""")
+        waitUntil { phoneStore.note(computerNote)?.body == "modifié sur le PC" }
         val devices = Json.parseToJsonElement(ok("status")).jsonObject.getValue("devices").jsonArray
         val paired = devices.single().jsonObject
         assertEquals("Pixel 7", paired.getValue("name").jsonPrimitive.content)
         assertEquals("true", paired.getValue("connected").jsonPrimitive.content)
+        assertTrue(paired.getValue("lastSync").jsonPrimitive.long > 0)
         val phoneId = paired.getValue("id").jsonPrimitive.content
-        ok("send $phoneId bonjour du PC")
-        assertEquals(Frame.Text("bonjour du PC"), connection.receive())
-        assertEquals("[\"bonjour du téléphone\"]", ok("received"))
 
         // An unknown device is refused
         val stranger = SyncClient(newPhone("Stranger"), MemoryPairedDeviceStore())
@@ -131,7 +155,7 @@ class SyncHeadlessTest {
 
         // A forgotten device loses its channel and can't open another one
         ok("forget $phoneId")
-        assertNull(connection.receive())
+        ended.poll(10, TimeUnit.SECONDS) ?: error("The session of the phone goes on")
         assertEquals(
             Refusal.UNPAIRED,
             assertThrows(RefusedException::class.java) { phone.connect(computer) }.refusal,
@@ -146,14 +170,16 @@ class SyncHeadlessTest {
                 "Synchro : écoute sur le port $port",
                 "Demande d'appairage de « Pixel 7 »",
                 "Canal ouvert avec « Pixel 7 »",
-                "Trame de texte reçue de « Pixel 7 » : 20 caractères",
+                "Synchronisation à jour avec l'appareil $phoneId",
                 "Appareil refusé (UNPAIRED) : « Stranger »",
                 "Appareil oublié : « Pixel 7 »",
             )) {
             assertTrue("$line\n$text", line in text)
         }
-        // What the devices say to each other is never in the log
+        // What the devices say to each other is never in the log, nor anywhere in clear
         assertTrue("bonjour" !in text)
+        assertTrue("téléphone" !in text)
+        assertFalse(containsPlainText(dataDir, "Écrit sur le"))
         assertEquals(EXIT_NOT_RUNNING, control("status").first)
     }
 
@@ -164,3 +190,6 @@ class SyncHeadlessTest {
         return LocalDevice(identity, name, DeviceKind.PHONE)
     }
 }
+
+internal fun sha256(content: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }

@@ -1,0 +1,976 @@
+package com.klaver.notes.shared.sync.engine
+
+import com.klaver.notes.shared.merge.LabelSet
+import com.klaver.notes.shared.merge.MergeAction
+import com.klaver.notes.shared.merge.MergeOptions
+import com.klaver.notes.shared.merge.hash128
+import com.klaver.notes.shared.merge.mergeLabels
+import com.klaver.notes.shared.merge.mergeNote
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.SyncAck
+import com.klaver.notes.shared.sync.SyncAttachmentData
+import com.klaver.notes.shared.sync.SyncAttachmentFiles
+import com.klaver.notes.shared.sync.SyncAttachmentName
+import com.klaver.notes.shared.sync.SyncAttachmentQuery
+import com.klaver.notes.shared.sync.SyncAttachmentRef
+import com.klaver.notes.shared.sync.SyncAttachmentRequest
+import com.klaver.notes.shared.sync.SyncChanges
+import com.klaver.notes.shared.sync.SyncDecoded
+import com.klaver.notes.shared.sync.SyncFormat
+import com.klaver.notes.shared.sync.SyncHello
+import com.klaver.notes.shared.sync.SyncLabel
+import com.klaver.notes.shared.sync.SyncLabels
+import com.klaver.notes.shared.sync.SyncMessage
+import com.klaver.notes.shared.sync.SyncNoteChange
+import com.klaver.notes.shared.sync.SyncSettled
+
+/** Why a session can't go on. */
+enum class SyncFailure {
+    /** The other device writes a format this app can't read without losing something. */
+    UPDATE_THIS_APP,
+
+    /** The other device can't read what this app writes. */
+    UPDATE_OTHER_APP,
+
+    /** The other device doesn't follow the protocol. */
+    PROTOCOL,
+}
+
+/**
+ * Sizes of what a session sends at once.
+ *
+ * @property notesPerBatch the most notes in one message
+ * @property charsPerBatch a message of notes is cut once its notes weigh this many characters
+ * @property batchesInFlight the most messages of notes sent and not acknowledged yet
+ * @property fileChunkBytes the size of the pieces of a file (`SyncTransport.FILE_CHUNK_BYTES`)
+ * @property applyAttempts how many times a merge is computed again when the notes keep changing
+ */
+data class SyncLimits(
+    val notesPerBatch: Int = 50,
+    val charsPerBatch: Int = 1_000_000,
+    val batchesInFlight: Int = 4,
+    val fileChunkBytes: Int = 256 * 1024,
+    val applyAttempts: Int = 8,
+)
+
+/**
+ * Something to send: a message ([text], `SyncFormat.encode`), followed by [bytes] on the channel
+ * when it announces a piece of a file.
+ */
+class Outgoing(val text: String, val bytes: ByteArray? = null)
+
+/**
+ * A session of synchronisation with one paired device, on one channel: what this device says and
+ * what it does of what the other one says. Both devices run the same code; nothing here knows the
+ * network, the threads or the database: the caller sends what [nextOutgoing] gives, hands over what
+ * it receives ([receive]), and says when something changed on this device ([localChanged]). The
+ * session reads and writes the device through [store].
+ *
+ * The order of a session:
+ * 1. **`SyncHello`** both ways. Each device says where it stands with the other one. If the two
+ *    don't agree (a database made anew, revisions that went back, one that forgot the other), both
+ *    forget their bases and everything is compared again, which loses nothing.
+ * 2. **Labels**: each device sends all its labels (`SyncLabels`), and merges those it receives
+ *    (`mergeLabels`) each time it receives some. A device sends its labels again whenever they are
+ *    not those it last sent: after a merge that changed them, or a change of the user. The labels a
+ *    device holds once it has merged those it received, when they are the same, are what both have
+ *    in common: the base of the next merge, used when both devices kept the same one.
+ * 3. **Notes**, once the labels of the other device are merged: `SyncChanges` with what changed
+ *    since what the other device has, in the order of the revisions, cut in several messages when
+ *    there is much. Each note received is merged (`mergeNote`) with the note of this device and the
+ *    base kept for this pair of devices, then the message is acknowledged (`SyncAck`, one for each
+ *    `SyncChanges`, in order). The version sent becomes the base when it is acknowledged.
+ * 4. **Files**: a note received names files this device doesn't hold; it asks for them one at a
+ *    time by their fingerprint (`SyncAttachmentRequest`, from where an earlier reception stopped)
+ *    and gets them in pieces (`SyncAttachmentData`, each followed by its bytes).
+ * 5. **`SyncSettled`** when a device has nothing left to send or to wait for. When both have said
+ *    so and have read everything of each other, the session [isSettled]: the date is kept, and a
+ *    caller that only wanted one synchronisation can close the channel. The session goes on as long
+ *    as the channel is open: a change on either device restarts at step 2.
+ *
+ * A note open in an editor ([SyncStore.isEditing]) is not written: what is received for it waits,
+ * with the acknowledgement of its message, until the editor is closed. A session cut at any point
+ * is taken up by the next one: nothing is acknowledged before it is written, and applying twice
+ * changes nothing.
+ *
+ * Not safe for several threads: the caller calls one function at a time.
+ *
+ * @param localDevice the identity of this device
+ * @param peer the identity of the other device, as its channel proved it
+ * @param clock milliseconds, for the date of the last synchronisation
+ */
+class SyncSession(
+    private val store: SyncStore,
+    private val localDevice: String,
+    private val peer: String,
+    private val clock: () -> Long,
+    private val options: MergeOptions = MergeOptions(),
+    private val limits: SyncLimits = SyncLimits(),
+) {
+    /** Set when the session can't go on; nothing is sent nor applied any more. */
+    var failure: SyncFailure? = null
+        private set
+
+    private var closed = false
+    private var helloSent = false
+    private var peerHello: SyncHello? = null
+
+    /** The revision of this device up to which the other one was sent the changes. */
+    private var sendSince = 0L
+
+    /** The labels last sent in this session, and those last received. */
+    private var labelsSent: Set<SyncLabel>? = null
+    private var labelsGot: Set<SyncLabel>? = null
+    private var labelsReceived = false
+
+    /**
+     * The two devices don't keep the same base for their labels (a session was cut between the
+     * merge of one and the merge of the other): until they hold the same labels again, both merge
+     * without base, which gives the same labels on both.
+     */
+    private var labelsBaseless = false
+    private var labelsResend = false
+
+    /** Something may have changed on this device since the labels and the notes were last read. */
+    private var dirty = true
+
+    /**
+     * A message of notes sent and not acknowledged yet.
+     *
+     * @property serial its number among those of this session, from 1
+     * @property entries each note sent, as it is kept as a base; `null` for a deletion
+     */
+    private class SentBatch(
+        val serial: Long,
+        val upTo: Long,
+        val entries: List<Pair<String, Note?>>,
+    )
+
+    private val sentBatches = ArrayDeque<SentBatch>()
+    private var sentSerial = 0L
+
+    /**
+     * For the notes merged in this session: the number of the message of the other device whose
+     * version was merged last (what this device then sends of the note comes after it,
+     * [SyncNoteChange.after]), and the number of the last message this device had sent then.
+     */
+    private val mergedFrom = HashMap<String, Long>()
+    private val mergedSince = HashMap<String, Long>()
+
+    /**
+     * The notes of which the other device acknowledged a version while a version it made before
+     * still waits here: it merged the two, and doesn't hold the one that waits any more.
+     */
+    private val crossedAcknowledged = HashSet<String>()
+
+    private class Item(
+        val id: String,
+        val note: Note?,
+        val refs: List<SyncAttachmentRef>,
+        val labelIds: List<String> = emptyList(),
+        val after: Long = 0,
+    )
+
+    private class ReceivedBatch(
+        val number: Long,
+        val upTo: Long,
+        val items: MutableList<Item>,
+        val merged: MutableList<String> = ArrayList(),
+    )
+
+    /** Messages of notes received and not acknowledged yet, the oldest first. */
+    private val received = ArrayDeque<ReceivedBatch>()
+    private var receivedNumber = 0L
+    private val acks = ArrayDeque<SyncAck>()
+    private val answers = ArrayDeque<SyncAttachmentFiles>()
+
+    /** Files to ask for, by fingerprint: the files of the notes that will have this content. */
+    private val wanted = LinkedHashMap<String, MutableList<SyncAttachmentRef>>()
+
+    /** Contents the other device doesn't have, or that came wrong: not asked again here. */
+    private val unavailable = HashSet<String>()
+
+    /**
+     * Files that notes of this device name, that it doesn't hold and whose fingerprint it doesn't
+     * know (the notes came without it): to ask the other device about, once.
+     */
+    private val unknown = LinkedHashSet<SyncAttachmentName>()
+    private val asked = HashSet<SyncAttachmentName>()
+    private var askPending = false
+
+    /**
+     * Files the other device may miss and that this one didn't hold when it sent their notes, or
+     * when it was asked: told as soon as it holds them.
+     */
+    private val owed = LinkedHashSet<SyncAttachmentName>()
+    private var filesChanged = false
+
+    private class Download(val sha256: String, val incoming: IncomingAttachment)
+
+    private var download: Download? = null
+    private var expectedBytes: SyncAttachmentData? = null
+
+    private class Upload(val sha256: String, val source: AttachmentSource, var offset: Long)
+
+    private val uploads = ArrayDeque<SyncAttachmentRequest>()
+    private var upload: Upload? = null
+
+    /** Messages sent and read, those of rest not counted. */
+    private var sentCount = 0L
+    private var receivedCount = 0L
+
+    /** What the other device had read when it last said it was at rest, if it still is. */
+    private var peerSeen: Long? = null
+
+    /** [receivedCount] when this device last said it was at rest, if nothing was sent since. */
+    private var restToldAt: Long? = null
+    private var syncedRecorded = false
+
+    /** Whether the other device said hello: who it is and where it stands is known. */
+    val isStarted: Boolean
+        get() = peerHello != null
+
+    /**
+     * Whether both devices have everything of each other, and said so: nothing is on its way in
+     * either direction. `false` again as soon as something changes on either device.
+     */
+    val isSettled: Boolean
+        get() =
+            failure == null &&
+                !closed &&
+                isAtRest() &&
+                restToldAt == receivedCount &&
+                peerSeen == sentCount &&
+                labelsGot == labelsSent
+
+    /** Whether what was received waits for a note to be closed in its editor. */
+    val isWaitingForEditor: Boolean
+        get() = received.any { it.items.isNotEmpty() }
+
+    /** Whether a file is being received or sent. */
+    val isTransferringFiles: Boolean
+        get() = download != null || upload != null || uploads.isNotEmpty()
+
+    /**
+     * The next thing to send, `null` when there is nothing to send now: until something is received
+     * or changes on this device.
+     */
+    fun nextOutgoing(): Outgoing? {
+        if (failure != null || closed) return null
+        val outgoing = nextMessage()
+        recordSettled()
+        return outgoing
+    }
+
+    /** A message received. */
+    fun receive(text: String) {
+        if (failure != null || closed) return
+        if (expectedBytes != null) return fail(SyncFailure.PROTOCOL)
+        when (val decoded = SyncFormat.decode(text)) {
+            is SyncDecoded.Message -> handle(decoded.message)
+            is SyncDecoded.TooNew -> fail(SyncFailure.UPDATE_THIS_APP)
+            is SyncDecoded.TooOld -> fail(SyncFailure.UPDATE_OTHER_APP)
+            // A kind of message of a newer version, that this one can leave out
+            is SyncDecoded.Unknown -> Unit
+            is SyncDecoded.Malformed -> fail(SyncFailure.PROTOCOL)
+        }
+        recordSettled()
+    }
+
+    /** Bytes received: the piece of a file that the last message announced. */
+    fun receive(bytes: ByteArray) {
+        if (failure != null || closed) return
+        val header = expectedBytes ?: return fail(SyncFailure.PROTOCOL)
+        expectedBytes = null
+        if (bytes.size.toLong() != header.length) return fail(SyncFailure.PROTOCOL)
+        val current = download
+        // Not asked for, or given up meanwhile: left out
+        if (current == null || current.sha256 != header.sha256) return
+        if (header.offset != current.incoming.length) {
+            giveUp(current)
+        } else {
+            current.incoming.write(bytes)
+            if (current.incoming.length >= header.size) finish(current)
+        }
+        recordSettled()
+    }
+
+    /**
+     * Something may have changed on this device (a note, a label, a note closed in its editor): the
+     * session looks at it the next time [nextOutgoing] is called.
+     */
+    fun localChanged() {
+        if (failure != null || closed) return
+        dirty = true
+        filesChanged = true
+        if (labelsReceived) processReceived()
+        recordSettled()
+    }
+
+    /** The channel is over: releases the files being read and written. */
+    fun close() {
+        if (closed) return
+        closed = true
+        download?.incoming?.close()
+        download = null
+        upload?.source?.close()
+        upload = null
+    }
+
+    // --- Sending ---
+
+    private fun nextMessage(): Outgoing? {
+        if (!helloSent) {
+            helloSent = true
+            return send(hello())
+        }
+        if (peerHello == null) return null
+        acks.removeFirstOrNull()?.let {
+            return send(it)
+        }
+        answers.removeFirstOrNull()?.let {
+            return send(it)
+        }
+        if (dirty || labelsResend) {
+            // The labels before the notes, which name them by their text
+            val labels = store.labels()
+            val current = labels.labels.toSet()
+            if (labelsResend || current != labelsSent) {
+                labelsResend = false
+                labelsSent = current
+                val base =
+                    store.labelsBase(peer)?.takeUnless { labelsBaseless }?.let(::labelsFingerprint)
+                return send(SyncLabels(labels.labels, labels.deleted.sorted(), base.orEmpty()))
+            }
+        }
+        if (!labelsReceived) return null
+        nextQuery()?.let {
+            return send(it)
+        }
+        nextRequest()?.let {
+            return send(it)
+        }
+        nextOwed()?.let {
+            return send(it)
+        }
+        if (dirty && sentBatches.size < limits.batchesInFlight) {
+            nextChanges()?.let {
+                return send(it)
+            }
+            dirty = false
+        }
+        nextChunk()?.let {
+            return it
+        }
+        if (isAtRest() && peerSeen == sentCount && labelsGot != labelsSent) {
+            // Both devices are done and don't hold the same labels: each merged those of the
+            // other against another base. Merged again without base, they come out the same
+            labelsBaseless = true
+            labelsResend = true
+            return nextMessage()
+        }
+        if (isAtRest() && restToldAt != receivedCount) {
+            restToldAt = receivedCount
+            return Outgoing(SyncFormat.encode(SyncSettled(receivedCount)))
+        }
+        return null
+    }
+
+    private fun send(message: SyncMessage, bytes: ByteArray? = null): Outgoing {
+        sentCount++
+        restToldAt = null
+        return Outgoing(SyncFormat.encode(message), bytes)
+    }
+
+    private fun hello(): SyncHello {
+        val state = store.peerState(peer)
+        return SyncHello(
+            device = localDevice,
+            database = store.databaseId(),
+            revision = store.revision(),
+            received = state?.receivedRevision ?: 0,
+            receivedDatabase = state?.databaseId,
+        )
+    }
+
+    private fun nextChanges(): SyncChanges? {
+        val local = store.changesSince(peer, sendSince, limits.notesPerBatch)
+        var notes = local.notes
+        var more = local.moreNotes
+        var chars = 0
+        var count = 0
+        for (note in notes) {
+            chars += SyncFormat.encodeNote(note.note).length
+            count++
+            if (chars >= limits.charsPerBatch) break
+        }
+        if (count < notes.size) {
+            notes = notes.take(count)
+            more = true
+        }
+        val upTo = if (more) notes.last().revision else local.revision
+        val deleted = local.deleted.filter { it.revision <= upTo }
+        if (upTo > sendSince) sendSince = upTo
+        if (notes.isEmpty() && deleted.isEmpty()) return null
+        for (note in notes) {
+            val held = note.attachments.mapTo(HashSet()) { it.kind to it.name }
+            for ((kind, name) in note.note.attachmentKeys()) {
+                if ((kind to name) !in held) owed += SyncAttachmentName(kind, name)
+            }
+        }
+        val names = LabelNames(store.labels().labels)
+        val changes =
+            SyncChanges(
+                notes =
+                    notes.map {
+                        SyncNoteChange(
+                            it.id,
+                            it.revision,
+                            it.note,
+                            it.attachments,
+                            it.note.labels.map { text -> names.idOf(text).orEmpty() },
+                            mergedFrom[it.id] ?: 0,
+                        )
+                    },
+                deleted = deleted.map { it.copy(after = mergedFrom[it.id] ?: 0) },
+                upTo = upTo,
+                more = more,
+            )
+        sentBatches.addLast(
+            SentBatch(
+                ++sentSerial,
+                upTo,
+                changes.notes.map { it.id to names.tagged(it.note) } +
+                    changes.deleted.map { it.id to null },
+            )
+        )
+        if (!more) dirty = false
+        return changes
+    }
+
+    private fun nextQuery(): SyncAttachmentQuery? {
+        if (askPending || unknown.isEmpty()) return null
+        val files = unknown.filter { asked.add(it) }
+        unknown.clear()
+        if (files.isEmpty()) return null
+        askPending = true
+        return SyncAttachmentQuery(files)
+    }
+
+    /** The files owed to the other device that this one holds now. */
+    private fun nextOwed(): SyncAttachmentFiles? {
+        if (!filesChanged) return null
+        filesChanged = false
+        val held = owed.mapNotNull { store.attachmentRef(it.kind, it.name) }
+        if (held.isEmpty()) return null
+        owed.removeAll { name -> held.any { it.kind == name.kind && it.name == name.name } }
+        return SyncAttachmentFiles(held)
+    }
+
+    private fun nextRequest(): SyncAttachmentRequest? {
+        if (download != null) return null
+        val entries = wanted.entries.iterator()
+        while (entries.hasNext()) {
+            val (sha256, refs) = entries.next()
+            if (sha256 in unavailable) continue
+            // Came meanwhile, or the same content is here under another name
+            val missing = refs.filterNot {
+                store.hasAttachment(it.kind, it.name) || store.adoptAttachment(it)
+            }
+            if (missing.size < refs.size) filesChanged = true
+            if (missing.isEmpty()) {
+                entries.remove()
+                continue
+            }
+            refs.clear()
+            refs += missing
+            val incoming = store.receiveAttachment(sha256)
+            download = Download(sha256, incoming)
+            return SyncAttachmentRequest(sha256, incoming.length)
+        }
+        return null
+    }
+
+    private fun nextChunk(): Outgoing? {
+        var current = upload
+        if (current == null) {
+            val request = uploads.removeFirstOrNull() ?: return null
+            val source =
+                store.openAttachment(request.sha256)
+                    ?: return send(SyncAttachmentData(request.sha256, size = -1))
+            val offset = request.offset.coerceIn(0, source.size)
+            if (offset > 0) source.skip(offset)
+            current = Upload(request.sha256, source, offset)
+            upload = current
+        }
+        val size = current.source.size
+        val length = minOf(limits.fileChunkBytes.toLong(), size - current.offset).toInt()
+        val bytes = ByteArray(length)
+        var read = 0
+        while (read < length) {
+            val count = current.source.read(bytes, read, length - read)
+            if (count <= 0) break
+            read += count
+        }
+        if (read < length) {
+            // Shorter than it said: the other device is told it can't be had
+            current.source.close()
+            upload = null
+            return send(SyncAttachmentData(current.sha256, size = -1))
+        }
+        val header = SyncAttachmentData(current.sha256, size, current.offset, length.toLong())
+        current.offset += length
+        if (current.offset >= size) {
+            current.source.close()
+            upload = null
+        }
+        return send(header, bytes.takeIf { length > 0 })
+    }
+
+    private fun isAtRest(): Boolean =
+        peerHello != null &&
+            labelsReceived &&
+            !dirty &&
+            sentBatches.isEmpty() &&
+            received.isEmpty() &&
+            acks.isEmpty() &&
+            answers.isEmpty() &&
+            download == null &&
+            !askPending &&
+            unknown.isEmpty() &&
+            wanted.keys.all { it in unavailable } &&
+            uploads.isEmpty() &&
+            upload == null
+
+    private fun recordSettled() {
+        if (!isSettled) {
+            syncedRecorded = false
+        } else if (!syncedRecorded) {
+            syncedRecorded = true
+            store.markSynced(peer, clock())
+        }
+    }
+
+    // --- Receiving ---
+
+    private fun fail(reason: SyncFailure) {
+        failure = reason
+        close()
+    }
+
+    private fun handle(message: SyncMessage) {
+        if (message is SyncSettled) {
+            peerSeen = message.seen
+            return
+        }
+        receivedCount++
+        peerSeen = null
+        if (message is SyncHello) return onHello(message)
+        if (peerHello == null) return fail(SyncFailure.PROTOCOL)
+        when (message) {
+            is SyncLabels -> onLabels(message)
+            is SyncChanges -> onChanges(message)
+            is SyncAck -> onAck()
+            is SyncAttachmentRequest -> uploads.addLast(message)
+            is SyncAttachmentData -> onAttachmentData(message)
+            is SyncAttachmentQuery -> onQuery(message)
+            is SyncAttachmentFiles -> onFiles(message)
+            else -> Unit
+        }
+    }
+
+    private fun onHello(hello: SyncHello) {
+        if (peerHello != null || hello.device != peer) return fail(SyncFailure.PROTOCOL)
+        if (!SyncFormat.compatible(hello.version, hello.readableSince)) {
+            val tooNew = hello.readableSince > SyncFormat.VERSION
+            return fail(if (tooNew) SyncFailure.UPDATE_THIS_APP else SyncFailure.UPDATE_OTHER_APP)
+        }
+        var state = store.peerState(peer) ?: SyncPeerState()
+        // Its database was made anew, or an older copy of it was put back
+        val peerStartedAgain =
+            (state.databaseId != null && state.databaseId != hello.database) ||
+                hello.revision < state.receivedRevision
+        // What it knows of this device is about another database, or about revisions to come
+        val startedAgain =
+            (hello.receivedDatabase != null && hello.receivedDatabase != store.databaseId()) ||
+                hello.received > store.revision()
+        // One of the two devices kept nothing of the other (forgotten, then paired again)
+        val forgotten = (hello.receivedDatabase == null) != (state.databaseId == null)
+        if (peerStartedAgain || startedAgain || forgotten) {
+            // Both devices come to the same conclusion from the two hellos: both start again
+            store.resetPeer(peer)
+            state = SyncPeerState()
+            sendSince = 0
+        } else {
+            sendSince = hello.received
+        }
+        store.putPeerState(peer, state.copy(databaseId = hello.database))
+        if (hello.received > state.acknowledgedRevision) acknowledgeLost(state, hello.received)
+        for (ref in store.pendingAttachments()) want(ref)
+        unknown += store.unknownAttachments()
+        peerHello = hello
+    }
+
+    /**
+     * The other device applied the changes of this one up to [upTo], but its acknowledgements never
+     * came (the channel was cut): the notes sent then and not changed since are what it holds, they
+     * become the bases as its acknowledgements would have made them.
+     */
+    private fun acknowledgeLost(state: SyncPeerState, upTo: Long) {
+        var since = state.acknowledgedRevision
+        while (true) {
+            val local = store.changesSince(peer, since, limits.notesPerBatch)
+            val notes = local.notes.filter { it.revision <= upTo }
+            val reached =
+                if (local.moreNotes && notes.size == local.notes.size) notes.last().revision
+                else upTo
+            val names = LabelNames(store.labels().labels)
+            val bases = ArrayList<Pair<String, Note?>>()
+            notes.mapTo(bases) { it.id to names.tagged(it.note) }
+            local.deleted.filter { it.revision <= reached }.mapTo(bases) { it.id to null }
+            store.acknowledged(peer, reached, bases)
+            if (reached >= upTo) return
+            since = reached
+        }
+    }
+
+    private fun onLabels(message: SyncLabels) {
+        val remote = LabelSet(message.labels, message.deleted.toSet())
+        repeat(limits.applyAttempts) {
+            val local = store.labels()
+            // The base of this device is only an ancestor of the labels received if the other
+            // device has the same one
+            val own = store.labelsBase(peer)
+            val agreed = !labelsBaseless && own != null && labelsFingerprint(own) == message.base
+            if (!agreed && (own != null || message.base.isNotEmpty())) labelsBaseless = true
+            val merge = mergeLabels(own.takeIf { agreed }, local, remote)
+            // What this device holds now is what the other one sent: what both have in common
+            val same = !merge.changesRemote
+            if (store.applyLabels(peer, local, merge, keepAsBase = same)) {
+                if (same) labelsBaseless = false
+                labelsGot = message.labels.toSet()
+                labelsReceived = true
+                // The labels of this device may not be those it sent any more
+                dirty = true
+                processReceived()
+                return
+            }
+        }
+        error("The labels of this device keep changing")
+    }
+
+    private fun onChanges(message: SyncChanges) {
+        if (!labelsReceived) return fail(SyncFailure.PROTOCOL)
+        val items = ArrayList<Item>(message.notes.size + message.deleted.size)
+        message.notes.mapTo(items) { Item(it.id, it.note, it.attachments, it.labelIds, it.after) }
+        message.deleted.mapTo(items) { Item(it.id, null, emptyList(), after = it.after) }
+        received.addLast(ReceivedBatch(++receivedNumber, message.upTo, items))
+        processReceived()
+    }
+
+    /** Applies what can be of the messages of notes received, and acknowledges those done. */
+    private fun processReceived() {
+        for (batch in received) apply(batch)
+        while (true) {
+            val first = received.firstOrNull() ?: break
+            if (first.items.isNotEmpty()) break
+            received.removeFirst()
+            store.applyIncoming(peer, IncomingPlan(emptyList(), receivedUpTo = first.upTo))
+            acks.addLast(SyncAck(first.upTo, first.merged.toList()))
+        }
+    }
+
+    /** Applies the notes of [batch] that are not open in an editor; those stay in it. */
+    private fun apply(batch: ReceivedBatch) {
+        var attempts = 0
+        while (batch.items.isNotEmpty()) {
+            val waiting = ArrayList<Item>()
+            val applied = ArrayList<Item>()
+            val steps = ArrayList<NoteStep>()
+            val merged = ArrayList<String>()
+            val planned = HashSet<String>()
+            val nameless = ArrayList<SyncAttachmentName>()
+            val names = LabelNames(store.labels().labels)
+            var rest: List<Item> = emptyList()
+            for ((index, item) in batch.items.withIndex()) {
+                if (store.isEditing(item.id)) {
+                    waiting += item
+                } else if (!planned.add(item.id)) {
+                    // The same note twice: the second one is merged once the first is written
+                    rest = batch.items.subList(index, batch.items.size).toList()
+                    break
+                } else {
+                    steps += plan(item, names, merged, nameless)
+                    applied += item
+                }
+            }
+            if (steps.isEmpty()) return
+            if (!store.applyIncoming(peer, IncomingPlan(steps))) {
+                // A note changed on this device meanwhile: merged again
+                check(++attempts < limits.applyAttempts) {
+                    "The notes of this device keep changing"
+                }
+                continue
+            }
+            batch.merged += merged
+            unknown += nameless
+            for (item in applied) {
+                crossedAcknowledged -= item.id
+                mergedFrom[item.id] = batch.number
+                mergedSince[item.id] = sentSerial
+            }
+            for (step in steps) step.wanted.forEach(::want)
+            // What was written as a change of this device is to send
+            dirty = true
+            batch.items.clear()
+            batch.items += waiting
+            batch.items += rest
+            if (rest.isEmpty()) return
+        }
+    }
+
+    /**
+     * What to do of a version received.
+     *
+     * The base of the merge is the one kept for the note, unless the version was made after the
+     * other device merged a version sent to it and not acknowledged yet ([Item.after]): that one is
+     * the base, as its acknowledgement will say.
+     */
+    private fun plan(
+        item: Item,
+        names: LabelNames,
+        merged: MutableList<String>,
+        nameless: MutableList<SyncAttachmentName>,
+    ): NoteStep {
+        val local = store.localNote(item.id)
+        fun SentBatch.has() = entries.any { it.first == item.id }
+        val sentBefore = sentBatches.lastOrNull { it.serial <= item.after && it.has() }
+        val ancestor =
+            if (sentBefore != null) sentBefore.entries.last { it.first == item.id }.second
+            else store.noteBase(peer, item.id)
+        val common = ancestor?.let(names::untagged)
+        val remote = item.note?.let { names.received(it, item.labelIds) }
+        // A version sent that the other device had not read when it made this one: it merges the
+        // two when it reads it, and doesn't hold what it sent any more
+        val unacknowledged =
+            item.id in crossedAcknowledged || sentBatches.any { it.serial > item.after && it.has() }
+        // A base without its note: the note was here and was deleted here, trace kept or not
+        val localDeleted = local == null && (common != null || store.deletion(item.id) != null)
+        val merge = mergeNote(item.id, common, local?.note, localDeleted, remote, options)
+        // What is written then stays a change of this device: the other one must get it
+        val write =
+            when (merge.local) {
+                MergeAction.WRITE ->
+                    NoteWrite.Put(
+                        checkNotNull(merge.note),
+                        asLocal = merge.sendBack || unacknowledged,
+                    )
+                MergeAction.DELETE -> NoteWrite.Delete
+                // Nothing to write, so nothing would be sent: the other device still needs what
+                // this one holds (or to be told again that it deleted the note)
+                MergeAction.NONE -> if (merge.sendBack) NoteWrite.Touch else null
+            }
+        if (merge.sendBack) merged += item.id
+        val kept = if (merge.local == MergeAction.DELETE) null else merge.note
+        val refs = item.refs.associateBy { it.kind to it.name }
+        val wanted = ArrayList<SyncAttachmentRef>()
+        for (key in kept?.attachmentKeys().orEmpty()) {
+            if (store.hasAttachment(key.first, key.second)) continue
+            val ref = refs[key]
+            // Sent without its fingerprint: the other device didn't hold the file then
+            if (ref != null) wanted += ref
+            else nameless += SyncAttachmentName(key.first, key.second)
+        }
+        // The files of a copy are copies of files of the note: those not here yet are asked for
+        val copied = ArrayList<SyncAttachmentRef>()
+        for (file in merge.copies.flatMap { it.files }) {
+            if (store.hasAttachment(file.kind, file.from)) continue
+            val ref = refs[file.kind to file.from]
+            if (ref != null) copied += ref.copy(name = file.to)
+            else nameless += SyncAttachmentName(file.kind, file.to)
+        }
+        return NoteStep(
+            item.id,
+            local?.revision,
+            write,
+            merge.base?.let(names::tagged),
+            merge.copies,
+            wanted + copied,
+        )
+    }
+
+    private fun onAck() {
+        val batch = sentBatches.removeFirstOrNull() ?: return fail(SyncFailure.PROTOCOL)
+        // The version sent becomes the base, unless a version of the other device is to merge, or
+        // was merged, against the base as it is:
+        // - one made before the other device read this message still waits here (a note open in
+        //   an editor): the base stays, it is merged against it as the other device did;
+        // - one was merged here since this message was sent: it is the base.
+        val waiting = HashMap<String, Long>()
+        for (waited in received) {
+            // The first one that waits is the first one merged
+            for (item in waited.items) if (item.id !in waiting) waiting[item.id] = item.after
+        }
+        val bases =
+            batch.entries.filter { (id, _) ->
+                val after = waiting[id]
+                when {
+                    after == null -> (mergedSince[id] ?: 0) < batch.serial
+                    after >= batch.serial -> true
+                    else -> {
+                        crossedAcknowledged += id
+                        false
+                    }
+                }
+            }
+        store.acknowledged(peer, batch.upTo, bases)
+    }
+
+    private fun onQuery(message: SyncAttachmentQuery) {
+        val held = ArrayList<SyncAttachmentRef>()
+        for (file in message.files) {
+            val ref = store.attachmentRef(file.kind, file.name)
+            if (ref != null) held += ref else owed += file
+        }
+        answers.addLast(SyncAttachmentFiles(held, answer = true))
+    }
+
+    private fun onFiles(message: SyncAttachmentFiles) {
+        if (message.answer) askPending = false
+        // Only what notes of this device name and it doesn't hold
+        val missing =
+            message.files.filter { ref ->
+                SyncAttachmentName(ref.kind, ref.name) in asked &&
+                    !store.hasAttachment(ref.kind, ref.name)
+            }
+        if (missing.isEmpty()) return
+        store.wantAttachments(missing)
+        missing.forEach(::want)
+    }
+
+    private fun want(ref: SyncAttachmentRef) {
+        // Not a fingerprint: nothing to ask for
+        if (!ref.sha256.isFingerprint()) return
+        val refs = wanted.getOrPut(ref.sha256) { ArrayList() }
+        if (refs.none { it.kind == ref.kind && it.name == ref.name }) refs += ref
+    }
+
+    private fun onAttachmentData(message: SyncAttachmentData) {
+        // The bytes that follow are read even if nobody waits for them any more
+        if (message.size >= 0 && message.length > 0) expectedBytes = message
+        val current = download
+        if (current == null || current.sha256 != message.sha256) return
+        when {
+            message.size < 0 -> giveUp(current)
+            message.length > 0 -> Unit
+            message.offset == current.incoming.length && message.offset >= message.size ->
+                finish(current)
+            else -> giveUp(current)
+        }
+    }
+
+    /** The file can't be had from this device now: tried again in another session. */
+    private fun giveUp(current: Download) {
+        current.incoming.close()
+        unavailable += current.sha256
+        download = null
+    }
+
+    private fun finish(current: Download) {
+        download = null
+        val refs = wanted[current.sha256].orEmpty()
+        if (current.incoming.finish(refs)) {
+            wanted.remove(current.sha256)
+            filesChanged = true
+        } else {
+            unavailable += current.sha256
+        }
+    }
+}
+
+/** The files this note names: kind and name. */
+internal fun Note.attachmentKeys(): List<Pair<AttachmentKind, String>> =
+    images.map { AttachmentKind.IMAGE to it.localName } +
+        files.map { AttachmentKind.FILE to it.localName } +
+        audios.map { AttachmentKind.AUDIO to it.name }
+
+/**
+ * The labels of this device, to give the notes that come and go the texts they have here.
+ *
+ * The notes name their labels by their text, and a text changes: on this device, on the other one,
+ * while a note is on its way or waits for an editor to be closed. So a note is sent with the
+ * identity of each of its labels ([com.klaver.notes.shared.sync.SyncNoteChange.labelIds]), and a
+ * base is kept with them ([tagged]): read again, each label has the text it has now.
+ */
+internal class LabelNames(labels: List<SyncLabel>) {
+    private val textById = labels.associate { it.id to it.value }
+    private val idByText = labels.associate { it.value to it.id }
+
+    fun idOf(text: String): String? = idByText[text]
+
+    /**
+     * The text now of the label of identity [id] that had the text [text], `null` if it is gone.
+     */
+    private fun textOf(id: String, text: String): String? =
+        when {
+            // A label without identity (none of the labels of the device that named it)
+            id.isEmpty() -> text
+            else -> textById[id] ?: text.takeIf { it in idByText }
+        }
+
+    /** A note received, its labels named as this device names them now. */
+    fun received(note: Note, labelIds: List<String>): Note {
+        if (note.labels.isEmpty()) return note
+        val labels =
+            note.labels.mapIndexedNotNull { index, text ->
+                textOf(labelIds.getOrNull(index).orEmpty(), text)
+            }
+        return if (labels == note.labels) note else note.copy(labels = labels.distinct())
+    }
+
+    /** [note] to keep as a base: each label with its identity. */
+    fun tagged(note: Note): Note {
+        if (note.labels.isEmpty()) return note
+        return note.copy(
+            labels =
+                note.labels.map { text -> idOf(text)?.let { "$TAG$it$SEPARATOR$text" } ?: text }
+        )
+    }
+
+    /** A base kept by [tagged], its labels named as this device names them now. */
+    fun untagged(note: Note): Note {
+        if (note.labels.none { it.startsWith(TAG) }) return note
+        val labels =
+            note.labels.mapNotNull { label ->
+                if (!label.startsWith(TAG)) return@mapNotNull label
+                val id = label.substring(TAG.length).substringBefore(SEPARATOR)
+                textOf(id, label.substringAfter(SEPARATOR, ""))
+            }
+        return note.copy(labels = labels.distinct())
+    }
+
+    private companion object {
+        /** Before the identity of a label in a base; no text of a label starts like this. */
+        const val TAG = "\u001Flabel:"
+        const val SEPARATOR = "\u001F="
+    }
+}
+
+/**
+ * A fingerprint of these labels, the same for the same labels whatever their order: two devices
+ * know from it whether they keep the same base for the merge of their labels
+ * ([com.klaver.notes.shared.sync.SyncLabels.base]).
+ */
+fun labelsFingerprint(labels: List<SyncLabel>): String =
+    hash128(
+        labels
+            .sortedBy { it.id }
+            .joinToString("\n") { "${it.id}\u0000${it.value}\u0000${it.order}" }
+    )
+
+/** Whether this can be the fingerprint of a content: SHA-256 as 64 hexadecimal characters. */
+fun String.isFingerprint(): Boolean =
+    length == FINGERPRINT_LENGTH && all { it in '0'..'9' || it in 'a'..'f' }
+
+private const val FINGERPRINT_LENGTH = 64

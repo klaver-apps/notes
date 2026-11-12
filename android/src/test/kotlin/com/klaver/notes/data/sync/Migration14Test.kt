@@ -374,7 +374,8 @@ class Migration14Test {
             sequenceBefore,
             long("SELECT seq FROM sqlite_sequence WHERE name = 'BaseNote'"),
         )
-        assertEquals(14L, long("PRAGMA user_version"))
+        // Opened by the app, the database goes on to its last version (15: Migration15Test)
+        assertEquals(15L, long("PRAGMA user_version"))
         assertEquals(allTriggers, triggers())
     }
 

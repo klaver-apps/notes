@@ -259,6 +259,16 @@ open class NotesReader internal constructor(internal val sql: Sql) {
             row = ::storedAttachment,
         )
 
+    /**
+     * The files that notes received name and that this computer doesn't hold yet, as they were
+     * announced by the device that sent the notes (sous-étape 07).
+     */
+    fun pendingAttachments(): List<StoredAttachment> =
+        sql.query(
+            "SELECT kind, name, sha256, size FROM PendingAttachment ORDER BY kind, name",
+            row = ::storedAttachment,
+        )
+
     /** The attachments the notes name, whatever their folder: kind and name of file. */
     fun referencedAttachments(): Set<Pair<AttachmentKind, String>> {
         val referenced = LinkedHashSet<Pair<AttachmentKind, String>>()
@@ -372,8 +382,26 @@ fun Note.attachmentNames(): List<Pair<AttachmentKind, String>> =
  *   origin still take a revision (a third device gets them) but are left out of what is sent back
  *   to this device ([noteChangesSince] with `exceptOrigin`)
  */
-class NotesWriter internal constructor(sql: Sql, val origin: String?, private val now: () -> Long) :
+class NotesWriter internal constructor(sql: Sql, origin: String?, private val now: () -> Long) :
     NotesReader(sql) {
+
+    var origin: String? = origin
+        private set
+
+    /**
+     * Runs [block] as changes made on this computer, inside a block of changes received from a
+     * device: what the synchronisation writes that the other device doesn't hold (the result of a
+     * merge, the copy of a version that could not be merged), in the same transaction as the rest.
+     */
+    fun <T> asLocal(block: () -> T): T {
+        val received = origin
+        origin = null
+        try {
+            return block()
+        } finally {
+            origin = received
+        }
+    }
 
     /** Whether this block wrote anything: those who observe the database are then told. */
     internal var changed = false
@@ -478,6 +506,35 @@ class NotesWriter internal constructor(sql: Sql, val origin: String?, private va
     }
 
     fun deleteNotes(ids: Collection<String>): List<StoredNote> = ids.mapNotNull(::deleteNote)
+
+    /**
+     * Marks the note [id] as changed by this block without changing it, or the trace of its
+     * deletion if this computer doesn't have the note (made if there is none): it takes a new
+     * revision, and is sent to the other devices like any change (`NoteWrite.Touch` of the
+     * synchronisation).
+     */
+    fun touchNote(id: String) {
+        require(id.isSyncId()) { "Not an identity: '$id'" }
+        val revision = nextRevision()
+        val touched =
+            sql.execute(
+                "UPDATE Note SET revision = ?, origin = ? WHERE id = ?",
+                revision,
+                origin,
+                id,
+            )
+        if (touched == 0) {
+            sql.execute(
+                "INSERT OR REPLACE INTO DeletedNote (id, revision, deletedTimestamp, origin) " +
+                    "VALUES (?, ?, COALESCE((SELECT deletedTimestamp FROM DeletedNote WHERE id = ?), ?), ?)",
+                id,
+                revision,
+                id,
+                now(),
+                origin,
+            )
+        }
+    }
 
     /**
      * Forgets the notes deleted up to the revision [upTo] included: once every device that
@@ -728,6 +785,10 @@ class NotesWriter internal constructor(sql: Sql, val origin: String?, private va
      */
     fun resetDevice(device: String) {
         sql.execute("DELETE FROM Device WHERE id = ?", device)
+        // What was received from it is not known to be on it any more: sent like the rest
+        for (table in listOf("Note", "DeletedNote", "Label", "DeletedLabel")) {
+            sql.execute("UPDATE $table SET origin = NULL WHERE origin = ?", device)
+        }
         changed = true
     }
 
@@ -757,6 +818,23 @@ class NotesWriter internal constructor(sql: Sql, val origin: String?, private va
 
     internal fun removeAttachment(kind: AttachmentKind, name: String) {
         sql.execute("DELETE FROM Attachment WHERE kind = ? AND name = ?", kind, name).also(::wrote)
+    }
+
+    /** Keeps a file to get from another device, with the fingerprint it was announced with. */
+    fun putPendingAttachment(attachment: StoredAttachment) {
+        sql.execute(
+            "INSERT OR REPLACE INTO PendingAttachment (kind, name, sha256, size) VALUES (?, ?, ?, ?)",
+            attachment.kind,
+            attachment.name,
+            attachment.sha256.lowercase(),
+            attachment.size,
+        )
+        changed = true
+    }
+
+    fun removePendingAttachment(kind: AttachmentKind, name: String) {
+        sql.execute("DELETE FROM PendingAttachment WHERE kind = ? AND name = ?", kind, name)
+            .also(::wrote)
     }
 
     private fun wrote(rows: Int) {

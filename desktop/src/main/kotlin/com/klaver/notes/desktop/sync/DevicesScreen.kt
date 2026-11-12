@@ -36,10 +36,13 @@ import com.klaver.notes.desktop.resources.cancel
 import com.klaver.notes.desktop.resources.sync_computer_footer
 import com.klaver.notes.desktop.resources.sync_connected
 import com.klaver.notes.desktop.resources.sync_devices
+import com.klaver.notes.desktop.resources.sync_failed
 import com.klaver.notes.desktop.resources.sync_forget
 import com.klaver.notes.desktop.resources.sync_forget_device
 import com.klaver.notes.desktop.resources.sync_forget_device_message
 import com.klaver.notes.desktop.resources.sync_identity_unavailable
+import com.klaver.notes.desktop.resources.sync_last_sync
+import com.klaver.notes.desktop.resources.sync_never_synced
 import com.klaver.notes.desktop.resources.sync_no_paired_device
 import com.klaver.notes.desktop.resources.sync_not_connected
 import com.klaver.notes.desktop.resources.sync_not_discoverable
@@ -53,10 +56,19 @@ import com.klaver.notes.desktop.resources.sync_pairing_request
 import com.klaver.notes.desktop.resources.sync_pairing_waiting
 import com.klaver.notes.desktop.resources.sync_port_unavailable
 import com.klaver.notes.desktop.resources.sync_refuse
+import com.klaver.notes.desktop.resources.sync_status_synced
+import com.klaver.notes.desktop.resources.sync_status_syncing
 import com.klaver.notes.desktop.resources.sync_this_computer
+import com.klaver.notes.desktop.resources.sync_update_other_device
+import com.klaver.notes.desktop.resources.sync_update_this_device
 import com.klaver.notes.desktop.resources.sync_visible_as
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the screen of the devices, for the tests. */
@@ -225,12 +237,9 @@ private fun PairedDevices(devices: List<DeviceRow>, onForget: (String) -> Unit) 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ArdoiseListRow(
                     title = device.name,
-                    subtitle =
-                        stringResource(
-                            if (device.connected) Res.string.sync_connected
-                            else Res.string.sync_not_connected
-                        ),
+                    subtitle = deviceStatus(device),
                     modifier = Modifier.weight(1f),
+                    destructive = device.problem != null && !device.connected,
                 )
                 ArdoiseButton(
                     text = stringResource(Res.string.sync_forget),
@@ -257,6 +266,46 @@ private fun PairedDevices(devices: List<DeviceRow>, onForget: (String) -> Unit) 
         )
     }
 }
+
+/**
+ * Where the synchronisation with a device stands: connected or not, then up to date, synchronising
+ * or the date of the last synchronisation; or why it can't be done.
+ */
+@Composable
+private fun deviceStatus(device: DeviceRow): String {
+    if (!device.connected) {
+        when (device.problem) {
+            SyncProblem.UPDATE_THIS_APP -> return stringResource(Res.string.sync_update_this_device)
+            SyncProblem.UPDATE_OTHER_APP ->
+                return stringResource(Res.string.sync_update_other_device)
+            SyncProblem.INTERRUPTED -> return stringResource(Res.string.sync_failed)
+            null -> Unit
+        }
+    }
+    val link =
+        stringResource(
+            if (device.connected) Res.string.sync_connected else Res.string.sync_not_connected
+        )
+    val state =
+        when {
+            device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
+            device.connected -> stringResource(Res.string.sync_status_syncing)
+            device.lastSync != null ->
+                stringResource(Res.string.sync_last_sync, formatSyncTime(device.lastSync))
+            else -> stringResource(Res.string.sync_never_synced)
+        }
+    return "$link · $state"
+}
+
+/** The date and the time of a synchronisation, as the session of the user writes them. */
+fun formatSyncTime(
+    millis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(Instant.ofEpochMilli(millis).atZone(zone))
 
 /** "123 456": two groups are easier to compare than six digits in a row. */
 fun formatPairingCode(code: String): String = code.chunked(PAIRING_CODE_GROUP).joinToString(" ")

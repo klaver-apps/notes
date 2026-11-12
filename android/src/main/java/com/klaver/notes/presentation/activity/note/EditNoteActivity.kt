@@ -9,12 +9,15 @@ import androidx.activity.OnBackPressedCallback
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.lifecycleScope
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
+import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.data.model.getNoteIdFromUrl
+import com.klaver.notes.data.model.getNoteIdFromUrlOrNull
+import com.klaver.notes.data.model.getNoteLinkTarget
 import com.klaver.notes.data.model.getNoteTypeFromUrl
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.presentation.addIconButton
@@ -31,6 +34,7 @@ import com.klaver.notes.utils.findAllOccurrences
 import com.klaver.notes.utils.openNote
 import com.klaver.notes.utils.wrapWithChooser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class EditNoteActivity : EditActivity(Type.NOTE) {
@@ -309,7 +313,32 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
     }
 
     private fun URLSpan.navigateToNote() {
-        openNote(this.url.getNoteIdFromUrl(), this.url.getNoteTypeFromUrl())
+        val type =
+            try {
+                url.getNoteTypeFromUrl()
+            } catch (_: IllegalArgumentException) {
+                showToast(R.string.cant_open_link)
+                return
+            }
+        val localId = url.getNoteIdFromUrlOrNull()
+        if (localId != null) {
+            openNote(localId, type)
+            return
+        }
+        // The link came with a note of another device: it names its note by its identity on
+        // every device, the note has another id on this one
+        val identity = url.getNoteLinkTarget()
+        lifecycleScope.launch {
+            val noteId =
+                withContext(Dispatchers.IO) {
+                    NotesDatabase.getDatabase(application)
+                        .value
+                        ?.getSyncDao()
+                        ?.getNoteSyncBySyncId(identity)
+                        ?.noteId
+                }
+            if (noteId != null) openNote(noteId, type) else showToast(R.string.cant_find_note)
+        }
     }
 
     companion object {

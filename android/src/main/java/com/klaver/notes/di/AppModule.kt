@@ -2,6 +2,7 @@ package com.klaver.notes.di
 
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.transport.AndroidKeystoreIdentityStore
 import com.klaver.notes.data.sync.transport.DeviceDiscovery
 import com.klaver.notes.data.sync.transport.NsdDeviceDiscovery
@@ -45,6 +46,7 @@ val syncModule = module {
     single<IdentityStore> { AndroidKeystoreIdentityStore() }
     single<DeviceDiscovery> { NsdDeviceDiscovery(androidContext()) }
     single { SyncDevices(androidContext(), get(), get()) }
+    single { SyncManager(androidContext() as ContextWrapper, get()) }
 }
 
 private const val LEGACY_PACKAGE = "com.philkes.notallyx"
@@ -82,7 +84,7 @@ val viewModelModule = module {
     viewModelOf(::UnlabeledViewModel)
     viewModelOf(::NoteModel)
     viewModelOf(::EditActivityViewModel)
-    viewModel { DevicesViewModel(get()) }
+    viewModel { DevicesViewModel(get(), manager = get()) }
 }
 
 val appModules = listOf(storageModule, syncModule, workerModule, viewModelModule)

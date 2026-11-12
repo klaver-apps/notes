@@ -196,6 +196,7 @@ private fun startSync(dataDir: File, options: LaunchOptions, storage: NotesStora
             dataDir,
             SyncOptions(options.syncPort, options.discovery),
             storage.identityStore(),
+            storage,
         )
     val control = ControlSocket(dataDir, service, storage)
     try {

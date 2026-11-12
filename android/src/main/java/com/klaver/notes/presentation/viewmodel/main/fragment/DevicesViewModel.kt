@@ -5,6 +5,9 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.klaver.notes.R
+import com.klaver.notes.data.sync.DeviceSyncStatus
+import com.klaver.notes.data.sync.SyncManager
+import com.klaver.notes.data.sync.SyncProblem
 import com.klaver.notes.data.sync.transport.DiscoveredDevice
 import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.shared.transport.PairedDevice
@@ -42,7 +45,14 @@ enum class DeviceStatus {
     INCOMPATIBLE,
 }
 
-data class PairedDeviceUi(val device: PairedDevice, val status: DeviceStatus)
+/**
+ * @property sync where the synchronisation with the device stands, `null` when it is not followed
+ */
+data class PairedDeviceUi(
+    val device: PairedDevice,
+    val status: DeviceStatus,
+    val sync: DeviceSyncStatus? = null,
+)
 
 /**
  * A pairing shown to the user.
@@ -75,11 +85,23 @@ data class DevicesMessage(@StringRes val text: Int, val argument: String? = null
 /**
  * The screen "Devices": the devices paired with this phone and whether they answer, those found on
  * the local network, the pairing with one of them, and forgetting one.
+ *
+ * In the app, whether a paired device answers and where its synchronisation stands come from the
+ * synchronisation itself ([manager], which keeps a channel open with each of them while the app is
+ * on screen): the screen opens no channel of its own, a second one would close the first. Without
+ * it, the screen opens a channel to each device, the time to see whether it answers.
  */
 class DevicesViewModel(
     private val sync: SyncDevices,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val manager: SyncManager? = null,
 ) : ViewModel() {
+
+    /** The synchronisation follows the app: it says where each device stands. */
+    private val managed: Boolean
+        get() = manager?.isStarted == true
+
+    private var syncStatus: Map<String, DeviceSyncStatus> = emptyMap()
 
     private val _uiState = MutableStateFlow(DevicesUiState())
     val uiState: StateFlow<DevicesUiState> = _uiState.asStateFlow()
@@ -110,6 +132,33 @@ class DevicesViewModel(
                 Log.w(TAG, "Paired devices unreadable", e)
                 _uiState.update { it.copy(paired = emptyList()) }
             }
+        }
+        val manager = manager
+        if (manager != null && managed) {
+            viewModelScope.launch {
+                manager.status.collect {
+                    syncStatus = it
+                    refresh()
+                }
+            }
+            viewModelScope.launch {
+                manager.forgotten.collect {
+                    _messages.tryEmit(DevicesMessage(R.string.sync_forgotten_by_device, it.name))
+                }
+            }
+        }
+    }
+
+    private fun statusOf(id: String): DeviceStatus {
+        if (!managed) return statuses[id] ?: DeviceStatus.SEARCHING
+        val status = syncStatus[id] ?: return DeviceStatus.SEARCHING
+        return when {
+            status.connected -> DeviceStatus.AVAILABLE
+            status.connecting -> DeviceStatus.SEARCHING
+            status.problem == SyncProblem.UPDATE_THIS_APP ||
+                status.problem == SyncProblem.UPDATE_OTHER_APP -> DeviceStatus.INCOMPATIBLE
+            status.problem != null -> DeviceStatus.UNREACHABLE
+            else -> DeviceStatus.SEARCHING
         }
     }
 
@@ -151,7 +200,9 @@ class DevicesViewModel(
         _uiState.update { state ->
             state.copy(
                 paired =
-                    paired.map { PairedDeviceUi(it, statuses[it.id] ?: DeviceStatus.SEARCHING) },
+                    paired.map {
+                        PairedDeviceUi(it, statusOf(it.id), syncStatus[it.id].takeIf { managed })
+                    },
                 nearby =
                     discovered
                         .filter { it.advert.id !in pairedIds }
@@ -170,6 +221,15 @@ class DevicesViewModel(
                 ?: device.host?.let { InetSocketAddress(it, device.port) }
         if (checked.containsKey(device.id) && checked[device.id] == address) return
         checked[device.id] = address
+        val manager = manager
+        if (manager != null && managed) {
+            // The synchronisation reaches the device itself: it is told where it was just seen
+            if (found != null && found.advert.isCompatible && address != null) {
+                manager.deviceFound(device.id, address)
+            }
+            if (syncStatus[device.id]?.connected != true) manager.retryNow()
+            return
+        }
         if (found != null && !found.advert.isCompatible) {
             setStatus(device.id, DeviceStatus.INCOMPATIBLE)
             return

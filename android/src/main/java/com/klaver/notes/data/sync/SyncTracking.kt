@@ -68,6 +68,17 @@ object SyncTracking {
             "CREATE INDEX IF NOT EXISTS `index_AttachmentHash_sha256` ON `AttachmentHash` (`sha256`)",
         )
 
+    /**
+     * The tables of what the synchronisation keeps for the paired devices, as Room makes them
+     * (schema 15).
+     */
+    internal val DEVICE_TABLES =
+        listOf(
+            "CREATE TABLE IF NOT EXISTS `SyncDevice` (`device` TEXT NOT NULL, `databaseId` TEXT, `receivedRevision` INTEGER NOT NULL, `acknowledgedRevision` INTEGER NOT NULL, `lastSyncTimestamp` INTEGER, `labelsBase` TEXT, PRIMARY KEY(`device`))",
+            "CREATE TABLE IF NOT EXISTS `SyncNoteBase` (`device` TEXT NOT NULL, `syncId` TEXT NOT NULL, `content` TEXT NOT NULL, PRIMARY KEY(`device`, `syncId`))",
+            "CREATE TABLE IF NOT EXISTS `PendingAttachment` (`subfolder` TEXT NOT NULL, `name` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, PRIMARY KEY(`subfolder`, `name`))",
+        )
+
     /** Installs the tracking each time a database is opened, a new one included. */
     val callback =
         object : RoomDatabase.Callback() {

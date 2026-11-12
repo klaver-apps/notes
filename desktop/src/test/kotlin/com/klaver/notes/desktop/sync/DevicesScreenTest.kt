@@ -47,7 +47,8 @@ class DevicesScreenTest {
             discoverable = true,
             pairingOpen = true,
         )
-    private val pixel = DeviceRow("a".repeat(32), "Pixel 7", DeviceKind.PHONE, connected = true)
+    private val pixel =
+        DeviceRow("a".repeat(32), "Pixel 7", DeviceKind.PHONE, connected = true, upToDate = true)
     private val tablet = DeviceRow("b".repeat(32), "Tablette", DeviceKind.PHONE, connected = false)
 
     @Test fun noDeviceLight() = capture("Devices_empty_light", base, darkTheme = false)

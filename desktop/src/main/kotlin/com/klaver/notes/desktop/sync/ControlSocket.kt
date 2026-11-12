@@ -1,9 +1,13 @@
 package com.klaver.notes.desktop.sync
 
 import com.klaver.notes.desktop.AppLog
+import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.dumpJson
 import com.klaver.notes.desktop.data.statusJson
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.SyncFormat
 import java.io.File
 import java.io.IOException
 import java.net.StandardProtocolFamily
@@ -17,6 +21,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,13 +41,29 @@ import kotlinx.serialization.json.put
  * pairing accept <code>    accepts the pairing going on, if its code is <code>
  * pairing reject           refuses it
  * forget <identity>        forgets a paired device
- * send <identity> <text>   sends a frame of text to a connected device (trials)
- * received                 the last frames of text received (trials), in JSON
+ * sync wait [<ms>]         waits until every device connected is up to date (trials)
  * data status              what the database holds, in a few numbers, in JSON
  * data dump                everything the database holds, notes included, in JSON (trials)
  * ```
  *
- * The answer is `ok` or `error: <reason>`, followed by the JSON asked for.
+ * For the trials of the synchronisation, with a data folder that is not the one of the user (they
+ * are refused on the real data): what a user would do in the window, done by a script.
+ *
+ * ```
+ * note create <json>            adds a note (the JSON of the shared model `Note`); answers its id
+ * note update <id> <json>       replaces the note
+ * note delete <id>              deletes it for good
+ * note get <id>                 the note, in JSON
+ * label add <text>              adds a label
+ * label rename <json>           renames a label: ["old text", "new text"]
+ * label delete <text>           deletes a label
+ * attachment add <kind> <path>  keeps a copy of the file (kind: IMAGE, FILE or AUDIO); answers
+ *                               the name to give it in a note
+ * attachment info <kind> <name> its fingerprint and its size, in JSON
+ * edit begin <id> | end <id>    the note is open in an editor, or not any more
+ * ```
+ *
+ * The answer is `ok` or `error: <reason>`, followed by what was asked for.
  */
 class ControlSocket(
     private val dataDir: File,
@@ -103,6 +126,8 @@ class ControlSocket(
                 execute(command.trim())
             } catch (e: IllegalArgumentException) {
                 "error: ${e.message}"
+            } catch (e: IllegalStateException) {
+                "error: ${e.message}"
             }
         client.write(ByteBuffer.wrap((answer + "\n").toByteArray(Charsets.UTF_8)))
     }
@@ -129,22 +154,24 @@ class ControlSocket(
                 val id = requireNotNull(words.getOrNull(1)) { "identity missing" }
                 ok(service.forget(id), "unknown device")
             }
-            "send" -> {
-                val id = requireNotNull(words.getOrNull(1)) { "identity missing" }
-                val text = requireNotNull(words.getOrNull(2)) { "text missing" }
-                val connection = service.connection(id) ?: return "error: device not connected"
-                try {
-                    connection.sendText(text)
-                    "ok"
-                } catch (e: IOException) {
-                    "error: ${e.message}"
-                }
-            }
-            "received" ->
-                "ok\n" +
-                    synchronized(service.receivedTexts) {
-                        JsonArray(service.receivedTexts.map(::JsonPrimitive)).toString()
+            "sync" ->
+                when (words.getOrNull(1)) {
+                    "wait" -> {
+                        val millis = words.getOrNull(2)?.toLongOrNull() ?: DEFAULT_WAIT_MILLIS
+                        ok(service.awaitSettled(millis), "not up to date")
                     }
+                    else -> throw IllegalArgumentException("sync wait [<ms>]")
+                }
+            "note",
+            "label",
+            "attachment",
+            "edit" -> {
+                val storage = storage ?: return "error: no database"
+                if (NotesStorage.isUserDataDirectory(dataDir)) {
+                    return "error: not on the data of the user"
+                }
+                trial(storage, words[0], words.getOrNull(1), words.getOrNull(2).orEmpty())
+            }
             "data" -> {
                 val storage = storage ?: return "error: no database"
                 when (words.getOrNull(1)) {
@@ -154,6 +181,83 @@ class ControlSocket(
                 }
             }
             else -> throw IllegalArgumentException("unknown command: ${words[0]}")
+        }
+    }
+
+    /** The commands of the trials: what a user would do in the window. */
+    private fun trial(
+        storage: NotesStorage,
+        what: String,
+        action: String?,
+        argument: String,
+    ): String {
+        val database = storage.database
+        fun note(json: String): Note =
+            try {
+                SyncFormat.decodeNote(json)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalArgumentException("not the JSON of a note")
+            }
+        fun kind(name: String): AttachmentKind =
+            AttachmentKind.entries.firstOrNull { it.name == name.uppercase() }
+                ?: throw IllegalArgumentException("kind: IMAGE, FILE or AUDIO")
+        val first = argument.substringBefore(' ')
+        val rest = argument.substringAfter(' ', "").trim()
+        return when ("$what $action") {
+            "note create" -> "ok\n" + database.writeBlocking { createNote(note(argument)).id }
+            "note update" -> {
+                val exists = database.readBlocking { this.note(first) != null }
+                if (!exists) return "error: unknown note"
+                database.writeBlocking { putNote(first, note(rest)) }
+                "ok"
+            }
+            "note delete" ->
+                if (database.writeBlocking { deleteNote(first) } != null) "ok"
+                else "error: unknown note"
+            "note get" -> {
+                val stored =
+                    database.readBlocking { this.note(first) } ?: return "error: unknown note"
+                "ok\n" + SyncFormat.encodeNote(stored.note)
+            }
+            "label add" ->
+                if (database.writeBlocking { addLabel(argument) }) "ok" else "error: label exists"
+            "label rename" -> {
+                val texts =
+                    try {
+                        SyncFormat.json.decodeFromString(
+                            ListSerializer(String.serializer()),
+                            argument,
+                        )
+                    } catch (e: SerializationException) {
+                        throw IllegalArgumentException("label rename [\"old\", \"new\"]")
+                    }
+                require(texts.size == 2) { "label rename [\"old\", \"new\"]" }
+                if (database.writeBlocking { renameLabel(texts[0], texts[1]) }) "ok"
+                else "error: not renamed"
+            }
+            "label delete" ->
+                if (database.writeBlocking { deleteLabel(argument) }) "ok"
+                else "error: unknown label"
+            "attachment add" -> {
+                val file = File(rest)
+                if (!file.isFile) return "error: no such file"
+                val name = AttachmentStore.newAttachmentName(file.extension)
+                storage.attachments.add(kind(first), name, file)
+                "ok\n$name"
+            }
+            "attachment info" -> {
+                val info =
+                    storage.attachments.info(kind(first), rest)
+                        ?: return "error: no such attachment"
+                "ok\n" +
+                    buildJsonObject {
+                        put("sha256", info.sha256)
+                        put("size", info.size)
+                    }
+            }
+            "edit begin" -> "ok".also { database.editing.begin(argument) }
+            "edit end" -> "ok".also { database.editing.end(argument) }
+            else -> throw IllegalArgumentException("unknown command: $what $action")
         }
     }
 
@@ -186,6 +290,9 @@ class ControlSocket(
                             put("name", it.name)
                             put("kind", it.kind.name)
                             put("connected", it.connected)
+                            put("upToDate", it.upToDate)
+                            put("lastSync", it.lastSync?.let(::JsonPrimitive) ?: JsonNull)
+                            put("problem", it.problem?.name?.let(::JsonPrimitive) ?: JsonNull)
                         }
                     }
                 ),
@@ -203,6 +310,7 @@ class ControlSocket(
 
     companion object {
         private const val SOCKET_NAME = "control.sock"
+        private const val DEFAULT_WAIT_MILLIS = 30_000L
 
         /** The longest path the system takes for a Unix socket is 108 bytes. */
         private const val MAX_PATH_BYTES = 100
