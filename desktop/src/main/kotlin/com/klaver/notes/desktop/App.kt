@@ -1,28 +1,63 @@
 package com.klaver.notes.desktop
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import com.klaver.notes.desktop.ardoise.ArdoiseButton
-import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseSnackbarHost
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.showMessageSnackbar
+import com.klaver.notes.desktop.ardoise.showUndoSnackbar
+import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.desktop.editor.DraftEditor
+import com.klaver.notes.desktop.main.Feedback
+import com.klaver.notes.desktop.main.FeedbackKind
+import com.klaver.notes.desktop.main.LabelsScreen
+import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.NotesScreen
+import com.klaver.notes.desktop.main.Screen
+import com.klaver.notes.desktop.main.Thumbnails
 import com.klaver.notes.desktop.resources.Res
-import com.klaver.notes.desktop.resources.sync_devices
+import com.klaver.notes.desktop.resources.archived_selected_notes
+import com.klaver.notes.desktop.resources.deleted_selected_notes
+import com.klaver.notes.desktop.resources.label_exists
+import com.klaver.notes.desktop.resources.restored_selected_notes
 import com.klaver.notes.desktop.sync.DevicesScreen
 import com.klaver.notes.desktop.sync.SyncService
-import org.jetbrains.compose.resources.stringResource
+import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NoteType
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 
 /** Nom de l'app (titre de la fenêtre) : nom propre, non traduit. */
 const val APP_NAME = "Notes"
@@ -30,59 +65,246 @@ const val APP_NAME = "Notes"
 /** Tag du contenu racine, pour les tests d'interface. */
 const val APP_ROOT_TAG = "app-root"
 
-/** Tag du bouton qui ouvre l'écran des appareils. */
-const val OPEN_DEVICES_TAG = "open-devices"
+/**
+ * Ce que la fenêtre reçoit du clavier quand rien dans son contenu n'a le focus (après la fermeture
+ * d'un dialogue, par exemple) : les raccourcis de l'app, donnés par [NotesApp].
+ */
+class AppShortcuts {
+    internal var handler: (KeyEvent) -> Boolean = { false }
+
+    fun handle(event: KeyEvent): Boolean = handler(event)
+}
 
 /**
- * Contenu de la fenêtre principale, dans le thème Ardoise (sous-étape 08). Presque vide pour
- * l'instant, en attendant l'écran principal (09). Seul écran : les appareils appairés (sous-étape
- * 05), ouvert par un bouton quand la synchro est là. Les textes suivent la langue de la session
- * (chaînes générées depuis Notes Android).
+ * Contenu de la fenêtre principale, dans le thème Ardoise (sous-étape 08) : l'écran principal des
+ * notes (sous-étape 09) et les écrans qu'il ouvre (étiquettes, archives, corbeille, appareils,
+ * éditeur). Les textes suivent la langue de la session (chaînes générées depuis Notes Android).
  *
- * @param sync la synchro de l'app ; `null` quand elle est coupée (`--no-sync`)
+ * @param storage les données de l'app, ouvertes avant la fenêtre
+ * @param sync la synchro de l'app ; `null` quand elle est coupée (`--no-sync`) : pas d'écran des
+ *   appareils
  * @param showDevices ouvre directement l'écran des appareils
  */
 @Composable
-fun NotesApp(darkTheme: Boolean, sync: SyncService? = null, showDevices: Boolean = false) {
+fun NotesApp(
+    darkTheme: Boolean,
+    storage: NotesStorage,
+    sync: SyncService? = null,
+    showDevices: Boolean = false,
+    shortcuts: AppShortcuts? = null,
+) {
+    val scope = rememberCoroutineScope()
+    val model =
+        remember(storage) {
+            MainModel(storage.database, scope).also {
+                // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y mène
+                if (showDevices && sync != null) it.open(Screen.Devices)
+            }
+        }
+    val thumbnails = remember(storage) { Thumbnails(storage.attachments) }
+    NotesWindow(darkTheme, model, thumbnails, sync, shortcuts)
+}
+
+/** La fenêtre principale autour d'un [MainModel] donné (tests). */
+@Composable
+fun NotesWindow(
+    darkTheme: Boolean,
+    model: MainModel,
+    thumbnails: Thumbnails?,
+    sync: SyncService? = null,
+    shortcuts: AppShortcuts? = null,
+) {
     ArdoiseTheme(darkTheme = darkTheme) {
+        val screen by model.screen.collectAsState()
+        val snackbar = remember { SnackbarHostState() }
+        val rootFocus = remember { FocusRequester() }
+        val searchFocus = remember { FocusRequester() }
+        var searchRequest by remember { mutableIntStateOf(0) }
+        FeedbackSnackbars(model, snackbar)
+
+        val handler: (KeyEvent) -> Boolean = { event ->
+            handleShortcut(event, model, snackbar, onSearch = { searchRequest++ })
+        }
+        DisposableEffect(shortcuts) {
+            shortcuts?.handler = handler
+            onDispose { shortcuts?.handler = { false } }
+        }
+        // Le contenu reçoit le clavier sans clic préalable ; chaque écran peut ensuite le prendre
+        LaunchedEffect(screen) {
+            try {
+                rootFocus.requestFocus()
+            } catch (_: IllegalStateException) {
+                // Pas encore posé
+            }
+        }
+        LaunchedEffect(searchRequest) {
+            if (searchRequest == 0) return@LaunchedEffect
+            withFrameNanos {}
+            try {
+                searchFocus.requestFocus()
+            } catch (_: IllegalStateException) {
+                // Pas de barre de recherche sur cet écran
+            }
+        }
+
         Surface(
-            modifier = Modifier.fillMaxSize().testTag(APP_ROOT_TAG),
+            modifier =
+                Modifier.fillMaxSize()
+                    .testTag(APP_ROOT_TAG)
+                    .focusRequester(rootFocus)
+                    .onKeyEvent(handler)
+                    .focusable(),
             color = ArdoiseTheme.colors.bg,
             contentColor = ArdoiseTheme.colors.ink,
         ) {
-            if (sync != null) SyncScreens(sync, showDevices)
+            Box(modifier = Modifier.fillMaxSize()) {
+                key(screen) {
+                    when (val current = screen) {
+                        Screen.Labels -> LabelsScreen(model)
+                        Screen.Devices ->
+                            if (sync != null) DevicesOf(sync, onBack = { model.back() })
+                        is Screen.Editor -> DraftEditor(model, current.id, current.draft)
+                        // Réservés aux sous-étapes 13, 14 et 17 : jamais ouverts tant qu'elles
+                        // n'existent pas (DesktopFeatures)
+                        Screen.HiddenNotes,
+                        Screen.Settings -> Unit
+                        else ->
+                            NotesScreen(
+                                model = model,
+                                thumbnails = thumbnails,
+                                searchFocus = searchFocus,
+                                hasDevices = sync != null,
+                            )
+                    }
+                }
+                ArdoiseSnackbarHost(
+                    snackbar,
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .padding(bottom = ArdoiseDimens.space4),
+                )
+            }
         }
     }
 }
 
+/**
+ * Les messages des actions (« 2 notes archivées · Annuler »), le dernier remplaçant le précédent.
+ */
 @Composable
-private fun SyncScreens(sync: SyncService, showDevicesAtStart: Boolean) {
-    var showDevices by remember { mutableStateOf(showDevicesAtStart) }
-    if (showDevices) {
-        val state by sync.state.collectAsState()
-        // Les demandes d'appairage ne sont acceptées que tant que cet écran est ouvert
-        DisposableEffect(sync) {
-            sync.setPairingOpen(true)
-            onDispose { sync.setPairingOpen(false) }
-        }
-        DevicesScreen(
-            state = state,
-            onAcceptPairing = { sync.acceptPairing() },
-            onRejectPairing = { sync.rejectPairing() },
-            onForget = { sync.forget(it) },
-            onBack = { showDevices = false },
-        )
-    } else {
-        Box(
-            Modifier.fillMaxSize().padding(ArdoiseDimens.space2),
-            contentAlignment = Alignment.TopEnd,
-        ) {
-            ArdoiseButton(
-                text = stringResource(Res.string.sync_devices),
-                onClick = { showDevices = true },
-                modifier = Modifier.testTag(OPEN_DEVICES_TAG),
-                variant = ArdoiseButtonVariant.Plain,
-            )
+private fun FeedbackSnackbars(model: MainModel, snackbar: SnackbarHostState) {
+    LaunchedEffect(model) {
+        var shown: Job? = null
+        model.feedback.collect { feedback ->
+            shown?.cancel()
+            shown = launch {
+                val message = feedback.message()
+                val undo = feedback.undo
+                if (undo != null) {
+                    snackbar.showUndoSnackbar(message, onUndo = { model.launch { undo() } })
+                } else {
+                    snackbar.showMessageSnackbar(message)
+                }
+            }
         }
     }
+}
+
+private suspend fun Feedback.message(): String =
+    when (kind) {
+        FeedbackKind.ARCHIVED -> getPluralString(Res.plurals.archived_selected_notes, count, count)
+        FeedbackKind.MOVED_TO_BIN,
+        FeedbackKind.DELETED_FOREVER ->
+            getPluralString(Res.plurals.deleted_selected_notes, count, count)
+        FeedbackKind.RESTORED -> getPluralString(Res.plurals.restored_selected_notes, count, count)
+        FeedbackKind.LABEL_EXISTS -> getString(Res.string.label_exists)
+    }
+
+/**
+ * Les raccourcis de la fenêtre (patterns Ardoise du clavier physique) : Ctrl+F rechercher, Ctrl+N
+ * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+A tout sélectionner, Suppr supprimer la sélection,
+ * Ctrl+Z annuler la dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap fermer la sélection,
+ * vider la recherche ou revenir, Alt+← revenir. Un champ de texte garde les touches qu'il utilise.
+ */
+private fun handleShortcut(
+    event: KeyEvent,
+    model: MainModel,
+    snackbar: SnackbarHostState,
+    onSearch: () -> Unit,
+): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    val screen = model.screen.value
+    val notesScreen = screen.isRoot || screen == Screen.Archived || screen == Screen.Deleted
+    val hasSelection = model.selection.value.isNotEmpty()
+    return when {
+        event.isCtrlPressed && event.key == Key.F -> {
+            model.startSearch(
+                when (screen) {
+                    Screen.Archived -> NoteFolder.ARCHIVED
+                    Screen.Deleted -> NoteFolder.DELETED
+                    else -> NoteFolder.NOTES
+                }
+            )
+            onSearch()
+            true
+        }
+        event.isCtrlPressed && event.key == Key.N && notesScreen -> {
+            val type = if (screen.isRoot) model.fabType() else NoteType.NOTE
+            val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
+            if (!screen.isRoot) model.back()
+            model.newNote(if (event.isShiftPressed) other else type)
+            true
+        }
+        event.isCtrlPressed && event.key == Key.A && notesScreen -> {
+            model.selectAll()
+            true
+        }
+        event.isCtrlPressed && event.key == Key.Z -> {
+            val current = snackbar.currentSnackbarData
+            if (current?.visuals?.actionLabel != null) {
+                current.performAction()
+                true
+            } else false
+        }
+        event.isCtrlPressed && event.key == Key.One && screen == Screen.Overview -> {
+            model.selectType(NoteType.NOTE)
+            true
+        }
+        event.isCtrlPressed && event.key == Key.Two && screen == Screen.Overview -> {
+            model.selectType(NoteType.LIST)
+            true
+        }
+        (event.key == Key.Delete || event.key == Key.Backspace && event.isCtrlPressed) &&
+            hasSelection -> {
+            model.askDelete()
+            true
+        }
+        event.key == Key.Escape -> {
+            when {
+                hasSelection -> model.clearSelection()
+                screen.isRoot && model.keyword.value.isNotEmpty() -> model.setKeyword("")
+                else -> return model.back()
+            }
+            true
+        }
+        event.isAltPressed && event.key == Key.DirectionLeft -> model.back()
+        else -> false
+    }
+}
+
+@Composable
+private fun DevicesOf(sync: SyncService, onBack: () -> Unit) {
+    val state by sync.state.collectAsState()
+    // Les demandes d'appairage ne sont acceptées que tant que cet écran est ouvert
+    DisposableEffect(sync) {
+        sync.setPairingOpen(true)
+        onDispose { sync.setPairingOpen(false) }
+    }
+    DevicesScreen(
+        state = state,
+        onAcceptPairing = { sync.acceptPairing() },
+        onRejectPairing = { sync.rejectPairing() },
+        onForget = { sync.forget(it) },
+        onBack = onBack,
+    )
 }

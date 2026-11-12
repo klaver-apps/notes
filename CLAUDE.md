@@ -148,6 +148,32 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data
   d'essai (20 notes, toujours les mêmes).
 - Mode d'emploi complet (API pour l'interface et pour la synchro, format des fichiers) : `app-linux-synchro/06-desktop-base-donnees.md`.
 
+### Écran principal (desktop)
+
+Sous-étape 09 : `desktop/src/main/kotlin/com/klaver/notes/desktop/main/` (écran principal) et `editor/DraftEditor.kt` (éditeur
+**provisoire**, remplacé par la sous-étape 10). `NotesApp(darkTheme, storage, sync)` crée un `MainModel` (état et actions, comme
+les view models de l'écran principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les tests.
+
+```bash
+# Fenêtre avec le jeu d'essai, thème forcé (system par défaut)
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --theme dark"
+# Capture de l'écran principal avec le jeu d'essai (base de capture vide seulement : rm -r desktop/build/tmp/capture-data)
+./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.theme=light
+# Tests de l'écran principal (comportement, modèle, images Main_* en français, clair et sombre)
+./gradlew :desktop:test --tests '*main*'
+```
+
+- **Navigation** (`Screen`, pile dans `MainModel.backStack`) : écrans racine (vue d'ensemble Notes / Listes, une étiquette, sans
+  étiquette) avec grand titre, barre de recherche et puces ; écrans secondaires (archives, corbeille, étiquettes, appareils,
+  éditeur) avec « Retour ». Emplacements réservés : `Screen.HiddenNotes` (13), `Screen.Settings` (14), `Screen.Reminders` (17),
+  affichés quand leur drapeau de `DesktopFeatures` passe à `true` (menu ⋮, puce « Rappels », action « Masquer »).
+- **Options d'affichage** (`DisplayOptions` : grille ou liste, tri, `CardOptions` des cartes) : en mémoire, aux valeurs par défaut
+  d'Android (grille sur le PC) ; à enregistrer par les réglages (14).
+- **Raccourcis** (`App.kt`, `handleShortcut`) : Ctrl+F, Ctrl+N (Ctrl+Maj+N : l'autre type), Ctrl+A, Suppr, Ctrl+Z (« Annuler » du
+  snackbar), Ctrl+1 / Ctrl+2, Échap, Alt+←. Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic sélectionne une plage.
+- Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
+  l'interface (`Thumbnails`). Détails : `app-linux-synchro/09-desktop-ecran-principal.md`.
+
 ### Divers (desktop)
 
 - **Dossier de données** : option `--data-dir <dossier>`, sinon variable `NOTES_DATA_DIR`, sinon `$XDG_DATA_HOME/com.klaver.notes`

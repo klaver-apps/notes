@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop
 
+import com.klaver.notes.desktop.ardoise.ArdoiseThemeMode
 import com.klaver.notes.desktop.data.KeyStorePreference
 import com.klaver.notes.shared.transport.SyncTransport
 import java.io.File
@@ -19,6 +20,7 @@ import java.io.File
  * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données
  * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
  * --sample-data             remplit une base vide avec le jeu de notes d'essai
+ * --theme <choix>           thème : system (défaut, celui de la session), light ou dark
  * --help                    affiche l'aide
  * ```
  *
@@ -36,6 +38,7 @@ data class LaunchOptions(
     val control: String? = null,
     val keyStore: KeyStorePreference = KeyStorePreference.AUTO,
     val sampleData: Boolean = false,
+    val theme: ArdoiseThemeMode = ArdoiseThemeMode.System,
     val help: Boolean = false,
 ) {
     companion object {
@@ -61,6 +64,7 @@ data class LaunchOptions(
                                         ou file (défaut : ${'$'}${KeyStorePreference.ENV})
               --sample-data             remplit une base vide avec le jeu de notes d'essai (jamais le dossier
                                         de données de l'utilisateur)
+              --theme <choix>           thème : system (défaut, celui de la session), light ou dark
               --help                    affiche cette aide
             """
                 .trimIndent()
@@ -114,6 +118,7 @@ data class LaunchOptions(
                         "--control" -> options.copy(control = value())
                         "--key-store" -> options.copy(keyStore = KeyStorePreference.parse(value()))
                         "--sample-data" -> options.copy(sampleData = true)
+                        "--theme" -> options.copy(theme = parseTheme(value()))
                         "--help",
                         "-h" -> options.copy(help = true)
                         else -> throw IllegalArgumentException("Option inconnue : $arg")
@@ -128,6 +133,15 @@ data class LaunchOptions(
             }
             return options
         }
+
+        private fun parseTheme(value: String): ArdoiseThemeMode =
+            when (value.lowercase()) {
+                "system" -> ArdoiseThemeMode.System
+                "light" -> ArdoiseThemeMode.Light
+                "dark" -> ArdoiseThemeMode.Dark
+                else ->
+                    throw IllegalArgumentException("Thème inconnu : $value (system, light, dark)")
+            }
 
         private const val MAX_PORT = 65535
     }

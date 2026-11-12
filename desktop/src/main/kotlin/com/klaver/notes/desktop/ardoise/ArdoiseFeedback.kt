@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.ardoise
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -194,17 +195,7 @@ fun ArdoiseDialogContent(
     modifier: Modifier = Modifier,
 ) {
     val colors = ArdoiseTheme.colors
-    Surface(
-        modifier =
-            modifier
-                .widthIn(min = DIALOG_MIN_WIDTH, max = DIALOG_MAX_WIDTH)
-                .ardoiseSurfaceEdge(ArdoiseShapes.extraLarge)
-                .semantics { paneTitle = title },
-        shape = ArdoiseShapes.extraLarge,
-        color = colors.surfaceRaised,
-        contentColor = colors.ink,
-        shadowElevation = ArdoiseTheme.floatElevation,
-    ) {
+    DialogSurface(title, modifier) {
         Column(modifier = Modifier.padding(ArdoiseDimens.space6)) {
             if (icon != null) {
                 Icon(
@@ -252,6 +243,77 @@ fun ArdoiseDialogContent(
                         if (destructive) ArdoiseButtonVariant.DangerPlain
                         else ArdoiseButtonVariant.Plain,
                 )
+            }
+        }
+    }
+}
+
+/** Le cadre d'un dialogue : surface-raised, radius-xl, ombre shadow-float. */
+@Composable
+private fun DialogSurface(title: String, modifier: Modifier, content: @Composable () -> Unit) {
+    val colors = ArdoiseTheme.colors
+    Surface(
+        modifier =
+            modifier
+                .widthIn(min = DIALOG_MIN_WIDTH, max = DIALOG_MAX_WIDTH)
+                .ardoiseSurfaceEdge(ArdoiseShapes.extraLarge)
+                .semantics { paneTitle = title },
+        shape = ArdoiseShapes.extraLarge,
+        color = colors.surfaceRaised,
+        contentColor = colors.ink,
+        shadowElevation = ArdoiseTheme.floatElevation,
+        content = content,
+    )
+}
+
+/**
+ * Dialogue au contenu libre (un champ à remplir, des choix), dans le cadre du dialogue de
+ * confirmation : titre, [content], puis « Annuler » et [confirmLabel] (absent : seulement
+ * [dismissLabel], pour un dialogue dont les choix s'appliquent aussitôt). Échap et le voile
+ * ferment.
+ */
+@Composable
+fun ArdoiseDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    confirmLabel: String? = null,
+    onConfirm: () -> Unit = {},
+    confirmEnabled: Boolean = true,
+    dismissLabel: String = stringResource(Res.string.cancel),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(scrimColor = ArdoiseTheme.colors.scrim),
+    ) {
+        DialogSurface(title, modifier) {
+            Column(modifier = Modifier.padding(ArdoiseDimens.space6)) {
+                Text(text = title, style = ArdoiseTheme.textStyles.title)
+                Column(
+                    modifier =
+                        Modifier.padding(top = ArdoiseDimens.space4).weight(1f, fill = false),
+                    content = content,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = ArdoiseDimens.space6),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(ArdoiseDimens.space2, Alignment.End),
+                ) {
+                    ArdoiseButton(
+                        text = dismissLabel,
+                        onClick = onDismissRequest,
+                        variant = ArdoiseButtonVariant.Plain,
+                    )
+                    if (confirmLabel != null) {
+                        ArdoiseButton(
+                            text = confirmLabel,
+                            onClick = onConfirm,
+                            variant = ArdoiseButtonVariant.Plain,
+                            enabled = confirmEnabled,
+                        )
+                    }
+                }
             }
         }
     }
