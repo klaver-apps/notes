@@ -18,6 +18,8 @@ import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
 import com.klaver.notes.shared.model.MAX_NOTE_TEXT_LENGTH
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteAudio
+import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteType
@@ -545,6 +547,34 @@ class NoteEditorState(
             }
         )
     }
+
+    // --- Attachments (sous-étape 12) ---
+
+    /**
+     * Adds [images] (already in the attachments) after the images of the note, as Android adds
+     * those chosen. Not a step of "Undo" (as Android).
+     */
+    fun addImages(images: List<NoteFile>) {
+        if (images.isEmpty()) return
+        update { it.copy(images = it.images + images.filter { image -> image !in it.images }) }
+    }
+
+    /** Takes [image] from the note (its file is deleted later, see `AttachmentStore`). */
+    fun removeImage(image: NoteFile) = update { it.copy(images = it.images - image) }
+
+    fun addFiles(files: List<NoteFile>) {
+        if (files.isEmpty()) return
+        update { it.copy(files = it.files + files.filter { file -> file !in it.files }) }
+    }
+
+    fun removeFile(file: NoteFile) = update { it.copy(files = it.files - file) }
+
+    /** Adds a recording just made, after the others. */
+    fun addAudio(audio: NoteAudio) = update {
+        if (audio in it.audios) it else it.copy(audios = it.audios + audio)
+    }
+
+    fun removeAudio(audio: NoteAudio) = update { it.copy(audios = it.audios - audio) }
 
     /**
      * Makes the note a list, or the list a note ("Convert to list", "Convert to note" of Android,

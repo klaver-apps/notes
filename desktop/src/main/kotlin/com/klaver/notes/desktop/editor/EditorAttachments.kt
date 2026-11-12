@@ -1,0 +1,947 @@
+package com.klaver.notes.desktop.editor
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.DragData
+import androidx.compose.ui.draganddrop.dragData
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import com.klaver.notes.desktop.AppLog
+import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
+import com.klaver.notes.desktop.ardoise.ArdoiseDialog
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
+import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
+import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
+import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
+import com.klaver.notes.desktop.ardoise.ArdoiseShapes
+import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.attachments.AttachmentAvailability
+import com.klaver.notes.desktop.attachments.ImportErrorReason
+import com.klaver.notes.desktop.attachments.NoteAttachments
+import com.klaver.notes.desktop.attachments.audio.PlayerStatus
+import com.klaver.notes.desktop.main.Thumbnails
+import com.klaver.notes.desktop.main.rememberThumbnail
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.add_images
+import com.klaver.notes.desktop.resources.adding_files
+import com.klaver.notes.desktop.resources.attach_file
+import com.klaver.notes.desktop.resources.audio_recordings
+import com.klaver.notes.desktop.resources.cant_add_files
+import com.klaver.notes.desktop.resources.cant_add_images
+import com.klaver.notes.desktop.resources.cant_load_image
+import com.klaver.notes.desktop.resources.close
+import com.klaver.notes.desktop.resources.delete
+import com.klaver.notes.desktop.resources.delete_audio_recording_forever
+import com.klaver.notes.desktop.resources.delete_file
+import com.klaver.notes.desktop.resources.delete_image_forever
+import com.klaver.notes.desktop.resources.desktop_attachment_waiting
+import com.klaver.notes.desktop.resources.desktop_audio_needs_ffmpeg
+import com.klaver.notes.desktop.resources.desktop_cant_play_audio
+import com.klaver.notes.desktop.resources.desktop_drop_to_attach
+import com.klaver.notes.desktop.resources.desktop_open_file
+import com.klaver.notes.desktop.resources.image_format_not_supported
+import com.klaver.notes.desktop.resources.invalid_image
+import com.klaver.notes.desktop.resources.link_note
+import com.klaver.notes.desktop.resources.more_options
+import com.klaver.notes.desktop.resources.next
+import com.klaver.notes.desktop.resources.pause
+import com.klaver.notes.desktop.resources.play
+import com.klaver.notes.desktop.resources.previous
+import com.klaver.notes.desktop.resources.record_audio
+import com.klaver.notes.desktop.resources.save_as
+import com.klaver.notes.desktop.resources.unknown_error
+import com.klaver.notes.shared.model.NoteAudio
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.sync.AttachmentKind
+import java.io.File
+import java.io.IOException
+import java.net.URI
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Tags for the tests. */
+const val EDITOR_IMAGES_TAG = "editor-images"
+const val EDITOR_FILE_TAG = "editor-file-"
+const val EDITOR_AUDIO_TAG = "editor-audio-"
+const val EDITOR_PLAYER_TAG = "editor-player"
+const val EDITOR_ADD_TAG = "editor-add"
+
+/** Where the file of each attachment stands. */
+typealias Availability = Map<Pair<AttachmentKind, String>, AttachmentAvailability>
+
+internal fun Availability.of(kind: AttachmentKind, name: String) =
+    this[kind to name] ?: AttachmentAvailability.MISSING
+
+/**
+ * The button "+" of the bottom bar and its menu, as the sheet of Android: add images, attach a
+ * file, record, and for a note "Link note".
+ */
+@Composable
+internal fun AddAttachmentButton(
+    controller: AttachmentsController,
+    ink: Color,
+    onLinkNote: (() -> Unit)?,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        ArdoiseIconButton(
+            NotesIcons.AddCircle,
+            stringResource(Res.string.adding_files),
+            { expanded = true },
+            tint = ink,
+            modifier = Modifier.testTag(EDITOR_ADD_TAG),
+        )
+        ArdoiseDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            groups =
+                listOf(
+                    listOfNotNull(
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.add_images),
+                            controller::addImages,
+                            NotesIcons.AddImages,
+                        ),
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.attach_file),
+                            controller::attachFiles,
+                            NotesIcons.TextFile,
+                        ),
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.record_audio),
+                            { controller.recording = true },
+                            NotesIcons.RecordAudio,
+                        ),
+                        onLinkNote?.let {
+                            ArdoiseMenuItem(
+                                stringResource(Res.string.link_note),
+                                it,
+                                NotesIcons.Notebook,
+                            )
+                        },
+                    )
+                ),
+        )
+    }
+}
+
+/**
+ * The images of the note, above its title, as the pager of Android: one at a time (4:3, cropped),
+ * its place among them ("2/3"), the previous and the next one; a click shows it in the whole
+ * window.
+ */
+@Composable
+internal fun ImagePager(
+    images: List<NoteFile>,
+    thumbnails: Thumbnails,
+    availability: Availability,
+    ink: Color,
+    onOpen: (Int) -> Unit,
+) {
+    val pager = rememberPagerState { images.size }
+    val scope = rememberCoroutineScope()
+    // The images added are shown (Android scrolls to them)
+    var count by remember { mutableStateOf(images.size) }
+    LaunchedEffect(images.size) {
+        if (images.size > count) pager.scrollToPage(images.size - 1)
+        count = images.size
+    }
+    if (images.isEmpty()) return
+    var hovered by remember { mutableStateOf(false) }
+    Box(
+        modifier =
+            Modifier.fillMaxWidth().height(IMAGE_HEIGHT).testTag(EDITOR_IMAGES_TAG).hoverChanges {
+                hovered = it
+            }
+    ) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), key = { it }) { page ->
+            val image = images.getOrNull(page) ?: return@HorizontalPager
+            Box(
+                modifier = Modifier.fillMaxSize().clickable(role = Role.Image) { onOpen(page) },
+                contentAlignment = Alignment.Center,
+            ) {
+                AttachmentImage(
+                    image,
+                    thumbnails,
+                    availability.of(AttachmentKind.IMAGE, image.localName),
+                    ink,
+                    ContentScale.Crop,
+                )
+            }
+        }
+        if (images.size > 1) {
+            ImagePosition(
+                "${pager.currentPage + 1}/${images.size}",
+                Modifier.align(Alignment.TopEnd).padding(ArdoiseDimens.space2),
+            )
+            if (hovered) {
+                if (pager.currentPage > 0) {
+                    RoundButton(
+                        ArdoiseIcons.ChevronLeft,
+                        stringResource(Res.string.previous),
+                        Modifier.align(Alignment.CenterStart).padding(ArdoiseDimens.space2),
+                    ) {
+                        scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+                    }
+                }
+                if (pager.currentPage < images.size - 1) {
+                    RoundButton(
+                        ArdoiseIcons.ChevronRight,
+                        stringResource(Res.string.next),
+                        Modifier.align(Alignment.CenterEnd).padding(ArdoiseDimens.space2),
+                    ) {
+                        scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** An image of the note: read, waiting for the synchronisation, or missing. */
+@Composable
+internal fun AttachmentImage(
+    image: NoteFile,
+    thumbnails: Thumbnails,
+    availability: AttachmentAvailability,
+    ink: Color,
+    scale: ContentScale,
+) {
+    // Read again once its file arrives
+    val result =
+        if (availability == AttachmentAvailability.PRESENT) {
+            rememberThumbnail(thumbnails, image.localName)
+        } else Thumbnails.Result.Missing
+    when (result) {
+        is Thumbnails.Result.Loaded ->
+            Image(
+                bitmap = result.image,
+                contentDescription = image.originalName,
+                contentScale = scale,
+                modifier = Modifier.fillMaxSize(),
+            )
+        Thumbnails.Result.Missing ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+                modifier = Modifier.padding(ArdoiseDimens.space6),
+            ) {
+                if (availability == AttachmentAvailability.WAITING) {
+                    ArdoiseProgressIndicator(stringResource(Res.string.desktop_attachment_waiting))
+                } else {
+                    Icon(
+                        ArdoiseIcons.BrokenImage,
+                        contentDescription = null,
+                        tint = ink.copy(alpha = SECONDARY_ALPHA),
+                    )
+                }
+                Text(
+                    text =
+                        stringResource(
+                            if (availability == AttachmentAvailability.WAITING) {
+                                Res.string.desktop_attachment_waiting
+                            } else Res.string.cant_load_image
+                        ),
+                    style = ArdoiseTheme.textStyles.subtext,
+                    color = ink.copy(alpha = SECONDARY_ALPHA),
+                )
+            }
+        null -> Unit
+    }
+}
+
+/** "2/3" on an image, light on a dark background (as the chip of Android over the image). */
+@Composable
+internal fun ImagePosition(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier =
+            modifier
+                .background(ArdoiseTheme.colors.scrim, ArdoiseShapes.small)
+                .padding(horizontal = ArdoiseDimens.space2, vertical = ArdoiseDimens.space1),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+    ) {
+        Icon(
+            ArdoiseIcons.Image,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(ArdoiseDimens.iconSmall),
+        )
+        Text(text = text, style = ArdoiseTheme.textStyles.caption, color = Color.White)
+    }
+}
+
+/** A round button over an image (previous, next). */
+@Composable
+internal fun RoundButton(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(modifier.background(ArdoiseTheme.colors.scrim, CircleShape)) {
+        ArdoiseIconButton(icon, label, onClick, tint = Color.White)
+    }
+}
+
+/**
+ * The files of the note, under its title, as the chips of Android: a click opens one with the
+ * application of its type; a right click (or the menu key) offers to open it, save it elsewhere,
+ * delete it (Android: a long touch).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FileChips(
+    files: List<NoteFile>,
+    availability: Availability,
+    ink: Color,
+    editable: Boolean,
+    onOpen: (NoteFile) -> Unit,
+    onSaveAs: (NoteFile) -> Unit,
+    onDelete: (NoteFile) -> Unit,
+) {
+    if (files.isEmpty()) return
+    FlowRow(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = ArdoiseDimens.space6,
+                    end = ArdoiseDimens.space6,
+                    top = ArdoiseDimens.space1,
+                    bottom = ArdoiseDimens.space2,
+                ),
+        horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING),
+        verticalArrangement = Arrangement.spacedBy(CHIP_SPACING),
+    ) {
+        files.forEach { file ->
+            FileChip(
+                file,
+                availability.of(AttachmentKind.FILE, file.localName),
+                ink,
+                editable,
+                onOpen,
+                onSaveAs,
+                onDelete,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun FileChip(
+    file: NoteFile,
+    availability: AttachmentAvailability,
+    ink: Color,
+    editable: Boolean,
+    onOpen: (NoteFile) -> Unit,
+    onSaveAs: (NoteFile) -> Unit,
+    onDelete: (NoteFile) -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(ArdoiseDimens.radiusSm)
+    val faded = availability != AttachmentAvailability.PRESENT
+    Box {
+        Row(
+            modifier =
+                Modifier.heightIn(min = FILE_CHIP_HEIGHT)
+                    .widthIn(max = FILE_CHIP_MAX_WIDTH)
+                    .clip(shape)
+                    .background(ink.copy(alpha = CHIP_ALPHA))
+                    .onPointerEvent(PointerEventType.Press) { event ->
+                        if (event.buttons.isSecondaryPressed) menu = true
+                    }
+                    .clickable(role = Role.Button) { onOpen(file) }
+                    .padding(start = ArdoiseDimens.space2, end = ArdoiseDimens.space3)
+                    .testTag(EDITOR_FILE_TAG + file.originalName),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+        ) {
+            if (availability == AttachmentAvailability.WAITING) {
+                ArdoiseProgressIndicator(
+                    stringResource(Res.string.desktop_attachment_waiting),
+                    Modifier.size(ArdoiseDimens.iconSmall),
+                )
+            } else {
+                Icon(
+                    iconOfMimeType(file.mimeType),
+                    contentDescription = null,
+                    tint = ink.copy(alpha = if (faded) SECONDARY_ALPHA else 1f),
+                    modifier = Modifier.size(ArdoiseDimens.iconSmall),
+                )
+            }
+            Text(
+                text = file.originalName.ifEmpty { file.localName },
+                style = ArdoiseTheme.textStyles.subtext,
+                color = ink.copy(alpha = if (faded) SECONDARY_ALPHA else 1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        ArdoiseDropdownMenu(
+            expanded = menu,
+            onDismissRequest = { menu = false },
+            groups =
+                listOfNotNull(
+                    listOf(
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.desktop_open_file),
+                            { onOpen(file) },
+                            ArdoiseIcons.OpenInNew,
+                        ),
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.save_as),
+                            { onSaveAs(file) },
+                            NotesIcons.SaveAs,
+                        ),
+                    ),
+                    if (editable) {
+                        listOf(
+                            ArdoiseMenuItem(
+                                stringResource(Res.string.delete),
+                                { onDelete(file) },
+                                NotesIcons.Delete,
+                                destructive = true,
+                            )
+                        )
+                    } else null,
+                ),
+        )
+    }
+}
+
+/** The icon of a file by its type, as `PreviewFileVH` of Android. */
+internal fun iconOfMimeType(mimeType: String): ImageVector =
+    when {
+        mimeType.startsWith("image/") -> NotesIcons.AddImages
+        mimeType.startsWith("video/") -> NotesIcons.Video
+        mimeType.startsWith("audio/") -> NotesIcons.RecordAudio
+        mimeType.startsWith("application/zip") -> NotesIcons.Archive
+        else -> NotesIcons.TextFile
+    }
+
+/**
+ * The recordings of the note, at its end, as Android ("Audio recordings", then the date and the
+ * length of each one). A click opens the player of the recording in its row (Android: a screen of
+ * its own).
+ */
+@Composable
+internal fun AudioSection(
+    audios: List<NoteAudio>,
+    controller: AttachmentsController,
+    availability: Availability,
+    ink: Color,
+    accent: Color,
+    editable: Boolean,
+) {
+    if (audios.isEmpty()) return
+    var open by remember { mutableStateOf<NoteAudio?>(null) }
+    if (open != null && open !in audios) open = null
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(Res.string.audio_recordings),
+            style = ArdoiseTheme.textStyles.label,
+            color = ink,
+            modifier =
+                Modifier.padding(
+                    start = ArdoiseDimens.space6,
+                    end = ArdoiseDimens.space6,
+                    top = ArdoiseDimens.space4,
+                    bottom = ArdoiseDimens.space3,
+                ),
+        )
+        audios.forEach { audio ->
+            val state = availability.of(AttachmentKind.AUDIO, audio.name)
+            if (open == audio) {
+                AudioPlayerRow(audio, controller, state, ink, accent, editable) { open = null }
+            } else {
+                AudioRow(audio, state, ink) { if (controller.checkPresent(state)) open = audio }
+            }
+        }
+    }
+}
+
+/** A recording: its date and its length (`recycler_audio` of Android). */
+@Composable
+private fun AudioRow(
+    audio: NoteAudio,
+    availability: AttachmentAvailability,
+    ink: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = ArdoiseDimens.space6, vertical = ArdoiseDimens.space3)
+                .testTag(EDITOR_AUDIO_TAG + audio.name),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = formatRecordingDate(audio.timestamp),
+            style = ArdoiseTheme.textStyles.subtext,
+            color = ink,
+            modifier = Modifier.weight(1f).padding(end = ArdoiseDimens.space2),
+        )
+        if (availability == AttachmentAvailability.WAITING) {
+            ArdoiseProgressIndicator(
+                stringResource(Res.string.desktop_attachment_waiting),
+                Modifier.size(ArdoiseDimens.iconSmall),
+            )
+            Spacer(Modifier.size(ArdoiseDimens.space2))
+        }
+        Text(
+            text = audio.duration?.let(::formatElapsed) ?: "-",
+            style = ArdoiseTheme.textStyles.subtext,
+            color = ink.copy(alpha = SECONDARY_ALPHA),
+        )
+    }
+}
+
+/**
+ * The player of a recording, in place of its row (`PlayAudioActivity` of Android): play or pause,
+ * the place played on a bar that jumps where it is clicked, the time, and its menu ("Save as…",
+ * "Delete"). The player stops when the row closes or the editor goes away.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AudioPlayerRow(
+    audio: NoteAudio,
+    controller: AttachmentsController,
+    availability: AttachmentAvailability,
+    ink: Color,
+    accent: Color,
+    editable: Boolean,
+    onClose: () -> Unit,
+) {
+    var handle by remember(audio) { mutableStateOf<NoteAttachments.PlayerHandle?>(null) }
+    var failed by remember(audio) { mutableStateOf(false) }
+    LaunchedEffect(audio) {
+        try {
+            handle = controller.player(audio).also { it.player.play() }
+        } catch (e: IOException) {
+            AppLog.warning("Enregistrement illisible : ${e.javaClass.simpleName}")
+            failed = true
+        }
+    }
+    DisposableEffect(audio) { onDispose { handle?.close() } }
+    val player = handle?.player
+    val playerState = player?.state?.collectAsState()?.value
+    var position by remember(audio) { mutableLongStateOf(0L) }
+    var dragging by remember(audio) { mutableStateOf<Float?>(null) }
+    LaunchedEffect(player, playerState?.status) {
+        val current = player ?: return@LaunchedEffect
+        position = current.positionMillis
+        while (playerState?.status == PlayerStatus.PLAYING) {
+            delay(POSITION_TICK_MILLIS)
+            position = current.positionMillis
+        }
+        position = current.positionMillis
+    }
+    val duration = playerState?.durationMillis ?: audio.duration
+    val playing = playerState?.status == PlayerStatus.PLAYING
+    val error = failed || playerState?.status == PlayerStatus.ERROR
+    var menu by remember { mutableStateOf(false) }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = ArdoiseDimens.space4, vertical = ArdoiseDimens.space1)
+                .clip(RoundedCornerShape(ArdoiseDimens.radiusMd))
+                .background(ink.copy(alpha = CHIP_ALPHA))
+                .padding(ArdoiseDimens.space2)
+                .testTag(EDITOR_PLAYER_TAG)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ArdoiseIconButton(
+                if (playing) ArdoiseIcons.PauseFill else ArdoiseIcons.PlayArrowFill,
+                stringResource(if (playing) Res.string.pause else Res.string.play),
+                { player?.toggle() },
+                enabled = player != null && !error,
+                tint = ink,
+                disabledTint = ink.copy(alpha = ArdoiseDimens.stateDisabled),
+            )
+            Column(modifier = Modifier.weight(1f).padding(horizontal = ArdoiseDimens.space1)) {
+                Text(
+                    text = formatRecordingDate(audio.timestamp),
+                    style = ArdoiseTheme.textStyles.subtext,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        if (error) {
+                            stringResource(
+                                if (controller.devices.ffmpeg == null) {
+                                    Res.string.desktop_audio_needs_ffmpeg
+                                } else Res.string.desktop_cant_play_audio
+                            )
+                        } else {
+                            val shown =
+                                dragging?.let { (it * (duration ?: 0)).toLong() } ?: position
+                            formatElapsed(shown) + " / " + (duration?.let(::formatElapsed) ?: "-")
+                        },
+                    style = ArdoiseTheme.textStyles.caption,
+                    color = if (error) ink else ink.copy(alpha = SECONDARY_ALPHA),
+                )
+            }
+            Box {
+                ArdoiseIconButton(
+                    ArdoiseIcons.MoreVert,
+                    stringResource(Res.string.more_options),
+                    { menu = true },
+                    tint = ink,
+                )
+                ArdoiseDropdownMenu(
+                    expanded = menu,
+                    onDismissRequest = { menu = false },
+                    groups =
+                        listOfNotNull(
+                            listOf(
+                                ArdoiseMenuItem(
+                                    stringResource(Res.string.save_as),
+                                    {
+                                        controller.saveAs(
+                                            AttachmentKind.AUDIO,
+                                            audio.name,
+                                            recordingFileName(audio),
+                                            availability,
+                                        )
+                                    },
+                                    NotesIcons.SaveAs,
+                                )
+                            ),
+                            if (editable) {
+                                listOf(
+                                    ArdoiseMenuItem(
+                                        stringResource(Res.string.delete),
+                                        { controller.deletion = AttachmentDeletion.Audio(audio) },
+                                        NotesIcons.Delete,
+                                        destructive = true,
+                                    )
+                                )
+                            } else null,
+                        ),
+                )
+            }
+            ArdoiseIconButton(
+                ArdoiseIcons.Close,
+                stringResource(Res.string.close),
+                onClose,
+                tint = ink,
+            )
+        }
+        val fraction =
+            dragging
+                ?: if (duration != null && duration > 0) {
+                    (position.toFloat() / duration).coerceIn(0f, 1f)
+                } else 0f
+        val sliderColors =
+            SliderDefaults.colors(
+                thumbColor = accent,
+                activeTrackColor = accent,
+                inactiveTrackColor = ink.copy(alpha = TRACK_ALPHA),
+            )
+        val sliderInteraction = remember { MutableInteractionSource() }
+        Slider(
+            value = fraction,
+            onValueChange = { dragging = it },
+            onValueChangeFinished = {
+                val target = dragging
+                dragging = null
+                if (target != null && duration != null && player != null) {
+                    val millis = (target * duration).toLong()
+                    player.seek(millis)
+                    position = millis
+                }
+            },
+            enabled = player != null && duration != null && !error,
+            colors = sliderColors,
+            interactionSource = sliderInteraction,
+            // Thin, as the seek bar of the player of Android
+            thumb = {
+                SliderDefaults.Thumb(
+                    interactionSource = sliderInteraction,
+                    colors = sliderColors,
+                    enabled = player != null && duration != null && !error,
+                    thumbSize = DpSize(SLIDER_THUMB_WIDTH, SLIDER_THUMB_HEIGHT),
+                )
+            },
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = sliderColors,
+                    enabled = player != null && duration != null && !error,
+                    modifier = Modifier.height(SLIDER_TRACK_HEIGHT),
+                    drawStopIndicator = null,
+                    thumbTrackGapSize = SLIDER_GAP,
+                )
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ArdoiseDimens.space2),
+        )
+    }
+}
+
+/** The name proposed when a recording is saved elsewhere: its date, as Android. */
+internal fun recordingFileName(audio: NoteAudio): String {
+    val formatter = java.text.SimpleDateFormat("yyyy-MM-dd HH.mm.ss")
+    val extension = audio.name.substringAfterLast('.', "")
+    return formatter.format(Date(audio.timestamp)) + if (extension.isEmpty()) "" else ".$extension"
+}
+
+/** The date of a recording, as `AudioAdapter` of Android (`DateFormat` FULL, SHORT). */
+internal fun formatRecordingDate(timestamp: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT).format(Date(timestamp))
+
+/** A length as `DateUtils.formatElapsedTime` of Android: "0:42", "12:05", "1:02:03". */
+internal fun formatElapsed(millis: Long): String {
+    val seconds = millis.coerceAtLeast(0) / MILLIS
+    val hours = seconds / SECONDS_PER_HOUR
+    val minutes = seconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE
+    val rest = seconds % SECONDS_PER_MINUTE
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, rest)
+    else "%d:%02d".format(minutes, rest)
+}
+
+/** Files being added: "Adding files", their count and a bar (the progress dialog of Android). */
+@Composable
+internal fun ImportProgress(progress: Pair<Int, Int>?, ink: Color) {
+    if (progress == null) return
+    // Only when it lasts: most files are added at once
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(PROGRESS_DELAY_MILLIS)
+        shown = true
+    }
+    if (!shown) return
+    val (done, total) = progress
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = ArdoiseDimens.space6, vertical = ArdoiseDimens.space2)
+    ) {
+        Text(
+            text = stringResource(Res.string.adding_files) + " · $done/$total",
+            style = ArdoiseTheme.textStyles.subtext,
+            color = ink,
+        )
+        LinearProgressIndicator(
+            progress = { if (total == 0) 0f else done.toFloat() / total },
+            color = ink,
+            trackColor = ink.copy(alpha = TRACK_ALPHA),
+            modifier = Modifier.fillMaxWidth().padding(top = ArdoiseDimens.space1),
+        )
+    }
+}
+
+/** The dialogs of the attachments: files not added, "Delete…?". */
+@Composable
+internal fun AttachmentDialogs(controller: AttachmentsController, onClosed: () -> Unit) {
+    controller.importErrors?.let { errors ->
+        val count = errors.errors.size
+        ArdoiseDialog(
+            title =
+                pluralStringResource(
+                    if (errors.images) Res.plurals.cant_add_images else Res.plurals.cant_add_files,
+                    count,
+                    count,
+                ),
+            onDismissRequest = {
+                controller.importErrors = null
+                onClosed()
+            },
+            dismissLabel = stringResource(Res.string.close),
+        ) {
+            errors.errors.forEach { error ->
+                Column(modifier = Modifier.padding(vertical = ArdoiseDimens.space1)) {
+                    Text(error.name, style = ArdoiseTheme.textStyles.body)
+                    Text(
+                        stringResource(
+                            when (error.reason) {
+                                ImportErrorReason.FORMAT_NOT_SUPPORTED ->
+                                    Res.string.image_format_not_supported
+                                ImportErrorReason.INVALID_IMAGE -> Res.string.invalid_image
+                                ImportErrorReason.UNKNOWN -> Res.string.unknown_error
+                            }
+                        ),
+                        style = ArdoiseTheme.textStyles.subtext,
+                        color = ArdoiseTheme.colors.inkSecondary,
+                    )
+                }
+            }
+        }
+    }
+    controller.deletion?.let { deletion ->
+        ArdoiseConfirmationDialog(
+            title =
+                when (deletion) {
+                    is AttachmentDeletion.Image -> stringResource(Res.string.delete_image_forever)
+                    is AttachmentDeletion.File ->
+                        stringResource(Res.string.delete_file, deletion.file.originalName)
+                    is AttachmentDeletion.Audio ->
+                        stringResource(Res.string.delete_audio_recording_forever)
+                },
+            confirmLabel = stringResource(Res.string.delete),
+            onConfirm = {
+                controller.confirmDeletion()
+                onClosed()
+            },
+            onCancel = {
+                controller.deletion = null
+                onClosed()
+            },
+            destructive = true,
+        )
+    }
+}
+
+/**
+ * Takes files dragged from the desktop (a file manager): images to the images, the rest to the
+ * files. [onHover] says when files are over the note.
+ */
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
+internal fun Modifier.fileDropTarget(
+    enabled: Boolean,
+    onHover: (Boolean) -> Unit,
+    onDrop: (List<File>) -> Unit,
+): Modifier {
+    if (!enabled) return this
+    return dragAndDropTarget(
+        shouldStartDragAndDrop = { event -> event.dragData() is DragData.FilesList },
+        target =
+            object : DragAndDropTarget {
+                override fun onEntered(event: DragAndDropEvent) = onHover(true)
+
+                override fun onExited(event: DragAndDropEvent) = onHover(false)
+
+                override fun onEnded(event: DragAndDropEvent) = onHover(false)
+
+                override fun onDrop(event: DragAndDropEvent): Boolean {
+                    onHover(false)
+                    val data = event.dragData() as? DragData.FilesList ?: return false
+                    onDrop(droppedFiles(data.readFiles()))
+                    return true
+                }
+            },
+    )
+}
+
+/** The files of the addresses dropped (`file:` addresses only). */
+internal fun droppedFiles(uris: List<String>): List<File> = uris.mapNotNull { uri ->
+    try {
+        URI(uri).takeIf { it.scheme == "file" }?.let(::File)
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: java.net.URISyntaxException) {
+        null
+    }
+}
+
+/** What the note shows while files are dragged over it. */
+@Composable
+internal fun DropOverlay(visible: Boolean, accent: Color) {
+    if (!visible) return
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .background(accent.copy(alpha = DROP_ALPHA))
+                .border(DROP_BORDER, accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(Res.string.desktop_drop_to_attach),
+            style = ArdoiseTheme.textStyles.headline,
+            color = ArdoiseTheme.colors.onAccent,
+            modifier =
+                Modifier.background(accent, ArdoiseShapes.medium)
+                    .padding(horizontal = ArdoiseDimens.space4, vertical = ArdoiseDimens.space2),
+        )
+    }
+}
+
+/** Follows the mouse over the element: [onChange] (`true` when over it). */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun Modifier.hoverChanges(onChange: (Boolean) -> Unit): Modifier =
+    onPointerEvent(PointerEventType.Enter) { onChange(true) }
+        .onPointerEvent(PointerEventType.Exit) { onChange(false) }
+
+/** The height of the images in the editor: 4:3 of the column (Android), at most this. */
+private val IMAGE_HEIGHT = 320.dp
+private val FILE_CHIP_HEIGHT = 40.dp
+private val FILE_CHIP_MAX_WIDTH = 280.dp
+private val CHIP_SPACING = 6.dp
+private val DROP_BORDER = 2.dp
+private val SLIDER_THUMB_WIDTH = 4.dp
+private val SLIDER_THUMB_HEIGHT = 20.dp
+private val SLIDER_TRACK_HEIGHT = 4.dp
+private val SLIDER_GAP = 3.dp
+private const val CHIP_ALPHA = 0.08f
+private const val SECONDARY_ALPHA = 0.72f
+private const val TRACK_ALPHA = 0.2f
+private const val DROP_ALPHA = 0.12f
+private const val POSITION_TICK_MILLIS = 100L
+private const val PROGRESS_DELAY_MILLIS = 400L
+private const val MILLIS = 1000L
+private const val SECONDS_PER_MINUTE = 60L
+private const val SECONDS_PER_HOUR = 3600L

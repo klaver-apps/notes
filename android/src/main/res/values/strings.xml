@@ -627,4 +627,12 @@
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>
     <string name="desktop_key_shift">Shift</string>
+    <!-- Pièces jointes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_open_file">Open</string>
+    <string name="desktop_file_saved">Saved: %1$s</string>
+    <string name="desktop_no_microphone">No microphone can be used. Check that one is plugged in and allowed.</string>
+    <string name="desktop_attachment_waiting">Waiting for the synchronisation</string>
+    <string name="desktop_drop_to_attach">Drop to attach to the note</string>
+    <string name="desktop_cant_play_audio">This recording can\'t be played</string>
+    <string name="desktop_audio_needs_ffmpeg">Install ffmpeg to play this recording</string>
 </resources>

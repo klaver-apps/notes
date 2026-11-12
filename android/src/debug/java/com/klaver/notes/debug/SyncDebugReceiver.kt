@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.util.Log
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
@@ -24,7 +26,11 @@ import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
+import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
+import com.klaver.notes.utils.attachmentFileOrNull
+import com.klaver.notes.utils.backup.importAudio
+import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.io.File
 import java.net.InetSocketAddress
@@ -49,13 +55,18 @@ import org.koin.core.component.inject
  * ```
  *
  * Commands (`do`): `create` (a note: `title`, `body`, optional `label`, `image` = a file of
- * `files/sync-debug/` to attach, `hidden` = true, `list` = true for a list whose items are the
- * lines of `body`), `update` (`id` = identity of the note, `title`, `body`), `append` (`id`,
- * `body`: a line added), `bin`, `delete` (for good), `label` (adds the label `label`),
- * `rename-label` (`label`, `to`), `edit-begin` / `edit-end` (`id`: the note is open in an editor),
- * `sync` (synchronises once, as the periodic job does), `job` (has WorkManager run the job of the
- * synchronisation now), `dump` (everything, as JSON), `status`, `pair` (`host`, optional `port`:
- * pairs with the computer there, accepted on this side) and `unpair` (forgets every paired device).
+ * `files/sync-debug/` to attach, `audio` = a recording of `files/sync-debug/` to attach (added as
+ * the editor adds a recording, `importAudio`), `synth-audio` = seconds of a tone of `hz` Hz (440 by
+ * default) recorded by the encoder of the phone (AAC in MPEG-4, as `MediaRecorder`), `hidden` =
+ * true, `list` = true for a list whose items are the lines of `body`), `probe-audio` (`id`: each
+ * recording of the note read by `MediaMetadataRetriever` and prepared by `MediaPlayer`, as the
+ * player of the app does: its length, or the error), `update` (`id` = identity of the note,
+ * `title`, `body`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good), `label`
+ * (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` / `edit-end` (`id`: the
+ * note is open in an editor), `sync` (synchronises once, as the periodic job does), `job` (has
+ * WorkManager run the job of the synchronisation now), `dump` (everything, as JSON), `status`,
+ * `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side) and
+ * `unpair` (forgets every paired device).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -122,6 +133,24 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                         AttachmentHashes.of(app, SUBFOLDER_IMAGES, local)
                         FileAttachment(local, name, "image/png")
                     }
+                val audio =
+                    text("audio")?.let { name ->
+                        app.importAudio(File(File(app.filesDir, DIRECTORY), name), false)
+                    }
+                        ?: text("synth-audio")?.toDoubleOrNull()?.let { seconds ->
+                            val made = File(app.cacheDir, "synthetic-audio.m4a")
+                            try {
+                                SyntheticAudio.write(
+                                    made,
+                                    seconds,
+                                    text("hz")?.toDoubleOrNull() ?: DEFAULT_TONE_HZ,
+                                )
+                                app.importAudio(made, true)
+                            } finally {
+                                made.delete()
+                            }
+                        }
+                audio?.let { AttachmentHashes.of(app, SUBFOLDER_AUDIOS, it.name) }
                 val label = text("label")
                 if (label != null) database.getLabelDao().insert(Label(label, 0))
                 val created =
@@ -145,7 +174,7 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                                 },
                         images = listOfNotNull(image),
                         files = emptyList(),
-                        audios = emptyList(),
+                        audios = listOfNotNull(audio),
                         reminders = emptyList(),
                         viewMode = NoteViewMode.EDIT,
                         isPinnedToStatus = false,
@@ -175,6 +204,66 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                     )
                 )
                 ok()
+            }
+            "probe-audio" -> {
+                val stored = note()
+                buildJsonObject {
+                    put("ok", true)
+                    put(
+                        "audios",
+                        JsonArray(
+                            stored.audios.map { audio ->
+                                val file =
+                                    app.getCurrentAudioDirectory()?.attachmentFileOrNull(audio.name)
+                                buildJsonObject {
+                                    put("name", audio.name)
+                                    put("duration", audio.duration)
+                                    put(
+                                        "sha256",
+                                        AttachmentHashes.of(app, SUBFOLDER_AUDIOS, audio.name)
+                                            ?.sha256,
+                                    )
+                                    if (file == null || !file.isFile) {
+                                        put("error", "missing")
+                                        return@buildJsonObject
+                                    }
+                                    try {
+                                        val retriever = MediaMetadataRetriever()
+                                        try {
+                                            retriever.setDataSource(file.path)
+                                            put(
+                                                "retrieverDuration",
+                                                retriever
+                                                    .extractMetadata(
+                                                        MediaMetadataRetriever.METADATA_KEY_DURATION
+                                                    )
+                                                    ?.toLong(),
+                                            )
+                                            put(
+                                                "mimeType",
+                                                retriever.extractMetadata(
+                                                    MediaMetadataRetriever.METADATA_KEY_MIMETYPE
+                                                ),
+                                            )
+                                        } finally {
+                                            retriever.release()
+                                        }
+                                        val player = MediaPlayer()
+                                        try {
+                                            player.setDataSource(file.path)
+                                            player.prepare()
+                                            put("playerDuration", player.duration)
+                                        } finally {
+                                            player.release()
+                                        }
+                                    } catch (e: Exception) {
+                                        put("error", "${e.javaClass.simpleName}: ${e.message}")
+                                    }
+                                }
+                            }
+                        ),
+                    )
+                }
             }
             "bin" -> ok().also { notes.move(longArrayOf(note().id), Folder.DELETED) }
             "delete" -> ok().also { notes.delete(note().id) }
@@ -277,6 +366,24 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                             }
                         ),
                     )
+                    put(
+                        "audios",
+                        JsonArray(
+                            notes.getAll().flatMap { stored ->
+                                stored.audios.map { audio ->
+                                    buildJsonObject {
+                                        put("id", sync.getNoteSync(stored.id)?.syncId)
+                                        put("name", audio.name)
+                                        put(
+                                            "sha256",
+                                            AttachmentHashes.of(app, SUBFOLDER_AUDIOS, audio.name)
+                                                ?.sha256,
+                                        )
+                                    }
+                                }
+                            }
+                        ),
+                    )
                     put("labels", JsonArray(sync.getLabels().map { JsonPrimitive(it.value) }))
                     put(
                         "deletedNotes",
@@ -292,5 +399,6 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION = "com.klaver.notes.debug.SYNC"
         const val DIRECTORY = "sync-debug"
         const val SYNC_TIMEOUT_MILLIS = 60_000L
+        const val DEFAULT_TONE_HZ = 440.0
     }
 }

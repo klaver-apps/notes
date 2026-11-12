@@ -36,6 +36,8 @@ import com.klaver.notes.desktop.ardoise.ArdoiseSnackbarHost
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.showMessageSnackbar
 import com.klaver.notes.desktop.ardoise.showUndoSnackbar
+import com.klaver.notes.desktop.attachments.NoteAttachments
+import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.editor.EDITOR_BOTTOM_BAR_HEIGHT
 import com.klaver.notes.desktop.editor.NoteEditor
@@ -50,13 +52,18 @@ import com.klaver.notes.desktop.main.Thumbnails
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.archived_selected_notes
 import com.klaver.notes.desktop.resources.cant_find_note
+import com.klaver.notes.desktop.resources.cant_load_file
 import com.klaver.notes.desktop.resources.cant_open_link
 import com.klaver.notes.desktop.resources.copied_link
 import com.klaver.notes.desktop.resources.deleted_selected_notes
+import com.klaver.notes.desktop.resources.desktop_attachment_waiting
+import com.klaver.notes.desktop.resources.desktop_file_saved
 import com.klaver.notes.desktop.resources.label_exists
 import com.klaver.notes.desktop.resources.label_removed_from_note
+import com.klaver.notes.desktop.resources.no_app_found
 import com.klaver.notes.desktop.resources.note_text_too_long_truncated
 import com.klaver.notes.desktop.resources.restored_selected_notes
+import com.klaver.notes.desktop.resources.something_went_wrong
 import com.klaver.notes.desktop.sync.DevicesScreen
 import com.klaver.notes.desktop.sync.SyncService
 import com.klaver.notes.shared.model.NoteFolder
@@ -104,6 +111,8 @@ fun NotesApp(
     shortcuts: AppShortcuts? = null,
     writes: PendingWrites = remember { PendingWrites() },
     openNote: String? = null,
+    /** Where the attachments in clear live while they are used (see [PrivateTemp]). */
+    temp: PrivateTemp? = null,
 ) {
     val scope = rememberCoroutineScope()
     val model =
@@ -115,8 +124,16 @@ fun NotesApp(
         }
     // Une note ouverte au lancement (--open-note), au-dessus de la vue d'ensemble
     LaunchedEffect(model, openNote) { if (openNote != null) model.openNote(openNote) }
-    val thumbnails = remember(storage) { Thumbnails(storage.attachments) }
-    NotesWindow(darkTheme, model, thumbnails, sync, shortcuts)
+    val thumbnails = remember(storage) { Thumbnails(storage.attachments, storage.database.changes) }
+    val attachments =
+        remember(storage) {
+            NoteAttachments(
+                storage.attachments,
+                storage.database,
+                temp ?: PrivateTemp.forThisProcess(storage.dataDir),
+            )
+        }
+    NotesWindow(darkTheme, model, thumbnails, sync, shortcuts, attachments)
 }
 
 /** La fenêtre principale autour d'un [MainModel] donné (tests). */
@@ -127,6 +144,7 @@ fun NotesWindow(
     thumbnails: Thumbnails?,
     sync: SyncService? = null,
     shortcuts: AppShortcuts? = null,
+    attachments: NoteAttachments? = null,
 ) {
     ArdoiseTheme(darkTheme = darkTheme) {
         val screen by model.screen.collectAsState()
@@ -177,7 +195,7 @@ fun NotesWindow(
                         Screen.Labels -> LabelsScreen(model)
                         Screen.Devices ->
                             if (sync != null) DevicesOf(sync, onBack = { model.back() })
-                        is Screen.Editor -> NoteEditor(model, current)
+                        is Screen.Editor -> NoteEditor(model, current, attachments)
                         // Réservés aux sous-étapes 13, 14 et 17 : jamais ouverts tant qu'elles
                         // n'existent pas (DesktopFeatures)
                         Screen.HiddenNotes,
@@ -244,6 +262,11 @@ private suspend fun Feedback.message(): String =
         FeedbackKind.LINK_COPIED -> getString(Res.string.copied_link)
         FeedbackKind.CANT_OPEN_LINK -> getString(Res.string.cant_open_link)
         FeedbackKind.CANT_FIND_NOTE -> getString(Res.string.cant_find_note)
+        FeedbackKind.FILE_SAVED -> getString(Res.string.desktop_file_saved, argument)
+        FeedbackKind.NO_APP_FOUND -> getString(Res.string.no_app_found)
+        FeedbackKind.ATTACHMENT_WAITING -> getString(Res.string.desktop_attachment_waiting)
+        FeedbackKind.CANT_LOAD_FILE -> getString(Res.string.cant_load_file)
+        FeedbackKind.SOMETHING_WENT_WRONG -> getString(Res.string.something_went_wrong)
     }
 
 /**

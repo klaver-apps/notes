@@ -11,6 +11,11 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithTag
 import com.klaver.notes.desktop.NotesWindow
+import com.klaver.notes.desktop.attachments.AudioDevices
+import com.klaver.notes.desktop.attachments.LocalAudioDevices
+import com.klaver.notes.desktop.attachments.LocalFileOpener
+import com.klaver.notes.desktop.attachments.LocalFilePicker
+import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.PendingWrites
@@ -63,6 +68,10 @@ internal fun ComposeUiTest.showEditorWindow(
     clipboard: FakeClipboard = FakeClipboard(),
     links: LinkOpener = FakeLinkOpener(),
     writes: PendingWrites = PendingWrites(),
+    picker: FakeFilePicker = FakeFilePicker(),
+    opener: FakeFileOpener = FakeFileOpener(),
+    devices: AudioDevices = TestAudioDevices(),
+    attachments: NoteAttachments? = testAttachments(data.storage),
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -72,8 +81,11 @@ internal fun ComposeUiTest.showEditorWindow(
         CompositionLocalProvider(
             LocalClipboard provides clipboard,
             LocalLinkOpener provides links,
+            LocalFilePicker provides picker,
+            LocalFileOpener provides opener,
+            LocalAudioDevices provides devices,
         ) {
-            NotesWindow(darkTheme, model, thumbnails = null)
+            NotesWindow(darkTheme, model, thumbnails = null, attachments = attachments)
         }
     }
     waitUntil(timeoutMillis = TIMEOUT) { model.notes.value != null }

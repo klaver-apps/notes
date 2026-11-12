@@ -9,6 +9,7 @@ import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.DataDirectoryInUseException
 import com.klaver.notes.desktop.data.KeyPlace
 import com.klaver.notes.desktop.data.KeyVault
@@ -53,11 +54,15 @@ fun main(args: Array<String>) {
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
 
     val storage = openStorage(dataDir, options)
-    val sync = if (options.sync) startSync(dataDir, options, storage) else null
+    // Pièces jointes en clair le temps d'un usage (enregistrement, lecture, fichier ouvert
+    // ailleurs) : dans la mémoire de la session, vidées à l'arrêt (sous-étape 12)
+    PrivateTemp.sweep(dataDir)
+    val temp = PrivateTemp.forThisProcess(dataDir)
+    val sync = if (options.sync) startSync(dataDir, options, storage, temp) else null
     // Le dernier enregistrement de l'éditeur se fait quand la fenêtre se ferme : attendu avant
     // de fermer les données
     val writes = PendingWrites()
-    val running = RunningApp(storage, sync, writes)
+    val running = RunningApp(storage, sync, writes, temp)
     // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
     // réseau, retire son canal de commandes et ferme sa base
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
@@ -67,7 +72,7 @@ fun main(args: Array<String>) {
                 HeadlessRunner().run()
                 true
             } else {
-                runWindow(options, storage, sync?.service, writes)
+                runWindow(options, storage, sync?.service, writes, temp)
             }
         } finally {
             running.close()
@@ -116,6 +121,7 @@ private class RunningApp(
     private val storage: NotesStorage,
     private val sync: RunningSync?,
     private val writes: PendingWrites,
+    private val temp: PrivateTemp,
 ) {
     private val closed = AtomicBoolean(false)
 
@@ -127,7 +133,11 @@ private class RunningApp(
             }
             sync?.close()
         } finally {
-            storage.close()
+            try {
+                storage.close()
+            } finally {
+                temp.clear()
+            }
         }
     }
 }
@@ -204,7 +214,12 @@ private fun cleanAttachments(storage: NotesStorage) {
  * Démarre la synchro (écoute, annonce sur le réseau local) et le canal de commandes. Une autre
  * instance déjà lancée avec le même dossier de données : arrêt, code [EXIT_ALREADY_RUNNING].
  */
-private fun startSync(dataDir: File, options: LaunchOptions, storage: NotesStorage): RunningSync {
+private fun startSync(
+    dataDir: File,
+    options: LaunchOptions,
+    storage: NotesStorage,
+    temp: PrivateTemp,
+): RunningSync {
     // La clé de cet ordinateur est fermée par la clé des données
     val service =
         SyncService(
@@ -213,7 +228,7 @@ private fun startSync(dataDir: File, options: LaunchOptions, storage: NotesStora
             storage.identityStore(),
             storage,
         )
-    val control = ControlSocket(dataDir, service, storage)
+    val control = ControlSocket(dataDir, service, storage, temp)
     try {
         control.start()
     } catch (e: IOException) {
@@ -251,12 +266,13 @@ private fun runWindow(
     storage: NotesStorage,
     sync: SyncService?,
     writes: PendingWrites,
+    temp: PrivateTemp,
 ): Boolean {
     var success = true
     // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
     // (synchro fermée, code de sortie)
     application(exitProcessOnExit = false) {
-        MainWindow(options, storage, sync, writes, onCaptureFailed = { success = false })
+        MainWindow(options, storage, sync, writes, temp, onCaptureFailed = { success = false })
     }
     return success
 }
@@ -267,6 +283,7 @@ private fun ApplicationScope.MainWindow(
     storage: NotesStorage,
     sync: SyncService?,
     writes: PendingWrites,
+    temp: PrivateTemp,
     onCaptureFailed: () -> Unit,
 ) {
     val state = rememberWindowState(width = 960.dp, height = 680.dp)
@@ -289,6 +306,7 @@ private fun ApplicationScope.MainWindow(
             shortcuts = shortcuts,
             writes = writes,
             openNote = options.openNote,
+            temp = temp,
         )
         LaunchedEffect(Unit) {
             // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus

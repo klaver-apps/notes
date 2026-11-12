@@ -1,6 +1,16 @@
 package com.klaver.notes.desktop.sync
 
 import com.klaver.notes.desktop.AppLog
+import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.attachments.audio.AudioDecoder
+import com.klaver.notes.desktop.attachments.audio.AudioEncoder
+import com.klaver.notes.desktop.attachments.audio.AudioRecorder
+import com.klaver.notes.desktop.attachments.audio.Ffmpeg
+import com.klaver.notes.desktop.attachments.audio.PcmFormat
+import com.klaver.notes.desktop.attachments.audio.RecorderStatus
+import com.klaver.notes.desktop.attachments.audio.SyntheticCapture
+import com.klaver.notes.desktop.attachments.audio.readAll
+import com.klaver.notes.desktop.attachments.audio.toneStrength
 import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.dumpJson
@@ -60,6 +70,12 @@ import kotlinx.serialization.json.put
  * attachment add <kind> <path>  keeps a copy of the file (kind: IMAGE, FILE or AUDIO); answers
  *                               the name to give it in a note
  * attachment info <kind> <name> its fingerprint and its size, in JSON
+ * attachment record-synthetic <seconds> [<hz>]
+ *                               records a made-up tone (never the microphone) as the window
+ *                               records ("Record audio"): answers the name, the length and the
+ *                               fingerprint of the recording, in JSON
+ * attachment probe <name> [<hz>] decodes the recording <name> as the player does: its length (ms)
+ *                               and how strong the tone <hz> is in it (0 to 1), in JSON
  * edit begin <id> | end <id>    the note is open in an editor, or not any more
  * ```
  *
@@ -70,6 +86,8 @@ class ControlSocket(
     private val service: SyncService,
     /** What the app keeps (commands `data …`); `null` in the tests of the synchronisation alone. */
     private val storage: NotesStorage? = null,
+    /** Where the recordings of the trials are made (`attachment record-synthetic`). */
+    private val temp: PrivateTemp? = null,
 ) : AutoCloseable {
     private var channel: ServerSocketChannel? = null
     private var path: Path? = null
@@ -255,6 +273,64 @@ class ControlSocket(
                         put("size", info.size)
                     }
             }
+            "attachment record-synthetic" -> {
+                val temp = temp ?: return "error: no temporary folder"
+                val seconds = first.toDoubleOrNull() ?: return "error: seconds"
+                val hz = rest.toDoubleOrNull() ?: SyntheticCapture.DEFAULT_FREQUENCY
+                val format = PcmFormat.RECORDING
+                val recorder =
+                    AudioRecorder(
+                        SyntheticCapture(
+                            format,
+                            frequency = hz,
+                            realTime = false,
+                            limitFrames = (seconds * format.sampleRate).toLong(),
+                        ),
+                        AudioEncoder.preferred(Ffmpeg.system) { temp.newFile(".$it") },
+                    )
+                recorder.start()
+                while (
+                    recorder.status.value == RecorderStatus.RECORDING &&
+                        recorder.elapsedMillis < (seconds * MILLIS).toLong()
+                ) {
+                    Thread.sleep(POLL_MILLIS)
+                }
+                val recording = recorder.stop() ?: return "error: nothing recorded"
+                val name = AttachmentStore.newAttachmentName(recording.extension)
+                try {
+                    storage.attachments.add(AttachmentKind.AUDIO, name, recording.file)
+                } finally {
+                    recording.file.delete()
+                }
+                val info = storage.attachments.info(AttachmentKind.AUDIO, name)
+                "ok\n" +
+                    buildJsonObject {
+                        put("name", name)
+                        put("duration", recording.durationMillis)
+                        put("sha256", info?.sha256)
+                    }
+            }
+            "attachment probe" -> {
+                val temp = temp ?: return "error: no temporary folder"
+                val hz = rest.toDoubleOrNull() ?: SyntheticCapture.DEFAULT_FREQUENCY
+                val file = temp.newFile(".${first.substringAfterLast('.', "")}")
+                try {
+                    storage.attachments.export(AttachmentKind.AUDIO, first, file)
+                    val decoder = AudioDecoder.open(file, 0, Ffmpeg.system)
+                    val format = decoder.format
+                    val pcm = decoder.readAll()
+                    "ok\n" +
+                        buildJsonObject {
+                            put(
+                                "millis",
+                                format.millisOf((pcm.size / format.bytesPerFrame).toLong()),
+                            )
+                            put("tone", toneStrength(pcm, format, hz))
+                        }
+                } finally {
+                    file.delete()
+                }
+            }
             "edit begin" -> "ok".also { database.editing.begin(argument) }
             "edit end" -> "ok".also { database.editing.end(argument) }
             else -> throw IllegalArgumentException("unknown command: $what $action")
@@ -312,6 +388,8 @@ class ControlSocket(
     companion object {
         private const val SOCKET_NAME = "control.sock"
         private const val DEFAULT_WAIT_MILLIS = 30_000L
+        private const val MILLIS = 1000.0
+        private const val POLL_MILLIS = 5L
 
         /** The longest path the system takes for a Unix socket is 108 bytes. */
         private const val MAX_PATH_BYTES = 100
