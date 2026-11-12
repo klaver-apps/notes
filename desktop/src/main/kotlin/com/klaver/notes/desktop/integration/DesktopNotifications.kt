@@ -3,6 +3,7 @@ package com.klaver.notes.desktop.integration
 import com.klaver.notes.desktop.APP_NAME
 import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.desktop.integration.dbus.DBusConnection
+import com.klaver.notes.desktop.integration.dbus.DBusException
 import com.klaver.notes.desktop.integration.dbus.DBusStruct
 import com.klaver.notes.desktop.integration.dbus.Variant
 import com.klaver.notes.desktop.integration.dbus.variantOf
@@ -51,10 +52,20 @@ interface DesktopNotifier : AutoCloseable {
  * log says why).
  */
 class FreedesktopNotifier(
-    private val connect: () -> DBusConnection = { DBusConnection.session() }
+    private val connect: () -> DBusConnection = { DBusConnection.session() },
+    /** How long a call waits for the server. */
+    private val timeoutMillis: Long = DBusConnection.DEFAULT_TIMEOUT_MILLIS,
 ) : DesktopNotifier {
     @Volatile private var connection: DBusConnection? = null
     @Volatile private var closed = false
+
+    /**
+     * The last notification got no answer in time: the server may have stopped reading the bus
+     * (Plasma frozen, sous-étape 17b). The bus keeps what is sent to it until it reads again, so a
+     * notification sent at each try would all be shown then: the next ones wait until it answers a
+     * `Ping`.
+     */
+    @Volatile private var unanswered = false
 
     /** The notifications of the app still shown: the signals of the others are not for it. */
     private val shown = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
@@ -97,26 +108,41 @@ class FreedesktopNotifier(
                 (listOf(DesktopNotifier.DEFAULT_ACTION to notification.title) +
                         notification.actions)
                     .flatMap { (key, text) -> listOf(key, text) }
+            val connection = connection()
+            if (unanswered && !answers(connection)) {
+                throw IOException("The notification server still doesn't answer")
+            }
             val id =
-                connection()
-                    .call(
-                        BUS_NAME,
-                        PATH,
-                        INTERFACE,
-                        "Notify",
-                        "susssasa{sv}i",
-                        listOf(
-                            APP_NAME,
-                            replaces.toUInt(),
-                            AppIcon.NAME,
-                            notification.title,
-                            notification.body,
-                            actions,
-                            hints(),
-                            DEFAULT_TIMEOUT,
-                        ),
-                    )
-                    .single() as UInt
+                try {
+                    connection
+                        .call(
+                            BUS_NAME,
+                            PATH,
+                            INTERFACE,
+                            "Notify",
+                            "susssasa{sv}i",
+                            listOf(
+                                APP_NAME,
+                                replaces.toUInt(),
+                                AppIcon.NAME,
+                                notification.title,
+                                notification.body,
+                                actions,
+                                hints(),
+                                DEFAULT_TIMEOUT,
+                            ),
+                            timeoutMillis,
+                        )
+                        .single() as UInt
+                } catch (e: DBusException) {
+                    unanswered = false
+                    throw e
+                } catch (e: IOException) {
+                    // No answer in time on a bus still there: the server is busy or frozen
+                    unanswered = connection.isOpen
+                    throw e
+                }
+            unanswered = false
             shown += id.toInt()
             id.toInt()
         } catch (e: IOException) {
@@ -125,6 +151,25 @@ class FreedesktopNotifier(
         } catch (e: IllegalStateException) {
             AppLog.warning("Notification du bureau impossible : ${e.message}")
             null
+        }
+
+    /**
+     * Whether the notification server answers a `Ping` (an error is an answer: it reads the bus).
+     */
+    private fun answers(connection: DBusConnection): Boolean =
+        try {
+            connection.call(
+                BUS_NAME,
+                PATH,
+                DBusConnection.PEER_INTERFACE,
+                "Ping",
+                timeoutMillis = timeoutMillis,
+            )
+            true
+        } catch (_: DBusException) {
+            true
+        } catch (_: IOException) {
+            false
         }
 
     override fun close(id: Int) {

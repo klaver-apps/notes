@@ -109,6 +109,11 @@ class StatusNotifierItemTest {
         val pixmap = pixmaps.single() as DBusStruct
         assertEquals(listOf<Any>(1, 1), pixmap.values.take(2))
         assertArrayEquals(byteArrayOf(-1, 0x71, -124, -48), pixmap.values[2] as ByteArray)
+        // The tooltip without image: Plasma doesn't show it, and reads the whole item again at
+        // each change of the tooltip (17b)
+        val toolTip = (properties["ToolTip"] as Variant).value as DBusStruct
+        assertEquals(emptyList<Any>(), toolTip.values[1])
+        assertEquals("Notes", toolTip.values[2])
     }
 
     @Test

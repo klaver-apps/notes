@@ -168,6 +168,97 @@ class DesktopTrayTest {
         }
     }
 
+    /**
+     * A file on its way changes the state at each percent; each change makes Plasma read the menu
+     * (`GetLayout`) and the whole icon (`GetAll`) again. The menu changes at most once a second,
+     * and ends on the last state (sous-étape 17b).
+     */
+    @Test
+    fun aFileOnItsWayChangesTheMenuAtMostOnceASecond() {
+        TestBus().use { bus ->
+            val watcher = bus.connect()
+            watcher.export(
+                StatusNotifierItem.WATCHER_PATH,
+                object : DBusInterfaceObject(StatusNotifierItem.WATCHER) {
+                    override val methods =
+                        mapOf("RegisterStatusNotifierItem" to Method("s", "") { emptyList() })
+
+                    override fun properties() =
+                        mapOf("IsStatusNotifierHostRegistered" to variantOf(true))
+                },
+            )
+            check(watcher.requestName(StatusNotifierItem.WATCHER))
+            fun device(percent: Int?, upToDate: Boolean = false) =
+                SyncState(
+                    devices =
+                        listOf(
+                            DeviceRow(
+                                "a",
+                                "Pixel 7",
+                                DeviceKind.PHONE,
+                                connected = true,
+                                upToDate = upToDate,
+                                filePercent = percent,
+                            )
+                        )
+                )
+            val sync = MutableStateFlow(device(null))
+            val tray =
+                DesktopTray(
+                    AppWindows(),
+                    sync,
+                    SettingsStore.inMemory(),
+                    connect = { bus.connect() },
+                )
+            val host = bus.connect()
+            val signals = java.util.concurrent.CopyOnWriteArrayList<String>()
+            host.onSignal("type='signal',interface='${DBusMenu.INTERFACE}'", null, null) {
+                signals += it.member.orEmpty()
+            }
+            host.onSignal("type='signal',interface='${StatusNotifierItem.INTERFACE}'", null, null) {
+                signals += it.member.orEmpty()
+            }
+            try {
+                tray.start()
+                eventually { tray.shown.value }
+                val name = "org.kde.StatusNotifierItem-${ProcessHandle.current().pid()}-1"
+                fun statusLine(): String {
+                    val layout =
+                        host.call(
+                            name,
+                            DBusMenu.PATH,
+                            DBusMenu.INTERFACE,
+                            "GetLayout",
+                            "iias",
+                            listOf(0, -1, emptyList<String>()),
+                        )
+                    return ((layout[1] as DBusStruct).values[2] as List<*>)
+                        .map { ((it as Variant).value as DBusStruct).values[1] as Map<*, *> }
+                        .mapNotNull { (it["label"] as? Variant)?.value as? String }
+                        .first { it.startsWith("Pixel 7") }
+                }
+                eventually { signals.isNotEmpty() }
+                Thread.sleep(1_200)
+                signals.clear()
+                // 0 to 100 % in about half a second, then up to date
+                for (percent in 0..100) {
+                    sync.value = device(percent)
+                    Thread.sleep(5)
+                }
+                sync.value = device(null, upToDate = true)
+                eventually(timeoutMillis = 3_000) { "À jour" in statusLine() }
+                Thread.sleep(1_200)
+                val layouts = signals.count { it == "LayoutUpdated" }
+                assertTrue("$layouts LayoutUpdated", layouts in 1..5)
+                assertTrue("$signals", signals.count { it == "NewToolTip" } <= 5)
+            } finally {
+                tray.close()
+                host.close()
+                watcher.close()
+            }
+        }
+    }
+
     @Test
     fun withoutSessionBusTheAppRunsWithoutIcon() {
         val tray =
