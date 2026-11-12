@@ -146,8 +146,13 @@ internal constructor(
             }
             result = final
         }
-        done.countDown()
-        listeners.forEach { if (listeners.remove(it)) it(final) }
+        // Listeners first (the server forgets the session there): whoever waits for the result
+        // then finds the server free for another pairing
+        try {
+            listeners.forEach { if (listeners.remove(it)) it(final) }
+        } finally {
+            done.countDown()
+        }
         // Wakes the reader if it waits for an answer that will not matter any more: it closes
         try {
             channel.plain.soTimeout = timings.closeMillis
