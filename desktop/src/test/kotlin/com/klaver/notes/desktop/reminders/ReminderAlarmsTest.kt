@@ -38,11 +38,12 @@ class ReminderAlarmsTest {
         val closed = mutableListOf<Int>()
         var next = 1
         var available = true
+        var failing = emptySet<String>()
         override var onAction: (Int, String) -> Unit = { _, _ -> }
         override var onClosed: (Int) -> Unit = {}
 
         override fun show(notification: DesktopNotification, replaces: Int): Int? {
-            if (!available) return null
+            if (!available || notification.title in failing) return null
             if (replaces != 0) replaced += replaces
             val id = next++
             shown += id to notification
@@ -219,12 +220,39 @@ class ReminderAlarmsTest {
     }
 
     @Test
-    fun withoutANotificationServerNothingFails() {
+    fun aNotificationTheDesktopCouldNotShowIsTriedAgainLate() {
         notifier.available = false
         now = start + 10 * MINUTE
-        check(note("a", at(10)))
+        check(note("a", at(10)), note("b", at(9)))
         assertEquals(0, alarms.shownCount)
+        assertEquals(
+            "kept before the first one not shown",
+            start + 9 * MINUTE - 1,
+            watch.watchedUntil,
+        )
+        // The server answers again two minutes later: both shown, late, once
+        notifier.available = true
+        now += 2 * MINUTE
+        check(note("a", at(10)), note("b", at(9)))
+        assertEquals(listOf("b", "a"), notifier.shown.map { it.second.title })
+        assertEquals(listOf(true, true), lateOnes.takeLast(2))
+        now += MINUTE
+        check(note("a", at(10)), note("b", at(9)))
+        assertEquals(2, notifier.shown.size)
+        alarms.stop()
         assertEquals(now, watch.watchedUntil)
+    }
+
+    @Test
+    fun oneShownOneNotTheShownOneIsNotShownAgain() {
+        now = start + 10 * MINUTE
+        notifier.failing = setOf("a")
+        check(note("a", at(10)), note("b", at(9)))
+        assertEquals(listOf("b"), notifier.shown.map { it.second.title })
+        notifier.failing = emptySet()
+        now += MINUTE
+        check(note("a", at(10)), note("b", at(9)))
+        assertEquals(listOf("b", "a"), notifier.shown.map { it.second.title })
     }
 
     @Test
