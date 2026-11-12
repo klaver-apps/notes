@@ -74,10 +74,10 @@ import org.koin.core.component.inject
  * note is open in an editor), `sync` (synchronises once, as the periodic job does), `job` (has
  * WorkManager run the job of the synchronisation now), `dump` (everything, as JSON), `status`,
  * `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side), `unpair`
- * (forgets every paired device), `backup-export` (`file`: "Back up now" to this file of
- * `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a backup" from
- * this file of `files/sync-debug/`, optional `password`, `duplicates` = false to restore the notes
- * the phone has already).
+ * (forgets every paired device, or only the device `id`), `backup-export` (`file`: "Back up now" to
+ * this file of `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a
+ * backup" from this file of `files/sync-debug/`, optional `password`, `duplicates` = false to
+ * restore the notes the phone has already).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -305,7 +305,12 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 }
             }
             "unpair" -> {
-                devices.paired.all().forEach { devices.client.forget(it) }
+                // Every paired device, or only the device `id`
+                val id = text("id")
+                devices.paired
+                    .all()
+                    .filter { id == null || it.id == id }
+                    .forEach { devices.client.forget(it) }
                 ok()
             }
             "job" -> {

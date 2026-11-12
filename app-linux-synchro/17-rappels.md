@@ -127,29 +127,90 @@ fenêtre fermée.
   `DevicesViewModelTest.forgettingADeviceTellsItSoThatItForgetsThisPhone` (761 tests, 1 échec ; code non touché), **vert relancé
   seul** avec `SharedReminderTimesTest`. `:desktop` : 682 tests (+35), images vérifiées ;
   `:shared` JVM et Android verts.
-- Aucune notification réelle posée, aucune app PC lancée sur le bus de la session, Pixel 7 non touché (réservé à l'utilisateur).
+- Première partie : aucune notification réelle, aucune app PC sur le bus de la session, Pixel 7 non touché (il était réservé à
+  l'utilisateur). Seconde partie : voir plus bas.
+
+### Seconde partie (2026-11-12, Pixel 7 libéré)
+
+**Correction trouvée par l'essai** : une notification que le bureau ne peut pas montrer (pas de serveur, serveur qui ne répond pas)
+était perdue, car la date de suivi avançait quand même. Désormais `ReminderAlarms` la retente à chaque passage (une minute au
+plus), en retard, tant qu'elle reste dans le jour de rattrapage ; une occurrence déjà montrée ne l'est jamais deux fois (mémoire
+`notified`). Deux tests ajoutés (`ReminderAlarmsTest`, 16 tests).
+
+**Essai réel Pixel 7 → PC** (Wi-Fi, port 47231, APK debug de cette sous-étape installé, app PC `--background` avec un dossier de
+données et un `XDG_CONFIG_HOME` d'essai dans le scratchpad) :
+
+1. Appairage du PC d'essai par `SyncDebugReceiver pair` (code accepté des deux côtés).
+2. Note créée sur le téléphone avec un rappel à +2 min 30 (`create … reminder-at`), puis synchro : note et rappel reçus par le PC
+   aussitôt ; `reminders status` donne la bonne échéance.
+3. **Premier essai, sur le bus de la session : notification non montrée.** À 19:37:54, l'heure exacte, l'app a appelé `Notify`
+   sur le serveur de notifications de Plasma, qui n'a pas répondu (délai de 10 s dépassé, journal). Recherche : c'est
+   **`plasmashell` (pid 6485) qui ne lit plus son bus D-Bus**. Il ne répond même plus à `org.freedesktop.DBus.Peer.Ping`, ni à
+   `GetServerInformation`, 28 s d'attente à chaque fois. 213 Ko attendent dans le tampon de `dbus-daemon` vers lui. KWin et kded
+   répondent aussitôt. Ça dure encore après l'arrêt de l'app PC (vérifié jusqu'à 19:48). Je ne sais pas depuis quand : le premier
+   signe est ce `Notify`, 30 s après le lancement de l'app avec son icône dans la barre système. Je ne peux pas dire si l'app y est
+   pour quelque chose. La 16 avait fait le même lancement sans souci, et l'app arrêtée ne débloque rien. Je n'ai rien relancé sur
+   le bureau (voir « Questions »).
+4. **Second essai, même chaîne, sur un bus D-Bus privé** (`dbus-daemon` du scratchpad, sans activation) **avec un faux serveur de
+   notifications** (Python/Gio, il note les appels dans un fichier). Nouvelle note sur le téléphone, rappel à 19:48:21, synchro.
+   Le PC appelle `Notify` **à 19:48:21.09** : application « Notes », titre de la note, texte échappé, actions `default` et
+   `open`, icône 64×64 en `image-data`, `desktop-entry`. Ensuite `reminders close` envoie `CloseNotification`, puis l'app s'arrête
+   par `quit`.
+5. Côté téléphone : pas de notification, car l'APK fraîchement installé n'a ni `POST_NOTIFICATIONS` ni l'alarme exacte. Le rappel
+   a été créé par adb, pas par l'éditeur, qui les demande. C'est le comportement d'Android, inchangé.
+6. Fin : les deux notes d'essai supprimées sur le téléphone ; l'appairage du PC d'essai retiré, et lui seul (`unpair` du récepteur
+   de debug prend maintenant un `id`). Celui de l'essai de l'utilisateur (`eb0060f3…`, « laptop ») est gardé. App PC, faux serveur
+   et bus privé arrêtés, dossiers d'essai supprimés. `Notes-essai` et `/tmp/notes-essai-2` n'ont pas été touchés.
+
+**Si `plasmashell` se remet à lire le bus**, il peut afficher le `Notify` de 19:37:54, resté en attente (« Essai rappel 17 ») :
+il suffit de le fermer.
 
 ### Statut
 
-**En partie** : code, tests et images faits et commités (commit « feat: rappels de l'app desktop … », non poussé) ; **l'essai réel
-avec le Pixel 7 attend** que l'utilisateur libère le téléphone (consigne de l'orchestrateur). Ligne du tableau laissée `ongoing`.
+`done`, avec deux réserves : l'affichage d'une notification par Plasma reste à constater par l'utilisateur (liste ci-dessous),
+et `plasmashell` est bloqué sur D-Bus. Commits `5cac0fb8`, puis « fix: rappels de l'app desktop, notification retentée… »
+(celui qui contient ce statut), non poussés.
 
-### Reste à faire (seconde partie, Pixel 7 libre)
+### Action de l'utilisateur : vérifier les rappels
 
-Essai réel : rappel créé sur le Pixel 7 (`SyncDebugReceiver create --es reminder-at …`, APK debug à installer), synchro avec une
-app PC d'essai (dossier et `XDG_CONFIG_HOME` d'essai), notification constatée par `--control "reminders status"` et le journal de
-l'app (`Rappel notifié`), puis retirée (`reminders close`).
+À faire une fois Plasma rétabli (voir « Questions »). Le Pixel 7 est en anglais : les libellés anglais sont donnés.
+
+0. Dans un terminal : `cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:run --args="--data-dir /tmp/notes-revue-17 --sample-data --no-sync"`
+   (à la fin : « Quitter Notes » dans le menu de l'icône, puis `rm -r /tmp/notes-revue-17`).
+1. Sur l'accueil, cliquer la puce « Rappels » → un écran « À venir » avec « Rendez-vous dentiste » sous « Cette semaine », l'heure
+   à gauche ; « Passé » et « Tous » changent la liste.
+2. Ouvrir « Réunion d'équipe », menu ⋮ → « Rappel… » → dialogue « Ajouter un rappel ». Mettre l'heure à 2 minutes de
+   maintenant, « Aucune répétition », « Enregistrer » → une pastille avec une cloche et la date apparaît sous le titre.
+3. Fermer la fenêtre (l'app reste dans la barre système), attendre l'heure → **une notification « Réunion d'équipe » de Notes**,
+   avec son texte, l'icône de Notes et un bouton « Ouvrir la note ».
+4. Cliquer la notification (ou « Ouvrir la note ») → la fenêtre se rouvre sur la note.
+5. Cliquer la pastille du rappel → dialogue « Rappels » → icône corbeille → « Supprimer le rappel ? » → « Supprimer » : la
+   pastille disparaît.
+6. Paramètres → section « Rappels » → « Notifier sur cet ordinateur » ; le couper, refaire le point 2 : aucune notification.
+7. Avec le téléphone appairé (facultatif, app PC lancée sans `--no-sync`) : sur le Pixel 7, ouvrir une note, ⋮ → « Reminder… »,
+   régler un rappel 3 minutes plus tard (accepter les autorisations demandées) → le rappel apparaît sur le PC (pastille,
+   écran « Rappels »), et à l'heure les **deux** appareils notifient (politique choisie).
+8. Dire ce qui ne va pas à chaque point, ou « tout est bon ».
 
 ### Ce que la suite doit savoir
 
-- **18** : `reminders status` / `reminders close` ; `create … --es reminder-at <ms>` côté téléphone.
+- **18** : `reminders status` / `reminders close` ; `create … --es reminder-at <ms>` et `unpair --es id <appareil>` côté
+  téléphone ; pour constater une notification sans toucher au bureau : bus D-Bus privé et faux serveur (essai ci-dessus,
+  `scratchpad/r17/fake_notifications.py`, à reprendre dans `scripts/` si utile). L'APK installé par adb n'a pas l'autorisation
+  des notifications ni de l'alarme exacte : le téléphone ne notifie pas un rappel créé par adb.
 - **19** : documenter la politique ci-dessus et le réglage ; la page des rappels de Docusaurus décrit Android.
 - `ReminderTimes` et `ModelExtensions.kt` doivent rester égaux (`SharedReminderTimesTest`).
 
 
 ## Questions pour l'utilisateur
 
-Aucune question bloquante.
+Une question, qui ne bloque pas la suite :
+
+1. **`plasmashell` ne répond plus sur D-Bus** depuis au moins 19:37 aujourd'hui. Le serveur de notifications, et sans doute le
+   panneau, ne reçoivent plus rien, pour toutes les apps. Pouvez-vous regarder si le panneau de Plasma répond ? Si besoin,
+   relancez-le avec `systemctl --user restart plasma-plasmashell`. Je ne l'ai pas fait moi-même (c'est votre bureau). Ensuite, la
+   « liste de vérification » ci-dessus (point 3) dira si la notification s'affiche bien chez vous. Si le blocage revient au
+   lancement de l'app PC, dites-le : il faudra chercher du côté de son icône de barre système ou de ses notifications.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
@@ -175,3 +236,7 @@ Mineurs :
 10. Section « Rappels » des réglages entre « Sécurité » et « Bureau » ; « Rappel… » en deuxième entrée du menu ⋮ de l'éditeur (après
     « Rechercher », comme la tuile d'Android).
 11. `AppRequest` est passée d'une `enum` à une interface scellée (même noms) pour porter l'identité de la note.
+12. Une notification que le bureau n'a pas pu montrer est retentée chaque minute, en retard, pendant un jour au plus (avec un
+    serveur bloqué, chaque essai attend 10 s sur un fil de fond et écrit un avertissement dans le journal). Où :
+    `ReminderAlarms.check`.
+13. `SyncDebugReceiver` (debug seulement) : `unpair` accepte `id` pour n'oublier qu'un appareil.

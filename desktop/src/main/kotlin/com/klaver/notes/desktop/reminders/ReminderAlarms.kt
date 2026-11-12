@@ -123,6 +123,9 @@ class ReminderAlarms(
 ) {
     /** The notifications shown, by reminder (the last occurrence of a repeated one). */
     private val shown = ConcurrentHashMap<ReminderKey, Int>()
+
+    /** The last occurrence notified of each reminder: never twice, even when others are retried. */
+    private val notified = HashMap<ReminderKey, Long>()
     private var lastSaved = 0L
     @Volatile private var lastChecked: Long? = null
 
@@ -173,17 +176,28 @@ class ReminderAlarms(
         val now = clock()
         val zone = zone()
         val watched = watch.watchedUntil
+        var until = now
         if (watched == null) {
             // The first time: nothing before now is the computer's to notify
             save(now, force = true)
         } else {
             val from = maxOf(watched, now - CATCH_UP_MILLIS)
             val due =
-                if (enabled && now > from) dueReminders(notes, from, now, zone) else emptyList()
-            due.forEach { notify(it, late = it.occurrence < now - LATE_MILLIS) }
-            save(now, force = due.isNotEmpty())
+                if (enabled && now > from) {
+                    dueReminders(notes, from, now, zone).filter {
+                        (notified[it.key] ?: Long.MIN_VALUE) < it.occurrence
+                    }
+                } else emptyList()
+            // A notification the desktop could not show (no server, a server that doesn't answer)
+            // is tried again at the next look, late, as long as it is within the catch-up
+            due.forEach {
+                if (!notify(it, late = it.occurrence < now - LATE_MILLIS)) {
+                    until = minOf(until, it.occurrence - 1)
+                }
+            }
+            save(until, force = due.isNotEmpty())
         }
-        lastChecked = now
+        lastChecked = until
         closeGone(notes)
         return notes
             .filter { it.note.folder == NoteFolder.NOTES }
@@ -192,12 +206,15 @@ class ReminderAlarms(
             .also { nextDue = it }
     }
 
-    private suspend fun notify(due: DueReminder, late: Boolean) {
+    /** Shows the notification of [due]; `false` if the desktop could not show it. */
+    private suspend fun notify(due: DueReminder, late: Boolean): Boolean {
         val notification = texts(due, late)
         val previous = shown[due.key] ?: 0
-        val id = notifier.show(notification, replaces = previous) ?: return
+        val id = notifier.show(notification, replaces = previous) ?: return false
         shown[due.key] = id
+        notified[due.key] = due.occurrence
         AppLog.info("Rappel notifié (notification $id)" + if (late) ", en retard" else "")
+        return true
     }
 
     /** Takes away the notifications of the reminders deleted, and of the notes moved or deleted. */
