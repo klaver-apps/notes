@@ -114,8 +114,10 @@ class NestedScrollViewItemTouchHelper(
     }
 
     /**
-     * Keeps the dragged item under the finger after [scrollView] was scrolled by [dy] while the
-     * content above it changed height by the same amount (subtasks folded during the drag).
+     * Moves the start of the drag by [dy]: the content above the dragged item changed height by
+     * that much (subtasks folded during the drag), the item is shown at its new place.
+     * [scrollView], scrolled by as much, keeps it under the finger; scrolled by less (near the top
+     * of the note), the item is shown that much above the finger.
      */
     fun onScrolledWhileDragging(dy: Int) {
         if (mSelected == null || dy == 0) return

@@ -1,9 +1,12 @@
 package com.klaver.notes.presentation.view.note.listitem
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.graphics.Canvas
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewPropertyAnimator
 import android.view.animation.PathInterpolator
 import androidx.core.view.ancestors
 import androidx.core.view.doOnPreDraw
@@ -25,9 +28,10 @@ import kotlin.math.abs
  * (translation only) to show where the dragged one would land, and the move is made once, on drop.
  *
  * Moving the finger sideways indents the dragged item (a subtask) or unindents it (a task), as
- * shown by its offset while dragged. An item with subtasks stays a task. A subtask stays among the
- * subtasks of its task: moved left before being moved up or down, it becomes a task and passes over
- * the tasks with their subtasks; moved up or down first, it stays a subtask of its task.
+ * shown by its offset while dragged. An item with subtasks stays a task. A task, with subtasks or
+ * not, folds all the subtasks while dragged. A subtask stays among the subtasks of its task: moved
+ * left before being moved up or down, it becomes a task and passes over the tasks with their
+ * subtasks; moved up or down first, it stays a subtask of its task.
  */
 class ListItemDragCallback(private val elevation: Float, internal val listManager: ListManager) :
     ItemTouchHelper.Callback() {
@@ -35,8 +39,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     private var lastState = ItemTouchHelper.ACTION_STATE_IDLE
     private var lastIsCurrentlyActive = false
     /**
-     * Ids of the folded subtasks: all of them while a top-level item is dragged, so that the list
-     * is shorter and the item can't land among the subtasks of another one.
+     * Ids of the folded subtasks: all of them while a task (with subtasks or not) is dragged, so
+     * that the list is shorter and the task can't land among the subtasks of another one.
      */
     private val collapsedIds = mutableSetOf<Int>()
 
@@ -415,12 +419,12 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             .translationY(0f)
             .setDuration(SHIFT_DURATION)
             .setInterpolator(FOLD_INTERPOLATOR)
-            .withEndAction { itemView.elevation = 0f }
+            .layingDown(itemView)
             .start()
         (holder as? ListItemVH)?.apply {
             onDragEnded()
             // Shows where it landed, among the subtasks unfolding around it
-            if (dropMoved && draggedHasSubtasks) highlightDrop()
+            if (dropMoved && (draggedHasSubtasks || collapsedIds.isNotEmpty())) highlightDrop()
         }
         dropMoved = false
         recyclerView.setHasFixedSize(false)
@@ -440,6 +444,25 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         }
         fold(recyclerView, ids, collapsed = false, dragged = itemView)
     }
+
+    /**
+     * Lays [view] down (no more shadow) once this animation ends, or is cancelled: by the list
+     * animating the move of its item, e.g. unindented in place and gone after its task, which a
+     * `withEndAction` wouldn't see (the row would keep its shadow).
+     */
+    private fun ViewPropertyAnimator.layingDown(view: View): ViewPropertyAnimator =
+        setListener(
+            object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) = layDown()
+
+                override fun onAnimationEnd(animation: Animator) = layDown()
+
+                private fun layDown() {
+                    view.elevation = 0f
+                    setListener(null)
+                }
+            }
+        )
 
     /** The text cursor of the focused item is hidden while dragging. */
     private fun setCursorsVisible(recyclerView: RecyclerView, visible: Boolean) {
@@ -473,9 +496,10 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         setCursorsVisible(recyclerView, false)
         // Its height doesn't change until the drop: only the list is laid out, not the whole note
         recyclerView.setHasFixedSize(true)
-        if (draggedHasSubtasks) {
-            // Folds all the subtasks: the list closes up and gets shorter, and the item, staying a
-            // task, can't land among the subtasks of another one
+        if (!item.isChild) {
+            // A task, with subtasks or not: folds all the subtasks. The list closes up and gets
+            // shorter, and the task can't land among the subtasks of another one (only after them,
+            // moved right)
             subtasksFolded = true
             for (i in 0 until recyclerView.childCount) {
                 val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
@@ -534,7 +558,10 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                     it.scrollY - scrollYBefore
                 } ?: 0
             if (collapsed) {
-                touchHelper?.onScrolledWhileDragging(scrolled)
+                // In its place in the list closed up, under the finger if the note could scroll by
+                // as much: drawn under the finger, below its place, it would pass over the items
+                // in between, landing elsewhere when let go
+                touchHelper?.onScrolledWhileDragging(heightChangeAbove)
             } else if (draggedFormerTop - dragged.top + scrolled != 0) {
                 // The dropped item, settling in its place, stays where it is on screen too
                 dragged.animate().cancel()

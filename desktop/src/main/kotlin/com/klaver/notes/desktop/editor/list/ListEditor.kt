@@ -35,6 +35,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -228,10 +229,21 @@ private fun MainList(
             val scrolled = if (speed != 0f) scrollBy(speed) else 0f
             if (scrolled != 0f) {
                 drag.pointerY += scrolled
+                currentViewport()?.let { drag.pointerViewport = it.start }
                 drag.update(currentState)
             }
             drag.nearEdge = scrolled != 0f && scrollSpeed() != 0f
         }
+    }
+    // Scrolls the note as the subtasks fold or unfold, once the list is laid out without or with
+    // them: the dragged item stays where it is on screen
+    LaunchedEffect(drag.scrollRequest) {
+        val target = drag.takeScrollTarget() ?: return@LaunchedEffect
+        withFrameNanos {}
+        val start = currentViewport()?.start ?: return@LaunchedEffect
+        scrollBy(target - start)
+        currentViewport()?.let { drag.onListMoved(it.start) }
+        drag.update(currentState)
     }
     Column(
         modifier =
@@ -243,6 +255,7 @@ private fun MainList(
                         drag.rowAt(currentState, down.position, zoneEnd, indent)
                             ?: return@awaitEachGesture
                     var dragging = false
+                    currentViewport()?.let { drag.pointerViewport = it.start }
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -265,6 +278,7 @@ private fun MainList(
                             change.consume()
                             drag.pointerX = change.position.x
                             drag.pointerY = change.position.y
+                            currentViewport()?.let { drag.pointerViewport = it.start }
                             drag.update(currentState)
                             drag.nearEdge = scrollSpeed() != 0f
                         }
@@ -419,6 +433,14 @@ private fun ItemRow(
     val bringIntoView = remember { BringIntoViewRequester() }
     LaunchedEffect(isCurrentMatch, row.rowShown) {
         if (isCurrentMatch && row.rowShown) {
+            withFrameNanos {}
+            bringIntoView.bringIntoView()
+        }
+    }
+    // Moved away (a subtask unindented out of its task): brought into view at its new place
+    val movedAway = state.movedAway
+    LaunchedEffect(movedAway) {
+        if (movedAway?.id == row.id && drag?.id == null) {
             withFrameNanos {}
             bringIntoView.bringIntoView()
         }
@@ -959,8 +981,9 @@ private fun ListSearch.highlightsOf(id: Int, colors: ListColors): SearchHighligh
  * An item being dragged, as `ListItemDragCallback` of Android: the list doesn't change while
  * dragging, the other items slide aside ([shifts]) to show where the dragged one would land, and
  * the move is made once, on drop. Moved sideways, the item is indented (a subtask) or unindented (a
- * task); a task with subtasks stays a task, and all the subtasks fold while it is dragged; a
- * subtask stays among the subtasks of its task, unless moved left first.
+ * task); a task with subtasks stays a task; all the subtasks fold while a task (with subtasks or
+ * not) is dragged, the note scrolling so that it stays where it is ([scrollRequest]); a subtask
+ * stays among the subtasks of its task, unless moved left first.
  */
 @Stable
 internal class ListDrag {
@@ -981,9 +1004,50 @@ internal class ListDrag {
     private var leftTask = false
     private var movedInTask = false
 
-    /** Whether the subtasks are folded (a task with subtasks dragged). */
+    /** Whether the subtasks are folded (a task dragged, with subtasks or not). */
     var subtasksFolded by mutableStateOf(false)
         private set
+
+    /**
+     * A scroll of the note asked for when the subtasks fold or unfold, as `ListItemDragCallback` of
+     * Android: by the height they free or take above the dragged item, which stays where it is on
+     * screen. Each request has a new serial, the screen scrolls to [takeScrollTarget].
+     */
+    var scrollRequest by mutableIntStateOf(0)
+        private set
+
+    private var scrollTarget: Float? = null
+
+    /**
+     * Where the top of the view is to be in the list for the last [scrollRequest], once: the note
+     * may also have scrolled by itself meanwhile, made shorter.
+     */
+    fun takeScrollTarget(): Float? = scrollTarget.also { scrollTarget = null }
+
+    private fun requestScroll(dy: Float) {
+        if (dy == 0f) return
+        scrollTarget = pointerViewport + dy
+        scrollRequest++
+    }
+
+    /**
+     * Where the top of the view was in the list when [pointerY] was last given: the list moved
+     * since (scrolled) by the difference.
+     */
+    var pointerViewport = 0f
+
+    /**
+     * The view now starts at [viewportStart] in the list (the note scrolled, or got shorter): the
+     * pointer, where it was on screen, is that much further in the list, and the dragged item stays
+     * at its place in the list.
+     */
+    fun onListMoved(viewportStart: Float) {
+        val moved = viewportStart - pointerViewport
+        pointerViewport = viewportStart
+        if (id == null || moved == 0f) return
+        pointerY += moved
+        grab += moved
+    }
 
     /** The sideways offset shown (the indent it would get). */
     var offsetX by mutableFloatStateOf(0f)
@@ -1070,10 +1134,27 @@ internal class ListDrag {
         top = placed.top
         offsetX = 0f
         shifts.clear()
-        // Folds all the subtasks: the list closes up, and the task can't land among the subtasks
-        // of another one
-        subtasksFolded = hasSubtasks
+        // A task, with subtasks or not: folds all the subtasks. The list closes up, and the task
+        // can't land among the subtasks of another one (only after them, moved right)
+        if (!row.isChild) {
+            subtasksFolded = true
+            // In its place in the list closed up; the note scrolls by as much to keep it under the
+            // pointer (shown under the pointer, below its place, it would pass over the items in
+            // between, and land elsewhere)
+            val freed = foldedHeightAbove(state, row.id)
+            grab += freed
+            top -= freed
+            requestScroll(-freed)
+        }
     }
+
+    /** The height of the subtasks above the item [id] that fold while a task is dragged. */
+    private fun foldedHeightAbove(state: ListEditorState, id: Int): Float =
+        state.rows
+            .takeWhile { it.id != id }
+            .filter { it.isChild && !it.foldedAway }
+            .sumOf { heights[it.id] ?: 0 }
+            .toFloat()
 
     /** The pointer moved: the indent, the place of the item, the items slid aside. */
     fun update(state: ListEditorState) {
@@ -1179,12 +1260,19 @@ internal class ListDrag {
             }
         val indented = indented
         val from = from
+        val dropped = id!!
         id = null
         nearEdge = false
-        subtasksFolded = false
         offsetX = 0f
         shifts.clear()
         state.drop(from, to, indented)
+        if (subtasksFolded) {
+            // The subtasks unfold; the note scrolls by the height they take above the dropped
+            // item, which stays where it is on screen
+            val folded = layoutTop(state, dropped)
+            subtasksFolded = false
+            requestScroll(layoutTop(state, dropped) - folded)
+        }
     }
 
     private class Placed(val row: ListRow, val top: Float, val height: Float)

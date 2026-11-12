@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
+import androidx.core.view.doOnPreDraw
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.NestedScrollViewItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -228,7 +229,42 @@ abstract class ListItemAdapterBase(
             recyclerView.removeCallbacks(refresh)
             recyclerView.post(refresh)
         }
-        callback.onDraggingChanged = { refreshAddSubtask(recyclerView) }
+        listManager.onItemMovedAway = { itemId -> follow(recyclerView, itemId) }
+        callback.onDraggingChanged = {
+            refreshAddSubtask(recyclerView)
+            if (!callback.isDragging) {
+                toFollow?.let { itemId ->
+                    toFollow = null
+                    follow(recyclerView, itemId)
+                }
+            }
+        }
+    }
+
+    /** An item moved away while an item was being dragged, followed once it settles. */
+    private var toFollow: Int? = null
+
+    /**
+     * Follows the item [itemId], moved away by a change other than a drag (a subtask unindented out
+     * of its task goes after the task and its subtasks, maybe out of sight): the note scrolls to it
+     * and it is highlighted, as a dropped task. Once its row is laid out at its new place, and once
+     * the item dragged left and dropped in place has settled (its row is then itself again).
+     */
+    private fun follow(recyclerView: RecyclerView, itemId: Int) {
+        if (callback.isDragging) {
+            toFollow = itemId
+            return
+        }
+        recyclerView.doOnPreDraw {
+            for (i in 0 until recyclerView.childCount) {
+                val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))
+                if (holder is ListItemVH && holder.boundItemId == itemId) {
+                    holder.showMovedAway()
+                    break
+                }
+            }
+        }
+        recyclerView.invalidate()
     }
 
     /**

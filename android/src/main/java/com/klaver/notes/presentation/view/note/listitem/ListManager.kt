@@ -56,6 +56,13 @@ class ListManager(
 
     /** Called when items are indented or unindented in place, without the adapter knowing. */
     var onIndentChanged: (() -> Unit)? = null
+
+    /**
+     * Called once the list shows the item [itemId] moved elsewhere by a change other than a drag (a
+     * subtask unindented out of its task, see [unindentAfterTask]): the screen follows it, as it
+     * does a dropped task.
+     */
+    var onItemMovedAway: ((itemId: Int) -> Unit)? = null
     var checkedAdapter: CheckedListItemAdapter? = null
     private var nextItemId: Int = 0
 
@@ -493,18 +500,20 @@ class ListManager(
             val nearestParent = items[parentPos]
             val item = items[position]
             item.isChild = isChild
-            if (isChild) {
-                items.refreshParent(position)
-            } else {
-                unindentAfterTask(item, nearestParent)
-            }
+            val movedAway =
+                if (isChild) {
+                    items.refreshParent(position)
+                    false
+                } else {
+                    unindentAfterTask(item, nearestParent)
+                }
             item.updateParentChecked()
             nearestParent.updateParentChecked()
             unfoldParentOf(item)
             sortCheckedSubtasksOf(item)
             // A checked subtask unindented: a checked task, in the checked section
             moveIfCheckedTask(item)
-            rebindRowOf(item)
+            rebindRowOf(item) { if (movedAway) onItemMovedAway?.invoke(item.id) }
         }
 
         if (pushChange) {
@@ -517,11 +526,15 @@ class ListManager(
      * Binds the row of [item] again once the list shows it, indented or unindented in place: the
      * adapter can't tell (the same item, changed), and the row would still show and fold it as the
      * subtask or task it was, e.g. fold a task away with the subtasks when another one is dragged.
+     * [onRebound] then, if it is still among the unchecked items.
      */
-    private fun rebindRowOf(item: ListItem) {
+    private fun rebindRowOf(item: ListItem, onRebound: (() -> Unit)? = null) {
         submitList(items) {
             val position = items.indexOfFirst { it === item }
-            if (position >= 0) adapter.notifyItemChanged(position, INDENT_CHANGED)
+            if (position >= 0) {
+                adapter.notifyItemChanged(position, INDENT_CHANGED)
+                onRebound?.invoke()
+            }
         }
     }
 
@@ -529,20 +542,23 @@ class ListManager(
      * Takes the subtask [item], already marked as a task, out of its task [parent]: it goes after
      * the task and all its subtasks, without any of them. The subtasks below it stay with their
      * task: kept where it was, it would cut its task in two and take them.
+     *
+     * @return whether it moved: not the last subtask, which stays where it is
      */
-    private fun unindentAfterTask(item: ListItem, parent: ListItem) {
+    private fun unindentAfterTask(item: ListItem, parent: ListItem): Boolean {
         val lastSubtask = parent.children.lastOrNull()
         parent.children.removeAll { it === item }
         item.children.clear()
         if (lastSubtask == null || lastSubtask === item) {
             // Already after them: a task where it is
-            return
+            return false
         }
         moveOrders(listOf(item), lastSubtask, after = true, items)
         val list = items.toMutableList()
         list.removeAll { it === item }
         list.add(list.indexOfFirst { it === lastSubtask } + 1, item)
         submitList(list)
+        return true
     }
 
     /**

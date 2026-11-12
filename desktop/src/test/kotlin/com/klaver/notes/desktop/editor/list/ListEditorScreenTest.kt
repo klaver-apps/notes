@@ -26,6 +26,8 @@ import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.TIMEOUT
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
 import com.klaver.notes.desktop.main.WINDOW_WIDTH
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
@@ -274,6 +276,135 @@ class ListEditorScreenTest {
                     this[2] = ">Lait"
                 }
             awaitItems(data, id, *expected.toTypedArray())
+        }
+
+    /** "Marché" with subtasks enough for the list to go out of view, then a task. */
+    private val longList =
+        Note(
+            type = NoteType.LIST,
+            title = "Courses",
+            items =
+                listOf(NoteItem("Marché")) +
+                    (1..24).map { NoteItem("Article $it", isChild = true) } +
+                    NoteItem("Appeler la banque"),
+        )
+
+    /** Whether the row of the item [id] is entirely in view, not scrolled away (clipped). */
+    private fun ComposeUiTest.inView(id: Int): Boolean {
+        val tag = LIST_ROW_TAG + id
+        if (!isShown(tag)) return false
+        val row = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        return row.boundsInRoot.height.toInt() == row.size.height
+    }
+
+    @Test
+    fun aSubtaskUnindentedWithShiftTabOutOfViewIsBroughtIntoView() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, longList)
+            assertFalse(inView(24))
+            val item = onNodeWithTag(LIST_ITEM_TAG + 2)
+            item.performClick()
+            keys(2) { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+            waitForIdle()
+            // After "Article 24", out of view: the note scrolled to it, which kept the focus
+            assertTrue(inView(2))
+            item.assertIsFocused()
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                *(listOf("Marché") +
+                        (1..24).filter { it != 2 }.map { ">Article $it" } +
+                        listOf("Article 2", "Appeler la banque"))
+                    .toTypedArray(),
+            )
+        }
+
+    @Test
+    fun aSubtaskDraggedLeftAndDroppedInPlaceOutOfViewIsBroughtIntoView() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, longList)
+            onNodeWithTag(LIST_HANDLE_TAG + 2).performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(0f, 12f))
+                moveBy(Offset(-30f, -12f))
+                release()
+            }
+            waitForIdle()
+            assertTrue(inView(2))
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                *(listOf("Marché") +
+                        (1..24).filter { it != 2 }.map { ">Article $it" } +
+                        listOf("Article 2", "Appeler la banque"))
+                    .toTypedArray(),
+            )
+        }
+
+    @Test
+    fun aTaskWithoutSubtasksDraggedFoldsAllTheSubtasksUnfoldedOnceDropped() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // "Appeler la banque", without subtasks: the subtasks of the others fold as for a task
+            // with subtasks, their number on their task
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(0f, 12f))
+            }
+            waitForIdle()
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.MILK))
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.COMTE))
+            assertTrue(isShown(LIST_BADGE_TAG + ListIds.MARKET))
+            assertTrue(isShown(LIST_BADGE_TAG + ListIds.CHEESE))
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.BANK))
+            // Let go where it was: everything unfolds, nothing changes
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
+                moveBy(Offset(0f, -12f))
+                release()
+            }
+            waitForIdle()
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.MILK))
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.COMTE))
+            assertFalse(isShown(LIST_BADGE_TAG + ListIds.MARKET))
+            leave(model)
+            awaitItems(data, id, *saved)
+            // The folds kept with the note are unchanged
+            assertTrue(data.items(id).none { it.collapsed })
+        }
+
+    @Test
+    fun aTaskWithoutSubtasksDraggedUpPassesOverATaskWithItsSubtasks() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Up by a little more than an item: over "Marché" with its subtasks, folded (formerly
+            // over the header of the checked subtasks, among the subtasks)
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
+                moveTo(center)
+                press()
+                repeat(4) { moveBy(Offset(0f, -18f)) }
+                release()
+            }
+            waitForIdle()
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                "Appeler la banque",
+                "Marché",
+                ">Lait",
+                ">Pain",
+                "x>Œufs",
+                "x>Beurre",
+                "xTomates",
+                "Fromage",
+                ">Comté",
+                "xCafé",
+                "x>Grains",
+            )
         }
 
     @Test
