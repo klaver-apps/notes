@@ -212,10 +212,18 @@ class DesktopTrayTest {
                 )
             val host = bus.connect()
             val signals = java.util.concurrent.CopyOnWriteArrayList<String>()
-            host.onSignal("type='signal',interface='${DBusMenu.INTERFACE}'", null, null) {
+            host.onSignal(
+                "type='signal',interface='${DBusMenu.INTERFACE}'",
+                DBusMenu.INTERFACE,
+                null,
+            ) {
                 signals += it.member.orEmpty()
             }
-            host.onSignal("type='signal',interface='${StatusNotifierItem.INTERFACE}'", null, null) {
+            host.onSignal(
+                "type='signal',interface='${StatusNotifierItem.INTERFACE}'",
+                StatusNotifierItem.INTERFACE,
+                null,
+            ) {
                 signals += it.member.orEmpty()
             }
             try {
@@ -249,8 +257,8 @@ class DesktopTrayTest {
                 eventually(timeoutMillis = 3_000) { "À jour" in statusLine() }
                 Thread.sleep(1_200)
                 val layouts = signals.count { it == "LayoutUpdated" }
-                assertTrue("$layouts LayoutUpdated", layouts in 1..5)
-                assertTrue("$signals", signals.count { it == "NewToolTip" } <= 5)
+                assertTrue("$layouts LayoutUpdated", layouts in 1..4)
+                assertTrue("$signals", signals.count { it == "NewToolTip" } <= 4)
             } finally {
                 tray.close()
                 host.close()
