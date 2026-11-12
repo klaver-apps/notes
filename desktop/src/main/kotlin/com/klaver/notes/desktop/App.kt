@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop
 
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import com.klaver.notes.desktop.ardoise.ArdoiseAccent
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseSnackbarHost
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
@@ -48,7 +50,6 @@ import com.klaver.notes.desktop.editor.NoteEditor
 import com.klaver.notes.desktop.lock.LockProblemDialog
 import com.klaver.notes.desktop.lock.LockScreen
 import com.klaver.notes.desktop.lock.NotesLock
-import com.klaver.notes.desktop.lock.ProvisionalSettingsScreen
 import com.klaver.notes.desktop.main.Feedback
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsScreen
@@ -66,18 +67,30 @@ import com.klaver.notes.desktop.resources.copied_link
 import com.klaver.notes.desktop.resources.deleted_selected_notes
 import com.klaver.notes.desktop.resources.desktop_attachment_waiting
 import com.klaver.notes.desktop.resources.desktop_file_saved
+import com.klaver.notes.desktop.resources.export_settings_failure
+import com.klaver.notes.desktop.resources.export_settings_success
 import com.klaver.notes.desktop.resources.hidden_selected_notes
+import com.klaver.notes.desktop.resources.import_settings_failure
+import com.klaver.notes.desktop.resources.import_settings_success
 import com.klaver.notes.desktop.resources.label_exists
 import com.klaver.notes.desktop.resources.label_removed_from_note
 import com.klaver.notes.desktop.resources.no_app_found
 import com.klaver.notes.desktop.resources.note_text_too_long_truncated
+import com.klaver.notes.desktop.resources.reset_settings_success
 import com.klaver.notes.desktop.resources.restored_selected_notes
 import com.klaver.notes.desktop.resources.shown_selected_notes
 import com.klaver.notes.desktop.resources.something_went_wrong
+import com.klaver.notes.desktop.settings.AppLanguage
+import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.desktop.settings.SettingsContext
+import com.klaver.notes.desktop.settings.SettingsPageScreen
+import com.klaver.notes.desktop.settings.SettingsScreen
+import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.DevicesScreen
 import com.klaver.notes.desktop.sync.SyncService
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -105,23 +118,27 @@ class AppShortcuts {
 /**
  * Contenu de la fenêtre principale, dans le thème Ardoise (sous-étape 08) : l'écran principal des
  * notes (sous-étape 09) et les écrans qu'il ouvre (étiquettes, archives, corbeille, appareils,
- * éditeur). Les textes suivent la langue de la session (chaînes générées depuis Notes Android).
+ * éditeur, réglages). Les textes suivent la langue choisie dans les réglages, celle de la session
+ * par défaut (chaînes générées depuis Notes Android).
  *
+ * @param darkTheme le thème forcé (`--theme`, tests) ; `null` : celui des réglages
  * @param storage les données de l'app, ouvertes avant la fenêtre
  * @param sync la synchro de l'app ; `null` quand elle est coupée (`--no-sync`) : pas d'écran des
  *   appareils
  * @param showDevices ouvre directement l'écran des appareils
+ * @param showSettings ouvre directement les réglages
  * @param writes les écritures qui finissent après la fermeture de la fenêtre (le dernier
  *   enregistrement de l'éditeur) : l'app les attend avant de fermer ses données
  * @param openNote l'identité d'une note à ouvrir dans l'éditeur au lancement
  */
 @Composable
 fun NotesApp(
-    darkTheme: Boolean,
+    darkTheme: Boolean?,
     storage: NotesStorage,
     sync: SyncService? = null,
     showDevices: Boolean = false,
     shortcuts: AppShortcuts? = null,
+    showSettings: Boolean = false,
     writes: PendingWrites = remember { PendingWrites() },
     openNote: String? = null,
     /** Where the attachments in clear live while they are used (see [PrivateTemp]). */
@@ -131,14 +148,28 @@ fun NotesApp(
      * password of the session; none can be unlocked without it (tests).
      */
     lock: NotesLock = remember { NotesLock.unavailable() },
+    /**
+     * The settings (sous-étape 14), read by `Main.kt` from the data folder; kept in memory if none
+     * (tests).
+     */
+    settings: SettingsStore? = null,
 ) {
     val scope = rememberCoroutineScope()
     val model =
         remember(storage) {
-            MainModel(storage.database, scope, writes = writes, lock = lock).also {
-                // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y mène
-                if (showDevices && sync != null) it.open(Screen.Devices)
-            }
+            MainModel(
+                    storage.database,
+                    scope,
+                    writes = writes,
+                    lock = lock,
+                    settings = settings ?: SettingsStore.inMemory(),
+                )
+                .also {
+                    // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y
+                    // mène
+                    if (showDevices && sync != null) it.open(Screen.Devices)
+                    if (showSettings) it.open(Screen.Settings)
+                }
         }
     // Une note ouverte au lancement (--open-note), au-dessus de la vue d'ensemble
     LaunchedEffect(model, openNote) { if (openNote != null) model.openNote(openNote) }
@@ -151,20 +182,51 @@ fun NotesApp(
                 temp ?: PrivateTemp.forThisProcess(storage.dataDir),
             )
         }
-    NotesWindow(darkTheme, model, thumbnails, sync, shortcuts, attachments)
+    NotesWindow(darkTheme, model, thumbnails, sync, shortcuts, attachments, storage.dataDir)
 }
 
-/** La fenêtre principale autour d'un [MainModel] donné (tests). */
+/**
+ * La fenêtre principale autour d'un [MainModel] donné (tests). Thème, accent et langue : ceux des
+ * réglages du modèle ([MainModel.settings]), [darkTheme] forçant le thème.
+ *
+ * @param dataDir le dossier de données, montré par les réglages
+ */
 @Composable
 fun NotesWindow(
-    darkTheme: Boolean,
+    darkTheme: Boolean?,
     model: MainModel,
     thumbnails: Thumbnails?,
     sync: SyncService? = null,
     shortcuts: AppShortcuts? = null,
     attachments: NoteAttachments? = null,
+    dataDir: File? = null,
 ) {
-    ArdoiseTheme(darkTheme = darkTheme) {
+    val settings = model.settings
+    val themeMode by
+        settings.flow(AppSettings.ThemeMode).collectAsState(settings[AppSettings.ThemeMode])
+    val accent by settings.flow(AppSettings.Accent).collectAsState(settings[AppSettings.Accent])
+    val language by
+        settings.flow(AppSettings.Language).collectAsState(settings[AppSettings.Language])
+    // Les textes et les dates suivent la langue choisie : tout est recomposé quand elle change
+    val locale = remember(language) { AppLanguage.apply(language) }
+    val dark = darkTheme ?: themeMode.isDark(isSystemInDarkTheme())
+    key(locale) {
+        WindowContent(dark, accent, model, thumbnails, sync, shortcuts, attachments, dataDir)
+    }
+}
+
+@Composable
+private fun WindowContent(
+    darkTheme: Boolean,
+    accent: ArdoiseAccent,
+    model: MainModel,
+    thumbnails: Thumbnails?,
+    sync: SyncService?,
+    shortcuts: AppShortcuts?,
+    attachments: NoteAttachments?,
+    dataDir: File?,
+) {
+    ArdoiseTheme(darkTheme = darkTheme, accent = accent) {
         val screen by model.screen.collectAsState()
         val lock = model.lock
         val appLocked by lock.appLocked.collectAsState()
@@ -235,16 +297,22 @@ fun NotesWindow(
                             Screen.Devices ->
                                 if (sync != null) DevicesOf(sync, onBack = { model.back() })
                             is Screen.Editor -> NoteEditor(model, current, attachments)
-                            // Écran provisoire (section « Sécurité » seule) jusqu'aux réglages de
-                            // la 14
                             Screen.Settings ->
-                                ProvisionalSettingsScreen(lock, onBack = { model.back() })
+                                SettingsScreen(
+                                    SettingsContext(model.settings, model, sync, dataDir),
+                                    onBack = { model.back() },
+                                )
+                            is Screen.SettingsPage ->
+                                SettingsPageScreen(
+                                    current.id,
+                                    SettingsContext(model.settings, model, sync, dataDir),
+                                    onBack = { model.back() },
+                                )
                             else ->
                                 NotesScreen(
                                     model = model,
                                     thumbnails = thumbnails,
                                     searchFocus = searchFocus,
-                                    hasDevices = sync != null,
                                 )
                         }
                     }
@@ -328,6 +396,12 @@ private suspend fun Feedback.message(): String =
         FeedbackKind.ATTACHMENT_WAITING -> getString(Res.string.desktop_attachment_waiting)
         FeedbackKind.CANT_LOAD_FILE -> getString(Res.string.cant_load_file)
         FeedbackKind.SOMETHING_WENT_WRONG -> getString(Res.string.something_went_wrong)
+        FeedbackKind.SETTINGS_EXPORTED -> getString(Res.string.export_settings_success)
+        FeedbackKind.SETTINGS_EXPORT_FAILED -> getString(Res.string.export_settings_failure)
+        FeedbackKind.SETTINGS_IMPORTED -> getString(Res.string.import_settings_success)
+        FeedbackKind.SETTINGS_IMPORT_FAILED -> getString(Res.string.import_settings_failure)
+        FeedbackKind.SETTINGS_RESET -> getString(Res.string.reset_settings_success)
+        FeedbackKind.TEXT -> argument
     }
 
 /**

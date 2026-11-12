@@ -120,6 +120,31 @@ class StringsGenerator(
         }
     }
 
+    /**
+     * Les langues des traductions de Notes (`NotesLanguages.tags`), en balises BCP 47 (`fr`,
+     * `pt-BR`) : le choix de la langue des réglages du PC (sous-étape 14). Les chaînes par défaut
+     * (`values`) sont en anglais. À appeler après [generate].
+     */
+    fun languagesFile(packageName: String): KotlinFile {
+        val tags =
+            listOf("en") +
+                counts.keys
+                    .filter { it != "values" }
+                    .map { it.removePrefix("values-").replace("-r", "-") }
+        return KotlinFile(packageName, "NotesLanguages.kt", listOf("android/src/main/res/values*"))
+            .apply {
+                line(
+                    "/** Les langues des chaînes de Notes, en balises BCP 47 (`en` : par défaut). */"
+                )
+                line("object NotesLanguages {")
+                line("    val tags: List<String> =")
+                line("        listOf(")
+                tags.forEach { line("            \"$it\",") }
+                line("        )")
+                line("}")
+            }
+    }
+
     /** Les chaînes (« type/nom ») citées par le code et les ressources scannés. */
     private fun scanReferences(): Set<String> {
         val keys = mutableSetOf<String>()

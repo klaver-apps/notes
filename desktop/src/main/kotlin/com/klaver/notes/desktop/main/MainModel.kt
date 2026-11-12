@@ -12,6 +12,8 @@ import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.EditorEvent
 import com.klaver.notes.desktop.editor.EditorStore
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
@@ -88,8 +90,14 @@ sealed interface Screen {
      */
     data class HiddenNotes(val folder: NoteFolder = NoteFolder.NOTES) : Screen
 
-    /** Reserved for the sous-étape 14: hidden until [DesktopFeatures.settings]. */
+    /** The settings (sous-étape 14, `settings/SettingsScreen.kt`). */
     data object Settings : Screen
+
+    /**
+     * A screen opened from a section of the settings
+     * ([com.klaver.notes.desktop.settings.SettingsPage], "Appearance"): [id] of the page.
+     */
+    data class SettingsPage(val id: String) : Screen
 
     /** Whether this screen has the search bar and the chips (root screen). */
     val isRoot: Boolean
@@ -111,11 +119,7 @@ object DesktopFeatures {
     /** Entry "Hidden notes" of the menu and action "Hide" of the selection (sous-étape 13). */
     const val hiddenNotes = true
 
-    /**
-     * Entry "Settings" of the menu (sous-étape 14). On since the sous-étape 13: a provisional
-     * screen with the section "Security" only
-     * ([com.klaver.notes.desktop.lock.ProvisionalSettingsScreen]), until the screen of the 14.
-     */
+    /** Entry "Settings" of the menu (sous-étape 14). */
     const val settings = true
 }
 
@@ -126,8 +130,8 @@ enum class NotesView {
 }
 
 /**
- * What the cards show, with the defaults of Notes Android (`NotesPreferences`). The settings
- * (sous-étape 14) will change them.
+ * What the cards show, with the defaults of Notes Android (`NotesPreferences`): fixed, as on
+ * Android since its settings of the cards are gone (preferences schema 4).
  *
  * @property textSize the size of the title, in sp; the text is 2sp smaller, the metadata 4sp
  * @property maxItems items of a list shown in its card
@@ -143,7 +147,10 @@ data class CardOptions(
     val showDate: Boolean = false,
 )
 
-/** The options of the "View and sort" menu, and those of the cards. */
+/**
+ * The options of the "View and sort" menu (kept by the settings, [AppSettings.View],
+ * [AppSettings.SortBy], [AppSettings.SortDirection]), and those of the cards.
+ */
 data class DisplayOptions(
     val view: NotesView = NotesView.GRID,
     val sort: NoteSort = NoteSort(),
@@ -199,6 +206,15 @@ enum class FeedbackKind {
     /** The file of an attachment is not here, or can't be read. */
     CANT_LOAD_FILE,
     SOMETHING_WENT_WRONG,
+    /** "Export settings…" (sous-étape 14) done, or failed. */
+    SETTINGS_EXPORTED,
+    SETTINGS_EXPORT_FAILED,
+    /** "Import settings…" done, or the file was not settings. */
+    SETTINGS_IMPORTED,
+    SETTINGS_IMPORT_FAILED,
+    SETTINGS_RESET,
+    /** A message already in words ([Feedback.argument]), for the sections of the settings. */
+    TEXT,
 }
 
 /**
@@ -257,6 +273,11 @@ class MainModel(
     val writes: PendingWrites = PendingWrites(),
     /** The locks of the hidden notes and of the app (sous-étape 13). */
     val lock: NotesLock = NotesLock.unavailable(),
+    /**
+     * The settings (sous-étape 14): the view, the sort and the tabs are kept there, as Android
+     * keeps them in its preferences.
+     */
+    val settings: SettingsStore = SettingsStore.inMemory(),
 ) {
     private val _backStack = MutableStateFlow(listOf(initialScreen))
     private val _screen = MutableStateFlow(initialScreen)
@@ -293,11 +314,11 @@ class MainModel(
         setBackStack(stack.subList(0, first).ifEmpty { listOf(Screen.Overview) })
     }
 
-    /** The tab of the overview: notes or lists. */
-    val overviewType = MutableStateFlow(NoteType.NOTE)
+    /** The tab of the overview: notes or lists (kept: [AppSettings.OverviewTab]). */
+    val overviewType = MutableStateFlow(settings[AppSettings.OverviewTab])
 
     /** The tab of the hidden notes, their own (Android: `hiddenOverviewTab`). */
-    val hiddenType = MutableStateFlow(NoteType.NOTE)
+    val hiddenType = MutableStateFlow(settings[AppSettings.HiddenOverviewTab])
 
     /** The text of the search bar; the root screens show the results while it is not blank. */
     val keyword = MutableStateFlow("")
@@ -305,7 +326,13 @@ class MainModel(
     /** The folder searched (chips of the search). */
     val searchFolder = MutableStateFlow(NoteFolder.NOTES)
 
-    val display = MutableStateFlow(DisplayOptions())
+    val display =
+        MutableStateFlow(
+            DisplayOptions(
+                view = settings[AppSettings.View],
+                sort = NoteSort(settings[AppSettings.SortBy], settings[AppSettings.SortDirection]),
+            )
+        )
 
     val labels: StateFlow<List<StoredLabel>> =
         database.observeLabels().stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -318,9 +345,15 @@ class MainModel(
             .flatMapLatest { sort -> database.observeNotes(NoteQuery(sort = sort)) }
             .stateIn(scope, SharingStarted.Eagerly, null)
 
+    /**
+     * The labels hidden from home (Android: "Hide from home", `labelsHiddenInNavigation`): no chip,
+     * and their notes are not in the overview.
+     */
+    val hiddenLabels: StateFlow<Set<String>> =
+        settings.state(AppSettings.LabelsHiddenInNavigation, scope)
+
     val overview: StateFlow<OverviewSummary> =
-        activeNotes
-            .map { notes -> notes.orEmpty().summary() }
+        combine(activeNotes, hiddenLabels) { notes, hidden -> notes.orEmpty().summary(hidden) }
             .stateIn(scope, SharingStarted.Eagerly, OverviewSummary())
 
     /**
@@ -390,8 +423,11 @@ class MainModel(
                                 sort = sort,
                             )
                         screen == Screen.Overview ->
-                            return activeNotes.map { notes ->
-                                notes?.filter { it.note.type == source.type }
+                            return combine(activeNotes, hiddenLabels) { notes, hidden ->
+                                notes?.filter {
+                                    it.note.type == source.type &&
+                                        it.note.labels.none(hidden::contains)
+                                }
                             }
                         else -> NoteQuery(labels = LabelFilter.None, sort = sort)
                     }
@@ -469,10 +505,12 @@ class MainModel(
 
     /** The tab of the overview, or of the hidden notes when they are displayed. */
     fun selectType(type: NoteType) {
-        val tab = if (screen.value is Screen.HiddenNotes) hiddenType else overviewType
+        val hidden = screen.value is Screen.HiddenNotes
+        val tab = if (hidden) hiddenType else overviewType
         if (type == tab.value) return
         clearSelection()
         tab.value = type
+        settings.set(if (hidden) AppSettings.HiddenOverviewTab else AppSettings.OverviewTab, type)
     }
 
     // --- Hidden notes ---
@@ -531,9 +569,38 @@ class MainModel(
         }
     }
 
-    fun setView(view: NotesView) = display.update { it.copy(view = view) }
+    fun setView(view: NotesView) {
+        display.update { it.copy(view = view) }
+        settings.set(AppSettings.View, view)
+    }
 
-    fun setSort(sort: NoteSort) = display.update { it.copy(sort = sort) }
+    fun setSort(sort: NoteSort) {
+        display.update { it.copy(sort = sort) }
+        settings.edit {
+            put(AppSettings.SortBy, sort.by)
+            put(AppSettings.SortDirection, sort.direction)
+        }
+    }
+
+    /**
+     * Follows the settings changed elsewhere ("Import settings…", "Reset settings…" of the screen
+     * of the settings).
+     */
+    private fun followSettings() {
+        scope.launch {
+            settings.values.collect {
+                val view = settings[AppSettings.View]
+                val sort =
+                    NoteSort(settings[AppSettings.SortBy], settings[AppSettings.SortDirection])
+                display.update { current ->
+                    if (current.view == view && current.sort == sort) current
+                    else current.copy(view = view, sort = sort)
+                }
+                overviewType.value = settings[AppSettings.OverviewTab]
+                hiddenType.value = settings[AppSettings.HiddenOverviewTab]
+            }
+        }
+    }
 
     // --- Selection ---
 
@@ -805,6 +872,11 @@ class MainModel(
         val renamed = database.renameLabel(oldValue, label)
         if (!renamed) _feedback.emit(Feedback(FeedbackKind.LABEL_EXISTS, undo = null))
         else {
+            // Hidden from home under its new name too, as Android
+            val hidden = settings[AppSettings.LabelsHiddenInNavigation]
+            if (oldValue in hidden) {
+                settings.set(AppSettings.LabelsHiddenInNavigation, hidden - oldValue + label)
+            }
             // The label displayed follows its new name
             setBackStack(
                 _backStack.value.map {
@@ -819,6 +891,18 @@ class MainModel(
     fun deleteLabel(value: String) {
         setBackStack(_backStack.value.filterNot { it is Screen.LabelNotes && it.label == value })
         scope.launch { database.deleteLabel(value) }
+        if (value in hiddenLabels.value) {
+            settings.set(AppSettings.LabelsHiddenInNavigation, hiddenLabels.value - value)
+        }
+    }
+
+    /** Hides the label [value] from home ([hiddenLabels]), or shows it there again. */
+    fun setLabelHidden(value: String, hidden: Boolean) {
+        val current = settings[AppSettings.LabelsHiddenInNavigation]
+        settings.set(
+            AppSettings.LabelsHiddenInNavigation,
+            if (hidden) current + value else current - value,
+        )
     }
 
     /** Moves a label by [offset] places in the order of the labels (-1: up). */
@@ -991,6 +1075,7 @@ class MainModel(
     init {
         // Locked while shown (time without use, app locked): their screens are left
         scope.launch { lock.hiddenNotesLocked.collect { locked -> if (locked) leaveHiddenNotes() } }
+        followSettings()
     }
 
     private companion object {
@@ -1025,23 +1110,30 @@ fun Note.isEmpty(): Boolean =
         files.isEmpty() &&
         audios.isEmpty()
 
-/** The tabs, the chips and the counts of the labels, from the notes of the folder Notes. */
-internal fun List<StoredNote>.summary(): OverviewSummary {
+/**
+ * The tabs, the chips and the counts of the labels, from the notes of the folder Notes. The notes
+ * of a label of [hiddenLabels] are not counted in the tabs and give no chip (as Android); the
+ * counts of the labels are those of all the notes.
+ */
+internal fun List<StoredNote>.summary(hiddenLabels: Set<String> = emptySet()): OverviewSummary {
     val counts = HashMap<NoteType, Int>()
     val labelsByType = HashMap<NoteType, MutableSet<String>>()
     val labelCounts = HashMap<String, Int>()
     var unlabeled = 0
+    var shown = 0
     forEach { stored ->
         val note = stored.note
+        note.labels.forEach { labelCounts[it] = (labelCounts[it] ?: 0) + 1 }
+        if (note.labels.any(hiddenLabels::contains)) return@forEach
+        shown++
         counts[note.type] = (counts[note.type] ?: 0) + 1
         labelsByType.getOrPut(note.type) { LinkedHashSet() }.addAll(note.labels)
-        note.labels.forEach { labelCounts[it] = (labelCounts[it] ?: 0) + 1 }
         if (note.labels.isEmpty()) unlabeled++
     }
     return OverviewSummary(
         counts = counts,
         labelsByType = labelsByType,
         labelCounts = labelCounts,
-        hasUnlabeled = unlabeled in 1 until size,
+        hasUnlabeled = unlabeled in 1 until shown,
     )
 }

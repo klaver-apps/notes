@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.main
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ComposeUiTest
@@ -8,7 +9,13 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import com.klaver.notes.desktop.AppShortcuts
 import com.klaver.notes.desktop.NotesWindow
+import com.klaver.notes.desktop.attachments.FilePicker
+import com.klaver.notes.desktop.attachments.LocalFilePicker
+import com.klaver.notes.desktop.attachments.PickKind
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.settings.SettingsStore
+import com.klaver.notes.desktop.sync.SyncService
+import java.io.File
 
 /**
  * Shows the main window on [data] (rendered off screen) and returns its model, once the notes of
@@ -17,9 +24,16 @@ import com.klaver.notes.desktop.lock.NotesLock
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.showMainWindow(
     data: MainTestData,
-    darkTheme: Boolean = false,
+    /** The theme; `null`: the one of the [settings]. */
+    darkTheme: Boolean? = false,
     shortcuts: AppShortcuts? = null,
     lock: NotesLock = NotesLock.unavailable(),
+    settings: SettingsStore = SettingsStore.inMemory(),
+    /** The file dialogs (settings: export, import); none by default. */
+    filePicker: FilePicker? = null,
+    sync: SyncService? = null,
+    /** The data folder the settings show: a fixed one (stable images). */
+    dataDir: File = SHOWN_DATA_DIR,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -27,9 +41,19 @@ internal fun ComposeUiTest.showMainWindow(
     setContent {
         val scope = rememberCoroutineScope()
         model = remember {
-            MainModel(data.database, scope, clock = { data.now }, lock = lock).also(setUp)
+            MainModel(data.database, scope, clock = { data.now }, lock = lock, settings = settings)
+                .also(setUp)
         }
-        NotesWindow(darkTheme, model, thumbnails, shortcuts = shortcuts)
+        CompositionLocalProvider(LocalFilePicker provides (filePicker ?: NoFilePicker)) {
+            NotesWindow(
+                darkTheme,
+                model,
+                thumbnails,
+                sync = sync,
+                shortcuts = shortcuts,
+                dataDir = dataDir,
+            )
+        }
     }
     waitUntil(timeoutMillis = TIMEOUT) { model.notes.value != null }
     waitForIdle()
@@ -57,6 +81,18 @@ internal fun ComposeUiTest.awaitText(text: String, substring: Boolean = false) =
     }
 
 internal const val TIMEOUT = 10_000L
+
+/** The data folder the settings show in the tests (the real one changes each time). */
+internal val SHOWN_DATA_DIR = File("/home/utilisateur/.local/share/com.klaver.notes")
+
+/** File dialogs that never open: a test that needs one gives its own. */
+private object NoFilePicker : FilePicker {
+    override suspend fun openFiles(title: String, kind: PickKind): List<File> =
+        error("Dialogue de fichiers inattendu : $title")
+
+    override suspend fun saveFile(title: String, suggestedName: String): File? =
+        error("Dialogue de fichiers inattendu : $title")
+}
 
 /** The size of the window of the app when it opens. */
 internal const val WINDOW_WIDTH = 960

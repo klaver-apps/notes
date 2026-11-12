@@ -135,7 +135,6 @@ import com.klaver.notes.desktop.resources.sort_oldest_first
 import com.klaver.notes.desktop.resources.sort_palette_order
 import com.klaver.notes.desktop.resources.sort_reverse_order
 import com.klaver.notes.desktop.resources.sort_z_a
-import com.klaver.notes.desktop.resources.sync_devices
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.unlabeled
 import com.klaver.notes.desktop.resources.view_and_sort
@@ -161,15 +160,12 @@ const val HIDDEN_NOTES_BAR_TAG = "hidden-notes-bar"
  * search bar, Notes / Lists tabs, chips) or the archived notes and the bin (bar with "Back"), as
  * the screens of Notes Android. Selecting notes puts the selection bar in place of the search bar
  * or of the bar of the screen.
- *
- * @param hasDevices whether the menu has "Devices" (the synchronisation runs)
  */
 @Composable
 fun NotesScreen(
     model: MainModel,
     thumbnails: Thumbnails?,
     searchFocus: FocusRequester,
-    hasDevices: Boolean,
 ) {
     val screen by model.screen.collectAsState()
     val notes by model.notes.collectAsState()
@@ -213,7 +209,7 @@ fun NotesScreen(
                             actions,
                         )
                     } else {
-                        SearchBar(model, keyword, searchFocus, hasDevices)
+                        SearchBar(model, keyword, searchFocus)
                     }
                 }
             } else if (selection.isNotEmpty()) {
@@ -226,9 +222,7 @@ fun NotesScreen(
                 )
             } else if (hiddenScreen) {
                 HiddenNotesBar(screen as Screen.HiddenNotes, model, onEmptyBin = model::askEmptyBin)
-                ContentWidth(display.view) {
-                    SearchBar(model, keyword, searchFocus, hasDevices, menu = false)
-                }
+                ContentWidth(display.view) { SearchBar(model, keyword, searchFocus, menu = false) }
             } else {
                 SecondaryBar(screen, model, onEmptyBin = model::askEmptyBin)
             }
@@ -429,7 +423,6 @@ private fun SearchBar(
     model: MainModel,
     keyword: String,
     focus: FocusRequester,
-    hasDevices: Boolean,
     menu: Boolean = true,
 ) {
     val screen by model.screen.collectAsState()
@@ -469,18 +462,20 @@ private fun SearchBar(
                     },
         )
         ViewMenu(model)
-        if (menu) ArdoiseOverflowMenu(mainMenu(model, hasDevices))
+        if (menu) ArdoiseOverflowMenu(mainMenu(model))
     }
 }
 
-/** The menu ⋮ of the search bar: the screens of the rare functions, as Android. */
+/**
+ * The menu ⋮ of the search bar: the screens of the rare functions, as Android ("Devices" is in the
+ * settings, as Android).
+ */
 @Composable
-private fun mainMenu(model: MainModel, hasDevices: Boolean): List<List<ArdoiseMenuItem>> {
+private fun mainMenu(model: MainModel): List<List<ArdoiseMenuItem>> {
     val labels = stringResource(Res.string.edit_labels)
     val archived = stringResource(Res.string.archived)
     val deleted = stringResource(Res.string.deleted)
     val hidden = stringResource(Res.string.hidden_notes)
-    val devices = stringResource(Res.string.sync_devices)
     val settings = stringResource(Res.string.settings)
     return listOf(
             buildList {
@@ -499,15 +494,6 @@ private fun mainMenu(model: MainModel, hasDevices: Boolean): List<List<ArdoiseMe
                 }
             },
             buildList {
-                if (hasDevices) {
-                    add(
-                        ArdoiseMenuItem(
-                            devices,
-                            { model.open(Screen.Devices) },
-                            ArdoiseIcons.Mobile,
-                        )
-                    )
-                }
                 if (DesktopFeatures.settings) {
                     add(
                         ArdoiseMenuItem(

@@ -96,6 +96,8 @@ tasks.register<JavaExec>("captureWindow") {
     // Éditeur (sous-étape 10) : -Pcapture.note=<identité> ouvre cette note (avec le jeu d'essai :
     // 5a3b1e00000000000000000000000001 pour la première)
     val note = providers.gradleProperty("capture.note")
+    // Réglages (sous-étape 14) : -Pcapture.settings ouvre les réglages
+    val settingsScreen = providers.gradleProperty("capture.settings")
     argumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -109,6 +111,7 @@ tasks.register<JavaExec>("captureWindow") {
                 (if (sampleData.isPresent) listOf("--sample-data") else emptyList()) +
                 (if (theme.isPresent) listOf("--theme", theme.get()) else emptyList()) +
                 (if (note.isPresent) listOf("--open-note", note.get()) else emptyList()) +
+                (if (settingsScreen.isPresent) listOf("--settings") else emptyList()) +
                 // La capture n'annonce rien sur le réseau ; avec -Pcapture.devices, l'écran des
                 // appareils, sur un port choisi par le système
                 if (devicesScreen.isPresent) {

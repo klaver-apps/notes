@@ -193,7 +193,7 @@ Sous-étape 09 : `desktop/src/main/kotlin/com/klaver/notes/desktop/main/` (écra
 principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les tests.
 
 ```bash
-# Fenêtre avec le jeu d'essai, thème forcé (system par défaut)
+# Fenêtre avec le jeu d'essai, thème forcé (sans --theme : celui des réglages)
 ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --theme dark"
 # Capture de l'écran principal avec le jeu d'essai (base de capture vide seulement : rm -r desktop/build/tmp/capture-data)
 ./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.theme=light
@@ -203,11 +203,11 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 
 - **Navigation** (`Screen`, pile dans `MainModel.backStack`) : écrans racine (vue d'ensemble Notes / Listes, une étiquette, sans
   étiquette) avec grand titre, barre de recherche et puces ; écrans secondaires (archives, corbeille, étiquettes, appareils,
-  éditeur) avec « Retour ». Emplacements réservés : `Screen.Settings` (14 ; écran provisoire de la 13 en attendant),
-  `Screen.Reminders` (17), affichés quand leur drapeau de `DesktopFeatures` passe à `true` (menu ⋮, puce « Rappels »). Notes
-  masquées : `Screen.HiddenNotes` (13, voir plus bas).
-- **Options d'affichage** (`DisplayOptions` : grille ou liste, tri, `CardOptions` des cartes) : en mémoire, aux valeurs par défaut
-  d'Android (grille sur le PC) ; à enregistrer par les réglages (14).
+  éditeur, réglages) avec « Retour ». Emplacement réservé : `Screen.Reminders` (17), affiché quand son drapeau de
+  `DesktopFeatures` passe à `true` (puce « Rappels »). Notes masquées : `Screen.HiddenNotes` (13), réglages : `Screen.Settings`
+  (14), voir plus bas.
+- **Options d'affichage** (`DisplayOptions` : grille ou liste, tri ; onglets) : gardées dans les réglages (`AppSettings`, 14), aux
+  valeurs par défaut d'Android (grille sur le PC) ; `CardOptions` des cartes fixes, comme sur Android.
 - **Raccourcis** (`App.kt`, `handleShortcut`) : Ctrl+F, Ctrl+N (Ctrl+Maj+N : l'autre type), Ctrl+A, Suppr, Ctrl+Z (« Annuler » du
   snackbar), Ctrl+1 / Ctrl+2, Échap, Alt+←. Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic sélectionne une plage.
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
@@ -330,10 +330,41 @@ pkaction --action-id com.klaver.notes.unlock
   recherche à elles) ; « Masquer » / « Ne plus masquer » dans le menu de la sélection et de l'éditeur, avec « Annuler ». Reverrouillées
   en quittant leurs écrans, fenêtre réduite, 2 min sans usage (`HIDDEN_NOTES_IDLE_MILLIS`), app verrouillée ; leurs écrans (et
   l'éditeur ouvert depuis eux) sont alors quittés. Lues seulement déverrouillées (`hiddenNotesOf`, `hiddenSummary`).
-- **Verrouillage de l'app** (désactivé par défaut) : section « Sécurité » (`LockSettingsSection`, sur un écran de réglages provisoire
-  `ProvisionalSettingsScreen` en attendant la 14) ; l'activer demande le mot de passe. Verrouillée au lancement puis après le délai
+- **Verrouillage de l'app** (désactivé par défaut) : section « Sécurité » des réglages (`LockSettingsSection`, options à part dans
+  `lock.properties`) ; l'activer demande le mot de passe. Verrouillée au lancement puis après le délai
   sans usage (touche ou souris dans la fenêtre) ou dès que la fenêtre est quittée ; la fenêtre ne montre alors que `LockScreen`.
 - Détails (choix, limites, ce que 14, 16 et 17 doivent savoir) : `app-linux-synchro/13-desktop-notes-masquees-verrouillage.md`.
+
+### Réglages (desktop)
+
+Sous-étape 14 : `desktop/src/main/kotlin/com/klaver/notes/desktop/settings/`. Menu ⋮ → « Paramètres » (`Screen.Settings`), comme
+l'écran des réglages d'Android : Aspect et comportement (Apparence : thème et accent ; langue, propre au PC), Synchronisation
+(Appareils, si la synchro tourne), Sécurité (13), Avancé (dossier des données), Paramètres (exporter, importer, réinitialiser).
+
+```bash
+# Fenêtre ouverte sur les réglages (dossier d'essai) ; capture de la vraie fenêtre sur les réglages
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --no-sync --settings"
+./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.settings -Pcapture.theme=light
+# Tests : stockage, langue, écran (souris, clavier), réglages gardés par l'écran principal, images Settings_*, Labels_hidden_*
+./gradlew :desktop:test --tests '*settings*' --tests '*MainModelSettingsTest*'
+```
+
+- **Stockage** : `SettingsStore`, `<dossier de données>/settings.json` (objet JSON) lu au lancement, changé aussitôt en mémoire
+  (`set`, `edit`, depuis le fil de l'interface) et écrit en fond (`flush`, `close` à l'arrêt) ; observable (`flow`, `state`).
+  Seules les valeurs choisies sont écrites ; un fichier illisible donne les valeurs par défaut et n'est jamais supprimé.
+- **Clés d'Android** : `AppSettings` (thème `themeMode`, accent `accentChoice`, `view`, `notesSorting`, `notesSortingDirection`,
+  `overviewTab`, `hiddenOverviewTab`, `labelsHiddenInNavigation`) a les clés et le format de `NotesPreferences` : un fichier
+  exporté par l'un s'importe dans l'autre. Les clés propres au PC commencent par `desktop` (`desktopLanguage`). Le verrouillage
+  reste dans `lock.properties` (ni exporté, ni importé, ni réinitialisé, comme le verrou d'Android).
+- **Point d'extension** : une section est un `SettingsSection` (emplacement `SettingsSlot`, `Content`, `keys` exportées et
+  réinitialisées, `pages` ouvertes par `context.openPage(id)`), dans son propre fichier, listé dans `SettingsSections.all`. Les
+  places de la 15 (`BackupSettingsSection.kt`) et de la 16 (`DesktopIntegrationSettingsSection.kt`) existent, cachées : chacune
+  remplit son fichier et déclare ses `SettingKey` (`booleanSetting`, `stringSetting`…) chez elle. Message d'une section :
+  `model.showMessage(FeedbackKind.TEXT, texte)`.
+- **Thème, accent, langue** : appliqués à toute la fenêtre aussitôt (`NotesWindow`) ; `--theme` force le thème (essais,
+  captures). La langue change la locale par défaut de la JVM (`AppLanguage`, textes et dates) ; « Langue de la session » remet
+  celle d'avant. Liste des langues générée depuis les traductions de Notes (`NotesLanguages`, par `generateArdoise`).
+- Détails (tableau des options d'Android reprises ou non, choix) : `app-linux-synchro/14-desktop-reglages.md`.
 
 ### Divers (desktop)
 
