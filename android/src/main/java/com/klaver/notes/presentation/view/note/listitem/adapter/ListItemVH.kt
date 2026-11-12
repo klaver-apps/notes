@@ -622,11 +622,33 @@ class ListItemVH(
      */
     private fun rowDrawable(drawable: Drawable): Drawable =
         object : DrawableWrapper(drawable) {
+            /** Whether the bounds of [drawable] are being changed, see [fitRow]. */
+            private var fitting = false
+
+            /** Whether the outline was asked for while [fitting]: with the former bounds. */
+            private var outlineOutdated = false
+
+            /**
+             * Fits [drawable] to the row. Changing its bounds invalidates it before they change,
+             * and the item then rebuilds its outline (its shadow), which fits it again: without the
+             * guard, endlessly, a StackOverflowError as soon as the row changed (folded away while
+             * lifted). The outline asked for meanwhile is rebuilt once the bounds are set.
+             */
             private fun fitRow() {
+                if (fitting) return
                 val row = binding.SwipeLayout
                 val top = if (row.height > 0) bounds.top + row.top else bounds.top
                 val bottom = if (row.height > 0) bounds.top + row.bottom else bounds.bottom
-                drawable.setBounds(bounds.left, top, bounds.right, bottom)
+                fitting = true
+                try {
+                    drawable.setBounds(bounds.left, top, bounds.right, bottom)
+                } finally {
+                    fitting = false
+                }
+                if (outlineOutdated) {
+                    outlineOutdated = false
+                    invalidateSelf()
+                }
             }
 
             override fun onBoundsChange(bounds: Rect) {
@@ -639,6 +661,7 @@ class ListItemVH(
             }
 
             override fun getOutline(outline: Outline) {
+                if (fitting) outlineOutdated = true
                 fitRow()
                 drawable.getOutline(outline)
             }
@@ -885,6 +908,20 @@ class ListItemVH(
     }
 
     fun getSelection() = with(binding.EditText) { Pair(selectionStart, selectionEnd) }
+
+    /**
+     * Runs [bind], the cursor of the item being written kept where it was when [keep]: binding sets
+     * its text again, which puts the cursor at its start.
+     */
+    internal fun keepingCursor(keep: Boolean, bind: () -> Unit) {
+        val editText = binding.EditText
+        val kept = if (keep && editText.hasFocus()) getSelection() else null
+        bind()
+        kept?.let { (start, end) ->
+            val length = editText.length()
+            editText.setSelection(start.coerceIn(0, length), end.coerceIn(0, length))
+        }
+    }
 
     companion object {
         /** Ardoise: an item restored or moved is highlighted for 1 s in all. */

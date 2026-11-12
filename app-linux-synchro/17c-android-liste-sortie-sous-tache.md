@@ -92,12 +92,149 @@ Vérifier sur le Pixel 7 avec la liste préparée ; décider lui-même s'il inst
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Plantage du Pixel 9a (lecture seule, 2026-11-12)
+
+- Lu : `adb -s $PIXEL9A_SERIAL logcat -d -b crash`, puis `logcat -d --pid` du processus planté, écrits dans des fichiers
+  temporaires et filtrés (supprimés ensuite). Rien d'autre sur le 9a : ni `run-as`, ni `notallyx-logs` (la pile était dans
+  logcat), ni installation, ni capture. Aucun texte de note lu ni cité.
+- `java.lang.StackOverflowError` sur le fil principal, pendant le dessin de la liste. Pile (en boucle) : `View.draw → drawBackground → setBackgroundBounds →
+  ListItemVH$rowDrawable$1.onBoundsChange (ListItemVH.kt:633) → fitRow (629) → Drawable.setBounds →
+  MaterialShapeDrawable.invalidateSelf → DrawableWrapper.invalidateDrawable → View.invalidateDrawable → View.rebuildOutline →
+  ViewOutlineProvider (fond) → rowDrawable.getOutline (642) → fitRow (629) → Drawable.setBounds → …`.
+- **Les numéros de ligne du 9a sont ceux du code actuel** : `listitem/` n'a pas changé depuis `9b9e45df`, avant le chantier (seul
+  le renommage `app/` → `android/`). Le code des listes du 9a est celui d'aujourd'hui : **les trois défauts existaient encore**.
+
+### Reproduction (Pixel 7, build debug du code actuel, puis Robolectric)
+
+Liste « Marche » avec 5 sous-tâches (Lait, Pain, Oeufs, Beurre, Fromage) puis Banque, Poste ; note fermée puis rouverte (les lignes
+sont alors liées en sous-tâches) :
+
+1. « Oeufs » glissée vers la gauche → une tâche **sur place**, avec Beurre et Fromage pour sous-tâches (défaut 1).
+2. Saisie par sa poignée (début d'un glisser) → elle **et toutes les sous-tâches disparaissent** (défaut 2), et aussitôt le
+   **même plantage** que le 9a, même pile (défaut 3). Sans fermer et rouvrir la note avant, les lignes ne disparaissent pas.
+
+Causes :
+
+1. `ListManager.changeIsChild(…, false)` laissait la sous-tâche à sa place et lui donnait les sous-tâches en dessous d'elle
+   (règle héritée de NotallyX ; seules les sous-tâches cochées restaient à leur tâche, en tri automatique).
+2. **Ligne pas reliée de nouveau** : indenté ou désindenté sur place (glissement latéral), l'élément change dans la liste mais sa
+   ligne (`ListItemVH`) n'est pas reliée : `boundIsChild` garde l'ancienne valeur. Au début du glisser d'une tâche à sous-tâches,
+   `ListItemDragCallback.onDragStart` replie (hauteur 0, transparentes) les lignes « sous-tâches » d'après ce champ : la tâche
+   glissée elle-même, encore « sous-tâche » pour sa ligne, était repliée avec les vraies sous-tâches. Même cause, vue sur le Pixel 7
+   pendant la vérification : une tâche lâchée parmi des sous-tâches devient une sous-tâche dans la liste mais reste affichée en
+   tâche (`finishMove` notifiait la position avant que la liste montre le déplacement : c'est l'élément d'avant qui était relié).
+3. `rowDrawable` (fond de la ligne soulevée pendant un glisser, ou surlignée au lâcher) : changer les bornes du dessin intérieur
+   l'invalide **avant** que les bornes changent ; la ligne reconstruit alors son contour (son ombre), `getOutline` refait
+   `fitRow`, qui trouve les mêmes bornes à poser, encore différentes… sans fin. Dès qu'une ligne soulevée change de taille ou de
+   place : ici la ligne glissée repliée par (2).
+
+### Corrections
+
+Android (`android/…/presentation/view/note/listitem/`) :
+
+- `ListManager.changeIsChild` → `unindentAfterTask` : la sous-tâche sort **après sa tâche et toutes ses sous-tâches** (cochées
+  comprises), **sans sous-tâche** ; la dernière reste où elle est. Ordres donnés par `moveOrders`, comme un glisser. Annuler et
+  rétablir inchangés (états complets). Sert au glissement latéral et au lâcher sur place après un glisser vers la gauche.
+- `ListManager.rebindRowOf` : après un changement d'indentation (`changeIsChild`, `finishMove`), la ligne de l'élément est reliée
+  **une fois la liste à jour** (rappel de `submitList`), avec la charge `INDENT_CHANGED` (`ListItemAdapterBase`) : la même ligne,
+  donc le focus et le clavier restent ; `ListItemVH.keepingCursor` garde le curseur (relier remet le texte, et le curseur au
+  début). Remplace les `notifyItemChanged` faits trop tôt (`finishMove`, `ListItemDragCallback.onDragEnd`).
+- `ListItemDragCallback.onDragStart` : la tâche glissée n'est jamais repliée (garde-fou, même si sa ligne était en retard).
+- `ListItemVH.rowDrawable.fitRow` : garde contre la réentrée ; un contour demandé pendant le changement est reconstruit après.
+
+PC (`desktop/…/editor/list/ListManager.kt`) : même `unindentAfterTask` dans `changeIsChild` (Maj+Tab, glisser à gauche lâché sur
+place). Les défauts 2 et 3 n'existent pas sur le PC : l'écran Compose recalcule ses lignes depuis l'état à chaque changement
+(`ListRow`), `ListDrag.hides` ne cache que les lignes `isChild` de l'état et jamais la tâche glissée, et il n'y a pas de `Drawable`.
+
+### Tests
+
+| Test | Avant | Après |
+| --- | --- | --- |
+| `android/…/activity/note/EditListUnindentSubtaskTest` (Robolectric, vraie activité, glissement par `SwipeDrawer`, glisser par de vrais `MotionEvent` sur la liste, dessin de chaque ligne) | 5/5 rouges | verts |
+| — `a subtask swiped left out of the middle of its task goes after it, without subtasks` (liste, lignes, enregistrement, curseur gardé) | défaut 1 | |
+| — `the subtask swiped left and picked up stays shown, and the note can be drawn` (la séquence de l'utilisateur) | `StackOverflowError` (pile du 9a) | |
+| — `a task unindented by a swipe isn't folded away with the subtasks when a task is dragged` | ligne en retard | |
+| — `a task dropped among subtasks is shown as the subtask it becomes` | ligne en retard | |
+| — `an item lifted or highlighted is drawn again once its row changes` | `StackOverflowError` | |
+| `ListManagerIsChildTest` (Android et PC, mêmes tests) : sortie après la tâche, du milieu sans les sous-tâches du dessous, avec les cochées (tri auto), dernière sous-tâche sur place, annuler / rétablir | rouges (nouvelle règle) | verts |
+| `ListManagerWithChangeHistoryTest.undo and redo changeIsChild` (Android et PC) : attente mise à la nouvelle règle | rouge | vert |
+| PC `ListEditorStateTest.tabIndentsAndShiftTabUnindentsAfterTheTaskAndItsSubtasks` (Maj+Tab, focus qui suit) | rouge | vert |
+| PC `ListEditorScreenTest.aSubtaskDraggedLeftOutOfTheMiddleOfItsTaskGoesAfterItWithoutSubtasks` (souris, enregistré) | rouge | vert |
+
+Preuve de chaque correction Android séparément (retirée le temps d'un essai) : sans la garde de `fitRow`, seul le test du dessin
+échoue (`StackOverflowError`) ; sans `rebindRowOf`, les tests 1 et 3 échouent (lignes en retard) ; sans `keepingCursor`, le
+test 1 échoue (curseur au début). Côté PC, les 7 tests nouveaux ou changés échouent avec l'ancien `ListManager` et passent avec
+le nouveau.
+
+Images Roborazzi (nouvelles) : `android/src/screenshots/EditListUnindentSubtaskTest/00_unindented.png` (Bread après Market et ses
+sous-tâches, curseur gardé), `01_unindented_dragged.png` (Bread soulevée, rien de replié). Regardées.
+
+### Vérifications (JBR, worktree, `-x installLocalGitHooks`)
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :desktop:check :desktop:verifyRoborazziJvm --continue`
+  → **BUILD SUCCESSFUL** (11 min 50 s) : Android **769 tests, 0 échec** (images Roborazzi vérifiées, les deux nouvelles
+  comprises), `:desktop` **689 tests, 0 échec** (`checkArdoiseSources`, images du PC inchangées et vérifiées), ktfmt vert. Aucun
+  test sensible au temps n'a échoué : rien à relancer seul.
+- Ensuite, seul changement : `unindentAfterTask` prend `lastOrNull()` (garde-fou si la tâche n'avait pas la sous-tâche dans ses
+  enfants), et un KDoc sur le PC. Relancés : `ktfmtCheck`, Android `*listmanager*` et `*EditList*` (171 tests), `:desktop`
+  `*editor.list*` et `*NoteEditorListTest*` (176 tests) → verts.
+- Fichiers : `ListManager.kt`, `ListItemDragCallback.kt`, `adapter/ListItemAdapter.kt`, `adapter/ListItemAdapterBase.kt`,
+  `adapter/ListItemVH.kt` (Android) ; `desktop/…/editor/list/ListManager.kt` ; tests cités plus haut. Aucun outil installé,
+  Commons non modifié, dépôt principal (17b) non touché.
+
+### Pixel 7 (`$PIXEL7_SERIAL`, libéré par l'orchestrateur)
+
+- Avant correction (build du code actuel) : les trois défauts reproduits comme ci-dessus ; plantage
+  `StackOverflowError` à la même pile que le 9a (crash buffer du Pixel 7).
+- Après correction (`installDebug` avec `ANDROID_SERIAL=$PIXEL7_SERIAL`, Gradle n'a installé que sur « Pixel 7 - 17 ») : « Oeufs »
+  glissée à gauche va sous Fromage, sans sous-tâche ; saisie et montée : soulevée, rien ne disparaît, aucun plantage ; lâchée parmi
+  les sous-tâches de Marche : affichée en sous-tâche ; « Pain » en cours d'écriture glissée à gauche : clavier et curseur gardés ;
+  dernière sous-tâche glissée à gauche puis Marche saisie : ses sous-tâches se replient, Fromage (tâche) reste ; annuler : sans
+  plantage. Crash buffer vide.
+- Liste d'essai « Courses17c » laissée sur le Pixel 7 (notes de test). Version finale de la branche installée sur le Pixel 7
+  (22:41), prête pour la vérification de l'utilisateur.
+
+### Statut
+
+`done` sur la branche `sous-etape-17c` (commit « fix: une sous-tâche sortie de sa tâche passe après elle… », non poussé, non
+fusionné).
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante.
+
+**Vérifications à faire par l'utilisateur sur le Pixel 7** (Notes à jour de la branche, installée) :
+
+1. Ouvrir Notes, onglet « Lists », toucher « New list », écrire un titre, puis six éléments (Entrée après chacun) : « Marché »,
+   « Lait », « Pain », « Œufs », « Beurre », « Banque ».
+2. Glisser « Lait », « Pain », « Œufs », « Beurre » vers la droite, un par un → ce sont des sous-tâches de « Marché » (décalées),
+   « + Subtask » sous « Beurre ».
+3. Revenir à l'écran principal (←), rouvrir la liste → même structure.
+4. Glisser « Pain » (au milieu des sous-tâches) vers la gauche → « Pain » passe **sous « Beurre » et « + Subtask »**, au niveau
+   de « Marché », sans sous-tâche ; « Lait », « Œufs », « Beurre » restent sous « Marché ».
+5. Toucher « Pain », puis le saisir par sa poignée (les six points à gauche) et le faire monter lentement → il reste visible,
+   soulevé, aucun autre élément ne disparaît, l'app ne se ferme pas ; le lâcher entre « Lait » et « Œufs » → il redevient une
+   sous-tâche (décalé).
+6. Glisser « Beurre » (la dernière sous-tâche) vers la gauche → il reste à sa place, en tâche ; saisir « Marché » par sa poignée et
+   le déplacer → ses sous-tâches se replient pendant le glisser (« N subtasks »), « Beurre » et « Banque » restent visibles ; le
+   lâcher → tout se déplie.
+7. Toucher la flèche « Annuler » en bas plusieurs fois → chaque changement est défait, sans fermeture de l'app.
+8. Dire ce qui ne va pas à chaque point (ou « tout est bon »).
+
+**Plus tard, sur le Pixel 9a, seulement si l'utilisateur décide d'y installer cette version** : refaire les points 4 et 5 dans une
+liste à lui (glisser à gauche une sous-tâche du milieu, la saisir et la monter) ; la nouvelle version garde ses notes (même
+paquet, installation par-dessus).
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Règle de la sortie d'une sous-tâche** (demandée par l'utilisateur) : après sa tâche et toutes ses sous-tâches, sans
+   sous-tâche. Elle vaut pour toute désindentation : glissement à gauche, glisser par la poignée vers la gauche lâché sur place,
+   et **Maj+Tab sur le PC** (même fonction `changeIsChild`). La dernière sous-tâche reste à sa place. Avant : sur place, avec les
+   sous-tâches du dessous (sauf les cochées en tri auto). Où : `ListManager.unindentAfterTask` (Android et PC).
+2. **Sous-tâches cochées** (tri automatique) : la sous-tâche sortie passe aussi après elles (elles restent en bas de leur tâche).
+3. **Correction en plus, même cause que le défaut 2** : une tâche lâchée parmi des sous-tâches était affichée en tâche alors
+   qu'elle était devenue sous-tâche (vu sur le Pixel 7). Où : `ListManager.finishMove` → `rebindRowOf`.
+4. **Curseur gardé** quand l'élément en cours d'écriture est indenté ou désindenté (sa ligne est reliée de nouveau, ce qui
+   remettait le curseur au début). Où : `ListItemVH.keepingCursor`, charge `INDENT_CHANGED`.
+5. **Non changé, à savoir** : une tâche sans sous-tâche glissée par-dessus les sous-tâches d'une autre peut s'y poser et devient
+   alors sous-tâche (règle existante du glisser d'Android, portée sur le PC).
