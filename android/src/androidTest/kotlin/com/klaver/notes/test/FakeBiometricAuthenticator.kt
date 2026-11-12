@@ -52,6 +52,18 @@ class FakeBiometricAuthenticator : BiometricAuthenticator, KoinComponent {
         }
     }
 
+    /**
+     * The screen lock of the phone (hidden notes): succeeds once [iv] is set, as [authenticate].
+     */
+    override fun authenticateUser(
+        activity: FragmentActivity,
+        titleResId: Int,
+        onSuccess: () -> Unit,
+        onCancel: () -> Unit,
+    ) {
+        if (iv != null) onSuccess() else onCancel()
+    }
+
     override fun canAuthenticateWithBiometrics(context: Context): Int =
         BiometricManager.BIOMETRIC_SUCCESS
 
