@@ -12,7 +12,6 @@ import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withParent
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -76,7 +75,7 @@ class LabelsFragmentTest : UiTestBase() {
                 allOf(
                     withId(R.id.LabelText),
                     withText("label"),
-                    withParent(withParent(withId(R.id.MainListView))),
+                    isDescendantOfA(withId(R.id.MainListView)),
                 )
             )
         labelListItem.check(matches(withText("label")))

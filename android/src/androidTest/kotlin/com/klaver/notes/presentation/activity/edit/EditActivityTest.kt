@@ -31,8 +31,11 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasComponent
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasType
 import androidx.test.espresso.matcher.ViewMatchers.Visibility
+import androidx.test.espresso.matcher.ViewMatchers.isChecked
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
+import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -47,9 +50,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
-import com.klaver.notes.data.model.BaseNote
-import com.klaver.notes.data.model.Color
-import com.klaver.notes.data.model.toColorString
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.RecordAudioActivity
@@ -58,7 +58,6 @@ import com.klaver.notes.test.UiTestBase
 import com.klaver.notes.test.byContentDescription
 import com.klaver.notes.test.byId
 import com.klaver.notes.test.byText
-import com.klaver.notes.test.childAtPosition
 import com.klaver.notes.test.hasBoldSpan
 import com.klaver.notes.test.hasItalicSpan
 import com.klaver.notes.test.hasMonospaceSpan
@@ -73,6 +72,7 @@ import com.klaver.notes.test.typeTextAtEnd
 import com.klaver.notes.test.waitUntil
 import com.klaver.notes.test.waitUntilSucceeds
 import com.klaver.notes.utils.getTempAudioFile
+import com.klaver.notes.utils.getUriForFile
 import java.io.File
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.anything
@@ -101,37 +101,25 @@ class EditActivityTest : UiTestBase() {
 
         R.string.pin_note.byContentDescription().perform(click())
 
-        // The color button of the bottom bar opens the colors dialog
+        // The color button of the bottom bar opens a row of colors, applied at once
         CommonsR.string.change_color.byContentDescription().perform(click())
-        R.id.CardView.byId(withContentDescription(BaseNote.COLOR_NEW)).perform(click())
-        R.id.CardView.byId(withContentDescription(Color.CORAL.toColorString())).perform(click())
-        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
+        onView(withContentDescription("Coral")).perform(scrollTo(), click())
+        CommonsR.string.change_color.byContentDescription().perform(click())
 
         R.string.tap_for_more_options.byContentDescription().perform(click())
         onDisplayView(withText(R.string.action_labels)).perform(click())
-        R.string.add_label.byContentDescription().perform(click())
-        R.id.EditText.byId().perform(replaceText("label"))
-        android.R.id.button1.byId().perform(click())
-        R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, click()))
-
-        val labelToolbarBackButton =
-            onDisplayView(
-                childAtPosition(
-                    allOf(withId(R.id.Toolbar), childAtPosition(withId(R.id.root_layout), 0)),
-                    1,
-                )
-            )
-        labelToolbarBackButton.perform(click())
-        val labelChip =
-            onDisplayView(
-                allOf(
-                    withText("label"),
-                    withParent(
-                        allOf(withId(R.id.LabelGroup), withParent(withId(R.id.ContentLayout)))
-                    ),
-                )
-            )
-        labelChip.check(matches(withText("label")))
+        // The labels sheet: the label typed is created and given to the note
+        R.id.Query.byId().perform(replaceText("label"))
+        R.id.CreateLabel.byId().perform(click())
+        waitUntilSucceeds {
+            onDisplayView(allOf(withText("label"), isDescendantOfA(withId(R.id.Chips))))
+                .check(matches(isChecked()))
+        }
+        // The keyboard of the field of the sheet, then the sheet
+        Espresso.closeSoftKeyboard()
+        Espresso.pressBack()
+        val labelChip = onDisplayView(allOf(withText("label"), withParent(withId(R.id.LabelGroup))))
+        waitUntilSucceeds { labelChip.check(matches(withText("label"))) }
 
         R.string.adding_files.byContentDescription().perform(click())
         R.string.add_images.byText().check(matches(isDisplayed()))
@@ -206,7 +194,9 @@ class EditActivityTest : UiTestBase() {
 
         // 6. Clear formatting across all text
         R.id.EnterBody.byId().perform(setSelection(0, text.length))
-        R.string.clear_formatting.byText().perform(click())
+        // The panel shows "Clear formatting" as a text, or as an icon when it is compact
+        runCatching { R.string.clear_formatting.byText().perform(click()) }
+            .onFailure { R.string.clear_formatting.byContentDescription().perform(click()) }
         R.id.EnterBody.byId().check(matches(withText(text)))
         R.id.EnterBody.byId().check(matches(hasNoSpans()))
 
@@ -268,38 +258,39 @@ class EditActivityTest : UiTestBase() {
         // 4. Check "Child Item 1"
         R.id.MainListView.byId().onPositionView(1, withId(R.id.CheckBox)).perform(click())
 
+        // A checked subtask goes below the unchecked ones of its parent
         waitUntilSucceeds {
             R.id.MainListView.byId()
                 .onPositionView(0, withId(R.id.EditText))
                 .check(matches(withText("Parent Item")))
             R.id.MainListView.byId()
                 .onPositionView(1, withId(R.id.EditText))
-                .check(matches(withText("Child Item 1")))
-            R.id.MainListView.byId()
-                .onPositionView(2, withId(R.id.EditText))
                 .check(matches(withText("Child Item 2")))
         }
 
         // 5. Delete "Child Item 2" and assert it is gone
-        R.id.MainListView.byId().onPositionView(2, withId(R.id.EditText)).perform(click())
-        R.id.MainListView.byId().onPositionView(2, withId(R.id.Delete)).perform(click())
+        R.id.MainListView.byId().onPositionView(1, withId(R.id.EditText)).perform(click())
+        R.id.MainListView.byId().onPositionView(1, withId(R.id.Delete)).perform(click())
 
         waitUntilSucceeds { "Child Item 2".byText(checkDisplayed = false).check(doesNotExist()) }
 
-        // With Child Item 1 checked and Child Item 2 deleted, Parent Item automatically moves to
-        // CheckedListView
+        // A task whose subtasks are all checked is no longer checked automatically (a subtask can
+        // still be added to it): Parent Item stays first, unchecked
         waitUntilSucceeds {
-            R.id.CheckedListView.byId()
+            R.id.MainListView.byId()
                 .onPositionView(0, withId(R.id.EditText))
                 .check(matches(withText("Parent Item")))
         }
+        R.id.MainListView.byId()
+            .onPositionView(0, withId(R.id.CheckBox))
+            .check(matches(isNotChecked()))
 
         // 6. Change "Parent Item" text and assert correct text change
-        R.id.CheckedListView.byId()
+        R.id.MainListView.byId()
             .onPositionView(0, withId(R.id.EditText))
             .perform(click(), replaceText("Updated Parent Item"), closeSoftKeyboard())
 
-        R.id.CheckedListView.byId()
+        R.id.MainListView.byId()
             .onPositionView(0, withId(R.id.EditText))
             .check(matches(withText("Updated Parent Item")))
 
@@ -318,8 +309,9 @@ class EditActivityTest : UiTestBase() {
         R.id.TakeNote.byId().perform(click())
         R.id.EnterTitle.byId().perform(typeText("Reminder Note"), closeSoftKeyboard())
 
-        // Click Reminders button on top toolbar (opens RemindersActivity)
-        R.string.reminders.byContentDescription().perform(click())
+        // "Reminder…" of the ⋮ menu (opens RemindersActivity)
+        R.string.tap_for_more_options.byContentDescription().perform(click())
+        R.string.action_reminder.byText().perform(click())
 
         // 1. Reminder 1: None repetition
         confirmDateAndTime()
@@ -467,9 +459,12 @@ class EditActivityTest : UiTestBase() {
             )
 
         val testContext = InstrumentationRegistry.getInstrumentation().context
-        val catFile = File(context.cacheDir, "cat.jpg")
-        val dogFile = File(context.cacheDir, "dog.jpg")
-        val textFile = File(context.cacheDir, "text.txt")
+        // Given as content:// URIs, as a picker gives them (the app reads their name and size
+        // through the content resolver): in the cache folder shared by the FileProvider
+        val sharedDir = File(context.cacheDir, "exported").apply { mkdirs() }
+        val catFile = File(sharedDir, "cat.jpg")
+        val dogFile = File(sharedDir, "dog.jpg")
+        val textFile = File(sharedDir, "text.txt")
 
         testContext.classLoader.getResourceAsStream("attachments/cat.jpg")!!.use { input ->
             catFile.outputStream().use { output -> input.copyTo(output) }
@@ -484,9 +479,9 @@ class EditActivityTest : UiTestBase() {
         val tempAudioFile = context.getTempAudioFile()
         createSampleAudioFile(tempAudioFile)
 
-        val catUri = Uri.fromFile(catFile)
-        val dogUri = Uri.fromFile(dogFile)
-        val textUri = Uri.fromFile(textFile)
+        val catUri = context.getUriForFile(catFile)
+        val dogUri = context.getUriForFile(dogFile)
+        val textUri = context.getUriForFile(textFile)
 
         val savedFile = File(context.cacheDir, "saved_cat.jpg").apply { if (exists()) delete() }
         val savedUri = Uri.fromFile(savedFile)
@@ -557,18 +552,24 @@ class EditActivityTest : UiTestBase() {
 
             R.id.TakeNote.byId().perform(click())
 
-            R.string.add_item.byContentDescription().perform(click())
+            R.string.adding_files.byContentDescription().perform(click())
             R.string.add_images.byText().perform(click())
 
+            // The images are above the title: the editor may have scrolled below them
             waitUntilSucceeds {
+                R.id.ImagePreview.byId(checkDisplayed = false).perform(scrollTo())
                 R.id.ImagePreview.byId().check(matches(isDisplayed()))
-                R.id.ImagePreviewPosition.byId().check(matches(withText("1/2")))
+                R.id.ImagePreviewPosition.byId(checkDisplayed = false)
+                    .check(matches(withText("1/2")))
             }
 
             // Scroll image preview list to position 1 and verify 2/2 is shown
             R.id.ImagePreview.byId().perform(swipeLeft())
 
-            waitUntilSucceeds { R.id.ImagePreviewPosition.byId().check(matches(withText("2/2"))) }
+            waitUntilSucceeds {
+                R.id.ImagePreviewPosition.byId(checkDisplayed = false)
+                    .check(matches(withText("2/2")))
+            }
 
             // Click image to open ViewImageActivity
             R.id.ImagePreview.byId().perform(actionOnItemAtPosition<ViewHolder>(1, click()))
@@ -594,7 +595,7 @@ class EditActivityTest : UiTestBase() {
             Espresso.pressBack()
 
             // Attach text file
-            R.string.add_item.byContentDescription().perform(click())
+            R.string.adding_files.byContentDescription().perform(click())
             R.string.attach_file.byText().perform(click())
 
             waitUntilSucceeds {
@@ -615,7 +616,7 @@ class EditActivityTest : UiTestBase() {
 
             // Record audio
             createSampleAudioFile(tempAudioFile)
-            R.string.add_item.byContentDescription().perform(click())
+            R.string.adding_files.byContentDescription().perform(click())
             CommonsR.string.record_audio.byText().perform(click())
 
             // Wait until AudioRecyclerView becomes VISIBLE in layout

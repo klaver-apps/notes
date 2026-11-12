@@ -5,19 +5,18 @@ import android.util.Log
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.longClick
 import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.contrib.RecyclerViewActions.actionOnItemAtPosition
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withClassName
 import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withParent
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -31,7 +30,6 @@ import com.klaver.notes.test.UiTestBase
 import com.klaver.notes.test.byContentDescription
 import com.klaver.notes.test.byId
 import com.klaver.notes.test.byText
-import com.klaver.notes.test.childAtPosition
 import com.klaver.notes.test.createBaseNote
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.onDisplayView
@@ -46,8 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.hamcrest.Matchers.allOf
-import org.hamcrest.Matchers.`is`
-import org.hamcrest.core.IsInstanceOf
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -90,47 +87,28 @@ class MainActivityTest : UiTestBase() {
 
         "Unpin".byContentDescription().perform(click())
 
-        R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, longClick()))
+        // Unpinning ends the selection: the note without a label is selected again
+        onDisplayView(allOf(withText("List"), isDescendantOfA(withId(R.id.MainListView))))
+            .perform(longClick())
 
         "Labels".byContentDescription().perform(click())
 
-        val labelDialogList =
-            onDisplayView(childAtPosition(withId(androidx.appcompat.R.id.custom), 0))
-        labelDialogList.perform(actionOnItemAtPosition<ViewHolder>(0, click()))
+        // The labels sheet: touching a label gives it to the selected notes at once
+        onDisplayView(allOf(withText("label"), isDescendantOfA(withId(R.id.Chips))))
+            .perform(click())
+        Espresso.pressBack()
 
-        val labelDialogCheckBox =
-            onDisplayView(
-                allOf(
-                    withId(R.id.CheckBox),
-                    childAtPosition(
-                        allOf(
-                            withId(R.id.Layout),
-                            childAtPosition(
-                                withClassName(`is`("androidx.recyclerview.widget.RecyclerView")),
-                                0,
-                            ),
-                        ),
-                        0,
-                    ),
-                )
-            )
-        labelDialogCheckBox.perform(click())
-
-        CommonsR.string.save.byText(withId(android.R.id.button1)).perform(scrollTo(), click())
-
-        val noteLabelChip =
-            onDisplayView(
-                allOf(
-                    withText("label"),
-                    withParent(
-                        allOf(
-                            withId(R.id.LabelGroup),
-                            withParent(IsInstanceOf.instanceOf(android.view.ViewGroup::class.java)),
-                        )
-                    ),
-                )
-            )
-        noteLabelChip.check(matches(withText("label")))
+        // Both notes have the label now (each card shows it)
+        val expected = mapOf("Test" to listOf("label"), "List" to listOf("label"))
+        val labels = {
+            runBlocking {
+                withContext(Dispatchers.IO) {
+                    database.getBaseNoteDao().getAll().associate { it.title to it.labels }
+                }
+            }
+        }
+        runCatching { waitUntil(5_000) { labels() == expected } }
+        assertEquals(expected, labels())
 
         scenario.close()
     }
@@ -304,8 +282,8 @@ class MainActivityTest : UiTestBase() {
         "Archived Note".byText(checkDisplayed = false).check(doesNotExist())
         "Deleted Note".byText(checkDisplayed = false).check(doesNotExist())
 
-        // 9. Cancel search to return to main notes list
-        CommonsR.string.cancel.byContentDescription().perform(click())
+        // 9. Leave the search (arrow of the search bar) to return to main notes list
+        CommonsR.string.back.byContentDescription().perform(click())
         waitUntilSucceeds { "Work Meeting".byText().check(matches(isDisplayed())) }
 
         scenario.close()

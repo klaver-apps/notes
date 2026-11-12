@@ -112,7 +112,7 @@ class AutoBackupTest : UiTestBase() {
             }
             R.id.MainListView.byId().perform(actionOnItemAtPosition<ViewHolder>(0, click()))
 
-            R.string.add_item.byContentDescription().perform(click())
+            R.string.adding_files.byContentDescription().perform(click())
             R.string.attach_file.byText().perform(click())
 
             waitUntilSucceeds {
