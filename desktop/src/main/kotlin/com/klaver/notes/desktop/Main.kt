@@ -3,6 +3,7 @@ package com.klaver.notes.desktop
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
@@ -17,6 +18,7 @@ import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
 import java.awt.AWTError
+import java.awt.Dimension
 import java.awt.Toolkit
 import java.awt.Window as AwtWindow
 import java.io.File
@@ -61,7 +63,7 @@ fun main(args: Array<String>) {
                 HeadlessRunner().run()
                 true
             } else {
-                runWindow(options, sync?.service)
+                runWindow(options, storage, sync?.service)
             }
         } finally {
             running.close()
@@ -228,12 +230,12 @@ const val EXIT_ALREADY_RUNNING = 4
 const val EXIT_DATA_UNAVAILABLE = 5
 
 /** Ouvre la fenêtre principale ; renvoie false si la capture demandée par `--capture` a échoué. */
-private fun runWindow(options: LaunchOptions, sync: SyncService?): Boolean {
+private fun runWindow(options: LaunchOptions, storage: NotesStorage, sync: SyncService?): Boolean {
     var success = true
     // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
     // (synchro fermée, code de sortie)
     application(exitProcessOnExit = false) {
-        MainWindow(options, sync, onCaptureFailed = { success = false })
+        MainWindow(options, storage, sync, onCaptureFailed = { success = false })
     }
     return success
 }
@@ -241,10 +243,12 @@ private fun runWindow(options: LaunchOptions, sync: SyncService?): Boolean {
 @Composable
 private fun ApplicationScope.MainWindow(
     options: LaunchOptions,
+    storage: NotesStorage,
     sync: SyncService?,
     onCaptureFailed: () -> Unit,
 ) {
     val state = rememberWindowState(width = 960.dp, height = 680.dp)
+    val shortcuts = remember { AppShortcuts() }
     Window(
         onCloseRequest = ::exitApplication,
         title = APP_NAME,
@@ -252,13 +256,19 @@ private fun ApplicationScope.MainWindow(
         // Une capture ne prend pas le clavier : la fenêtre s'ouvre pendant que l'utilisateur
         // travaille ailleurs
         focusable = options.captureFile == null,
+        // Raccourcis quand rien dans le contenu n'a le focus (après un dialogue)
+        onKeyEvent = shortcuts::handle,
     ) {
         NotesApp(
-            darkTheme = isSystemInDarkTheme(),
+            darkTheme = options.theme.isDark(isSystemInDarkTheme()),
+            storage = storage,
             sync = sync,
             showDevices = options.showDevices,
+            shortcuts = shortcuts,
         )
         LaunchedEffect(Unit) {
+            // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus
+            window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
             // Taille et échelle connues seulement une fois la fenêtre affichée
             while (!window.isShowing || window.width == 0) delay(WINDOW_POLL_MILLIS)
             AppLog.info(describeWindow(window))
@@ -291,3 +301,5 @@ private suspend fun captureAndReport(window: AwtWindow, file: File): Boolean =
     }
 
 private const val WINDOW_POLL_MILLIS = 50L
+private const val MIN_WINDOW_WIDTH = 400
+private const val MIN_WINDOW_HEIGHT = 360

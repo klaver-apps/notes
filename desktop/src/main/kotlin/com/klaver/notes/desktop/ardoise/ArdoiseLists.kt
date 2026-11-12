@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -297,7 +298,8 @@ fun ArdoiseValueRow(
 
 /**
  * Carte (Card) : `surface` (ou [containerColor], la couleur d'une note), radius-lg, padding
- * space-4, sans bordure ni ombre ; bord surface-edge en contraste élevé.
+ * space-4, sans bordure ni ombre ; bord surface-edge en contraste élevé. [contentPadding] : sans
+ * marge pour une image d'un bord à l'autre (carte d'une note), le contenu pose alors les siennes.
  */
 @Composable
 fun ArdoiseCard(
@@ -305,12 +307,14 @@ fun ArdoiseCard(
     containerColor: Color = ArdoiseTheme.colors.surface,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(ArdoiseDimens.space4),
+    contentColor: Color = ArdoiseTheme.colors.ink,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = ArdoiseTheme.colors
     val shape = ArdoiseShapes.large
     val cardColors =
-        CardDefaults.cardColors(containerColor = containerColor, contentColor = colors.ink)
+        CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor)
     val border =
         when {
             selected ->
@@ -323,7 +327,7 @@ fun ArdoiseCard(
             else -> null
         }
     val inner: @Composable ColumnScope.() -> Unit = {
-        Column(modifier = Modifier.padding(ArdoiseDimens.space4), content = content)
+        Column(modifier = Modifier.padding(contentPadding), content = content)
     }
     if (onClick != null) {
         Card(

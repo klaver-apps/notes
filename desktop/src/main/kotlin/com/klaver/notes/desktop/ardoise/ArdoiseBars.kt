@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
@@ -35,7 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.close
@@ -259,14 +263,28 @@ fun ArdoiseFloatingToolbar(
 
 private const val MAX_TOOLBAR_ACTIONS = 4
 
-/** Un élément de menu. Un élément [destructive] est en danger, dernier et seul dans son groupe. */
+/** Place de la coche devant un titre de groupe à cocher : icône et marge de l'élément de menu. */
+private val MENU_CHECK_INSET = 36.dp
+
+/**
+ * Un élément de menu. Un élément [destructive] est en danger, dernier et seul dans son groupe.
+ * [checked] : choix d'un groupe à cocher (coche devant le choix fait, place gardée devant les
+ * autres). [header] : titre de groupe (« Trier par… »), en caption, sans action.
+ */
 data class ArdoiseMenuItem(
     val label: String,
     val onClick: () -> Unit,
     val icon: ImageVector? = null,
     val destructive: Boolean = false,
     val enabled: Boolean = true,
-)
+    val checked: Boolean? = null,
+    val header: Boolean = false,
+) {
+    companion object {
+        /** Un titre de groupe. */
+        fun header(label: String) = ArdoiseMenuItem(label, onClick = {}, header = true)
+    }
+}
 
 /**
  * Menu (Menu) : surface-raised, radius-md, ombre shadow-float, largeur menu-min-width à
@@ -326,6 +344,42 @@ private fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissReque
         if (index > 0) HorizontalDivider(thickness = ArdoiseDimens.lineWidth, color = colors.line)
         group.forEach { item ->
             val contentColor = if (item.destructive) colors.danger else colors.ink
+            if (item.header) {
+                Text(
+                    text = item.label,
+                    style = ArdoiseTheme.textStyles.captionSection,
+                    color = colors.inkSecondary,
+                    modifier =
+                        Modifier.padding(MenuDefaults.DropdownMenuItemContentPadding)
+                            .padding(
+                                start =
+                                    if (group.any { it.checked != null }) MENU_CHECK_INSET
+                                    else 0.dp,
+                                top = ArdoiseDimens.space3,
+                                bottom = ArdoiseDimens.space1,
+                            ),
+                )
+                return@forEach
+            }
+            val leading: (@Composable () -> Unit)? =
+                when {
+                    item.checked == true -> {
+                        {
+                            Icon(
+                                ArdoiseIcons.Check,
+                                contentDescription = null,
+                                tint = colors.accent,
+                            )
+                        }
+                    }
+                    item.checked == false -> {
+                        { Box(Modifier.size(ArdoiseDimens.icon)) }
+                    }
+                    item.icon != null -> {
+                        { Icon(item.icon, contentDescription = null) }
+                    }
+                    else -> null
+                }
             DropdownMenuItem(
                 text = { Text(text = item.label, style = MaterialTheme.typography.bodyLarge) },
                 onClick = {
@@ -333,7 +387,11 @@ private fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissReque
                     item.onClick()
                 },
                 enabled = item.enabled,
-                leadingIcon = item.icon?.let { icon -> { Icon(icon, contentDescription = null) } },
+                leadingIcon = leading,
+                modifier =
+                    if (item.checked != null) {
+                        Modifier.semantics { selected = item.checked }
+                    } else Modifier,
                 colors =
                     MenuDefaults.itemColors(
                         textColor = contentColor,

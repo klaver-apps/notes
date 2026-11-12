@@ -612,4 +612,7 @@
     <string name="sync_pairing_request">“%1$s” asks to be paired</string>
     <string name="sync_refuse">Refuse</string>
     <string name="sync_pairing_done">Pairing done</string>
+    <!-- Écran principal de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_move_up">Move up</string>
+    <string name="desktop_move_down">Move down</string>
 </resources>
