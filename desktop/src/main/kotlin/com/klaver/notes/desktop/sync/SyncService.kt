@@ -4,6 +4,7 @@ import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.FilePairedDeviceStore
 import com.klaver.notes.shared.transport.Frame
+import com.klaver.notes.shared.transport.IdentityStore
 import com.klaver.notes.shared.transport.LocalDevice
 import com.klaver.notes.shared.transport.PairedDevice
 import com.klaver.notes.shared.transport.PairedDeviceStore
@@ -70,8 +71,17 @@ enum class SyncError {
  * ([SyncServer]), the announcement on the local network ([MdnsResponder]), and what the screens
  * show of all that ([state]).
  */
-class SyncService(private val dataDir: File, private val options: SyncOptions = SyncOptions()) :
-    AutoCloseable {
+class SyncService(
+    private val dataDir: File,
+    private val options: SyncOptions = SyncOptions(),
+    /**
+     * Where the key of this computer is kept: by default the file `sync/identity.p12` protected by
+     * its rights only; the app gives the same file closed by the key of its data
+     * (`NotesStorage.identityStore`).
+     */
+    private val identityStore: IdentityStore =
+        Pkcs12IdentityStore(File(File(dataDir, SYNC_DIR), IDENTITY_FILE)),
+) : AutoCloseable {
     private val syncDir = File(dataDir, SYNC_DIR)
     private val _state = MutableStateFlow(SyncState())
     val state: StateFlow<SyncState> = _state.asStateFlow()
@@ -132,7 +142,7 @@ class SyncService(private val dataDir: File, private val options: SyncOptions = 
         val name = localDeviceName()
         val identity =
             try {
-                Pkcs12IdentityStore(File(syncDir, IDENTITY_FILE)).loadOrCreate()
+                identityStore.loadOrCreate()
             } catch (e: IOException) {
                 AppLog.error("Identité de l'appareil inutilisable", e)
                 _state.update { it.copy(deviceName = name, error = SyncError.IDENTITY_UNAVAILABLE) }

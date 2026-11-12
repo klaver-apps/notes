@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop
 
+import com.klaver.notes.desktop.data.KeyStorePreference
 import com.klaver.notes.shared.transport.SyncTransport
 import java.io.File
 
@@ -16,6 +17,8 @@ import java.io.File
  * --no-sync                 n'écoute pas le réseau du tout
  * --devices                 ouvre la fenêtre sur l'écran des appareils
  * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données
+ * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
+ * --sample-data             remplit une base vide avec le jeu de notes d'essai
  * --help                    affiche l'aide
  * ```
  *
@@ -31,6 +34,8 @@ data class LaunchOptions(
     val sync: Boolean = true,
     val showDevices: Boolean = false,
     val control: String? = null,
+    val keyStore: KeyStorePreference = KeyStorePreference.AUTO,
+    val sampleData: Boolean = false,
     val help: Boolean = false,
 ) {
     companion object {
@@ -49,14 +54,30 @@ data class LaunchOptions(
               --devices                 ouvre la fenêtre sur l'écran des appareils
               --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
                                         status | pairing open | pairing close | pairing accept <code> |
-                                        pairing reject | forget <identité> | send <identité> <texte> | received
+                                        pairing reject | forget <identité> | send <identité> <texte> | received |
+                                        data status | data dump
+              --key-store <choix>       où garder la clé des données : auto (défaut : le portefeuille du bureau
+                                        pour le dossier de données de l'utilisateur, un fichier sinon), wallet
+                                        ou file (défaut : ${'$'}${KeyStorePreference.ENV})
+              --sample-data             remplit une base vide avec le jeu de notes d'essai (jamais le dossier
+                                        de données de l'utilisateur)
               --help                    affiche cette aide
             """
                 .trimIndent()
 
-        /** Lit les arguments ; lève [IllegalArgumentException] si l'un d'eux est invalide. */
-        fun parse(args: Array<String>): LaunchOptions {
+        /**
+         * Lit les arguments ; lève [IllegalArgumentException] si l'un d'eux est invalide.
+         *
+         * @param environment pour la valeur par défaut de `--key-store` (`NOTES_KEY_STORE`)
+         */
+        fun parse(
+            args: Array<String>,
+            environment: Map<String, String> = System.getenv(),
+        ): LaunchOptions {
             var options = LaunchOptions()
+            environment[KeyStorePreference.ENV]
+                ?.takeIf { it.isNotBlank() }
+                ?.let { options = options.copy(keyStore = KeyStorePreference.parse(it)) }
             var index = 0
             while (index < args.size) {
                 val arg = args[index]
@@ -91,6 +112,8 @@ data class LaunchOptions(
                         "--no-sync" -> options.copy(sync = false)
                         "--devices" -> options.copy(showDevices = true)
                         "--control" -> options.copy(control = value())
+                        "--key-store" -> options.copy(keyStore = KeyStorePreference.parse(value()))
+                        "--sample-data" -> options.copy(sampleData = true)
                         "--help",
                         "-h" -> options.copy(help = true)
                         else -> throw IllegalArgumentException("Option inconnue : $arg")

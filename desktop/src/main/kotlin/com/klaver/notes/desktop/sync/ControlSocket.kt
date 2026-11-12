@@ -1,6 +1,9 @@
 package com.klaver.notes.desktop.sync
 
 import com.klaver.notes.desktop.AppLog
+import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.desktop.data.dumpJson
+import com.klaver.notes.desktop.data.statusJson
 import java.io.File
 import java.io.IOException
 import java.net.StandardProtocolFamily
@@ -33,11 +36,18 @@ import kotlinx.serialization.json.put
  * forget <identity>        forgets a paired device
  * send <identity> <text>   sends a frame of text to a connected device (trials)
  * received                 the last frames of text received (trials), in JSON
+ * data status              what the database holds, in a few numbers, in JSON
+ * data dump                everything the database holds, notes included, in JSON (trials)
  * ```
  *
  * The answer is `ok` or `error: <reason>`, followed by the JSON asked for.
  */
-class ControlSocket(private val dataDir: File, private val service: SyncService) : AutoCloseable {
+class ControlSocket(
+    private val dataDir: File,
+    private val service: SyncService,
+    /** What the app keeps (commands `data …`); `null` in the tests of the synchronisation alone. */
+    private val storage: NotesStorage? = null,
+) : AutoCloseable {
     private var channel: ServerSocketChannel? = null
     private var path: Path? = null
 
@@ -135,6 +145,14 @@ class ControlSocket(private val dataDir: File, private val service: SyncService)
                     synchronized(service.receivedTexts) {
                         JsonArray(service.receivedTexts.map(::JsonPrimitive)).toString()
                     }
+            "data" -> {
+                val storage = storage ?: return "error: no database"
+                when (words.getOrNull(1)) {
+                    "status" -> "ok\n" + storage.statusJson()
+                    "dump" -> "ok\n" + storage.dumpJson()
+                    else -> throw IllegalArgumentException("data status|dump")
+                }
+            }
             else -> throw IllegalArgumentException("unknown command: ${words[0]}")
         }
     }

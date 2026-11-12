@@ -9,6 +9,7 @@ import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.PublicKey
+import java.security.UnrecoverableKeyException
 import java.security.cert.X509Certificate
 import kotlinx.serialization.Serializable
 
@@ -66,8 +67,16 @@ fun interface IdentityStore {
 /**
  * The identity in a PKCS #12 file readable by its owner only (like the keys of SSH): what the
  * desktop app does, and the tests.
+ *
+ * @param password what closes the file. Without one, the file is only protected by its rights
+ *   ([UNPROTECTED_PASSWORD], the file format wants a password). With one (the desktop app derives
+ *   it from the key of its data, kept by the wallet of the desktop), a file written before without
+ *   it is read and written again with it: the identity stays the same
  */
-class Pkcs12IdentityStore(private val file: File) : IdentityStore {
+class Pkcs12IdentityStore(
+    private val file: File,
+    private val password: CharArray = UNPROTECTED_PASSWORD,
+) : IdentityStore {
     @Synchronized
     override fun loadOrCreate(): DeviceIdentity {
         try {
@@ -78,26 +87,59 @@ class Pkcs12IdentityStore(private val file: File) : IdentityStore {
                     keyPair,
                     CERTIFICATE_NAME_PREFIX + deviceIdOf(keyPair.public),
                 )
-            val keyStore = KeyStore.getInstance(TYPE).apply { load(null, null) }
-            keyStore.setKeyEntry(ALIAS, keyPair.private, PASSWORD, arrayOf(certificate))
-            file.absoluteFile.parentFile?.mkdirs()
-            // Written beside, closed to the others, then put in place in one go
-            val temporary = File(file.absoluteFile.parentFile, file.name + ".tmp")
-            temporary.delete()
-            temporary.createNewFile()
-            restrictToOwner(temporary)
-            temporary.outputStream().use { keyStore.store(it, PASSWORD) }
-            moveInPlace(temporary, file)
-            return DeviceIdentity(keyPair.private, certificate)
+            val identity = DeviceIdentity(keyPair.private, certificate)
+            store(identity)
+            return identity
         } catch (e: GeneralSecurityException) {
             throw IOException("Identity of the device unusable: ${file.path}", e)
         }
     }
 
+    private fun store(identity: DeviceIdentity) {
+        val keyStore = KeyStore.getInstance(TYPE).apply { load(null, null) }
+        keyStore.setKeyEntry(ALIAS, identity.privateKey, password, arrayOf(identity.certificate))
+        file.absoluteFile.parentFile?.mkdirs()
+        // Written beside, closed to the others, then put in place in one go
+        val temporary = File(file.absoluteFile.parentFile, file.name + ".tmp")
+        temporary.delete()
+        temporary.createNewFile()
+        restrictToOwner(temporary)
+        temporary.outputStream().use { keyStore.store(it, password) }
+        moveInPlace(temporary, file)
+    }
+
     private fun load(): DeviceIdentity {
+        val failure =
+            try {
+                return read(password)
+            } catch (e: IOException) {
+                e
+            } catch (e: UnrecoverableKeyException) {
+                e
+            }
+        if (!password.contentEquals(UNPROTECTED_PASSWORD)) {
+            // Written before the file was closed by a password of its own
+            val identity =
+                try {
+                    read(UNPROTECTED_PASSWORD)
+                } catch (_: IOException) {
+                    null
+                } catch (_: UnrecoverableKeyException) {
+                    null
+                }
+            if (identity != null) {
+                store(identity)
+                return identity
+            }
+        }
+        throw IOException("The identity can't be read: ${file.path}", failure)
+    }
+
+    /** Fails if [password] is not the one of the file (how depends on the platform). */
+    private fun read(password: CharArray): DeviceIdentity {
         val keyStore = KeyStore.getInstance(TYPE)
-        file.inputStream().use { keyStore.load(it, PASSWORD) }
-        val key = keyStore.getKey(ALIAS, PASSWORD) as? PrivateKey
+        file.inputStream().use { keyStore.load(it, password) }
+        val key = keyStore.getKey(ALIAS, password) as? PrivateKey
         val certificate = keyStore.getCertificate(ALIAS) as? X509Certificate
         if (key == null || certificate == null) {
             throw IOException("No identity in ${file.path}")
@@ -105,15 +147,16 @@ class Pkcs12IdentityStore(private val file: File) : IdentityStore {
         return DeviceIdentity(key, certificate)
     }
 
-    private companion object {
-        const val TYPE = "PKCS12"
-        const val ALIAS = "notes-sync"
+    companion object {
+        private const val TYPE = "PKCS12"
+        private const val ALIAS = "notes-sync"
 
         /**
-         * The file format wants a password; the key is protected by the rights of the file, as the
-         * password would have to be kept beside it.
+         * The password of a file that has none of its own: known to everyone, the key is then
+         * protected by the rights of the file only.
          */
-        val PASSWORD = "notes-sync".toCharArray()
+        val UNPROTECTED_PASSWORD: CharArray
+            get() = "notes-sync".toCharArray()
     }
 }
 
