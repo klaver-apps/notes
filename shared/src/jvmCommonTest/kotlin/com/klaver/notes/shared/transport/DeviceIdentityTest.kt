@@ -90,6 +90,36 @@ class DeviceIdentityTest {
     }
 
     @Test
+    fun identityFileCanBeClosedByAPassword() {
+        val file = File(folder, "sync/identity.p12")
+        val password = "a password derived from another key".toCharArray()
+        // Written first without a password of its own: the rights of the file only
+        val created = Pkcs12IdentityStore(file).loadOrCreate()
+
+        // Read with a password: the same identity, and the file is now closed by it
+        val closed = Pkcs12IdentityStore(file, password).loadOrCreate()
+        assertEquals(created.id, closed.id)
+        assertContentEquals(created.privateKey.encoded, closed.privateKey.encoded)
+        assertEquals(
+            setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+            Files.getPosixFilePermissions(file.toPath()),
+        )
+        assertFailsWith<java.io.IOException> { Pkcs12IdentityStore(file).loadOrCreate() }
+        assertFailsWith<java.io.IOException> {
+            Pkcs12IdentityStore(file, "another password".toCharArray()).loadOrCreate()
+        }
+        // A failed reading neither changes the file nor makes another identity
+        assertEquals(created.id, Pkcs12IdentityStore(file, password).loadOrCreate().id)
+
+        // Created with a password from the start
+        val other = File(folder, "other.p12")
+        val made = Pkcs12IdentityStore(other, password).loadOrCreate()
+        assertNotEquals(created.id, made.id)
+        assertEquals(made.id, Pkcs12IdentityStore(other, password).loadOrCreate().id)
+        assertFailsWith<java.io.IOException> { Pkcs12IdentityStore(other).loadOrCreate() }
+    }
+
+    @Test
     fun pairedDevicesAreKeptInAFile() {
         val file = File(folder, "sync/devices.json")
         val store = FilePairedDeviceStore(file)

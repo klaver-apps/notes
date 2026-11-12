@@ -33,10 +33,13 @@ dependencies {
     // Ardoise (sous-étape 08)
     implementation(libs.compose.desktop.material3)
     implementation(libs.compose.components.resources)
+    // Base de données chiffrée (sous-étape 06)
+    implementation(libs.sqlite.jdbc.crypt)
 
     testImplementation(libs.junit)
     testImplementation(libs.compose.desktop.ui.test.junit4)
     testImplementation(libs.roborazzi.compose.desktop)
+    testImplementation(libs.kotlinx.coroutines.test)
     // Ardoise (sous-étape 08) : le compilateur Compose, appliqué à tout le module, exige le runtime
     // Compose sur le classpath du générateur (qui ne s'en sert pas) ; tests du générateur
     "ardoiseGeneratorCompileOnly"(compose.runtime)
@@ -58,6 +61,11 @@ tasks.test {
     val testDataDir = layout.buildDirectory.dir("tmp/test-data")
     environment("NOTES_DATA_DIR", testDataDir.get().asFile.absolutePath)
     doFirst { testDataDir.get().asFile.mkdirs() }
+    // Schéma de la base (sous-étape 06) : -Pnotes.schema.record enregistre
+    // desktop/schemas/<version>.sql
+    if (providers.gradleProperty("notes.schema.record").isPresent) {
+        systemProperty("notes.schema.record", "true")
+    }
 }
 
 // Lance la vraie fenêtre, enregistre une capture PNG de son contenu (rendu de l'app elle-même, pas

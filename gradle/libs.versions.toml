@@ -16,6 +16,9 @@ composeMultiplatform = "1.12.2"
 # Material 3 de Compose Multiplatform : version associée à Compose 1.12.2 (accesseur compose.material3 du plugin)
 composeMaterial3 = "1.9.0"
 # --- fin Ardoise ---
+# Base de données de l'app desktop (sous-étape 06) : pilote JDBC de SQLite avec chiffrement du fichier
+# (SQLite3 Multiple Ciphers, format SQLCipher 4), dérivé de org.xerial:sqlite-jdbc
+sqliteJdbcCrypt = "3.53.4.0"
 
 # Libraries
 # 2.10 exige lifecycle 2.11, dont les artefacts Compose (tirés par Commons) exigent compileSdk 37
@@ -127,6 +130,8 @@ roborazzi-compose-desktop = { group = "io.github.takahirom.roborazzi", name = "r
 compose-desktop-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
 compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
 # --- fin Ardoise ---
+# Base de données de l'app desktop (sous-étape 06)
+sqlite-jdbc-crypt = { group = "io.github.willena", name = "sqlite-jdbc", version.ref = "sqliteJdbcCrypt" }
 
 zstd-jni-test = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstd" }
 

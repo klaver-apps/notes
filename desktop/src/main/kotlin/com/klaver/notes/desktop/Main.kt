@@ -8,6 +8,11 @@ import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.klaver.notes.desktop.data.DataDirectoryInUseException
+import com.klaver.notes.desktop.data.KeyPlace
+import com.klaver.notes.desktop.data.KeyVault
+import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
@@ -44,7 +49,12 @@ fun main(args: Array<String>) {
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
 
-    val sync = if (options.sync) startSync(dataDir, options) else null
+    val storage = openStorage(dataDir, options)
+    val sync = if (options.sync) startSync(dataDir, options, storage) else null
+    val running = RunningApp(storage, sync)
+    // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
+    // réseau, retire son canal de commandes et ferme sa base
+    Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
     val success =
         try {
             if (options.headless) {
@@ -54,7 +64,7 @@ fun main(args: Array<String>) {
                 runWindow(options, sync?.service)
             }
         } finally {
-            sync?.close()
+            running.close()
         }
     AppLog.info("Arrêt de $APP_NAME")
     if (!options.headless) letWindowSystemSettle()
@@ -84,36 +94,117 @@ private fun letWindowSystemSettle() {
 
 private const val WINDOW_SETTLE_MILLIS = 500L
 
-/** La synchro de l'app et son canal de commandes, arrêtés ensemble (une seule fois). */
+/** La synchro de l'app et son canal de commandes, arrêtés ensemble. */
 private class RunningSync(val service: SyncService, private val control: ControlSocket) {
-    private val closed = AtomicBoolean(false)
-
     fun close() {
-        if (!closed.compareAndSet(false, true)) return
         control.close()
         service.close()
     }
 }
 
 /**
+ * Ce que l'app tient ouvert, fermé dans l'ordre (une seule fois) : la synchro, puis les données.
+ */
+private class RunningApp(private val storage: NotesStorage, private val sync: RunningSync?) {
+    private val closed = AtomicBoolean(false)
+
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        try {
+            sync?.close()
+        } finally {
+            storage.close()
+        }
+    }
+}
+
+/**
+ * Ouvre les données de l'app (clé, base chiffrée, pièces jointes), en les créant au premier
+ * lancement. Dossier déjà utilisé par une autre instance : arrêt, code [EXIT_ALREADY_RUNNING]. Clé
+ * introuvable ou base illisible : arrêt, code [EXIT_DATA_UNAVAILABLE] ; rien n'est supprimé.
+ */
+private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
+    val isUserDataDir = NotesStorage.isUserDataDirectory(dataDir)
+    val storage =
+        try {
+            NotesStorage.open(dataDir, options.keyStore, isUserDataDir)
+        } catch (e: DataDirectoryInUseException) {
+            AppLog.error("Démarrage impossible : ${e.message}")
+            exitProcess(EXIT_ALREADY_RUNNING)
+        } catch (e: IOException) {
+            AppLog.error("Démarrage impossible, données inaccessibles (rien n'est supprimé)", e)
+            exitProcess(EXIT_DATA_UNAVAILABLE)
+        }
+    storage.walletFailure?.let {
+        AppLog.warning("Portefeuille du bureau inutilisable, clé gardée dans un fichier", it)
+    }
+    val place =
+        when (storage.keyPlace) {
+            KeyPlace.WALLET -> "portefeuille du bureau (KDE Wallet)"
+            KeyPlace.FILE -> "fichier ${KeyVault.KEY_FILE} du dossier de données"
+        }
+    if (options.sampleData) {
+        when {
+            isUserDataDir -> AppLog.warning("--sample-data ignoré : dossier de données réel")
+            storage.database.readBlocking { noteCount() } > 0 ->
+                AppLog.info("--sample-data ignoré : la base contient déjà des notes")
+            else -> AppLog.info("Jeu de notes d'essai écrit : ${SampleData.fill(storage)} notes")
+        }
+    }
+    cleanAttachments(storage)
+    val (notes, revision) = storage.database.readBlocking { noteCount() to revision() }
+    AppLog.info(
+        "Base ouverte : $notes notes, révision $revision ; clé " +
+            (if (storage.keyCreated) "créée, " else "") +
+            "gardée dans : $place"
+    )
+    return storage
+}
+
+/**
+ * Supprime en fond les fichiers de pièces jointes qu'aucune note ne désigne plus depuis un jour
+ * (note supprimée définitivement, pièce jointe retirée, réception abandonnée).
+ */
+private fun cleanAttachments(storage: NotesStorage) {
+    Thread(
+            {
+                try {
+                    val deleted = storage.attachments.deleteUnused()
+                    if (deleted > 0) AppLog.info("Pièces jointes inutilisées supprimées : $deleted")
+                } catch (e: IOException) {
+                    AppLog.warning("Nettoyage des pièces jointes interrompu", e)
+                } catch (_: IllegalStateException) {
+                    // L'app s'arrête déjà : la base est fermée
+                }
+            },
+            "notes-attachments-cleanup",
+        )
+        .apply { isDaemon = true }
+        .start()
+}
+
+/**
  * Démarre la synchro (écoute, annonce sur le réseau local) et le canal de commandes. Une autre
  * instance déjà lancée avec le même dossier de données : arrêt, code [EXIT_ALREADY_RUNNING].
  */
-private fun startSync(dataDir: File, options: LaunchOptions): RunningSync {
-    val service = SyncService(dataDir, SyncOptions(options.syncPort, options.discovery))
-    val control = ControlSocket(dataDir, service)
+private fun startSync(dataDir: File, options: LaunchOptions, storage: NotesStorage): RunningSync {
+    // La clé de cet ordinateur est fermée par la clé des données
+    val service =
+        SyncService(
+            dataDir,
+            SyncOptions(options.syncPort, options.discovery),
+            storage.identityStore(),
+        )
+    val control = ControlSocket(dataDir, service, storage)
     try {
         control.start()
     } catch (e: IOException) {
         AppLog.error("Démarrage impossible : ${e.message}")
+        storage.close()
         exitProcess(EXIT_ALREADY_RUNNING)
     }
     service.start()
-    val running = RunningSync(service, control)
-    // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
-    // réseau et retire son canal de commandes
-    Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-sync-stop"))
-    return running
+    return RunningSync(service, control)
 }
 
 /** Envoie une commande à l'app déjà lancée et affiche sa réponse ; renvoie le code de sortie. */
@@ -132,6 +223,9 @@ const val EXIT_NOT_RUNNING = 3
 
 /** Une autre instance utilise déjà ce dossier de données. */
 const val EXIT_ALREADY_RUNNING = 4
+
+/** La clé des données est introuvable ou la base est illisible : rien n'est ouvert ni supprimé. */
+const val EXIT_DATA_UNAVAILABLE = 5
 
 /** Ouvre la fenêtre principale ; renvoie false si la capture demandée par `--capture` a échoué. */
 private fun runWindow(options: LaunchOptions, sync: SyncService?): Boolean {

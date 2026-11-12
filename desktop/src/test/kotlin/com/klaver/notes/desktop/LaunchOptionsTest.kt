@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop
 
+import com.klaver.notes.desktop.data.KeyStorePreference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -64,5 +65,36 @@ class LaunchOptionsTest {
             .forEach { args ->
                 assertThrows(IllegalArgumentException::class.java) { LaunchOptions.parse(args) }
             }
+    }
+
+    @Test
+    fun parsesTheOptionsOfTheData() {
+        val defaults = LaunchOptions.parse(emptyArray(), environment = emptyMap())
+        assertEquals(KeyStorePreference.AUTO, defaults.keyStore)
+        assertTrue(!defaults.sampleData)
+
+        val options = LaunchOptions.parse(arrayOf("--key-store", "file", "--sample-data"))
+        assertEquals(KeyStorePreference.FILE, options.keyStore)
+        assertTrue(options.sampleData)
+        assertEquals(
+            KeyStorePreference.WALLET,
+            LaunchOptions.parse(arrayOf("--key-store=wallet")).keyStore,
+        )
+        // The environment gives the default, the option wins
+        val environment = mapOf(KeyStorePreference.ENV to "file")
+        assertEquals(
+            KeyStorePreference.FILE,
+            LaunchOptions.parse(emptyArray(), environment).keyStore,
+        )
+        assertEquals(
+            KeyStorePreference.AUTO,
+            LaunchOptions.parse(arrayOf("--key-store", "auto"), environment).keyStore,
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            LaunchOptions.parse(arrayOf("--key-store", "keyring"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LaunchOptions.parse(emptyArray(), mapOf(KeyStorePreference.ENV to "nowhere"))
+        }
     }
 }
