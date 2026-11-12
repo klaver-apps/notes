@@ -2,6 +2,8 @@ package com.klaver.notes.desktop.data
 
 import com.klaver.notes.desktop.DATA_DIR_ENV
 import com.klaver.notes.desktop.DATA_DIR_NAME
+import com.klaver.notes.desktop.backup.BackupPasswordStore
+import com.klaver.notes.desktop.backup.SealedBackupPassword
 import com.klaver.notes.desktop.resolveDataDirectory
 import com.klaver.notes.shared.transport.IdentityStore
 import com.klaver.notes.shared.transport.Pkcs12IdentityStore
@@ -55,6 +57,13 @@ private constructor(
      */
     fun identityStore(): IdentityStore =
         Pkcs12IdentityStore(File(dataDir, IDENTITY_FILE), key.identityPassword())
+
+    /**
+     * Where the password of the backups is kept (sous-étape 15): a file of the data folder,
+     * encrypted with a key derived from the key of the data.
+     */
+    fun backupPassword(): BackupPasswordStore =
+        SealedBackupPassword(File(dataDir, SealedBackupPassword.FILE), key.backupPasswordKey())
 
     override fun close() {
         try {

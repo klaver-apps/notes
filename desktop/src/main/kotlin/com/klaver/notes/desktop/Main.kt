@@ -18,6 +18,7 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.data.DataDirectoryInUseException
 import com.klaver.notes.desktop.data.KeyLostException
 import com.klaver.notes.desktop.data.KeyPlace
@@ -40,6 +41,7 @@ import com.klaver.notes.desktop.settings.AppLanguage
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.DesktopIntegration
 import com.klaver.notes.desktop.settings.DesktopSettings
+import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.desktop.settings.LocalDesktopIntegration
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.AppCommands
@@ -118,10 +120,21 @@ fun main(args: Array<String>) {
     val tray =
         if (options.headless || options.captureFile != null) null
         else DesktopTray(windows, sync?.state, settings).also { it.start() }
+    // Sauvegardes (sous-étape 15) : les sauvegardes automatiques tournent avec ou sans fenêtre
+    val backups = BackupService(storage, settings, temp, storage.backupPassword())
     val control =
-        startControl(dataDir, sync, storage, temp, AppControl(windows, tray, headless), storage)
+        startControl(
+            dataDir,
+            sync,
+            storage,
+            temp,
+            AppControl(windows, tray, headless),
+            storage,
+            backups,
+        )
     sync?.start()
-    val running = RunningApp(storage, sync, control, tray, writes, temp, settings)
+    backups.start()
+    val running = RunningApp(storage, sync, control, tray, writes, temp, settings, backups)
     // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
     // réseau, retire son canal de commandes et ferme sa base
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
@@ -143,7 +156,18 @@ fun main(args: Array<String>) {
                         Autostart.fromEnvironment(),
                         tray?.shown ?: MutableStateFlow(false),
                     )
-                runDesktop(options, storage, sync, writes, temp, settings, lock, windows, desktop) {
+                runDesktop(
+                    options,
+                    storage,
+                    sync,
+                    writes,
+                    temp,
+                    settings,
+                    lock,
+                    windows,
+                    desktop,
+                    backups,
+                ) {
                     openedWindow = true
                 }
             }
@@ -245,6 +269,7 @@ private class RunningApp(
     private val writes: PendingWrites,
     private val temp: PrivateTemp,
     private val settings: SettingsStore,
+    private val backups: BackupService,
 ) {
     private val closed = AtomicBoolean(false)
 
@@ -254,6 +279,8 @@ private class RunningApp(
             if (!writes.awaitAll(WRITES_TIMEOUT_MILLIS)) {
                 AppLog.warning("Arrêt avant la fin d'un enregistrement")
             }
+            // Avant les réglages et les données : la sauvegarde en cours se termine
+            backups.close()
             settings.close()
             tray?.close()
             control.close()
@@ -379,8 +406,9 @@ private fun startControl(
     temp: PrivateTemp,
     app: AppCommands,
     toClose: AutoCloseable,
+    backups: BackupService,
 ): ControlSocket {
-    val control = ControlSocket(dataDir, sync, storage, temp, app)
+    val control = ControlSocket(dataDir, sync, storage, temp, app, backups)
     try {
         control.start()
     } catch (e: IOException) {
@@ -438,6 +466,7 @@ private fun runDesktop(
     lock: NotesLock,
     windows: AppWindows,
     desktop: DesktopIntegration,
+    backups: BackupService,
     onWindow: () -> Unit,
 ): Boolean {
     var next: AppRequest? =
@@ -470,6 +499,7 @@ private fun runDesktop(
                     lock,
                     windows,
                     desktop,
+                    backups,
                     newNote = request == AppRequest.NEW_NOTE,
                     takeFocus = request != AppRequest.SHOW_UNFOCUSED,
                 )
@@ -499,6 +529,7 @@ private fun openWindow(
     lock: NotesLock,
     windows: AppWindows,
     desktop: DesktopIntegration,
+    backups: BackupService,
     newNote: Boolean,
     takeFocus: Boolean,
 ): WindowEnd {
@@ -507,7 +538,10 @@ private fun openWindow(
     // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
     // (synchro fermée, code de sortie) ou garde la synchro et la barre système
     application(exitProcessOnExit = false) {
-        CompositionLocalProvider(LocalDesktopIntegration provides desktop) {
+        CompositionLocalProvider(
+            LocalDesktopIntegration provides desktop,
+            LocalBackups provides backups,
+        ) {
             MainWindow(
                 options,
                 storage,

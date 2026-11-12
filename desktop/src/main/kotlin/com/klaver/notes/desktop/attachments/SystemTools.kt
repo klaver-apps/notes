@@ -27,6 +27,9 @@ interface FilePicker {
 
     /** Where to save a file named [suggestedName], `null` if cancelled. */
     suspend fun saveFile(title: String, suggestedName: String): File?
+
+    /** A folder (backups, notes exported or to import), `null` if cancelled. */
+    suspend fun chooseFolder(title: String): File? = null
 }
 
 /** Opens a file with the application the desktop gives its type. */
@@ -133,6 +136,38 @@ class SystemFilePicker(private val environment: Map<String, String> = System.get
                 }
             chosen.firstOrNull()?.let(::File)?.also { lastFolder = it.parentFile }
         }
+
+    override suspend fun chooseFolder(title: String): File? =
+        withContext(Dispatchers.IO) {
+            val start = startFolder(null)
+            val kdialog = tool("kdialog")
+            val zenity = tool("zenity")
+            val chosen =
+                when {
+                    kdialog != null ->
+                        run(kdialog.path, "--title", title, "--getexistingdirectory", start.path)
+                    zenity != null ->
+                        run(
+                            zenity.path,
+                            "--file-selection",
+                            "--directory",
+                            "--title=$title",
+                            "--filename=${start.path}/",
+                        )
+                    else ->
+                        withContext(Dispatchers.Main) { listOfNotNull(swingFolder(title, start)) }
+                }
+            chosen.firstOrNull()?.let(::File)?.takeIf { it.isDirectory }?.also { lastFolder = it }
+        }
+
+    private fun swingFolder(title: String, start: File): String? {
+        val chooser = JFileChooser(start)
+        chooser.dialogTitle = title
+        chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+        return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+            chooser.selectedFile.path
+        } else null
+    }
 
     /** The lines the dialog prints (the paths chosen); none if it was cancelled. */
     private fun run(vararg command: String): List<String> =

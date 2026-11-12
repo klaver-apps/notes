@@ -33,11 +33,24 @@ kotlin {
         // a JVM target and an Android target only, so both targets compile the same folder.
         val jvmCommonMain = "src/jvmCommonMain/kotlin"
         val jvmCommonTest = "src/jvmCommonTest/kotlin"
-        jvmMain { kotlin.srcDir(jvmCommonMain) }
-        androidMain { kotlin.srcDir(jvmCommonMain) }
+        jvmMain {
+            kotlin.srcDir(jvmCommonMain)
+            dependencies { jvmCommonLibraries() }
+        }
+        androidMain {
+            kotlin.srcDir(jvmCommonMain)
+            dependencies { jvmCommonLibraries() }
+        }
         jvmTest { kotlin.srcDir(jvmCommonTest) }
         getByName("androidHostTest") { kotlin.srcDir(jvmCommonTest) }
     }
+}
+
+// Libraries of the JVM used by the code of jvmCommonMain: the reading of Markdown and of HTML that
+// the imports and the exports of both apps share (com.klaver.notes.shared.text).
+fun org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler.jvmCommonLibraries() {
+    implementation(libs.bundles.commonmark)
+    implementation(libs.jsoup)
 }
 
 ktfmt { kotlinLangStyle() }

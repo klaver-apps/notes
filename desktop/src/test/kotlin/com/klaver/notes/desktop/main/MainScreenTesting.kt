@@ -12,8 +12,10 @@ import com.klaver.notes.desktop.NotesWindow
 import com.klaver.notes.desktop.attachments.FilePicker
 import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.PickKind
+import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.settings.DesktopIntegration
+import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.desktop.settings.LocalDesktopIntegration
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.sync.SyncService
@@ -38,6 +40,8 @@ internal fun ComposeUiTest.showMainWindow(
     dataDir: File = SHOWN_DATA_DIR,
     /** The desktop of the settings (sous-étape 16): no tray, the app not installed by default. */
     desktop: DesktopIntegration = DesktopIntegration.detached(),
+    /** The backups (sous-étape 15): none by default, their section and "Export…" are hidden. */
+    backups: BackupService? = null,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -51,6 +55,7 @@ internal fun ComposeUiTest.showMainWindow(
         CompositionLocalProvider(
             LocalFilePicker provides (filePicker ?: NoFilePicker),
             LocalDesktopIntegration provides desktop,
+            LocalBackups provides backups,
         ) {
             NotesWindow(
                 darkTheme,

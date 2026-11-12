@@ -86,6 +86,7 @@ import com.klaver.notes.desktop.attachments.LocalAudioDevices
 import com.klaver.notes.desktop.attachments.LocalFileOpener
 import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.NoteAttachments
+import com.klaver.notes.desktop.backup.ExportNotesDialog
 import com.klaver.notes.desktop.editor.list.CompactProgress
 import com.klaver.notes.desktop.editor.list.ListColors
 import com.klaver.notes.desktop.editor.list.ListEditor
@@ -100,6 +101,7 @@ import com.klaver.notes.desktop.main.noteColor
 import com.klaver.notes.desktop.main.noteInk
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.action_delete_forever
+import com.klaver.notes.desktop.resources.action_export
 import com.klaver.notes.desktop.resources.action_labels
 import com.klaver.notes.desktop.resources.add_images
 import com.klaver.notes.desktop.resources.archive
@@ -131,6 +133,7 @@ import com.klaver.notes.desktop.resources.uncheck_all_items
 import com.klaver.notes.desktop.resources.undo
 import com.klaver.notes.desktop.resources.unhide_note
 import com.klaver.notes.desktop.resources.unpin
+import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
@@ -238,6 +241,7 @@ private fun NoteEditorScreen(
     var notePick by remember { mutableStateOf<NotePick?>(null) }
     var labelsDialog by remember { mutableStateOf(false) }
     var confirmDeleteForever by remember { mutableStateOf(false) }
+    var exportDialog by remember { mutableStateOf(false) }
     var confirmDeleteChecked by remember { mutableStateOf(false) }
     var headerBottom by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
@@ -493,6 +497,9 @@ private fun NoteEditorScreen(
                                     }
                                 },
                                 onLabels = { labelsDialog = true },
+                                onExport =
+                                    if (LocalBackups.current != null) ({ exportDialog = true })
+                                    else null,
                                 onConvert = state::convert,
                                 onCheckAll = { checked -> list?.checkAll(checked) },
                                 onDeleteChecked = { confirmDeleteChecked = true },
@@ -815,6 +822,10 @@ private fun NoteEditorScreen(
             },
         )
     }
+    if (exportDialog) {
+        // The note as the editor shows it now, saved or not yet
+        ExportNotesDialog(model, listOf(state.note), onDismiss = { exportDialog = false })
+    }
     if (labelsDialog) {
         val allLabels by model.labels.collectAsState()
         LabelsDialog(
@@ -884,6 +895,7 @@ private fun editorMenu(
     state: NoteEditorState,
     onSearch: () -> Unit,
     onLabels: () -> Unit,
+    onExport: (() -> Unit)?,
     onConvert: () -> Unit,
     onCheckAll: (Boolean) -> Unit,
     onDeleteChecked: () -> Unit,
@@ -920,7 +932,7 @@ private fun editorMenu(
             )
         else ->
             listOfNotNull(
-                listOf(
+                listOfNotNull(
                     search,
                     ArdoiseMenuItem(
                         stringResource(Res.string.action_labels),
@@ -935,6 +947,14 @@ private fun editorMenu(
                         onConvert,
                         NotesIcons.ConvertToText,
                     ),
+                    // Sous-étape 15, as the sheet of Android: the note to a file
+                    onExport?.let {
+                        ArdoiseMenuItem(
+                            stringResource(Res.string.action_export),
+                            it,
+                            NotesIcons.Export,
+                        )
+                    },
                 ),
                 listOf(
                     if (note.folder == NoteFolder.ARCHIVED) {

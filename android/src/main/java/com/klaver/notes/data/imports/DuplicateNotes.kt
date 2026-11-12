@@ -3,6 +3,7 @@ package com.klaver.notes.data.imports
 import android.content.ContextWrapper
 import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.getNoteTypeFromUrl
 import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
@@ -21,10 +22,10 @@ import org.json.JSONObject
  * the restore of a backup and of every import, shared by both (BUG-10-02).
  *
  * A note duplicates a note of the app only if all of its contents are the same: type, title, text,
- * spans, items (text, checked, child, order), labels, color, folder, pin, reminders, and
- * attachments (images, files and recordings, compared by the contents of their files: their names
- * change at each restore). Only the date of creation and of change, the view mode and the ids are
- * left out, as is the id of the note a link points to (it changes at each restore, see
+ * spans, items (text, checked, child, place in the list), labels, color, folder, pin, reminders,
+ * and attachments (images, files and recordings, compared by the contents of their files: their
+ * names change at each restore). Only the date of creation and of change, the view mode and the ids
+ * are left out, as is the id of the note a link points to (it changes at each restore, see
  * [contentKey]). When in doubt (a file missing or unreadable), the note is not a duplicate: a
  * duplicate kept costs a note to delete, a note taken for a duplicate is lost.
  *
@@ -122,13 +123,14 @@ class DuplicateNotes(
             )
             .put(
                 JSONArray().apply {
-                    note.items.forEach { item ->
+                    val ranks = note.items.orderRanks()
+                    note.items.forEachIndexed { index, item ->
                         put(
                             JSONArray()
                                 .put(item.body)
                                 .put(item.checked)
                                 .put(item.isChild)
-                                .put(item.order ?: JSONObject.NULL)
+                                .put(ranks[index] ?: JSONObject.NULL)
                                 .put(item.checkedTimestamp ?: JSONObject.NULL)
                         )
                     }
@@ -193,6 +195,17 @@ class DuplicateNotes(
                 }
             )
             .toString()
+
+    /**
+     * The place each item has in its list, by its [ListItem.order]: its rank among the orders of
+     * the list, not the number itself. The same list is saved with other numbers by another
+     * version, or by the Linux app (a backup made there numbers the items from 0): 1, 2, 3 and 0,
+     * 1, 2 are the same order.
+     */
+    private fun List<ListItem>.orderRanks(): List<Int?> {
+        val orders = mapNotNull { it.order }.distinct().sorted()
+        return map { item -> item.order?.let { orders.binarySearch(it) } }
+    }
 
     private fun attachmentKey(
         originalName: String,

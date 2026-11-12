@@ -98,7 +98,7 @@ class SettingsScreenTest {
             onNodeWithTag(RESET_SETTINGS_TAG).performScrollTo().assertIsDisplayed()
             // The desktop (16), between the security and the advanced settings
             onNodeWithText("Bureau", ignoreCase = true).performScrollTo().assertIsDisplayed()
-            // Place of the backups (15): nothing yet
+            // The backups (15) are shown with the backups of the app (BackupSettingsScreenTest)
             onAllNodesWithText("Sauvegardes", ignoreCase = true).fetchSemanticsNodes().let {
                 assertTrue(it.isEmpty())
             }

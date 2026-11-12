@@ -11,6 +11,11 @@ import com.klaver.notes.desktop.attachments.audio.RecorderStatus
 import com.klaver.notes.desktop.attachments.audio.SyntheticCapture
 import com.klaver.notes.desktop.attachments.audio.readAll
 import com.klaver.notes.desktop.attachments.audio.toneStrength
+import com.klaver.notes.desktop.backup.BackupService
+import com.klaver.notes.desktop.backup.BackupSettings
+import com.klaver.notes.desktop.backup.ImportSource
+import com.klaver.notes.desktop.backup.NotesImportResult
+import com.klaver.notes.desktop.backup.WrongBackupPasswordException
 import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.dumpJson
@@ -32,6 +37,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -99,6 +105,16 @@ interface AppCommands {
  * attachment probe <name> [<hz>] decodes the recording <name> as the player does: its length (ms)
  *                               and how strong the tone <hz> is in it (0 to 1), in JSON
  * edit begin <id> | end <id>    the note is open in an editor, or not any more
+ * backup password <text>        sets the password of the backups (nothing: none)
+ * backup folder <path>          sets the folder of the automatic backups
+ * backup export <file>          "Back up now" to this file; answers what it holds, in JSON
+ * backup restore <file>[<tab><password>]
+ *                               "Restore a backup" (a ZIP of Notes Android or PC, an XML of
+ *                               Notally, a bare database), leaving out the notes already here;
+ *                               `restore-all`: without this check
+ * backup import <source> <path> "Import notes from another app": GOOGLE_KEEP, EVERNOTE, QUILLPAD,
+ *                               PLAIN_TEXT or JSON
+ * backup periodic | on-save     makes the automatic backup now; answers its file
  * ```
  *
  * The answer is `ok` or `error: <reason>`, followed by what was asked for.
@@ -113,6 +129,8 @@ class ControlSocket(
     private val temp: PrivateTemp? = null,
     /** The window and the life of the app (sous-étape 16); `null`: commands refused. */
     private val app: AppCommands? = null,
+    /** The backups (sous-étape 15); `null`: commands `backup …` refused. */
+    private val backups: BackupService? = null,
 ) : AutoCloseable {
     private var channel: ServerSocketChannel? = null
     private var path: Path? = null
@@ -234,6 +252,13 @@ class ControlSocket(
                 val app = app ?: return "error: not here"
                 "ok".also { app.quit() }
             }
+            "backup" -> {
+                val backups = backups ?: return "error: no backups"
+                if (NotesStorage.isUserDataDirectory(dataDir)) {
+                    return "error: not on the data of the user"
+                }
+                backup(backups, command.removePrefix("backup").trim())
+            }
             "data" -> {
                 val storage = storage ?: return "error: no database"
                 when (words.getOrNull(1)) {
@@ -243,6 +268,68 @@ class ControlSocket(
                 }
             }
             else -> throw IllegalArgumentException("unknown command: ${words[0]}")
+        }
+    }
+
+    /** The backups of the trials: what a user would do in the settings. */
+    private fun backup(backups: BackupService, command: String): String {
+        val action = command.substringBefore(' ')
+        val argument = command.substringAfter(' ', "").trim()
+        fun result(result: NotesImportResult) =
+            "ok\n" +
+                buildJsonObject {
+                    put("inserted", result.inserted)
+                    put("duplicates", result.duplicates)
+                    put("corrupted", result.corrupted)
+                }
+        return try {
+            when (action) {
+                "password" -> "ok".also { backups.password.set(argument) }
+                "folder" -> "ok".also { backups.settings.set(BackupSettings.Folder, argument) }
+                "export" -> {
+                    require(argument.isNotEmpty()) { "backup export <file>" }
+                    val stats = runBlocking { backups.backupNow(File(argument)) }
+                    "ok\n" +
+                        buildJsonObject {
+                            put("notes", stats.notes)
+                            put("attachments", stats.attachments)
+                            put("missing", stats.missingAttachments)
+                        }
+                }
+                "restore",
+                "restore-all" -> {
+                    // The password after the file, separated by a tab (a path can hold spaces)
+                    val file = argument.substringBefore('\t')
+                    val password = argument.substringAfter('\t', "")
+                    require(file.isNotEmpty()) { "backup restore <file>[<tab><password>]" }
+                    result(
+                        runBlocking { backups.restore(File(file), password, action == "restore") }
+                    )
+                }
+                "import" -> {
+                    val source =
+                        ImportSource.entries.firstOrNull {
+                            it.name == argument.substringBefore(' ').uppercase()
+                        } ?: throw IllegalArgumentException("source: ${ImportSource.entries}")
+                    val file = argument.substringAfter(' ', "").trim()
+                    require(file.isNotEmpty()) { "backup import <source> <file>" }
+                    result(runBlocking { backups.import(source, listOf(File(file))) })
+                }
+                "periodic" ->
+                    runBlocking { backups.runPeriodicBackup() }?.let { "ok\n${it.path}" }
+                        ?: "error: no backup made"
+                "on-save" ->
+                    runBlocking { backups.runOnSaveBackup() }?.let { "ok\n${it.path}" }
+                        ?: "error: no backup made"
+                else ->
+                    throw IllegalArgumentException(
+                        "backup password|folder|export|restore|restore-all|import|periodic|on-save"
+                    )
+            }
+        } catch (e: WrongBackupPasswordException) {
+            "error: wrong password"
+        } catch (e: IOException) {
+            "error: ${e.message}"
         }
     }
 

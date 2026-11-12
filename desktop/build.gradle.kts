@@ -41,6 +41,9 @@ dependencies {
     implementation(libs.compose.components.resources)
     // Base de données chiffrée (sous-étape 06)
     implementation(libs.sqlite.jdbc.crypt)
+    // Sauvegardes au format de Notes Android (sous-étape 15) : ZIP protégé par mot de passe (AES),
+    // la bibliothèque dont Android se sert
+    implementation(libs.zip4j)
 
     testImplementation(libs.junit)
     testImplementation(libs.compose.desktop.ui.test.junit4)
@@ -348,6 +351,8 @@ val packageModules =
         "java.desktop",
         "java.logging",
         "java.sql",
+        // XML du JDK : imports Evernote et anciennes sauvegardes XML (sous-étape 15), jsoup
+        "java.xml",
         "jdk.unsupported",
         "jdk.crypto.ec",
         "jdk.localedata",

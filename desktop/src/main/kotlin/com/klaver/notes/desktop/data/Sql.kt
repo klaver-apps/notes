@@ -114,7 +114,9 @@ internal class Sql private constructor(private val connection: Connection) : Aut
         }
 
         /**
-         * A plain SQLite file, not encrypted: only to check what the encryption protects (tests).
+         * A plain SQLite file, not encrypted: the database of a backup of Notes Android, read or
+         * written in the private temporary folder (sous-étape 15), and what the tests check the
+         * encryption against. Never a file of the data folder.
          */
         fun openPlain(file: File): Sql {
             val config = SQLiteConfig()

@@ -12,7 +12,8 @@ import javax.crypto.spec.SecretKeySpec
  * - the database ([databaseKey]),
  * - the files of the attachments ([attachmentsKey]),
  * - the file that holds the private key of this computer for the synchronisation
- *   ([identityPassword]).
+ *   ([identityPassword]),
+ * - the file that holds the password of the backups ([backupPasswordKey]).
  *
  * Losing it loses what is on this computer (not what is on the phone: the notes come back with the
  * next synchronisation, after a new pairing).
@@ -38,6 +39,9 @@ class MasterKey(bytes: ByteArray) {
             .withoutPadding()
             .encodeToString(derive("sync identity"))
             .toCharArray()
+
+    /** The key of the file that keeps the password of the backups (`backup-password.bin`). */
+    fun backupPasswordKey(): ByteArray = derive("backup password")
 
     private fun derive(use: String): ByteArray =
         hkdfSha256(bytes, salt = ByteArray(0), info = "$INFO_PREFIX$use".toByteArray(), SIZE)
