@@ -2,6 +2,8 @@ package com.klaver.notes.desktop.integration
 
 import com.klaver.notes.desktop.integration.dbus.DBusConnection
 import com.klaver.notes.desktop.integration.dbus.DBusInterfaceObject
+import com.klaver.notes.desktop.integration.dbus.DBusMessage
+import com.klaver.notes.desktop.integration.dbus.DBusMessageType
 import com.klaver.notes.desktop.integration.dbus.DBusStruct
 import com.klaver.notes.desktop.integration.dbus.TestBus
 import com.klaver.notes.desktop.integration.dbus.Variant
@@ -128,4 +130,107 @@ class DesktopNotificationsTest {
         startServer()
         assertEquals(7, notifier.show(DesktopNotification("B", "")))
     }
+
+    /**
+     * Plasma frozen (sous-étape 17b): its D-Bus connection stays, but it no longer reads. The bus
+     * keeps for it everything sent, so each try of a notification would be shown once it reads
+     * again: after a call without answer, the next ones wait until it answers a `Ping`.
+     */
+    @Test
+    fun aServerThatStoppedReadingGetsTheNotificationOnce() {
+        val notifier = FreedesktopNotifier(connect = bus::connect, timeoutMillis = 300)
+        FrozenPeer(bus.socket, FreedesktopNotifier.BUS_NAME).use { frozen ->
+            repeat(3) { assertNull(notifier.show(DesktopNotification("Dentiste", ""))) }
+            val waiting = frozen.readWaiting()
+            assertEquals(1, waiting.count { it == "Notify" })
+            assertEquals(listOf("Notify", "Ping", "Ping"), waiting)
+        }
+        notifier.close()
+    }
+}
+
+/**
+ * A program on the bus that owns [name] then stops reading, as a frozen Plasma: what is sent to it
+ * waits in the bus. [readWaiting] reads it at last (the members of the calls, in order).
+ */
+private class FrozenPeer(socket: java.nio.file.Path, name: String) : AutoCloseable {
+    private val channel =
+        java.nio.channels.SocketChannel.open(java.net.StandardProtocolFamily.UNIX).apply {
+            connect(java.net.UnixDomainSocketAddress.of(socket))
+        }
+    private var serial = 0
+
+    init {
+        val uid = java.nio.file.Files.getAttribute(java.nio.file.Path.of("/proc/self"), "unix:uid")
+        val hexUid = uid.toString().toByteArray().joinToString("") { "%02x".format(it) }
+        write(byteArrayOf(0) + "AUTH EXTERNAL $hexUid\r\n".toByteArray())
+        val ok = ByteArray(256)
+        val read = channel.read(java.nio.ByteBuffer.wrap(ok))
+        check(String(ok, 0, read).startsWith("OK"))
+        write("BEGIN\r\n".toByteArray())
+        call("Hello", "", emptyList())
+        call("RequestName", "su", listOf(name, 4u))
+    }
+
+    private fun write(bytes: ByteArray) {
+        val buffer = java.nio.ByteBuffer.wrap(bytes)
+        while (buffer.hasRemaining()) channel.write(buffer)
+    }
+
+    private fun call(member: String, signature: String, body: List<Any>) {
+        val sent = ++serial
+        write(
+            DBusMessage(
+                    DBusMessageType.METHOD_CALL,
+                    sent,
+                    path = DBusConnection.BUS_PATH,
+                    interfaceName = DBusConnection.BUS_NAME,
+                    member = member,
+                    destination = DBusConnection.BUS_NAME,
+                    signature = signature,
+                    body = body,
+                )
+                .encode()
+        )
+        while (read()?.replySerial != sent) Unit
+    }
+
+    private fun read(): DBusMessage? {
+        val preamble = java.nio.ByteBuffer.allocate(DBusMessage.PREAMBLE_BYTES)
+        if (!readFully(preamble)) return null
+        val rest = java.nio.ByteBuffer.allocate(DBusMessage.remainingLength(preamble))
+        check(readFully(rest))
+        return DBusMessage.decode(preamble.array() + rest.array())
+    }
+
+    private fun readFully(buffer: java.nio.ByteBuffer): Boolean {
+        while (buffer.hasRemaining()) if (channel.read(buffer) < 0) return false
+        return true
+    }
+
+    fun readWaiting(): List<String> {
+        val members = mutableListOf<String>()
+        channel.configureBlocking(false)
+        val first = java.nio.ByteBuffer.allocate(1)
+        val deadline = System.nanoTime() + 500_000_000L
+        while (System.nanoTime() < deadline) {
+            first.clear()
+            if (channel.read(first) <= 0) {
+                Thread.sleep(20)
+                continue
+            }
+            channel.configureBlocking(true)
+            val preamble = java.nio.ByteBuffer.allocate(DBusMessage.PREAMBLE_BYTES)
+            preamble.put(first.array())
+            check(readFully(preamble))
+            val rest = java.nio.ByteBuffer.allocate(DBusMessage.remainingLength(preamble))
+            check(readFully(rest))
+            val message = DBusMessage.decode(preamble.array() + rest.array())
+            if (message.type == DBusMessageType.METHOD_CALL) members += message.member.orEmpty()
+            channel.configureBlocking(false)
+        }
+        return members
+    }
+
+    override fun close() = channel.close()
 }

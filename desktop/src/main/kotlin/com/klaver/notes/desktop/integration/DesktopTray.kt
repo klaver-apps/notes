@@ -21,10 +21,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -48,6 +50,8 @@ class DesktopTray(
     private val syncState: StateFlow<SyncState>?,
     private val settings: SettingsStore,
     private val connect: () -> DBusConnection = { DBusConnection.session() },
+    /** The shortest time between two changes of the menu shown by the desktop. */
+    private val updateIntervalMillis: Long = UPDATE_INTERVAL_MILLIS,
 ) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _shown = MutableStateFlow(false)
@@ -89,9 +93,13 @@ class DesktopTray(
             }
             launch { item.shown.collect { _shown.value = it } }
             connection.onClosed = { _shown.value = false }
-            content().collect { content ->
+            // At most one change a second, the last state always shown: a file on its way changes
+            // the state at each percent, and each change makes the desktop read the menu and the
+            // icon again (sous-étape 17b)
+            content().conflate().collect { content ->
                 item.menu.setItems(content.items)
                 item.setToolTip(content.toolTip)
+                delay(updateIntervalMillis)
             }
         }
     }
@@ -119,6 +127,8 @@ class DesktopTray(
     }
 
     companion object {
+        /** See [updateIntervalMillis]. */
+        const val UPDATE_INTERVAL_MILLIS = 1_000L
         const val ID_OPEN = 1
         const val ID_NEW_NOTE = 2
         const val ID_QUIT = 3

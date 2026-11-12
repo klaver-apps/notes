@@ -200,16 +200,10 @@ class StatusNotifierItem(
             "AttentionIconName" to variantOf(""),
             "AttentionIconPixmap" to Variant(PIXMAPS, emptyList<Any>()),
             "AttentionMovieName" to variantOf(""),
+            // No image in the tooltip: Plasma doesn't show it, but decodes it at each refresh
+            // (GetAll after each New* signal), which doubled the size of the answer (17b)
             "ToolTip" to
-                Variant(
-                    "(sa(iiay)ss)",
-                    DBusStruct(
-                        iconName,
-                        if (iconName.isEmpty()) icons else emptyList(),
-                        title,
-                        toolTip,
-                    ),
-                ),
+                Variant("(sa(iiay)ss)", DBusStruct(iconName, emptyList<Any>(), title, toolTip)),
             "ItemIsMenu" to variantOf(false),
             "Menu" to variantOf(ObjectPath(DBusMenu.PATH)),
         )

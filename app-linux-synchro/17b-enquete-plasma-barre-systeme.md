@@ -85,7 +85,81 @@ réel de la liste préparée.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### État : en pause (2026-11-12, vers 20:40, demande de l'utilisateur)
+
+Travail commité en `wip`. Tous les processus d'essai arrêtés (app PC, faux Plasma, faux serveur de notifications,
+`dbus-monitor`, bus privé) ; dossier de données d'essai supprimé ; sur le Pixel 7, la note d'essai « Gros fichier 17b »
+supprimée et l'appairage du PC d'essai (`3511e5d3…`) retiré, celui de l'utilisateur (`eb0060f3…`, « laptop ») gardé ; pas
+d'`adb reverse`. Aucune commande vers Plasma hormis le `Ping` témoin (20:21:18 : `plasmashell` redémarré, pid 891294,
+répond aussitôt).
+
+### Cause : très probablement pas l'app (preuves)
+
+1. **Le même blocage existait avant l'app.** Le journal de la session montre le même motif (arrêt de
+   `plasma-plasmashell` demandé, `State 'stop-sigterm' timed out`, `SIGKILL`) le 2026-11-02, le 2026-11-06 et deux fois le
+   2026-11-09, plus un plantage (`SIGABRT`, 2026-11-10). La couche D-Bus et l'icône de l'app datent du 2026-11-12 16:32
+   (commit `1055421e`). L'utilisateur confirme avoir déjà eu ces blocages (il soupçonnait un widget).
+2. **« 213 Ko en attente » = tampon du noyau plein, pas un flot.** `net.core.wmem_default` = 212 992 octets : c'est la taille
+   du tampon d'un socket Unix. Le chiffre dit seulement que `plasmashell` ne lisait plus du tout son socket D-Bus, pas ce
+   qui l'a rempli (tous les programmes de la session lui envoient des signaux).
+3. **Le fil D-Bus de `plasmashell` était bloqué, son interface non.** `Peer.Ping` est traité par libdbus dans le fil
+   « QDBusConnection » de Qt ; il ne répondait plus, mais `plasmashell` écrivait encore dans le journal à 19:46, 20:19:16 et
+   exécutait du QML à 20:19:48 (arrêt), puis restait bloqué 40 s (arrêt qui attend sans doute le bus) → `SIGKILL`. Un autre
+   programme ne peut pas bloquer ce fil : `dbus-daemon` valide chaque message avant de le transmettre, et Plasma 6.3.6 ne fait
+   que des appels asynchrones vers les icônes (sources lues : `statusnotifieritemsource.cpp` : `GetAll` asynchrone, minuterie
+   de 10 ms, un seul à la fois ; `dbusmenuimporter.cpp` : `GetLayout`, `AboutToShow`, `Event` asynchrones, aucune boucle
+   imbriquée, aucun `QDBus::Block`). C'est un défaut de Plasma/Qt, ou d'un widget.
+4. **Chronologie** (journal de kded, lecture seule) : icône de l'app de l'utilisateur (pid 858470) de 18:55:52 à 19:33:39,
+   icône de l'essai de la 17 (pid 877953) de 19:35:07 à 19:41:01 ; l'app de la 17 n'a fait qu'une synchro (une note) et le
+   premier `Notify` sans réponse est à 19:37:54. Quatre essais de la 16 (15:59–16:05) sans souci. On ne sait pas depuis quand
+   Plasma était bloqué avant 19:37 (aucun appel à Plasma entre-temps dans le journal).
+
+### Mesures sur bus privé (faux Plasma)
+
+Script `scratchpad/r17b/fake_plasma.py` (Python/Gio, indépendant de notre code D-Bus) : `StatusNotifierWatcher` + hôte qui
+se comporte comme Plasma 6.3.6 (`GetAll` 10 ms après chaque `New*`, `GetLayout(id, 1, [])` après `LayoutUpdated`, ouverture
+du menu toutes les 3 s : `AboutToShow` + `Event opened/closed`) et appelle tout le reste (`Introspect`, `Get` de chaque
+propriété, `GetGroupProperties`, `GetProperty`, `AboutToShowGroup`, `EventGroup`, `ContextMenu`, `Scroll`,
+`SecondaryActivate`, `ProvideXdgActivationToken`, `Ping`, appels faux). App réelle (`--background`, dossier et
+`XDG_CONFIG_HOME` d'essai, `DBUS_SESSION_BUS_ADDRESS` = bus privé), synchro réelle Pixel 7 en Wi-Fi.
+
+- **Protocole correct** : toutes les réponses ont le bon type (GLib les vérifie), erreurs attendues bien formées (méthode,
+  objet, entrée inconnus), arbre du menu valide ; aucun signal émis en réponse à un appel (pas de boucle) ; au repos, aucun
+  signal. Durée max d'une réponse : 4,5 ms.
+- **Charge pendant un fichier** (60 Mo PC → téléphone, 3 s en Wi-Fi) : **103 `LayoutUpdated` + 103 `NewToolTip`** (un par
+  pour cent), jusqu'à 100 signaux/s ; chaque `NewToolTip` fait relire tout l'item à Plasma : réponse `GetAll` de **86 Ko**
+  (les 7 tailles de l'icône, 42,8 Ko, envoyées deux fois : `IconPixmap` et l'image de l'infobulle, que Plasma décode à chaque
+  fois mais n'affiche pas). Mon hôte a regroupé en 12 `GetAll` (1 Mo) ; Plasma (10 ms) en ferait jusqu'à ~100 (≈ 8 Mo et
+  ~1 400 images décodées dans son fil principal). Pas de quoi bloquer son fil D-Bus, mais du gaspillage → corrigé.
+- **Rappel retenté face à un serveur figé** (faux serveur arrêté par `SIGSTOP`, comme Plasma bloqué) : chaque essai (une fois
+  par minute) met un `Notify` de ~17 Ko en attente dans `dbus-daemon` ; au réveil (`SIGCONT`) le serveur a reçu **2 `Notify`
+  du même rappel après 2 essais** → avec un Plasma qui se débloque après N minutes, N fois la même notification (jusqu'à 1 440
+  en un jour) → corrigé.
+
+### Corrections (dans le commit `wip`)
+
+| Où | Quoi | Test |
+| --- | --- | --- |
+| `integration/DesktopTray.kt` | Menu et infobulle changés **au plus une fois par seconde**, dernier état toujours montré (`conflate` + `delay`, `UPDATE_INTERVAL_MILLIS`) | `DesktopTrayTest.aFileOnItsWayChangesTheMenuAtMostOnceASecond` (0 → 100 % en ~0,6 s puis « À jour » : ≤ 5 `LayoutUpdated`, au lieu de ~100) |
+| `integration/tray/StatusNotifierItem.kt` | Infobulle **sans image** (réponse `GetAll` 86 → ~43 Ko) | `StatusNotifierItemTest.registersWithTheWatcherAndIsRead` (image de l'infobulle vide) |
+| `integration/DesktopNotifications.kt` | Après un `Notify` sans réponse, les essais suivants attendent que le serveur réponde à un `Peer.Ping` (une erreur compte comme réponse) ; délai d'appel réglable (`timeoutMillis`) | `DesktopNotificationsTest.aServerThatStoppedReadingGetsTheNotificationOnce` (pair `FrozenPeer` qui ne lit plus : reçoit `Notify, Ping, Ping` au lieu de 3 `Notify`) |
+
+Les 3 classes de test passent (16 tests). **Reste à prouver « échoue avant »** : relancer ces 3 tests avec le code de
+`main` de chaque correction (git stash des fichiers de `src/main`, le test du notificateur a besoin du paramètre
+`timeoutMillis` : enlever seulement la ligne `if (unanswered && !answers(connection))`).
+
+### Prochaine étape (après la pause)
+
+1. Preuve « échoue avant / passe après » des 3 tests (ci-dessus).
+2. Suite complète (`./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
+   :desktop:verifyRoborazziJvm`), tests sensibles au temps relancés seuls si besoin.
+3. Facultatif : remesurer sur bus privé avec le code corrigé (`fake_plasma.py`, même déroulé) pour chiffrer la baisse.
+4. Liste numérotée pour l'essai réel de l'utilisateur (dans « Actions de l'utilisateur ») ; ligne du tableau ; commit final
+   (remplace le `wip` par un commit `fix:` à part, sans réécrire l'historique).
+
+Écart noté (sans conséquence ici) : `StatusNotifierItem.register()` est appelé depuis le fil des signaux D-Bus (changement de
+propriétaire du watcher) et y fait des appels bloquants ; pendant ce temps (10 s au plus par appel si le watcher ne répond pas)
+les appels de Plasma à l'icône attendent. Plasma les fait en asynchrone : pas de blocage de son côté. Non corrigé.
 
 ## Questions pour l'utilisateur
 
