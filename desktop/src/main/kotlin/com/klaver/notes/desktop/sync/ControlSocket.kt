@@ -291,6 +291,7 @@ class ControlSocket(
                             put("kind", it.kind.name)
                             put("connected", it.connected)
                             put("upToDate", it.upToDate)
+                            put("filePercent", it.filePercent?.let(::JsonPrimitive) ?: JsonNull)
                             put("lastSync", it.lastSync?.let(::JsonPrimitive) ?: JsonNull)
                             put("problem", it.problem?.name?.let(::JsonPrimitive) ?: JsonNull)
                         }

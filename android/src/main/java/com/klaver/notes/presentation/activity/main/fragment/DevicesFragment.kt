@@ -35,6 +35,7 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.PairedDeviceUi
 import com.klaver.notes.presentation.viewmodel.main.fragment.PairingUi
 import com.klaver.notes.shared.transport.PairedDevice
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Date
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -161,8 +162,9 @@ class DevicesFragment : Fragment() {
     }
 
     /**
-     * Whether the device answers, then where its synchronisation stands: up to date, going on, or
-     * the date of the last one. Why it can't be done comes first.
+     * Whether the device answers, then where its synchronisation stands: up to date, going on (and
+     * how far the file on its way is), or the date of the last one. Why it can't be done comes
+     * first.
      */
     private fun statusText(status: String, sync: DeviceSyncStatus?): String {
         if (sync == null) return status
@@ -177,6 +179,11 @@ class DevicesFragment : Fragment() {
         val state =
             when {
                 sync.connected && sync.upToDate -> getString(R.string.sync_status_synced)
+                sync.connected && sync.filePercent != null -> {
+                    // "40 %" as the language of the phone writes it
+                    val done = NumberFormat.getPercentInstance().format(sync.filePercent / PERCENT)
+                    getString(R.string.sync_status_syncing_file, done)
+                }
                 sync.connected -> getString(R.string.sync_status_syncing)
                 sync.lastSync != null -> {
                     val date =
@@ -339,6 +346,7 @@ class DevicesFragment : Fragment() {
     companion object {
         private const val STATE_PERMISSION_ASKED = "notes.state.LOCAL_NETWORK_ASKED"
         private const val PAIRING_CODE_GROUP = 3
+        private const val PERCENT = 100.0
 
         /** "123 456": two groups are easier to compare than six digits in a row. */
         fun formatPairingCode(code: String): String =

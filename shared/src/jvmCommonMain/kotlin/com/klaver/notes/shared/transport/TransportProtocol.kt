@@ -95,13 +95,38 @@ internal object FrameKind {
 
 internal class RawFrame(val kind: Int, val content: ByteArray)
 
-internal fun DataOutputStream.writeFrame(kind: Int, content: ByteArray, offset: Int, length: Int) {
+/**
+ * @param onProgress when given, the content goes to the network by pieces of [FRAME_PIECE_BYTES],
+ *   and this is called each time one has left: a long frame on a slow network can then be told from
+ *   one that doesn't move any more
+ */
+internal fun DataOutputStream.writeFrame(
+    kind: Int,
+    content: ByteArray,
+    offset: Int,
+    length: Int,
+    onProgress: (() -> Unit)? = null,
+) {
     require(length <= SyncTransport.MAX_FRAME_BYTES) { "Frame of $length bytes" }
     writeByte(kind)
     writeInt(length)
-    write(content, offset, length)
+    if (onProgress == null) {
+        write(content, offset, length)
+    } else {
+        var done = 0
+        while (done < length) {
+            val count = minOf(FRAME_PIECE_BYTES, length - done)
+            write(content, offset + done, count)
+            flush()
+            done += count
+            onProgress()
+        }
+    }
     flush()
 }
+
+/** A frame is written by pieces of this size (one TLS record), see [writeFrame]. */
+internal const val FRAME_PIECE_BYTES = 16 * 1024
 
 /**
  * @param maxLength the longest content accepted

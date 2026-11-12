@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.sync
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -17,6 +18,7 @@ import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.PairingSession
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -91,6 +93,24 @@ class DevicesScreenTest {
             base.copy(port = null, error = SyncError.PORT_UNAVAILABLE, discoverable = false),
             darkTheme = true,
         )
+
+    @Test
+    fun aLongFileOnItsWayShowsHowFarItIs() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            val state = MutableStateFlow(base.copy(devices = listOf(pixel.copy(upToDate = false))))
+            setContent {
+                Themed(darkTheme = false) {
+                    DevicesScreen(state.collectAsState().value, {}, {}, {}, {})
+                }
+            }
+            onNodeWithText("Connected · Synchronising…").assertIsDisplayed()
+            state.value =
+                base.copy(devices = listOf(pixel.copy(upToDate = false, filePercent = 40)))
+            onNodeWithText("Connected · Synchronising… file: 40%").assertIsDisplayed()
+            state.value = base.copy(devices = listOf(pixel))
+            onNodeWithText("Connected · Up to date").assertIsDisplayed()
+            assertEquals("40\u00a0%", formatPercent(40, Locale.FRANCE).replace('\u202f', '\u00a0'))
+        }
 
     @Test
     fun buttonsAnswerThePairingAndForgetADevice() =

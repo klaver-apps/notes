@@ -58,12 +58,14 @@ import com.klaver.notes.desktop.resources.sync_port_unavailable
 import com.klaver.notes.desktop.resources.sync_refuse
 import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.sync_status_syncing
+import com.klaver.notes.desktop.resources.sync_status_syncing_file
 import com.klaver.notes.desktop.resources.sync_this_computer
 import com.klaver.notes.desktop.resources.sync_update_other_device
 import com.klaver.notes.desktop.resources.sync_update_this_device
 import com.klaver.notes.desktop.resources.sync_visible_as
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -269,7 +271,8 @@ private fun PairedDevices(devices: List<DeviceRow>, onForget: (String) -> Unit) 
 
 /**
  * Where the synchronisation with a device stands: connected or not, then up to date, synchronising
- * or the date of the last synchronisation; or why it can't be done.
+ * (and how far the file on its way is) or the date of the last synchronisation; or why it can't be
+ * done.
  */
 @Composable
 private fun deviceStatus(device: DeviceRow): String {
@@ -289,6 +292,11 @@ private fun deviceStatus(device: DeviceRow): String {
     val state =
         when {
             device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
+            device.connected && device.filePercent != null ->
+                stringResource(
+                    Res.string.sync_status_syncing_file,
+                    formatPercent(device.filePercent),
+                )
             device.connected -> stringResource(Res.string.sync_status_syncing)
             device.lastSync != null ->
                 stringResource(Res.string.sync_last_sync, formatSyncTime(device.lastSync))
@@ -306,6 +314,12 @@ fun formatSyncTime(
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
         .withLocale(locale)
         .format(Instant.ofEpochMilli(millis).atZone(zone))
+
+/** "40 %" as the language of the session writes it. */
+fun formatPercent(percent: Int, locale: Locale = Locale.getDefault()): String =
+    NumberFormat.getPercentInstance(locale).format(percent / PERCENT)
+
+private const val PERCENT = 100.0
 
 /** "123 456": two groups are easier to compare than six digits in a row. */
 fun formatPairingCode(code: String): String = code.chunked(PAIRING_CODE_GROUP).joinToString(" ")

@@ -229,6 +229,7 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                                     put("host", device.host)
                                     put("connected", status?.connected == true)
                                     put("upToDate", status?.upToDate == true)
+                                    put("filePercent", status?.filePercent)
                                     put("problem", status?.problem?.name)
                                     put("lastSync", kept?.lastSyncTimestamp)
                                     put("received", kept?.receivedRevision)
