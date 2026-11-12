@@ -1,5 +1,8 @@
 package com.klaver.notes.desktop.sync
 
+import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.backup.BackupArchive
+import com.klaver.notes.desktop.backup.NotesImportResult
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.data.TestDataDir
@@ -398,6 +401,104 @@ class SyncSynchronisationTest {
                 .message,
         )
         assertEquals("error: not up to date", control.execute("sync wait 10"))
+    }
+
+    // --- Backups and synchronisation (sous-étape 15) ---
+
+    private fun archive(storage: NotesStorage, dir: TestDataDir) =
+        BackupArchive(storage, PrivateTemp(File(dir.dir, "tmp-clear")))
+
+    /**
+     * A backup restored on a computer that synchronises: nothing is deleted on the phone, nothing
+     * is doubled; only the notes changed or deleted since the backup come back, as other notes.
+     */
+    @Test
+    fun aBackupRestoredOnASynchronisedComputerDeletesAndDoublesNothingOnThePhone() {
+        SampleData.fill(computer)
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+        val backup = File(computerDir.dir, "backup.zip")
+        archive(computer, computerDir).export(backup)
+
+        // Since the backup: a note changed on the phone, one deleted for good on the computer,
+        // one written on the phone
+        val changed = SampleData.noteId(1)
+        val deleted = SampleData.noteId(2)
+        phone.database.writeBlocking { updateNote(changed) { it.copy(body = it.body + "\nsuite") } }
+        computer.database.writeBlocking { deleteNote(deleted) }
+        val written = phone.database.writeBlocking { createNote(Note(title = "Nouvelle")).id }
+        session.settle()
+        assertEquals(computer.notes(), phone.notes())
+        val before = phone.notes()
+        assertEquals(20, before.size)
+
+        val (result, _) = archive(computer, computerDir).restore(backup)
+        assertEquals(NotesImportResult(inserted = 2, duplicates = 18, corrupted = 0), result)
+        session.settle()
+
+        val after = phone.notes()
+        assertEquals(computer.notes(), after)
+        // Every note the phone had is still there, as it was: nothing deleted, nothing replaced
+        assertEquals(before, after.filterKeys { it in before })
+        assertNotNull(after[written])
+        // The two notes of the backup that differ came back as other notes
+        val added = after.filterKeys { it !in before }
+        assertEquals(2, added.size)
+        // (the note deleted on both devices, its trace forgotten once both knew, is free to come
+        // back as the note it was; the note changed is restored next to itself, as another one)
+        assertFalse(changed in added)
+        assertEquals(
+            setOf(
+                SampleData.notes().first { it.first == changed }.second.title,
+                SampleData.notes().first { it.first == deleted }.second.title,
+            ),
+            added.values.map { it.title }.toSet(),
+        )
+        // The files of the notes restored reached the phone too
+        assertEquals(emptyList<Any>(), phoneStore.pendingAttachments())
+        assertTrue(service.state.value.devices.single().upToDate)
+
+        // Restored once more: nothing more, on either device
+        val (again, _) = archive(computer, computerDir).restore(backup)
+        assertEquals(0, again.inserted)
+        session.settle()
+        assertEquals(after, phone.notes())
+    }
+
+    /**
+     * The backup of a device restored on a computer made anew, then paired with that device: the
+     * notes are the same notes on both (same identities, same files), nothing is doubled.
+     */
+    @Test
+    fun aBackupRestoredOnAComputerMadeAnewIsTheSameNotesForThePhone() {
+        SampleData.fill(phone)
+        val backup = File(phoneDir.dir, "backup.zip")
+        archive(phone, phoneDir).export(backup)
+        // Meanwhile the phone goes on: a note changed, a note written
+        val changed = SampleData.noteId(3)
+        phone.database.writeBlocking {
+            updateNote(changed) { it.copy(title = it.title + " (suite)") }
+        }
+        phone.database.writeBlocking { createNote(Note(title = "Depuis la sauvegarde")) }
+
+        val (result, _) = archive(computer, computerDir).restore(backup)
+        assertEquals(20, result.inserted)
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+
+        assertEquals(phone.notes(), computer.notes())
+        assertEquals(21, computer.notes().size)
+        assertEquals(
+            phone.labels().map { it.first to it.second }.toSet(),
+            computer.labels().map { it.first to it.second }.toSet(),
+        )
+        // No attachment twice in a note: the files kept their names
+        val attachments = computer.notes().values.flatMap { it.images + it.files }
+        assertEquals(6, attachments.size)
+        assertEquals(7, computer.database.readBlocking { referencedAttachments() }.size)
+        assertEquals(emptyList<Any>(), phoneStore.pendingAttachments())
     }
 
     private fun newPhone(name: String): LocalDevice {

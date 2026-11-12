@@ -672,4 +672,13 @@
     <string name="desktop_autostart_summary">Notes starts in the system tray when you log in</string>
     <string name="desktop_autostart_unavailable">Available once Notes is installed from its package</string>
     <string name="desktop_autostart_failed">The start with the session can\'t be changed. See the log of Notes.</string>
+    <!-- Sauvegardes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_backups_folder_not_set">Not set</string>
+    <string name="desktop_backup_saved">Backup saved: %1$s</string>
+    <string name="desktop_backup_failed">The backup could not be written. See the log of Notes.</string>
+    <string name="desktop_backup_footer">Backups have the format of Notes on your phone: a backup made here is restored there, and the other way round. Automatic backups are made even when the window is closed.</string>
+    <string name="desktop_restore_message">The notes of the backup are added to yours. Nothing is replaced or deleted.</string>
+    <string name="desktop_import_failed">The notes could not be imported. See the log of Notes.</string>
+    <string name="desktop_export_failed">The notes could not be exported.</string>
+    <string name="desktop_import_folder">Import a folder</string>
 </resources>

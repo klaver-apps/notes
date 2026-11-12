@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
+import android.net.Uri
 import android.util.Log
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
@@ -23,13 +24,17 @@ import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.SyncWorker
 import com.klaver.notes.data.sync.toNote
 import com.klaver.notes.data.sync.transport.SyncDevices
+import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.attachmentFileOrNull
+import com.klaver.notes.utils.backup.exportAsZip
 import com.klaver.notes.utils.backup.importAudio
+import com.klaver.notes.utils.backup.importZip
+import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.io.File
@@ -65,8 +70,11 @@ import org.koin.core.component.inject
  * (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` / `edit-end` (`id`: the
  * note is open in an editor), `sync` (synchronises once, as the periodic job does), `job` (has
  * WorkManager run the job of the synchronisation now), `dump` (everything, as JSON), `status`,
- * `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side) and
- * `unpair` (forgets every paired device).
+ * `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side), `unpair`
+ * (forgets every paired device), `backup-export` (`file`: "Back up now" to this file of
+ * `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a backup" from
+ * this file of `files/sync-debug/`, optional `password`, `duplicates` = false to restore the notes
+ * the phone has already).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -390,6 +398,33 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                         JsonArray(sync.getDeletedNotesSince(0).map { JsonPrimitive(it.syncId) }),
                     )
                 }
+            "backup-export" -> {
+                // "Back up now", to a file of files/sync-debug/ (pulled by adb)
+                val file = File(File(app.filesDir, DIRECTORY), text("file") ?: error("file"))
+                file.delete()
+                val (exportedNotes, exportedAttachments) =
+                    app.exportAsZip(
+                        Uri.fromFile(file),
+                        password = text("password") ?: PASSWORD_EMPTY,
+                    )
+                ok(
+                    "notes" to exportedNotes.toString(),
+                    "attachments" to exportedAttachments.toString(),
+                )
+            }
+            "backup-restore" -> {
+                // "Restore a backup", from a file of files/sync-debug/ (pushed by adb)
+                val file = File(File(app.filesDir, DIRECTORY), text("file") ?: error("file"))
+                check(file.isFile) { "no such file" }
+                val before = notes.count()
+                app.importZip(
+                    Uri.fromFile(file),
+                    app.getBackupDir(),
+                    text("password").orEmpty(),
+                    checkDuplicates = text("duplicates") != "false",
+                )
+                ok("added" to (notes.count() - before).toString())
+            }
             else -> error("unknown command: $command")
         }
     }

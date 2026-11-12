@@ -670,4 +670,13 @@
     <string name="desktop_autostart_summary">Notes démarre dans la barre système à l\'ouverture de la session</string>
     <string name="desktop_autostart_unavailable">Disponible une fois Notes installée par son paquet</string>
     <string name="desktop_autostart_failed">Le lancement avec la session ne peut pas être modifié. Voir le journal de Notes.</string>
+    <!-- Sauvegardes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_backups_folder_not_set">Non défini</string>
+    <string name="desktop_backup_saved">Sauvegarde enregistrée : %1$s</string>
+    <string name="desktop_backup_failed">La sauvegarde n\'a pas pu être écrite. Voir le journal de Notes.</string>
+    <string name="desktop_backup_footer">Les sauvegardes ont le format de Notes sur votre téléphone : une sauvegarde faite ici se restaure là-bas, et inversement. Les sauvegardes automatiques se font même fenêtre fermée.</string>
+    <string name="desktop_restore_message">Les notes de la sauvegarde s\'ajoutent aux vôtres. Rien n\'est remplacé ni supprimé.</string>
+    <string name="desktop_import_failed">Les notes n\'ont pas pu être importées. Voir le journal de Notes.</string>
+    <string name="desktop_export_failed">Les notes n\'ont pas pu être exportées.</string>
+    <string name="desktop_import_folder">Importer un dossier</string>
 </resources>

@@ -74,6 +74,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
 import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.backup.ExportNotesDialog
 import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SortDirection
@@ -138,6 +139,7 @@ import com.klaver.notes.desktop.resources.sort_z_a
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.unlabeled
 import com.klaver.notes.desktop.resources.view_and_sort
+import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import org.jetbrains.compose.resources.StringResource
@@ -175,6 +177,7 @@ fun NotesScreen(
     val searching by model.searching.collectAsState()
     val confirmation by model.confirmation.collectAsState()
     var colorDialog by remember { mutableStateOf(false) }
+    var exportDialog by remember { mutableStateOf(false) }
     var labelsDialog by remember { mutableStateOf(false) }
     val title = rememberCollapsingTitle()
 
@@ -191,6 +194,7 @@ fun NotesScreen(
             onSelectAll = model::selectAll,
             onClose = model::clearSelection,
             onHide = model::hide,
+            onExport = if (LocalBackups.current != null) ({ exportDialog = true }) else null,
         )
     val hiddenScreen = screen is Screen.HiddenNotes
 
@@ -260,6 +264,16 @@ fun NotesScreen(
             current,
             onDismiss = model::dismissConfirmation,
             onConfirm = model::confirm,
+        )
+    }
+    if (exportDialog) {
+        ExportNotesDialog(
+            model,
+            notes = model.selectedNotes().map { it.note },
+            onDismiss = {
+                exportDialog = false
+                model.clearSelection()
+            },
         )
     }
     if (colorDialog) {

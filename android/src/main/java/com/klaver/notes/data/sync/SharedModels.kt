@@ -54,19 +54,7 @@ fun BaseNote.toNote(): Note =
         modifiedTimestamp = modifiedTimestamp,
         labels = labels.toList(),
         body = body,
-        spans =
-            spans.map {
-                NoteSpan(
-                    start = it.start,
-                    end = it.end,
-                    bold = it.bold,
-                    link = it.link,
-                    linkData = it.linkData,
-                    italic = it.italic,
-                    monospace = it.monospace,
-                    strikethrough = it.strikethrough,
-                )
-            },
+        spans = spans.map { it.toNoteSpan() },
         items = items.inListOrder(),
         images = images.map { NoteFile(it.localName, it.originalName, it.mimeType) },
         files = files.map { NoteFile(it.localName, it.originalName, it.mimeType) },
@@ -141,19 +129,7 @@ fun Note.toBaseNote(
         modifiedTimestamp = modifiedTimestamp,
         labels = labels.toList(),
         body = body,
-        spans =
-            spans.map {
-                SpanRepresentation(
-                    start = it.start,
-                    end = it.end,
-                    bold = it.bold,
-                    link = it.link,
-                    linkData = it.linkData,
-                    italic = it.italic,
-                    monospace = it.monospace,
-                    strikethrough = it.strikethrough,
-                )
-            },
+        spans = spans.map { it.toSpanRepresentation() },
         items =
             items
                 .storedLayout(
@@ -199,6 +175,31 @@ fun Note.toBaseNote(
         viewMode = NoteViewMode.valueOf(viewMode.name),
         isPinnedToStatus = existing?.isPinnedToStatus ?: false,
         hidden = hidden,
+    )
+
+/** This formatting as the module shared knows it. */
+fun SpanRepresentation.toNoteSpan() =
+    NoteSpan(
+        start = start,
+        end = end,
+        bold = bold,
+        link = link,
+        linkData = linkData,
+        italic = italic,
+        monospace = monospace,
+        strikethrough = strikethrough,
+    )
+
+fun NoteSpan.toSpanRepresentation() =
+    SpanRepresentation(
+        start = start,
+        end = end,
+        bold = bold,
+        link = link,
+        linkData = linkData,
+        italic = italic,
+        monospace = monospace,
+        strikethrough = strikethrough,
     )
 
 fun Label.toNoteLabel() = NoteLabel(value, order)

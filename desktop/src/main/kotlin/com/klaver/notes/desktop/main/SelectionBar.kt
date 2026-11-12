@@ -54,6 +54,7 @@ import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
 import com.klaver.notes.desktop.ardoise.ardoiseSurfaceEdge
 import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.action_export
 import com.klaver.notes.desktop.resources.archive
 import com.klaver.notes.desktop.resources.change_color
 import com.klaver.notes.desktop.resources.close
@@ -92,6 +93,8 @@ class SelectionActions(
     val onClose: () -> Unit,
     /** Hides the notes (`true`) or shows them again (sous-étape 13). */
     val onHide: (Boolean) -> Unit = {},
+    /** "Export…" (sous-étape 15); `null`: not offered. */
+    val onExport: (() -> Unit)? = null,
 )
 
 /**
@@ -146,6 +149,10 @@ fun SelectionBar(
                 NotesIcons.VisibilityOff,
             )
         }
+    val export =
+        actions.onExport?.let {
+            ArdoiseMenuItem(stringResource(Res.string.action_export), it, NotesIcons.Export)
+        }
     val (shown, menu) =
         when (folder) {
             NoteFolder.NOTES ->
@@ -159,7 +166,7 @@ fun SelectionBar(
                         actions.onArchive,
                     ),
                     delete,
-                ) to listOfNotNull(selectAll, hide.takeIf { DesktopFeatures.hiddenNotes })
+                ) to listOfNotNull(selectAll, export, hide.takeIf { DesktopFeatures.hiddenNotes })
             NoteFolder.ARCHIVED ->
                 listOf(
                     ArdoiseBarAction(
@@ -174,6 +181,7 @@ fun SelectionBar(
                         pin.toMenuItem(),
                         labels.toMenuItem(),
                         color.toMenuItem(),
+                        export,
                         hide.takeIf { DesktopFeatures.hiddenNotes },
                     )
             NoteFolder.DELETED ->
@@ -188,7 +196,7 @@ fun SelectionBar(
                         stringResource(Res.string.delete_forever),
                         actions.onDeleteForever,
                     ),
-                ) to listOf(selectAll, color.toMenuItem())
+                ) to listOfNotNull(selectAll, color.toMenuItem(), export)
         }
     val countDescription = pluralStringResource(Res.plurals.notes_selected, count, count)
     Surface(
