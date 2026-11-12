@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -153,20 +154,30 @@ fun ArdoiseTopAppBar(
 
 private const val MAX_TOP_BAR_ACTIONS = 2
 
-/** Bouton « Plus d'options » (`more_vert`) qui ouvre un menu. */
+/**
+ * Bouton « Plus d'options » (`more_vert`) qui ouvre un menu ; [header] au-dessus des éléments (les
+ * dates d'une note), [tint] : l'encre du bouton sur une couleur de note.
+ */
 @Composable
-fun ArdoiseOverflowMenu(groups: List<List<ArdoiseMenuItem>>, modifier: Modifier = Modifier) {
+fun ArdoiseOverflowMenu(
+    groups: List<List<ArdoiseMenuItem>>,
+    modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
+    tint: Color = ArdoiseTheme.colors.ink,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         ArdoiseIconButton(
             ArdoiseIcons.MoreVert,
             stringResource(Res.string.more_options),
             { expanded = true },
+            tint = tint,
         )
         ArdoiseDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             groups = groups,
+            header = header,
         )
     }
 }
@@ -296,6 +307,7 @@ fun ArdoiseDropdownMenu(
     onDismissRequest: () -> Unit,
     groups: List<List<ArdoiseMenuItem>>,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val colors = ArdoiseTheme.colors
     DropdownMenu(
@@ -310,6 +322,15 @@ fun ArdoiseDropdownMenu(
         tonalElevation = ArdoiseDimens.elevationNone,
         shadowElevation = ArdoiseTheme.floatElevation,
     ) {
+        if (header != null) {
+            header()
+            if (groups.isNotEmpty()) {
+                HorizontalDivider(
+                    thickness = ArdoiseDimens.lineWidth,
+                    color = ArdoiseTheme.colors.line,
+                )
+            }
+        }
         ArdoiseMenuItems(groups, onDismissRequest)
     }
 }

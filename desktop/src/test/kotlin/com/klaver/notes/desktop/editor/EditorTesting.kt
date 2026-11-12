@@ -1,0 +1,90 @@
+package com.klaver.notes.desktop.editor
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithTag
+import com.klaver.notes.desktop.NotesWindow
+import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.MainTestData
+import com.klaver.notes.desktop.main.PendingWrites
+import com.klaver.notes.desktop.main.TIMEOUT
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+
+/**
+ * A clipboard of the test: the editor copies and pastes there, never in the clipboard of the
+ * session of the user.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+internal class FakeClipboard : Clipboard {
+    private var entry: ClipEntry? = null
+
+    override suspend fun getClipEntry(): ClipEntry? = entry
+
+    override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+        entry = clipEntry
+    }
+
+    var text: String?
+        get() =
+            (entry?.nativeClipEntry as? Transferable)?.getTransferData(DataFlavor.stringFlavor)
+                as? String
+        set(value) {
+            entry = value?.let { ClipEntry(StringSelection(it)) }
+        }
+}
+
+/** Opens nothing: the links asked to be opened. */
+internal class FakeLinkOpener(private val opens: Boolean = true) : LinkOpener {
+    val opened = mutableListOf<String>()
+
+    override suspend fun open(url: String): Boolean {
+        opened += url
+        return opens
+    }
+}
+
+/**
+ * Shows the main window on [data] (rendered off screen), with a clipboard and a browser of the
+ * test, then [setUp] the model (opens a note); returns the model once the notes are read.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.showEditorWindow(
+    data: MainTestData,
+    darkTheme: Boolean = false,
+    clipboard: FakeClipboard = FakeClipboard(),
+    links: LinkOpener = FakeLinkOpener(),
+    writes: PendingWrites = PendingWrites(),
+    setUp: (MainModel) -> Unit = {},
+): MainModel {
+    lateinit var model: MainModel
+    setContent {
+        val scope = rememberCoroutineScope()
+        model = remember { MainModel(data.database, scope, clock = { data.now }, writes = writes) }
+        CompositionLocalProvider(
+            LocalClipboard provides clipboard,
+            LocalLinkOpener provides links,
+        ) {
+            NotesWindow(darkTheme, model, thumbnails = null)
+        }
+    }
+    waitUntil(timeoutMillis = TIMEOUT) { model.notes.value != null }
+    runOnIdle { setUp(model) }
+    waitForIdle()
+    return model
+}
+
+/** Waits until a node tagged [tag] is shown. */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.awaitTag(tag: String) =
+    waitUntil(timeoutMillis = TIMEOUT) {
+        onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }

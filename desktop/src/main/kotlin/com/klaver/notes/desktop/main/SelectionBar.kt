@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -214,16 +215,27 @@ fun ColorDialog(current: String?, onColor: (String) -> Unit, onDismiss: () -> Un
     }
 }
 
+/**
+ * A colour of the palette, as a round swatch; [selected] with a check. [size] and [onSurface] for
+ * the row of the colours of the editor (the swatches on the colour of the note).
+ */
 @Composable
-private fun ColorSwatch(color: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ColorSwatch(
+    color: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSurface: Color = ArdoiseTheme.colors.surface,
+) {
     val colors = ArdoiseTheme.colors
-    val fill = noteColor(color, colors.isDark, colors.surface)
+    val fill = noteColor(color, colors.isDark, onSurface)
     val description =
         if (color == Note.COLOR_DEFAULT) stringResource(Res.string.note_color_default) else color
     val ink = noteInk(fill, color, colors)
     Box(
         modifier =
-            Modifier.size(ArdoiseDimens.accentSwatch)
+            modifier
+                .size(ArdoiseDimens.accentSwatch)
                 .ardoiseFocusRing(colors, CircleShape)
                 .clip(CircleShape)
                 .background(fill)
@@ -243,6 +255,14 @@ private fun ColorSwatch(color: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         if (selected) {
             Icon(ArdoiseIcons.Check, contentDescription = null, tint = ink)
+        } else if (color == Note.COLOR_DEFAULT) {
+            // The colour by default: "no colour", as the swatch of Android
+            Icon(
+                NotesIcons.FormatColorReset,
+                contentDescription = null,
+                tint = colors.inkSecondary,
+                modifier = Modifier.size(ArdoiseDimens.iconSmall),
+            )
         }
     }
 }
@@ -255,29 +275,54 @@ private fun ColorSwatch(color: String, selected: Boolean, onClick: () -> Unit) {
  * @param onDismiss closes it; `true` if the labels of the notes changed (the selection then ends,
  *   as Android)
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LabelsDialog(model: MainModel, onDismiss: (changed: Boolean) -> Unit) {
     val allLabels by model.labels.collectAsState()
     // Read again when the notes change: the chips follow the labels of the selected notes
     model.notes.collectAsState().value
-    val selected = model.selectedNotes()
-    val labelsOfNotes = selected.map { it.note.labels }
+    var changed by remember { mutableStateOf(false) }
+    LabelsDialog(
+        allLabels = allLabels.map { it.value },
+        labelsOfNotes = model.selectedNotes().map { it.note.labels },
+        onToggle = { label, checked ->
+            changed = true
+            model.setLabelOfSelection(label, checked)
+        },
+        onCreate = { label ->
+            changed = true
+            model.createLabelForSelection(label)
+        },
+        onDismiss = { onDismiss(changed) },
+    )
+}
+
+/**
+ * The labels sheet of Android as a dialog, for the selection or for the note of the editor: the
+ * labels as chips, checked when every note of [labelsOfNotes] has them, "−" when some have them; a
+ * field that filters them or creates the label typed ([onCreate]). A change applies at once
+ * ([onToggle]).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LabelsDialog(
+    allLabels: List<String>,
+    labelsOfNotes: List<List<String>>,
+    onToggle: (label: String, checked: Boolean) -> Unit,
+    onCreate: (label: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     // The labels of the notes first, fixed while the dialog is open: a chip never moves
     val first = remember { labelsOfNotes.flatten().distinct() }
     var query by remember { mutableStateOf("") }
-    var changed by remember { mutableStateOf(false) }
-    val known =
-        allLabels
-            .map { it.value }
-            .let { all -> all + labelsOfNotes.flatten().distinct().filter { it !in all } }
+    val known = allLabels + labelsOfNotes.flatten().distinct().filter { it !in allLabels }
     val ordered = first.filter { it in known } + known.filter { it !in first }
     val needle = query.trim()
     val shown = ordered.filter { needle.isEmpty() || it.contains(needle, ignoreCase = true) }
+    val canCreate = needle.isNotEmpty() && known.none { it.equals(needle, ignoreCase = true) }
     val partialText = stringResource(Res.string.label_partial)
     ArdoiseDialog(
         title = stringResource(Res.string.labels),
-        onDismissRequest = { onDismiss(changed) },
+        onDismissRequest = onDismiss,
         dismissLabel = stringResource(Res.string.close),
     ) {
         ArdoiseSearchField(
@@ -285,9 +330,8 @@ fun LabelsDialog(model: MainModel, onDismiss: (changed: Boolean) -> Unit) {
             onQueryChange = { query = it },
             placeholder = stringResource(Res.string.search_or_create_label),
             onSearch = {
-                if (needle.isNotEmpty() && known.none { it.equals(needle, ignoreCase = true) }) {
-                    model.createLabelForSelection(needle)
-                    changed = true
+                if (canCreate) {
+                    onCreate(needle)
                     query = ""
                 }
             },
@@ -317,10 +361,7 @@ fun LabelsDialog(model: MainModel, onDismiss: (changed: Boolean) -> Unit) {
                         text = label,
                         selected = checked,
                         icon = if (partial) ArdoiseIcons.Remove else null,
-                        onClick = {
-                            changed = true
-                            model.setLabelOfSelection(label, !checked)
-                        },
+                        onClick = { onToggle(label, !checked) },
                         modifier =
                             if (partial) Modifier.semantics { stateDescription = partialText }
                             else Modifier,
@@ -328,13 +369,12 @@ fun LabelsDialog(model: MainModel, onDismiss: (changed: Boolean) -> Unit) {
                 }
             }
         }
-        if (needle.isNotEmpty() && known.none { it.equals(needle, ignoreCase = true) }) {
+        if (canCreate) {
             Row(modifier = Modifier.padding(top = ArdoiseDimens.space2)) {
                 ArdoiseButton(
                     text = stringResource(Res.string.create_label_named, needle),
                     onClick = {
-                        model.createLabelForSelection(needle)
-                        changed = true
+                        onCreate(needle)
                         query = ""
                     },
                     variant = ArdoiseButtonVariant.Plain,

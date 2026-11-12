@@ -14,6 +14,7 @@ import com.klaver.notes.desktop.data.KeyPlace
 import com.klaver.notes.desktop.data.KeyVault
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
@@ -53,7 +54,10 @@ fun main(args: Array<String>) {
 
     val storage = openStorage(dataDir, options)
     val sync = if (options.sync) startSync(dataDir, options, storage) else null
-    val running = RunningApp(storage, sync)
+    // Le dernier enregistrement de l'éditeur se fait quand la fenêtre se ferme : attendu avant
+    // de fermer les données
+    val writes = PendingWrites()
+    val running = RunningApp(storage, sync, writes)
     // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
     // réseau, retire son canal de commandes et ferme sa base
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
@@ -63,7 +67,7 @@ fun main(args: Array<String>) {
                 HeadlessRunner().run()
                 true
             } else {
-                runWindow(options, storage, sync?.service)
+                runWindow(options, storage, sync?.service, writes)
             }
         } finally {
             running.close()
@@ -105,20 +109,31 @@ private class RunningSync(val service: SyncService, private val control: Control
 }
 
 /**
- * Ce que l'app tient ouvert, fermé dans l'ordre (une seule fois) : la synchro, puis les données.
+ * Ce que l'app tient ouvert, fermé dans l'ordre (une seule fois) : les derniers enregistrements
+ * attendus, la synchro, puis les données.
  */
-private class RunningApp(private val storage: NotesStorage, private val sync: RunningSync?) {
+private class RunningApp(
+    private val storage: NotesStorage,
+    private val sync: RunningSync?,
+    private val writes: PendingWrites,
+) {
     private val closed = AtomicBoolean(false)
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
         try {
+            if (!writes.awaitAll(WRITES_TIMEOUT_MILLIS)) {
+                AppLog.warning("Arrêt avant la fin d'un enregistrement")
+            }
             sync?.close()
         } finally {
             storage.close()
         }
     }
 }
+
+/** Le temps laissé au dernier enregistrement de l'éditeur avant l'arrêt. */
+private const val WRITES_TIMEOUT_MILLIS = 5_000L
 
 /**
  * Ouvre les données de l'app (clé, base chiffrée, pièces jointes), en les créant au premier
@@ -231,12 +246,17 @@ const val EXIT_ALREADY_RUNNING = 4
 const val EXIT_DATA_UNAVAILABLE = 5
 
 /** Ouvre la fenêtre principale ; renvoie false si la capture demandée par `--capture` a échoué. */
-private fun runWindow(options: LaunchOptions, storage: NotesStorage, sync: SyncService?): Boolean {
+private fun runWindow(
+    options: LaunchOptions,
+    storage: NotesStorage,
+    sync: SyncService?,
+    writes: PendingWrites,
+): Boolean {
     var success = true
     // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
     // (synchro fermée, code de sortie)
     application(exitProcessOnExit = false) {
-        MainWindow(options, storage, sync, onCaptureFailed = { success = false })
+        MainWindow(options, storage, sync, writes, onCaptureFailed = { success = false })
     }
     return success
 }
@@ -246,6 +266,7 @@ private fun ApplicationScope.MainWindow(
     options: LaunchOptions,
     storage: NotesStorage,
     sync: SyncService?,
+    writes: PendingWrites,
     onCaptureFailed: () -> Unit,
 ) {
     val state = rememberWindowState(width = 960.dp, height = 680.dp)
@@ -266,6 +287,8 @@ private fun ApplicationScope.MainWindow(
             sync = sync,
             showDevices = options.showDevices,
             shortcuts = shortcuts,
+            writes = writes,
+            openNote = options.openNote,
         )
         LaunchedEffect(Unit) {
             // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus

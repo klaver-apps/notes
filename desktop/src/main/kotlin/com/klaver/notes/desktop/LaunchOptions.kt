@@ -21,6 +21,7 @@ import java.io.File
  * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
  * --sample-data             remplit une base vide avec le jeu de notes d'essai
  * --theme <choix>           thème : system (défaut, celui de la session), light ou dark
+ * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
  * --help                    affiche l'aide
  * ```
  *
@@ -39,6 +40,7 @@ data class LaunchOptions(
     val keyStore: KeyStorePreference = KeyStorePreference.AUTO,
     val sampleData: Boolean = false,
     val theme: ArdoiseThemeMode = ArdoiseThemeMode.System,
+    val openNote: String? = null,
     val help: Boolean = false,
 ) {
     companion object {
@@ -68,6 +70,7 @@ data class LaunchOptions(
               --sample-data             remplit une base vide avec le jeu de notes d'essai (jamais le dossier
                                         de données de l'utilisateur)
               --theme <choix>           thème : system (défaut, celui de la session), light ou dark
+              --open-note <identité>    ouvre cette note dans l'éditeur au lancement (essais, captures)
               --help                    affiche cette aide
             """
                 .trimIndent()
@@ -122,6 +125,7 @@ data class LaunchOptions(
                         "--key-store" -> options.copy(keyStore = KeyStorePreference.parse(value()))
                         "--sample-data" -> options.copy(sampleData = true)
                         "--theme" -> options.copy(theme = parseTheme(value()))
+                        "--open-note" -> options.copy(openNote = value())
                         "--help",
                         "-h" -> options.copy(help = true)
                         else -> throw IllegalArgumentException("Option inconnue : $arg")
@@ -133,6 +137,9 @@ data class LaunchOptions(
             }
             require(!(options.headless && options.showDevices)) {
                 "--devices demande une fenêtre : incompatible avec --headless"
+            }
+            require(!(options.headless && options.openNote != null)) {
+                "--open-note demande une fenêtre : incompatible avec --headless"
             }
             return options
         }

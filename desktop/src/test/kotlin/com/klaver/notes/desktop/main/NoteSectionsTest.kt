@@ -3,12 +3,10 @@ package com.klaver.notes.desktop.main
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.klaver.notes.desktop.data.StoredNote
-import com.klaver.notes.desktop.editor.follow
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteColor
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
-import com.klaver.notes.shared.model.NoteSpan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -85,22 +83,5 @@ class NoteSectionsTest {
         assertNull(parseColor("bleu"))
         assertTrue(needsLightInk(parseColor(NoteColor.STORM.dark)!!))
         assertTrue(!needsLightInk(parseColor(NoteColor.STORM.light)!!))
-    }
-
-    @Test
-    fun theFormattingFollowsTheTextTyped() {
-        val bold = NoteSpan(6, 11, bold = true)
-        val spans = listOf(bold)
-        // Typed before: moved; inside: longer; after: unchanged
-        assertEquals(
-            listOf(bold.copy(start = 8, end = 13)),
-            spans.follow("Hello world", "A Hello world"),
-        )
-        assertEquals(listOf(bold.copy(end = 13)), spans.follow("Hello world", "Hello wo--rld"))
-        assertEquals(spans, spans.follow("Hello world", "Hello world !"))
-        // Its text removed: gone
-        assertEquals(emptyList<NoteSpan>(), spans.follow("Hello world", "Hello "))
-        // Cut by the change: shorter
-        assertEquals(listOf(bold.copy(end = 8)), spans.follow("Hello world", "Hello wo"))
     }
 }

@@ -58,6 +58,8 @@ class LaunchOptionsTest {
                 arrayOf("--capture-delay", "abc"),
                 arrayOf("--headless", "--capture", "/tmp/a.png"),
                 arrayOf("--headless", "--devices"),
+                arrayOf("--headless", "--open-note", "5a3b1e00000000000000000000000001"),
+                arrayOf("--open-note"),
                 arrayOf("--sync-port", "70000"),
                 arrayOf("--sync-port", "x"),
                 arrayOf("--control"),
@@ -96,5 +98,14 @@ class LaunchOptionsTest {
         assertThrows(IllegalArgumentException::class.java) {
             LaunchOptions.parse(emptyArray(), mapOf(KeyStorePreference.ENV to "nowhere"))
         }
+    }
+
+    @Test
+    fun parsesTheNoteToOpen() {
+        assertEquals(null, LaunchOptions.parse(emptyArray()).openNote)
+        assertEquals(
+            "5a3b1e00000000000000000000000001",
+            LaunchOptions.parse(arrayOf("--open-note=5a3b1e00000000000000000000000001")).openNote,
+        )
     }
 }

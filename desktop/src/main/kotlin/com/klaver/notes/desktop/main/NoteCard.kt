@@ -41,9 +41,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +55,8 @@ import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.ardoiseColors
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.StoredNote
+import com.klaver.notes.desktop.editor.richText
+import com.klaver.notes.desktop.editor.toStyleRuns
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.attachments_count
 import com.klaver.notes.desktop.resources.cant_load_image
@@ -544,36 +543,7 @@ private fun LabelTag(
 @Composable
 private fun formatted(body: String, spans: List<NoteSpan>): AnnotatedString {
     val link = ArdoiseTheme.colors.link
-    return remember(body, spans, link) {
-        buildAnnotatedString {
-            append(body)
-            spans.forEach { span ->
-                val start = span.start.coerceIn(0, body.length)
-                val end = span.end.coerceIn(start, body.length)
-                if (start == end) return@forEach
-                addStyle(
-                    SpanStyle(
-                        fontWeight = if (span.bold) FontWeight.Bold else null,
-                        fontStyle = if (span.italic) FontStyle.Italic else null,
-                        fontFamily = if (span.monospace) FontFamily.Monospace else null,
-                        textDecoration =
-                            when {
-                                span.strikethrough && span.link ->
-                                    TextDecoration.combine(
-                                        listOf(TextDecoration.LineThrough, TextDecoration.Underline)
-                                    )
-                                span.strikethrough -> TextDecoration.LineThrough
-                                span.link -> TextDecoration.Underline
-                                else -> null
-                            },
-                        color = if (span.link) link else Color.Unspecified,
-                    ),
-                    start,
-                    end,
-                )
-            }
-        }
-    }
+    return remember(body, spans, link) { richText(body, spans.toStyleRuns(), link) }
 }
 
 /** [text] with the occurrences of [keyword] highlighted. */
