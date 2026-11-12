@@ -1,0 +1,369 @@
+package com.klaver.notes.desktop.sync
+
+import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.data.TestDataDir
+import com.klaver.notes.desktop.data.containsPlainText
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.engine.SyncEnd
+import com.klaver.notes.shared.sync.engine.SyncRunner
+import com.klaver.notes.shared.sync.engine.SyncSession
+import com.klaver.notes.shared.transport.DeviceIdentity
+import com.klaver.notes.shared.transport.DeviceKind
+import com.klaver.notes.shared.transport.LocalDevice
+import com.klaver.notes.shared.transport.MemoryPairedDeviceStore
+import com.klaver.notes.shared.transport.PairedDevice
+import com.klaver.notes.shared.transport.PairingSession
+import com.klaver.notes.shared.transport.SelfSignedCertificate
+import com.klaver.notes.shared.transport.SyncClient
+import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The synchronisation of the app, with its real data on both sides: the computer is the service of
+ * the app over its encrypted database; the phone is played by a second data folder of the app,
+ * which calls the computer as a phone does ([SyncClient], [SyncRunner]).
+ */
+class SyncSynchronisationTest {
+    private val computerDir = TestDataDir("notes-sync-computer")
+    private val phoneDir = TestDataDir("notes-sync-phone")
+    private val computer: NotesStorage = computerDir.open()
+    private val phone: NotesStorage = phoneDir.open()
+    private val service =
+        SyncService(
+            computerDir.dir,
+            SyncOptions(port = 0, discovery = false),
+            computer.identityStore(),
+            computer,
+        )
+    private val control = ControlSocket(computerDir.dir, service, computer)
+    private val phoneDevice = newPhone("Pixel")
+    private val phoneDevices = MemoryPairedDeviceStore()
+    private val client = SyncClient(phoneDevice, phoneDevices)
+    private val phoneStore = DesktopSyncStore(phone)
+    private val sessions = ArrayList<Session>()
+
+    private class Session(val runner: SyncRunner) {
+        val ended = LinkedBlockingQueue<SyncEnd>()
+    }
+
+    @After
+    fun cleanUp() {
+        sessions.forEach { it.runner.close() }
+        control.close()
+        service.close()
+        computer.close()
+        phone.close()
+        computerDir.delete()
+        phoneDir.delete()
+    }
+
+    private val address: InetSocketAddress
+        get() = InetSocketAddress(InetAddress.getLoopbackAddress(), service.state.value.port!!)
+
+    private fun pair(): PairedDevice {
+        service.start()
+        assertEquals("ok", control.execute("pairing open"))
+        val session = client.pair(address)
+        session.accept()
+        assertEquals("ok", control.execute("pairing accept ${session.code}"))
+        assertEquals(PairingSession.Result.PAIRED, session.await())
+        waitUntil {
+            service.state.value.devices.isNotEmpty() && service.state.value.pairing == null
+        }
+        assertEquals("ok", control.execute("pairing close"))
+        return phoneDevices.all().single()
+    }
+
+    /** The phone opens a channel and synchronises on it until the channel is closed. */
+    private fun connect(computer: PairedDevice): Session {
+        val connection = client.connect(computer)
+        val runner =
+            SyncRunner(
+                connection,
+                SyncSession(phoneStore, phoneDevice.id, computer.id, System::currentTimeMillis),
+            )
+        val session = Session(runner)
+        sessions += session
+        thread(isDaemon = true) { session.ended += runner.run() }
+        return session
+    }
+
+    private fun Session.settle() {
+        assertTrue("the phone is not up to date", runner.awaitSettled(20_000))
+        assertTrue("the computer is not up to date", service.awaitSettled(20_000))
+    }
+
+    private fun NotesStorage.notes() =
+        database.readBlocking { allNotes() }.associate { it.id to it.note }
+
+    private fun NotesStorage.labels() =
+        database.readBlocking { labels() }.map { Triple(it.id, it.value, it.order) }
+
+    @Test
+    fun firstSynchronisationGivesEachDeviceEverythingOfTheOther() {
+        SampleData.fill(computer)
+        val written =
+            phone.database.writeBlocking {
+                addLabel("Du téléphone")
+                createNote(
+                    Note(
+                        title = "Note du téléphone",
+                        body = "texte",
+                        labels = listOf("Du téléphone"),
+                    )
+                )
+            }
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+
+        assertEquals(computer.notes(), phone.notes())
+        assertEquals(21, phone.notes().size)
+        assertEquals(computer.labels(), phone.labels())
+        assertNotNull(computer.notes()[written.id])
+        // Hidden notes, the bin and the archive are synchronised like the rest
+        assertEquals(4, phone.notes().values.count { it.hidden })
+        assertTrue(phone.notes().values.any { it.folder == NoteFolder.DELETED })
+        // The files of the notes came, with the same content, and are encrypted on the phone too
+        val files = computer.database.readBlocking { attachments() }
+        assertEquals(7, files.size)
+        for (file in files) {
+            assertArrayEquals(
+                file.name,
+                computer.attachments.readBytes(file.kind, file.name),
+                phone.attachments.readBytes(file.kind, file.name),
+            )
+        }
+        assertEquals(emptyList<Any>(), phoneStore.pendingAttachments())
+        // The screen is told
+        val row = service.state.value.devices.single()
+        assertTrue(row.connected)
+        assertTrue(row.upToDate)
+        assertNotNull(row.lastSync)
+        assertNull(row.problem)
+        // Nothing of the notes is readable in the folder of the phone
+        assertFalse(containsPlainText(phoneDir.dir, "Note du téléphone"))
+    }
+
+    @Test
+    fun changesMadeWhileConnectedGoBothWaysAtOnce() {
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+
+        // On the computer, as its window does (suspend functions of the database)
+        val id =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Courses", body = "Lait")).id
+            }
+        waitUntil { phone.notes()[id]?.body == "Lait" }
+        // On the phone
+        phone.database.writeBlocking { putNote(id, Note(title = "Courses", body = "Lait\nPain")) }
+        session.runner.localChanged()
+        waitUntil { computer.notes()[id]?.body == "Lait\nPain" }
+        // Put in the bin on the computer, then deleted for good
+        computer.database.writeBlocking { updateNote(id) { it.copy(folder = NoteFolder.DELETED) } }
+        waitUntil { phone.notes()[id]?.folder == NoteFolder.DELETED }
+        computer.database.writeBlocking { deleteNote(id) }
+        waitUntil { id !in phone.notes() }
+        session.settle()
+        // Its trace is not needed any more once the phone has got it
+        waitUntil { computer.database.readBlocking { deletedNote(id) } == null }
+    }
+
+    @Test
+    fun noteChangedOnBothDevicesWhileApartIsMerged() {
+        val paired = pair()
+        val id =
+            computer.database.writeBlocking {
+                createNote(
+                        Note(
+                            title = "Voyage",
+                            body = "Train\nHôtel\nValise",
+                            modifiedTimestamp = 10,
+                        )
+                    )
+                    .id
+            }
+        connect(paired).also { it.settle() }.runner.close()
+        waitUntil { !service.state.value.devices.single().connected }
+
+        computer.database.writeBlocking {
+            putNote(
+                id,
+                Note(
+                    title = "Voyage",
+                    body = "Train réservé\nHôtel\nValise",
+                    modifiedTimestamp = 20,
+                ),
+            )
+        }
+        phone.database.writeBlocking {
+            putNote(
+                id,
+                Note(
+                    title = "Voyage",
+                    body = "Train\nHôtel\nValise\nPasseport",
+                    modifiedTimestamp = 21,
+                ),
+            )
+        }
+        connect(paired).settle()
+
+        assertEquals("Train réservé\nHôtel\nValise\nPasseport", computer.notes()[id]?.body)
+        assertEquals(computer.notes(), phone.notes())
+    }
+
+    @Test
+    fun labelRenamedOnTheComputerIsRenamedOnThePhone() {
+        val paired = pair()
+        computer.database.writeBlocking {
+            addLabel("Travail")
+            createNote(Note(title = "Réunion", labels = listOf("Travail")))
+        }
+        val session = connect(paired)
+        session.settle()
+        assertEquals(listOf("Travail"), phone.labels().map { it.second })
+
+        computer.database.writeBlocking { renameLabel("Travail", "Boulot") }
+        waitUntil { phone.labels().map { it.second } == listOf("Boulot") }
+        session.settle()
+        assertEquals(listOf("Boulot"), phone.notes().values.single().labels)
+        assertEquals(computer.labels(), phone.labels())
+    }
+
+    @Test
+    fun noteOpenInTheEditorOfTheComputerIsMergedOnceClosed() {
+        val paired = pair()
+        val id =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Liste", body = "Un\nDeux", modifiedTimestamp = 10)).id
+            }
+        val session = connect(paired)
+        session.settle()
+
+        assertEquals("ok", control.execute("edit begin $id"))
+        phone.database.writeBlocking {
+            putNote(id, Note(title = "Liste", body = "Un\nDeux\nTrois", modifiedTimestamp = 20))
+        }
+        session.runner.localChanged()
+        Thread.sleep(500)
+        // Not written under the editor, and the computer doesn't say it is up to date
+        assertEquals("Un\nDeux", computer.notes()[id]?.body)
+        assertFalse(service.state.value.devices.single().upToDate)
+
+        // The editor saves what was typed, then closes
+        computer.database.writeBlocking {
+            putNote(id, Note(title = "Liste", body = "Zéro\nUn\nDeux", modifiedTimestamp = 21))
+        }
+        assertEquals("ok", control.execute("edit end $id"))
+        waitUntil { computer.notes()[id]?.body == "Zéro\nUn\nDeux\nTrois" }
+        session.settle()
+        assertEquals(computer.notes(), phone.notes())
+    }
+
+    @Test
+    fun fileAddedOnThePhoneComesWithItsNote() {
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+
+        val content = ByteArray(700_000) { (it * 11).toByte() }
+        val source = File(phoneDir.dir, "source.bin").apply { writeBytes(content) }
+        phone.attachments.add(AttachmentKind.FILE, "rapport.pdf", source)
+        source.delete()
+        val id =
+            phone.database.writeBlocking {
+                createNote(
+                        Note(
+                            title = "Rapport",
+                            files = listOf(NoteFile("rapport.pdf", "Rapport.pdf")),
+                        )
+                    )
+                    .id
+            }
+        session.runner.localChanged()
+        waitUntil { computer.notes()[id] != null }
+        session.settle()
+        assertArrayEquals(
+            content,
+            computer.attachments.readBytes(AttachmentKind.FILE, "rapport.pdf"),
+        )
+    }
+
+    @Test
+    fun forgottenPhoneLeavesNothingBehindAndStartsAgainWhenPairedAgain() {
+        val paired = pair()
+        val id = computer.database.writeBlocking { createNote(Note(title = "Gardée")).id }
+        val session = connect(paired)
+        session.settle()
+        assertEquals(1, computer.database.readBlocking { devices() }.size)
+        assertNotNull(computer.database.readBlocking { noteBase(phoneDevice.id, id) })
+
+        assertTrue(service.forget(phoneDevice.id))
+        session.ended.poll(10, TimeUnit.SECONDS) ?: error("The session goes on")
+        waitUntil { computer.database.readBlocking { devices() }.isEmpty() }
+        assertNull(computer.database.readBlocking { noteBase(phoneDevice.id, id) })
+        // The notes stay on both devices
+        assertNotNull(computer.notes()[id])
+        assertNotNull(phone.notes()[id])
+    }
+
+    @Test
+    fun commandsOfTheTrialsDoWhatAUserWould() {
+        service.start()
+        val created = control.execute("""note create {"title":"Par commande","body":"Texte"}""")
+        assertTrue(created, created.startsWith("ok\n"))
+        val id = created.removePrefix("ok\n")
+        assertEquals("Texte", computer.notes()[id]?.body)
+        assertEquals(
+            "ok",
+            control.execute("""note update $id {"title":"Par commande","body":"Autre"}"""),
+        )
+        assertTrue("Autre" in control.execute("note get $id"))
+        assertEquals("ok", control.execute("label add À faire"))
+        assertEquals("ok", control.execute("""label rename ["À faire", "Fait"]"""))
+        assertEquals(listOf("Fait"), computer.labels().map { it.second })
+        assertEquals("ok", control.execute("label delete Fait"))
+        val file = File(computerDir.dir, "image.png").apply { writeBytes(ByteArray(10) { 7 }) }
+        val added = control.execute("attachment add image ${file.path}")
+        assertTrue(added, added.startsWith("ok\n") && added.endsWith(".png"))
+        assertTrue(
+            "\"size\":10" in control.execute("attachment info IMAGE ${added.removePrefix("ok\n")}")
+        )
+        assertEquals("ok", control.execute("note delete $id"))
+        assertEquals("error: unknown note", control.execute("note delete $id"))
+        assertEquals(
+            "not the JSON of a note",
+            assertThrows(IllegalArgumentException::class.java) {
+                    control.execute("note create nothing")
+                }
+                .message,
+        )
+        assertEquals("error: not up to date", control.execute("sync wait 10"))
+    }
+
+    private fun newPhone(name: String): LocalDevice {
+        val keyPair = SelfSignedCertificate.generateKeyPair()
+        val identity =
+            DeviceIdentity(keyPair.private, SelfSignedCertificate.generate(keyPair, "Notes test"))
+        return LocalDevice(identity, name, DeviceKind.PHONE)
+    }
+}

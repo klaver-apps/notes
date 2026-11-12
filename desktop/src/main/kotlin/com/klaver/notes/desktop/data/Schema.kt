@@ -31,9 +31,11 @@ internal class Migration(val version: Int, val migrate: (Sql) -> Unit)
  * - `Attachment`: the fingerprint of the file of each attachment (`AttachmentHash` on Android)
  * - `Device`, `NoteBase`: per paired device, where the synchronisation stands and the bases of the
  *   three-way merge (sous-étape 04)
+ * - `PendingAttachment` (version 2): the files that notes received name and that this computer
+ *   doesn't hold yet, with the fingerprint they were announced with (sous-étape 07)
  */
 internal object Schema {
-    const val VERSION = 1
+    const val VERSION = 2
 
     private val V1 =
         listOf(
@@ -115,8 +117,24 @@ internal object Schema {
             """,
         )
 
+    private val V2 =
+        listOf(
+            """
+            CREATE TABLE PendingAttachment (
+                kind TEXT NOT NULL,
+                name TEXT NOT NULL,
+                sha256 TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                PRIMARY KEY (kind, name)
+            )
+            """
+        )
+
     val MIGRATIONS: List<Migration> =
-        listOf(Migration(1) { sql -> V1.forEach { sql.execute(it.trimIndent()) } })
+        listOf(
+            Migration(1) { sql -> V1.forEach { sql.execute(it.trimIndent()) } },
+            Migration(2) { sql -> V2.forEach { sql.execute(it.trimIndent()) } },
+        )
 
     fun version(sql: Sql): Int = sql.long("PRAGMA user_version").toInt()
 

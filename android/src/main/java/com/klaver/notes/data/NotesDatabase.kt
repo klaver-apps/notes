@@ -30,7 +30,10 @@ import com.klaver.notes.data.sync.DeletedLabel
 import com.klaver.notes.data.sync.DeletedNote
 import com.klaver.notes.data.sync.LabelSync
 import com.klaver.notes.data.sync.NoteSync
+import com.klaver.notes.data.sync.PendingAttachment
 import com.klaver.notes.data.sync.SyncDao
+import com.klaver.notes.data.sync.SyncDevice
+import com.klaver.notes.data.sync.SyncNoteBase
 import com.klaver.notes.data.sync.SyncState
 import com.klaver.notes.data.sync.SyncTracking
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
@@ -56,8 +59,11 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
             DeletedLabel::class,
             SyncState::class,
             AttachmentHash::class,
+            SyncDevice::class,
+            SyncNoteBase::class,
+            PendingAttachment::class,
         ],
-    version = 14,
+    version = 15,
 )
 abstract class NotesDatabase : RoomDatabase() {
 
@@ -365,6 +371,7 @@ abstract class NotesDatabase : RoomDatabase() {
                     Migration12,
                     Migration13,
                     Migration14,
+                    Migration15,
                 )
 
         @VisibleForTesting
@@ -611,6 +618,18 @@ abstract class NotesDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 SyncTracking.TABLES.forEach { db.execSQL(it) }
                 SyncTracking.install(db)
+            }
+        }
+
+        /**
+         * What the synchronisation keeps for each paired device ([SyncDevice], [SyncNoteBase]) and
+         * the files it still has to get ([PendingAttachment]): three new tables, empty. The notes
+         * and the labels are not touched. Run again (the version set back), it keeps what is there.
+         */
+        object Migration15 : Migration(14, 15) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+                SyncTracking.DEVICE_TABLES.forEach { db.execSQL(it) }
             }
         }
     }

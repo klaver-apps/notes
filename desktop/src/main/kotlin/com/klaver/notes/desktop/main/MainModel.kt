@@ -627,6 +627,14 @@ class MainModel(
         }
 
     /**
+     * An editor holds the note [id] (it will save it whole): what the synchronisation receives for
+     * it waits until [endEditing], after the last save of the editor. See `EditingNotes`.
+     */
+    fun beginEditing(id: String) = database.editing.begin(id)
+
+    fun endEditing(id: String) = database.editing.end(id)
+
+    /**
      * Runs [block] in the scope of the main window: it goes on when the screen that asked for it is
      * left (the last save of the editor).
      */

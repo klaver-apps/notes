@@ -57,8 +57,11 @@ data class LaunchOptions(
               --devices                 ouvre la fenêtre sur l'écran des appareils
               --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
                                         status | pairing open | pairing close | pairing accept <code> |
-                                        pairing reject | forget <identité> | send <identité> <texte> | received |
-                                        data status | data dump
+                                        pairing reject | forget <identité> | sync wait [<ms>] |
+                                        data status | data dump ; pour les essais (jamais sur les données
+                                        de l'utilisateur) : note create|update|delete|get, label
+                                        add|rename|delete, attachment add|info, edit begin|end
+                                        (voir ControlSocket)
               --key-store <choix>       où garder la clé des données : auto (défaut : le portefeuille du bureau
                                         pour le dossier de données de l'utilisateur, un fichier sinon), wallet
                                         ou file (défaut : ${'$'}${KeyStorePreference.ENV})

@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.Label
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -232,7 +233,115 @@ abstract class SyncDao(private val database: NotesDatabase) {
         return true
     }
 
+    /** The labels with their order, the highest first, then by text (as the lists show them). */
+    @Query("SELECT * FROM Label ORDER BY `order` DESC, value ASC")
+    abstract suspend fun getLabels(): List<Label>
+
+    // Sending again
+
+    /** Adds one to the counter of the changes. */
+    @Query("UPDATE SyncState SET revision = revision + 1 WHERE id = 0")
+    abstract suspend fun bumpRevision()
+
+    @Query(
+        "UPDATE NoteSync SET revision = (SELECT revision FROM SyncState WHERE id = 0), origin = NULL WHERE syncId = :syncId"
+    )
+    abstract suspend fun stampNote(syncId: String): Int
+
+    @Query(
+        "INSERT OR REPLACE INTO DeletedNote (syncId, noteId, revision, deletedTimestamp, origin) VALUES (:syncId, COALESCE((SELECT noteId FROM DeletedNote WHERE syncId = :syncId), 0), (SELECT revision FROM SyncState WHERE id = 0), COALESCE((SELECT deletedTimestamp FROM DeletedNote WHERE syncId = :syncId), :timestamp), NULL)"
+    )
+    abstract suspend fun stampDeletedNote(syncId: String, timestamp: Long)
+
+    /**
+     * Marks the note of identity [syncId] as changed on this device without changing it, or the
+     * trace of its deletion if this device doesn't have the note (made if there is none): it takes
+     * a new revision and is sent to the other devices like any change (`NoteWrite.Touch`).
+     */
+    @Transaction
+    open suspend fun touchNote(syncId: String, timestamp: Long) {
+        require(syncId.isSyncId()) { "Not an identity: '$syncId'" }
+        bumpRevision()
+        if (stampNote(syncId) == 0) stampDeletedNote(syncId, timestamp)
+    }
+
+    // Paired devices: where the synchronisation stands, bases of the merges (version 15)
+
+    @Query("SELECT * FROM SyncDevice WHERE device = :device")
+    abstract suspend fun getDevice(device: String): SyncDevice?
+
+    @Query("SELECT * FROM SyncDevice ORDER BY device")
+    abstract suspend fun getDevices(): List<SyncDevice>
+
+    /** [getDevices], each time something kept for a device changes. */
+    @Query("SELECT * FROM SyncDevice ORDER BY device")
+    abstract fun observeDevices(): Flow<List<SyncDevice>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putDevice(device: SyncDevice)
+
+    @Query("DELETE FROM SyncDevice WHERE device = :device")
+    abstract suspend fun deleteDevice(device: String)
+
+    @Query("SELECT content FROM SyncNoteBase WHERE device = :device AND syncId = :syncId")
+    abstract suspend fun getNoteBase(device: String, syncId: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putNoteBase(base: SyncNoteBase)
+
+    @Query("DELETE FROM SyncNoteBase WHERE device = :device AND syncId = :syncId")
+    abstract suspend fun deleteNoteBase(device: String, syncId: String)
+
+    @Query("DELETE FROM SyncNoteBase WHERE device = :device")
+    abstract suspend fun deleteNoteBases(device: String)
+
+    @Query("SELECT COUNT(*) FROM SyncNoteBase WHERE device = :device")
+    abstract suspend fun countNoteBases(device: String): Int
+
+    @Query("UPDATE NoteSync SET origin = NULL WHERE origin = :origin")
+    abstract suspend fun clearNoteOrigin(origin: String)
+
+    @Query("UPDATE DeletedNote SET origin = NULL WHERE origin = :origin")
+    abstract suspend fun clearDeletedNoteOrigin(origin: String)
+
+    @Query("UPDATE LabelSync SET origin = NULL WHERE origin = :origin")
+    abstract suspend fun clearLabelOrigin(origin: String)
+
+    @Query("UPDATE DeletedLabel SET origin = NULL WHERE origin = :origin")
+    abstract suspend fun clearDeletedLabelOrigin(origin: String)
+
+    /**
+     * Forgets everything kept for [device] (where the synchronisation stood, the bases), and that
+     * the notes and the labels received from it came from it: they are sent to it like the others
+     * if it comes back. For a device that is not paired any more, or whose database was made anew:
+     * everything is compared again, which loses nothing.
+     */
+    @Transaction
+    open suspend fun forgetDevice(device: String) {
+        deleteDevice(device)
+        deleteNoteBases(device)
+        clearNoteOrigin(device)
+        clearDeletedNoteOrigin(device)
+        clearLabelOrigin(device)
+        clearDeletedLabelOrigin(device)
+    }
+
+    /** [forgetDevice] for every device something is kept for that is not in [paired]. */
+    @Transaction
+    open suspend fun retainDevices(paired: Set<String>) {
+        getDevices().filter { it.device !in paired }.forEach { forgetDevice(it.device) }
+    }
+
     // Attachments
+
+    @Query("SELECT * FROM PendingAttachment ORDER BY subfolder, name")
+    abstract suspend fun getPendingAttachments(): List<PendingAttachment>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putPendingAttachment(attachment: PendingAttachment)
+
+    @Query("DELETE FROM PendingAttachment WHERE subfolder = :subfolder AND name = :name")
+    abstract suspend fun deletePendingAttachment(subfolder: String, name: String)
 
     @Query("SELECT * FROM AttachmentHash WHERE subfolder = :subfolder AND name = :name")
     abstract suspend fun getAttachmentHash(subfolder: String, name: String): AttachmentHash?

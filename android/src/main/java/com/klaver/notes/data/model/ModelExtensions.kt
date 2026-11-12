@@ -54,6 +54,26 @@ fun String.getNoteIdFromUrl(): Long {
     return substringAfter(NOTE_URL_PREFIX).substringBefore("/").toLong()
 }
 
+/**
+ * The note a link names: its id on this device (digits, [getNoteIdFromUrl]), or, for a link that
+ * came with a note received from another device, its identity on every device
+ * ([com.klaver.notes.data.sync.NoteSync.syncId], 32 characters).
+ */
+fun String.getNoteLinkTarget(): String = substringAfter(NOTE_URL_PREFIX).substringBefore("/")
+
+/** The id on this device of the note a link names, `null` if it names it by its identity. */
+fun String.getNoteIdFromUrlOrNull(): Long? = getNoteLinkTarget().toLongOrNull()
+
+/** A link to the note of this identity on every device, as the devices exchange it. */
+fun String.createNoteUrl(type: Type): String {
+    val postfix =
+        when (type) {
+            Type.LIST -> NOTE_URL_POSTFIX_LIST
+            Type.NOTE -> NOTE_URL_POSTFIX_NOTE
+        }
+    return "$NOTE_URL_PREFIX$this$postfix"
+}
+
 fun String.getNoteTypeFromUrl(): Type {
     return Type.valueOf(substringAfterLast("/"))
 }

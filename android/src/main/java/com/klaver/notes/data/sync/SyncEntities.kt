@@ -100,3 +100,48 @@ data class AttachmentHash(
     val size: Long,
     val lastModified: Long,
 )
+
+/**
+ * Where the synchronisation stands with a paired device (table added by the version 15).
+ *
+ * @property device the identity of the device (`PairedDevice.id`, the `origin` of its changes)
+ * @property databaseId the identity of its database that [receivedRevision] is about
+ * @property receivedRevision the revision of the device up to which its changes are applied here
+ * @property acknowledgedRevision the revision of this phone up to which the device acknowledged the
+ *   changes: the traces of deletion up to it are not needed for it any more
+ * @property lastSyncTimestamp when both last had everything of each other (milliseconds), `null` if
+ *   never
+ * @property labelsBase the labels both devices held after the last merge of their labels (JSON,
+ *   `List<SyncLabel>`), the base of the next one; `null` if none
+ */
+@Entity
+data class SyncDevice(
+    @PrimaryKey val device: String,
+    val databaseId: String?,
+    val receivedRevision: Long,
+    val acknowledgedRevision: Long,
+    val lastSyncTimestamp: Long?,
+    val labelsBase: String?,
+)
+
+/**
+ * The last version of a note that this phone and a paired device both held: the base of the merge
+ * of the next versions (`mergeNote`). Its text is a copy of the note, as the synchronisation keeps
+ * it (JSON of the shared model `Note`, with the identities of its labels): not a note to show.
+ */
+@Entity(primaryKeys = ["device", "syncId"])
+data class SyncNoteBase(val device: String, val syncId: String, val content: String)
+
+/**
+ * A file that a note received names and that this phone doesn't hold yet, with the fingerprint it
+ * was announced with: asked again at each synchronisation until it is there.
+ *
+ * @property subfolder see [AttachmentHash.subfolder]
+ */
+@Entity(primaryKeys = ["subfolder", "name"])
+data class PendingAttachment(
+    val subfolder: String,
+    val name: String,
+    val sha256: String,
+    val size: Long,
+)

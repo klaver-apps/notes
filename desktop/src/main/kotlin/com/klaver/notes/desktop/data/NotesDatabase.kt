@@ -41,6 +41,9 @@ internal constructor(
     private var writer: NotesWriter? = null
     @Volatile private var closed = false
 
+    /** The notes open in an editor: what the synchronisation receives for them waits. */
+    val editing = EditingNotes()
+
     private val _changes = MutableStateFlow(0L)
 
     /** Grows after each block of [write] that wrote something. */
@@ -230,5 +233,42 @@ internal constructor(
             }
             return NotesDatabase(sql, file, clock)
         }
+    }
+}
+
+/**
+ * The notes open in an editor. An editor holds the note it shows and saves it whole: a version
+ * received from another device meanwhile would be written over by the next save, and lost for every
+ * device. So the synchronisation leaves such a note alone and merges what it received once the
+ * editor has closed it (`SyncStore.isEditing`).
+ *
+ * An editor calls [begin] when it opens a note that exists (or once it has created it), and [end]
+ * after its last save. Safe to call from any thread.
+ */
+class EditingNotes {
+    private val open = HashMap<String, Int>()
+    private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+
+    fun begin(id: String) {
+        synchronized(open) { open[id] = (open[id] ?: 0) + 1 }
+    }
+
+    fun end(id: String) {
+        synchronized(open) {
+            val count = open[id] ?: return
+            if (count <= 1) open.remove(id) else open[id] = count - 1
+        }
+        listeners.forEach { it() }
+    }
+
+    operator fun contains(id: String): Boolean = synchronized(open) { id in open }
+
+    /** [listener] is called each time a note is closed, on the thread that closed it. */
+    fun addListener(listener: () -> Unit) {
+        listeners += listener
+    }
+
+    fun removeListener(listener: () -> Unit) {
+        listeners -= listener
     }
 }

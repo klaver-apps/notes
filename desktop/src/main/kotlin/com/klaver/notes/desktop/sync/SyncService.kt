@@ -1,9 +1,13 @@
 package com.klaver.notes.desktop.sync
 
 import com.klaver.notes.desktop.AppLog
+import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.shared.sync.engine.SyncFailure
+import com.klaver.notes.shared.sync.engine.SyncProgress
+import com.klaver.notes.shared.sync.engine.SyncRunner
+import com.klaver.notes.shared.sync.engine.SyncSession
 import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.FilePairedDeviceStore
-import com.klaver.notes.shared.transport.Frame
 import com.klaver.notes.shared.transport.IdentityStore
 import com.klaver.notes.shared.transport.LocalDevice
 import com.klaver.notes.shared.transport.PairedDevice
@@ -18,10 +22,16 @@ import com.klaver.notes.shared.transport.SyncTransport
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * How the app takes part in the synchronisation on the network.
@@ -31,13 +41,35 @@ import kotlinx.coroutines.flow.update
  */
 data class SyncOptions(val port: Int = SyncTransport.PORT, val discovery: Boolean = true)
 
-/** A paired device, for the screen. */
+/**
+ * A paired device, for the screen.
+ *
+ * @property connected its channel is open: what changes on either device goes to the other at once
+ * @property upToDate with [connected]: both devices have everything of each other
+ * @property lastSync when they last had (milliseconds), `null` if never
+ * @property problem why the last synchronisation stopped, if it did
+ */
 data class DeviceRow(
     val id: String,
     val name: String,
     val kind: DeviceKind,
     val connected: Boolean,
+    val upToDate: Boolean = false,
+    val lastSync: Long? = null,
+    val problem: SyncProblem? = null,
 )
+
+/** Why the synchronisation with a device stopped. */
+enum class SyncProblem {
+    /** The other device has a newer version of Notes: this one must be updated. */
+    UPDATE_THIS_APP,
+
+    /** The other device has an older version of Notes. */
+    UPDATE_OTHER_APP,
+
+    /** It was cut short (network, unexpected answer): tried again the next time. */
+    INTERRUPTED,
+}
 
 /** A device asks to be paired: the code to compare, and whether this side has answered. */
 data class PairingRequest(val deviceName: String, val code: String, val waitingForPeer: Boolean)
@@ -70,6 +102,10 @@ enum class SyncError {
  * devices paired with it (folder `sync` of the data folder), the server that waits for them
  * ([SyncServer]), the announcement on the local network ([MdnsResponder]), and what the screens
  * show of all that ([state]).
+ *
+ * With the data of the app ([storage]), each channel a paired phone opens runs a session of
+ * synchronisation ([SyncSession] over [DesktopSyncStore]) for as long as it is open: what changes
+ * on this computer meanwhile is sent at once.
  */
 class SyncService(
     private val dataDir: File,
@@ -81,6 +117,8 @@ class SyncService(
      */
     private val identityStore: IdentityStore =
         Pkcs12IdentityStore(File(File(dataDir, SYNC_DIR), IDENTITY_FILE)),
+    /** The data to synchronise; without it (tests of the transport) the channels stay idle. */
+    private val storage: NotesStorage? = null,
 ) : AutoCloseable {
     private val syncDir = File(dataDir, SYNC_DIR)
     private val _state = MutableStateFlow(SyncState())
@@ -90,15 +128,22 @@ class SyncService(
     private var server: SyncServer? = null
     private var responder: MdnsResponder? = null
 
-    /**
-     * What is done with the channel of a paired device, on a thread of its own. The synchronisation
-     * (sous-étape 07) takes this place; until then the channel is only proved to work
-     * ([EchoHandler]).
-     */
-    @Volatile var connectionHandler: (SyncConnection) -> Unit = EchoHandler(this)::handle
+    private val store = storage?.let(::DesktopSyncStore)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var localId = ""
 
-    /** The last frames of text received by [EchoHandler], for the trials. */
-    internal val receivedTexts = ArrayDeque<String>()
+    /** The sessions running, by device. */
+    private val runners = ConcurrentHashMap<String, SyncRunner>()
+    private val progress = ConcurrentHashMap<String, SyncProgress>()
+    private val lastSync = ConcurrentHashMap<String, Long>()
+    private val problems = ConcurrentHashMap<String, SyncProblem>()
+    private val editingListener: () -> Unit = { localChanged() }
+
+    /**
+     * What is done with the channel of a paired device, on a thread of its own, for as long as it
+     * is open: the synchronisation.
+     */
+    @Volatile var connectionHandler: (SyncConnection) -> Unit = ::synchronise
 
     private val serverListener =
         object : SyncServer.Listener {
@@ -149,8 +194,10 @@ class SyncService(
                 return
             }
         val local = LocalDevice(identity, name, DeviceKind.DESKTOP)
+        localId = local.id
         val devices = FilePairedDeviceStore(File(syncDir, DEVICES_FILE))
         this.devices = devices
+        startSynchronisation(devices)
         devices.addListener { publish() }
         _state.update { it.copy(deviceName = name, deviceId = local.id) }
         val server = SyncServer(local, devices, serverListener, options.port)
@@ -223,6 +270,144 @@ class SyncService(
     fun connection(id: String): SyncConnection? =
         server?.connections?.firstOrNull { it.peer.id == id }
 
+    // --- Synchronisation ---
+
+    /**
+     * What the database keeps for the devices: forgotten with a device that is not paired any more,
+     * now and each time one is forgotten. Then follows the changes of this computer, to send them
+     * to the devices connected.
+     */
+    private fun startSynchronisation(devices: PairedDeviceStore) {
+        val storage = storage ?: return
+        val database = storage.database
+        var paired = devices.all().mapTo(HashSet()) { it.id }
+        database.writeBlocking { retainDevices(paired) }
+        for (state in database.readBlocking { this.devices() }) {
+            state.lastSyncTimestamp?.let { lastSync[state.device] = it }
+        }
+        purgeTraces()
+        devices.addListener { now ->
+            val ids = now.mapTo(HashSet()) { it.id }
+            val forgotten = paired - ids
+            paired = ids
+            for (id in forgotten) {
+                lastSync -= id
+                problems -= id
+                progress -= id
+            }
+            // On a thread of its own: the listener can be called by the interface
+            if (forgotten.isNotEmpty()) {
+                scope.launch {
+                    try {
+                        database.write { forgotten.forEach(::forgetDevice) }
+                    } catch (_: IllegalStateException) {
+                        // The app is stopping
+                    }
+                }
+            }
+        }
+        database.editing.addListener(editingListener)
+        scope.launch {
+            // A note or a label changed, on this computer or received from a device
+            database.observeRevision().collect { localChanged() }
+        }
+    }
+
+    /** Something changed on this computer: the sessions running look at it. */
+    private fun localChanged() = runners.values.forEach { it.localChanged() }
+
+    /** Runs the synchronisation with the device of [connection] until its channel is over. */
+    private fun synchronise(connection: SyncConnection) {
+        val store = store
+        val id = connection.peer.id
+        if (store == null) {
+            // Nothing to synchronise: the channel stays open and idle
+            try {
+                while (connection.receive() != null) Unit
+            } catch (_: IOException) {}
+            return
+        }
+        val session = SyncSession(store, localId, id, System::currentTimeMillis)
+        // NOTES_SYNC_TRACE=1 : le journal dit le type et la taille de chaque message, jamais son
+        // contenu
+        val trace: ((String) -> Unit)? =
+            if (System.getenv("NOTES_SYNC_TRACE") == "1") {
+                { line -> AppLog.info("Synchro ${id.take(TRACE_ID_CHARS)} $line") }
+            } else {
+                null
+            }
+        val runner = SyncRunner(connection, session, { now -> onProgress(id, now) }, trace)
+        runners[id] = runner
+        problems -= id
+        val end = runner.run()
+        // (a new channel of the same device may have taken its place already)
+        if (runners.remove(id, runner)) progress -= id
+        when {
+            end.failure == SyncFailure.UPDATE_THIS_APP -> problems[id] = SyncProblem.UPDATE_THIS_APP
+            end.failure == SyncFailure.UPDATE_OTHER_APP ->
+                problems[id] = SyncProblem.UPDATE_OTHER_APP
+            end.failure != null -> problems[id] = SyncProblem.INTERRUPTED
+            // A channel lost is not a problem to show: the phone comes and goes
+            end.error != null && end.error !is IOException -> {
+                problems[id] = SyncProblem.INTERRUPTED
+                AppLog.error(
+                    "Synchronisation interrompue avec « ${connection.peer.name} »",
+                    end.error,
+                )
+            }
+        }
+        if (end.failure != null) {
+            AppLog.warning(
+                "Synchronisation impossible avec « ${connection.peer.name} » : ${end.failure}"
+            )
+        }
+        publish()
+    }
+
+    private fun onProgress(id: String, now: SyncProgress) {
+        val before = progress.put(id, now)
+        if (now.settled && before?.settled != true) {
+            lastSync[id] = System.currentTimeMillis()
+            AppLog.info("Synchronisation à jour avec l'appareil $id")
+            purgeTraces()
+        }
+        publish()
+    }
+
+    /**
+     * Forgets the traces of deletion that every paired device has acknowledged: nobody needs them
+     * any more. They are kept as long as a paired device has not got them, however long it stays
+     * away; without any paired device, none is needed.
+     */
+    private fun purgeTraces() {
+        val database = storage?.database ?: return
+        val paired = devices?.all().orEmpty().map { it.id }
+        try {
+            database.writeBlocking {
+                val upTo =
+                    paired.minOfOrNull { device(it)?.acknowledgedRevision ?: 0 } ?: revision()
+                purgeDeletedNotes(upTo)
+                purgeDeletedLabels(upTo)
+            }
+        } catch (_: IllegalStateException) {
+            // The app is stopping
+        }
+    }
+
+    /**
+     * Waits until every device connected is up to date (trials).
+     *
+     * @return `false` if one is not within [timeoutMillis], or if none is connected
+     */
+    fun awaitSettled(timeoutMillis: Long): Boolean {
+        val running = runners.values.toList()
+        if (running.isEmpty()) return false
+        val deadline = System.nanoTime() + timeoutMillis * NANOS_PER_MILLI
+        return running.all { runner ->
+            runner.awaitSettled(((deadline - System.nanoTime()) / NANOS_PER_MILLI).coerceAtLeast(1))
+        }
+    }
+
     private fun publish(change: (SyncState) -> SyncState = { it }) {
         val server = server
         val paired: List<PairedDevice> = devices?.all().orEmpty()
@@ -236,7 +421,18 @@ class SyncService(
                     pairingOpen = server?.pairingOpen == true,
                     pairing =
                         session?.let { PairingRequest(it.peer.name, it.code, it.isWaitingForPeer) },
-                    devices = paired.map { DeviceRow(it.id, it.name, it.kind, it.id in connected) },
+                    devices =
+                        paired.map {
+                            DeviceRow(
+                                id = it.id,
+                                name = it.name,
+                                kind = it.kind,
+                                connected = it.id in connected,
+                                upToDate = it.id in connected && progress[it.id]?.settled == true,
+                                lastSync = lastSync[it.id],
+                                problem = problems[it.id],
+                            )
+                        },
                 )
         }
     }
@@ -247,6 +443,8 @@ class SyncService(
         responder = null
         server?.stop()
         server = null
+        storage?.database?.editing?.removeListener(editingListener)
+        scope.cancel()
         publish()
     }
 
@@ -272,49 +470,7 @@ class SyncService(
         }
 
         private const val DEFAULT_NAME = "Linux"
-    }
-}
-
-/**
- * Stands where the synchronisation will be (sous-étape 07): proves that the channel carries frames
- * both ways. A frame of text is sent back with [PREFIX] before it, a frame of bytes as it is. Only
- * the size of what is received goes to the log; the last texts are kept in memory for the trials.
- */
-internal class EchoHandler(private val service: SyncService) {
-    fun handle(connection: SyncConnection) {
-        try {
-            while (true) {
-                when (val frame = connection.receive() ?: return) {
-                    is Frame.Text -> {
-                        AppLog.info(
-                            "Trame de texte reçue de « ${connection.peer.name} » : " +
-                                "${frame.text.length} caractères"
-                        )
-                        synchronized(service.receivedTexts) {
-                            service.receivedTexts.addLast(frame.text.take(MAX_KEPT_LENGTH))
-                            while (service.receivedTexts.size > MAX_KEPT) {
-                                service.receivedTexts.removeFirst()
-                            }
-                        }
-                        connection.sendText(PREFIX + frame.text)
-                    }
-                    is Frame.Binary -> {
-                        AppLog.info(
-                            "Trame d'octets reçue de « ${connection.peer.name} » : " +
-                                "${frame.bytes.size} octets"
-                        )
-                        connection.sendBytes(frame.bytes)
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            // Told by onDisconnected
-        }
-    }
-
-    companion object {
-        const val PREFIX = "echo:"
-        private const val MAX_KEPT = 20
-        private const val MAX_KEPT_LENGTH = 500
+        private const val NANOS_PER_MILLI = 1_000_000L
+        private const val TRACE_ID_CHARS = 8
     }
 }

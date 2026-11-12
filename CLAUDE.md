@@ -95,8 +95,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pair
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing reject"
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing close"
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "forget <identité>"
-desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "send <identité> <texte>"  # essais du canal
-desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control received                   # derniers textes reçus
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "sync wait 30000"      # attend que les appareils connectés soient à jour
 
 # Fenêtre ouverte sur l'écran « Appareils » (les demandes d'appairage ne sont acceptées que tant qu'il est ouvert)
 ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --devices"
@@ -109,11 +108,43 @@ avahi-browse -rt _notes-sync._tcp
 - **Fichiers** : `<dossier de données>/sync/identity.p12` (clé de l'appareil, lisible par l'utilisateur seul et fermée par la clé
   des données, voir « Données ») et `sync/devices.json` (appareils appairés). Le canal de commandes est le socket Unix `control.sock` du dossier de données (dans `$XDG_RUNTIME_DIR` si le
   chemin est trop long).
-- **Côté Android (build debug seulement)**, envoyer un texte à l'appareil appairé et lire sa réponse :
-  `adb -s <série> shell am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC_SEND --es text "bonjour"`,
-  puis `adb -s <série> logcat -d -s NotesSyncDebug`. Ouvrir directement l'écran « Appareils » : extra entier
-  `notallyx.intent.extra.FRAGMENT_TO_OPEN` = `R.id.Devices` (valeur dans `android/build/intermediates/runtime_symbol_list/debug/*/R.txt`).
+- **Côté Android (build debug seulement)**, le récepteur `SyncDebugReceiver` fait par adb ce qu'un utilisateur ferait dans l'app
+  (créer, modifier, supprimer une note, appairer, synchroniser, tout lister) :
+  `adb -s <série> shell am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC --es do dump --es tag t1`,
+  réponse dans `adb -s <série> shell run-as com.klaver.notes cat files/sync-debug/result.json`. Ouvrir directement l'écran
+  « Appareils » : extra entier `notallyx.intent.extra.FRAGMENT_TO_OPEN` = `R.id.Devices` (valeur dans
+  `android/build/intermediates/runtime_symbol_list/debug/*/R.txt`).
 - Détails du protocole et de l'interface pour la synchro : `app-linux-synchro/05-transport-appairage.md`.
+
+### Synchronisation (sous-étape 07)
+
+Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncRunner`), branché sur Room (`AndroidSyncStore`,
+`SyncManager`, `SyncWorker`) et sur la base du PC (`DesktopSyncStore`, dans `SyncService`).
+
+```bash
+# Tests du moteur (dont les simulations : deux appareils, n'importe quel ordre, coupures) et des deux branchements
+./gradlew :shared:allTests --tests '*engine*'
+./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*SyncHeadlessTest*'
+./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration15Test*'
+
+# Essais de bout en bout Pixel 7 ↔ app PC (dossier de données d'essai /tmp/notes-sync-e2e, jamais le Pixel 9a)
+scripts/sync-e2e.sh --build            # tout : appairage, création, modification, suppression, conflit, étiquettes,
+                                       # pièces jointes, notes masquées, éditeur, arrière-plan, périodique, app tuée, notifications
+scripts/sync-e2e.sh creation conflit   # seulement ces scénarios (l'appairage se fait avec « appairage »)
+
+# Commandes d'essai de l'app PC lancée avec un dossier d'essai (refusées sur les données de l'utilisateur)
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control 'note create {"title":"Essai","body":"texte"}'
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "note get <id>"   # aussi : update, delete
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "attachment add image /chemin/image.png"
+```
+
+- **Quand le téléphone synchronise** (`SyncManager`) : en direct tant que Notes est à l'écran ; à la sortie, quelques secondes pour
+  finir puis une tâche sans notification s'il reste à envoyer ; toutes les 15 minutes en Wi-Fi sinon (`SyncWorker`). Le PC écoute
+  toujours et pousse ses changements sur le canal ouvert.
+- **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
+  la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait.
+- **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 2 (`desktop/schemas/2.sql`).
+- Détails (protocole, choix, limites) : `app-linux-synchro/07-synchro-bidirectionnelle.md`.
 
 ### Données (desktop)
 

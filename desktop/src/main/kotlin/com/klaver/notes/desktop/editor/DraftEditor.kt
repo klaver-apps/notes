@@ -82,8 +82,13 @@ fun DraftEditor(model: MainModel, id: String?, initial: Note) {
         delay(SAVE_DELAY_MILLIS)
         session.saveLater(note)
     }
-    // Left (Back, Échap): what is not saved yet is
-    DisposableEffect(Unit) { onDispose { session.saveLater(note) } }
+    // Left (Back, Échap): what is not saved yet is, then the note is not held by the editor
+    DisposableEffect(Unit) {
+        onDispose {
+            session.saveLater(note)
+            session.close()
+        }
+    }
     LaunchedEffect(Unit) { if (id == null) titleFocus.requestFocus() }
 
     val colors = ArdoiseTheme.colors
@@ -207,12 +212,30 @@ private class DraftSession(private val model: MainModel, id: String?, initial: N
     private var id: String? = id
     private var saved: Note = initial
 
+    /**
+     * The note the editor holds: what the synchronisation receives for it waits until the editor is
+     * closed, else the next save would write over it (`EditingNotes`).
+     */
+    private var held: String? = id?.also(model::beginEditing)
+
     fun saveLater(note: Note) {
         model.launch {
             mutex.withLock {
                 if (note == saved) return@withLock
                 id = model.saveNote(id, note)
                 saved = note
+                // A new note has its identity once it is created
+                if (held == null) held = id?.also(model::beginEditing)
+            }
+        }
+    }
+
+    /** After the last save: the note can be written by the synchronisation again. */
+    fun close() {
+        model.launch {
+            mutex.withLock {
+                held?.let(model::endEditing)
+                held = null
             }
         }
     }

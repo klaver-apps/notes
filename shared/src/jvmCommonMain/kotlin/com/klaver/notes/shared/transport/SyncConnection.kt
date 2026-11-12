@@ -65,7 +65,15 @@ internal constructor(
     private val plain: Socket = channel.plain
     private val input: DataInputStream = channel.input
     private val output: DataOutputStream = channel.output
-    private val writeLock = Any()
+    /** One frame at a time on the wire. */
+    private val writeLock = ReentrantLock()
+
+    /**
+     * When the frame being written started to be (nanoseconds), 0 when none is: a write that
+     * doesn't end means the other end doesn't read any more, and nothing else tells it (see
+     * [pingLoop]).
+     */
+    @Volatile private var writingSince = 0L
 
     /** Guards [received], [receivedBytes] and [end]; [changed] tells when one of them changes. */
     private val lock = ReentrantLock()
@@ -123,11 +131,22 @@ internal constructor(
     private fun send(kind: Int, content: ByteArray, offset: Int, length: Int) {
         if (!isOpen) throw IOException("Channel closed")
         try {
-            synchronized(writeLock) { output.writeFrame(kind, content, offset, length) }
+            write { output.writeFrame(kind, content, offset, length) }
             lastSentNanos = System.nanoTime()
         } catch (e: IOException) {
             finish(e)
             throw e
+        }
+    }
+
+    private inline fun write(block: () -> Unit) {
+        writeLock.withLock {
+            writingSince = System.nanoTime()
+            try {
+                block()
+            } finally {
+                writingSince = 0
+            }
         }
     }
 
@@ -215,9 +234,15 @@ internal constructor(
         val alreadyOver = lock.withLock { end != null }
         if (alreadyOver) return
         try {
-            synchronized(writeLock) {
+            // Not behind a frame that the other end doesn't read: the channel is then cut
+            if (!writeLock.tryLock(timings.closeMillis.toLong(), TimeUnit.MILLISECONDS)) {
+                throw IOException("Channel busy")
+            }
+            try {
                 output.writeFrame(lastKind, lastContent, 0, lastContent.size)
                 if (lastKind != FrameKind.CLOSE) output.writeFrame(FrameKind.CLOSE, EMPTY, 0, 0)
+            } finally {
+                writeLock.unlock()
             }
             // The reader goes on until the other end has seen the frame and closed its side:
             // closing the socket now could throw away what it has not read yet
@@ -226,6 +251,10 @@ internal constructor(
             plain.soTimeout = timings.closeMillis
             markEnd(null)
         } catch (_: IOException) {
+            finish(null)
+        } catch (_: InterruptedException) {
+            // The thread that closes is being stopped: no time for a last frame
+            Thread.currentThread().interrupt()
             finish(null)
         }
     }
@@ -293,10 +322,22 @@ internal constructor(
         if (message is Unpair) onUnpaired()
     }
 
+    /**
+     * Answers a "still there". Never waits behind a frame being sent: this is the thread that
+     * reads, and it must go on reading (a device that stopped reading to wait for its turn to
+     * write, while the other end does the same, would hang both). The frame being sent tells the
+     * other end that this one is there just as well.
+     */
     private fun answerPing(content: ByteArray) {
-        if (closing.get()) return
-        synchronized(writeLock) { output.writeFrame(FrameKind.PONG, content, 0, content.size) }
-        lastSentNanos = System.nanoTime()
+        if (closing.get() || !writeLock.tryLock()) return
+        try {
+            writingSince = System.nanoTime()
+            output.writeFrame(FrameKind.PONG, content, 0, content.size)
+            lastSentNanos = System.nanoTime()
+        } finally {
+            writingSince = 0
+            writeLock.unlock()
+        }
     }
 
     /**
@@ -319,10 +360,20 @@ internal constructor(
 
     private fun pingLoop() {
         val interval = TimeUnit.MILLISECONDS.toNanos(timings.pingIntervalMillis)
+        val stuck = TimeUnit.MILLISECONDS.toNanos(timings.idleMillis.toLong())
         while (!closing.get()) {
             try {
                 Thread.sleep((timings.pingIntervalMillis / PING_CHECKS).coerceAtLeast(1))
-                if (!closing.get() && System.nanoTime() - lastSentNanos >= interval) {
+                val writing = writingSince
+                if (writing != 0L) {
+                    // A frame is being sent, which says "still there" itself. One that doesn't
+                    // end: the other end doesn't read any more (gone without a word, network cut
+                    // while it was written); the channel is lost, and who writes is set free
+                    if (System.nanoTime() - writing >= stuck) {
+                        finish(IOException("The other device stopped reading"))
+                        return
+                    }
+                } else if (!closing.get() && System.nanoTime() - lastSentNanos >= interval) {
                     send(FrameKind.PING, EMPTY, 0, 0)
                 }
             } catch (_: IOException) {

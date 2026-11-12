@@ -16,6 +16,8 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import com.klaver.commons.dialogs.ConfirmationDialog
 import com.klaver.notes.R
+import com.klaver.notes.data.sync.DeviceSyncStatus
+import com.klaver.notes.data.sync.SyncProblem
 import com.klaver.notes.data.sync.transport.NetworkPermissions
 import com.klaver.notes.databinding.DialogInputBinding
 import com.klaver.notes.databinding.DialogPairingBinding
@@ -32,6 +34,8 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.DevicesViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.PairedDeviceUi
 import com.klaver.notes.presentation.viewmodel.main.fragment.PairingUi
 import com.klaver.notes.shared.transport.PairedDevice
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -150,8 +154,39 @@ class DevicesFragment : Fragment() {
                     DeviceStatus.UNREACHABLE -> R.string.sync_status_unreachable
                     DeviceStatus.INCOMPATIBLE -> R.string.sync_status_incompatible
                 }
-            group.addRow(row.device.name, getString(status)) { confirmForget(row.device) }
+            group.addRow(row.device.name, statusText(getString(status), row.sync)) {
+                confirmForget(row.device)
+            }
         }
+    }
+
+    /**
+     * Whether the device answers, then where its synchronisation stands: up to date, going on, or
+     * the date of the last one. Why it can't be done comes first.
+     */
+    private fun statusText(status: String, sync: DeviceSyncStatus?): String {
+        if (sync == null) return status
+        when (sync.problem) {
+            SyncProblem.UPDATE_THIS_APP -> return getString(R.string.sync_update_this_device)
+            SyncProblem.UPDATE_OTHER_APP -> return getString(R.string.sync_update_other_device)
+            SyncProblem.NO_PERMISSION -> return getString(R.string.sync_discovery_failed)
+            SyncProblem.INTERRUPTED -> if (!sync.connected) return getString(R.string.sync_failed)
+            SyncProblem.UNREACHABLE,
+            null -> Unit
+        }
+        val state =
+            when {
+                sync.connected && sync.upToDate -> getString(R.string.sync_status_synced)
+                sync.connected -> getString(R.string.sync_status_syncing)
+                sync.lastSync != null -> {
+                    val date =
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                            .format(Date(sync.lastSync))
+                    getString(R.string.sync_last_sync, date)
+                }
+                else -> getString(R.string.sync_never_synced)
+            }
+        return "$status · $state"
     }
 
     private fun renderNearby(group: LinearLayout, state: DevicesUiState) {

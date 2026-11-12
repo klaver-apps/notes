@@ -119,7 +119,9 @@ class DataHeadlessTest {
                 it.jsonObject.getValue("note").jsonObject["title"]?.jsonPrimitive?.content.orEmpty()
             }
         assertTrue("Codes de la maison" in titles)
-        assertEquals(1, dump.getValue("deletedNotes").jsonArray.size)
+        // The trace of the note deleted in the set of trial is gone: no device is paired, nobody
+        // needs it (sous-étape 07)
+        assertEquals(0, dump.getValue("deletedNotes").jsonArray.size)
         assertTrue("clé créée, gardée dans : fichier master.key" in log)
         assertTrue("Jeu de notes d'essai écrit : 20 notes" in log)
 

@@ -32,6 +32,7 @@ import com.klaver.notes.data.model.SpanRepresentation
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.attachmentsDifferFrom
 import com.klaver.notes.data.model.deepCopy
+import com.klaver.notes.data.sync.NotesBeingEdited
 import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity.Companion.NEW_REMINDER_ID
 import com.klaver.notes.presentation.applySpans
@@ -58,6 +59,7 @@ import com.klaver.notes.utils.getTempAudioFile
 import com.klaver.notes.utils.scheduleReminder
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +131,36 @@ open class NoteModel(
         set(value) {
             savedNote.id = value
         }
+
+    /**
+     * The note this editor holds for the synchronisation between devices ([NotesBeingEdited]): the
+     * editor saves the note whole, so a version received meanwhile waits until the editor has
+     * closed the note and written its last save. Guarded by [holdLock].
+     */
+    private var heldId = 0L
+    private val holdLock = Any()
+
+    /** The saves started and not ended yet: the note is only given back once they are. */
+    private val pendingSaves = AtomicInteger()
+    @Volatile private var cleared = false
+
+    private fun hold(noteId: Long) {
+        synchronized(holdLock) {
+            if (noteId == heldId) return
+            if (heldId != 0L) NotesBeingEdited.end(heldId)
+            heldId = noteId
+            if (noteId != 0L) NotesBeingEdited.begin(noteId)
+        }
+    }
+
+    private fun release() = hold(0L)
+
+    override fun onCleared() {
+        cleared = true
+        // A save still running writes the note the editor shows: it gives it back when it ends
+        if (pendingSaves.get() == 0) release()
+        super.onCleared()
+    }
 
     var folder = Folder.NOTES
     var color = preferences.defaultNoteColor.value
@@ -396,6 +428,7 @@ open class NoteModel(
                 app.showToast(R.string.cant_find_note)
             }
         } else originalNote = createBaseNote(createInDb)
+        hold(this.id)
     }
 
     private suspend fun createBaseNote(createInDb: Boolean = true): BaseNote {
@@ -422,6 +455,7 @@ open class NoteModel(
                     note.id
                 }
             }
+        release()
         app.cancelPinAndReminders(id, reminders.value)
         WidgetProvider.sendBroadcast(app, longArrayOf(id))
         val attachments = ArrayList(images.value + files.value + audios.value)
@@ -485,6 +519,20 @@ open class NoteModel(
         // the editor saves): the save, on Dispatchers.IO, reads nothing the main thread may change
         // meanwhile, its text, its items or its labels (BUG-7-04)
         val shown = getBaseNote()
+        pendingSaves.incrementAndGet()
+        try {
+            return writeNote(note, order, shown, checkBackupOnSave)
+        } finally {
+            if (pendingSaves.decrementAndGet() == 0 && cleared) release()
+        }
+    }
+
+    private suspend fun writeNote(
+        note: SavedNote,
+        order: Long,
+        shown: BaseNote,
+        checkBackupOnSave: Boolean,
+    ): Long {
         return withContext(Dispatchers.IO) {
             val (saved, original) =
                 attachmentMutex.withLock {
@@ -513,6 +561,8 @@ open class NoteModel(
                         baseNoteDao?.insertSafe(app, toSave)
                             ?: throw DatabaseNotConnectedException()
                     if (toSave.id == 0L) note.id = id
+                    // A note just created is held from now on
+                    if (current && !cleared) hold(id)
                     note.written = order
                     val saved = if (toSave.id == 0L) toSave.copy(id = id) else toSave
                     // In the order the saves write: the last one written is the one kept
