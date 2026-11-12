@@ -1,0 +1,263 @@
+package com.klaver.notes.desktop.ardoise
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.loading_progress
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Variantes du bouton Ardoise : un seul [Filled] par écran, une action destructrice jamais en
+ * principal.
+ */
+enum class ArdoiseButtonVariant {
+    Filled,
+    Tonal,
+    Secondary,
+    Plain,
+    Danger,
+    DangerPlain,
+}
+
+/** Tailles : [Large] control-lg (52dp), [Medium] control-md (40dp). */
+enum class ArdoiseButtonSize {
+    Large,
+    Medium,
+}
+
+/** Épaisseurs de trait des indicateurs de progression (comme le Compose de Commons). */
+object ArdoiseProgressDefaults {
+    val stroke = 3.dp
+    val smallStroke = 2.5.dp
+    val linearHeight = 4.dp
+}
+
+/**
+ * Le bouton Ardoise, en pilule (Button) : [text] est un verbe à l'infinitif (« Créer la liste »).
+ * [loading] remplace l'icône par un indicateur et désactive le bouton.
+ */
+@Composable
+fun ArdoiseButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: ArdoiseButtonVariant = ArdoiseButtonVariant.Filled,
+    size: ArdoiseButtonSize = ArdoiseButtonSize.Medium,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    block: Boolean = false,
+) {
+    val colors = ArdoiseTheme.colors
+    val height =
+        if (size == ArdoiseButtonSize.Large) ArdoiseDimens.controlLg else ArdoiseDimens.controlMd
+    val loadingLabel = stringResource(Res.string.loading_progress)
+    val buttonModifier =
+        modifier
+            .ardoiseFocusRing(colors, ArdoisePillShape)
+            .then(if (block) Modifier.fillMaxWidth() else Modifier)
+            .heightIn(min = height)
+            .then(if (loading) Modifier.semantics { stateDescription = loadingLabel } else Modifier)
+    val padding = PaddingValues(horizontal = ArdoiseDimens.space5)
+    val isEnabled = enabled && !loading
+    val content: @Composable () -> Unit = { ButtonContent(text, icon, loading) }
+    when (variant) {
+        ArdoiseButtonVariant.Filled ->
+            Button(onClick, buttonModifier, isEnabled, ArdoisePillShape, contentPadding = padding) {
+                content()
+            }
+        ArdoiseButtonVariant.Tonal ->
+            FilledTonalButton(
+                onClick,
+                buttonModifier,
+                isEnabled,
+                ArdoisePillShape,
+                contentPadding = padding,
+            ) {
+                content()
+            }
+        ArdoiseButtonVariant.Secondary ->
+            Button(
+                onClick,
+                buttonModifier,
+                isEnabled,
+                ArdoisePillShape,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.surfaceHigh,
+                        contentColor = colors.ink,
+                    ),
+                contentPadding = padding,
+            ) {
+                content()
+            }
+        ArdoiseButtonVariant.Danger ->
+            Button(
+                onClick,
+                buttonModifier,
+                isEnabled,
+                ArdoisePillShape,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.dangerSoft,
+                        contentColor = colors.onDangerSoft,
+                    ),
+                contentPadding = padding,
+            ) {
+                content()
+            }
+        ArdoiseButtonVariant.Plain ->
+            TextButton(
+                onClick,
+                buttonModifier,
+                isEnabled,
+                ArdoisePillShape,
+                contentPadding = padding,
+            ) {
+                content()
+            }
+        ArdoiseButtonVariant.DangerPlain ->
+            TextButton(
+                onClick,
+                buttonModifier,
+                isEnabled,
+                ArdoisePillShape,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.danger),
+                contentPadding = padding,
+            ) {
+                content()
+            }
+    }
+}
+
+@Composable
+private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        when {
+            loading ->
+                CircularProgressIndicator(
+                    modifier = Modifier.size(ArdoiseDimens.iconSmall),
+                    color = LocalContentColor.current,
+                    strokeWidth = ArdoiseProgressDefaults.smallStroke,
+                )
+            icon != null ->
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(ArdoiseDimens.iconSmall),
+                )
+        }
+        if (loading || icon != null) Spacer(Modifier.width(ArdoiseDimens.space2))
+        Text(text = text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/**
+ * Bouton icône (48dp touchables) en ink, jamais l'accent sauf [selected] (action à deux états :
+ * icône [selectedIcon] et annoncée comme sélectionnée). [label] est le nom accessible et
+ * l'infobulle.
+ */
+@Composable
+fun ArdoiseIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    selected: Boolean? = null,
+    selectedIcon: ImageVector = icon,
+    tint: Color = ArdoiseTheme.colors.ink,
+) {
+    val colors = ArdoiseTheme.colors
+    val isSelected = selected == true
+    ArdoiseTooltip(label) {
+        IconButton(
+            onClick = onClick,
+            modifier =
+                modifier
+                    .ardoiseFocusRing(colors, ArdoisePillShape)
+                    .then(
+                        if (selected != null) {
+                            Modifier.semantics {
+                                role = Role.Button
+                                this.selected = isSelected
+                            }
+                        } else Modifier
+                    ),
+            enabled = enabled,
+            colors =
+                IconButtonDefaults.iconButtonColors(
+                    contentColor = if (isSelected) colors.accent else tint,
+                    disabledContentColor = colors.inkTertiary,
+                ),
+        ) {
+            Icon(if (isSelected) selectedIcon else icon, contentDescription = label)
+        }
+    }
+}
+
+/**
+ * Infobulle du PC (survol de la souris) : [text] en subtext, inverse-surface, radius-sm. Le design
+ * system ne la décrit pas (le téléphone n'a pas de survol) : mêmes couleurs que le snackbar.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ArdoiseTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val colors = ArdoiseTheme.colors
+    TooltipArea(
+        tooltip = {
+            Surface(
+                shape = ArdoiseShapes.small,
+                color = colors.inverseSurface,
+                contentColor = colors.inverseInk,
+                shadowElevation = ArdoiseTheme.floatElevation,
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier =
+                        Modifier.padding(
+                            horizontal = ArdoiseDimens.space2,
+                            vertical = ArdoiseDimens.space1,
+                        ),
+                )
+            }
+        },
+        modifier = modifier,
+        delayMillis = TOOLTIP_DELAY_MILLIS,
+        content = content,
+    )
+}
+
+private const val TOOLTIP_DELAY_MILLIS = 600

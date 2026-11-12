@@ -1,31 +1,44 @@
 package com.klaver.notes.desktop.sync
 
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
-import androidx.compose.material.darkColors
-import androidx.compose.material.lightColors
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import com.klaver.notes.desktop.LocalStrings
-import com.klaver.notes.desktop.Strings
+import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.PairingSession
 import io.github.takahirom.roborazzi.captureRoboImage
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 
 /**
- * The screen of the devices, rendered off screen (no window) and compared with the reference images
- * of desktop/src/screenshots.
+ * The screen of the devices, rendered off screen (no window) in the Ardoise theme and compared with
+ * the reference images of desktop/src/screenshots. The texts follow the default locale: English
+ * unless a test asks for French.
  */
 @OptIn(ExperimentalTestApi::class)
 class DevicesScreenTest {
+    private lateinit var defaultLocale: Locale
+
+    @Before
+    fun setLocale() {
+        defaultLocale = Locale.getDefault()
+        Locale.setDefault(Locale.UK)
+    }
+
+    @After fun restoreLocale() = Locale.setDefault(defaultLocale)
+
     private val base =
         SyncState(
             deviceName = "laptop",
@@ -58,7 +71,7 @@ class DevicesScreenTest {
             "Devices_pairing_fr_dark",
             base.copy(pairing = PairingRequest("Pixel 7", "042917", true)),
             darkTheme = true,
-            strings = Strings.French,
+            french = true,
         )
 
     @Test
@@ -67,7 +80,7 @@ class DevicesScreenTest {
             "Devices_paired_fr_light",
             base.copy(devices = listOf(pixel, tablet), lastPairing = PairingSession.Result.PAIRED),
             darkTheme = false,
-            strings = Strings.French,
+            french = true,
         )
 
     @Test
@@ -83,31 +96,33 @@ class DevicesScreenTest {
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
             val calls = ArrayList<String>()
             setContent {
-                MaterialTheme {
-                    Surface {
-                        DevicesScreen(
-                            state =
-                                base.copy(
-                                    pairing = PairingRequest("Pixel 7", "042917", false),
-                                    devices = listOf(pixel),
-                                ),
-                            onAcceptPairing = { calls += "accept" },
-                            onRejectPairing = { calls += "reject" },
-                            onForget = { calls += "forget $it" },
-                            onBack = { calls += "back" },
-                        )
-                    }
+                Themed(darkTheme = false) {
+                    DevicesScreen(
+                        state =
+                            base.copy(
+                                pairing = PairingRequest("Pixel 7", "042917", false),
+                                devices = listOf(pixel),
+                            ),
+                        onAcceptPairing = { calls += "accept" },
+                        onRejectPairing = { calls += "reject" },
+                        onForget = { calls += "forget $it" },
+                        onBack = { calls += "back" },
+                    )
                 }
             }
             onNodeWithText("042 917").assertIsDisplayed()
             onNodeWithText("“Pixel 7” asks to be paired").assertIsDisplayed()
             onNodeWithTag(DevicesTags.PAIRING_ACCEPT).performClick()
             onNodeWithTag(DevicesTags.PAIRING_REFUSE).performClick()
-            // Forgetting asks first
+            // Forgetting asks first, in a dialog that can be cancelled
             onNodeWithTag(DevicesTags.FORGET_PREFIX + pixel.id).performScrollTo().performClick()
+            onNodeWithText("Forget Pixel 7?").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
             assertEquals(listOf("accept", "reject"), calls)
-            onNodeWithTag(DevicesTags.FORGET_CONFIRM).performScrollTo().performClick()
-            onNodeWithText("‹ Back").performScrollTo().performClick()
+            onNodeWithTag(DevicesTags.FORGET_PREFIX + pixel.id).performClick()
+            onNode(hasText("Forget") and !hasTestTag(DevicesTags.FORGET_PREFIX + pixel.id))
+                .performClick()
+            onNodeWithContentDescription("Back").performClick()
             assertEquals(listOf("accept", "reject", "forget ${pixel.id}", "back"), calls)
         }
 
@@ -115,17 +130,22 @@ class DevicesScreenTest {
         name: String,
         state: SyncState,
         darkTheme: Boolean,
-        strings: Strings = Strings.English,
-    ) =
+        french: Boolean = false,
+    ) {
+        if (french) Locale.setDefault(Locale.FRANCE)
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent {
-                MaterialTheme(colors = if (darkTheme) darkColors() else lightColors()) {
-                    CompositionLocalProvider(LocalStrings provides strings) {
-                        Surface { DevicesScreen(state, {}, {}, {}, {}) }
-                    }
-                }
-            }
+            setContent { Themed(darkTheme) { DevicesScreen(state, {}, {}, {}, {}) } }
             onNodeWithTag(DevicesTags.SCREEN).captureRoboImage("$name.png")
+        }
+    }
+
+    /** As in the window: Ardoise theme, background of the page. */
+    @Composable
+    private fun Themed(darkTheme: Boolean, content: @Composable () -> Unit) =
+        ArdoiseTheme(darkTheme = darkTheme) {
+            Surface(color = ArdoiseTheme.colors.bg, contentColor = ArdoiseTheme.colors.ink) {
+                content()
+            }
         }
 
     private companion object {

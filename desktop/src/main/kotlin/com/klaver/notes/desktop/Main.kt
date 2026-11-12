@@ -162,7 +162,6 @@ private fun ApplicationScope.MainWindow(
         NotesApp(
             darkTheme = isSystemInDarkTheme(),
             sync = sync,
-            strings = Strings.of(),
             showDevices = options.showDevices,
         )
         LaunchedEffect(Unit) {

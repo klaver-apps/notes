@@ -1,0 +1,348 @@
+package com.klaver.notes.desktop.ardoise
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.back
+import com.klaver.notes.desktop.resources.close
+import com.klaver.notes.desktop.resources.more_options
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Une action de barre (barre du haut ou barre d'outils flottante) : icône seule, toujours libellée.
+ */
+data class ArdoiseBarAction(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+    /** Action à deux états : `true` / `false` ; `null` pour une action simple. */
+    val selected: Boolean? = null,
+    val selectedIcon: ImageVector = icon,
+)
+
+/**
+ * Le bouton de navigation de la barre du haut : retour (écran secondaire) ou fermer (écran de
+ * tâche).
+ */
+enum class ArdoiseTopBarNavigation {
+    Back,
+    Close,
+}
+
+/**
+ * Couleurs de la barre du haut : fond bg au repos, `bar` sous le contenu qui défile ; ink, jamais
+ * l'accent.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ardoiseTopAppBarColors(): TopAppBarColors {
+    val colors = ArdoiseTheme.colors
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = colors.bg,
+        scrolledContainerColor = colors.bar,
+        navigationIconContentColor = colors.ink,
+        titleContentColor = colors.ink,
+        actionIconContentColor = colors.ink,
+    )
+}
+
+/**
+ * Barre du haut (TopAppBar) : titre (la section, pas le nom de l'app), [navigation] à gauche, deux
+ * [actions] au plus, le reste dans un [menu] ouvert par « Plus d'options ». [large] : grand titre
+ * (écrans racine et Réglages), replié au défilement avec [scrollBehavior].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ArdoiseTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    navigation: ArdoiseTopBarNavigation? = null,
+    onNavigate: () -> Unit = {},
+    actions: List<ArdoiseBarAction> = emptyList(),
+    menu: List<List<ArdoiseMenuItem>> = emptyList(),
+    large: Boolean = false,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    val titleContent: @Composable () -> Unit = {
+        Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    val navigationContent: @Composable () -> Unit = {
+        when (navigation) {
+            ArdoiseTopBarNavigation.Back ->
+                ArdoiseIconButton(
+                    ArdoiseIcons.ArrowBack,
+                    stringResource(Res.string.back),
+                    onNavigate,
+                )
+            ArdoiseTopBarNavigation.Close ->
+                ArdoiseIconButton(ArdoiseIcons.Close, stringResource(Res.string.close), onNavigate)
+            null -> Unit
+        }
+    }
+    val actionsContent: @Composable RowScope.() -> Unit = {
+        actions.take(MAX_TOP_BAR_ACTIONS).forEach { action ->
+            ArdoiseIconButton(
+                icon = action.icon,
+                label = action.label,
+                onClick = action.onClick,
+                selected = action.selected,
+                selectedIcon = action.selectedIcon,
+            )
+        }
+        if (menu.isNotEmpty()) ArdoiseOverflowMenu(menu)
+    }
+    if (large) {
+        LargeTopAppBar(
+            title = titleContent,
+            modifier = modifier,
+            navigationIcon = navigationContent,
+            actions = actionsContent,
+            colors = ardoiseTopAppBarColors(),
+            scrollBehavior = scrollBehavior,
+        )
+    } else {
+        TopAppBar(
+            title = titleContent,
+            modifier = modifier,
+            navigationIcon = navigationContent,
+            actions = actionsContent,
+            expandedHeight = ArdoiseDimens.topBar,
+            colors = ardoiseTopAppBarColors(),
+            scrollBehavior = scrollBehavior,
+        )
+    }
+}
+
+private const val MAX_TOP_BAR_ACTIONS = 2
+
+/** Bouton « Plus d'options » (`more_vert`) qui ouvre un menu. */
+@Composable
+fun ArdoiseOverflowMenu(groups: List<List<ArdoiseMenuItem>>, modifier: Modifier = Modifier) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        ArdoiseIconButton(
+            ArdoiseIcons.MoreVert,
+            stringResource(Res.string.more_options),
+            { expanded = true },
+        )
+        ArdoiseDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            groups = groups,
+        )
+    }
+}
+
+/**
+ * Bouton d'action flottant (Fab) : fab (56dp), radius-lg, accent, ombre shadow-float. [label] est
+ * toujours le nom accessible ; avec [extended], il est aussi affiché.
+ */
+@Composable
+fun ArdoiseFab(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    extended: Boolean = false,
+) {
+    val colors = ArdoiseTheme.colors
+    val shape = ArdoiseShapes.large
+    val elevation =
+        FloatingActionButtonDefaults.elevation(
+            defaultElevation = ArdoiseTheme.floatElevation,
+            pressedElevation = ArdoiseTheme.floatElevation,
+            focusedElevation = ArdoiseTheme.floatElevation,
+            hoveredElevation = ArdoiseTheme.floatElevation,
+        )
+    val fabModifier = modifier.ardoiseFocusRing(colors, shape).ardoiseSurfaceEdge(shape)
+    if (extended) {
+        ExtendedFloatingActionButton(
+            onClick = onClick,
+            modifier = fabModifier,
+            shape = shape,
+            containerColor = colors.accent,
+            contentColor = colors.onAccent,
+            elevation = elevation,
+            icon = { Icon(icon, contentDescription = null) },
+            text = { Text(text = label, style = MaterialTheme.typography.labelLarge) },
+        )
+    } else {
+        ArdoiseTooltip(label) {
+            FloatingActionButton(
+                onClick = onClick,
+                modifier = fabModifier,
+                shape = shape,
+                containerColor = colors.accent,
+                contentColor = colors.onAccent,
+                elevation = elevation,
+            ) {
+                Icon(icon, contentDescription = label)
+            }
+        }
+    }
+}
+
+/**
+ * Barre d'outils flottante (FloatingToolbar) : 2 à 4 actions en pilule `bar`, et [primary] (le FAB)
+ * accolé pour l'action principale. Le contenu garde floating-bar-clearance de marge en bas.
+ */
+@Composable
+fun ArdoiseFloatingToolbar(
+    actions: List<ArdoiseBarAction>,
+    modifier: Modifier = Modifier,
+    primary: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val colors = ArdoiseTheme.colors
+    Row(
+        modifier = modifier.padding(bottom = ArdoiseDimens.space6),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
+    ) {
+        Surface(
+            modifier = Modifier.height(ArdoiseDimens.topBar).ardoiseSurfaceEdge(ArdoisePillShape),
+            shape = ArdoisePillShape,
+            color = colors.bar,
+            shadowElevation = ArdoiseTheme.floatElevation,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = ArdoiseDimens.space2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                actions.take(MAX_TOOLBAR_ACTIONS).forEach { action ->
+                    ArdoiseIconButton(
+                        icon = action.icon,
+                        label = action.label,
+                        onClick = action.onClick,
+                        selected = action.selected,
+                        selectedIcon = action.selectedIcon,
+                    )
+                }
+            }
+        }
+        primary?.invoke(this)
+    }
+}
+
+private const val MAX_TOOLBAR_ACTIONS = 4
+
+/** Un élément de menu. Un élément [destructive] est en danger, dernier et seul dans son groupe. */
+data class ArdoiseMenuItem(
+    val label: String,
+    val onClick: () -> Unit,
+    val icon: ImageVector? = null,
+    val destructive: Boolean = false,
+    val enabled: Boolean = true,
+)
+
+/**
+ * Menu (Menu) : surface-raised, radius-md, ombre shadow-float, largeur menu-min-width à
+ * menu-max-width, éléments de touch-min en body, séparateur `line` entre les groupes.
+ */
+@Composable
+fun ArdoiseDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    groups: List<List<ArdoiseMenuItem>>,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ArdoiseTheme.colors
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier =
+            modifier
+                .widthIn(min = ArdoiseDimens.menuMinWidth, max = ArdoiseDimens.menuMaxWidth)
+                .ardoiseSurfaceEdge(ArdoiseShapes.medium),
+        shape = ArdoiseShapes.medium,
+        containerColor = colors.surfaceRaised,
+        tonalElevation = ArdoiseDimens.elevationNone,
+        shadowElevation = ArdoiseTheme.floatElevation,
+    ) {
+        ArdoiseMenuItems(groups, onDismissRequest)
+    }
+}
+
+/**
+ * Le même menu, posé dans la page (sans fenêtre surgissante) : pour la galerie et les tests
+ * d'images.
+ */
+@Composable
+fun ArdoiseMenuPanel(groups: List<List<ArdoiseMenuItem>>, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.ardoiseSurfaceEdge(ArdoiseShapes.medium),
+        shape = ArdoiseShapes.medium,
+        color = ArdoiseTheme.colors.surfaceRaised,
+        shadowElevation = ArdoiseTheme.floatElevation,
+    ) {
+        Column(
+            modifier =
+                Modifier.width(IntrinsicSize.Max)
+                    .widthIn(min = ArdoiseDimens.menuMinWidth, max = ArdoiseDimens.menuMaxWidth)
+                    .padding(vertical = ArdoiseDimens.space2)
+        ) {
+            ArdoiseMenuItems(groups, onDismissRequest = {})
+        }
+    }
+}
+
+@Composable
+private fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissRequest: () -> Unit) {
+    val colors = ArdoiseTheme.colors
+    groups.forEachIndexed { index, group ->
+        if (index > 0) HorizontalDivider(thickness = ArdoiseDimens.lineWidth, color = colors.line)
+        group.forEach { item ->
+            val contentColor = if (item.destructive) colors.danger else colors.ink
+            DropdownMenuItem(
+                text = { Text(text = item.label, style = MaterialTheme.typography.bodyLarge) },
+                onClick = {
+                    onDismissRequest()
+                    item.onClick()
+                },
+                enabled = item.enabled,
+                leadingIcon = item.icon?.let { icon -> { Icon(icon, contentDescription = null) } },
+                colors =
+                    MenuDefaults.itemColors(
+                        textColor = contentColor,
+                        leadingIconColor = contentColor,
+                        disabledTextColor = colors.inkTertiary,
+                        disabledLeadingIconColor = colors.inkTertiary,
+                    ),
+                contentPadding = MenuDefaults.DropdownMenuItemContentPadding,
+            )
+        }
+    }
+}

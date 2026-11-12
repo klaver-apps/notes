@@ -2,6 +2,7 @@ package com.klaver.notes.desktop
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,6 +11,7 @@ import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.nio.file.Files
+import java.util.Locale
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,20 +32,23 @@ class NotesAppScreenshotTest {
     fun devicesScreenOpensThePairingWhileItIsShown() {
         val dataDir = Files.createTempDirectory("notes-app-test").toFile()
         val sync = SyncService(dataDir, SyncOptions(port = 0, discovery = false))
+        val defaultLocale = Locale.getDefault()
+        Locale.setDefault(Locale.FRANCE)
         try {
             sync.start()
             runDesktopComposeUiTest(width = 720, height = 560) {
-                setContent { NotesApp(darkTheme = false, sync = sync, strings = Strings.French) }
+                setContent { NotesApp(darkTheme = false, sync = sync) }
                 assertFalse(sync.state.value.pairingOpen)
                 onNodeWithTag(OPEN_DEVICES_TAG).performClick()
                 onNodeWithText("Appareils appairés", ignoreCase = true).assertIsDisplayed()
                 onNodeWithText("Aucun appareil appairé").assertIsDisplayed()
                 assertTrue(sync.state.value.pairingOpen)
-                onNodeWithText("‹ Retour").performClick()
+                onNodeWithContentDescription("Retour").performClick()
                 onNodeWithTag(OPEN_DEVICES_TAG).assertIsDisplayed()
                 assertFalse(sync.state.value.pairingOpen)
             }
         } finally {
+            Locale.setDefault(defaultLocale)
             sync.close()
             check(dataDir.deleteRecursively())
         }

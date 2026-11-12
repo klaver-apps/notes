@@ -3,22 +3,14 @@ package com.klaver.notes.desktop.sync
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Button
-import androidx.compose.material.Card
-import androidx.compose.material.ContentAlpha
-import androidx.compose.material.Divider
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.OutlinedButton
-import androidx.compose.material.Text
-import androidx.compose.material.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,12 +18,46 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
-import com.klaver.notes.desktop.LocalStrings
+import androidx.compose.ui.text.style.TextAlign
+import com.klaver.notes.desktop.ardoise.ArdoiseButton
+import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
+import com.klaver.notes.desktop.ardoise.ArdoiseCard
+import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseListDivider
+import com.klaver.notes.desktop.ardoise.ArdoiseListGroup
+import com.klaver.notes.desktop.ardoise.ArdoiseListRow
+import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
+import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.cancel
+import com.klaver.notes.desktop.resources.sync_computer_footer
+import com.klaver.notes.desktop.resources.sync_connected
+import com.klaver.notes.desktop.resources.sync_devices
+import com.klaver.notes.desktop.resources.sync_forget
+import com.klaver.notes.desktop.resources.sync_forget_device
+import com.klaver.notes.desktop.resources.sync_forget_device_message
+import com.klaver.notes.desktop.resources.sync_identity_unavailable
+import com.klaver.notes.desktop.resources.sync_no_paired_device
+import com.klaver.notes.desktop.resources.sync_not_connected
+import com.klaver.notes.desktop.resources.sync_not_discoverable
+import com.klaver.notes.desktop.resources.sync_pair
+import com.klaver.notes.desktop.resources.sync_paired_devices
+import com.klaver.notes.desktop.resources.sync_pairing_compare
+import com.klaver.notes.desktop.resources.sync_pairing_done
+import com.klaver.notes.desktop.resources.sync_pairing_failed
+import com.klaver.notes.desktop.resources.sync_pairing_refused
+import com.klaver.notes.desktop.resources.sync_pairing_request
+import com.klaver.notes.desktop.resources.sync_pairing_waiting
+import com.klaver.notes.desktop.resources.sync_port_unavailable
+import com.klaver.notes.desktop.resources.sync_refuse
+import com.klaver.notes.desktop.resources.sync_this_computer
+import com.klaver.notes.desktop.resources.sync_visible_as
 import com.klaver.notes.shared.transport.PairingSession
+import com.klaver.notes.shared.transport.SyncTransport
+import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the screen of the devices, for the tests. */
 object DevicesTags {
@@ -40,14 +66,14 @@ object DevicesTags {
     const val PAIRING_ACCEPT = "pairing-accept"
     const val PAIRING_REFUSE = "pairing-refuse"
     const val FORGET_PREFIX = "forget-"
-    const val FORGET_CONFIRM = "forget-confirm"
 }
 
 /**
- * The devices paired with this computer, and the request for pairing when a phone sends one. The
- * least that pairing needs: the screens of the app come with the design system (sous-étapes 08 and
- * after), this content will move into the settings.
+ * The devices paired with this computer, and the request for pairing when a phone sends one, in the
+ * Ardoise design system: the same page as the screen "Devices" of the phone (groups with a header,
+ * footer under the group). This content will move into the settings (sous-étape 14).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DevicesScreen(
     state: SyncState,
@@ -56,69 +82,93 @@ fun DevicesScreen(
     onForget: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val strings = LocalStrings.current
-    Column(
-        modifier =
-            Modifier.fillMaxSize()
-                .testTag(DevicesTags.SCREEN)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(Modifier.fillMaxSize().testTag(DevicesTags.SCREEN)) {
+        ArdoiseTopAppBar(
+            title = stringResource(Res.string.sync_devices),
+            navigation = ArdoiseTopBarNavigation.Back,
+            onNavigate = onBack,
+        )
         Column(
-            modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("‹ ${strings.back}") }
-                Spacer(Modifier.width(8.dp))
-                Text(strings.devices, style = MaterialTheme.typography.h5)
+            Column(
+                modifier =
+                    Modifier.widthIn(max = ArdoiseDimens.readingMaxWidth)
+                        .fillMaxWidth()
+                        .padding(top = ArdoiseDimens.space2)
+            ) {
+                state.pairing?.let { PairingCard(it, onAcceptPairing, onRejectPairing) }
+                if (state.pairing == null) state.lastPairing?.let { PairingResult(it) }
+                ThisComputer(state)
+                PairedDevices(state.devices, onForget)
             }
-            state.pairing?.let { PairingCard(it, onAcceptPairing, onRejectPairing) }
-            if (state.pairing == null) state.lastPairing?.let { PairingResult(it) }
-            ThisComputer(state)
-            PairedDevices(state.devices, onForget)
         }
     }
 }
 
+/** Cards have the margins of the groups: aligned with them, space-6 under. */
+private val CardModifier
+    @Composable
+    get() =
+        Modifier.fillMaxWidth()
+            .padding(horizontal = ArdoiseDimens.space4)
+            .padding(bottom = ArdoiseDimens.space6)
+
 @Composable
 private fun PairingCard(request: PairingRequest, onAccept: () -> Unit, onReject: () -> Unit) {
-    val strings = LocalStrings.current
-    Card(elevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val colors = ArdoiseTheme.colors
+    val styles = ArdoiseTheme.textStyles
+    ArdoiseCard(modifier = CardModifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3)) {
             Text(
-                strings.pairingRequest.format(request.deviceName),
-                style = MaterialTheme.typography.h6,
+                stringResource(Res.string.sync_pairing_request, request.deviceName),
+                style = styles.title,
+                color = colors.ink,
             )
-            Text(strings.pairingCompare)
+            Text(
+                stringResource(Res.string.sync_pairing_compare),
+                style = styles.body,
+                color = colors.ink,
+            )
+            // Same text as the code on the phone (dialog_pairing.xml): large title, tabular figures
             Text(
                 formatPairingCode(request.code),
-                style = MaterialTheme.typography.h3,
-                fontFamily = FontFamily.Monospace,
+                style = styles.largeTitle.copy(fontFeatureSettings = "tnum"),
+                color = colors.ink,
+                textAlign = TextAlign.Center,
                 modifier =
-                    Modifier.align(Alignment.CenterHorizontally).testTag(DevicesTags.PAIRING_CODE),
+                    Modifier.fillMaxWidth()
+                        .padding(vertical = ArdoiseDimens.space2)
+                        .testTag(DevicesTags.PAIRING_CODE),
             )
             if (request.waitingForPeer) {
-                Text(strings.waitingForOtherDevice, modifier = Modifier.alpha(ContentAlpha.medium))
+                Text(
+                    stringResource(Res.string.sync_pairing_waiting),
+                    style = styles.subtext,
+                    color = colors.inkSecondary,
+                )
             }
             Row(
                 modifier = Modifier.align(Alignment.End),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
             ) {
-                OutlinedButton(
+                ArdoiseButton(
+                    text =
+                        stringResource(
+                            if (request.waitingForPeer) Res.string.cancel
+                            else Res.string.sync_refuse
+                        ),
                     onClick = onReject,
                     modifier = Modifier.testTag(DevicesTags.PAIRING_REFUSE),
-                ) {
-                    Text(if (request.waitingForPeer) strings.cancel else strings.refuse)
-                }
+                    variant = ArdoiseButtonVariant.Plain,
+                )
                 if (!request.waitingForPeer) {
-                    Button(
+                    ArdoiseButton(
+                        text = stringResource(Res.string.sync_pair),
                         onClick = onAccept,
                         modifier = Modifier.testTag(DevicesTags.PAIRING_ACCEPT),
-                    ) {
-                        Text(strings.pair)
-                    }
+                    )
                 }
             }
         }
@@ -127,106 +177,85 @@ private fun PairingCard(request: PairingRequest, onAccept: () -> Unit, onReject:
 
 @Composable
 private fun PairingResult(result: PairingSession.Result) {
-    val strings = LocalStrings.current
     val text =
         when (result) {
-            PairingSession.Result.PAIRED -> strings.pairingDone
-            PairingSession.Result.REJECTED_THERE -> strings.pairingRefusedThere
-            PairingSession.Result.FAILED -> strings.pairingFailed
+            PairingSession.Result.PAIRED -> Res.string.sync_pairing_done
+            PairingSession.Result.REJECTED_THERE -> Res.string.sync_pairing_refused
+            PairingSession.Result.FAILED -> Res.string.sync_pairing_failed
             // The user knows what they just did
             PairingSession.Result.REJECTED_HERE -> return
         }
-    Card(modifier = Modifier.fillMaxWidth()) { Text(text, Modifier.padding(16.dp)) }
+    ArdoiseCard(modifier = CardModifier) {
+        Text(stringResource(text), style = ArdoiseTheme.textStyles.body)
+    }
 }
 
 @Composable
 private fun ThisComputer(state: SyncState) {
-    val strings = LocalStrings.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(strings.thisComputer)
-        val status =
-            when {
-                state.error == SyncError.IDENTITY_UNAVAILABLE -> strings.identityUnavailable
-                state.error == SyncError.PORT_UNAVAILABLE || state.port == null ->
-                    strings.portUnavailable.format(
-                        com.klaver.notes.shared.transport.SyncTransport.PORT
-                    )
-                state.discoverable -> strings.visibleAs.format(state.deviceName)
-                else -> strings.notDiscoverable
-            }
-        Text(status)
-        if (state.error == null && state.port != null) {
-            Text(
-                strings.howToPair,
-                style = MaterialTheme.typography.body2,
-                modifier = Modifier.alpha(ContentAlpha.medium),
-            )
+    val status =
+        when {
+            state.error == SyncError.IDENTITY_UNAVAILABLE ->
+                stringResource(Res.string.sync_identity_unavailable)
+            state.error == SyncError.PORT_UNAVAILABLE || state.port == null ->
+                stringResource(Res.string.sync_port_unavailable, SyncTransport.PORT.toString())
+            state.discoverable -> stringResource(Res.string.sync_visible_as, state.deviceName)
+            else -> stringResource(Res.string.sync_not_discoverable)
         }
+    val canPair = state.error == null && state.port != null
+    ArdoiseListGroup(
+        header = stringResource(Res.string.sync_this_computer),
+        footer = if (canPair) stringResource(Res.string.sync_computer_footer) else null,
+    ) {
+        ArdoiseListRow(title = status, destructive = !canPair)
     }
 }
 
 @Composable
 private fun PairedDevices(devices: List<DeviceRow>, onForget: (String) -> Unit) {
-    val strings = LocalStrings.current
-    var asking by remember { mutableStateOf<String?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(strings.pairedDevices)
+    var asking by remember { mutableStateOf<DeviceRow?>(null) }
+    ArdoiseListGroup(header = stringResource(Res.string.sync_paired_devices)) {
         if (devices.isEmpty()) {
-            Text(strings.noPairedDevice, modifier = Modifier.alpha(ContentAlpha.medium))
+            ArdoiseListRow(
+                title = stringResource(Res.string.sync_no_paired_device),
+                enabled = false,
+            )
         }
         devices.forEachIndexed { index, device ->
-            if (index > 0) Divider()
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(device.name, style = MaterialTheme.typography.subtitle1)
-                    Text(
-                        if (device.connected) strings.connected else strings.notConnected,
-                        style = MaterialTheme.typography.body2,
-                        modifier = Modifier.alpha(ContentAlpha.medium),
-                    )
-                }
-                TextButton(
-                    onClick = { asking = device.id },
-                    modifier = Modifier.testTag(DevicesTags.FORGET_PREFIX + device.id),
-                ) {
-                    Text(strings.forget)
-                }
-            }
-            if (asking == device.id) {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(strings.forgetQuestion.format(device.name))
-                        Row(
-                            modifier = Modifier.align(Alignment.End),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TextButton(onClick = { asking = null }) { Text(strings.cancel) }
-                            Button(
-                                onClick = {
-                                    asking = null
-                                    onForget(device.id)
-                                },
-                                modifier = Modifier.testTag(DevicesTags.FORGET_CONFIRM),
-                            ) {
-                                Text(strings.forget)
-                            }
-                        }
-                    }
-                }
+            if (index > 0) ArdoiseListDivider()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ArdoiseListRow(
+                    title = device.name,
+                    subtitle =
+                        stringResource(
+                            if (device.connected) Res.string.sync_connected
+                            else Res.string.sync_not_connected
+                        ),
+                    modifier = Modifier.weight(1f),
+                )
+                ArdoiseButton(
+                    text = stringResource(Res.string.sync_forget),
+                    onClick = { asking = device },
+                    modifier =
+                        Modifier.padding(end = ArdoiseDimens.space2)
+                            .testTag(DevicesTags.FORGET_PREFIX + device.id),
+                    variant = ArdoiseButtonVariant.DangerPlain,
+                )
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.overline, color = MaterialTheme.colors.primary)
+    asking?.let { device ->
+        ArdoiseConfirmationDialog(
+            title = stringResource(Res.string.sync_forget_device, device.name),
+            message = stringResource(Res.string.sync_forget_device_message),
+            confirmLabel = stringResource(Res.string.sync_forget),
+            onConfirm = {
+                asking = null
+                onForget(device.id)
+            },
+            onCancel = { asking = null },
+            destructive = true,
+        )
+    }
 }
 
 /** "123 456": two groups are easier to compare than six digits in a row. */

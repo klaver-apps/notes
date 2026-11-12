@@ -71,6 +71,11 @@ kill -TERM $!
 ./gradlew :desktop:captureWindow -Pcapture.file=/tmp/capture.png -Pcapture.delay=3000
 # Équivalent en option de lancement (code de sortie 1 si la capture échoue)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/capture.png [--capture-delay 1500]
+
+# Ardoise (design system) : généré depuis ../commons à chaque compilation, dans desktop/build/generated/ardoise
+./gradlew :desktop:generateArdoise        # forcer la génération ; rapport de ce qui est généré ou écarté
+./gradlew :desktop:checkArdoiseSources    # (dans :desktop:check) les composants Ardoise de Commons ont-ils changé ?
+./gradlew :desktop:updateArdoiseSources   # après avoir reporté leur changement dans les composants du PC
 ```
 
 ### Synchro et appairage (desktop)
@@ -125,3 +130,10 @@ avahi-browse -rt _notes-sync._tcp
 - **Wayland** : l'app tourne par XWayland (`XToolkit`, rendu OpenGL). Avec le réglage KDE actuel (applications X11 mises à l'échelle
   par KWin), l'app voit une échelle 1 et KWin l'agrandit.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
+- **Ardoise sur le PC** (sous-étape 08) : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
+  Thème `ArdoiseTheme` et composants `Ardoise*` dans `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` ; jetons
+  générés (`ArdoiseColors`, `ArdoiseDimens`, `ArdoiseTextStyles`, `ArdoiseIcons`, `NotesIcons`…) ; textes par
+  `stringResource(Res.string.x)` (paquet `com.klaver.notes.desktop.resources`), tirés des chaînes de Notes Android (et de
+  Commons quand Notes ou le PC s'en servent). Un texte propre au PC va aussi dans `android/src/main/res/values*/strings.xml`
+  (bloc commenté « app PC », inutilisé sur le téléphone ; exemple : écran « Appareils », `sync/DevicesScreen.kt`). Galerie : `ArdoiseGallery` (images `desktop/src/screenshots/ArdoiseGallery_*`).
+  Mode d'emploi : `app-linux-synchro/08-ardoise-compose.md`.
