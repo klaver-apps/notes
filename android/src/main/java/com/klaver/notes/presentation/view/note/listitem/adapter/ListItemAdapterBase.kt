@@ -29,6 +29,12 @@ data class ListItemHighlight(
 /** Payload of the items folded or unfolded: subtasks of a task, or checked subtasks. */
 internal const val FOLD_CHECKED_SUBTASKS = "foldCheckedSubtasks"
 
+/**
+ * Payload of an item indented or unindented: bound again as it now is, by the same row (a payload
+ * keeps the row, its focus and its keyboard, where a change without one would replace it).
+ */
+internal const val INDENT_CHANGED = "indentChanged"
+
 abstract class ListItemAdapterBase(
     private val adapter: RecyclerView.Adapter<*>,
     @ColorInt var backgroundColor: Int,

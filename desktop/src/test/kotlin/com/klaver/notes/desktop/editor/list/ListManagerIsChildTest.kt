@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop.editor.list
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListManagerIsChildTest : ListManagerTestBase() {
@@ -30,16 +31,36 @@ class ListManagerIsChildTest : ListManagerTestBase() {
     }
 
     @Test
-    fun `changeIsChild adds all child items when item becomes a parent`() {
+    fun `changeIsChild takes a subtask out of its task after the task and its subtasks`() {
         setSorting(ListItemSort.NO_AUTO_SORT)
         listManager.changeIsChild(1, true)
         listManager.changeIsChild(2, true)
 
         listManager.changeIsChild(1, isChild = false)
 
-        "A".assertChildren()
-        "B".assertChildren("C")
+        items.assertOrder("A", "C", "B", "D", "E", "F")
+        "A".assertChildren("C")
+        "B".assertChildren()
+        listOf("A", "C", "B", "D", "E", "F").forEachIndexed { order, body ->
+            body.assertOrder(order)
+        }
         assertEquals(ListChangeKind.IS_CHILD, changeHistory.lookUp())
+    }
+
+    @Test
+    fun `changeIsChild takes a subtask out of the middle of its task without the subtasks below it`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+        listManager.changeIsChild(4, true)
+
+        listManager.changeIsChild(2, isChild = false)
+
+        items.assertOrder("A", "B", "D", "E", "C", "F")
+        "A".assertChildren("B", "D", "E")
+        "C".assertChildren()
+        assertTrue(items.isValidStructure())
     }
 
     @Test
@@ -52,10 +73,42 @@ class ListManagerIsChildTest : ListManagerTestBase() {
 
         listManager.changeIsChild(1, isChild = false)
 
-        items.assertOrder("A", "D", "B", "C", "E", "F")
-        "A".assertChildren("D")
-        "B".assertChildren("C")
+        // After the task and its checked subtasks, kept at its bottom
+        items.assertOrder("A", "C", "D", "B", "E", "F")
+        "A".assertChildren("C", "D")
+        "B".assertChildren()
         "B".assertIsParent()
+    }
+
+    @Test
+    fun `changeIsChild of the last subtask leaves it where it is, a task`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+
+        listManager.changeIsChild(2, isChild = false)
+
+        items.assertOrder("A", "B", "C", "D", "E", "F")
+        "A".assertChildren("B")
+        "C".assertChildren()
+    }
+
+    @Test
+    fun `a subtask taken out of its task is undone and redone`() {
+        setSorting(ListItemSort.NO_AUTO_SORT)
+        listManager.changeIsChild(1, true)
+        listManager.changeIsChild(2, true)
+        listManager.changeIsChild(3, true)
+
+        listManager.changeIsChild(1, isChild = false)
+        changeHistory.undo()
+
+        items.assertOrder("A", "B", "C", "D", "E", "F")
+        "A".assertChildren("B", "C", "D")
+        changeHistory.redo()
+        items.assertOrder("A", "C", "D", "B", "E", "F")
+        "A".assertChildren("C", "D")
+        "B".assertChildren()
     }
 
     @Test
@@ -82,7 +135,8 @@ class ListManagerIsChildTest : ListManagerTestBase() {
         listManager.changeChecked(1, true) // B, moves after D
         listManager.changeChecked(1, true) // C, the most recent, before B
 
-        // D is now the first child: as a parent it leaves the checked B and C to A, after them
+        // D is now the first subtask: out of its task, it leaves the checked C and B to A, after
+        // them
         listManager.changeIsChild(1, isChild = false)
 
         items.assertOrder("A", "C", "B", "D", "E", "F")

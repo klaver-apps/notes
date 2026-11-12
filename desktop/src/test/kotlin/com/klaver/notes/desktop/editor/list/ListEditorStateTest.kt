@@ -137,16 +137,17 @@ class ListEditorStateTest {
     }
 
     @Test
-    fun tabIndentsAndShiftTabUnindentsTakingTheSubtasksBelow() {
+    fun tabIndentsAndShiftTabUnindentsAfterTheTaskAndItsSubtasks() {
         val state = state(listOf(NoteItem("A"), NoteItem("B"), NoteItem("C"), NoteItem("D")))
         assertFalse(state.indent(state.row("A").id, isChild = true))
         assertTrue(state.indent(state.row("B").id, isChild = true))
         assertTrue(state.indent(state.row("C").id, isChild = true))
         assertEquals(listOf("A", ">B", ">C", "D"), state.shown())
+        // Out of the middle of the subtasks: after them, which stay with their task
         assertTrue(state.indent(state.row("B").id, isChild = false))
-        assertEquals(listOf("A", "B", ">C", "D"), state.shown())
+        assertEquals(listOf("A", ">C", "B", "D"), state.shown())
         assertEquals(ListChangeKind.IS_CHILD, steps.last().kind)
-        // The focus stays on it
+        // The focus follows it
         assertEquals(state.row("B").id, state.focusRequest?.id)
     }
 
