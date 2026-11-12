@@ -681,4 +681,14 @@
     <string name="desktop_import_failed">The notes could not be imported. See the log of Notes.</string>
     <string name="desktop_export_failed">The notes could not be exported.</string>
     <string name="desktop_import_folder">Import a folder</string>
+
+    <!-- Rappels de l'app PC (sous-étape 17) -->
+    <string name="desktop_reminder_late">Missed reminder: %1$s</string>
+    <string name="desktop_hidden_note_notification">Click to show it with the password of your session</string>
+    <string name="desktop_reminders_notify">Notify on this computer</string>
+    <string name="desktop_reminders_notify_summary">At the time of each reminder, also when the window is closed</string>
+    <string name="desktop_reminders_footer">Your phone notifies the same reminders. A reminder missed while Notes was not running is notified when it starts again, up to a day later.</string>
+    <string name="desktop_edit_reminder">Edit reminder</string>
+    <string name="desktop_repetition_custom_choice">Custom…</string>
+    <string name="desktop_date_invalid">Enter a valid date</string>
 </resources>

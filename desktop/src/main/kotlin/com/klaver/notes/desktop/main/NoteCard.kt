@@ -43,6 +43,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.klaver.notes.desktop.ardoise.ArdoiseCard
@@ -52,11 +53,13 @@ import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
+import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.richText
 import com.klaver.notes.desktop.editor.toStyleRuns
+import com.klaver.notes.desktop.reminders.formatReminderDate
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.attachments_count
 import com.klaver.notes.desktop.resources.cant_load_image
@@ -70,11 +73,13 @@ import com.klaver.notes.desktop.resources.item_unchecked_description
 import com.klaver.notes.desktop.resources.modified_date
 import com.klaver.notes.desktop.resources.more_items
 import com.klaver.notes.desktop.resources.more_labels
+import com.klaver.notes.desktop.resources.reminder_on
 import com.klaver.notes.desktop.resources.selected
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.reminder.ReminderTimes
 import java.text.DateFormat
 import java.util.Date
 import org.jetbrains.compose.resources.pluralStringResource
@@ -105,6 +110,8 @@ fun NoteCard(
     selected: Boolean = false,
     selectionActive: Boolean = false,
     thumbnails: Thumbnails? = null,
+    /** The time the reminder of the card is seen at (sous-étape 17): past, it is struck through. */
+    now: Long = System.currentTimeMillis(),
 ) {
     val note = stored.note
     val colors = ArdoiseTheme.colors
@@ -135,7 +142,7 @@ fun NoteCard(
                 if (note.images.isNotEmpty() && !options.hideImages && thumbnails != null) {
                     CardImage(note, thumbnails, ink)
                 }
-                CardContent(note, options, sortBy, keyword, ink)
+                CardContent(note, options, sortBy, keyword, ink, now)
             }
             if (selected) {
                 Icon(
@@ -224,6 +231,7 @@ private fun CardContent(
     sortBy: NoteSortBy,
     keyword: String,
     ink: Color,
+    now: Long,
 ) {
     val styles = ArdoiseTheme.textStyles
     val titleSize = options.textSize.sp
@@ -296,7 +304,8 @@ private fun CardContent(
             else -> null
         }
     val showDate = options.showDate && date != null
-    if (note.files.isNotEmpty() || showDate) {
+    val showReminder = DesktopFeatures.reminders && note.reminders.isNotEmpty()
+    if (note.files.isNotEmpty() || showDate || showReminder) {
         Row(
             modifier =
                 Modifier.padding(
@@ -337,6 +346,7 @@ private fun CardContent(
                     )
                 }
             }
+            if (showReminder) CardReminder(note, metaSize, secondary, now)
             if (showDate && date != null) {
                 val prefix = stringResource(date.first)
                 Text(
@@ -346,6 +356,51 @@ private fun CardContent(
                     maxLines = 1,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The reminder of a card (Android: `setupReminderMeta`): its next notification, or the last one
+ * struck through once none is to come, with an icon when it repeats.
+ */
+@Composable
+private fun CardReminder(note: Note, metaSize: TextUnit, color: Color, now: Long) {
+    val next = ReminderTimes.nextOf(note.reminders, now)
+    val date = next ?: note.reminders.maxOf { it.dateTime }
+    val text = formatReminderDate(date)
+    val description = stringResource(Res.string.reminder_on, text)
+    Row(
+        modifier =
+            Modifier.heightIn(min = ArdoiseDimens.icon).semantics(mergeDescendants = true) {
+                contentDescription = description
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+    ) {
+        Icon(
+            NotesIcons.Notifications,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(META_ICON),
+        )
+        Text(
+            text = text,
+            style =
+                ArdoiseTheme.textStyles.caption.copy(
+                    fontSize = metaSize,
+                    textDecoration = if (next == null) TextDecoration.LineThrough else null,
+                ),
+            color = color,
+            maxLines = 1,
+        )
+        if (note.reminders.any { it.repetition != null }) {
+            Icon(
+                NotesIcons.Repetition,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(META_ICON),
+            )
         }
     }
 }

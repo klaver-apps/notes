@@ -37,6 +37,7 @@ import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.lock.PolkitAuthenticator
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.PendingWrites
+import com.klaver.notes.desktop.reminders.ReminderService
 import com.klaver.notes.desktop.settings.AppLanguage
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.DesktopIntegration
@@ -122,19 +123,32 @@ fun main(args: Array<String>) {
         else DesktopTray(windows, sync?.state, settings).also { it.start() }
     // Sauvegardes (sous-étape 15) : les sauvegardes automatiques tournent avec ou sans fenêtre
     val backups = BackupService(storage, settings, temp, storage.backupPassword())
+    // Rappels (sous-étape 17) : notifications du bureau, avec ou sans fenêtre ; un clic ouvre la
+    // note. Ni en mode sans fenêtre, ni pour une capture
+    val reminders =
+        if (options.headless || options.captureFile != null) null
+        else
+            ReminderService(
+                storage.database,
+                settings,
+                dataDir,
+                { id -> windows.request(AppRequest.OpenNote(id)) },
+            )
     val control =
         startControl(
             dataDir,
             sync,
             storage,
             temp,
-            AppControl(windows, tray, headless),
+            AppControl(windows, tray, headless, reminders),
             storage,
             backups,
         )
     sync?.start()
     backups.start()
-    val running = RunningApp(storage, sync, control, tray, writes, temp, settings, backups)
+    reminders?.start()
+    val running =
+        RunningApp(storage, sync, control, tray, writes, temp, settings, backups, reminders)
     // Arrêt par un signal alors que la fenêtre est ouverte : l'app dit quand même au revoir au
     // réseau, retire son canal de commandes et ferme sa base
     Runtime.getRuntime().addShutdownHook(Thread(running::close, "notes-stop"))
@@ -214,7 +228,16 @@ private class AppControl(
     private val windows: AppWindows,
     private val tray: DesktopTray?,
     private val headless: HeadlessRunner?,
+    private val reminders: ReminderService?,
 ) : AppCommands {
+    override fun reminders(action: String): String? {
+        val reminders = reminders ?: return null
+        return when (action) {
+            "close" -> "".also { reminders.alarms.closeAll() }
+            else -> reminders.statusJson()
+        }
+    }
+
     override fun window(request: AppRequest): Boolean {
         if (headless != null) return false
         // Fermer une fenêtre qui n'est pas ouverte : rien à faire (pas de demande en attente)
@@ -270,6 +293,7 @@ private class RunningApp(
     private val temp: PrivateTemp,
     private val settings: SettingsStore,
     private val backups: BackupService,
+    private val reminders: ReminderService?,
 ) {
     private val closed = AtomicBoolean(false)
 
@@ -281,6 +305,7 @@ private class RunningApp(
             }
             // Avant les réglages et les données : la sauvegarde en cours se termine
             backups.close()
+            reminders?.close()
             settings.close()
             tray?.close()
             control.close()
@@ -501,6 +526,7 @@ private fun runDesktop(
                     desktop,
                     backups,
                     newNote = request == AppRequest.NEW_NOTE,
+                    openNote = (request as? AppRequest.OpenNote)?.id,
                     takeFocus = request != AppRequest.SHOW_UNFOCUSED,
                 )
             } finally {
@@ -531,6 +557,7 @@ private fun openWindow(
     desktop: DesktopIntegration,
     backups: BackupService,
     newNote: Boolean,
+    openNote: String?,
     takeFocus: Boolean,
 ): WindowEnd {
     nameWindowClass()
@@ -557,6 +584,7 @@ private fun openWindow(
                         desktop.trayShown.value
                 },
                 newNote = newNote,
+                openNote = openNote,
                 takeFocus = takeFocus,
                 onEnd = {
                     end = it
@@ -607,6 +635,7 @@ private fun ApplicationScope.MainWindow(
     windows: AppWindows,
     canStayInBackground: () -> Boolean,
     newNote: Boolean,
+    openNote: String?,
     takeFocus: Boolean,
     onEnd: (WindowEnd) -> Unit,
 ) {
@@ -658,8 +687,9 @@ private fun ApplicationScope.MainWindow(
         }
         LaunchedEffect(Unit) {
             if (newNote) actions.trySend(::openNewNote)
+            if (openNote != null) actions.trySend { openReminderNote(it, openNote) }
             while (true) {
-                when (windows.receive()) {
+                when (val request = windows.receive()) {
                     AppRequest.SHOW -> raise(window, state)
                     AppRequest.SHOW_UNFOCUSED -> state.isMinimized = false
                     AppRequest.NEW_NOTE -> {
@@ -668,6 +698,11 @@ private fun ApplicationScope.MainWindow(
                     }
                     AppRequest.CLOSE_WINDOW -> close()
                     AppRequest.QUIT -> onEnd(WindowEnd.QUIT)
+                    is AppRequest.OpenNote -> {
+                        raise(window, state)
+                        val id = request.id
+                        actions.trySend { openReminderNote(it, id) }
+                    }
                 }
             }
         }
@@ -701,6 +736,17 @@ private fun openNewNote(model: MainModel) {
         if (!model.back()) break
     }
     model.newNote(NoteType.NOTE)
+}
+
+/**
+ * La note d'une notification de rappel (sous-étape 17), comme une nouvelle note : au-dessus d'un
+ * écran racine (l'éditeur ouvert enregistre sa note en se fermant).
+ */
+private fun openReminderNote(model: MainModel, id: String) {
+    while (!model.screen.value.isRoot) {
+        if (!model.back()) break
+    }
+    model.openReminderNote(id)
 }
 
 /** Montre la fenêtre au premier plan (réduite : rétablie). */

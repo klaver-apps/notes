@@ -8,7 +8,9 @@ import org.junit.Assume.assumeTrue
 
 /**
  * A D-Bus bus of its own for a test (`dbus-daemon` on a socket of a temporary folder): never the
- * session bus of the user, whose desktop would show the icons of the tests.
+ * session bus of the user, whose desktop would show the icons of the tests. It starts no service by
+ * D-Bus activation (unlike a session bus, whose services of the system would be launched for a name
+ * no one owns: the notifications of Plasma, sous-étape 17).
  */
 class TestBus : AutoCloseable {
     private val dir: Path = Files.createTempDirectory("notes-dbus-test")
@@ -17,10 +19,12 @@ class TestBus : AutoCloseable {
 
     init {
         assumeTrue("dbus-daemon absent", File(DAEMON).canExecute())
+        val config = dir.resolve("bus.conf")
+        Files.writeString(config, CONFIG)
         process =
             ProcessBuilder(
                     DAEMON,
-                    "--session",
+                    "--config-file=$config",
                     "--nofork",
                     "--nopidfile",
                     "--address=unix:path=$socket",
@@ -43,6 +47,23 @@ class TestBus : AutoCloseable {
 
     private companion object {
         const val DAEMON = "/usr/bin/dbus-daemon"
+
+        /** A session bus without the service folders of the system (no activation). */
+        val CONFIG =
+            """
+            <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+             "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+            <busconfig>
+              <type>session</type>
+              <listen>unix:tmpdir=/tmp</listen>
+              <policy context="default">
+                <allow send_destination="*" eavesdrop="true"/>
+                <allow eavesdrop="true"/>
+                <allow own="*"/>
+              </policy>
+            </busconfig>
+            """
+                .trimIndent()
         const val STOP_SECONDS = 5L
     }
 }

@@ -23,6 +23,9 @@ enum class SettingsSlot {
     /** Security: lock of the app with the password of the session (sous-étape 13). */
     SECURITY,
 
+    /** Reminders: notify them on this computer (sous-étape 17). */
+    REMINDERS,
+
     /** The desktop: start with the session, system tray (sous-étape 16). */
     DESKTOP,
 

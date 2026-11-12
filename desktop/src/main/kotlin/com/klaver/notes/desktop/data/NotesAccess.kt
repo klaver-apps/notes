@@ -97,6 +97,15 @@ open class NotesReader internal constructor(internal val sql: Sql) {
     fun notesWithReminders(): List<StoredNote> =
         notes(NoteQuery()).filter { it.note.reminders.isNotEmpty() }
 
+    /**
+     * The notes whose reminders notify (sous-étape 17), as on Android: those of the folder Notes
+     * with reminders, the hidden ones included (their notification shows nothing of them).
+     */
+    fun notesWithAlarms(): List<StoredNote> =
+        (notes(NoteQuery()) + notes(NoteQuery(hidden = true))).filter {
+            it.note.reminders.isNotEmpty()
+        }
+
     /** The colours the notes have, for the choice of a colour. */
     fun colors(): Set<String> = allNotes().mapTo(LinkedHashSet()) { it.note.color }
 
