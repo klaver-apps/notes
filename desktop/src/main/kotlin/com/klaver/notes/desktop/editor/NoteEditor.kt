@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,11 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
+import com.klaver.notes.desktop.editor.list.CompactProgress
+import com.klaver.notes.desktop.editor.list.ListColors
+import com.klaver.notes.desktop.editor.list.ListEditor
+import com.klaver.notes.desktop.editor.list.ListProgress
+import com.klaver.notes.desktop.editor.list.ListSearch
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsDialog
 import com.klaver.notes.desktop.main.MainModel
@@ -94,8 +100,14 @@ import com.klaver.notes.desktop.resources.action_labels
 import com.klaver.notes.desktop.resources.archive
 import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.change_color
+import com.klaver.notes.desktop.resources.check_all_items
 import com.klaver.notes.desktop.resources.close
+import com.klaver.notes.desktop.resources.convert_to_list_note
+import com.klaver.notes.desktop.resources.convert_to_text_note
 import com.klaver.notes.desktop.resources.delete
+import com.klaver.notes.desktop.resources.delete_checked_items
+import com.klaver.notes.desktop.resources.delete_checked_items_message
+import com.klaver.notes.desktop.resources.delete_checked_items_title
 import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_note_forever
 import com.klaver.notes.desktop.resources.next
@@ -107,6 +119,7 @@ import com.klaver.notes.desktop.resources.search
 import com.klaver.notes.desktop.resources.text_formatting
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.unarchive
+import com.klaver.notes.desktop.resources.uncheck_all_items
 import com.klaver.notes.desktop.resources.undo
 import com.klaver.notes.desktop.resources.unpin
 import com.klaver.notes.shared.model.Note
@@ -114,6 +127,7 @@ import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags for the tests. */
@@ -135,8 +149,8 @@ private data class NotePick(val link: StyleRun?)
  * The editor of a note (sous-étape 10), opened by [screen]: as `EditActivity` and
  * `EditNoteActivity` of Notes Android, a top bar (back, title once it scrolled away, pin, menu with
  * the dates and the actions), the title, the labels, the text with its formatting (the "Aa" panel,
- * keyboard shortcuts, links), the colours, "Undo" and "Redo" in the bottom bar. A list keeps the
- * provisional editing of its items until the sous-étape 11.
+ * keyboard shortcuts, links), the colours, "Undo" and "Redo" in the bottom bar. A list shows its
+ * progress under its title and its items ([ListEditor], sous-étape 11) in place of the text.
  *
  * The note is saved as it changes and when the editor closes ("Back", Escape); see
  * [NoteEditorState].
@@ -212,6 +226,8 @@ private fun NoteEditorScreen(
     var notePick by remember { mutableStateOf<NotePick?>(null) }
     var labelsDialog by remember { mutableStateOf(false) }
     var confirmDeleteForever by remember { mutableStateOf(false) }
+    var confirmDeleteChecked by remember { mutableStateOf(false) }
+    var headerBottom by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     var titleBottom by remember { mutableIntStateOf(0) }
     val positions = remember { EditorPositions() }
@@ -224,6 +240,8 @@ private fun NoteEditorScreen(
             when (field) {
                 EditorField.TITLE -> titleFocus.requestFocus()
                 EditorField.BODY -> bodyFocus.requestFocus()
+                // The items of a list take the focus themselves (ListEditorState.focusRequest)
+                EditorField.ITEMS -> Unit
                 null -> editorFocus.requestFocus()
             }
         } catch (_: IllegalStateException) {
@@ -302,15 +320,13 @@ private fun NoteEditorScreen(
                 true
             }
             ctrl && event.key == Key.F -> {
-                if (note.type == NoteType.NOTE) {
-                    state.openSearch()
-                    scope.launch {
-                        withFrameNanos {}
-                        try {
-                            searchFocus.requestFocus()
-                        } catch (_: IllegalStateException) {
-                            // Not laid out
-                        }
+                state.openSearch()
+                scope.launch {
+                    withFrameNanos {}
+                    try {
+                        searchFocus.requestFocus()
+                    } catch (_: IllegalStateException) {
+                        // Not laid out
                     }
                 }
                 true
@@ -355,17 +371,35 @@ private fun NoteEditorScreen(
 
     LaunchedEffect(Unit) {
         // After the window gave the focus to its content: a new note is ready to be written (a
-        // list: its title, until the 11), as Android; a note opened is read (no cursor), the
-        // editor has the focus for its shortcuts
+        // list: its first item, which takes the focus itself), as Android; a note opened is read
+        // (no cursor), the editor has the focus for its shortcuts
         withFrameNanos {}
-        focus(
-            when {
-                !newNote -> null
-                note.type == NoteType.NOTE -> EditorField.BODY
-                else -> EditorField.TITLE
-            }
-        )
+        when {
+            state.list?.focusRequest != null || state.list?.focusedId != null -> Unit
+            !newNote -> focus(null)
+            note.type == NoteType.NOTE -> focus(EditorField.BODY)
+        }
     }
+
+    val listColors =
+        remember(note.color, colors, noteColors, background, ink, placeholder) {
+            ListColors(
+                ink = ink,
+                accent = if (isDefaultColor) colors.accent else ink,
+                onAccent = if (isDefaultColor) colors.onAccent else background,
+                controls = ink.copy(alpha = CONTROLS_ALPHA),
+                placeholder = placeholder,
+                danger = if (isDefaultColor) colors.danger else ink,
+                lifted = ink.copy(alpha = ArdoiseDimens.stateDragged).compositeOver(background),
+                line = ink.copy(alpha = INDENT_LINE_ALPHA),
+                badge = ink.copy(alpha = BADGE_ALPHA).compositeOver(background),
+                track = ink.copy(alpha = LINE_ALPHA).compositeOver(background),
+                highlight = noteColors.accentSoft,
+                currentHighlight = noteColors.accent,
+                currentHighlightInk = noteColors.onAccent,
+            )
+        }
+    val list = state.list
 
     val selectionColors =
         TextSelectionColors(handleColor = noteColors.accent, backgroundColor = noteColors.selection)
@@ -378,8 +412,11 @@ private fun NoteEditorScreen(
                     .focusRequester(editorFocus)
                     .focusable()
         ) {
-            val compactTitle =
-                note.title.isNotBlank() && titleBottom > 0 && scroll.value >= titleBottom
+            val hasProgress = list != null && list.progress.second > 0
+            val compactHeader =
+                (note.title.isNotBlank() || hasProgress) &&
+                    headerBottom > 0 &&
+                    scroll.value >= headerBottom
             if (state.searchQuery != null) {
                 EditorSearchBar(state, ink, placeholder, barColor, searchFocus, bodyFocus)
             } else {
@@ -387,7 +424,11 @@ private fun NoteEditorScreen(
                     state = state,
                     ink = ink,
                     barColor = barColor,
-                    compactTitle = if (compactTitle) note.title else null,
+                    compactTitle = if (compactHeader) note.title else null,
+                    compactProgress =
+                        if (compactHeader && list != null && hasProgress) {
+                            { CompactProgress(list.progress, listColors) }
+                        } else null,
                     menu =
                         editorMenu(
                             state,
@@ -403,6 +444,9 @@ private fun NoteEditorScreen(
                                 }
                             },
                             onLabels = { labelsDialog = true },
+                            onConvert = state::convert,
+                            onCheckAll = { checked -> list?.checkAll(checked) },
+                            onDeleteChecked = { confirmDeleteChecked = true },
                             onMove = { folder ->
                                 state.moveTo(folder)
                                 leave()
@@ -437,12 +481,26 @@ private fun NoteEditorScreen(
                             ink = ink,
                             placeholder = placeholder,
                             focusRequester = titleFocus,
-                            onEnter = { focus(EditorField.BODY) },
+                            onEnter = {
+                                if (list != null) list.focusFirst() else focus(EditorField.BODY)
+                            },
                             modifier =
                                 Modifier.onGloballyPositioned {
                                     titleBottom = (it.positionInParent().y + it.size.height).toInt()
+                                    if (list == null) headerBottom = titleBottom
                                 },
                         )
+                        if (list != null) {
+                            ListProgress(
+                                list.progress,
+                                listColors,
+                                modifier =
+                                    Modifier.onGloballyPositioned {
+                                        headerBottom =
+                                            (it.positionInParent().y + it.size.height).toInt()
+                                    },
+                            )
+                        }
                         LabelTags(
                             labels = note.labels,
                             ink = ink,
@@ -490,13 +548,27 @@ private fun NoteEditorScreen(
                                     onPlaced = { positions.field = it },
                                 )
                             NoteType.LIST ->
-                                ListItemsDraft(
-                                    items = note.items,
-                                    ink = ink,
-                                    placeholder = placeholder,
-                                    clock = model.clock,
-                                    onChange = state::setItems,
-                                )
+                                if (list != null) {
+                                    ListEditor(
+                                        state = list,
+                                        colors = listColors,
+                                        search =
+                                            state.searchQuery?.let {
+                                                ListSearch(state.listMatches, state.searchPosition)
+                                            },
+                                        onDeleteChecked = { confirmDeleteChecked = true },
+                                        viewport = {
+                                            positions.listTop()?.let { top ->
+                                                val start = scroll.value - top
+                                                start..(start + scroll.viewportSize)
+                                            }
+                                        },
+                                        scrollBy = { scroll.scrollBy(it) },
+                                        modifier =
+                                            Modifier.padding(top = ArdoiseDimens.space2)
+                                                .onGloballyPositioned { positions.list = it },
+                                    )
+                                }
                         }
                         // Clicked, the empty end of the note places the cursor at the end of the
                         // text (as the content of the editor of Android)
@@ -615,6 +687,20 @@ private fun NoteEditorScreen(
             },
         )
     }
+    if (confirmDeleteChecked) {
+        val count = list?.checkedCount ?: 0
+        ArdoiseConfirmationDialog(
+            title = pluralStringResource(Res.plurals.delete_checked_items_title, count, count),
+            message = stringResource(Res.string.delete_checked_items_message),
+            confirmLabel = stringResource(Res.string.delete),
+            onConfirm = {
+                confirmDeleteChecked = false
+                list?.deleteChecked()
+            },
+            onCancel = { confirmDeleteChecked = false },
+            destructive = true,
+        )
+    }
     if (confirmDeleteForever) {
         ArdoiseConfirmationDialog(
             title = stringResource(Res.string.delete_note_forever),
@@ -640,6 +726,9 @@ private fun editorMenu(
     state: NoteEditorState,
     onSearch: () -> Unit,
     onLabels: () -> Unit,
+    onConvert: () -> Unit,
+    onCheckAll: (Boolean) -> Unit,
+    onDeleteChecked: () -> Unit,
     onMove: (NoteFolder) -> Unit,
     onDeleteForever: () -> Unit,
 ): List<List<ArdoiseMenuItem>> {
@@ -653,7 +742,7 @@ private fun editorMenu(
     return when (note.folder) {
         NoteFolder.DELETED ->
             listOfNotNull(
-                listOf(search).takeIf { note.type == NoteType.NOTE },
+                listOf(search),
                 listOf(
                     ArdoiseMenuItem(
                         stringResource(Res.string.restore),
@@ -671,13 +760,21 @@ private fun editorMenu(
                 ),
             )
         else ->
-            listOf(
-                listOfNotNull(
-                    search.takeIf { note.type == NoteType.NOTE },
+            listOfNotNull(
+                listOf(
+                    search,
                     ArdoiseMenuItem(
                         stringResource(Res.string.action_labels),
                         onLabels,
                         NotesIcons.Label,
+                    ),
+                    ArdoiseMenuItem(
+                        stringResource(
+                            if (note.type == NoteType.LIST) Res.string.convert_to_text_note
+                            else Res.string.convert_to_list_note
+                        ),
+                        onConvert,
+                        NotesIcons.ConvertToText,
                     ),
                 ),
                 listOf(
@@ -703,9 +800,44 @@ private fun editorMenu(
                         destructive = true,
                     )
                 ),
+                state.list?.let { list ->
+                    listActions(list.hasCheckedSection, onCheckAll, onDeleteChecked)
+                },
             )
     }
 }
+
+/**
+ * The actions on the items of a list, at the end of the menu (`MoreListBottomSheet` of Android):
+ * "Check all", and without the checked section (which has its own buttons) "Uncheck all" and
+ * "Delete checked items…".
+ */
+@Composable
+private fun listActions(
+    hasCheckedSection: Boolean,
+    onCheckAll: (Boolean) -> Unit,
+    onDeleteChecked: () -> Unit,
+): List<ArdoiseMenuItem> =
+    listOfNotNull(
+        ArdoiseMenuItem(
+            stringResource(Res.string.check_all_items),
+            { onCheckAll(true) },
+            ArdoiseIcons.CheckBox,
+        ),
+        ArdoiseMenuItem(
+                stringResource(Res.string.uncheck_all_items),
+                { onCheckAll(false) },
+                ArdoiseIcons.CheckBoxOutlineBlank,
+            )
+            .takeUnless { hasCheckedSection },
+        ArdoiseMenuItem(
+                stringResource(Res.string.delete_checked_items),
+                onDeleteChecked,
+                NotesIcons.DeleteAll,
+                destructive = true,
+            )
+            .takeUnless { hasCheckedSection },
+    )
 
 /**
  * The top bar of the editor: back, the title of the note once it scrolled out of view (as the
@@ -717,6 +849,7 @@ private fun EditorTopBar(
     ink: Color,
     barColor: Color,
     compactTitle: String?,
+    compactProgress: (@Composable () -> Unit)?,
     menu: List<List<ArdoiseMenuItem>>,
     showDates: Boolean,
     now: Long,
@@ -738,7 +871,7 @@ private fun EditorTopBar(
             tint = ink,
         )
         Box(modifier = Modifier.weight(1f).padding(horizontal = ArdoiseDimens.space2)) {
-            CompactTitle(compactTitle, ink)
+            CompactTitle(compactTitle, compactProgress, ink)
         }
         ArdoiseIconButton(
             if (note.pinned) NotesIcons.Unpin else NotesIcons.Pin,
@@ -762,7 +895,7 @@ private fun EditorTopBar(
  * (`null`: hidden), as the compact header of Android.
  */
 @Composable
-private fun CompactTitle(title: String?, ink: Color) {
+private fun CompactTitle(title: String?, progress: (@Composable () -> Unit)?, ink: Color) {
     var shown by remember { mutableStateOf(title.orEmpty()) }
     if (title != null) shown = title
     AnimatedVisibility(
@@ -774,14 +907,19 @@ private fun CompactTitle(title: String?, ink: Color) {
             fadeOut(tween(ArdoiseIntegers.durationState)) +
                 slideOutVertically(tween(ArdoiseIntegers.durationState)) { it / COMPACT_OFFSET },
     ) {
-        Text(
-            text = shown,
-            style = ArdoiseTheme.textStyles.headline,
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(EDITOR_COMPACT_TITLE_TAG),
-        )
+        Column {
+            if (shown.isNotBlank()) {
+                Text(
+                    text = shown,
+                    style = ArdoiseTheme.textStyles.headline,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(EDITOR_COMPACT_TITLE_TAG),
+                )
+            }
+            progress?.invoke()
+        }
     }
 }
 
@@ -884,7 +1022,7 @@ private fun EditorSearchBar(
     bodyFocus: FocusRequester,
 ) {
     val query = state.searchQuery.orEmpty()
-    val results = state.searchResults
+    val count = state.searchCount
     val style = ArdoiseTheme.textStyles.body.copy(color = ink)
     Row(
         modifier =
@@ -938,8 +1076,7 @@ private fun EditorSearchBar(
         )
         if (query.isNotEmpty()) {
             Text(
-                text =
-                    if (results.isEmpty()) "0" else "${state.searchPosition + 1}/${results.size}",
+                text = if (count == 0) "0" else "${state.searchPosition + 1}/$count",
                 style = ArdoiseTheme.textStyles.subtext,
                 color = ink,
                 modifier = Modifier.padding(horizontal = ArdoiseDimens.space2),
@@ -949,7 +1086,7 @@ private fun EditorSearchBar(
             NotesIcons.ArrowUpward,
             stringResource(Res.string.previous),
             { state.moveSearch(-1) },
-            enabled = results.isNotEmpty(),
+            enabled = count > 0,
             tint = ink,
             disabledTint = ink.copy(alpha = ArdoiseDimens.stateDisabled),
         )
@@ -957,7 +1094,7 @@ private fun EditorSearchBar(
             NotesIcons.ArrowDownward,
             stringResource(Res.string.next),
             { state.moveSearch(1) },
-            enabled = results.isNotEmpty(),
+            enabled = count > 0,
             tint = ink,
             disabledTint = ink.copy(alpha = ArdoiseDimens.stateDisabled),
         )
@@ -993,8 +1130,7 @@ private fun TitleField(
                 .onPreviewKeyEvent { event ->
                     if (
                         event.type == KeyEventType.KeyDown &&
-                            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
-                            state.note.type == NoteType.NOTE
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter)
                     ) {
                         onEnter()
                         true
@@ -1032,6 +1168,15 @@ private fun titleStyle(): TextStyle {
 private class EditorPositions {
     var content: LayoutCoordinates? = null
     var field: LayoutCoordinates? = null
+    var list: LayoutCoordinates? = null
+
+    /** Where the items of a list are in the content of the editor that scrolls. */
+    fun listTop(): Float? {
+        val content = content ?: return null
+        val list = list ?: return null
+        if (!content.isAttached || !list.isAttached) return null
+        return content.localPositionOf(list, Offset.Zero).y
+    }
 
     fun fieldTop(): Float? {
         val content = content ?: return null
@@ -1065,4 +1210,7 @@ private const val LINE_ALPHA = 0.14f
 private const val PLACEHOLDER_ALPHA = 0.55f
 private const val SELECTED_ALPHA = 0.12f
 private const val COMPACT_OFFSET = 4
+private const val CONTROLS_ALPHA = 0.72f
+private const val INDENT_LINE_ALPHA = 0.12f
+private const val BADGE_ALPHA = 0.1f
 private const val TITLE_SCALE = 1.25f

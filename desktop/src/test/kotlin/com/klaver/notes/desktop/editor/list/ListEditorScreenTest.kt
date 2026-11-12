@@ -1,0 +1,367 @@
+package com.klaver.notes.desktop.editor.list
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.KeyInjectionScope
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.test.withKeyDown
+import com.klaver.notes.desktop.data.NoteQuery
+import com.klaver.notes.desktop.editor.EDITOR_BODY_TAG
+import com.klaver.notes.desktop.editor.awaitTag
+import com.klaver.notes.desktop.editor.showEditorWindow
+import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.MainTestData
+import com.klaver.notes.desktop.main.TIMEOUT
+import com.klaver.notes.desktop.main.WINDOW_HEIGHT
+import com.klaver.notes.desktop.main.WINDOW_WIDTH
+import com.klaver.notes.shared.model.NoteType
+import java.util.Locale
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * The editor of a list with the mouse and the keyboard, rendered off screen, in French: check,
+ * write, Enter, Backspace, Tab, folds, the checked section, drag and drop with the mouse, moves
+ * with the keyboard, "Undo", the conversion to a note; what is saved each time.
+ */
+@OptIn(ExperimentalTestApi::class)
+class ListEditorScreenTest {
+    private lateinit var defaultLocale: Locale
+    private lateinit var data: MainTestData
+
+    @Before
+    fun setUp() {
+        defaultLocale = Locale.getDefault()
+        Locale.setDefault(Locale.FRANCE)
+        data = MainTestData(empty = true)
+    }
+
+    @After
+    fun tearDown() {
+        Locale.setDefault(defaultLocale)
+        data.close()
+    }
+
+    /** Leaves the editor and waits for its last save. */
+    private fun ComposeUiTest.leave(model: MainModel) {
+        onNodeWithContentDescription("Retour").performClick()
+        waitForIdle()
+        assertTrue(model.writes.awaitAll(TIMEOUT))
+    }
+
+    private fun ComposeUiTest.keys(id: Int, block: KeyInjectionScope.() -> Unit) =
+        onNodeWithTag(LIST_ITEM_TAG + id).performKeyInput(block)
+
+    /** The list as saved first, in the order of the list. */
+    private val saved =
+        arrayOf(
+            "Marché",
+            ">Lait",
+            ">Pain",
+            "x>Œufs",
+            "x>Beurre",
+            "xTomates",
+            "Appeler la banque",
+            "Fromage",
+            ">Comté",
+            "xCafé",
+            "x>Grains",
+        )
+
+    @Test
+    fun aTaskCheckedGoesToTheCheckedSectionAndComesBackUnchecked() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            onNodeWithText("3 éléments cochés").assertExists()
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.BANK).performClick()
+            waitForIdle()
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.BANK))
+            onNodeWithText("4 éléments cochés").performScrollTo().performClick()
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.BANK))
+            onNodeWithText("5 sur 11").assertDoesNotExist()
+            onNodeWithText("6 sur 11").assertExists()
+            // Unchecked from the checked section: back at its place
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.BANK).performScrollTo().performClick()
+            waitForIdle()
+            onNodeWithText("3 éléments cochés").assertExists()
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.COMTE).performScrollTo().performClick()
+            leave(model)
+            val expected = saved.toMutableList().apply { this[8] = "x>Comté" }
+            awaitItems(data, id, *expected.toTypedArray())
+        }
+
+    @Test
+    fun enterAddsAnItemTabIndentsItBackspaceDeletesIt() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            val bank = onNodeWithTag(LIST_ITEM_TAG + ListIds.BANK)
+            bank.performClick()
+            bank.performKeyInput { pressKey(Key.MoveEnd) }
+            bank.performTextInput(" demain")
+            keys(ListIds.BANK) { pressKey(Key.Enter) }
+            waitForIdle()
+            // The new item has the focus
+            val added = ListIds.GRAINS + 1
+            onNodeWithTag(LIST_ITEM_TAG + added).assertIsFocused()
+            onNodeWithTag(LIST_ITEM_TAG + added).performTextInput("Poste")
+            keys(added) { pressKey(Key.Tab) }
+            waitForIdle()
+            // Enter on a subtask: a subtask; Backspace in it, empty: deleted, the focus above
+            keys(added) { pressKey(Key.Enter) }
+            waitForIdle()
+            val empty = added + 1
+            onNodeWithTag(LIST_ITEM_TAG + empty).assertIsFocused()
+            keys(empty) { pressKey(Key.Backspace) }
+            waitForIdle()
+            assertFalse(isShown(LIST_ITEM_TAG + empty))
+            onNodeWithTag(LIST_ITEM_TAG + added).assertIsFocused()
+            leave(model)
+            val expected = saved.toMutableList()
+            expected[6] = "Appeler la banque demain"
+            expected.add(7, ">Poste")
+            awaitItems(data, id, *expected.toTypedArray())
+        }
+
+    @Test
+    fun aTaskDraggedWithTheMouseMovesWithItsSubtasks() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Market (its subtasks folded while dragged) dropped after "Fromage" and "Comté"
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.MARKET).performMouseInput {
+                moveTo(center)
+                press()
+                repeat(6) { moveBy(Offset(0f, 20f)) }
+            }
+            waitForIdle()
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.MILK))
+            assertTrue(isShown(LIST_BADGE_TAG + ListIds.MARKET))
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.MARKET).performMouseInput { release() }
+            waitForIdle()
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.MILK))
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                "xTomates",
+                "Appeler la banque",
+                "Fromage",
+                ">Comté",
+                "Marché",
+                ">Lait",
+                ">Pain",
+                "x>Œufs",
+                "x>Beurre",
+                "xCafé",
+                "x>Grains",
+            )
+        }
+
+    @Test
+    fun aTaskDraggedRightBecomesASubtaskOfTheTaskAbove() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(0f, 12f))
+                moveBy(Offset(30f, -8f))
+                release()
+            }
+            waitForIdle()
+            leave(model)
+            // A subtask of "Marché", above its checked subtasks (auto-sort)
+            awaitItems(
+                data,
+                id,
+                "Marché",
+                ">Lait",
+                ">Pain",
+                ">Appeler la banque",
+                "x>Œufs",
+                "x>Beurre",
+                "xTomates",
+                "Fromage",
+                ">Comté",
+                "xCafé",
+                "x>Grains",
+            )
+        }
+
+    @Test
+    fun aSubtaskDraggedLeftLeavesItsTask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Left first: out of its task, a task
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.COMTE).performMouseInput {
+                moveTo(center)
+                press()
+                moveBy(Offset(0f, 12f))
+                moveBy(Offset(-30f, 0f))
+                release()
+            }
+            waitForIdle()
+            leave(model)
+            val expected = saved.toMutableList().apply { this[8] = "Comté" }
+            awaitItems(data, id, *expected.toTypedArray())
+        }
+
+    @Test
+    fun aSubtaskDraggedDownStaysInItsTask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Moved down past "Pain": it stays among the subtasks of "Marché", above the checked
+            // ones
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.MILK).performMouseInput {
+                moveTo(center)
+                press()
+                repeat(5) { moveBy(Offset(0f, 15f)) }
+                release()
+            }
+            waitForIdle()
+            leave(model)
+            val expected =
+                saved.toMutableList().apply {
+                    this[1] = ">Pain"
+                    this[2] = ">Lait"
+                }
+            awaitItems(data, id, *expected.toTypedArray())
+        }
+
+    @Test
+    fun theFoldsOfATaskAndOfItsCheckedSubtasks() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // The checked subtasks folded under their toggle
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.EGGS))
+            onNodeWithText("2 sous-tâches cochées").performClick()
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.EGGS))
+            assertTrue(isShown(LIST_ROW_TAG + ListIds.BUTTER))
+            // The task folded over its subtasks, kept with the note
+            onNodeWithTag(LIST_FOLD_TAG + ListIds.MARKET).performClick()
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.MILK))
+            onNodeWithText("4 sous-tâches").assertExists()
+            leave(model)
+            waitUntil(timeoutMillis = TIMEOUT) { data.items(id).first().collapsed }
+            // The date of a fold only
+            assertEquals(2_000L, runBlocking { data.database.note(id) }!!.note.modifiedTimestamp)
+        }
+
+    @Test
+    fun theCheckedItemsAreDeletedAfterAQuestionAndUndoBringsThemBack() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            onNodeWithTag(LIST_CHECKED_HEADER_TAG).performScrollTo().performClick()
+            onNodeWithTag(LIST_DELETE_CHECKED_TAG).performScrollTo().performClick()
+            onNodeWithText("Supprimer").performClick()
+            waitForIdle()
+            assertFalse(isShown(LIST_CHECKED_HEADER_TAG))
+            assertFalse(isShown(LIST_ROW_TAG + ListIds.EGGS))
+            onNodeWithContentDescription("Annuler (Ctrl+Z)").performClick()
+            waitForIdle()
+            onNodeWithText("3 éléments cochés").assertExists()
+            onNodeWithContentDescription("Rétablir (Ctrl+Maj+Z)").performClick()
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                "Marché",
+                ">Lait",
+                ">Pain",
+                "Appeler la banque",
+                "Fromage",
+                ">Comté",
+            )
+        }
+
+    @Test
+    fun altArrowsMoveTheItemAndCtrlZTakesItBack() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            onNodeWithTag(LIST_ITEM_TAG + ListIds.BANK).performClick()
+            keys(ListIds.BANK) { withKeyDown(Key.AltLeft) { pressKey(Key.DirectionUp) } }
+            waitForIdle()
+            onNodeWithTag(LIST_ITEM_TAG + ListIds.BANK).assertIsFocused()
+            keys(ListIds.BANK) { withKeyDown(Key.CtrlLeft) { pressKey(Key.Z) } }
+            keys(ListIds.BANK) { withKeyDown(Key.CtrlLeft) { pressKey(Key.Y) } }
+            // A subtask among the subtasks of its task
+            onNodeWithTag(LIST_ITEM_TAG + ListIds.BREAD).performClick()
+            keys(ListIds.BREAD) { withKeyDown(Key.AltLeft) { pressKey(Key.DirectionUp) } }
+            waitForIdle()
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                "Appeler la banque",
+                "Marché",
+                ">Pain",
+                ">Lait",
+                "x>Œufs",
+                "x>Beurre",
+                "xTomates",
+                "Fromage",
+                ">Comté",
+                "xCafé",
+                "x>Grains",
+            )
+        }
+
+    @Test
+    fun aListBecomesANoteFromTheMenu() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            onNodeWithContentDescription("Plus d’options").performClick()
+            onNodeWithText("Convertir en note simple").performClick()
+            waitForIdle()
+            assertTrue(isShown(EDITOR_BODY_TAG))
+            leave(model)
+            waitUntil(timeoutMillis = TIMEOUT) {
+                runBlocking { data.database.note(id) }!!.note.type == NoteType.NOTE
+            }
+            assertEquals(
+                "Marché\nLait\nPain\nŒufs\nBeurre\nAppeler la banque\nFromage\nComté\nTomates\nCafé\nGrains",
+                runBlocking { data.database.note(id) }!!.note.body,
+            )
+        }
+
+    @Test
+    fun aNewListIsReadyToBeWrittenInItsFirstItem() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = showEditorWindow(data) { it.newNote(NoteType.LIST) }
+            awaitTag(LIST_TAG)
+            waitForIdle()
+            onNodeWithTag(LIST_ITEM_TAG + 0).assertIsFocused()
+            onNodeWithTag(LIST_ITEM_TAG + 0).performTextInput("Pain")
+            keys(0) { pressKey(Key.Enter) }
+            onNodeWithTag(LIST_ITEM_TAG + 1).performTextInput("Lait")
+            leave(model)
+            val id = waitForNote()
+            awaitItems(data, id, "Pain", "Lait")
+        }
+
+    /** The identity of the only note of the database, once it is created. */
+    private fun ComposeUiTest.waitForNote(): String {
+        var id: String? = null
+        waitUntil(timeoutMillis = TIMEOUT) {
+            id = runBlocking { data.database.read { notes(NoteQuery()) } }.firstOrNull()?.id
+            id != null
+        }
+        return id!!
+    }
+}

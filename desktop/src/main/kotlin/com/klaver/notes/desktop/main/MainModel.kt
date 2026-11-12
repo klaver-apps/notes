@@ -815,7 +815,8 @@ sealed interface Confirmation {
 fun Note.isEmpty(): Boolean =
     title.isBlank() &&
         body.isEmpty() &&
-        items.isEmpty() &&
+        // As Android (NoteModel.isEmpty): a list of empty items is empty
+        items.none { it.body.isNotEmpty() } &&
         images.isEmpty() &&
         files.isEmpty() &&
         audios.isEmpty()

@@ -1,0 +1,1226 @@
+package com.klaver.notes.desktop.editor.list
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
+import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoiseIntegers
+import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.editor.RichTextTransformation
+import com.klaver.notes.desktop.editor.SearchHighlights
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.add_item
+import com.klaver.notes.desktop.resources.add_subtask
+import com.klaver.notes.desktop.resources.checked_items_count
+import com.klaver.notes.desktop.resources.checked_items_progress
+import com.klaver.notes.desktop.resources.checked_subtasks_count
+import com.klaver.notes.desktop.resources.collapsed
+import com.klaver.notes.desktop.resources.delete
+import com.klaver.notes.desktop.resources.delete_ellipsis
+import com.klaver.notes.desktop.resources.drag_handle
+import com.klaver.notes.desktop.resources.expanded
+import com.klaver.notes.desktop.resources.item
+import com.klaver.notes.desktop.resources.list_progress
+import com.klaver.notes.desktop.resources.subtasks_count
+import com.klaver.notes.desktop.resources.uncheck_all
+import kotlin.math.abs
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Tags for the tests. */
+const val LIST_ITEM_TAG = "list-item-"
+const val LIST_CHECKBOX_TAG = "list-checkbox-"
+const val LIST_ROW_TAG = "list-row-"
+const val LIST_HANDLE_TAG = "list-handle-"
+const val LIST_FOLD_TAG = "list-fold-"
+const val LIST_DELETE_TAG = "list-delete-"
+const val LIST_ADD_ITEM_TAG = "list-add-item"
+const val LIST_ADD_SUBTASK_TAG = "list-add-subtask-"
+const val LIST_CHECKED_SUBTASKS_TAG = "list-checked-subtasks-"
+const val LIST_CHECKED_HEADER_TAG = "list-checked-header"
+const val LIST_UNCHECK_ALL_TAG = "list-uncheck-all"
+const val LIST_DELETE_CHECKED_TAG = "list-delete-checked"
+const val LIST_BADGE_TAG = "list-badge-"
+const val LIST_TAG = "list"
+
+/**
+ * The colours of a list on the colour of its note, as Android works them out: the accent on a note
+ * without colour, the ink of the note otherwise.
+ *
+ * @property accent checked boxes, "Add item", "Subtask" and the progress
+ * @property controls unchecked boxes, the icons, the headers (the ink, softened)
+ * @property lifted the item being dragged (`state-dragged` over the colour of the note)
+ */
+@Immutable
+data class ListColors(
+    val ink: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val controls: Color,
+    val placeholder: Color,
+    val danger: Color,
+    val lifted: Color,
+    val line: Color,
+    val badge: Color,
+    val track: Color,
+    val highlight: Color,
+    val currentHighlight: Color,
+    val currentHighlightInk: Color,
+)
+
+/** The search in a list: the occurrences and the one shown. */
+@Immutable data class ListSearch(val matches: List<ItemMatch>, val current: Int)
+
+/**
+ * The items of a list in the editor, as the list of the editor of Android (`EditListActivity`,
+ * `ListItemVH`): each item with its drag handle, the chevron folding its subtasks, its check box,
+ * its text and its delete button; "Subtask" under the last subtask of a task; the checked subtasks
+ * closing a task folded under a toggle; "Add item"; the checked section, collapsed, with "Uncheck
+ * all" and "Delete…". An item is dragged from its handle with the mouse (moved sideways: indented
+ * or unindented), or moved with Alt+↑ and Alt+↓.
+ *
+ * @param viewport the part of the list in view (its own coordinates), for the scroll while dragging
+ * @param scrollBy scrolls the note while dragging, returns how much it did
+ */
+@Composable
+internal fun ListEditor(
+    state: ListEditorState,
+    colors: ListColors,
+    search: ListSearch?,
+    onDeleteChecked: () -> Unit,
+    viewport: () -> ClosedFloatingPointRange<Float>?,
+    scrollBy: suspend (Float) -> Float,
+    modifier: Modifier = Modifier,
+) {
+    val drag = remember(state) { ListDrag() }
+    val density = LocalDensity.current
+    val current = search?.matches?.getOrNull(search.current)
+    LaunchedEffect(current) { current?.let { state.reveal(it.id) } }
+    Column(modifier = modifier.fillMaxWidth().testTag(LIST_TAG)) {
+        MainList(state, colors, drag, search, viewport, scrollBy)
+        AddItemButton(
+            colors = colors,
+            enabled = drag.id == null,
+            onClick = state::addTask,
+        )
+        if (state.hasCheckedSection && state.checkedRows.isNotEmpty()) {
+            CheckedSection(state, colors, search, onDeleteChecked)
+        }
+    }
+    with(density) { drag.indentPx = ListDimens.indent.toPx() }
+}
+
+/** The unchecked items (all of them without auto-sort), which can be dragged. */
+@Composable
+private fun MainList(
+    state: ListEditorState,
+    colors: ListColors,
+    drag: ListDrag,
+    search: ListSearch?,
+    viewport: () -> ClosedFloatingPointRange<Float>?,
+    scrollBy: suspend (Float) -> Float,
+) {
+    val density = LocalDensity.current
+    val zoneEnd = with(density) { ListDimens.dragZoneEnd.toPx() }
+    val indent = with(density) { ListDimens.indent.toPx() }
+    val edge = with(density) { ListDimens.scrollEdge.toPx() }
+    val currentState by rememberUpdatedState(state)
+    val currentViewport by rememberUpdatedState(viewport)
+
+    /** How fast the note scrolls: the dragged item near the top (< 0) or the bottom of the view. */
+    fun scrollSpeed(): Float {
+        if (drag.id == null) return 0f
+        val range = currentViewport() ?: return 0f
+        val y = drag.pointerY
+        return when {
+            y < range.start + edge -> -(range.start + edge - y) * SCROLL_SPEED
+            y > range.endInclusive - edge -> (y - (range.endInclusive - edge)) * SCROLL_SPEED
+            else -> 0f
+        }
+    }
+    // Scrolls the note while an item is dragged near the top or the bottom of the view (frames
+    // are only asked for then)
+    LaunchedEffect(drag.nearEdge) {
+        while (drag.nearEdge) {
+            withFrameNanos {}
+            val speed = scrollSpeed()
+            val scrolled = if (speed != 0f) scrollBy(speed) else 0f
+            if (scrolled != 0f) {
+                drag.pointerY += scrolled
+                drag.update(currentState)
+            }
+            drag.nearEdge = scrolled != 0f && scrollSpeed() != 0f
+        }
+    }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth().padding(top = ArdoiseDimens.space1).pointerInput(state) {
+                awaitEachGesture {
+                    val down =
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val row =
+                        drag.rowAt(currentState, down.position, zoneEnd, indent)
+                            ?: return@awaitEachGesture
+                    var dragging = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            if (dragging) {
+                                change.consume()
+                                drag.drop(currentState)
+                            }
+                            break
+                        }
+                        if (
+                            !dragging &&
+                                abs(change.position.y - down.position.y) >
+                                    viewConfiguration.touchSlop / 2
+                        ) {
+                            dragging = true
+                            drag.start(currentState, row, down.position)
+                        }
+                        if (dragging) {
+                            change.consume()
+                            drag.pointerX = change.position.x
+                            drag.pointerY = change.position.y
+                            drag.update(currentState)
+                            drag.nearEdge = scrollSpeed() != 0f
+                        }
+                    }
+                    if (dragging && drag.id != null) drag.drop(currentState)
+                }
+            }
+    ) {
+        state.rows.forEach { row ->
+            key(row.id) {
+                if (!drag.hides(row)) {
+                    ItemRow(
+                        state = state,
+                        row = row,
+                        colors = colors,
+                        drag = drag,
+                        highlights = search?.highlightsOf(row.id, colors),
+                        isCurrentMatch = search?.matches?.getOrNull(search.current)?.id == row.id,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The checked section: its header, its actions once expanded, its items. */
+@Composable
+private fun CheckedSection(
+    state: ListEditorState,
+    colors: ListColors,
+    search: ListSearch?,
+    onDeleteChecked: () -> Unit,
+) {
+    val count = state.checkedRows.size
+    val expanded = state.checkedSectionExpanded
+    val text = pluralStringResource(Res.plurals.checked_items_count, count, count)
+    val stateText = stringResource(if (expanded) Res.string.expanded else Res.string.collapsed)
+    val rotation by
+        animateFloatAsState(
+            if (expanded) 90f else 0f,
+            tween(ArdoiseIntegers.durationControl),
+        )
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = ListDimens.checkedHeaderMargin,
+                    end = ListDimens.checkedHeaderMargin,
+                    top = ArdoiseDimens.space2,
+                )
+                .heightIn(min = ArdoiseDimens.touchMin)
+                .clip(RoundedCornerShape(ArdoiseDimens.radiusSm))
+                .clickable(role = Role.Button, onClick = state::toggleCheckedSection)
+                .semantics { stateDescription = stateText }
+                .padding(start = ArdoiseDimens.space2)
+                .testTag(LIST_CHECKED_HEADER_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            NotesIcons.ChevronRight,
+            contentDescription = null,
+            tint = colors.controls,
+            modifier = Modifier.size(ArdoiseDimens.icon).rotate(rotation),
+        )
+        Text(
+            text = text,
+            style = ArdoiseTheme.textStyles.subtext,
+            color = colors.controls,
+            modifier = Modifier.padding(start = ArdoiseDimens.space2),
+        )
+    }
+    if (!expanded) return
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(start = ArdoiseDimens.space10, end = ListDimens.checkedHeaderMargin)
+    ) {
+        TextAction(
+            stringResource(Res.string.uncheck_all),
+            colors.accent,
+            Modifier.testTag(LIST_UNCHECK_ALL_TAG),
+        ) {
+            state.checkAll(false)
+        }
+        TextAction(
+            stringResource(Res.string.delete_ellipsis),
+            colors.danger,
+            Modifier.testTag(LIST_DELETE_CHECKED_TAG),
+            onDeleteChecked,
+        )
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = ArdoiseDimens.space1)) {
+        state.checkedRows.forEach { row ->
+            key("checked", row.id) {
+                if (!row.foldedAway) {
+                    ItemRow(
+                        state = state,
+                        row = row,
+                        colors = colors,
+                        drag = null,
+                        highlights = search?.highlightsOf(row.id, colors),
+                        isCurrentMatch = search?.matches?.getOrNull(search.current)?.id == row.id,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A button of text of the checked section ("Uncheck all", "Delete…"). */
+@Composable
+private fun TextAction(text: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = ArdoiseDimens.controlMd)
+                .clip(RoundedCornerShape(ArdoiseDimens.radiusSm))
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = ArdoiseDimens.space3),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, style = ArdoiseTheme.textStyles.label, color = color)
+    }
+}
+
+/**
+ * An item: the header of the checked subtasks above it (on the first of them), its row, "Subtask"
+ * under it (the last subtask of a task).
+ */
+@Composable
+private fun ItemRow(
+    state: ListEditorState,
+    row: ListRow,
+    colors: ListColors,
+    drag: ListDrag?,
+    highlights: SearchHighlights?,
+    isCurrentMatch: Boolean,
+) {
+    val dragging = drag?.id != null
+    val isDragged = drag?.id == row.id
+    val shift = remember { Animatable(0f) }
+    val target = drag?.shifts?.get(row.id) ?: 0f
+    LaunchedEffect(target, dragging) {
+        if (dragging) shift.animateTo(target, tween(ArdoiseIntegers.durationState))
+        else shift.snapTo(0f)
+    }
+    val indentShift by
+        animateFloatAsState(
+            if (isDragged) drag?.offsetX ?: 0f else 0f,
+            tween(ArdoiseIntegers.durationState),
+        )
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(isCurrentMatch, row.rowShown) {
+        if (isCurrentMatch && row.rowShown) {
+            withFrameNanos {}
+            bringIntoView.bringIntoView()
+        }
+    }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .zIndex(if (isDragged) 1f else 0f)
+                .onSizeChanged { drag?.heights?.set(row.id, it.height) }
+                .graphicsLayer {
+                    translationY =
+                        if (isDragged) drag!!.top - drag.layoutTop(state, row.id) else shift.value
+                }
+                .bringIntoViewRequester(bringIntoView)
+    ) {
+        row.checkedSubtasks?.let { header ->
+            CheckedSubtasksHeader(state, row, header, colors, dragging)
+        }
+        if (row.rowShown) {
+            Box(
+                modifier =
+                    Modifier.onPlaced { drag?.rowTops?.set(row.id, it.positionInParent().y) }
+                        .onSizeChanged { drag?.rowHeights?.set(row.id, it.height) }
+            ) {
+                ItemLine(
+                    state = state,
+                    row = row,
+                    colors = colors,
+                    isDragged = isDragged,
+                    dragging = dragging,
+                    subtasksFolded = drag?.subtasksFolded == true,
+                    indentShift = indentShift,
+                    highlights = highlights,
+                )
+            }
+        }
+        if (row.addSubtaskAfter) {
+            AddSubtaskButton(
+                colors = colors,
+                enabled = !dragging,
+                modifier = Modifier.testTag(LIST_ADD_SUBTASK_TAG + row.id),
+            ) {
+                state.addSubtaskAfter(row)
+            }
+        }
+    }
+}
+
+/** The row of an item: handle, fold, check box, text, badge, delete. */
+@Composable
+private fun ItemLine(
+    state: ListEditorState,
+    row: ListRow,
+    colors: ListColors,
+    isDragged: Boolean,
+    dragging: Boolean,
+    subtasksFolded: Boolean,
+    indentShift: Float,
+    highlights: SearchHighlights?,
+) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val focused = state.focusedId == row.id
+    val field = state.field(row)
+    val focusRequester = remember { FocusRequester() }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val request = state.focusRequest
+    LaunchedEffect(request) {
+        if (request?.id == row.id && !row.inChecked) {
+            try {
+                focusRequester.requestFocus()
+            } catch (_: IllegalStateException) {
+                // Not laid out
+            }
+        }
+    }
+    val shape = RoundedCornerShape(ArdoiseDimens.radiusMd)
+    val lineColor = colors.line
+    val indentPx = with(LocalDensity.current) { ListDimens.indent.toPx() }
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .graphicsLayer { translationX = indentShift }
+                .then(
+                    if (isDragged) {
+                        Modifier.graphicsLayer {
+                                shadowElevation = 8.dp.toPx()
+                                this.shape = shape
+                                clip = true
+                            }
+                            .background(colors.lifted, shape)
+                    } else Modifier
+                )
+                .hoverable(hover)
+                .heightIn(min = ArdoiseDimens.touchMin)
+                .drawBehind {
+                    if (row.isChild) {
+                        // The line linking a subtask to its task, at the end of its indent
+                        val x = indentPx - ListDimens.indentLineEnd.toPx()
+                        val top = ListDimens.indentLineInset.toPx()
+                        drawLine(
+                            lineColor,
+                            Offset(x, top),
+                            Offset(x, size.height - top),
+                            strokeWidth = ArdoiseDimens.lineWidth.toPx(),
+                        )
+                    }
+                }
+                .padding(start = if (row.isChild) ListDimens.indent else 0.dp)
+                .testTag(LIST_ROW_TAG + row.id),
+        verticalAlignment = Alignment.Top,
+    ) {
+        // Drag handle: shown on the item hovered or written, draggable from any item
+        Box(
+            modifier =
+                Modifier.padding(start = ListDimens.listStart)
+                    .width(ListDimens.handleWidth)
+                    .height(ArdoiseDimens.touchMin)
+                    .pointerHoverIcon(if (row.draggable) PointerIcon.Hand else PointerIcon.Default)
+                    .testTag(LIST_HANDLE_TAG + row.id),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            val shown = row.draggable && !row.inChecked && (hovered || focused || isDragged)
+            val alpha by
+                animateFloatAsState(if (shown && (!dragging || isDragged)) 1f else 0f, tween(150))
+            if (row.draggable && !row.inChecked) {
+                Icon(
+                    ArdoiseIcons.DragIndicator,
+                    contentDescription = stringResource(Res.string.drag_handle),
+                    tint = colors.controls,
+                    modifier = Modifier.padding(start = ArdoiseDimens.space1).alpha(alpha),
+                )
+            }
+        }
+        // Folds or unfolds the subtasks of a task; its room kept on every item
+        Box(
+            modifier = Modifier.width(ListDimens.foldWidth).height(ArdoiseDimens.touchMin),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (row.subtaskCount > 0) {
+                val rotation by
+                    animateFloatAsState(
+                        if (row.collapsed) 0f else 90f,
+                        tween(ArdoiseIntegers.durationControl),
+                    )
+                val description =
+                    pluralStringResource(
+                        Res.plurals.subtasks_count,
+                        row.subtaskCount,
+                        row.subtaskCount,
+                    ) +
+                        ", " +
+                        stringResource(
+                            if (row.collapsed) Res.string.collapsed else Res.string.expanded
+                        )
+                Box(
+                    modifier =
+                        Modifier.size(ListDimens.foldWidth)
+                            .clip(RoundedCornerShape(ArdoiseDimens.radiusSm))
+                            .clickable(role = Role.Button) { state.toggleFold(row) }
+                            .focusProperties { canFocus = false }
+                            .semantics { contentDescription = description }
+                            .testTag(LIST_FOLD_TAG + row.id),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        NotesIcons.ChevronRight,
+                        contentDescription = null,
+                        tint = colors.controls,
+                        modifier = Modifier.size(ArdoiseDimens.icon).rotate(rotation),
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = Modifier.width(ListDimens.checkboxWidth).height(ArdoiseDimens.touchMin),
+            contentAlignment = Alignment.Center,
+        ) {
+            Checkbox(
+                checked = row.checked,
+                onCheckedChange = { state.check(row, it) },
+                colors =
+                    CheckboxDefaults.colors(
+                        checkedColor = colors.accent,
+                        uncheckedColor = colors.controls,
+                        checkmarkColor = colors.onAccent,
+                    ),
+                modifier =
+                    Modifier.focusProperties { canFocus = false }
+                        .testTag(LIST_CHECKBOX_TAG + row.id),
+            )
+        }
+        val style =
+            ArdoiseTheme.textStyles.body.copy(
+                color = colors.ink,
+                textDecoration = if (row.checked) TextDecoration.LineThrough else null,
+            )
+        Box(
+            modifier =
+                Modifier.weight(1f)
+                    .padding(top = ListDimens.textPaddingTop, bottom = ArdoiseDimens.space2)
+        ) {
+            BasicTextField(
+                value = field,
+                onValueChange = { state.onTextChange(row.id, it) },
+                textStyle = style,
+                readOnly = row.checked,
+                enabled = !row.inChecked && !row.checked,
+                cursorBrush = SolidColor(if (dragging) Color.Transparent else colors.ink),
+                visualTransformation =
+                    highlights?.let { RichTextTransformation(emptyList(), colors.ink, it) }
+                        ?: VisualTransformation.None,
+                onTextLayout = { layout = it },
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .alpha(if (row.checked) CHECKED_ALPHA else 1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { state.onFocusChanged(row.id, it.isFocused) }
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            onItemKey(
+                                state,
+                                row,
+                                event.key,
+                                event.isCtrlPressed,
+                                event.isShiftPressed,
+                                event.isAltPressed,
+                                layout,
+                            )
+                        }
+                        .testTag(LIST_ITEM_TAG + row.id),
+                decorationBox = { inner ->
+                    Box {
+                        if (field.text.isEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.item),
+                                style = style.copy(color = colors.placeholder),
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+        }
+        // Badge: the subtasks folded under a task (by the user, or while a task is dragged)
+        val badge =
+            row.subtaskCount > 0 && (subtasksFolded || (row.collapsed && !row.checked && !focused))
+        if (badge) {
+            Box(
+                modifier =
+                    Modifier.padding(top = ListDimens.badgeTop, end = ArdoiseDimens.space2)
+                        .clip(RoundedCornerShape(ArdoiseDimens.radiusFull))
+                        .background(colors.badge)
+                        .padding(horizontal = ArdoiseDimens.space3, vertical = ArdoiseDimens.space1)
+                        .testTag(LIST_BADGE_TAG + row.id)
+            ) {
+                Text(
+                    text =
+                        pluralStringResource(
+                            Res.plurals.subtasks_count,
+                            row.subtaskCount,
+                            row.subtaskCount,
+                        ),
+                    style = ArdoiseTheme.textStyles.caption,
+                    color = colors.ink,
+                )
+            }
+        }
+        // Delete: on the item written or hovered, and on the checked ones
+        val showDelete = !badge && !dragging && (row.checked || focused || hovered)
+        Box(modifier = Modifier.size(ArdoiseDimens.touchMin).alpha(if (showDelete) 1f else 0f)) {
+            if (showDelete) {
+                ArdoiseIconButton(
+                    ArdoiseIcons.Close,
+                    stringResource(Res.string.delete),
+                    { state.delete(row) },
+                    tint = colors.controls,
+                    modifier =
+                        Modifier.focusProperties { canFocus = false }
+                            .testTag(LIST_DELETE_TAG + row.id),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The keys of the text of an item: Enter (an item after it), Ctrl+Enter (checks it), Backspace in
+ * an empty item (deletes it), Tab and Shift+Tab (indents, unindents), Alt+↑ and Alt+↓ (moves it), ↑
+ * on its first line and ↓ on its last one (the item above or below).
+ */
+private fun onItemKey(
+    state: ListEditorState,
+    row: ListRow,
+    key: Key,
+    ctrl: Boolean,
+    shift: Boolean,
+    alt: Boolean,
+    layout: TextLayoutResult?,
+): Boolean =
+    when {
+        (key == Key.Enter || key == Key.NumPadEnter) && ctrl -> {
+            state.checkFocused()
+            true
+        }
+        (key == Key.Enter || key == Key.NumPadEnter) && !shift && !alt -> {
+            state.onEnter(row.id)
+            true
+        }
+        key == Key.Backspace && !ctrl && state.field(row).text.isEmpty() ->
+            state.onBackspaceInEmpty(row.id)
+        key == Key.Tab && !ctrl && !alt -> {
+            state.indent(row.id, isChild = !shift)
+            true
+        }
+        alt && !ctrl && (key == Key.DirectionUp || key == Key.DirectionDown) -> {
+            state.moveWithKeyboard(row.id, down = key == Key.DirectionDown)
+            true
+        }
+        !alt && !ctrl && !shift && key == Key.DirectionUp -> {
+            val cursor = state.field(row).selection.start
+            val onFirstLine = layout == null || layout.getLineForOffset(cursor) == 0
+            onFirstLine && state.focusNext(row.id, up = true)
+        }
+        !alt && !ctrl && !shift && key == Key.DirectionDown -> {
+            val cursor = state.field(row).selection.start
+            val onLastLine =
+                layout == null || layout.getLineForOffset(cursor) == layout.lineCount - 1
+            onLastLine && state.focusNext(row.id, up = false)
+        }
+        else -> false
+    }
+
+/** "Subtask" under the last subtask of a task. */
+@Composable
+private fun AddSubtaskButton(
+    colors: ListColors,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    AddButton(
+        text = stringResource(Res.string.add_subtask),
+        colors = colors,
+        enabled = enabled,
+        start = ListDimens.indent + ListDimens.addStart,
+        minHeight = ListDimens.subtaskButtonHeight,
+        modifier = modifier,
+        onClick = onClick,
+    )
+}
+
+/** "Add item": a task at the bottom of the unchecked items. */
+@Composable
+private fun AddItemButton(colors: ListColors, enabled: Boolean, onClick: () -> Unit) {
+    AddButton(
+        text = stringResource(Res.string.add_item),
+        colors = colors,
+        enabled = enabled,
+        start = ListDimens.addStart,
+        minHeight = ArdoiseDimens.touchMin,
+        modifier = Modifier.testTag(LIST_ADD_ITEM_TAG),
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun AddButton(
+    text: String,
+    colors: ListColors,
+    enabled: Boolean,
+    start: androidx.compose.ui.unit.Dp,
+    minHeight: androidx.compose.ui.unit.Dp,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    // Fades out while an item is dragged: not a place to drop it, its room kept
+    val alpha by
+        animateFloatAsState(if (enabled) 1f else 0f, tween(ArdoiseIntegers.durationControl))
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = minHeight)
+                .alpha(alpha)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(start = start),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        Icon(
+            ArdoiseIcons.Add,
+            contentDescription = null,
+            tint = colors.accent,
+            modifier = Modifier.width(ListDimens.checkboxWidth).size(ArdoiseDimens.icon),
+        )
+        Text(text = text, style = ArdoiseTheme.textStyles.body, color = colors.accent)
+    }
+}
+
+/**
+ * Above the checked subtasks closing a task: "Subtask" (before them), then the toggle folding them,
+ * folded by default.
+ */
+@Composable
+private fun CheckedSubtasksHeader(
+    state: ListEditorState,
+    row: ListRow,
+    header: CheckedSubtasksHeader,
+    colors: ListColors,
+    dragging: Boolean,
+) {
+    Column {
+        AddSubtaskButton(colors = colors, enabled = !dragging) { state.addSubtaskBefore(row) }
+        val text =
+            pluralStringResource(Res.plurals.checked_subtasks_count, header.count, header.count)
+        val stateText =
+            stringResource(if (header.expanded) Res.string.expanded else Res.string.collapsed)
+        val rotation by
+            animateFloatAsState(
+                if (header.expanded) 90f else 0f,
+                tween(ArdoiseIntegers.durationControl),
+            )
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(min = ListDimens.subtaskButtonHeight)
+                    .clickable(enabled = !dragging, role = Role.Button) {
+                        state.toggleCheckedSubtasks(row)
+                    }
+                    .semantics { stateDescription = stateText }
+                    .padding(start = ListDimens.indent + ListDimens.addStart)
+                    .testTag(LIST_CHECKED_SUBTASKS_TAG + row.id),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                NotesIcons.ChevronRight,
+                contentDescription = null,
+                tint = colors.controls,
+                modifier =
+                    Modifier.width(ListDimens.checkboxWidth)
+                        .size(ArdoiseDimens.icon)
+                        .rotate(rotation),
+            )
+            Text(text = text, style = ArdoiseTheme.textStyles.subtext, color = colors.controls)
+        }
+    }
+}
+
+/**
+ * The progress of a list under its title, as Android: a bar and "3 of 8" (the items checked, the
+ * items of the list, subtasks included).
+ */
+@Composable
+internal fun ListProgress(
+    progress: Pair<Int, Int>,
+    colors: ListColors,
+    modifier: Modifier = Modifier,
+) {
+    val (checked, total) = progress
+    if (total == 0) return
+    val description = stringResource(Res.string.checked_items_progress, checked, total)
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    start = ArdoiseDimens.space6,
+                    end = ArdoiseDimens.space6,
+                    top = ListDimens.progressTop,
+                )
+                .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProgressBar(checked, total, colors, Modifier.weight(1f))
+        Text(
+            text = stringResource(Res.string.list_progress, checked, total),
+            style = ArdoiseTheme.textStyles.caption,
+            color = colors.controls,
+            modifier = Modifier.padding(start = ListDimens.progressGap),
+        )
+    }
+}
+
+/** The progress of a list in the top bar, once the one under the title scrolled away: "3/8". */
+@Composable
+internal fun CompactProgress(
+    progress: Pair<Int, Int>,
+    colors: ListColors,
+    modifier: Modifier = Modifier,
+) {
+    val (checked, total) = progress
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        ProgressBar(checked, total, colors, Modifier.weight(1f))
+        Text(
+            text = "$checked/$total",
+            style = ArdoiseTheme.textStyles.caption,
+            color = colors.controls,
+            modifier = Modifier.padding(start = ArdoiseDimens.space2),
+        )
+    }
+}
+
+@Composable
+private fun ProgressBar(checked: Int, total: Int, colors: ListColors, modifier: Modifier) {
+    val fraction = if (total == 0) 0f else checked.toFloat() / total
+    val shape = RoundedCornerShape(ListDimens.progressRadius)
+    Box(
+        modifier =
+            modifier.height(ListDimens.progressThickness).clip(shape).background(colors.track)
+    ) {
+        if (fraction > 0f) {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth(fraction)
+                        .height(ListDimens.progressThickness)
+                        .clip(shape)
+                        .background(colors.accent)
+            )
+        }
+    }
+}
+
+/** The occurrences of the search in the item [id], the one shown among them. */
+private fun ListSearch.highlightsOf(id: Int, colors: ListColors): SearchHighlights? {
+    val indices = matches.indices.filter { matches[it].id == id }
+    if (indices.isEmpty()) return null
+    return SearchHighlights(
+        ranges = indices.map { matches[it].range },
+        current = indices.indexOf(current),
+        background = colors.highlight,
+        currentBackground = colors.currentHighlight,
+        currentInk = colors.currentHighlightInk,
+    )
+}
+
+/**
+ * An item being dragged, as `ListItemDragCallback` of Android: the list doesn't change while
+ * dragging, the other items slide aside ([shifts]) to show where the dragged one would land, and
+ * the move is made once, on drop. Moved sideways, the item is indented (a subtask) or unindented (a
+ * task); a task with subtasks stays a task, and all the subtasks fold while it is dragged; a
+ * subtask stays among the subtasks of its task, unless moved left first.
+ */
+@Stable
+internal class ListDrag {
+    /** The item dragged, `null` when none is. */
+    var id: Int? by mutableStateOf(null)
+        private set
+
+    /** Its position when picked up. */
+    private var from = -1
+    private var startIndented = false
+    private var canIndent = false
+
+    /** Whether it lands as a subtask, set by the sideways offset; `null` until moved sideways. */
+    private var indented: Boolean? = null
+
+    /** Positions of the subtasks of the task of a dragged subtask (but the checked ones). */
+    private var siblings: IntRange? = null
+    private var leftTask = false
+    private var movedInTask = false
+
+    /** Whether the subtasks are folded (a task with subtasks dragged). */
+    var subtasksFolded by mutableStateOf(false)
+        private set
+
+    /** The sideways offset shown (the indent it would get). */
+    var offsetX by mutableFloatStateOf(0f)
+        private set
+
+    /** Where the dragged item is shown: its top, in the list. */
+    var top by mutableFloatStateOf(0f)
+        private set
+
+    /** Whether the dragged item is near the top or the bottom of the view: the note scrolls. */
+    var nearEdge by mutableStateOf(false)
+
+    /** The pointer, in the list. */
+    var pointerX = 0f
+    var pointerY = 0f
+    private var startX = 0f
+    private var startY = 0f
+    private var grab = 0f
+    var indentPx = 0f
+
+    /** The offset of each item slid aside to make room for the dragged one. */
+    val shifts = mutableStateMapOf<Int, Float>()
+
+    /** The heights of the items (header and "Subtask" included), the place of their row. */
+    val heights = mutableStateMapOf<Int, Int>()
+    val rowTops = mutableStateMapOf<Int, Float>()
+    val rowHeights = mutableStateMapOf<Int, Int>()
+
+    private val confined
+        get() = siblings != null && !leftTask
+
+    /** Whether [row] is not shown: folded away, or a subtask folded while a task is dragged. */
+    fun hides(row: ListRow): Boolean = row.foldedAway || (subtasksFolded && row.isChild)
+
+    /** The items shown, in order, with their top in the list and their height. */
+    private fun geometry(state: ListEditorState): List<Placed> {
+        var top = 0f
+        return state.rows
+            .filter { !hides(it) }
+            .map { row ->
+                val height = (heights[row.id] ?: 0).toFloat()
+                Placed(row, top, height).also { top += height }
+            }
+    }
+
+    fun layoutTop(state: ListEditorState, id: Int): Float =
+        geometry(state).firstOrNull { it.row.id == id }?.top ?: 0f
+
+    /**
+     * The item whose drag zone is under [position] (from its start, past its handle by a little,
+     * the fold and the check box: only a vertical move drags), if it can be dragged.
+     */
+    fun rowAt(state: ListEditorState, position: Offset, zoneEnd: Float, indent: Float): ListRow? {
+        val placed =
+            geometry(state).firstOrNull { position.y >= it.top && position.y < it.top + it.height }
+                ?: return null
+        val row = placed.row
+        if (!row.draggable || !row.rowShown) return null
+        val rowTop = placed.top + (rowTops[row.id] ?: 0f)
+        val rowBottom = rowTop + (rowHeights[row.id] ?: 0)
+        if (position.y < rowTop || position.y > rowBottom) return null
+        val end = zoneEnd + if (row.isChild) indent else 0f
+        return row.takeIf { position.x in 0f..end }
+    }
+
+    /** Picks up [row] at [position]. */
+    fun start(state: ListEditorState, row: ListRow, position: Offset) {
+        val placed = geometry(state).firstOrNull { it.row.id == row.id } ?: return
+        id = row.id
+        from = row.position
+        val hasSubtasks = !row.isChild && row.subtaskCount > 0
+        startIndented = row.isChild
+        canIndent = !hasSubtasks
+        indented = null
+        leftTask = false
+        movedInTask = false
+        // Not among the checked subtasks of its task either, kept at its bottom
+        siblings = if (row.isChild) state.draggableSubtaskPositions(row.position) else null
+        startX = position.x
+        startY = position.y
+        pointerX = position.x
+        pointerY = position.y
+        grab = position.y - placed.top
+        top = placed.top
+        offsetX = 0f
+        shifts.clear()
+        // Folds all the subtasks: the list closes up, and the task can't land among the subtasks
+        // of another one
+        subtasksFolded = hasSubtasks
+    }
+
+    /** The pointer moved: the indent, the place of the item, the items slid aside. */
+    fun update(state: ListEditorState) {
+        if (id == null) return
+        val geometry = geometry(state)
+        val dragged = geometry.firstOrNull { it.row.id == id } ?: return
+        val dx = pointerX - startX
+        val dy = pointerY - startY
+        if (startIndented && !leftTask && !movedInTask && abs(dy) > dragged.height / 2) {
+            movedInTask = true
+        }
+        val indent =
+            when {
+                movedInTask -> true
+                !canIndent -> false
+                dx > indentPx / 2 -> true
+                dx < -indentPx / 2 -> false
+                else -> startIndented
+            }
+        indented = indent
+        if (startIndented && !indent && !leftTask) leftTask = true
+        offsetX = (if (indent) indentPx else 0f) - (if (startIndented) indentPx else 0f)
+        // Kept within the list, and a subtask among the subtasks of its task
+        val bounds =
+            if (confined) {
+                val inTask = geometry.filter { it.row.position in siblings!! }
+                if (inTask.isEmpty()) null
+                else inTask.minOf { it.top }..inTask.maxOf { it.top + it.height }
+            } else null
+        val listBottom = geometry.lastOrNull()?.let { it.top + it.height } ?: 0f
+        val min = bounds?.start ?: 0f
+        val max = ((bounds?.endInclusive ?: listBottom) - dragged.height).coerceAtLeast(min)
+        top = (pointerY - grab).coerceIn(min, max)
+        makeRoom(geometry, dragged)
+    }
+
+    /** Slides aside the items the dragged one has passed over, to show where it would land. */
+    private fun makeRoom(geometry: List<Placed>, dragged: Placed) {
+        val draggedTop = top
+        val draggedBottom = top + dragged.height
+        val room = dragged.height
+        for (group in passableGroups(geometry, dragged)) {
+            val groupTop = group.first().top
+            val center = (groupTop + group.last().top + group.last().height) / 2f
+            val shift =
+                when {
+                    groupTop > dragged.top && center < draggedBottom -> -room
+                    groupTop < dragged.top && center > draggedTop -> room
+                    else -> 0f
+                }
+            group.forEach { shifts[it.row.id] = shift }
+        }
+    }
+
+    /**
+     * The items the dragged one can pass over, in order, each group passed at once: only the other
+     * subtasks of its task for a subtask kept in it, the tasks with their subtasks for a subtask
+     * moved out of its task, otherwise each item alone.
+     */
+    private fun passableGroups(geometry: List<Placed>, dragged: Placed): List<List<Placed>> {
+        val siblings = siblings
+        val byTask = siblings != null && leftTask && indented == false
+        val groups = mutableListOf<MutableList<Placed>>()
+        var group: MutableList<Placed>? = null
+        for (placed in geometry) {
+            if (placed.row.id == dragged.row.id) {
+                // The subtasks of its task above it and those below it are passed over apart
+                group = null
+                continue
+            }
+            when {
+                placed.height == 0f -> continue
+                siblings != null && !leftTask -> if (placed.row.position !in siblings) continue
+                byTask && placed.row.isChild && group != null -> {
+                    group.add(placed)
+                    continue
+                }
+            }
+            group = mutableListOf(placed).also { groups.add(it) }
+        }
+        return groups
+    }
+
+    /** Drops the item where the items slid aside made room for it. */
+    fun drop(state: ListEditorState) {
+        if (id == null) return
+        val geometry = geometry(state)
+        val passed = geometry.filter { (shifts[it.row.id] ?: 0f) != 0f }.map { it.row.position }
+        val to =
+            when {
+                passed.isEmpty() -> null
+                // Moving down: after the last item passed over, and after its folded subtasks
+                passed.first() > from -> {
+                    val last = passed.max()
+                    var to = if (subtasksFolded) last + state.subtaskCountAt(last) else last
+                    // Folded checked subtasks, passed with their header (a subtask kept in its task
+                    // stays above them)
+                    while (!confined && state.rows.getOrNull(to + 1)?.foldedAway == true) to++
+                    to
+                }
+                // Moving up: before the first item passed over
+                else -> passed.min()
+            }
+        val indented = indented
+        val from = from
+        id = null
+        nearEdge = false
+        subtasksFolded = false
+        offsetX = 0f
+        shifts.clear()
+        state.drop(from, to, indented)
+    }
+
+    private class Placed(val row: ListRow, val top: Float, val height: Float)
+}
+
+/** The dimensions of the list of Android (`recycler_list_item`, `activity_edit`). */
+internal object ListDimens {
+    /** The indent of a subtask (`list_item_indent`). */
+    val indent = 32.dp
+    val indentLineEnd = 4.dp
+    val indentLineInset = 6.dp
+    val listStart = 4.dp
+    val handleWidth = 28.dp
+    val foldWidth = 24.dp
+    val checkboxWidth = 40.dp
+    val textPaddingTop = 12.dp
+
+    /** The drag zone of an item: from its start to a bit past its handle. */
+    val dragZoneEnd = listStart + handleWidth + 12.dp
+
+    /** "+ Add item" and "+ Subtask": the "+" under the check box, the text under the text. */
+    val addStart = listStart + handleWidth + foldWidth
+    val subtaskButtonHeight = 40.dp
+    val checkedHeaderMargin = 14.dp
+    val badgeTop = 12.dp
+    val progressTop = 6.dp
+    val progressGap = 10.dp
+    val progressThickness = 4.dp
+    val progressRadius = 2.dp
+
+    /** How close to the top or the bottom of the view a dragged item scrolls the note. */
+    val scrollEdge = 48.dp
+}
+
+/** Pixels scrolled per frame and per pixel the dragged item is inside the edge of the view. */
+private const val SCROLL_SPEED = 0.25f
+
+/** The text of a checked item, as Android. */
+private const val CHECKED_ALPHA = 0.6f

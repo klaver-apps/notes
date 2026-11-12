@@ -211,7 +211,7 @@ Sous-étape 10 : `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. `No
 `Screen.Editor`) : cadre de l'éditeur d'Android (barre du haut : retour, titre compact, épingler, menu ⋮ avec les dates ; titre,
 étiquettes, texte ; barre du bas : « Aa », couleurs, annuler, rétablir). L'état et les règles sont dans `NoteEditorState` (testé
 sans interface), la mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base
-dans `EditorStore`. Les listes gardent l'édition provisoire de leurs éléments (`ListItemsDraft.kt`) jusqu'à la sous-étape 11.
+dans `EditorStore`. Les listes ont leur éditeur dans `editor/list/` (sous-étape 11, voir « Éditeur de listes (desktop) »).
 
 ```bash
 # Fenêtre ouverte sur une note du jeu d'essai (la première : 5a3b1e00000000000000000000000001)
@@ -239,6 +239,30 @@ dans `EditorStore`. Les listes gardent l'édition provisoire de leurs éléments
 - **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
   session ni le navigateur.
 - Détails (choix, limites, ce que 11, 12, 13, 14 et 17 doivent savoir) : `app-linux-synchro/10-desktop-editeur-texte.md`.
+
+### Éditeur de listes (desktop)
+
+Sous-étape 11 : `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/list/`. Les règles sont un **portage du `ListManager`
+d'Android** (`ListManager.kt`, `ListItem.kt` : mêmes fonctions, mêmes positions, mêmes `order`, sans les vues) ; ses tests sont
+ceux d'Android, portés (`ListManager*Test`, `ClosingCheckedSubtasksTest`). Un changement de comportement des listes se fait des deux
+côtés, test compris. `ListEditorState` (ce que l'écran montre et demande, focus, replis, recherche) et `ListEditor.kt` (l'écran,
+glisser-déposer `ListDrag`) ; `NoteEditorState.list` les relie à la note (historique `ListStep`, enregistrement, fusion).
+
+```bash
+# Logique (tests d'Android portés, dont la cohérence aléatoire), écran (souris, clavier), images List_* (clair, sombre)
+./gradlew :desktop:test --tests '*editor.list*' --tests '*NoteEditorListTest*'
+./gradlew :desktop:recordRoborazziJvm --tests '*ListEditorScreenshotTest*'
+```
+
+- **Note.items** reste dans l'ordre de la liste (04) : `openList` le met comme Android l'enregistre (`storedLayout`, puis `init`
+  et `splitByChecked`), `toNoteItems` le remet dans l'ordre (comme `toNote()`). Une liste ouverte puis fermée sans changement
+  n'est pas réécrite.
+- **Réglage « éléments cochés en bas »** : `ListItemSort` (trois valeurs d'Android), par défaut celle d'Android ; passé à
+  `NoteEditorState(listSorting = …)`, à brancher sur les réglages (14).
+- **Clavier** (dans un élément) : Entrée (élément après), Retour arrière dans un élément vide (supprimé), Tab / Maj+Tab
+  (indenter, désindenter), Alt+↑ / Alt+↓ (déplacer), Ctrl+Entrée (cocher), ↑ / ↓ (élément précédent, suivant). Souris : poignée
+  (survol) pour glisser, décalage latéral pour indenter.
+- Détails (choix, limites, ce que la suite doit savoir) : `app-linux-synchro/11-desktop-editeur-listes.md`.
 
 ### Divers (desktop)
 
