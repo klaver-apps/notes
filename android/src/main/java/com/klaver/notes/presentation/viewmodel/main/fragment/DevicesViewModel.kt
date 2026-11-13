@@ -129,12 +129,27 @@ class DevicesViewModel(
     }
     private var listening = false
 
+    /**
+     * A device says on an open channel that it has forgotten this phone (the pairing is removed by
+     * then): the user is told, as when a channel is refused (sous-étape 23). Without the
+     * synchronisation of the app only, which tells it itself ([SyncManager.forgotten]).
+     */
+    private val forgottenListener: (PairedDevice) -> Unit = { device ->
+        _messages.tryEmit(DevicesMessage(R.string.sync_forgotten_by_device, device.name))
+    }
+    private var listeningToClient = false
+
     init {
         viewModelScope.launch {
             try {
                 withContext(io) { sync.paired.all() }
                 sync.paired.addListener(pairedListener)
                 listening = true
+                if (!managed) {
+                    // (the identity of the phone is read the first time: off the main thread)
+                    withContext(io) { sync.client }.addForgottenListener(forgottenListener)
+                    listeningToClient = true
+                }
                 refresh()
             } catch (e: IOException) {
                 Log.w(TAG, "Paired devices unreadable", e)
@@ -273,8 +288,10 @@ class DevicesViewModel(
 
     private fun forgottenBy(device: PairedDevice) {
         try {
-            sync.paired.remove(device.id)
-            _messages.tryEmit(DevicesMessage(R.string.sync_forgotten_by_device, device.name))
+            // (told once: removed already when it said so on an open channel)
+            if (sync.paired.remove(device.id)) {
+                _messages.tryEmit(DevicesMessage(R.string.sync_forgotten_by_device, device.name))
+            }
         } catch (e: IOException) {
             Log.w(TAG, "Device not removed", e)
         }
@@ -397,6 +414,7 @@ class DevicesViewModel(
 
     override fun onCleared() {
         if (listening) sync.paired.removeListener(pairedListener)
+        if (listeningToClient) sync.client.removeForgottenListener(forgottenListener)
         sync.discovery.stop()
         session?.let { session -> Thread { session.reject() }.start() }
     }

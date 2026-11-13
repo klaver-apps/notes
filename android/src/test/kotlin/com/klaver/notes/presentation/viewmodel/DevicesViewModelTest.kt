@@ -25,7 +25,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -327,15 +326,14 @@ class DevicesViewModelTest {
     }
 
     /**
-     * Revue 22, anomalie 7 (`app-linux-synchro/22-rapport-revue.md`) : échoue tant que le défaut
-     * n'est pas corrigé. The computer forgets the phone while a channel of the phone is open (the
-     * usual case: the synchronisation keeps one open while Notes is on screen): the phone is told
-     * on that channel and removes the computer without a word, the message "… has forgotten this
-     * phone" only follows a channel refused. What made
-     * [deviceThatHasForgottenThisPhoneIsRemovedAndTold] fail under load (its check still open on
-     * the computer).
+     * Revue 22, anomalie 7 (`app-linux-synchro/22-rapport-revue.md`), corrected by the sous-étape
+     * 23. The computer forgets the phone while a channel of the phone is open (the usual case: the
+     *     synchronisation keeps one open while Notes is on screen): the phone is told on that
+     *     channel and removes the computer without a word, the message "… has forgotten this phone"
+     *     only follows a channel refused. What made
+     *     [deviceThatHasForgottenThisPhoneIsRemovedAndTold] fail under load (its check still open
+     *     on the computer).
      */
-    @Ignore("Revue 22, anomalie 7 : échoue tant que le défaut n'est pas corrigé")
     @Test
     fun deviceThatForgetsThisPhoneOnAnOpenChannelIsToldToo() {
         pair()

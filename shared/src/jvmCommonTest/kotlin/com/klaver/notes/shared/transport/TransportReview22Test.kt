@@ -3,17 +3,18 @@ package com.klaver.notes.shared.transport
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
- * Two races of the transport shown by the second review (sous-étape 22,
- * `app-linux-synchro/22-rapport-revue.md`, anomalies 4 and 5): what made `TransportTest` fail now
- * and then under load. Each test repeats the same steps while every processor is kept busy, with
- * long delays (no delay of the transport ends here), and fails on the code reviewed within a few
- * hundred rounds; ignored until the races are corrected. To see one fail, remove its `@Ignore`.
+ * Races of the transport shown by the second review (sous-étape 22,
+ * `app-linux-synchro/22-rapport-revue.md`, anomalies 4 to 6), corrected by the sous-étape 23: what
+ * made `TransportTest` fail now and then under load. The tests of the races repeat the same steps
+ * while every processor is kept busy, with long delays (no delay of the transport ends here), and
+ * failed on the code reviewed within a few hundred rounds.
  */
 class TransportReview22Test {
 
@@ -52,7 +53,6 @@ class TransportReview22Test {
      * between, the other device concludes and closes, and the thread that reads here takes the end
      * of the channel for a failure (`PairingSession.readLoop`, `finish`).
      */
-    @Ignore // Revue 22, anomalie 4 : échoue tant que la course n'est pas corrigée
     @Test
     fun aPairingAcceptedOnBothDevicesIsPairedOnBoth() = underLoad {
         val results = ArrayList<String>()
@@ -76,7 +76,6 @@ class TransportReview22Test {
      * connection by the system once the listening socket is closed (it is only closed for good when
      * that thread comes back), and `acceptLoop` serves it.
      */
-    @Ignore // Revue 22, anomalie 5 : échoue tant que la course n'est pas corrigée
     @Test
     fun noChannelIsOpenedOnceTheServerIsStopped() = underLoad {
         val opened = ArrayList<String>()
@@ -111,36 +110,66 @@ class TransportReview22Test {
     }
 
     /**
-     * Anomaly 6: the phone forgets the computer and tells it on a channel opened for that
-     * (`SyncClient.forget`). When another channel of the same phone reaches the computer at the
-     * same time (the check of the screen "Devices"), the computer closes the first one (one channel
-     * a device): the phone then tells nothing, without a word (`SyncConnection.close`, "already
-     * over"), and the computer keeps the phone. What made
-     * `DevicesViewModelTest.forgettingADeviceTellsItSoThatItForgetsThisPhone` fail now and then.
+     * Anomaly 6: the phone forgets the computer and tells it. It used to open a channel for that
+     * (`SyncClient.forget`): when another channel of the same phone reached the computer at the
+     * same time (the check of the screen "Devices", the synchronisation), the computer closed the
+     * first one (one channel a device) and the phone then told nothing, without a word: the
+     * computer kept the phone. What made
+     * `DevicesViewModelTest.forgettingADeviceTellsItSoThatItForgetsThisPhone` fail now and then. It
+     * is now told on a channel made for that, which no other channel closes.
      */
-    @Ignore // Revue 22, anomalie 6 : échoue tant que le défaut n'est pas corrigé
     @Test
-    fun aPhoneThatForgetsTheComputerTellsItEvenWhenAnotherChannelTookThePlace() =
-        twoDevices(patient) { devices ->
-            val phoneKey = devices.phone.identity.publicKey
-            devices.computerDevices.save(PairedDevice.of(phoneKey, "Phone", DeviceKind.PHONE))
-            val paired =
-                PairedDevice.of(devices.computer.identity.publicKey, "Computer", DeviceKind.DESKTOP)
-                    .copy(host = devices.address.address.hostAddress, port = devices.server.port)
-            devices.phoneDevices.save(paired)
+    fun aPhoneThatForgetsTheComputerTellsItWhileOtherChannelsOfThePhoneComeAndGo() = underLoad {
+        val kept = ArrayList<String>()
+        repeat(FORGET_ROUNDS) { round ->
+            TwoDevices(patient).use { devices ->
+                val paired = devices.pairedWithoutPairing()
+                // Other channels of the phone come and go meanwhile: each one closes the one
+                // before on the computer
+                val done = AtomicBoolean(false)
+                val others =
+                    thread(isDaemon = true) {
+                        while (!done.get()) {
+                            try {
+                                devices.client.connect(paired).close()
+                            } catch (_: IOException) {
+                                // Forgotten by now
+                            }
+                        }
+                    }
+                try {
+                    devices.client.forget(paired)
+                } finally {
+                    done.set(true)
+                    others.join()
+                }
+                assertEquals(emptyList(), devices.phoneDevices.all())
+                val end = System.nanoTime() + 3_000_000_000L
+                while (devices.computerDevices.all().isNotEmpty() && System.nanoTime() < end) {
+                    Thread.sleep(20)
+                }
+                if (devices.computerDevices.all().isNotEmpty()) kept += "round $round"
+            }
+        }
+        assertEquals(emptyList(), kept, "the computer was not told and kept the phone")
+    }
 
-            // The channel "Forget" opens to tell the computer
+    /**
+     * A computer of before the sous-étape 23 is still told on a channel. One closed by the computer
+     * before the word is said tells nothing: the caller now knows it, and opens another one.
+     */
+    @Test
+    fun aChannelClosedBeforeItToldTheComputerTellsNothingAndSaysSo() =
+        twoDevices(patient) { devices ->
+            val paired = devices.pairedWithoutPairing()
             val telling = devices.client.connect(paired)
             devices.events.connected.await()
-            // Another channel of the phone arrives (a check of the screen): it takes the place
+            // Another channel of the phone arrives: it takes the place
             val check = devices.client.connect(paired)
             devices.events.connected.await()
             assertNull(telling.receive(), "closed by the computer")
-            // What `forget` does next with its channel, then with the list of the phone
-            telling.unpairAndClose()
-            devices.phoneDevices.remove(paired.id)
-            check.close()
-
+            assertFalse(telling.unpairAndClose(), "nothing was said, and the caller knows it")
+            assertTrue(check.unpairAndClose(), "said on a channel still open")
             val end = System.nanoTime() + 3_000_000_000L
             while (devices.computerDevices.all().isNotEmpty() && System.nanoTime() < end) {
                 Thread.sleep(20)
@@ -148,7 +177,18 @@ class TransportReview22Test {
             assertEquals(emptyList(), devices.computerDevices.all(), "the computer was told")
         }
 
+    /** The two devices paired, without the pairing itself (its own race is the anomaly 4). */
+    private fun TwoDevices.pairedWithoutPairing(): PairedDevice {
+        computerDevices.save(PairedDevice.of(phone.identity.publicKey, "Phone", DeviceKind.PHONE))
+        val paired =
+            PairedDevice.of(computer.identity.publicKey, "Computer", DeviceKind.DESKTOP)
+                .copy(host = address.address.hostAddress, port = server.port)
+        phoneDevices.save(paired)
+        return paired
+    }
+
     private companion object {
         const val ROUNDS = 300
+        const val FORGET_ROUNDS = 100
     }
 }

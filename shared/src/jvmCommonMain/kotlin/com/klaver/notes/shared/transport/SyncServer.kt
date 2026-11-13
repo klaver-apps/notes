@@ -60,6 +60,13 @@ class SyncServer(
     private val open = CopyOnWriteArrayList<SyncConnection>()
     private val pairing = AtomicReference<PairingSession?>()
 
+    /**
+     * Set by [stop], before anything is closed: a device that was being served then (the thread
+     * that waits for the devices can still be handed a connection once the socket is closed) gets
+     * no channel and no pairing.
+     */
+    @Volatile private var stopped = false
+
     /** Channels being opened, not yet known to come from a paired device: a few at a time. */
     private val pending = Semaphore(MAX_PENDING)
     private val storeListener: (List<PairedDevice>) -> Unit = { paired ->
@@ -105,6 +112,7 @@ class SyncServer(
 
     /** Stops listening and closes every channel. */
     fun stop() {
+        stopped = true
         devices.removeListener(storeListener)
         try {
             serverSocket.get()?.close()
@@ -123,6 +131,11 @@ class SyncServer(
                     if (!server.isClosed) Thread.sleep(ACCEPT_RETRY_MILLIS)
                     continue
                 }
+            if (stopped) {
+                // Handed over by the system after the socket was closed
+                socket.closeQuietly()
+                break
+            }
             if (!pending.tryAcquire()) {
                 socket.closeQuietly()
                 continue
@@ -156,6 +169,8 @@ class SyncServer(
         val peer = PeerDevice(deviceIdOf(peerKey), cleanDeviceName(hello.name), hello.kind, peerKey)
         val version = SyncTransport.agreeOnVersion(hello.version, hello.oldest)
         val purpose = hello.purposeOrNull()
+        // Stopped while the device was being served: cut, as a server that is gone
+        if (stopped) return channel.abort()
 
         fun refuse(refusal: Refusal) {
             channel.send(hello(refused = refusal))
@@ -170,6 +185,15 @@ class SyncServer(
                 channel.send(hello())
                 authenticated()
                 connected(channel, peer, version, known)
+            }
+            purpose == ChannelPurpose.FORGET -> {
+                val known = devices.get(peer.id)?.takeIf { it.hasKey(peerKey) }
+                // Forgotten already: that is what it wanted
+                if (known == null) return refuse(Refusal.UNPAIRED)
+                // (its channel, if one is open, is closed by the listener of the devices)
+                devices.remove(peer.id)
+                channel.send(hello())
+                channel.closeAfterDelivery(timings.closeMillis)
             }
             purpose == ChannelPurpose.PAIR -> {
                 if (!pairingOpen) return refuse(Refusal.PAIRING_CLOSED)
@@ -189,7 +213,8 @@ class SyncServer(
     ) {
         if (known.name != peer.name || known.kind != peer.kind) {
             try {
-                devices.save(known.copy(name = peer.name, kind = peer.kind))
+                // (never brought back if it was forgotten meanwhile)
+                devices.update(peer.id) { it.copy(name = peer.name, kind = peer.kind) }
             } catch (_: IOException) {
                 // The name is only for the screens
             }
@@ -210,7 +235,13 @@ class SyncServer(
         }
         connection.start()
         // Forgotten while the channel was being opened
-        if (devices.get(peer.id) == null) return connection.unpairAndClose()
+        if (devices.get(peer.id) == null) {
+            connection.unpairAndClose()
+            return
+        }
+        // Stopped while the channel was being opened: stop() closes the channels it finds open,
+        // this one was added before the question is asked, so one of the two closes it
+        if (stopped) return connection.close()
         listener.onConnected(connection)
     }
 
@@ -231,6 +262,11 @@ class SyncServer(
         // Two requests at the very same time: the first one stays
         if (!pairing.compareAndSet(null, session)) return channel.abort()
         session.onResult { pairing.compareAndSet(session, null) }
+        if (stopped) {
+            // stop() refuses the pairing it finds; this one came after it looked
+            pairing.compareAndSet(session, null)
+            return channel.abort()
+        }
         session.start()
         listener.onPairingRequest(session)
     }

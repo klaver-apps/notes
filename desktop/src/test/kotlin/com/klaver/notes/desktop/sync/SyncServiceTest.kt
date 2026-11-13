@@ -59,6 +59,8 @@ class SyncServiceTest {
         assertEquals("ok", control.execute("pairing open"))
         val session = phone.pair(address)
         session.accept()
+        // (the phone has its code a moment before the computer shows the request)
+        waitUntil { service.state.value.pairing != null }
         assertEquals("ok", control.execute("pairing accept ${session.code}"))
         assertEquals(PairingSession.Result.PAIRED, session.await())
         waitUntil {

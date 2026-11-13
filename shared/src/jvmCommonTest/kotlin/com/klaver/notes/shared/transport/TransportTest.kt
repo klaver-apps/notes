@@ -7,6 +7,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -298,10 +299,56 @@ class TransportTest {
         val computer = devices.computerOnPhone
         devices.client.forget(computer)
         assertTrue(devices.phoneDevices.all().isEmpty())
-        devices.events.connected.await()
-        devices.events.disconnected.await()
+        // Told, and its answer read, before forget returns; on no channel for the app
         assertTrue(devices.computerDevices.all().isEmpty())
+        assertNull(devices.events.connected.poll())
         assertFailsWith<RefusedException> { devices.client.connect(computer, devices.address) }
+    }
+
+    @Test
+    fun aPhoneToldOnItsOpenChannelThatItWasForgottenSaysSo() = twoDevices { devices ->
+        devices.pair()
+        val told = LinkedBlockingQueue<PairedDevice>()
+        devices.client.addForgottenListener { told += it }
+        val onPhone = devices.client.connect(devices.computerOnPhone)
+        devices.events.connected.await()
+
+        assertTrue(devices.computerDevices.remove(devices.phone.id))
+
+        assertEquals(devices.computer.id, told.await().id)
+        assertNull(onPhone.receive())
+        assertNull(devices.phoneDevices.get(devices.computer.id))
+    }
+
+    @Test
+    fun aPhoneThatForgetsTheComputerIsNotToldThatItWasForgotten() = twoDevices { devices ->
+        devices.pair()
+        val told = LinkedBlockingQueue<PairedDevice>()
+        devices.client.addForgottenListener { told += it }
+        // The channel of the synchronisation, open while the user forgets the computer
+        val onPhone = devices.client.connect(devices.computerOnPhone)
+        devices.events.connected.await()
+
+        devices.client.forget(devices.computerOnPhone)
+
+        assertTrue(devices.computerDevices.all().isEmpty())
+        // The computer closes the channel of a phone it has just forgotten, and says so there
+        assertNull(onPhone.receive())
+        assertNull(told.poll(300, TimeUnit.MILLISECONDS), "the user knows what they just did")
+    }
+
+    @Test
+    fun whatIsKeptOfADeviceForgottenMeanwhileDoesNotBringItBack() {
+        val devices = MemoryPairedDeviceStore()
+        val computer = PairedDevice.of(newIdentity().publicKey, "Computer", DeviceKind.DESKTOP)
+        devices.save(computer)
+        assertTrue(devices.update(computer.id) { it.copy(name = "Laptop") })
+        assertEquals("Laptop", devices.get(computer.id)?.name)
+
+        assertTrue(devices.remove(computer.id))
+        // The name it says, kept by a channel that was being opened: it stays forgotten
+        assertFalse(devices.update(computer.id) { it.copy(name = "Laptop again") })
+        assertEquals(emptyList(), devices.all())
     }
 
     @Test
