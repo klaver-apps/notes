@@ -95,7 +95,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
@@ -239,13 +238,6 @@ private fun WindowContent(
         val lock = model.lock
         val appLocked by lock.appLocked.collectAsState()
         WatchUse(lock)
-        // Les images des notes masquées, déchiffrées pour leurs cartes, ne restent pas en mémoire
-        // une fois reverrouillées (sous-étape 21) : toutes oubliées, relues au besoin
-        LaunchedEffect(lock, thumbnails) {
-            // Seulement quand elles se reverrouillent : pas au lancement (déjà verrouillées), où
-            // les images des autres cartes se chargent
-            lock.hiddenNotesRelocks.drop(1).collect { thumbnails?.clear() }
-        }
         val snackbar = remember { SnackbarHostState() }
         val rootFocus = remember { FocusRequester() }
         val searchFocus = remember { FocusRequester() }

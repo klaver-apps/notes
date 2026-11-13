@@ -37,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -95,7 +96,8 @@ class HiddenNotesScreenTest {
 
     /**
      * The images of the hidden notes, decrypted for their cards, don't stay in memory once they are
-     * locked again (review of the sous-étape 20, remark 9).
+     * locked again (review of the sous-étape 20, remark 9): the cache of the thumbnails never keeps
+     * them, only their cards do while they are shown.
      */
     @Test
     fun theirImagesAreForgottenWhenTheyAreLockedAgain() =
@@ -107,13 +109,17 @@ class HiddenNotesScreenTest {
             onNodeWithContentDescription("Plus d’options").performClick()
             onNodeWithText("Notes masquées").performClick()
             awaitCard(codes)
+            // Shown on its card (the only image of their screen), not kept by the cache
             waitUntil(timeoutMillis = TIMEOUT) {
-                thumbnails.peek(SampleData.IMAGE_HIDDEN) is Thumbnails.Result.Loaded
+                onAllNodesWithTag(CARD_IMAGE_TAG, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
+            assertNull(thumbnails.peek(SampleData.IMAGE_HIDDEN))
             onNodeWithContentDescription("Retour").performClick()
             awaitCard(meeting)
             assertTrue(lock.hiddenNotesLocked.value)
-            waitUntil(timeoutMillis = TIMEOUT) { thumbnails.peek(SampleData.IMAGE_HIDDEN) == null }
+            assertNull(thumbnails.peek(SampleData.IMAGE_HIDDEN))
         }
 
     @Test
