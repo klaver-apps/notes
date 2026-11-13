@@ -9,7 +9,11 @@ import androidx.compose.ui.awt.RenderSettings
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.window.WindowState
+import java.awt.AlphaComposite
+import java.awt.BorderLayout
 import java.awt.Frame
+import java.awt.Graphics
+import java.awt.Graphics2D
 import java.awt.KeyEventDispatcher
 import java.awt.KeyboardFocusManager
 import java.awt.event.KeyEvent as AwtKeyEvent
@@ -17,6 +21,8 @@ import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import java.lang.reflect.Method
 import javax.swing.JFrame
+import javax.swing.JPanel
+import javax.swing.RepaintManager
 import javax.swing.SwingUtilities
 import javax.swing.WindowConstants
 
@@ -68,7 +74,12 @@ class PanelWindow(
         frame.addWindowStateListener { event ->
             state.isMinimized = event.newState and Frame.ICONIFIED != 0
         }
-        frame.contentPane.add(panel)
+        frame.contentPane = ContentPane().apply { add(panel) }
+        // Compose dessine déjà une image entière à chaque fois : la recopier dans le tampon de
+        // Swing
+        // avant la fenêtre coûte un passage de plus sur tous les pixels (sous-étape 24b, mesuré :
+        // 16 → 23 images par seconde en plein écran, 90 → 110 à la taille par défaut)
+        RepaintManager.currentManager(frame).isDoubleBufferingEnabled = false
         // Une unité AWT vaut un dp, comme dans la fenêtre de Compose
         frame.setSize(size.width.value.toInt(), size.height.value.toInt())
         frame.setLocationRelativeTo(null)
@@ -106,6 +117,24 @@ class PanelWindow(
     fun dispose() {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(quitFallback)
         frame.dispose()
+    }
+
+    /**
+     * Le fond de la fenêtre : opaque pour que Swing commence ses dessins ici, mais sans le peindre
+     * (Compose couvre tout), et l'image de Compose posée telle quelle (`Src`) plutôt que mélangée à
+     * ce qui est dessous : Java2D prend alors une copie directe au lieu de sa boucle générale.
+     */
+    private class ContentPane : JPanel(BorderLayout()) {
+        init {
+            isOpaque = true
+        }
+
+        override fun paintComponent(g: Graphics) = Unit
+
+        override fun paint(g: Graphics) {
+            (g as? Graphics2D)?.composite = AlphaComposite.Src
+            super.paint(g)
+        }
     }
 
     private fun AwtKeyEvent.isFrom(window: JFrame): Boolean {

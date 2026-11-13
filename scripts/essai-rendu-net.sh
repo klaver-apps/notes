@@ -58,5 +58,17 @@ if [[ -e $dir ]]; then
     fi
 fi
 
+# Variante 3 : le réglage de KDE est-il actif ? Actif, l'écran X a la taille réelle de l'écran
+# (3440×1440) et Xft.dpi devrait valoir 96 × l'échelle (110) ; sinon 2991×1252 et 96
+if [[ $variant == 3 ]] && command -v xdpyinfo >/dev/null; then
+    screen=$(xdpyinfo | awk '/dimensions:/ {print $2}')
+    dpi=$(xrdb -query 2>/dev/null | awk '/Xft.dpi/ {print $2}')
+    echo "Écran X : $screen, Xft.dpi : ${dpi:-?}"
+    if [[ ${dpi:-96} == 96 ]]; then
+        echo "Attention : KWin agrandit encore les applications X11 (réglage pas actif, ou pas encore" >&2
+        echo "pris en compte : rouvrir la session) ; la variante 3 sera grande et floue." >&2
+    fi
+fi
+
 echo "Variante $variant : ${args[*]} (JVM : ${jbr:-$JAVA_HOME}) ; quitter avec Ctrl+Q"
 "$script" --data-dir "$dir" --trial --sample-data --no-sync "${args[@]}" "$@"
