@@ -223,8 +223,49 @@ Aucune pendant la sous-étape.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante. À décider avec les « Choix à vérifier » : les points 1 (migration Room 16 ou non), 3 (trois mois) et
+5 (option `--trial`).
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Point 1 : le téléphone ne garde pas `sentRevision` ni `seenRevision`** (pas de migration Room 16, la base d'Android reste
+   en version 15). Le PC les garde (schéma 3). Ce qui est détecté : toute copie ancienne de la base **du PC** remise en place,
+   même modifiée au point de dépasser ses anciennes révisions (le cas réel : sauvegarde du système, instantané), et, des deux
+   côtés, un appareil revenu en arrière qui avait accusé ce qu'il n'a plus. Ce qui ne l'est pas : (a) une copie ancienne de la
+   base **du téléphone**, modifiée au point de dépasser ses anciennes révisions avant la synchro suivante (l'app ne remet jamais
+   sa base en arrière : une restauration ajoute des notes, un téléphone remis à neuf a une autre identité ; il faudrait remplacer
+   le fichier à la main) ; (b) le PC remis en arrière alors que le téléphone tenait, à la dernière coupure, un message de notes
+   appliqué en partie (une note du message attendait son éditeur) : la note reste sur le téléphone seul jusqu'à sa prochaine
+   modification, sans perte. Pour fermer (a) et (b) : une migration Room 16 (deux colonnes à `SyncDevice`, `AndroidDatabase` du
+   PC et les deux sauvegardes de référence à refaire). Non fait : coût et risque d'une migration pour deux cas hors d'usage.
+2. **Point 1 : format d'échange 2** (`SyncHello.sent`, `seen`, `acknowledged`), lisible par une version 1 ; face à une version 1,
+   rien n'est déduit de ces champs (comportement d'avant). Aucune version 1 n'est en usage réel.
+3. **Point 8 : trois mois** (90 jours) avant d'effacer ce qui est gardé pour un appareil oublié ; texte du dialogue « Oublier »
+   complété en anglais et en français (les autres langues gardent l'ancien texte, sans le délai). Où le changer :
+   `FORGOTTEN_DEVICE_KEPT_MILLIS` (`PairedDevices.kt`). Pas de bouton « oublier pour de bon » : le délai suffit, et un bouton de
+   plus à expliquer.
+4. **Point 8 : `devices.json` garde la date de l'oubli** (champ `forgotten`, ignoré par une version d'avant) plutôt qu'une
+   colonne dans les bases : même code des deux côtés, pas de migration.
+5. **Point 10 : option `--trial` et marque `.notes-trial`.** Les essais (scripts, agents, `CLAUDE.md`) lancent l'app avec
+   `--trial` sur un dossier neuf. Un dossier d'essai fait avant (par exemple `/tmp/notes-essai`) n'a pas la marque : le supprimer
+   ou y créer le fichier. La clé reste décidée par l'emplacement (portefeuille pour le dossier par défaut seulement), pour qu'un
+   essai lancé sans `--trial` ne touche jamais au portefeuille ; un utilisateur qui garde ses notes dans un `--data-dir` a donc
+   sa clé dans un fichier, sauf `--key-store wallet` (dit dans la documentation).
+6. **Point 11 :** un dossier existant donné par `--data-dir` garde ses droits, même à lui seul ; seuls ses sous-dossiers
+   `attachments`, `sync`, `logs` sont fermés (créés par l'app, ou dans un dossier qui contient déjà sa base).
+7. **Point 6 : canal `FORGET`** : nouveau but de canal du transport, sans changer sa version (un PC d'avant répond « refus
+   autre », le téléphone le prévient alors comme avant). `SyncClient.forget` attend la réponse du PC avant de retirer
+   l'appairage (un aller-retour de plus, quelques millisecondes).
+8. **Point 2 : l'éditeur d'Android tient la note avant de la lire** plutôt que de fusionner à l'enregistrement comme le PC
+   (proposition 1 de la revue) : fusionner aurait demandé de réécrire l'état de l'éditeur (vues, curseur, historique). La
+   lecture passe par une transaction de plus (`getForEditing`), qui attend l'écriture en cours.
+9. **Point 12 : la trace d'une note supprimée définitivement est gardée 10 minutes** sur le téléphone, même quand le PC a la
+   suppression (`SyncManager.Timings.undoKeptMillis`), pour que « Annuler » rende la même note.
+10. **Point 12 : `devices.json` illisible** (erreur de lecture) : la liste est vide tant qu'il l'est, et tout appairage ou oubli
+    est refusé (message d'échec) au lieu d'écraser le fichier. Un fichier au contenu incompréhensible repart toujours de zéro,
+    copié en `.unreadable`.
+11. **Choix 2 de la 21 :** ligne « Clé des données » dans Réglages › Avancé (4 textes, en et fr), affichée dès qu'un `key.json`
+    existe.
+12. **Tests de preuve** : `SyncReview22Test`, `TransportReview22Test`, `RestoreReview22Test` gardent leur nom et deviennent des
+    tests de non-régression. `TransportReview22Test` occupe tous les processeurs environ 40 s (300 appairages, 300 arrêts,
+    100 oublis sous charge) : c'est lui qui prouve les courses.

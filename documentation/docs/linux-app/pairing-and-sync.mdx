@@ -67,14 +67,20 @@ Notes merges the changes of both devices line by line, so that **nothing you typ
 - If the same line was changed on both devices, both versions are kept, one under the other (for a title: `A / B`). Remove the one you don't want.
 - If a note became a list on one device and was changed on the other, the note keeps the latest version and the other one becomes a separate copy.
 - A note deleted on one device and changed on the other comes back.
-- While a note is open in the editor, the changes received for it wait until you close it; they are then merged with yours.
+- While a note is open in the editor, the changes received for it wait until you close it; they are then merged with yours. This holds from the very moment you open the note.
 
 ## Forget a device
 
 - **On the computer**: **Settings › Synchronisation › Devices**, **Forget** next to the phone, then confirm.
 - **On the phone**: **Settings › Synchronisation › Devices**, tap the computer under **Paired devices**, then **Forget**.
 
-Each device tells the other one when it can reach it; otherwise the other one learns it at the next connection (the phone then says **&lt;computer&gt; has forgotten this phone: pair it again**). Forgetting a device doesn't delete any note. To synchronise again, pair the devices again: they pick up where they stopped. Each device keeps what it knew of the other one (where the synchronisation stood, the notes deleted since), so a note deleted on one device while they were apart is deleted on the other one too, and never comes back; the changes made meanwhile arrive as usual. Only if one of the two was reset (app data cleared, app reinstalled) are all the notes compared again: then a note deleted on one device while they were apart comes back from the other one, so that nothing is lost.
+Each device tells the other one when it can reach it; otherwise the other one learns it at the next connection. The phone then says **&lt;computer&gt; has forgotten this phone: pair it again**, also when the computer forgets it while Notes is open on the phone. Forgetting a device doesn't delete any note.
+
+To synchronise again, pair the devices again. **Within three months**, they pick up where they stopped: each device keeps what it knew of the other one (where the synchronisation stood, the notes deleted since), so a note deleted on one device while they were apart is deleted on the other one too, and never comes back; the changes made meanwhile arrive as usual.
+
+**After three months**, what a device kept for the forgotten one is erased (a device you gave away or reset never comes back for it). If you pair them again after that, or if one of the two was reset (app data cleared, app reinstalled), all the notes are compared again: nothing is lost, but a note deleted for good on one device while they were apart comes back from the other one.
+
+The same happens if the data of one device is put back from an older copy (a backup of the whole system, a snapshot): the two devices notice it and compare all their notes again, so that what you wrote since on either device is kept.
 
 ## Privacy and security
 

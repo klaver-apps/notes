@@ -104,14 +104,14 @@ Toujours avec `export JAVA_HOME=~/android-studio/jbr`. Options de lancement : `n
 ./gradlew :shared:assemble             # module commun, cibles JVM et Android
 
 # Lancer avec une fenêtre (toujours un dossier de données isolé pendant les essais, et refermer la fenêtre ensuite)
-./gradlew :desktop:run --args="--data-dir /tmp/notes-essai"
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial"   # --trial : dossier d'essai (voir « Règles et repères »)
 
 # Lancer sans Gradle (script avec le classpath, utile au mode sans fenêtre et aux signaux)
 ./gradlew :desktop:launcher
 desktop/build/launcher/notes-desktop --help
 
 # Mode sans fenêtre : démarre, écrit dans le journal, s'arrête proprement (code 0) sur SIGTERM ou SIGINT
-desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai &
+desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --trial &
 kill -TERM $!
 
 # Tests : :shared (JVM et Android) et :desktop (unitaires, mode sans fenêtre, interface hors écran)
@@ -144,7 +144,14 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/
   (par défaut `~/.local/share/com.klaver.notes`, le vrai dossier de l'utilisateur : jamais pendant les essais). `:desktop:test` fixe
   `NOTES_DATA_DIR` sur `desktop/build/tmp/test-data` ; les tests créent leurs propres dossiers temporaires. Une seule app par
   dossier de données (voir « Bureau et paquet »).
-- **Codes de sortie** : 0 arrêt normal ; 1 capture ratée ou commande `--control` refusée ; 3 aucune app lancée pour `--control` ;
+- **Dossier d'essai** (sous-étape 23) : un dossier de données n'est un dossier d'essai que s'il porte la marque `.notes-trial`,
+  posée par l'option **`--trial`** au premier lancement (dossier neuf seulement ; refusée, code 2, pour le dossier par défaut de
+  l'utilisateur et pour un dossier qui contient déjà une base sans la marque), par les scripts d'essai, par `captureWindow` et
+  par les tests (`TestDataDir`, `NotesStorage.markTrialDirectory`). Là seulement `--sample-data` et les commandes d'essai de
+  `--control` (`data dump`, `pairing open | accept`, `note …`, `backup …`…) sont acceptés. Tout autre dossier est celui d'un
+  utilisateur, où qu'il soit. Un dossier d'essai fait avant cette règle : le supprimer, ou y créer le fichier `.notes-trial`.
+- **Codes de sortie** : 0 arrêt normal ; 1 capture ratée ou commande `--control` refusée ; 2 option invalide ou `--trial` refusé ;
+  3 aucune app lancée pour `--control` ;
   4 dossier de données déjà ouvert par une autre app (qui ne peut pas prendre le relais) ; 5 clé introuvable ou base illisible (rien
   n'est supprimé).
 - **Journal** : sortie d'erreur et `<dossier de données>/logs/notes-desktop.log`. `NOTES_SYNC_TRACE=1` y ajoute le type et la taille
@@ -174,13 +181,13 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/
 fenêtre.
 
 ```bash
-# Lancer avec le jeu de notes d'essai (base vide seulement, jamais le dossier de données de l'utilisateur)
-./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data"
-desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --sync-port 0 --no-discovery --sample-data &
+# Lancer avec le jeu de notes d'essai (base vide, dossier d'essai seulement : --trial)
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --sample-data"
+desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --trial --sync-port 0 --no-discovery --sample-data &
 
 # Regarder la base de l'app lancée (elle est chiffrée : sqlite3 ne l'ouvre pas)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data status"   # JSON : notes, révision, clé…
-desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data dump"     # JSON : tout, notes comprises
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data dump"     # JSON : tout, notes comprises (dossier d'essai)
 
 # Après un changement de schéma (nouvelle migration dans Schema.MIGRATIONS) : enregistrer desktop/schemas/<version>.sql
 ./gradlew :desktop:test --tests '*SchemaTest*' -Pnotes.schema.record
@@ -191,14 +198,16 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data
   (`identity.p12`, clé de l'appareil, lisible par l'utilisateur seul et fermée par la clé des données ; `devices.json`, appareils
   appairés), `settings.json` (réglages), `lock.properties` (verrouillage), `backup-password.bin` (mot de passe des sauvegardes,
   chiffré), `reminders.properties` (jusqu'où les rappels ont été regardés), `logs/`, `control.sock` (canal des commandes, dans
-  `$XDG_RUNTIME_DIR` si le chemin est trop long). Schéma actuel de la base : 2 (`desktop/schemas/2.sql`). Le dossier (et
-  `attachments/`, `sync/`, `logs/`) est créé ou remis en `rwx------` au lancement (`prepareDataDirectory`, sous-étape 21).
+  `$XDG_RUNTIME_DIR` si le chemin est trop long), `.notes-trial` (marque d'un dossier d'essai). Schéma actuel de la base : 3
+  (`desktop/schemas/3.sql`). Le dossier est créé en `rwx------`, avec `attachments/`, `sync/` et `logs/` ; seul le dossier par
+  défaut est remis en `rwx------` s'il était plus ouvert : l'app ne change jamais les droits d'un dossier existant donné par
+  `--data-dir`, seulement ceux de ses sous-dossiers à elle (`prepareDataDirectory`, sous-étapes 21 et 23).
 - **Clé** : option `--key-store auto|wallet|file` (ou `NOTES_KEY_STORE`). Par défaut (`auto`), KDE Wallet pour le vrai dossier de
   données de l'utilisateur, un fichier `master.key` (`rw-------`) pour tout dossier donné par `--data-dir` ou `NOTES_DATA_DIR` : les
   essais ne touchent donc jamais au portefeuille. **Ne jamais lancer un essai avec `--key-store wallet`** sans l'accord de
   l'utilisateur (c'est son gestionnaire de mots de passe) ; les tests utilisent un faux portefeuille (`FakeSessionBus`). Une clé du
   vrai dossier mise dans un fichier faute de portefeuille (`"walletLater"` dans `key.json`) y est déplacée au premier lancement où
-  il répond (`KeyVault.moveToWallet`).
+  il répond (`KeyVault.moveToWallet`) ; Réglages › Avancé dit où est la clé, et qu'elle a été déplacée (`"movedFromFile"`).
 - **Accès aux données** : l'interface lit par des `Flow` (`database.observeNotes(NoteQuery(…))`, `observe { … }`) et écrit par les
   fonctions `suspend` (`saveNote`, `updateNotes`, `write { … }`) ; la synchro utilise `readBlocking` / `writeBlocking(origin)`.
   Toute écriture d'une note ou d'une étiquette passe par `NotesWriter`, qui tient le suivi des changements (révision, origine,
@@ -215,10 +224,10 @@ choisi par le système, aucune annonce) ou `--no-sync` (aucun réseau).
 
 ```bash
 # Sans fenêtre, comme les tests : port libre, pas d'annonce
-desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --sync-port 0 --no-discovery &
+desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --trial --sync-port 0 --no-discovery &
 
 # Commandes envoyées à l'app déjà lancée avec ce dossier de données (code 0 : ok, 1 : refus, 3 : aucune app lancée) ;
-# « pairing open », « pairing accept » et « data dump » sont refusées sur le vrai dossier de l'utilisateur (sous-étape 21)
+# « pairing open », « pairing accept » et « data dump » ne sont acceptées que dans un dossier d'essai (--trial, sous-étape 23)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control status        # JSON : port, appairage en cours, appareils
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing open"
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing accept 123456"   # le code affiché par status
@@ -228,7 +237,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "forg
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "sync wait 30000"      # attend que les appareils connectés soient à jour
 
 # Fenêtre ouverte sur l'écran « Appareils » (les demandes d'appairage ne sont acceptées que tant qu'il est ouvert)
-./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --devices"
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --devices"
 ./gradlew :desktop:captureWindow -Pcapture.devices        # capture de cet écran (port libre, pas d'annonce)
 
 # Vérifier l'annonce mDNS depuis le laptop (avahi-utils)
@@ -271,7 +280,7 @@ scripts/sync-e2e.sh --usb --window     # suite complète : app PC en fond, fenê
 # (partage de connexion), la tâche de fond du téléphone ne tourne pas : c'est voulu. Résultats et limites :
 # app-linux-synchro/18-tests-bout-en-bout.md (avec la liste de vérifications à la main, Pixel 7 et vrai bureau)
 
-# Commandes d'essai de l'app PC lancée avec un dossier d'essai (refusées sur les données de l'utilisateur)
+# Commandes d'essai de l'app PC lancée avec un dossier d'essai (--trial ; refusées sur tout autre dossier)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control 'note create {"title":"Essai","body":"texte"}'
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "note get <id>"   # aussi : update, delete
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "attachment add IMAGE /chemin/image.png"
@@ -280,15 +289,24 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - **Quand le téléphone synchronise** (`SyncManager`) : en direct tant que Notes est à l'écran ; à la sortie, quelques secondes pour
   finir puis une tâche sans notification s'il reste à envoyer ; toutes les 15 minutes en Wi-Fi non mesuré sinon (`SyncWorker`).
   Jamais par le réseau mobile, jamais de service au premier plan. Le PC écoute toujours et pousse ses changements sur le canal ouvert.
-- **Appareil oublié** (sous-étape 21) : ce que chaque appareil sait de l'autre (où en est la synchro, bases, traces de
-  suppression qu'il n'a pas eues) est gardé ; réappairé, il reprend où il en était, une note supprimée entre-temps est supprimée
-  de l'autre côté aussi. Les traces sont purgées jusqu'au plus petit accusé des appareils appairés ou gardés (toutes, sans aucun
-  appareil). Seul un appareil remis à neuf (autre base) fait tout comparer de nouveau.
+- **Appareil oublié** (sous-étapes 21 et 23) : ce que chaque appareil sait de l'autre (où en est la synchro, bases, traces de
+  suppression qu'il n'a pas eues) est gardé **trois mois** (`FORGOTTEN_DEVICE_KEPT_MILLIS` ; la date de l'oubli est dans
+  `devices.json`, `PairedDeviceStore.forgotten`) ; réappairé dans ce délai, il reprend où il en était, une note supprimée
+  entre-temps est supprimée de l'autre côté aussi. Passé le délai, c'est effacé (`purgeTraces`) : tout est recomparé au
+  réappairage. Les traces sont purgées jusqu'au plus petit accusé des appareils appairés ou gardés (toutes, sans aucun appareil).
+  « Oublier » prévient l'autre appareil sur un canal fait pour cela (`ChannelPurpose.FORGET`).
+- **Copie ancienne d'une base remise en place** (sous-étape 23) : chaque appareil garde jusqu'où il a envoyé
+  (`SyncPeerState.sentRevision`) et ce qu'il a vu de l'autre (`seenRevision` ; les deux sur le PC seulement), et dit dans son
+  `hello` ce que l'autre a accusé ; les deux appareils en concluent ensemble qu'une base est revenue en arrière (même modifiée
+  au point que ses révisions ont dépassé celles d'avant) et recomparent tout, sans base : rien n'est écrasé. Format d'échange 2.
+  Une seule session à la fois par appareil, des deux côtés (`sessionLocks`) : ne jamais en lancer deux pour le même appareil.
 - **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
-  la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait. Les commandes
+  la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait. **La note est
+  déclarée avant d'être lue** (`NoteModel.prefetch` / `setState`, lecture par `BaseNoteDao.getForEditing`), et `applyIncoming`
+  refuse dans sa transaction une note tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Les commandes
   d'essai `note update` du PC et `update` / `append` du téléphone réécrivent la note sans fusionner : elles ne remplacent pas un
   éditeur dans un essai de modification simultanée.
-- **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 2 (`desktop/schemas/2.sql`).
+- **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 3 (`desktop/schemas/3.sql`).
 - **Synchro lente ou figée** : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
   entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),
   `ss -tni` des deux côtés (`cwnd`, `retrans`, `notsent`). Pour écarter le réseau : `scripts/sync-e2e.sh --usb`. L'écran
@@ -306,7 +324,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 
 ```bash
 # Fenêtre avec le jeu d'essai, thème forcé (sans --theme : celui des réglages)
-./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --theme dark"
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --sample-data --theme dark"
 # Capture de l'écran principal avec le jeu d'essai (base de capture vide seulement : rm -r desktop/build/tmp/capture-data)
 ./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.theme=light
 # Tests de l'écran principal (comportement, modèle, images Main_* en français, clair et sombre)
@@ -323,7 +341,8 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   snackbar), Ctrl+1 / Ctrl+2, Échap, Alt+←, Ctrl+Q (quitter, `Main.kt`). Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic
   sélectionne une plage.
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
-  l'interface (`Thumbnails`). Détails : `app-linux-synchro/09-desktop-ecran-principal.md`.
+  l'interface (`Thumbnails`) ; celles d'une note masquée ne sont jamais gardées en mémoire (oubliées dès que la note est masquée,
+  `NotesDatabase.hiddenImages`). Détails : `app-linux-synchro/09-desktop-ecran-principal.md`.
 
 ### Éditeur (desktop)
 
@@ -335,7 +354,7 @@ listes ont leur éditeur dans `editor/list/` (voir « Éditeur de listes (deskto
 
 ```bash
 # Fenêtre ouverte sur une note du jeu d'essai (la première : 5a3b1e00000000000000000000000001)
-./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --no-sync --open-note 5a3b1e00000000000000000000000001"
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --sample-data --no-sync --open-note 5a3b1e00000000000000000000000001"
 # Capture de la vraie fenêtre sur cette note (base de capture vide la première fois : rm -r desktop/build/tmp/capture-data)
 ./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.note=5a3b1e00000000000000000000000001 -Pcapture.theme=dark
 # Tests de l'éditeur (logique, base réelle, souris et clavier, images Editor_* en français, clair et sombre)
@@ -460,7 +479,7 @@ Paramètres (exporter, importer, réinitialiser).
 
 ```bash
 # Fenêtre ouverte sur les réglages (dossier d'essai) ; capture de la vraie fenêtre sur les réglages
-./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --sample-data --no-sync --settings"
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --sample-data --no-sync --settings"
 ./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.settings -Pcapture.theme=light
 # Tests : stockage, langue, écran (souris, clavier), réglages gardés par l'écran principal, images Settings_*, Labels_hidden_*
 ./gradlew :desktop:test --tests '*settings*' --tests '*MainModelSettingsTest*'
@@ -514,6 +533,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "back
 # Côté téléphone (debug) : --es do backup-export --es file x.zip [--es password …] ; backup-restore (fichiers de files/sync-debug/)
 ```
 
+- **Sauvegardes d'Android** : la copie de la base mise dans une sauvegarde (`copyDatabaseForBackup`) n'a pas ce que le téléphone
+  garde pour ses appareils appairés (`SyncDevice`, `SyncNoteBase`, `PendingAttachment`) ; les identités des notes y restent.
 - **Format** : `AndroidDatabase` écrit et lit la base d'Android (colonnes JSON de `Converters.kt`, `AndroidJson`). Quand Android change
   de version de base, `AndroidDatabaseTest` échoue : reporter le schéma (`android/schemas/…/<version>.json`) dans
   `AndroidDatabase.SCHEMA`, `VERSION`, `IDENTITY_HASH`, les colonnes de `insertNote` et de `toNote`, puis refaire les sauvegardes de
@@ -524,7 +545,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "back
   des données), jamais dans `settings.json`.
 - **Restauration** (`NotesRestore`) : ajoute, ne remplace ni ne supprime jamais. Une note garde l'identité de la sauvegarde (et les
   noms de ses fichiers) si le PC ne la connaît pas (ni note, ni trace de suppression) ; sinon c'est une autre note (nouvelle
-  identité, fichiers à elle). « Vérifier les doublons » (coché par défaut) écarte les notes déjà là, au contenu identique. Sur un PC
+  identité, fichiers à elle). L'identité est décidée dans la transaction qui écrit : une note reçue par la synchro pendant la
+  restauration n'est jamais écrasée (sous-étape 23). « Vérifier les doublons » (coché par défaut) écarte les notes déjà là, au contenu identique. Sur un PC
   synchronisé : rien n'est supprimé ni doublé sur le téléphone (`SyncSynchronisationTest`, scénario `sauvegarde` de `sync-e2e.sh`).
 - **Sauvegardes automatiques** (`BackupService`, lancé par `Main.kt`, avec ou sans fenêtre) : tous les N jours un
   `NotallyX_Backup_<date>.zip` dans le dossier choisi, les plus anciens supprimés ; « en quittant une note » réécrit
@@ -578,7 +600,7 @@ par `control.sock`, puis s'arrête). Ctrl+Q ou « Quitter Notes » arrêtent tou
 
 ```bash
 # Démarrer dans la barre système, sans fenêtre (ce que fait le démarrage avec la session) ; dossier et config d'essai
-XDG_CONFIG_HOME=/tmp/notes-config desktop/build/launcher/notes-desktop --background --data-dir /tmp/notes-essai --sync-port 0 --no-discovery
+XDG_CONFIG_HOME=/tmp/notes-config desktop/build/launcher/notes-desktop --background --data-dir /tmp/notes-essai --trial --sync-port 0 --no-discovery
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window status"          # {"window":…,"tray":…}
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window show-unfocused"  # essais : sans prendre le clavier
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window close"           # comme le bouton de fermeture
