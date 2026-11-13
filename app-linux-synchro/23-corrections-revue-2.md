@@ -221,6 +221,23 @@ Aucune pendant la sous-étape.
     « Annuler » rend alors la note sous son identité. `SyncManagerTest` « a note given back by Undo after its deletion was
     synchronised is the same note » : rouge avant (autre identité), vert après.
 
+### Preuve de stabilité (courses 4 à 7 et tests fragiles)
+
+- **Avant** (code de `47922d49`, tests de preuve sans leur `@Ignore`, charge du test lui-même : trois fils actifs par
+  processeur) : `aPairingAcceptedOnBothDevicesIsPairedOnBoth` 2 « PAIRED / FAILED » sur 300 ;
+  `noChannelIsOpenedOnceTheServerIsStopped` un canal ouvert après `stop()` plus d'une fois sur deux ;
+  `aPhoneThatForgetsTheComputerTellsIt…` (le vrai `forget`) 40 oublis non dits sur 100 ;
+  `DevicesViewModelTest.deviceThatForgetsThisPhoneOnAnOpenChannelIsToldToo` rouge (« never told ») ; `SyncManagerTest`
+  « the job and the open app… » rouge dès le premier tour.
+- **Après** : **20 passages sur 20 verts** des classes entières, en boucle (`--rerun`), pendant qu'un autre worktree
+  (`../Notes-23loop`, retiré ensuite) recompilait `:desktop`, `:shared` et `:android` en boucle (`--rerun-tasks`, 25
+  compilations pendant la série ; charge moyenne de 20 à 35 sur 12 cœurs, 68 à 97 s par passage) :
+  `TransportTest`, `TransportReview22Test`, `PairedDevicesTest` (36 tests, 0 échec sur 20 passages) et
+  `DevicesViewModelTest`, `SyncManagerTest` (26 tests, 0 échec sur 20 passages). Les deux tests que la 21 et la 22 donnaient
+  fragiles (`TransportTest.aChannelCutIsToldToBothEnds`, `DevicesViewModelTest.forgettingADevice…` et
+  `deviceThatHasForgottenThisPhoneIsRemovedAndTold`) : 0 échec.
+- Script : `loop.sh` et `load.sh` du scratchpad de la session (non commités).
+
 ## Questions pour l'utilisateur
 
 Aucune question bloquante. À décider avec les « Choix à vérifier » : les points 1 (migration Room 16 ou non), 3 (trois mois) et
