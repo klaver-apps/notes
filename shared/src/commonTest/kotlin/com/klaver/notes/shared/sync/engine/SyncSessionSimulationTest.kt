@@ -144,16 +144,22 @@ class SyncSessionSimulationTest {
      * @param copies whether a device may be put back as it was earlier (an older copy of its data:
      *   a backup of the system, a snapshot). What it wrote since the copy is gone, unless the other
      *   device got it; nothing else is lost
+     * @param realPhone the phone as Notes Android is: it keeps neither how far it sent nor how far
+     *   it saw of the computer (`SyncPeerState.sentRevision`, `seenRevision`), the computer does.
+     *   With [copies], what is then not seen is left out ([SyncKnownLimitsTest]): only the computer
+     *   is put back, and no note is open in an editor of the phone
      */
     private fun simulate(
         seed: Int,
         deletions: Boolean,
         options: MergeOptions = MergeOptions(),
         copies: Boolean = false,
+        realPhone: Boolean = false,
     ) {
         val random = Random(seed)
         val link =
             Link(
+                phone = MemorySyncStore("phone-database-1", ::testFingerprint, !realPhone),
                 options = options,
                 limits = SyncLimits(notesPerBatch = 3, batchesInFlight = 2, fileChunkBytes = 700),
             )
@@ -198,14 +204,14 @@ class SyncSessionSimulationTest {
         repeat(random.nextInt(5, 60)) { step ->
             when (random.nextInt(if (copies) 26 else 24)) {
                 24 -> {
-                    val user = if (random.nextBoolean()) phone else computer
+                    val user = if (random.nextBoolean() && !realPhone) phone else computer
                     if (user.copy == null) {
                         user.copy = user.store.copy()
                         user.copiedAt = step
                     }
                 }
                 25 -> {
-                    val user = if (random.nextBoolean()) phone else computer
+                    val user = if (random.nextBoolean() && !realPhone) phone else computer
                     val copy = user.copy
                     if (copy != null) {
                         link.putBack(user.store, copy)
@@ -247,7 +253,8 @@ class SyncSessionSimulationTest {
                 20 -> link.onComputer.localChanged()
                 21 -> link.connect()
                 22 -> {
-                    val store = if (random.nextBoolean()) link.phone else link.computer
+                    val onPhone = random.nextBoolean() && !(realPhone && copies)
+                    val store = if (onPhone) link.phone else link.computer
                     if (store.editing.isEmpty())
                         store.notes.keys.randomOrNull(random)?.let { store.editing += it }
                     else store.editing.clear()
@@ -331,6 +338,24 @@ class SyncSessionSimulationTest {
     fun olderCopiesOfTheDataPutBackInAnyOrder() {
         repeat(4_000) { simulate(it, deletions = false, copies = true) }
         repeat(2_000) { simulate(it, deletions = true, copies = true) }
+    }
+
+    /** The phone as Notes Android is, which keeps less than the computer of what they exchanged. */
+    @Test
+    fun changesInAnyOrderWithThePhoneAsItIs() {
+        repeat(2_000) { simulate(it, deletions = false, realPhone = true) }
+        repeat(2_000) { simulate(it, deletions = true, realPhone = true) }
+    }
+
+    /**
+     * Older copies of the data of the computer, with the phone as Notes Android is: seen whatever
+     * the order, but for the two cases of [SyncKnownLimitsTest], left out here (120 000 scenarios
+     * were run once without a failure, sous-étape 25).
+     */
+    @Test
+    fun olderCopiesOfTheComputerPutBackWithThePhoneAsItIs() {
+        repeat(4_000) { simulate(it, deletions = false, copies = true, realPhone = true) }
+        repeat(2_000) { simulate(it, deletions = true, copies = true, realPhone = true) }
     }
 
     @Test

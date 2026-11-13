@@ -38,6 +38,10 @@ On the computer, `avahi-browse -rt _notes-sync._tcp` (package `avahi-utils`) sho
 
 The computer was asked to forget the phone (or its data folder was reset). The phone removes the computer from its paired devices: pair them again. No note is deleted. Paired again within three months, the devices pick up where they stopped.
 
+## "The paired devices can't be read"
+
+The **Devices** screen of the computer says so when the file that keeps the paired devices (`~/.local/share/com.klaver.notes/sync/devices.json`) can't be read: its rights were changed, or the disk failed. Nothing is lost and nothing is written over: the phone keeps its pairing and shows the computer as unreachable until the file can be read again (make it readable by your user: `chmod 600 ~/.local/share/com.klaver.notes/sync/devices.json`), then the synchronisation goes on by itself.
+
 ## "Update Notes on both devices"
 
 The two devices don't speak a common version of the synchronisation. Install the same version of Notes on the phone and on the computer.
