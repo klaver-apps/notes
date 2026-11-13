@@ -996,8 +996,9 @@ private fun ListSearch.highlightsOf(id: Int, colors: ListColors): SearchHighligh
  * dragging, the other items slide aside ([shifts]) to show where the dragged one would land, and
  * the move is made once, on drop. Moved sideways, the item is indented (a subtask) or unindented (a
  * task); a task with subtasks stays a task; all the subtasks fold while a task (with subtasks or
- * not) is dragged, the note scrolling so that it stays where it is ([scrollRequest]); a subtask
- * stays among the subtasks of its task, unless moved left first.
+ * not) is dragged, the note scrolling so that it stays where it is ([scrollRequest]); a task is
+ * indented only where it was picked up: once moved up or down, it stays a task (sous-étape 17f); a
+ * subtask stays among the subtasks of its task, unless moved left first.
  */
 @Stable
 internal class ListDrag {
@@ -1017,6 +1018,12 @@ internal class ListDrag {
     private var siblings: IntRange? = null
     private var leftTask = false
     private var movedInTask = false
+
+    /**
+     * Whether the dragged task was moved up or down: it stays a task, a sideways drift of the
+     * pointer no longer indents it (as `ListItemDragCallback.movedTask` of Android).
+     */
+    private var movedTask = false
 
     /** Whether the subtasks are folded (a task dragged, with subtasks or not). */
     var subtasksFolded by mutableStateOf(false)
@@ -1158,6 +1165,7 @@ internal class ListDrag {
         indented = null
         leftTask = false
         movedInTask = false
+        movedTask = false
         // Not among the checked subtasks of its task either, kept at its bottom
         siblings = if (row.isChild) state.draggableSubtaskPositions(row.position) else null
         startX = position.x
@@ -1169,7 +1177,7 @@ internal class ListDrag {
         offsetX = 0f
         shifts.clear()
         // A task, with subtasks or not: folds all the subtasks. The list closes up, and the task
-        // can't land among the subtasks of another one (only after them, moved right)
+        // can't land among the subtasks of another one (moved, it stays a task: see update)
         if (!row.isChild) {
             subtasksFolded = true
             // In its place in the list closed up; the note scrolls by as much to keep it under the
@@ -1192,7 +1200,11 @@ internal class ListDrag {
     private fun foldedHeight(rows: List<ListRow>): Float =
         rows.filter { it.isChild && !it.foldedAway }.sumOf { heights[it.id] ?: 0 }.toFloat()
 
-    /** The pointer moved: the indent, the place of the item, the items slid aside. */
+    /**
+     * The pointer moved: the indent, the place of the item, the items slid aside. A subtask moved
+     * up or down first stays one; a task moved up or down (by half its height from its place, or
+     * past another item) stays one too, even if shown indented before.
+     */
     fun update(state: ListEditorState) {
         if (id == null) return
         val geometry = geometry(state)
@@ -1202,9 +1214,19 @@ internal class ListDrag {
         if (startIndented && !leftTask && !movedInTask && abs(dy) > dragged.height / 2) {
             movedInTask = true
         }
+        // From its place in the list, closed up for a task (the note scrolls then: not dy)
+        val offset = pointerY - grab - dragged.top
+        if (
+            !startIndented &&
+                !movedTask &&
+                (abs(offset) > dragged.height / 2 || shifts.values.any { it != 0f })
+        ) {
+            movedTask = true
+        }
         val indent =
             when {
                 movedInTask -> true
+                movedTask -> false
                 !canIndent -> false
                 dx > indentPx / 2 -> true
                 dx < -indentPx / 2 -> false
@@ -1294,7 +1316,8 @@ internal class ListDrag {
                 // Moving up: before the first item passed over
                 else -> passed.min()
             }
-        val indented = indented
+        // A task moved lands as a task (see update)
+        val indented = if (to != null && !startIndented) false else indented
         val from = from
         val dropped = id!!
         id = null

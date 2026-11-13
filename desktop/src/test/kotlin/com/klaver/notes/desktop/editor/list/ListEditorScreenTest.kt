@@ -454,9 +454,10 @@ class ListEditorScreenTest {
             moveBy(12f)
         }
 
-        fun moveBy(dy: Float) {
+        /** Moves the pointer by [dy], and sideways by [dx] (drifting). */
+        fun moveBy(dy: Float, dx: Float = 0f) {
             y += dy
-            handle.performMouseInput { moveBy(Offset(0f, dy)) }
+            handle.performMouseInput { moveBy(Offset(dx, dy)) }
             test.waitForIdle()
         }
 
@@ -576,6 +577,88 @@ class ListEditorScreenTest {
                 *(essaiTexts.dropLast(4) + listOf("Poste", "Fromagerie", ">Comté", ">Brie"))
                     .toTypedArray(),
             )
+        }
+
+    /** [saved] with "Appeler la banque" after "Fromage" and its subtask, a task. */
+    private val bankAfterCheese =
+        arrayOf(
+            "Marché",
+            ">Lait",
+            ">Pain",
+            "x>Œufs",
+            "x>Beurre",
+            "xTomates",
+            "Fromage",
+            ">Comté",
+            "Appeler la banque",
+            "xCafé",
+            "x>Grains",
+        )
+
+    @Test
+    fun aTaskMovedDownThePointerDriftingRightStaysATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Down over "Fromage" (its subtask folded), the pointer drifting right by an indent on
+            // the way (sous-étape 17f): formerly a subtask of "Fromage"
+            val pointer = Pointer(this, ListIds.BANK)
+            pointer.pickUp()
+            repeat(4) { pointer.moveBy(12f, dx = 8f) }
+            pointer.release()
+            leave(model)
+            awaitItems(data, id, *bankAfterCheese)
+        }
+
+    @Test
+    fun aTaskMovedUpThePointerDriftingRightStaysATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, essai())
+            onNodeWithTag(LIST_ADD_ITEM_TAG).performScrollTo()
+            waitForIdle()
+            // "Poste" up over "Fromagerie", the pointer drifting right: formerly a subtask of
+            // "Banque"
+            val pointer = Pointer(this, 23)
+            pointer.pickUp()
+            repeat(4) { pointer.moveBy(-10f, dx = 8f) }
+            pointer.assertOver("moved up over Fromagerie")
+            pointer.release()
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                *(essaiTexts.dropLast(4) + listOf("Poste", "Fromagerie", ">Comté", ">Brie"))
+                    .toTypedArray(),
+            )
+        }
+
+    @Test
+    fun aTaskMovedAndBroughtBackThePointerDriftingRightStaysATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Down over "Fromage", drifting right, then back to its place: formerly a subtask of
+            // "Marché", as if only moved right
+            val pointer = Pointer(this, ListIds.BANK)
+            pointer.pickUp()
+            repeat(4) { pointer.moveBy(12f, dx = 8f) }
+            repeat(4) { pointer.moveBy(-12f) }
+            pointer.release()
+            leave(model)
+            awaitItems(data, id, *saved)
+        }
+
+    @Test
+    fun aTaskIndentedWhereItIsThenMovedLandsAsATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            // Right first, where it is (it would land as a subtask of "Marché"), then down over
+            // "Fromage": a task again
+            val pointer = Pointer(this, ListIds.BANK)
+            pointer.pickUp()
+            pointer.moveBy(-12f, dx = 30f)
+            repeat(4) { pointer.moveBy(12f) }
+            pointer.release()
+            leave(model)
+            awaitItems(data, id, *bankAfterCheese)
         }
 
     /** The items whose text field has the focus. */

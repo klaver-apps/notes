@@ -30,9 +30,11 @@ import kotlin.math.abs
  *
  * Moving the finger sideways indents the dragged item (a subtask) or unindents it (a task), as
  * shown by its offset while dragged. An item with subtasks stays a task. A task, with subtasks or
- * not, folds all the subtasks while dragged. A subtask stays among the subtasks of its task: moved
- * left before being moved up or down, it becomes a task and passes over the tasks with their
- * subtasks; moved up or down first, it stays a subtask of its task.
+ * not, folds all the subtasks while dragged; it is indented only where it was picked up: once moved
+ * up or down, it stays a task, whatever the finger does sideways (sous-étape 17f). A subtask stays
+ * among the subtasks of its task: moved left before being moved up or down, it becomes a task and
+ * passes over the tasks with their subtasks; moved up or down first, it stays a subtask of its
+ * task.
  */
 class ListItemDragCallback(private val elevation: Float, internal val listManager: ListManager) :
     ItemTouchHelper.Callback() {
@@ -75,6 +77,13 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
      * of its task, moving it left no longer takes it out.
      */
     private var movedInTask = false
+
+    /**
+     * Whether the dragged task was moved up or down: it stays a task, a sideways drift of the
+     * finger no longer indents it (only a task dropped where it was picked up can become a
+     * subtask).
+     */
+    private var movedTask = false
 
     /** Whether the dragged item is a subtask kept among the subtasks of its task. */
     private val confined
@@ -246,16 +255,22 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     /**
      * Indents the dragged item once the finger moved sideways by more than half an indent, and
      * shows it at that indent: the item doesn't follow the finger sideways. A subtask moved up or
-     * down first stays one.
+     * down first stays one; a task moved up or down (by half its height, or past another item)
+     * stays one too, even if shown indented before.
      */
     private fun updateIndent(itemView: View, dX: Float, dY: Float) {
         val indentWidth = itemView.resources.getDimension(R.dimen.list_item_indent)
-        if (startIndented && !leftTask && !movedInTask && abs(dY) > itemView.height / 2f) {
+        val moved = abs(dY) > itemView.height / 2f
+        if (startIndented && !leftTask && !movedInTask && moved) {
             movedInTask = true
+        }
+        if (!startIndented && !movedTask && (moved || shifts.values.any { it != 0f })) {
+            movedTask = true
         }
         val indent =
             when {
                 movedInTask -> true
+                movedTask -> false
                 !canIndent -> false
                 dX > indentWidth / 2 -> true
                 dX < -indentWidth / 2 -> false
@@ -263,15 +278,16 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             }
         if (indent != (indented ?: startIndented)) {
             itemView.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
+            // Animated when the indent changes, not whenever the item isn't at it yet: indented
+            // then not between two frames (a task moved as the finger drifts right), it would
+            // otherwise keep going to the indent
+            val translationX =
+                (if (indent) indentWidth else 0f) - (if (startIndented) indentWidth else 0f)
+            itemView.animate().translationX(translationX).setDuration(SHIFT_DURATION).start()
         }
         indented = indent
         if (startIndented && !indent && !leftTask) {
             leftTask = true
-        }
-        val translationX =
-            (if (indent) indentWidth else 0f) - (if (startIndented) indentWidth else 0f)
-        if (itemView.translationX != translationX) {
-            itemView.animate().translationX(translationX).setDuration(SHIFT_DURATION).start()
         }
     }
 
@@ -386,6 +402,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 // Moving up: before the first item passed over
                 else -> passed.minOf { it.absoluteAdapterPosition }
             }
+        // A task moved lands as a task, even let go before being drawn moved (see updateIndent)
+        if (to != null && !startIndented) indented = false
         // The list lays out the move at once, the items stay where they are on screen
         itemAnimator = recyclerView.itemAnimator
         recyclerView.itemAnimator = null
@@ -508,6 +526,7 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         indented = null
         leftTask = false
         movedInTask = false
+        movedTask = false
         // Not among the checked subtasks of its task either, kept at its bottom
         siblings = if (item.isChild) listManager.draggableSubtaskPositions(item) else null
         (viewHolder as? ListItemVH)?.onDragStarted()
@@ -517,8 +536,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         recyclerView.setHasFixedSize(true)
         if (!item.isChild) {
             // A task, with subtasks or not: folds all the subtasks. The list closes up and gets
-            // shorter, and the task can't land among the subtasks of another one (only after them,
-            // moved right)
+            // shorter, and the task can't land among the subtasks of another one (moved, it stays
+            // a task: see updateIndent)
             subtasksFolded = true
             for (i in 0 until recyclerView.childCount) {
                 val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(i))

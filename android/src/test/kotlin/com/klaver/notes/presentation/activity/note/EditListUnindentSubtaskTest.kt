@@ -328,22 +328,19 @@ class EditListUnindentSubtaskTest {
     }
 
     @Test
-    fun `a task dropped among subtasks is shown as the subtask it becomes`() {
+    fun `a subtask dropped out of its task is shown as the task it becomes`() {
         val editor = open(insertList())
         try {
-            editor.swipeLeft(editor.holder("Bread"))
-            frames()
-
-            // Dragged down over "Call the bank", then right: dropped as its subtask. (Formerly up
-            // among the subtasks of Market, which only worked while the list didn't lay out the
-            // subtasks folded under the finger; since 17e the task stays under the finger, the
-            // subtasks folded, and can't land among them)
-            val bread = editor.holder("Bread")
-            editor.pickUp(bread)
+            // Dragged left, out of its task, then down over the other subtasks of "Market": dropped
+            // as a task, after them. (Formerly a task dropped among subtasks, then, since 17e, a
+            // task moved down and right, both dropped as a subtask; since 17f a task moved stays a
+            // task: a subtask moved out of its task changes its level on drop the same way)
+            val milk = editor.holder("Milk")
+            editor.pickUp(milk)
+            editor.moveSideways(-milk.itemView.resources.getDimension(R.dimen.list_item_indent))
             frames()
             editor.draw()
-            editor.moveBy(bread.itemView.height.toFloat())
-            editor.moveSideways(bread.itemView.resources.getDimension(R.dimen.list_item_indent))
+            editor.moveBy(milk.itemView.height * 2.5f)
             frames()
             editor.draw()
             editor.release()
@@ -351,7 +348,7 @@ class EditListUnindentSubtaskTest {
             editor.draw()
 
             assertEquals(
-                listOf("Market", ">Milk", ">Eggs", ">Butter", "Call the bank", ">Bread"),
+                listOf("Market", ">Bread", ">Eggs", ">Butter", "Milk", "Call the bank"),
                 editor.items(),
             )
             assertEquals(editor.items(), editor.shown())

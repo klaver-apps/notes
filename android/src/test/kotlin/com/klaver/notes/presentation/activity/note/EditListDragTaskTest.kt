@@ -13,6 +13,7 @@ import androidx.core.view.children
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.klaver.commons.R as CommonsR
@@ -210,15 +211,23 @@ class EditListDragTaskTest {
             return holder
         }
 
-        /** Moves the finger by [dy], a few pixels at a time, as a finger does. */
-        fun moveBy(dy: Float) {
-            val steps = (abs(dy) / 6f).toInt().coerceAtLeast(1)
+        /**
+         * Moves the finger by [dy], and sideways by [dx] on the way (as it drifts), a few pixels at
+         * a time, as a finger does.
+         */
+        fun moveBy(dy: Float, dx: Float = 0f) {
+            val steps = (maxOf(abs(dx), abs(dy)) / 6f).toInt().coerceAtLeast(1)
             repeat(steps) {
+                fingerX += dx / steps
                 fingerY += dy / steps
                 touch(MotionEvent.ACTION_MOVE)
                 draw()
             }
         }
+
+        /** The indent of a subtask: the finger drifting right by as much would indent an item. */
+        val indent: Float
+            get() = activity.resources.getDimension(R.dimen.list_item_indent)
 
         fun release() {
             touch(MotionEvent.ACTION_UP)
@@ -514,6 +523,154 @@ class EditListDragTaskTest {
             editor.assertNothingFolded()
             editor.assertFromagerie(folded = false)
             editor.assertFromagerieFoldsWithOneTap()
+        } finally {
+            editor.close()
+        }
+    }
+
+    /** [ESSAI] with "Banque" after "Fromagerie" and its subtasks, a task. */
+    private val banqueAfterFromagerie = ESSAI - "Banque" - "Poste" + listOf("Banque", "Poste")
+
+    @Test
+    fun `a task moved down, the finger drifting right, stays a task between two tasks`() {
+        val editor = open(insertList())
+        try {
+            // As the user did (17f): "Banque" moved down over "Fromagerie", the finger drifting
+            // right by an indent on the way
+            editor.scrollRowTo("Banque", 0.5f)
+            val banque = editor.pickUp("Banque")
+            editor.moveBy(banque.itemView.height * 1.2f, dx = editor.indent)
+            frames()
+            editor.draw()
+            editor.assertUnderFinger(banque, "moved down over Fromagerie")
+            assertEquals("shown indented", 0f, banque.itemView.translationX)
+            editor.release()
+            editor.settle()
+
+            // After "Fromagerie" and its subtasks, a task, not the last subtask of "Fromagerie"
+            assertEquals(banqueAfterFromagerie, editor.items())
+            assertEquals(editor.items(), editor.shown())
+            editor.assertNothingFolded()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task moved up, the finger drifting right, stays a task between two tasks`() {
+        val editor = open(insertList())
+        try {
+            // "Poste" up over "Fromagerie", the finger drifting right: formerly a subtask of
+            // "Banque", above it
+            editor.scrollRowTo("Poste", 0.7f)
+            val poste = editor.pickUp("Poste")
+            editor.moveBy(-poste.itemView.height * 1.2f, dx = editor.indent)
+            frames()
+            editor.draw()
+            editor.assertUnderFinger(poste, "moved up over Fromagerie")
+            assertEquals("shown indented", 0f, poste.itemView.translationX)
+            editor.release()
+            editor.settle()
+
+            val expected =
+                ESSAI - "Poste" - "Fromagerie" - ">Comté" - ">Brie" +
+                    listOf("Poste", "Fromagerie", ">Comté", ">Brie")
+            assertEquals(expected, editor.items())
+            assertEquals(editor.items(), editor.shown())
+            editor.assertNothingFolded()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task moved and brought back to its place, the finger drifting right, stays a task`() {
+        val editor = open(insertList())
+        try {
+            editor.scrollRowTo("Banque", 0.5f)
+            val banque = editor.pickUp("Banque")
+            // Down over "Fromagerie", the finger drifting right, then back to its place: formerly
+            // the last subtask of "Marché", as if only moved right
+            editor.moveBy(banque.itemView.height * 1.2f, dx = editor.indent)
+            editor.moveBy(-banque.itemView.height * 1.2f)
+            frames()
+            editor.draw()
+            editor.assertUnderFinger(banque, "back to its place")
+            editor.release()
+            editor.settle()
+
+            assertEquals(ESSAI, editor.items())
+            assertEquals(ESSAI, editor.shown())
+            editor.assertNothingFolded()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task shown indented where it is, then moved, lands as a task`() {
+        val editor = open(insertList())
+        try {
+            editor.scrollRowTo("Banque", 0.5f)
+            val banque = editor.pickUp("Banque")
+            // Right first, where it is: shown indented, as it would land
+            editor.moveBy(0f, dx = editor.indent)
+            frames()
+            editor.draw()
+            assertEquals(editor.indent, banque.itemView.translationX)
+            // Then moved down over "Fromagerie": a task again
+            editor.moveBy(banque.itemView.height * 1.2f)
+            frames()
+            editor.draw()
+            assertEquals("shown indented", 0f, banque.itemView.translationX)
+            editor.release()
+            editor.settle()
+
+            assertEquals(banqueAfterFromagerie, editor.items())
+            assertEquals(editor.items(), editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    /** [ESSAI] with "Banque" the last subtask of "Marché". */
+    private val banqueInMarche =
+        listOf("Marché") +
+            (1..18).map { ">Article $it" } +
+            listOf(">Banque", "Fromagerie", ">Comté", ">Brie", "Poste")
+
+    @Test
+    fun `a task dragged right where it is becomes a subtask of the task above`() {
+        val editor = open(insertList())
+        try {
+            // The gesture that indents, kept: right, without moving up or down
+            editor.scrollRowTo("Banque", 0.5f)
+            val banque = editor.pickUp("Banque")
+            editor.moveBy(0f, dx = editor.indent)
+            frames()
+            editor.draw()
+            assertEquals(editor.indent, banque.itemView.translationX)
+            editor.release()
+            editor.settle()
+
+            assertEquals(banqueInMarche, editor.items())
+            assertEquals(editor.items(), editor.shown())
+            editor.assertNothingFolded()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task swiped right becomes a subtask of the task above`() {
+        val editor = open(insertList())
+        try {
+            editor.scrollRowTo("Banque", 0.5f)
+            editor.holder("Banque").binding.SwipeLayout.openDrawer(DIRECTION_LEFT, false, true)
+            editor.settle()
+
+            assertEquals(banqueInMarche, editor.items())
+            assertEquals(editor.items(), editor.shown())
         } finally {
             editor.close()
         }
