@@ -31,7 +31,7 @@ FolderSync / Syncthing** hérités de NotallyX (app et site) ; **correction de `
 
 1. Pour chaque point du rapport (anomalies 1 et 2, remarques 3 à 8, avec leurs sous-points) : rejouer la preuve, lire le code,
    conclure comme ci-dessus.
-2. Donner un avis sur la question de la 24 : traiter les remarques 3 et 4 avec la migration Room 16 ?
+2. Donner un avis sur la question de la 24 : traiter les remarques 3 et 4 dans la prochaine correction ?
 3. Écrire `app-linux-synchro/25-evaluation.md` : tableau des points (verdict, gravité retenue, preuve rejouée et résultat, commande) ;
    puis la **liste des corrections à faire**, prête à être reprise telle quelle dans le fichier de la sous-étape de corrections (point
    par point : quoi, où, test rouge de départ, critère de succès), décisions de l'utilisateur comprises.
