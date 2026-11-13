@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -163,6 +164,7 @@ data class ListColors(
  *
  * @param viewport the part of the list in view (its own coordinates), for the scroll while dragging
  * @param scrollBy scrolls the note while dragging, returns how much it did
+ * @param scrollLeft how far the note can still scroll up and down
  */
 @Composable
 internal fun ListEditor(
@@ -173,13 +175,14 @@ internal fun ListEditor(
     viewport: () -> ClosedFloatingPointRange<Float>?,
     scrollBy: suspend (Float) -> Float,
     modifier: Modifier = Modifier,
+    scrollLeft: () -> Pair<Float, Float> = { Pair(0f, 0f) },
 ) {
     val drag = remember(state) { ListDrag() }
     val density = LocalDensity.current
     val current = search?.matches?.getOrNull(search.current)
     LaunchedEffect(current) { current?.let { state.reveal(it.id) } }
     Column(modifier = modifier.fillMaxWidth().testTag(LIST_TAG)) {
-        MainList(state, colors, drag, search, viewport, scrollBy)
+        MainList(state, colors, drag, search, viewport, scrollBy, scrollLeft)
         AddItemButton(
             colors = colors,
             enabled = drag.id == null,
@@ -201,6 +204,7 @@ private fun MainList(
     search: ListSearch?,
     viewport: () -> ClosedFloatingPointRange<Float>?,
     scrollBy: suspend (Float) -> Float,
+    scrollLeft: () -> Pair<Float, Float>,
 ) {
     val density = LocalDensity.current
     val zoneEnd = with(density) { ListDimens.dragZoneEnd.toPx() }
@@ -208,6 +212,7 @@ private fun MainList(
     val edge = with(density) { ListDimens.scrollEdge.toPx() }
     val currentState by rememberUpdatedState(state)
     val currentViewport by rememberUpdatedState(viewport)
+    val currentScrollLeft by rememberUpdatedState(scrollLeft)
 
     /** How fast the note scrolls: the dragged item near the top (< 0) or the bottom of the view. */
     fun scrollSpeed(): Float {
@@ -272,13 +277,15 @@ private fun MainList(
                                     viewConfiguration.touchSlop / 2
                         ) {
                             dragging = true
-                            drag.start(currentState, row, down.position)
+                            drag.start(currentState, row, down.position, currentScrollLeft())
                         }
                         if (dragging) {
                             change.consume()
+                            // The list may have moved under the pointer since its last event (made
+                            // shorter as the subtasks fold): the item keeps its place in it
+                            currentViewport()?.let { drag.onListMoved(it.start) }
                             drag.pointerX = change.position.x
                             drag.pointerY = change.position.y
-                            currentViewport()?.let { drag.pointerViewport = it.start }
                             drag.update(currentState)
                             drag.nearEdge = scrollSpeed() != 0f
                         }
@@ -287,6 +294,10 @@ private fun MainList(
                 }
             }
     ) {
+        // The room the note can't scroll away while the subtasks are folded (ListDrag.roomAbove)
+        if (drag.roomAbove > 0f) {
+            Spacer(Modifier.height(with(density) { drag.roomAbove.toDp() }))
+        }
         state.rows.forEach { row ->
             key(row.id) {
                 if (!drag.hides(row)) {
@@ -300,6 +311,9 @@ private fun MainList(
                     )
                 }
             }
+        }
+        if (drag.roomBelow > 0f) {
+            Spacer(Modifier.height(with(density) { drag.roomBelow.toDp() }))
         }
     }
 }
@@ -1009,6 +1023,21 @@ internal class ListDrag {
         private set
 
     /**
+     * Room added above the items while the subtasks are folded, where the note can't scroll back by
+     * all the height they free above the dragged item (near its top): the items close up around it,
+     * it stays under the pointer. As `ListItemDragCallback.roomAbove` of Android.
+     */
+    var roomAbove by mutableFloatStateOf(0f)
+        private set
+
+    /**
+     * Room added below the items while the subtasks are folded, where the note would otherwise get
+     * too short to stay scrolled where it is (near its bottom).
+     */
+    var roomBelow by mutableFloatStateOf(0f)
+        private set
+
+    /**
      * A scroll of the note asked for when the subtasks fold or unfold, as `ListItemDragCallback` of
      * Android: by the height they free or take above the dragged item, which stays where it is on
      * screen. Each request has a new serial, the screen scrolls to [takeScrollTarget].
@@ -1084,7 +1113,7 @@ internal class ListDrag {
 
     /** The items shown, in order, with their top in the list and their height. */
     private fun geometry(state: ListEditorState): List<Placed> {
-        var top = 0f
+        var top = roomAbove
         return state.rows
             .filter { !hides(it) }
             .map { row ->
@@ -1113,8 +1142,13 @@ internal class ListDrag {
         return row.takeIf { position.x in 0f..end }
     }
 
-    /** Picks up [row] at [position]. */
-    fun start(state: ListEditorState, row: ListRow, position: Offset) {
+    /** Picks up [row] at [position], the note able to scroll by [scrollLeft] (up, down). */
+    fun start(
+        state: ListEditorState,
+        row: ListRow,
+        position: Offset,
+        scrollLeft: Pair<Float, Float> = Pair(0f, 0f),
+    ) {
         val placed = geometry(state).firstOrNull { it.row.id == row.id } ?: return
         id = row.id
         from = row.position
@@ -1140,21 +1174,23 @@ internal class ListDrag {
             subtasksFolded = true
             // In its place in the list closed up; the note scrolls by as much to keep it under the
             // pointer (shown under the pointer, below its place, it would pass over the items in
-            // between, and land elsewhere)
-            val freed = foldedHeightAbove(state, row.id)
-            grab += freed
-            top -= freed
-            requestScroll(-freed)
+            // between, and land elsewhere). What the note can't scroll by is room added above the
+            // items, and below them what it would lack to stay scrolled where it is
+            val (up, down) = scrollLeft
+            val freedAbove = foldedHeight(state.rows.takeWhile { it.id != row.id })
+            val freedBelow = foldedHeight(state.rows.dropWhile { it.id != row.id }.drop(1))
+            roomAbove = (freedAbove - up).coerceAtLeast(0f)
+            roomBelow = if (up + down == 0f) 0f else (freedBelow - down).coerceAtLeast(0f)
+            val shift = freedAbove - roomAbove
+            grab += shift
+            top -= shift
+            requestScroll(-shift)
         }
     }
 
-    /** The height of the subtasks above the item [id] that fold while a task is dragged. */
-    private fun foldedHeightAbove(state: ListEditorState, id: Int): Float =
-        state.rows
-            .takeWhile { it.id != id }
-            .filter { it.isChild && !it.foldedAway }
-            .sumOf { heights[it.id] ?: 0 }
-            .toFloat()
+    /** The height of the subtasks among [rows] that fold while a task is dragged. */
+    private fun foldedHeight(rows: List<ListRow>): Float =
+        rows.filter { it.isChild && !it.foldedAway }.sumOf { heights[it.id] ?: 0 }.toFloat()
 
     /** The pointer moved: the indent, the place of the item, the items slid aside. */
     fun update(state: ListEditorState) {
@@ -1185,7 +1221,7 @@ internal class ListDrag {
                 else inTask.minOf { it.top }..inTask.maxOf { it.top + it.height }
             } else null
         val listBottom = geometry.lastOrNull()?.let { it.top + it.height } ?: 0f
-        val min = bounds?.start ?: 0f
+        val min = bounds?.start ?: roomAbove
         val max = ((bounds?.endInclusive ?: listBottom) - dragged.height).coerceAtLeast(min)
         top = (pointerY - grab).coerceIn(min, max)
         makeRoom(geometry, dragged)
@@ -1267,10 +1303,12 @@ internal class ListDrag {
         shifts.clear()
         state.drop(from, to, indented)
         if (subtasksFolded) {
-            // The subtasks unfold; the note scrolls by the height they take above the dropped
-            // item, which stays where it is on screen
+            // The subtasks unfold, the room added goes; the note scrolls by the height they take
+            // above the dropped item, which stays where it is on screen
             val folded = layoutTop(state, dropped)
             subtasksFolded = false
+            roomAbove = 0f
+            roomBelow = 0f
             requestScroll(layoutTop(state, dropped) - folded)
         }
     }

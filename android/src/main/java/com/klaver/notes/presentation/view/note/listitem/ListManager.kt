@@ -2,6 +2,7 @@ package com.klaver.notes.presentation.view.note.listitem
 
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.RecyclerView
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.check
@@ -65,6 +66,13 @@ class ListManager(
     var onItemMovedAway: ((itemId: Int) -> Unit)? = null
     var checkedAdapter: CheckedListItemAdapter? = null
     private var nextItemId: Int = 0
+
+    /**
+     * Whether undo or redo is giving the focus back to the item being written: it doesn't open the
+     * keyboard, see [setState].
+     */
+    internal var givingFocusBack = false
+        private set
 
     /** Called once the list shows the last one submitted, see [submitList]. */
     private var pendingCommit: Runnable? = null
@@ -186,9 +194,10 @@ class ListManager(
             folded[item.id]?.let { item.collapsed = it }
         }
         // Undone or redone while an item is being written: the focus goes back where it was, and
-        // the keyboard stays as it is. Otherwise, no item gets the focus: the keyboard would open
-        // (e.g. a drag undone), it only opens when the user touches an item to write it
+        // the keyboard stays as it is, open or not. Otherwise, no item gets the focus: the keyboard
+        // would open (e.g. a drag undone), it only opens when the user touches an item to write it
         val writing = recyclerView.focusedChild != null
+        if (writing) givingFocusBack = true
         // Copies: the items shown are changed in place (indented, checked...), which would change
         // the state kept by the history, given again by the next undo or redo
         submitList(state.items.cloneList().keepFolds()) {
@@ -196,6 +205,10 @@ class ListManager(
                 state.focusedItemPos?.let { itemPos ->
                     focusItem(itemPos, state.cursorPos, showKeyboard = false)
                 }
+                // Also given back by the list itself to the row of the item written, replaced by
+                // a new one as it changed, once laid out
+                recyclerView.doOnPreDraw { recyclerView.post { givingFocusBack = false } }
+                recyclerView.invalidate()
             }
         }
         this.itemsChecked?.setItems(state.checkedItems!!.cloneList().keepFolds())

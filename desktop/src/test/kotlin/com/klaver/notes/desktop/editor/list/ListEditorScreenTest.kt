@@ -2,10 +2,13 @@ package com.klaver.notes.desktop.editor.list
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -405,6 +408,234 @@ class ListEditorScreenTest {
                 "xCafé",
                 "x>Grains",
             )
+        }
+
+    /**
+     * The list "Essai17d" of the Pixel 7 (sous-étape 17e): "Marché" and 18 subtasks, "Banque",
+     * "Fromagerie" with "Comté" and "Brie", "Poste". Identities: "Marché" 0, the articles 1 to 18,
+     * then 19 to 23.
+     */
+    private fun essai(vararg after: String) =
+        Note(
+            type = NoteType.LIST,
+            title = "Essai17d",
+            items =
+                listOf(NoteItem("Marché")) +
+                    (1..18).map { NoteItem("Article $it", isChild = true) } +
+                    listOf(
+                        NoteItem("Banque"),
+                        NoteItem("Fromagerie"),
+                        NoteItem("Comté", isChild = true),
+                        NoteItem("Brie", isChild = true),
+                        NoteItem("Poste"),
+                    ) +
+                    after.map { NoteItem(it) },
+        )
+
+    private val essaiTexts =
+        listOf("Marché") +
+            (1..18).map { ">Article $it" } +
+            listOf("Banque", "Fromagerie", ">Comté", ">Brie", "Poste")
+
+    /** The pointer, in the root, while it drags an item from its handle. */
+    private inner class Pointer(private val test: ComposeUiTest, private val id: Int) {
+        var y = 0f
+
+        private val handle
+            get() = test.onNodeWithTag(LIST_HANDLE_TAG + id)
+
+        /** Presses the handle and moves a little: the item is picked up, the subtasks fold. */
+        fun pickUp() {
+            y = handle.fetchSemanticsNode().boundsInRoot.center.y
+            handle.performMouseInput {
+                moveTo(center)
+                press()
+            }
+            moveBy(12f)
+        }
+
+        fun moveBy(dy: Float) {
+            y += dy
+            handle.performMouseInput { moveBy(Offset(0f, dy)) }
+            test.waitForIdle()
+        }
+
+        fun release() {
+            handle.performMouseInput { release() }
+            test.waitForIdle()
+        }
+
+        /** Whether the row of the item is under the pointer, where it is drawn. */
+        fun assertOver(step: String) {
+            val row =
+                test.onNodeWithTag(LIST_ROW_TAG + id, useUnmergedTree = true).fetchSemanticsNode()
+            val bounds = row.boundsInRoot
+            assertTrue(
+                "$step: pointer at $y, row at ${bounds.top}..${bounds.bottom}",
+                y >= bounds.top && y <= bounds.bottom,
+            )
+        }
+    }
+
+    @Test
+    fun aTaskPickedUpFarDownALongListStaysUnderThePointer() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, essai())
+            // "Banque" low in the view (but not at its edge, where the note would scroll), "Marché"
+            // and its 18 subtasks above it: more than the note can scroll back
+            onNodeWithTag(LIST_ROW_TAG + 23).performScrollTo()
+            waitForIdle()
+            val pointer = Pointer(this, 19)
+            pointer.pickUp()
+            assertFalse(isShown(LIST_ROW_TAG + 1))
+            pointer.assertOver("picked up")
+            pointer.moveBy(-10f)
+            pointer.assertOver("moved up")
+            // Over "Marché", at the top of the list
+            pointer.moveBy(-30f)
+            pointer.assertOver("moved up over Marché")
+            // Not in the room above the items: "Marché" right under it, slid aside
+            pointer.moveBy(-80f)
+            val dragged = onNodeWithTag(LIST_ROW_TAG + 19, useUnmergedTree = true)
+            val market = onNodeWithTag(LIST_ROW_TAG + 0, useUnmergedTree = true)
+            assertEquals(
+                market.fetchSemanticsNode().boundsInRoot.top,
+                dragged.fetchSemanticsNode().boundsInRoot.bottom,
+                1f,
+            )
+            pointer.release()
+            assertTrue(isShown(LIST_ROW_TAG + 1))
+            leave(model)
+            awaitItems(data, id, *(listOf("Banque") + (essaiTexts - "Banque")).toTypedArray())
+        }
+
+    @Test
+    fun aTaskPickedUpAtTheBottomOfTheNoteStaysUnderThePointer() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val tasks = (1..8).map { "Tâche $it" }
+            val (model, id) =
+                openList(
+                    data,
+                    Note(
+                        type = NoteType.LIST,
+                        title = "Courses",
+                        items =
+                            tasks.map { NoteItem(it) } +
+                                listOf(NoteItem("Banque"), NoteItem("Marché")) +
+                                (1..5).map { NoteItem("Article $it", isChild = true) },
+                    ),
+                )
+            // At the bottom of the note: the subtasks below "Banque" fold, it would get shorter
+            // than where it is scrolled to
+            onNodeWithTag(LIST_ADD_ITEM_TAG).performScrollTo()
+            waitForIdle()
+            val pointer = Pointer(this, 8)
+            pointer.pickUp()
+            assertFalse(isShown(LIST_ROW_TAG + 11))
+            pointer.assertOver("picked up")
+            // Over "Tâche 8"
+            pointer.moveBy(-40f)
+            pointer.assertOver("moved up over Tâche 8")
+            pointer.release()
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                *(tasks.dropLast(1) +
+                        listOf("Banque", "Tâche 8", "Marché") +
+                        (1..5).map { ">Article $it" })
+                    .toTypedArray(),
+            )
+        }
+
+    @Test
+    fun aTaskDroppedAboveTheLastTaskLeavesItsSubtasksUnfolded() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, essai())
+            onNodeWithTag(LIST_ADD_ITEM_TAG).performScrollTo()
+            waitForIdle()
+            // "Poste" up over "Fromagerie", whose subtasks fold meanwhile
+            val pointer = Pointer(this, 23)
+            pointer.pickUp()
+            pointer.assertOver("picked up")
+            pointer.moveBy(-40f)
+            pointer.release()
+            // Unfolded, as before: a single click on the chevron folds them, another unfolds them
+            assertTrue(isShown(LIST_ROW_TAG + 21))
+            assertTrue(isShown(LIST_ROW_TAG + 22))
+            onNodeWithTag(LIST_FOLD_TAG + 20).performClick()
+            waitForIdle()
+            assertFalse(isShown(LIST_ROW_TAG + 21))
+            onNodeWithTag(LIST_FOLD_TAG + 20).performClick()
+            waitForIdle()
+            assertTrue(isShown(LIST_ROW_TAG + 21))
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                *(essaiTexts.dropLast(4) + listOf("Poste", "Fromagerie", ">Comté", ">Brie"))
+                    .toTypedArray(),
+            )
+        }
+
+    /** The items whose text field has the focus. */
+    private fun ComposeUiTest.focusedItems(): List<String> =
+        onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { node ->
+            node.config.getOrNull(SemanticsProperties.TestTag)?.takeIf {
+                it.startsWith(LIST_ITEM_TAG)
+            }
+        }
+
+    @Test
+    fun undoAndRedoOfADragDoNotPutTheCursorInAnItem() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
+                moveTo(center)
+                press()
+                repeat(4) { moveBy(Offset(0f, -18f)) }
+                release()
+            }
+            waitForIdle()
+            assertEquals(emptyList<String>(), focusedItems())
+            onNodeWithContentDescription("Annuler (Ctrl+Z)").performClick()
+            waitForIdle()
+            assertEquals("after Undo", emptyList<String>(), focusedItems())
+            onNodeWithContentDescription("Rétablir (Ctrl+Maj+Z)").performClick()
+            waitForIdle()
+            assertEquals("after Redo", emptyList<String>(), focusedItems())
+            leave(model)
+            awaitItems(
+                data,
+                id,
+                "Appeler la banque",
+                "Marché",
+                ">Lait",
+                ">Pain",
+                "x>Œufs",
+                "x>Beurre",
+                "xTomates",
+                "Fromage",
+                ">Comté",
+                "xCafé",
+                "x>Grains",
+            )
+        }
+
+    @Test
+    fun undoWhileAnItemIsWrittenGivesItBackTheFocus() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            val bank = onNodeWithTag(LIST_ITEM_TAG + ListIds.BANK)
+            bank.performClick()
+            bank.performKeyInput { pressKey(Key.MoveEnd) }
+            bank.performTextInput(" demain")
+            waitForIdle()
+            onNodeWithContentDescription("Annuler (Ctrl+Z)").performClick()
+            waitForIdle()
+            bank.assertIsFocused()
+            leave(model)
+            awaitItems(data, id, *saved)
         }
 
     @Test

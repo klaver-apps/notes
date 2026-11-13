@@ -459,11 +459,9 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 (child as? ListItemVH)?.showSubtaskBadge(false)
             }
         }
+        // Folded subtasks after the last item shown, without height, may have been left out of the
+        // list as it closed up: unfolded once back in it, see ListItemAdapterBase
         fold(recyclerView, ids, collapsed = false, dragged = itemView)
-        // Laid out again whole: folded subtasks after the last item shown, without height, were
-        // left out when the list closed up (no room left for them), and come back unfolded (see
-        // ListItemAdapterBase.onViewAttachedToWindow)
-        recyclerView.requestLayout()
     }
 
     /**
