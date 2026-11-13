@@ -14,6 +14,7 @@ import com.klaver.notes.shared.transport.PairedDevice
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.Refusal
 import com.klaver.notes.shared.transport.RefusedException
+import com.klaver.notes.shared.transport.ServiceAdvert
 import com.klaver.notes.shared.transport.SyncTransport
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -113,7 +114,8 @@ class DevicesViewModel(
     private val statuses = HashMap<String, DeviceStatus>()
 
     /** Where each paired device was last looked for, not to ask the same place twice. */
-    private val checked = HashMap<String, InetSocketAddress?>()
+    /** What each paired device was checked at: its address and what its announce said. */
+    private val checked = HashMap<String, Pair<InetSocketAddress?, ServiceAdvert?>>()
 
     /**
      * The last check of each device: the answer of an older one, late (under load), never replaces
@@ -225,8 +227,10 @@ class DevicesViewModel(
         val address =
             found?.let { InetSocketAddress(it.host, it.port) }
                 ?: device.host?.let { InetSocketAddress(it, device.port) }
-        if (checked.containsKey(device.id) && checked[device.id] == address) return
-        checked[device.id] = address
+        // Again when it is seen elsewhere, or announces another version
+        val seen = address to found?.advert
+        if (checked.containsKey(device.id) && checked[device.id] == seen) return
+        checked[device.id] = seen
         val token = Any()
         lastCheck[device.id] = token
         val manager = manager
