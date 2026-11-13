@@ -208,6 +208,8 @@ départ : « Marché » et « Article 1 » à « Article 18 », « Banque », «
 Côté PC (au moment de la revue, fenêtre d'essai) : glisser une tâche sans sous-tâche vers le haut ou le bas en déviant à droite →
 elle se pose en tâche ; tirer sa poignée à droite sans la déplacer → sous-tâche de la tâche au-dessus.
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-13)** : l'utilisateur a fait la liste sur le Pixel 7 : « c'est tout bon ».
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent -->
