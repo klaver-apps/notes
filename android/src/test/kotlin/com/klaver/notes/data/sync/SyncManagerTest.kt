@@ -290,6 +290,34 @@ class SyncManagerTest {
     }
 
     /**
+     * Sous-étape 23 (revue 22, remarque 12): a note deleted for good, the deletion synchronised
+     * (its trace was then purged at once), then given back by "Annuler": it came back as another
+     * note, under a new identity. Its trace is kept the time of an "Annuler".
+     */
+    @Test
+    fun `a note given back by Undo after its deletion was synchronised is the same note`() {
+        pair()
+        val identity = insert("Supprimée puis rendue")
+        manager.start()
+        manager.onForeground()
+        await("on the computer") { computerStore.note(identity) != null }
+        val dao = database.getBaseNoteDao()
+        val note = runBlocking { database.getSyncDao().getNoteBySyncId(identity)!! }
+
+        runBlocking { dao.delete(note.id) }
+        await("deleted on the computer") { computerStore.note(identity) == null }
+        await("up to date") { status()?.upToDate == true }
+        // (the time for the traces every device has got to be purged)
+        Thread.sleep(500)
+        // "Annuler": the note is inserted again with the id it had
+        runBlocking { dao.insert(note) }
+
+        assertEquals(identity, runBlocking { database.getSyncDao().getNoteSync(note.id)!!.syncId })
+        await("back on the computer") { computerStore.note(identity) != null }
+        assertEquals("Supprimée puis rendue", computerStore.note(identity)?.title)
+    }
+
+    /**
      * Sous-étape 23 (revue 22, remarque 8): what the phone keeps for a computer forgotten (where
      * the synchronisation stood, a copy of each note as a base) was kept for ever. It is erased
      * once the computer has been forgotten for three months, not before.

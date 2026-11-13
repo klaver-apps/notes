@@ -548,6 +548,37 @@ class AndroidSyncStoreTest {
     /** The note the editor of the test above opens. */
     private var noteId = 0L
 
+    /**
+     * Sous-étape 23 (revue 22, remarque 12): rows of the tracking without their note (never
+     * expected, the tracking is repaired when the synchronisation starts) filled a whole page of
+     * changes: the store said "more notes changed" and gave none, and the session failed for ever
+     * (`notes.last()` of an empty list).
+     */
+    @Test
+    fun `changes of notes that are gone never stop the notes after them`() {
+        insert(note("Avant"))
+        val since = runBlocking { sync.getRevision() }
+        // Three rows of the tracking whose notes don't exist, then a real note
+        val raw = database.openHelper.writableDatabase
+        for (number in 1..3) {
+            raw.execSQL(
+                "INSERT INTO NoteSync (noteId, syncId, revision, origin) VALUES (?, ?, ?, NULL)",
+                arrayOf<Any>(9_000 + number, "f".repeat(31) + number, since + number),
+            )
+        }
+        raw.execSQL("UPDATE SyncState SET revision = ?", arrayOf<Any>(since + 3))
+        val (_, real) = insert(note("Après"))
+
+        val changes = phone.changesSince(COMPUTER, since, limit = 2)
+
+        assertEquals(listOf(real), changes.notes.map { it.id })
+        assertFalse(changes.moreNotes)
+        // And a whole synchronisation goes to its end
+        synchronise()
+        assertSettled()
+        assertEquals("Après", computer.note(real)?.title)
+    }
+
     @Test
     fun `a link to another note names it by its identity for the other devices`() {
         val (targetId, target) = insert(note("Cible"))

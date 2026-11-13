@@ -141,6 +141,13 @@ class SyncManager(
         val discoveryMillis: Long = 6_000,
         /** Changes made close to each other while the app is not on screen leave together. */
         val backgroundDebounceMillis: Long = 3_000,
+        /**
+         * The trace of a note deleted for good is kept at least this long, even once every device
+         * has got the deletion: "Annuler" then gives the note back under its identity (sous-étape
+         * 23; purged at once, the note came back as another note, and a link to it from the
+         * computer didn't find it any more).
+         */
+        val undoKeptMillis: Long = 10 * 60 * 1_000,
     )
 
     /** Nothing the synchronisation does may stop the app: what fails is logged, and tried again. */
@@ -627,7 +634,7 @@ class SyncManager(
         val upTo =
             (paired + kept.keys).minOfOrNull { kept[it]?.acknowledgedRevision ?: 0 }
                 ?: dao.getRevision()
-        dao.purgeDeletedNotes(upTo)
+        dao.purgeDeletedNotes(upTo, System.currentTimeMillis() - timings.undoKeptMillis)
         dao.purgeDeletedLabels(upTo)
     }
 

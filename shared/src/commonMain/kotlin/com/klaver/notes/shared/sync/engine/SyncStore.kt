@@ -61,7 +61,8 @@ data class LocalNote(
  * @property notes the notes changed, the oldest change first, at most the number asked for
  * @property deleted the notes deleted for good, the oldest first, all of them
  * @property revision the counter of changes of this device when this was read
- * @property moreNotes whether other notes changed after the last one of [notes]
+ * @property moreNotes whether other notes changed after the last one of [notes]; never `true` with
+ *   no note in [notes] (the session goes on from the revision of the last one)
  */
 data class LocalChanges(
     val notes: List<LocalNote>,

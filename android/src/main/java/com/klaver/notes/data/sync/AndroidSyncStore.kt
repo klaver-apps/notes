@@ -233,16 +233,27 @@ class AndroidSyncStore(
             val more: Boolean,
         )
         val read = database.withTransaction {
-            val changed = dao.getNoteChangesSince(since, exceptOrigin = peer, limit = limit + 1)
+            var from = since
+            var found: List<Pair<NoteSync, BaseNote>>
+            var more: Boolean
+            while (true) {
+                val changed = dao.getNoteChangesSince(from, exceptOrigin = peer, limit = limit + 1)
+                val page = changed.take(limit)
+                found = page.mapNotNull { sync -> notes.get(sync.noteId)?.let { sync to it } }
+                more = changed.size > limit
+                // "More notes changed" is never said with no note: the session reads the
+                // revision to go on from in the last one. A whole page of rows without their
+                // note (never expected: prepare() repairs the tracking) is passed over
+                if (found.isNotEmpty() || !more) break
+                from = page.last().revision
+            }
             Read(
-                changed.take(limit).mapNotNull { sync ->
-                    notes.get(sync.noteId)?.let { sync to it }
-                },
+                found,
                 dao.getDeletedNotesSince(since, exceptOrigin = peer).map {
                     SyncNoteDeletion(it.syncId, it.revision, it.deletedTimestamp)
                 },
                 dao.getRevision(),
-                changed.size > limit,
+                more,
             )
         }
         LocalChanges(

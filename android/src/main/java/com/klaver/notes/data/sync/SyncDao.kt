@@ -98,6 +98,14 @@ abstract class SyncDao(private val database: NotesDatabase) {
     @Query("DELETE FROM DeletedNote WHERE revision <= :upTo")
     abstract suspend fun purgeDeletedNotes(upTo: Long): Int
 
+    /**
+     * [purgeDeletedNotes], leaving the notes deleted after [before] (milliseconds): a note just
+     * deleted can still be given back by "Annuler", and gets its identity back from its trace
+     * ([SyncTracking], trigger `sync_note_insert`).
+     */
+    @Query("DELETE FROM DeletedNote WHERE revision <= :upTo AND deletedTimestamp <= :before")
+    abstract suspend fun purgeDeletedNotes(upTo: Long, before: Long): Int
+
     /** Forgets the notes deleted before [timestamp] (a device gone for good is not waited for). */
     @Query("DELETE FROM DeletedNote WHERE deletedTimestamp < :timestamp")
     abstract suspend fun purgeDeletedNotesOlderThan(timestamp: Long): Int
