@@ -9,17 +9,11 @@ const config: Config = {
   tagline: 'A simple and minimalistic open source notes app',
   favicon: 'img/favicon.ico',
 
-  // Set the production url of your site here
-  url: 'https://github.com',
-  // Set the /<baseUrl>/ pathname under which your site is served
-  // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: '/NotallyX/',
-
-  // GitHub pages deployment config.
-  // If you aren't using GitHub pages, you don't need these.
-  organizationName: 'Crustack', // Usually your GitHub org/user name.
-  projectName: 'NotallyX', // Usually your repo name.
-  deploymentBranch: 'gh-pages', // Usually your repo name.
+  // This fork (Notes) has no public site nor public repository: the site is built locally only.
+  // Never point it to the upstream NotallyX (its pages, issues and edit links don't know this
+  // fork, its Linux app nor its synchronisation). Set the real url here if the site is published.
+  url: 'http://localhost',
+  baseUrl: '/',
 
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
@@ -38,10 +32,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl:
-            'https://github.com/Crustack/NotallyX/blob/main/documentation',
+          // No "edit this page" links: this fork has no public repository
         },
         blog: {
           showReadingTime: true,
@@ -91,12 +82,6 @@ const config: Config = {
           href: 'https://ko-fi.com/crustack',
           position: 'right',
           className: "header--kofi-link",
-        },
-        {
-          href: 'https://github.com/Crustack/NotallyX',
-          position: 'right',
-          className: "header--github-link",
-          "aria-label": "GitHub repository",
         },
       ],
     },

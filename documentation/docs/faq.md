@@ -5,7 +5,7 @@ sidebar_position: 9
 
 # FAQ - Frequently Asked Questions
 
-This page answers common questions about Notes. If you don't find the answer you're looking for, please check the [GitHub issues](https://github.com/Crustack/NotallyX/issues) or create a new issue.
+This page answers common questions about Notes. Notes is a personal fork: it has no public repository nor issue tracker, and its bugs are not to be reported to NotallyX (see [I found a bug](#i-found-a-bug-how-do-i-report-it)).
 
 ## General Questions
 
@@ -28,7 +28,7 @@ Notes is a personal fork of NotallyX and is not published in app stores. The ori
 - [Google Play Store](https://play.google.com/store/apps/details?id=com.philkes.notallyx)
 - [F-Droid](https://f-droid.org/en/packages/com.philkes.notallyx)
 - [IzzyOnDroid](https://apt.izzysoft.de/fdroid/index/apk/com.philkes.notallyx)
-- [GitHub Releases](https://github.com/Crustack/NotallyX/releases)
+- GitHub Releases of NotallyX
 
 ## Data and Privacy
 
@@ -40,7 +40,7 @@ If you pair your phone with the Linux app, your notes are also stored on your co
 ### Does Notes collect any data about me?
 
 No, Notes does not collect any personal data or usage statistics. Your notes remain private on your device.
-For the up-to-date privacy policy, see [Privacy-Policy](https://github.com/Crustack/NotallyX/blob/main/Privacy-Policy.md)
+For the privacy policy of this fork, see `Privacy-Policy.md` at the root of its repository (the one of NotallyX doesn't cover the Linux app nor the synchronisation).
 
 ### What happens to my notes if I uninstall the app?
 
@@ -131,7 +131,7 @@ If you're experiencing performance issues:
 ### How can I try new features before they're released?
 
 You can join the beta program:
-1. Download the most recent BETA release [from GitHub](https://github.com/Crustack/NotallyX/releases/tag/beta)
+1. Build the beta variant of this repository (the BETA releases of NotallyX are not this fork)
 2. Install the BETA version (it will be installed as a separate app called "Notes BETA")
 3. Provide feedback on new features
 
@@ -145,5 +145,6 @@ See our [Contribution Guidelines](contributing.md) for information on how to con
 
 ### I found a bug. How do I report it?
 
-- From inside the app: Tap "Settings" > In "About" section > "Send Feedback" > "Report Bug" (this will prefill the last crash logs and other useful information)
-- You can also report bugs directly by [creating a new issue](https://github.com/Crustack/NotallyX/issues/new/choose) on GitHub. Please include as much detail as possible, including steps to reproduce the issue.
+Notes is a personal fork: it has no public issue tracker, and the app sends no crash report. Please don't report its bugs to NotallyX, which doesn't have the Linux app nor the synchronisation.
+
+When the app crashes, its crash screen lets you copy the error and view the logs, to keep them with the steps that led to the crash.

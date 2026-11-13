@@ -2,8 +2,8 @@
 
 This directory contains the source code for the official **Notes** user and developer documentation website, built with [Docusaurus 3](https://docusaurus.io/).
 
-The documentation is automatically built and deployed to:
-👉 **[https://crustack.github.io/NotallyX/](https://crustack.github.io/NotallyX/)**
+This fork has no public site: the documentation is built locally (`NO_UPDATE_NOTIFIER=1 npm run build`). The site of NotallyX
+(crustack.github.io/NotallyX) is the one of the upstream app, without the Linux app nor the synchronisation.
 
 ---
 
