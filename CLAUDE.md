@@ -191,11 +191,14 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data
   (`identity.p12`, clé de l'appareil, lisible par l'utilisateur seul et fermée par la clé des données ; `devices.json`, appareils
   appairés), `settings.json` (réglages), `lock.properties` (verrouillage), `backup-password.bin` (mot de passe des sauvegardes,
   chiffré), `reminders.properties` (jusqu'où les rappels ont été regardés), `logs/`, `control.sock` (canal des commandes, dans
-  `$XDG_RUNTIME_DIR` si le chemin est trop long). Schéma actuel de la base : 2 (`desktop/schemas/2.sql`).
+  `$XDG_RUNTIME_DIR` si le chemin est trop long). Schéma actuel de la base : 2 (`desktop/schemas/2.sql`). Le dossier (et
+  `attachments/`, `sync/`, `logs/`) est créé ou remis en `rwx------` au lancement (`prepareDataDirectory`, sous-étape 21).
 - **Clé** : option `--key-store auto|wallet|file` (ou `NOTES_KEY_STORE`). Par défaut (`auto`), KDE Wallet pour le vrai dossier de
   données de l'utilisateur, un fichier `master.key` (`rw-------`) pour tout dossier donné par `--data-dir` ou `NOTES_DATA_DIR` : les
   essais ne touchent donc jamais au portefeuille. **Ne jamais lancer un essai avec `--key-store wallet`** sans l'accord de
-  l'utilisateur (c'est son gestionnaire de mots de passe) ; les tests utilisent un faux portefeuille (`FakeSessionBus`).
+  l'utilisateur (c'est son gestionnaire de mots de passe) ; les tests utilisent un faux portefeuille (`FakeSessionBus`). Une clé du
+  vrai dossier mise dans un fichier faute de portefeuille (`"walletLater"` dans `key.json`) y est déplacée au premier lancement où
+  il répond (`KeyVault.moveToWallet`).
 - **Accès aux données** : l'interface lit par des `Flow` (`database.observeNotes(NoteQuery(…))`, `observe { … }`) et écrit par les
   fonctions `suspend` (`saveNote`, `updateNotes`, `write { … }`) ; la synchro utilise `readBlocking` / `writeBlocking(origin)`.
   Toute écriture d'une note ou d'une étiquette passe par `NotesWriter`, qui tient le suivi des changements (révision, origine,
@@ -277,6 +280,10 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - **Quand le téléphone synchronise** (`SyncManager`) : en direct tant que Notes est à l'écran ; à la sortie, quelques secondes pour
   finir puis une tâche sans notification s'il reste à envoyer ; toutes les 15 minutes en Wi-Fi non mesuré sinon (`SyncWorker`).
   Jamais par le réseau mobile, jamais de service au premier plan. Le PC écoute toujours et pousse ses changements sur le canal ouvert.
+- **Appareil oublié** (sous-étape 21) : ce que chaque appareil sait de l'autre (où en est la synchro, bases, traces de
+  suppression qu'il n'a pas eues) est gardé ; réappairé, il reprend où il en était, une note supprimée entre-temps est supprimée
+  de l'autre côté aussi. Les traces sont purgées jusqu'au plus petit accusé des appareils appairés ou gardés (toutes, sans aucun
+  appareil). Seul un appareil remis à neuf (autre base) fait tout comparer de nouveau.
 - **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
   la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait. Les commandes
   d'essai `note update` du PC et `update` / `append` du téléphone réécrivent la note sans fusionner : elles ne remplacent pas un
@@ -405,8 +412,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   l'enregistrement ; sans `ffmpeg` (`NOTES_FFMPEG=none` pour essayer), WAV, qu'Android lit aussi. La lecture décode par `ffmpeg`
   (sans lui : WAV seulement). Le paquet dépend de `ffmpeg`.
 - **Fichiers en clair** (enregistrement en cours, lecture, fichier ouvert avec une autre application) : seulement dans
-  `PrivateTemp` (`$XDG_RUNTIME_DIR/com.klaver.notes/<pid>`, en mémoire, `rwx------`), vidé à l'arrêt et, après un arrêt brutal, au
-  lancement suivant. Les pièces jointes restent chiffrées dans `attachments/`.
+  `PrivateTemp` (`$XDG_RUNTIME_DIR/com.klaver.notes/<pid>`, en mémoire, `rwx------` ; sans `XDG_RUNTIME_DIR`, un dossier de
+  l'utilisateur seul dans `/dev/shm`, vérifié ; le dossier de données en dernier recours, avec un avertissement au journal), vidé à
+  l'arrêt et, après un arrêt brutal, au lancement suivant. Les pièces jointes restent chiffrées dans `attachments/`.
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites) : `app-linux-synchro/12-desktop-pieces-jointes.md`.
