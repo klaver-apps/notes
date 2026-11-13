@@ -29,6 +29,8 @@ import java.io.File
  * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
  * --background              démarre dans la barre système, sans fenêtre (démarrage avec la session)
  * --new-note                ouvre la fenêtre sur une nouvelle note (celle de l'app déjà lancée s'il y en a une)
+ * --window-system <choix>   boîte à outils de la fenêtre : auto (défaut), wayland ou x11 (sous-étape 24b)
+ * --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15, ou 115 %)
  * --help                    affiche l'aide
  * ```
  *
@@ -56,6 +58,10 @@ data class LaunchOptions(
     val background: Boolean = false,
     /** Ouvre la fenêtre sur une nouvelle note. */
     val newNote: Boolean = false,
+    /** La boîte à outils de la fenêtre (sous-étape 24b), choisie avant tout accès à AWT. */
+    val windowSystem: WindowSystem = WindowSystem.AUTO,
+    /** Agrandissement du contenu de la fenêtre (densité de Compose), 1 : aucun. */
+    val uiScale: Float = 1f,
     val help: Boolean = false,
 ) {
     companion object {
@@ -116,6 +122,11 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                                         session) ; rien si l'app est déjà lancée
               --new-note                ouvre la fenêtre sur une nouvelle note ; l'app déjà lancée avec
                                         ce dossier de données le fait si elle tourne
+              --window-system <choix>   boîte à outils de la fenêtre : auto (défaut : ${WindowSystems.DEFAULT_AUTO.name.lowercase()}),
+                                        wayland (WLToolkit du JBR, session Wayland seulement) ou x11
+                                        (XWayland sous Wayland) ; défaut : ${'$'}${WindowSystem.ENV}
+              --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15 ou 115 %), pour un écran
+                                        où l'app dessine sans que le bureau l'agrandisse
               --help                    affiche cette aide
             """
                 .trimIndent()
@@ -133,6 +144,9 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
             environment[KeyStorePreference.ENV]
                 ?.takeIf { it.isNotBlank() }
                 ?.let { options = options.copy(keyStore = KeyStorePreference.parse(it)) }
+            environment[WindowSystem.ENV]
+                ?.takeIf { it.isNotBlank() }
+                ?.let { options = options.copy(windowSystem = WindowSystem.parse(it)) }
             var index = 0
             while (index < args.size) {
                 val arg = args[index]
@@ -175,6 +189,9 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                         "--open-note" -> options.copy(openNote = value())
                         "--background" -> options.copy(background = true)
                         "--new-note" -> options.copy(newNote = true)
+                        "--window-system" ->
+                            options.copy(windowSystem = WindowSystem.parse(value()))
+                        "--ui-scale" -> options.copy(uiScale = parseScale(value()))
                         "--help",
                         "-h" -> options.copy(help = true)
                         else -> throw IllegalArgumentException("Option inconnue : $arg")
@@ -214,6 +231,18 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                     throw IllegalArgumentException("Thème inconnu : $value (system, light, dark)")
             }
 
+        /** `1.15`, `1,15` ou `115 %` (de 0,5 à 4). */
+        private fun parseScale(value: String): Float {
+            val text = value.replace(" ", "").replace(',', '.')
+            val scale =
+                if (text.endsWith("%")) text.removeSuffix("%").toFloatOrNull()?.div(100f)
+                else text.toFloatOrNull()
+            return scale?.takeIf { it in MIN_UI_SCALE..MAX_UI_SCALE }
+                ?: throw IllegalArgumentException("Échelle invalide : $value (de 0.5 à 4)")
+        }
+
         private const val MAX_PORT = 65535
+        private const val MIN_UI_SCALE = 0.5f
+        private const val MAX_UI_SCALE = 4f
     }
 }

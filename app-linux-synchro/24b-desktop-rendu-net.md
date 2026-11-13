@@ -69,11 +69,84 @@ Avec `export JAVA_HOME=~/android-studio/jbr` :
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Mesures (2026-11-13, avant tout choix)
+
+Rien n'a été changé dans la configuration du bureau ; aucune capture de l'écran : seulement le rendu de l'app (`--capture`), le
+protocole Wayland de l'app elle-même (`WAYLAND_DEBUG=client`, ses propres messages) et la configuration lue (`kscreen-doctor -o`,
+`xdpyinfo`, `xrdb -query`).
+
+- **Écran** : DP-2 3440×1440 à l'échelle 1,15 (2992×1253 logiques) ; dalle du laptop (×2) éteinte. XWayland : écran X de 2991×1252,
+  `Xft.dpi` 96 : KWin agrandit les applications X11 (`XwaylandClientsScale` absent de `kwinrc`, valeur par défaut).
+- **XWayland (`XToolkit`)** : `sun.java2d.uiScale` et `GDK_SCALE` ne prennent que des entiers (1,15 donne 1 ; 2 donne une fenêtre deux
+  fois plus grande, que KWin agrandit encore). Tant que KWin agrandit les applications X11, **aucun réglage de l'app ne peut être
+  net** sous XWayland. Le lissage du texte de Skia n'y change rien (le flou vient de l'agrandissement de l'image entière).
+- **Wayland natif (`WLToolkit`)** : présent dans les deux JBR (21.0.6 d'Android Studio, 21.0.11 du paquet). Échelle 2 (KWin annonce
+  l'entier supérieur, `wl_output.scale`) ; le JBR 21 ne connaît pas `wp_fractional_scale_v1`. `-Dsun.java2d.uiScale=1.15` y donne
+  une fenêtre fausse (tampon ×1,15 mais taille logique = tampon ÷ 2 : fenêtre à 58 %), dans les deux JBR. Seul rendu juste :
+  **dessiné ×2, réduit à ×1,15 par KWin** (ce que fait macOS), tampon 1920×1360 pour 960×680 logiques (`wp_viewport`), vérifié par
+  `WAYLAND_DEBUG`.
+- **Compose sous `WLToolkit`** : la fenêtre de Compose (`Window`, `ComposeWindow`) plante (« Can't lock DrawingSurface » : Skia veut
+  la surface native d'AWT, que `WLToolkit` ne donne pas), avec ou sans `skiko.renderApi=SOFTWARE_COMPAT` ;
+  `compose.swing.render.on.graphics` ne vaut que pour `ComposePanel`, et `ComposeWindow` fixe son rendu en dur. Seule voie : une
+  `JFrame` avec un `ComposePanel(renderSettings = RenderSettings.SwingGraphics())` : Compose dessine dans une image que Swing pose
+  sur la fenêtre. OpenGL hors écran y échoue (GLX) : Skia sur le processeur (`skiko.renderApi=SOFTWARE`, posé par l'app).
+- **JBR 21.0.11 (paquet)** sous Wayland : barre de titre de KWin (`xdg-decoration`, mode serveur, avec
+  `-Dsun.awt.wl.WindowDecorationStyle=server`), `app_id` `com.klaver.notes` (`-Dawt.app.id`), icône de fenêtre
+  (`xdg_toplevel_icon`), glisser-déposer, saisie (`text-input-v3`). **JBR 21.0.6 (Android Studio)** : barre de titre dessinée par le
+  JBR, pas de glisser-déposer.
+- **Limite Wayland** : le JBR lie `xdg_wm_base` en version 3, KWin ne lui dit donc pas qu'il a réduit la fenêtre (état `suspended`
+  de la version 6) : `state.isMinimized` ne passe pas à vrai (notes masquées pas reverrouillées à la réduction ; le reste : 2 min,
+  quitter l'écran). L'app note désormais « Fenêtre réduite / rétablie » au journal pour le constater.
+
+### Variantes préparées (code, défaut inchangé : X11)
+
+- `--window-system auto|wayland|x11` (variable `NOTES_WINDOW_SYSTEM`) : `WindowSystem.kt` choisit la boîte à outils avant tout accès à
+  AWT (`awt.toolkit.name=WLToolkit`, `awt.app.id`, décoration du serveur, Skia sur le processeur). `auto` reste X11 tant que
+  l'utilisateur n'a pas choisi (`WindowSystems.DEFAULT_AUTO`) ; Wayland automatique seulement avec un `WLToolkit` complet (21.0.11).
+- `PanelWindow.kt` : la fenêtre Swing qui porte Compose sous Wayland (taille, état réduit, fermeture, raccourcis par la même voie que la
+  fenêtre de Compose : `ComposeContainer.setKeyEventListeners`, par réflexion, test qui le surveille ; repli : Ctrl+Q seul). `Main.kt` :
+  le contenu de la fenêtre (`MainWindow`) ne dépend plus de la fenêtre qui le porte (`runComposeWindow` / `runPanelWindow`).
+- `--ui-scale <facteur>` : agrandit le contenu (densité de Compose) et la fenêtre, pour le cas où KDE laisse les applications X11 se
+  mettre à l'échelle elles-mêmes.
+- `--capture` sans surface Skia : le contenu de la fenêtre redessiné dans une image (`WindowCapture.kt`).
+- `scripts/essai-rendu-net.sh <0|1|3>` : une variante par commande, dossier d'essai neuf `/tmp/notes-net-<n>`, jeu d'essai, sans
+  réseau, JBR 21.0.11 du paquet.
+- Tests : `WindowSystemTest` (choix, options, voie des raccourcis de Compose).
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+**En attente de l'utilisateur (2026-11-13)** : constat à l'œil sur l'écran externe (×1,15). Une capture de l'app ne montre pas le
+flou de KWin, d'où cette liste.
+
+Préparer (dans le dépôt) :
+
+```bash
+cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./gradlew -q :desktop:launcher
+```
+
+1. Lancer `scripts/essai-rendu-net.sh 0` (l'app actuelle), puis dans un autre terminal `scripts/essai-rendu-net.sh 1` (Wayland
+   natif). Mettre les deux fenêtres côte à côte sur l'écran externe.
+2. Comparer, dans les deux : le texte des cartes (« Réunion d'équipe », l'italique de « Budget », le lien souligné, le texte à chasse
+   fixe `./gradlew :desktop:run`), le grand titre « Notes », les icônes (loupe, tri, ⋮, crayon du bouton « Nouvelle note »), les
+   bordures des puces. Laquelle est nette ? La 1 est-elle aussi nette que Dolphin ou Konsole ?
+3. Variante 1 : la barre de titre est-elle celle de KDE (thème, boutons) ? Dans la barre des tâches, le nom « Notes » et l'icône
+   de l'app sont-ils là ?
+4. Variante 1 : maximiser la fenêtre, faire défiler les notes à la molette, ouvrir une note et taper du texte : est-ce fluide, ou plus
+   lent que la 0 ? (Sous Wayland, Compose est dessiné par le processeur.)
+5. Variante 1 : dans une note, taper « être, Noël, garçon, œuf » (touches mortes ^ et ¨) : les caractères arrivent-ils bien ?
+6. Variante 1 : copier un texte de la note (Ctrl+C) et le coller dans Kate ou Konsole, puis l'inverse.
+7. Variante 1 : glisser une image depuis Dolphin sur la note ouverte : est-elle ajoutée ?
+8. Variante 1 : ouvrir le menu ⋮, le menu de tri, ⋮ › Paramètres et un de ses choix (dialogue), survoler une icône (infobulle) :
+   tout est-il bien placé et net ?
+9. Variante 1 : réduire la fenêtre, la rouvrir par la barre des tâches ; puis, la fenêtre derrière une autre, cliquer sur l'icône
+   Notes de la barre système (« Ouvrir ») : revient-elle devant ?
+10. Quitter chaque variante par **Ctrl+Q** (fermer la fenêtre laisse l'app dans la barre système).
+11. Facultatif, réglage du bureau (à faire et défaire vous-même) : Configuration du système › Affichage et écran › Configuration de
+    l'écran › « Applications historiques (X11) » : « Appliquer la mise à l'échelle elles-mêmes » (libellés approchés), Appliquer. Lancer
+    `scripts/essai-rendu-net.sh 3` (contenu agrandi ×1,15 par l'app) : est-elle nette et de la bonne taille ? (La 0 y serait nette
+    mais petite.) Remettre ensuite « Mises à l'échelle par le système ». Ce réglage vaut pour toutes les applications X11 du bureau.
+12. Dire quelle variante garder : **1** (Wayland natif, par défaut dans une session Wayland, XWayland en repli), **3** (demande ce
+    réglage de KDE ; l'app lirait alors l'échelle elle-même), ou **0** (rien ne change) ; et ce qui n'allait pas aux points 3 à 9.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 

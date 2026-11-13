@@ -4,7 +4,12 @@ import java.awt.Component
 import java.awt.Container
 import java.awt.Toolkit
 import java.awt.Window
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
+import javax.imageio.ImageIO
+import javax.swing.RootPaneContainer
+import kotlin.math.ceil
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skiko.SkiaLayer
@@ -19,13 +24,36 @@ class WindowCaptureImage(val png: ByteArray, val width: Int, val height: Int)
  * de l'interface, après le premier rendu.
  */
 fun captureWindowContent(window: Window): WindowCaptureImage {
-    val layer = window.findSkiaLayer() ?: error("Aucune surface Skia dans la fenêtre")
+    val layer = window.findSkiaLayer() ?: return paintWindowContent(window)
     return (layer.screenshot() ?: error("Aucune image rendue dans la fenêtre")).use { bitmap ->
         val png =
             Image.makeFromBitmap(bitmap).use { it.encodeToData(EncodedImageFormat.PNG)?.bytes }
                 ?: error("Encodage PNG impossible")
         WindowCaptureImage(png, bitmap.width, bitmap.height)
     }
+}
+
+/**
+ * Sans surface Skia (fenêtre de Swing qui porte Compose, sous Wayland : [PanelWindow]) : le contenu
+ * de la fenêtre redessiné dans une image, à l'échelle de l'écran.
+ */
+private fun paintWindowContent(window: Window): WindowCaptureImage {
+    val content =
+        (window as? RootPaneContainer)?.contentPane ?: error("Aucun contenu dans la fenêtre")
+    val scale = window.graphicsConfiguration.defaultTransform.scaleX
+    val width = ceil(content.width * scale).toInt()
+    val height = ceil(content.height * scale).toInt()
+    check(width > 0 && height > 0) { "Fenêtre vide" }
+    val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+    val graphics = image.createGraphics()
+    try {
+        graphics.scale(scale, scale)
+        content.paint(graphics)
+    } finally {
+        graphics.dispose()
+    }
+    val png = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+    return WindowCaptureImage(png, width, height)
 }
 
 /** Écrit la capture, en créant les dossiers parents. */
@@ -45,6 +73,8 @@ fun describeWindow(window: Window): String {
         append(", DPI écran ${Toolkit.getDefaultToolkit().screenResolution}")
         if (layer != null) {
             append(", échelle Skia ${layer.contentScale}, rendu ${layer.renderApi}")
+        } else {
+            append(", rendu par Swing (Compose dans une fenêtre Swing)")
         }
     }
 }
