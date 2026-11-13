@@ -18,6 +18,9 @@ open class EditTextWithWatcher(context: Context, attrs: AttributeSet) :
 
     private var isEditableMode = true
 
+    /** Whether taking the focus opens the keyboard (not while the list of a note gives it back). */
+    var keyboardOnFocus: () -> Boolean = { true }
+
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
         super.onSelectionChanged(selStart, selEnd)
         onSelectionChange?.invoke(selStart, selEnd)
@@ -54,7 +57,7 @@ open class EditTextWithWatcher(context: Context, attrs: AttributeSet) :
         previouslyFocusedRect: android.graphics.Rect?,
     ) {
         super.onFocusChanged(focused, direction, previouslyFocusedRect)
-        if (focused && isEditableMode) {
+        if (focused && isEditableMode && keyboardOnFocus()) {
             context.showKeyboard(this)
         }
     }

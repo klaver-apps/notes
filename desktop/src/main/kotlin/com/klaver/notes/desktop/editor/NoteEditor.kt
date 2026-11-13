@@ -694,6 +694,12 @@ private fun NoteEditorScreen(
                                                 }
                                             },
                                             scrollBy = { scroll.scrollBy(it) },
+                                            scrollLeft = {
+                                                Pair(
+                                                    scroll.value.toFloat(),
+                                                    (scroll.maxValue - scroll.value).toFloat(),
+                                                )
+                                            },
                                             modifier =
                                                 Modifier.padding(top = ArdoiseDimens.space2)
                                                     .onGloballyPositioned { positions.list = it },

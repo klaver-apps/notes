@@ -86,6 +86,8 @@ class ListItemVH(
         binding.EditText.apply {
             setTextSizeSp(body)
             filters = context.textMaxLengthFilter()
+            // Not when "Undo" gives it back to the item being written: the keyboard stays as it is
+            keyboardOnFocus = { !listManager.givingFocusBack }
             textWatcher =
                 createListTextWatcherWithHistory(
                     listManager,

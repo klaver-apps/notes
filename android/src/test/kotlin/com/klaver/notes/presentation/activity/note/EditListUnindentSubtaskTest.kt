@@ -334,16 +334,24 @@ class EditListUnindentSubtaskTest {
             editor.swipeLeft(editor.holder("Bread"))
             frames()
 
-            // Dragged up over Butter and Eggs, dropped among the subtasks of Market
+            // Dragged down over "Call the bank", then right: dropped as its subtask. (Formerly up
+            // among the subtasks of Market, which only worked while the list didn't lay out the
+            // subtasks folded under the finger; since 17e the task stays under the finger, the
+            // subtasks folded, and can't land among them)
             val bread = editor.holder("Bread")
             editor.pickUp(bread)
-            repeat(5) { editor.moveBy(-bread.itemView.height / 2f) }
+            frames()
+            editor.draw()
+            editor.moveBy(bread.itemView.height.toFloat())
+            editor.moveSideways(bread.itemView.resources.getDimension(R.dimen.list_item_indent))
+            frames()
+            editor.draw()
             editor.release()
             frames()
             editor.draw()
 
             assertEquals(
-                listOf("Market", ">Milk", ">Bread", ">Eggs", ">Butter", "Call the bank"),
+                listOf("Market", ">Milk", ">Eggs", ">Butter", "Call the bank", ">Bread"),
                 editor.items(),
             )
             assertEquals(editor.items(), editor.shown())

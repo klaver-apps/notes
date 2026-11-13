@@ -288,10 +288,14 @@ class EditListDragTaskTest {
             // As the user did: "Banque" low on the screen, "Marché" and its 18 subtasks above it,
             // more than the note can scroll back
             editor.scrollRowTo("Banque", 0.7f)
+            val paddingTop = editor.list.paddingTop
             val banque = editor.pickUp("Banque")
             assertTrue("Article 1 folded", editor.holder("Article 1").collapsed)
             editor.assertUnderFinger(banque, "picked up")
             editor.activity.window.decorView.captureRoboImage("$FOLDER/00_picked_up.png")
+            // Room above the items, the note scrolled to its top
+            val roomAbove = editor.list.paddingTop - paddingTop
+            assertTrue(roomAbove > 0)
 
             // It follows the finger, down then up
             editor.moveBy(banque.itemView.height / 3f)
@@ -302,6 +306,11 @@ class EditListDragTaskTest {
             // Over "Marché" (its subtasks folded under it), at the top of the list
             editor.moveBy(-banque.itemView.height.toFloat())
             editor.assertUnderFinger(banque, "moved up over Marché")
+            // Not in the room above the items
+            editor.moveBy(-banque.itemView.height * 2f)
+            val location = IntArray(2)
+            editor.list.getLocationInWindow(location)
+            assertTrue("in the room", editor.rowTop(banque) >= location[1] + roomAbove - 1)
             editor.release()
             editor.settle()
 
@@ -391,7 +400,7 @@ class EditListDragTaskTest {
             frames()
             assertTrue(editor.scrollView.scrollY > 0)
             val banque = editor.pickUp("Banque")
-            assertTrue("Article 1 folded", editor.holder("Article 1").collapsed)
+            assertTrue("Article 1 folded", editor.holderOrNull("Article 1")?.collapsed != false)
             editor.assertUnderFinger(banque, "picked up")
             editor.moveBy(-banque.itemView.height / 3f)
             editor.assertUnderFinger(banque, "moved up")

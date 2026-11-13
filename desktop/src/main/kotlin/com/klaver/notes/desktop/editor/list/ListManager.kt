@@ -100,11 +100,15 @@ class ListManager(
         fun MutableList<ListItem>.keepFolds() = onEach { item ->
             folded[item.id]?.let { item.collapsed = it }
         }
+        // Undone or redone while an item is being written: the focus goes back where it was.
+        // Otherwise no item gets it (as Android, where it would open the keyboard): e.g. a drag
+        // undone doesn't put the cursor in the item dragged
+        val writing = focus.focused().first != null
         // Copies: the items are changed in place, which would change the state kept by the history
         submitList(state.items.cloneList().keepFolds())
         itemsChecked?.setItems(state.checkedItems!!.cloneList().keepFolds())
         nextItemId = maxOf(nextItemId, allItems.maxOfOrNull { it.id + 1 } ?: 0)
-        state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
+        if (writing) state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
     }
 
     fun focusItem(itemPos: Int, cursorPos: Int?) {
