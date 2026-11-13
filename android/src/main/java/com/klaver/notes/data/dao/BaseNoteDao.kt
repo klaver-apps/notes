@@ -301,6 +301,9 @@ interface BaseNoteDao {
      * same id, it may not be of the safe size.
      *
      * In this case, an exception will be thrown. It is the caller's responsibility to handle it.
+     *
+     * The list is read, then written: to call in a transaction (`WidgetProvider.checkItem`), else a
+     * version received from another device in between is written over (sous-étape 25).
      */
     suspend fun updateChecked(id: Long, position: Int, checked: Boolean) {
         val items =

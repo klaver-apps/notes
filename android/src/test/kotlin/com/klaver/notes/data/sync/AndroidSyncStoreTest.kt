@@ -9,6 +9,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.data.model.Folder
@@ -21,6 +22,7 @@ import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.createNoteUrl
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
@@ -40,6 +42,7 @@ import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.io.File
 import java.security.MessageDigest
 import java.util.Date
+import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -543,6 +546,76 @@ class AndroidSyncStoreTest {
         assertSettled()
         assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
         assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
+    }
+
+    /**
+     * Revue 24, remark 6 (`app-linux-synchro/25-evaluation.md`), corrected by the sous-étape 25. A
+     * box checked in the widget of a list read the list, then wrote it whole, outside of any
+     * transaction and without holding the note: a version received in between (the job of the
+     * synchronisation runs while the app is closed) was written over, and the item added on the
+     * computer was lost on both devices. The widget now reads and writes in one transaction: the
+     * synchronisation writes before it or after it, and merges.
+     */
+    @Test
+    fun `an item checked in a widget while the list is received loses nothing`() {
+        val (id, identity) =
+            insert(
+                note(
+                    "Courses",
+                    type = Type.LIST,
+                    items =
+                        listOf(
+                            ListItem("Lait", false, false, 0, mutableListOf()),
+                            ListItem("Pain", false, false, 1, mutableListOf()),
+                        ),
+                )
+            )
+        synchronise()
+        var reads = 0
+        var receiving: Thread? = null
+        val real = notes
+        // The DAO of the widget, where the list of the computer arrives right after the widget
+        // read the one it is about to write (the second read, the one of updateChecked): the
+        // synchronisation is given a second to write, which it does unless it has to wait
+        val dao =
+            object : BaseNoteDao by real {
+                override fun get(id: Long): BaseNote? {
+                    val read = real.get(id)
+                    if (++reads == 2) {
+                        val list = computer.note(identity)!!
+                        computer.put(
+                            identity,
+                            list.copy(
+                                items = list.items + NoteItem("Confiture"),
+                                modifiedTimestamp = 3_000,
+                            ),
+                        )
+                        receiving = thread { synchronise() }.also { it.join(1_000) }
+                    }
+                    return read
+                }
+
+                override suspend fun updateChecked(id: Long, position: Int, checked: Boolean) =
+                    super.updateChecked(id, position, checked)
+
+                override suspend fun updateChecked(
+                    id: Long,
+                    positions: List<Int>,
+                    checked: Boolean,
+                ) = super.updateChecked(id, positions, checked)
+            }
+
+        runBlocking { assertTrue(WidgetProvider.checkItem(database, id, 0, true, dao)) }
+        receiving!!.join()
+        synchronise()
+
+        assertSettled()
+        // (in any order: the phone keeps the checked items after the others)
+        val onPhone = stored(identity)!!.items.map { it.body to it.checked }.sortedBy { it.first }
+        val onComputer =
+            computer.note(identity)!!.items.map { it.body to it.checked }.sortedBy { it.first }
+        val expected = listOf("Confiture" to false, "Lait" to true, "Pain" to false)
+        assertEquals("phone / computer", "$expected / $expected", "$onPhone / $onComputer")
     }
 
     /** The note the editor of the test above opens. */
