@@ -13,10 +13,11 @@ remarque, **rejouer la preuve** donnée en annexe (ou en construire une), lire l
 - **écartée** (preuve fausse, scénario impossible, déjà corrigé ; dire pourquoi) ;
 - **incertaine** (ce qui manque pour trancher).
 
-Puis préparer la liste exacte de ce que la prochaine sous-étape de corrections devra faire, **en y ajoutant la décision de l'utilisateur
-déjà prise** : migration Room 16 (repères `sentRevision` / `seenRevision` gardés sur le téléphone) pour fermer les deux cas laissés
-ouverts par la 23 (anomalie 1 du rapport, qui fournit les tests rouges de départ), avec reprise du texte du site
-(`pairing-and-sync.mdx`) et de la simulation de la 23 pour qu'elle joue un téléphone comme Notes Android.
+Puis préparer la liste exacte de ce que la prochaine sous-étape de corrections devra faire, en tenant compte des **décisions de
+l'utilisateur** déjà prises (section « Reprise de l'orchestration » de la spec) : **pas de migration Room 16** (les deux cas de
+l'anomalie 1 deviennent des limites connues, documentées, et le texte du site qui promet « rien n'est perdu » est corrigé ; la
+simulation de la 23 peut jouer un téléphone comme Notes Android si c'est utile pour documenter ces limites) ; **retrait des conseils
+FolderSync / Syncthing** hérités de NotallyX (app et site) ; **correction de `devices.json` illisible** (anomalie 2).
 
 ## À lire avant de commencer
 
@@ -33,7 +34,7 @@ ouverts par la 23 (anomalie 1 du rapport, qui fournit les tests rouges de dépar
 2. Donner un avis sur la question de la 24 : traiter les remarques 3 et 4 avec la migration Room 16 ?
 3. Écrire `app-linux-synchro/25-evaluation.md` : tableau des points (verdict, gravité retenue, preuve rejouée et résultat, commande) ;
    puis la **liste des corrections à faire**, prête à être reprise telle quelle dans le fichier de la sous-étape de corrections (point
-   par point : quoi, où, test rouge de départ, critère de succès), Room 16 compris.
+   par point : quoi, où, test rouge de départ, critère de succès), décisions de l'utilisateur comprises.
 
 ## Règles
 
