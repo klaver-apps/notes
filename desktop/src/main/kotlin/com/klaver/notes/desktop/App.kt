@@ -238,6 +238,11 @@ private fun WindowContent(
         val lock = model.lock
         val appLocked by lock.appLocked.collectAsState()
         WatchUse(lock)
+        // Les images des notes masquées, déchiffrées pour leurs cartes, ne restent pas en mémoire
+        // une fois reverrouillées (sous-étape 21) : toutes oubliées, relues au besoin
+        LaunchedEffect(lock, thumbnails) {
+            lock.hiddenNotesLocked.collect { locked -> if (locked) thumbnails?.clear() }
+        }
         val snackbar = remember { SnackbarHostState() }
         val rootFocus = remember { FocusRequester() }
         val searchFocus = remember { FocusRequester() }

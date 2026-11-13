@@ -8,6 +8,7 @@ import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
+import java.nio.file.attribute.PosixFilePermissions
 import javax.imageio.ImageIO
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -147,11 +148,53 @@ class AttachmentImportTest {
             assertTrue(temp.directory.exists())
             temp.clear()
             assertFalse(temp.directory.exists())
-            // Without a runtime folder: in the data folder
-            val fallback = PrivateTemp.forThisProcess(storage.dataDir, emptyMap())
+            // Without a runtime folder nor shared memory: in the data folder
+            val fallback =
+                PrivateTemp.forThisProcess(storage.dataDir, emptyMap(), File(runtime, "no-shm"))
             assertTrue(fallback.directory.path.startsWith(storage.dataDir.path))
         } finally {
             runtime.deleteRecursively()
+        }
+    }
+
+    /**
+     * Without `$XDG_RUNTIME_DIR`, the copies in clear stay in memory (review of the sous-étape 20,
+     * remark 9): a folder of the user alone in the shared memory (`/dev/shm`, played here by a
+     * temporary folder), never one that someone else made or a link.
+     */
+    @Test
+    fun withoutARuntimeFolderTheFilesInClearStayInMemory() {
+        val shm = Files.createTempDirectory("notes-shm").toFile()
+        val mine = File(shm, "com.klaver.notes-${System.getProperty("user.name")}")
+        try {
+            val temp = PrivateTemp.forThisProcess(storage.dataDir, emptyMap(), shm)
+            assertEquals(mine, temp.directory.parentFile)
+            assertFalse(temp.directory.path.startsWith(storage.dataDir.path))
+            temp.newFile(".m4a").writeText("x")
+            assertEquals(
+                "rwx------",
+                PosixFilePermissions.toString(Files.getPosixFilePermissions(mine.toPath())),
+            )
+            temp.clear()
+            assertFalse(temp.directory.exists())
+
+            // A folder of this name open to the others, or a link made by someone: not used
+            mine.deleteRecursively()
+            mine.mkdirs()
+            Files.setPosixFilePermissions(
+                mine.toPath(),
+                PosixFilePermissions.fromString("rwxrwxrwx"),
+            )
+            val open = PrivateTemp.forThisProcess(storage.dataDir, emptyMap(), shm)
+            assertTrue(open.directory.path.startsWith(storage.dataDir.path))
+            mine.delete()
+            Files.createSymbolicLink(mine.toPath(), storage.dataDir.toPath())
+            val link = PrivateTemp.forThisProcess(storage.dataDir, emptyMap(), shm)
+            assertFalse(link.directory.path.startsWith(mine.path))
+        } finally {
+            // The link first: never followed by the deletion
+            if (Files.isSymbolicLink(mine.toPath())) Files.delete(mine.toPath())
+            shm.deleteRecursively()
         }
     }
 
