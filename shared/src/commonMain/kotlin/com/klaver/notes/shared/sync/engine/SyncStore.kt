@@ -19,6 +19,16 @@ import com.klaver.notes.shared.sync.SyncNoteDeletion
  *   here (the `received` of `SyncHello`)
  * @property acknowledgedRevision the revision of this device up to which the other one acknowledged
  *   the changes: the traces of deletion up to it are not needed for this device any more
+ * @property sentRevision the revision of this device up to which its changes were sent to the other
+ *   one, kept before they are sent ([SyncStore.sent]): the other device can't have got changes
+ *   beyond it from this database. If it says it did, an older copy of this database was put back
+ *   and written since: its revisions are not those the other device got. `null` when the device
+ *   doesn't keep it (nothing is told from it then)
+ * @property seenRevision the highest revision of the other device of which something was written
+ *   here ([IncomingPlan.seenUpTo]): at least [receivedRevision], more while a message of notes is
+ *   only applied in part (a note of it waits for its editor). What is compared with the
+ *   [sentRevision] of the other device; `null` when the device doesn't keep it ([receivedRevision]
+ *   is compared then)
  * @property lastSyncTimestamp when both devices last had everything of each other (milliseconds,
  *   clock of this device), `null` if never
  */
@@ -27,6 +37,8 @@ data class SyncPeerState(
     val receivedRevision: Long = 0,
     val acknowledgedRevision: Long = 0,
     val lastSyncTimestamp: Long? = null,
+    val sentRevision: Long? = null,
+    val seenRevision: Long? = null,
 )
 
 /**
@@ -108,8 +120,15 @@ data class NoteStep(
  *
  * @property receivedUpTo when not `null`: every change of the other device up to this revision is
  *   now applied ([SyncPeerState.receivedRevision])
+ * @property seenUpTo when not `null`: the steps come from a message of the other device that went
+ *   up to this revision ([SyncPeerState.seenRevision], which never goes back and is never below
+ *   [receivedUpTo]); a device that doesn't keep it leaves it out
  */
-data class IncomingPlan(val steps: List<NoteStep>, val receivedUpTo: Long? = null)
+data class IncomingPlan(
+    val steps: List<NoteStep>,
+    val receivedUpTo: Long? = null,
+    val seenUpTo: Long? = null,
+)
 
 /** A file being received. What is written is kept if the reception is cut short. */
 interface IncomingAttachment {
@@ -233,8 +252,13 @@ interface SyncStore {
     /**
      * Applies [plan].
      *
+     * A note of the plan open in an editor is looked for again here, in the transaction that
+     * writes: an editor that opened it since [isEditing] was asked has read the version of before,
+     * and would save it over what is written now. (On its side the editor declares the note held
+     * before it reads it.)
+     *
      * @return `false`, nothing done, if a note is not at the revision its step expects (changed on
-     *   this device meanwhile): the merge is to be computed again
+     *   this device meanwhile) or is open in an editor now: the merge is to be computed again
      */
     fun applyIncoming(peer: String, plan: IncomingPlan): Boolean
 
@@ -245,6 +269,13 @@ interface SyncStore {
      * for a deletion sent, which forgets the base).
      */
     fun acknowledged(peer: String, upTo: Long, bases: List<Pair<String, Note?>>)
+
+    /**
+     * The changes of this device up to the revision [upTo] are about to be sent to [peer]
+     * ([SyncPeerState.sentRevision], which never goes back: a lower [upTo] leaves it as it is).
+     * Kept before anything is sent. A device that doesn't keep it does nothing.
+     */
+    fun sent(peer: String, upTo: Long)
 
     /** Both devices have everything of each other: keeps the date. */
     fun markSynced(peer: String, timestamp: Long)

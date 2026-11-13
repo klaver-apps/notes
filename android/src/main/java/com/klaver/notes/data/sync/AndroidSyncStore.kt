@@ -298,11 +298,13 @@ class AndroidSyncStore(
         val sorting = preferences.listItemSorting.value
         val written = ArrayList<Written>()
         val applied = database.withTransaction {
-            // Changed on this phone since the merge was computed: to compute again
+            // Changed on this phone since the merge was computed, or opened in an editor since
+            // the session looked (the editor holds the note, then reads it in a transaction that
+            // comes after this one or before it, BaseNoteDao.getForEditing): to compute again
             for (step in plan.steps) {
-                if (dao.getNoteSyncBySyncId(step.id)?.revision != step.expectedRevision) {
-                    return@withTransaction false
-                }
+                val sync = dao.getNoteSyncBySyncId(step.id)
+                if (sync?.revision != step.expectedRevision) return@withTransaction false
+                if (sync != null && sync.noteId in NotesBeingEdited) return@withTransaction false
             }
             suspend fun put(id: String, note: Note) {
                 val before = dao.getNoteBySyncId(id)
@@ -424,6 +426,14 @@ class AndroidSyncStore(
                 }
             }
         }
+
+    /**
+     * Not kept on the phone (`SyncPeerState.sentRevision` stays `null`, nothing is told from it):
+     * its database is never put back from an older copy by the app (a restored backup only adds
+     * notes, a phone set up again has another identity), and keeping it would take a new version of
+     * the Room database. The computer keeps it, which tells an older copy of its own data.
+     */
+    override fun sent(peer: String, upTo: Long) = Unit
 
     override fun markSynced(peer: String, timestamp: Long) = blocking {
         database.withTransaction { dao.putDevice(device(peer).copy(lastSyncTimestamp = timestamp)) }

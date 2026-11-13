@@ -1,15 +1,13 @@
 package com.klaver.notes.shared.sync.engine
 
 import com.klaver.notes.shared.model.Note
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Defects shown by the second review (sous-étape 22, `app-linux-synchro/22-rapport-revue.md`): each
- * test fails on the code reviewed and is ignored until the defect is corrected. To see one fail,
- * remove its `@Ignore`.
+ * Defects shown by the second review (sous-étape 22, `app-linux-synchro/22-rapport-revue.md`),
+ * corrected by the sous-étape 23: each test failed on the code reviewed.
  */
 class SyncReview22Test {
 
@@ -26,7 +24,6 @@ class SyncReview22Test {
      * Small messages stand for a database of a few hundred notes (50 notes a message, 4 messages on
      * their way: the note changed last is read after the first notes of the phone are merged).
      */
-    @Ignore // Revue 22, anomalie 1 : échoue tant que le défaut n'est pas corrigé
     @Test
     fun whatIsWrittenAfterAnOlderCopyOfTheDatabaseIsPutBackIsKept() {
         val limits = SyncLimits(notesPerBatch = 1, batchesInFlight = 1)
@@ -67,13 +64,71 @@ class SyncReview22Test {
     }
 
     /**
+     * The same copy put back, with what it kept for the phone, and so much written since that its
+     * revisions passed those the phone had got: nothing in the two hellos tells that the revisions
+     * the phone got are not those of this database any more. The computer must still know it (it
+     * never sent that far), else what it wrote under those revisions is never sent, and is written
+     * over by the next change of the phone.
+     */
+    @Test
+    fun whatIsWrittenAfterAnOlderCopyIsKeptOnceItsRevisionsPassedThoseOfBefore() {
+        olderCopyWrittenPastItsRevisions(phoneKeepsSent = true)
+    }
+
+    /** The same with a phone that doesn't keep how far it sent, as Notes Android. */
+    @Test
+    fun whatIsWrittenAfterAnOlderCopyIsKeptWithAPhoneThatKeepsLess() {
+        olderCopyWrittenPastItsRevisions(phoneKeepsSent = false)
+    }
+
+    private fun olderCopyWrittenPastItsRevisions(phoneKeepsSent: Boolean) {
+        val phone = MemorySyncStore("phone-database-1", ::testFingerprint, phoneKeepsSent)
+        val computer = MemorySyncStore("computer-database-1", ::testFingerprint)
+        val first = Link(phone, computer)
+        computer.put(noteId(1), shopping)
+        first.run()
+        first.assertSettled()
+        val copy = computer.copy()
+        repeat(5) { computer.put(noteId(9), Note(title = "Draft $it")) }
+        first.sync()
+        first.assertSettled()
+        first.assertSameNotes()
+
+        // The copy is put back; the user writes more than there was between the copy and the
+        // last synchronisation
+        copy.put(
+            noteId(1),
+            shopping.copy(body = "Milk\nBread\nEggs\nTea", modifiedTimestamp = 80),
+        )
+        for (number in 20..26) copy.put(noteId(number), Note(title = "New $number"))
+        assertTrue(copy.revision() > computer.revision(), "the revisions passed those of before")
+
+        val again = Link(phone, copy)
+        again.run()
+        again.assertSettled()
+        again.assertSameNotes()
+        assertTrue("Tea" in phone.note(noteId(1))?.body.orEmpty(), "never sent to the phone")
+
+        phone.put(
+            noteId(1),
+            checkNotNull(phone.note(noteId(1))).let {
+                it.copy(body = it.body + "\nJam", modifiedTimestamp = 90)
+            },
+        )
+        again.sync()
+        again.assertSettled()
+        again.assertSameNotes()
+        val body = copy.note(noteId(1))?.body.orEmpty()
+        assertTrue("Tea" in body && "Jam" in body, "a line is lost: $body")
+    }
+
+    /**
      * Anomaly 2 of the report: the session looks whether a note is open in an editor (`isEditing`),
      * computes its merge, then writes it (`applyIncoming`). An editor that opens the note in
      * between has read the version of before, and nothing stops the write: the editor then saves
      * its whole note over what was received (the editor of Notes Android), which is lost on both
      * devices.
      */
-    @Ignore // Revue 22, anomalie 2 : échoue tant que le défaut n'est pas corrigé
     @Test
     fun aNoteOpenedInItsEditorWhileItsMergeIsComputedIsNotWrittenOver() {
         val phone = MemorySyncStore("phone-database-1", ::testFingerprint)

@@ -341,6 +341,8 @@ open class NotesReader internal constructor(internal val sql: Sql) {
             receivedRevision = row.getLong(3),
             acknowledgedRevision = row.getLong(4),
             lastSyncTimestamp = row.getLong(5).takeUnless { row.wasNull() },
+            sentRevision = row.getLong(6).takeUnless { row.wasNull() },
+            seenRevision = row.getLong(7).takeUnless { row.wasNull() },
         )
 
     private fun storedAttachment(row: ResultSet) =
@@ -355,7 +357,7 @@ open class NotesReader internal constructor(internal val sql: Sql) {
         const val SELECT_NOTE = "SELECT id, content, revision, origin FROM Note"
         const val SELECT_LABEL = "SELECT id, value, position, revision, origin FROM Label"
         const val SELECT_DEVICE =
-            "SELECT id, databaseId, receivedRevision, acknowledgedRevision, lastSyncTimestamp FROM Device"
+            "SELECT id, databaseId, receivedRevision, acknowledgedRevision, lastSyncTimestamp, sentRevision, seenRevision FROM Device"
         const val SELECT_ATTACHMENT = "SELECT kind, name, sha256, size FROM Attachment"
 
         /** Not received from the device given twice as argument (`null`: nothing left out). */
@@ -733,11 +735,13 @@ class NotesWriter internal constructor(sql: Sql, origin: String?, private val no
     fun putDevice(state: DeviceSync) {
         ensureDevice(state.device)
         sql.execute(
-            "UPDATE Device SET databaseId = ?, receivedRevision = ?, acknowledgedRevision = ?, lastSyncTimestamp = ? WHERE id = ?",
+            "UPDATE Device SET databaseId = ?, receivedRevision = ?, acknowledgedRevision = ?, lastSyncTimestamp = ?, sentRevision = ?, seenRevision = ? WHERE id = ?",
             state.databaseId,
             state.receivedRevision,
             state.acknowledgedRevision,
             state.lastSyncTimestamp,
+            state.sentRevision,
+            state.seenRevision,
             state.device,
         )
         changed = true

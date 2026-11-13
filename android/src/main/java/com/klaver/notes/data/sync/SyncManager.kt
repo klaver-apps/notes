@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Why the synchronisation with a device is not going on. */
@@ -165,6 +167,16 @@ class SyncManager(
     @Volatile private var foreground = false
     private val runners = ConcurrentHashMap<String, SyncRunner>()
     private val loops = ConcurrentHashMap<String, Job>()
+
+    /**
+     * One session at a time with a device, from the opening of its channel to its end: the job and
+     * the open app never open two channels to the same device at the same moment (the computer
+     * would close the first one, and two sessions that read and write what is kept for the same
+     * device would each see the other's numbers move).
+     */
+    private val sessionLocks = ConcurrentHashMap<String, Mutex>()
+
+    private fun sessionLock(id: String): Mutex = sessionLocks.getOrPut(id) { Mutex() }
 
     /** Where a device was just found on the network, to try before where it was last reached. */
     private val found = ConcurrentHashMap<String, InetSocketAddress>()
@@ -366,6 +378,11 @@ class SyncManager(
     private suspend fun session(
         device: PairedDevice,
         opened: ((SyncRunner?) -> Unit)? = null,
+    ): Outcome = sessionLock(device.id).withLock { lockedSession(device, opened) }
+
+    private suspend fun lockedSession(
+        device: PairedDevice,
+        opened: ((SyncRunner?) -> Unit)?,
     ): Outcome {
         val id = device.id
         var told = false
@@ -599,7 +616,13 @@ class SyncManager(
             fun left() = ((deadline - System.nanoTime()) / NANOS_PER_MILLI).coerceAtLeast(1)
             var all = true
             for (device in paired) {
-                val running = runners[device.id]
+                var running = runners[device.id]
+                val lock = sessionLock(device.id)
+                // The open app is opening its channel: its session is the one to wait for
+                while (running == null && lock.isLocked && left() > 1) {
+                    delay(OPENING_POLL_MILLIS)
+                    running = runners[device.id]
+                }
                 if (running != null) {
                     // The session of the open app does the work
                     all = runInterruptible { running.awaitSettled(left()) } && all
@@ -702,6 +725,7 @@ class SyncManager(
         private const val TRACE_TAG = "NotesSyncTrace"
         private const val EVENTS = 4
         private const val NANOS_PER_MILLI = 1_000_000L
+        private const val OPENING_POLL_MILLIS = 50L
 
         /** The shortest period Android allows. */
         const val PERIOD_MINUTES = 15L

@@ -170,6 +170,16 @@ interface BaseNoteDao {
 
     @Query("SELECT * FROM BaseNote WHERE id = :id") fun get(id: Long): BaseNote?
 
+    /**
+     * The note [id] for an editor that has just declared it holds it
+     * ([com.klaver.notes.data.sync.NotesBeingEdited]). Read in a transaction of its own, which
+     * waits for the one that may be writing: a version the synchronisation was writing when the
+     * note was declared held is read, never missed (the editor would save its older note over it),
+     * and the synchronisation writes none after it (it looks at the notes held in its own
+     * transaction, `AndroidSyncStore.applyIncoming`).
+     */
+    @Transaction suspend fun getForEditing(id: Long): BaseNote? = get(id)
+
     @Query("SELECT * FROM BaseNote WHERE title = :title")
     fun getByTitle(title: String): List<BaseNote>
 

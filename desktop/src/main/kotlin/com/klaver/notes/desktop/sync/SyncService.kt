@@ -23,6 +23,8 @@ import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -137,6 +139,14 @@ class SyncService(
 
     /** The sessions running, by device. */
     private val runners = ConcurrentHashMap<String, SyncRunner>()
+
+    /**
+     * One session at a time with a device: a new channel of a device waits here until the session
+     * of its channel before is over. Two sessions that read and write what is kept for the same
+     * device would each see the other's numbers move (`SyncSession.onHello` would take that for an
+     * older copy of a database put back).
+     */
+    private val sessionLocks = ConcurrentHashMap<String, ReentrantLock>()
     private val progress = ConcurrentHashMap<String, SyncProgress>()
     private val lastSync = ConcurrentHashMap<String, Long>()
     private val problems = ConcurrentHashMap<String, SyncProblem>()
@@ -325,6 +335,13 @@ class SyncService(
             } catch (_: IOException) {}
             return
         }
+        // (the server closed the channel before of this device: its session ends)
+        runners[id]?.close()
+        sessionLocks.getOrPut(id) { ReentrantLock() }.withLock { synchronise(store, connection) }
+    }
+
+    private fun synchronise(store: DesktopSyncStore, connection: SyncConnection) {
+        val id = connection.peer.id
         val session = SyncSession(store, localId, id, System::currentTimeMillis)
         // NOTES_SYNC_TRACE=1 : le journal dit le type et la taille de chaque message, jamais son
         // contenu

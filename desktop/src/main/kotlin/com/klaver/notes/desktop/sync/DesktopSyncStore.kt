@@ -52,6 +52,8 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
                     it.receivedRevision,
                     it.acknowledgedRevision,
                     it.lastSyncTimestamp,
+                    it.sentRevision,
+                    it.seenRevision,
                 )
             }
 
@@ -64,6 +66,8 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
                     state.receivedRevision,
                     state.acknowledgedRevision,
                     state.lastSyncTimestamp,
+                    state.sentRevision,
+                    state.seenRevision,
                 )
             )
         }
@@ -188,6 +192,8 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
             if (plan.steps.any { note(it.id)?.revision != it.expectedRevision }) {
                 return@writeBlocking false
             }
+            // Opened in an editor since the session looked
+            if (plan.steps.any { it.id in database.editing }) return@writeBlocking false
             for (step in plan.steps) {
                 for (copy in step.copies) {
                     // Made already, and maybe changed or deleted since: left as it is
@@ -209,6 +215,14 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
                 val state = device(peer) ?: DeviceSync(peer)
                 if (upTo > state.receivedRevision) putDevice(state.copy(receivedRevision = upTo))
             }
+            val seen = maxOf(plan.seenUpTo ?: 0, plan.receivedUpTo ?: 0)
+            if (seen > 0) {
+                val state = device(peer) ?: DeviceSync(peer)
+                val before = state.seenRevision ?: state.receivedRevision
+                if (state.seenRevision == null || seen > before) {
+                    putDevice(state.copy(seenRevision = maxOf(before, seen)))
+                }
+            }
             true
         }
     }
@@ -220,6 +234,13 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
             if (upTo > state.acknowledgedRevision) {
                 putDevice(state.copy(acknowledgedRevision = upTo))
             }
+        }
+    }
+
+    override fun sent(peer: String, upTo: Long) {
+        database.writeBlocking {
+            val state = device(peer) ?: DeviceSync(peer)
+            if (upTo > (state.sentRevision ?: -1)) putDevice(state.copy(sentRevision = upTo))
         }
     }
 

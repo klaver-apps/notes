@@ -28,8 +28,12 @@ import kotlinx.serialization.json.jsonObject
  * Two devices know from their first message ([SyncHello]) whether they can talk ([compatible]).
  */
 object SyncFormat {
-    /** The version of the format this code writes. */
-    const val VERSION = 1
+    /**
+     * The version of the format this code writes.
+     * - 2: [SyncHello.sent], [SyncHello.seen] and [SyncHello.acknowledged] (information: a version
+     *   1 leaves them out, and nothing is told from them with a device of the version 1).
+     */
+    const val VERSION = 2
 
     /** The oldest version of this code able to read what this one writes. */
     const val READABLE_SINCE = 1

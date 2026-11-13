@@ -87,6 +87,10 @@ data class StoredAttachment(
  *   acknowledged the changes
  * @property lastSyncTimestamp when the last synchronisation with it ended well (milliseconds, clock
  *   of this computer), `null` if never
+ * @property sentRevision the revision of this computer up to which its changes were sent to the
+ *   device (`SyncPeerState.sentRevision`), `null` if not kept yet (a row of the schema 2)
+ * @property seenRevision the highest revision of the device of which something was written here
+ *   (`SyncPeerState.seenRevision`), `null` if not kept yet
  */
 data class DeviceSync(
     val device: String,
@@ -94,6 +98,8 @@ data class DeviceSync(
     val receivedRevision: Long = 0,
     val acknowledgedRevision: Long = 0,
     val lastSyncTimestamp: Long? = null,
+    val sentRevision: Long? = null,
+    val seenRevision: Long? = null,
 )
 
 /** Which notes a list shows. See [NotesReader.notes]. */
