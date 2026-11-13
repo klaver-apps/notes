@@ -5,12 +5,13 @@
 #
 #   scripts/essai-rendu-net.sh <variante> [options de notes-desktop…]
 #
-#   0  actuelle : X11 par XWayland, à l'échelle 1, agrandie ×1,15 par KWin (floue)
-#   1  Wayland natif (WLToolkit du JBR) : dessinée ×2, réduite à ×1,15 par KWin, barre de titre de
-#      KWin ; Compose dessiné par le processeur dans une fenêtre Swing
-#   3  X11 par XWayland, contenu agrandi par l'app (--ui-scale 1.15) : nette seulement si KDE laisse
-#      les applications X11 « se mettre à l'échelle elles-mêmes » (réglage du bureau, changé par
-#      l'utilisateur, pas par ce script) ; sinon trop grande et floue
+#   0  sans échelle (avant la 24b) : X11 par XWayland à l'échelle 1 (agrandie et floue si KWin agrandit
+#      les applications X11, petite et nette sinon)
+#   1  Wayland natif (WLToolkit du JBR, --window-system wayland) : dessinée ×2, réduite par KWin, barre
+#      de titre de KWin ; Compose dessiné par le processeur dans une fenêtre Swing (lent en grand)
+#   3  l'app par défaut : X11 par XWayland, contenu agrandi à l'échelle du bureau (XSETTINGS) quand KDE
+#      laisse les applications X11 « se mettre à l'échelle elles-mêmes » (réglage du bureau, changé
+#      par l'utilisateur, pas par ce script) ; sinon comme la 0
 #
 # Deux variantes peuvent tourner en même temps (dossiers différents) pour les comparer côte à
 # côte. Quitter avec Ctrl+Q (fermer la fenêtre laisse l'app dans la barre système). Le journal
@@ -22,11 +23,11 @@ variant=${1:-}
 shift || true
 
 case "$variant" in
-    0) args=(--window-system x11) ;;
+    0) args=(--window-system x11 --ui-scale 1) ;;
     1) args=(--window-system wayland) ;;
-    3) args=(--window-system x11 --ui-scale 1.15) ;;
+    3) args=(--window-system x11) ;;
     *)
-        sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac
@@ -66,7 +67,7 @@ if [[ $variant == 3 ]] && command -v xdpyinfo >/dev/null; then
     echo "Écran X : $screen, Xft.dpi : ${dpi:-?}"
     if [[ ${dpi:-96} == 96 ]]; then
         echo "Attention : KWin agrandit encore les applications X11 (réglage pas actif, ou pas encore" >&2
-        echo "pris en compte : rouvrir la session) ; la variante 3 sera grande et floue." >&2
+        echo "pris en compte : rouvrir la session) ; la variante 3 sera comme la 0." >&2
     fi
 fi
 

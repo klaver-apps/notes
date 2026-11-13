@@ -15,7 +15,7 @@ Widgets, notes pinned to the status bar, launcher shortcuts and text recognition
 ## Requirements
 
 - A 64-bit (amd64) Debian-based distribution recent enough to provide `libasound2t64` or `libasound2`, such as Debian 13 or Ubuntu 24.04.
-- A desktop with a system tray (StatusNotifierItem). The app is made for **KDE Plasma 6**, on Wayland or X11 (it runs through XWayland).
+- A desktop with a system tray (StatusNotifierItem). The app is made for **KDE Plasma 6**, on Wayland or X11 (it runs through XWayland). On a screen scaled to a fraction (115 %, 125 %…), see [the window looks blurry](./troubleshooting.mdx#other-problems) for a sharp window.
 - Optional but recommended:
   - **KDE Wallet** keeps the key that encrypts your notes. Without a wallet, the key is kept in a file that only you can read; if the wallet only failed to answer at the first launch, Notes moves the key into it at the first launch where it answers and deletes the file: from then on the notes of this computer can't be read without the wallet (**Settings › Advanced › Key of the data** says so).
   - A **polkit authentication agent** (included with Plasma), to open hidden notes with the password of your session.

@@ -12,8 +12,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -593,10 +591,14 @@ private fun openWindow(
     takeFocus: Boolean,
 ): WindowEnd {
     nameWindowClass()
+    // L'échelle que le bureau demande aux applications X11 qui se mettent à l'échelle elles-mêmes
+    // (sous-étape 24b), sauf --ui-scale
+    val uiScale = options.uiScale ?: DesktopScale.fromDesktop()
+    if (uiScale != 1f) AppLog.info("Contenu de la fenêtre agrandi ×$uiScale")
     val frame =
         WindowFrame(
-            // Agrandie avec le contenu par --ui-scale
-            size = DpSize(WINDOW_WIDTH * options.uiScale, WINDOW_HEIGHT * options.uiScale),
+            // Agrandie avec le contenu
+            size = DpSize(WINDOW_WIDTH * uiScale, WINDOW_HEIGHT * uiScale),
             // Une capture, ou une fenêtre ouverte par un script d'essai, ne prend pas le clavier :
             // elle s'ouvre pendant que l'utilisateur travaille ailleurs
             focusable = options.captureFile == null && takeFocus,
@@ -616,6 +618,7 @@ private fun openWindow(
                 state,
                 shortcuts,
                 options,
+                uiScale,
                 storage,
                 sync,
                 writes,
@@ -750,6 +753,7 @@ private fun MainWindow(
     state: WindowState,
     shortcuts: AppShortcuts,
     options: LaunchOptions,
+    uiScale: Float,
     storage: NotesStorage,
     sync: SyncService?,
     writes: PendingWrites,
@@ -777,7 +781,7 @@ private fun MainWindow(
                 lock.onWindowMinimized(minimized)
             }
     }
-    UiScale(options.uiScale) {
+    UiScale(uiScale) {
         NotesApp(
             // Forcé par --theme, sinon celui des réglages
             darkTheme = options.theme?.isDark(isSystemInDarkTheme()),
@@ -824,8 +828,8 @@ private fun MainWindow(
         // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus
         window.minimumSize =
             Dimension(
-                (MIN_WINDOW_WIDTH * options.uiScale).roundToInt(),
-                (MIN_WINDOW_HEIGHT * options.uiScale).roundToInt(),
+                (MIN_WINDOW_WIDTH * uiScale).roundToInt(),
+                (MIN_WINDOW_HEIGHT * uiScale).roundToInt(),
             )
         // Taille et échelle connues seulement une fois la fenêtre affichée
         while (!window.isShowing || window.width == 0) delay(WINDOW_POLL_MILLIS)
@@ -842,24 +846,6 @@ private fun MainWindow(
             )
         }
     }
-}
-
-/**
- * Agrandit le contenu de [factor] (`--ui-scale`) : la densité de Compose, donc le texte, les marges
- * et les images, sans changer l'échelle d'AWT. Pour un écran où l'app dessine à l'échelle 1 sans
- * que le bureau l'agrandisse (applications X11 « mises à l'échelle par elles-mêmes » de KDE).
- */
-@Composable
-private fun UiScale(factor: Float, content: @Composable () -> Unit) {
-    if (factor == 1f) {
-        content()
-        return
-    }
-    val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density * factor, density.fontScale),
-        content = content,
-    )
 }
 
 /**
