@@ -88,7 +88,8 @@ fun main(args: Array<String>) {
     // Une seule app par dossier de données (sous-étape 16) : un second lancement montre la fenêtre
     // de la première, puis s'arrête
     handOver(dataDir, options)?.let { exitProcess(it) }
-    dataDir.mkdirs()
+    // rwx------ (sous-étape 21) : avant le journal, qui y écrit
+    prepareDataDirectory(dataDir)
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
 
@@ -359,6 +360,9 @@ private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
     }
     storage.walletFailure?.let {
         AppLog.warning("Portefeuille du bureau inutilisable, clé gardée dans un fichier", it)
+    }
+    if (storage.keyMovedToWallet) {
+        AppLog.info("Clé des données déplacée de son fichier vers le portefeuille du bureau")
     }
     val place =
         when (storage.keyPlace) {

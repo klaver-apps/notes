@@ -67,6 +67,10 @@ enum class KeyPlace {
  * - Later: the key is read where `key.json` says. If the place can't be reached (wallet not opened)
  *   the app can't read its data now ([KeyUnavailableException]); if the place holds no key any more
  *   while there is data, the data is lost for the app ([KeyLostException]) and left untouched.
+ * - The one exception: the key of the data folder of the user that went to a file only because the
+ *   wallet didn't answer when it was made (`"walletLater"` in `key.json`) is moved to the wallet at
+ *   the first launch where the wallet answers (sous-étape 21): written there, read back, `key.json`
+ *   switched, then `master.key` deleted. Until then, or if any step fails, it stays in its file.
  *
  * @param isUserDataDir whether [dataDir] is the data folder of the user, not one given for a trial
  */
@@ -84,13 +88,16 @@ internal class KeyVault(
      * What [open] found.
      *
      * @property created whether the key was made by this call
-     * @property walletFailure why the wallet was given up for a file when the key was made
+     * @property walletFailure why the wallet was given up for a file when the key was made, or why
+     *   the key in a file could not be moved to the wallet this time
+     * @property movedToWallet whether this call moved the key from its file to the wallet
      */
     class Opened(
         val key: MasterKey,
         val place: KeyPlace,
         val created: Boolean,
         val walletFailure: IOException? = null,
+        val movedToWallet: Boolean = false,
     )
 
     /**
@@ -121,7 +128,16 @@ internal class KeyVault(
             if (secret.size != MasterKey.SIZE) {
                 throw KeyUnavailableException("The key kept (${descriptor.store}) is not a key")
             }
-            return Opened(MasterKey(secret), descriptor.place, created = false)
+            val key = MasterKey(secret)
+            if (
+                descriptor.walletLater &&
+                    preference == KeyStorePreference.AUTO &&
+                    isUserDataDir &&
+                    walletAvailable()
+            ) {
+                return moveToWallet(key)
+            }
+            return Opened(key, descriptor.place, created = false)
         }
         if (hasData) {
             throw KeyLostException(
@@ -168,7 +184,12 @@ internal class KeyVault(
                 walletFailure = e
             }
         }
-        val descriptor = Descriptor(store = STORE_FILE)
+        // In a file only because the wallet doesn't work now: moved there once it does
+        val descriptor =
+            Descriptor(
+                store = STORE_FILE,
+                walletLater = preference == KeyStorePreference.AUTO && isUserDataDir,
+            )
         try {
             keep(storeOf(descriptor), key)
             writeDescriptor(descriptor)
@@ -176,6 +197,39 @@ internal class KeyVault(
             throw KeyUnavailableException("The key can't be kept in a file: ${e.message}", e)
         }
         return Opened(key, KeyPlace.FILE, created = true, walletFailure = walletFailure)
+    }
+
+    /**
+     * Moves [key], kept in its file because the wallet didn't answer when it was made, to the
+     * wallet: written in a new entry and read back, `key.json` switched, then the file deleted. If
+     * a step fails, the key stays in its file (an entry written is forgotten) and nothing is lost.
+     */
+    private fun moveToWallet(key: MasterKey): Opened {
+        val wallet =
+            Descriptor(store = STORE_WALLET, entry = ENTRY_PREFIX + randomHex(ENTRY_ID_BYTES))
+        val store = storeOf(wallet)
+        try {
+            keep(store, key)
+        } catch (e: IOException) {
+            return Opened(key, KeyPlace.FILE, created = false, walletFailure = e)
+        }
+        try {
+            writeDescriptor(wallet)
+        } catch (e: IOException) {
+            try {
+                store.delete()
+            } catch (_: IOException) {
+                // An entry that nothing names: harmless
+            }
+            return Opened(key, KeyPlace.FILE, created = false, walletFailure = e)
+        }
+        // The wallet holds the key and key.json says so: the copy in clear goes
+        try {
+            FileSecretStore(File(dataDir, KEY_FILE)).delete()
+        } catch (_: IOException) {
+            // Left, never read again (key.json names the wallet)
+        }
+        return Opened(key, KeyPlace.WALLET, created = false, movedToWallet = true)
     }
 
     /** Writes the key and checks that the place gives it back: nothing is encrypted before. */
@@ -207,6 +261,9 @@ internal class KeyVault(
             Descriptor(
                 store = content.getValue(KEY_STORE).jsonPrimitive.content,
                 entry = (content[KEY_ENTRY] as? JsonPrimitive)?.takeIf { it.isString }?.content,
+                walletLater =
+                    (content[KEY_WALLET_LATER] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
+                        ?: false,
             )
         } catch (e: SerializationException) {
             throw KeyUnavailableException("${descriptorFile.path} is unreadable", e)
@@ -225,6 +282,7 @@ internal class KeyVault(
             put(KEY_VERSION, DESCRIPTOR_VERSION)
             put(KEY_STORE, descriptor.store)
             descriptor.entry?.let { put(KEY_ENTRY, it) }
+            if (descriptor.walletLater) put(KEY_WALLET_LATER, true)
         }
         val temporary = File(dataDir, "$DESCRIPTOR_FILE.tmp")
         temporary.writeText(content.toString() + "\n")
@@ -244,8 +302,14 @@ internal class KeyVault(
      *
      * @property store [STORE_WALLET] or [STORE_FILE]
      * @property entry with the wallet: the name of the entry (folder `Notes` of the default wallet)
+     * @property walletLater with a file: the key of the data folder of the user went there only
+     *   because the wallet didn't answer; moved to the wallet as soon as it does
      */
-    private data class Descriptor(val store: String, val entry: String? = null) {
+    private data class Descriptor(
+        val store: String,
+        val entry: String? = null,
+        val walletLater: Boolean = false,
+    ) {
         val place: KeyPlace
             get() = if (store == STORE_WALLET) KeyPlace.WALLET else KeyPlace.FILE
     }
@@ -264,5 +328,6 @@ internal class KeyVault(
         private const val KEY_VERSION = "version"
         private const val KEY_STORE = "store"
         private const val KEY_ENTRY = "entry"
+        private const val KEY_WALLET_LATER = "walletLater"
     }
 }

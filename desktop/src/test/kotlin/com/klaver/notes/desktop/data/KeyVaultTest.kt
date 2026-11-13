@@ -248,4 +248,60 @@ class KeyVaultTest {
         store.delete()
         assertNull(store.read())
     }
+
+    /**
+     * The wallet didn't answer at the first launch (review of the sous-étape 20, anomaly 7): the
+     * key of the data folder of the user went to a file, and stayed there for good. It is moved to
+     * the wallet at the first launch where the wallet answers, without losing it.
+     */
+    @Test
+    fun theKeyOfTheUserPutInAFileForWantOfAWalletGoesToTheWalletOnceItAnswers() {
+        val first = vault(userDataDir = true, walletAvailable = false).open(hasData = false)
+        assertEquals(KeyPlace.FILE, first.place)
+        assertTrue(keyFile.isFile)
+
+        // Still no wallet: still the file
+        val noWallet = vault(userDataDir = true, walletAvailable = false).open(hasData = true)
+        assertEquals(KeyPlace.FILE, noWallet.place)
+        assertEquals(first.key, noWallet.key)
+
+        // A wallet that doesn't keep what is written: nothing moves, nothing is lost
+        wallet.keepsWhatIsWritten = false
+        val broken = vault(userDataDir = true).open(hasData = true)
+        assertEquals(KeyPlace.FILE, broken.place)
+        assertEquals(first.key, broken.key)
+        assertTrue(keyFile.isFile)
+        assertTrue("\"store\":\"file\"" in descriptor.readText())
+        wallet.keepsWhatIsWritten = true
+
+        val moved = vault(userDataDir = true).open(hasData = true)
+        assertTrue(moved.movedToWallet)
+        assertFalse(moved.created)
+        assertEquals(KeyPlace.WALLET, moved.place)
+        assertEquals(first.key, moved.key)
+        assertArrayEquals(first.key.encoded(), wallet.entries.values.single())
+        assertFalse(keyFile.exists())
+        assertTrue("\"store\":\"kwallet\"" in descriptor.readText())
+
+        val again = vault(userDataDir = true).open(hasData = true)
+        assertFalse(again.movedToWallet)
+        assertEquals(KeyPlace.WALLET, again.place)
+        assertEquals(first.key, again.key)
+    }
+
+    @Test
+    fun aKeyPutInAFileOnPurposeOrForATrialStaysThere() {
+        // Asked for (--key-store file): never moved
+        val chosen = vault(KeyStorePreference.FILE, userDataDir = true).open(hasData = false)
+        assertEquals(KeyPlace.FILE, chosen.place)
+        assertEquals(KeyPlace.FILE, vault(userDataDir = true).open(hasData = true).place)
+        assertTrue(keyFile.isFile)
+        assertTrue(wallet.entries.isEmpty())
+
+        // A trial: the wallet of the user is never filled
+        dir.listFiles()!!.forEach { it.delete() }
+        vault(walletAvailable = false).open(hasData = false)
+        assertEquals(KeyPlace.FILE, vault().open(hasData = true).place)
+        assertTrue(wallet.entries.isEmpty())
+    }
 }
