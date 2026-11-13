@@ -182,6 +182,17 @@ Aucune pendant la sous-étape.
     les identités des notes et des étiquettes restent. `BackupWithoutDeviceStateTest` : rouge avant (« SyncDevice expected 0
     but was 1 »), vert après (le texte d'une base n'est plus dans le fichier ; restaurée, la note garde son identité).
     Les sauvegardes du PC n'ont jamais contenu ces lignes.
+- [x] 9. **Images des notes masquées en mémoire** :
+  - éditeur : les caches d'images de l'éditeur (`AttachmentsController.thumbnails`, `bigImages`) ne gardent rien tant que la
+    note est masquée (`Thumbnails(mayKeep = { !state.note.hidden })` : lues à chaque fois, et ce qui était gardé est oublié
+    dès qu'elle est masquée) ; `ThumbnailsTest.theImagesOfAHiddenNoteAreNeverKept` ;
+  - miniature en cache avant le masquage : toute écriture d'une note masquée (écran, éditeur, synchro) donne les noms de ses
+    images (`NotesDatabase.hiddenImages`, rempli par `NotesWriter.putNote`), que le cache des cartes oublie
+    (`Thumbnails.forget`, branché dans la fenêtre). `HiddenNotesScreenTest.theImagesOfANoteHiddenAfterItWasShownAreForgotten` :
+    rouge avant (image encore en cache après 10 s), vert après.
+- [x] 12 (suite) : **`drop(1)` des reverrouillages** (`MainModel`) : le compteur est lu à la création du modèle, tout
+  reverrouillage survenu depuis est vu, même avant le début de la collecte. Pas de test : la fenêtre est théorique (la collecte
+  démarre à la création du modèle, avant toute navigation du même fil), aucun ordre réel ne la montre.
 
 ## Questions pour l'utilisateur
 

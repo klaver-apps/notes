@@ -37,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -120,6 +121,30 @@ class HiddenNotesScreenTest {
             awaitCard(meeting)
             assertTrue(lock.hiddenNotesLocked.value)
             assertNull(thumbnails.peek(SampleData.IMAGE_HIDDEN))
+        }
+
+    /**
+     * Sous-étape 23 (revue 22, remarque 9): the thumbnail of a note read while it was shown among
+     * the other notes stayed in the cache once the note was hidden, until other images pushed it
+     * out. Hidden by anything (a screen, the editor, the synchronisation), its images are
+     * forgotten.
+     */
+    @Test
+    fun theImagesOfANoteHiddenAfterItWasShownAreForgotten() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val weekend = MainTestData.id("Week-end à la mer")
+            val thumbnails = data.thumbnails()
+            showMainWindow(data, lock = lock(), thumbnails = thumbnails)
+            awaitCard(weekend)
+            assertNotNull(thumbnails.peek(SampleData.IMAGE_BEACH))
+            // As the synchronisation writes a note hidden on the phone
+            data.database.writeBlocking(origin = "phone000000000000000000000000001") {
+                updateNote(weekend) { it.copy(hidden = true) }
+            }
+            awaitNoCard(weekend)
+            waitUntil(timeoutMillis = TIMEOUT) { thumbnails.peek(SampleData.IMAGE_BEACH) == null }
+            assertNull(thumbnails.peek(SampleData.IMAGE_MAP))
+            assertNull(thumbnails.peek(SampleData.IMAGE_PHOTO))
         }
 
     @Test

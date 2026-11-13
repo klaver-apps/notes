@@ -418,6 +418,9 @@ class NotesWriter internal constructor(sql: Sql, origin: String?, private val no
     internal var changed = false
         private set
 
+    /** The images of the hidden notes this block wrote ([NotesDatabase.hiddenImages]). */
+    internal val hiddenImages = ArrayList<String>()
+
     private fun nextRevision(): Long {
         sql.execute("UPDATE SyncState SET revision = revision + 1 WHERE id = 0")
         changed = true
@@ -471,6 +474,7 @@ class NotesWriter internal constructor(sql: Sql, origin: String?, private val no
                 id,
             )
         }
+        if (canonical.hidden) canonical.images.mapTo(hiddenImages) { it.localName }
         return true
     }
 

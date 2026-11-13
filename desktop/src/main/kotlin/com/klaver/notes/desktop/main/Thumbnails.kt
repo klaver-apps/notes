@@ -34,6 +34,11 @@ class Thumbnails(
     val changes: StateFlow<Long>? = null,
     private val maxWidth: Int = MAX_WIDTH,
     private val capacity: Int = CAPACITY,
+    /**
+     * Whether the images may be kept at all, asked each time: `false` for the images of a hidden
+     * note (the editor of one, sous-étape 23), which are read each time and never kept.
+     */
+    private val mayKeep: () -> Boolean = { true },
 ) {
     /** What is known of an image: its thumbnail, or [Missing] if it can't be read. */
     sealed interface Result {
@@ -57,6 +62,12 @@ class Thumbnails(
      */
     fun peek(name: String): Result? =
         synchronized(cache) {
+            if (!mayKeep()) {
+                // (the note was hidden since they were read)
+                cache.clear()
+                missingAt.clear()
+                return null
+            }
             val result = cache[name]
             if (result == Result.Missing && (missingAt[name] ?: 0) < (changes?.value ?: 0)) null
             else result
@@ -68,7 +79,7 @@ class Thumbnails(
      * cards are gone, sous-étape 21).
      */
     suspend fun load(name: String, keep: Boolean = true): Result {
-        if (!keep) {
+        if (!keep || !mayKeep()) {
             synchronized(cache) {
                 cache.remove(name)
                 missingAt.remove(name)
@@ -85,6 +96,19 @@ class Thumbnails(
             if (result == Result.Missing) missingAt[name] = version else missingAt.remove(name)
         }
         return result
+    }
+
+    /**
+     * Forgets the images [names]: those of a note that has just been hidden (its thumbnail, read
+     * while it was shown among the other notes, must not stay here once it is hidden).
+     */
+    fun forget(names: Collection<String>) {
+        synchronized(cache) {
+            for (name in names) {
+                cache.remove(name)
+                missingAt.remove(name)
+            }
+        }
     }
 
     private fun read(name: String): Result =

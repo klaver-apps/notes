@@ -7,9 +7,13 @@ import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -49,6 +53,19 @@ internal constructor(
     /** Grows after each block of [write] that wrote something. */
     val changes: StateFlow<Long> = _changes.asStateFlow()
 
+    private val _hiddenImages =
+        MutableSharedFlow<List<String>>(
+            extraBufferCapacity = HIDDEN_IMAGES_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    /**
+     * The names of the images of each hidden note written (hidden just now, or changed while
+     * hidden; by anything: a screen, the editor, the synchronisation): what keeps images in memory
+     * forgets these ([com.klaver.notes.desktop.main.Thumbnails.forget]).
+     */
+    val hiddenImages: SharedFlow<List<String>> = _hiddenImages.asSharedFlow()
+
     // --- Blocking forms (synchronisation, tests, start and stop of the app) ---
 
     /** Reads in one consistent state. Blocks: never on the thread of the interface. */
@@ -81,7 +98,12 @@ internal constructor(
             writer = inner
             try {
                 sql.transaction { inner.block() }
-                    .also { if (inner.changed) _changes.update { it + 1 } }
+                    .also {
+                        if (inner.hiddenImages.isNotEmpty()) {
+                            _hiddenImages.tryEmit(inner.hiddenImages.toList())
+                        }
+                        if (inner.changed) _changes.update { it + 1 }
+                    }
             } finally {
                 writer = null
             }
@@ -198,6 +220,8 @@ internal constructor(
     companion object {
         /** The file of the database, relative to the data folder. */
         const val FILE = "notes.db"
+
+        private const val HIDDEN_IMAGES_BUFFER = 64
 
         /**
          * Opens the database [file] with [key], making or migrating it as needed.

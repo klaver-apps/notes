@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -293,6 +293,13 @@ class MainModel(
      */
     val settings: SettingsStore = SettingsStore.inMemory(),
 ) {
+    /**
+     * The images of each note hidden since: what keeps thumbnails in memory forgets them
+     * (`NotesDatabase.hiddenImages`, sous-étape 23).
+     */
+    val hiddenImages: SharedFlow<List<String>>
+        get() = database.hiddenImages
+
     private val _backStack = MutableStateFlow(listOf(initialScreen))
     private val _screen = MutableStateFlow(initialScreen)
 
@@ -1132,7 +1139,12 @@ class MainModel(
         // Each time they are locked again: counted, so that a lock seen late (unlocked then locked
         // before this reads it) is never missed, and the value at the start, read late, never
         // leaves the screens just opened (sous-étape 21)
-        scope.launch { lock.hiddenNotesRelocks.drop(1).collect { leaveHiddenNotes() } }
+        // (counted from now, not from when the collection starts: a lock that falls in between is
+        // seen, sous-étape 23)
+        val relocks = lock.hiddenNotesRelocks.value
+        scope.launch {
+            lock.hiddenNotesRelocks.filter { it != relocks }.collect { leaveHiddenNotes() }
+        }
         followSettings()
     }
 
