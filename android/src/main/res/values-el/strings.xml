@@ -92,7 +92,7 @@
     <string name="creation_date">Δημιουργήθηκε</string>
     <string name="daily">Καθημερινά</string>
     <string name="data_in_public">Αποθήκευση δεδομένων σε δημόσιο φάκελο</string>
-    <string name="data_in_public_message">Ενεργοποιώντας αυτή τη ρύθμιση, η εσωτερική βάση δεδομένων της εφαρμογής και τα συνημμένα αρχεία θα μεταφερθούν στον δημόσιο φάκελο της εφαρμογής (Android/media/com.klaver.notes). Σε συνδυασμό με εφαρμογές συγχρονισμού αρχείων, αυτή η λειτουργία μπορεί να χρησιμοποιηθεί για τον συγχρονισμό των δεδομένων του Notes μεταξύ πολλαπλών συσκευών.</string>
+    <string name="data_in_public_message">Ενεργοποιώντας αυτή τη ρύθμιση, η εσωτερική βάση δεδομένων της εφαρμογής και τα συνημμένα αρχεία θα μεταφερθούν στον δημόσιο φάκελο της εφαρμογής (Android/media/com.klaver.notes).</string>
     <string name="database">Βάση δεδομένων</string>
     <string name="database_dump_created">Δημιουργήθηκε ανεπεξέργαστη εξαγωγή της βάσης δεδομένων στο «\'%1$s\'»</string>
     <string name="date">Ημερομηνία</string>

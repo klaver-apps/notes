@@ -92,7 +92,7 @@
     <string name="creation_date">作成日</string>
     <string name="daily">毎日</string>
     <string name="data_in_public">データをパブリックフォルダに保存する</string>
-    <string name="data_in_public_message">これを有効にすると、アプリの内部データベースと添付ファイルがアプリのパブリックフォルダ（Android/media/com.klaver.notes）に移動されます。ファイル同期アプリと組み合わせて使用することで、複数のデバイス間でNotesのデータを同期させることができます。</string>
+    <string name="data_in_public_message">これを有効にすると、アプリの内部データベースと添付ファイルがアプリのパブリックフォルダ（Android/media/com.klaver.notes）に移動されます。</string>
     <string name="database">データベース</string>
     <string name="database_dump_created">「\'%1$s\'」に作成された生のデータベースダンプ</string>
     <string name="date">日時</string>

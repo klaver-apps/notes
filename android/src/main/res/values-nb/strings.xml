@@ -92,7 +92,7 @@
     <string name="creation_date">Opprettet</string>
     <string name="daily">Daglig</string>
     <string name="data_in_public">Lagre data i en offentlig mappe</string>
-    <string name="data_in_public_message">Hvis du aktiverer denne funksjonen, vil appens interne database og vedlagte filer bli flyttet til appens offentlige mappe (Android/media/com.klaver.notes). I kombinasjon med filsynkroniseringsapper kan dette brukes til å synkronisere Notes-data mellom flere enheter.</string>
+    <string name="data_in_public_message">Hvis du aktiverer denne funksjonen, vil appens interne database og vedlagte filer bli flyttet til appens offentlige mappe (Android/media/com.klaver.notes).</string>
     <string name="database">Database</string>
     <string name="database_dump_created">Ubehandlet databasedump opprettet i \'%1$s\'</string>
     <string name="date">Dato</string>

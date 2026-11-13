@@ -92,7 +92,7 @@
     <string name="creation_date">建立時間</string>
     <string name="daily">每天</string>
     <string name="data_in_public">將資料儲存在公共資料夾中</string>
-    <string name="data_in_public_message">啟用此功能，應用程式的內部資料庫和附件將被移至應用程式的公開資料夾（Android/media/com.klaver.notes）中。與檔案同步應用程式組合，這可用於同步多個裝置之間的資料。</string>
+    <string name="data_in_public_message">啟用此功能，應用程式的內部資料庫和附件將被移至應用程式的公開資料夾（Android/media/com.klaver.notes）中。</string>
     <string name="database">資料庫</string>
     <string name="database_dump_created">原始資料庫轉儲檔建立於 \'%1$s\'</string>
     <string name="date">日期</string>

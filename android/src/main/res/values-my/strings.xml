@@ -92,7 +92,7 @@
     <string name="creation_date">ဖန်တီးခဲ့သည်</string>
     <string name="daily">နေ့တိုင်း</string>
     <string name="data_in_public">ဒေတာကို အများပြည်သူ ဖိုလ်ဒါတွင် သိမ်းဆည်းပါ။</string>
-    <string name="data_in_public_message">ဤအင်္ဂါရပ်ကို ဖွင့်ထားခြင်းဖြင့် အက်ပ်၏ အတွင်းဒေတာဘေ့စ်နှင့် ပူးတွဲထားသော ဖိုင်များအားလုံးကို အက်ပ်၏ public ဖိုလ်ဒါ (Android/media/com.klaver.notes) သို့ ရွှေ့ပြောင်းသွားမည်ဖြစ်သည်။ ဖိုင်ညှိနှိုင်းအက်ပ်များနှင့် တွဲဖက်အသုံးပြုခြင်းဖြင့် Notes ဒေတာများကို စက်ပစ္စည်းများအကြား ညှိနှိုင်းနိုင်ပါသည်။</string>
+    <string name="data_in_public_message">ဤအင်္ဂါရပ်ကို ဖွင့်ထားခြင်းဖြင့် အက်ပ်၏ အတွင်းဒေတာဘေ့စ်နှင့် ပူးတွဲထားသော ဖိုင်များအားလုံးကို အက်ပ်၏ public ဖိုလ်ဒါ (Android/media/com.klaver.notes) သို့ ရွှေ့ပြောင်းသွားမည်ဖြစ်သည်။</string>
     <string name="database">ဒေတာဘေ့စ်</string>
     <string name="database_dump_created">Raw ဒေတာဘေ့စ် dump ကို \'%1$s\' တွင် ဖန်တီးထားသည်။</string>
     <string name="date">နေ့ရက်</string>

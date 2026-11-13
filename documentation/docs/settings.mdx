@@ -101,8 +101,9 @@ To use the same app configuration across multiple devices:
 ## Store Data in Public Folder
 
 By default, Notes uses internal (app-private) storage to store its database and media attachments.
-You can optionally choose to store app data in the public folder (`Android/media/com.klaver.notes`).
-This is useful if you use synchronization tools like FolderSync or Syncthing to sync Notes data across devices.
+You can optionally choose to store app data in the public folder (`Android/media/com.klaver.notes`), where a file manager can reach it.
+
+Don't use this folder to synchronise your notes with a file synchronisation tool: Notes can't follow a database that another tool replaces, and notes can be lost. To have your notes on your computer, use the synchronisation of Notes itself (see [Pairing and Synchronisation](./linux-app/pairing-and-sync.mdx)).
 
 To switch storage location:
 1. Open Settings

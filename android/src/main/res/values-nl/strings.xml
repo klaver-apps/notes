@@ -92,7 +92,7 @@
     <string name="creation_date">Gemaakt</string>
     <string name="daily">Dagelijks</string>
     <string name="data_in_public">Gegevens opslaan in de openbare map</string>
-    <string name="data_in_public_message">Als je deze optie inschakelt, worden de interne database en de bijgevoegde bestanden van de app verplaatst naar de openbare map van de app (Android/media/com.klaver.notes). In combinatie met apps voor bestandssynchronisatie kun je dit gebruiken om Notes-gegevens tussen meerdere apparaten te synchroniseren.</string>
+    <string name="data_in_public_message">Als je deze optie inschakelt, worden de interne database en de bijgevoegde bestanden van de app verplaatst naar de openbare map van de app (Android/media/com.klaver.notes).</string>
     <string name="database">Database</string>
     <string name="database_dump_created">Onbewerkte databasedump aangemaakt in \'%1$s\'</string>
     <string name="date">Datum</string>

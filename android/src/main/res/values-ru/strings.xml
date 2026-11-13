@@ -95,7 +95,7 @@
     <string name="creation_date">Создано</string>
     <string name="daily">Дни</string>
     <string name="data_in_public">Сохранять данные в общедоступной папке</string>
-    <string name="data_in_public_message">При включении этой функции внутренняя база данных приложения и прикрепленные файлы будут перенесены в его общедоступную папку (Android/media/com.klaver.notes). Это позволит синхронизировать данные Notes между устройствами с помощью приложений для синхронизации файлов.</string>
+    <string name="data_in_public_message">При включении этой функции внутренняя база данных приложения и прикрепленные файлы будут перенесены в его общедоступную папку (Android/media/com.klaver.notes).</string>
     <string name="database">База данных</string>
     <string name="database_dump_created">Необработанный дамп базы данных, созданный в «»%1$s</string>
     <string name="date">Дата</string>

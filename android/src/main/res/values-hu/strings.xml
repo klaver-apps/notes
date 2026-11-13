@@ -92,7 +92,7 @@
     <string name="creation_date">Létrehozva</string>
     <string name="daily">Naponta</string>
     <string name="data_in_public">Adatok tárolása a nyilvános mappában</string>
-    <string name="data_in_public_message">Ha ezt engedélyezed, az alkalmazás belső adatbázisa és a csatolt fájlok átkerülnek az alkalmazás nyilvános mappájába (Android/media/com.klaver.notes). Fájlszinkronizáló alkalmazásokkal együtt használva ez lehetővé teszi a Notes-adatok több eszköz közötti szinkronizálását.</string>
+    <string name="data_in_public_message">Ha ezt engedélyezed, az alkalmazás belső adatbázisa és a csatolt fájlok átkerülnek az alkalmazás nyilvános mappájába (Android/media/com.klaver.notes).</string>
     <string name="database">Adatbázis</string>
     <string name="database_dump_created">A „\'%1$s\'” mappában létrehozott nyers adatbázis-kivonat</string>
     <string name="date">Dátum</string>

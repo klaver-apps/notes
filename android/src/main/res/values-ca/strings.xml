@@ -95,7 +95,7 @@
     <string name="creation_date">Creat</string>
     <string name="daily">Diàriament</string>
     <string name="data_in_public">Emmagatzema les dades en una carpeta publica</string>
-    <string name="data_in_public_message">En habilitar això, la base de dades interna de l\'aplicació i els fitxers adjunts es traslladaran a la carpeta pública de l\'aplicació (Android/media/com.klaver.notes). En combinació amb aplicacions de sincronització de fitxers, això es pot utilitzar per sincronitzar les dades de Notes entre diversos dispositius.</string>
+    <string name="data_in_public_message">En habilitar això, la base de dades interna de l\'aplicació i els fitxers adjunts es traslladaran a la carpeta pública de l\'aplicació (Android/media/com.klaver.notes).</string>
     <string name="database">Base de dades</string>
     <string name="database_dump_created">Còpia de seguretat bruta de la base de dades creada a \'\'\'%1$s</string>
     <string name="date">Data</string>
