@@ -214,7 +214,8 @@ choisi par le système, aucune annonce) ou `--no-sync` (aucun réseau).
 # Sans fenêtre, comme les tests : port libre, pas d'annonce
 desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai --sync-port 0 --no-discovery &
 
-# Commandes envoyées à l'app déjà lancée avec ce dossier de données (code 0 : ok, 1 : refus, 3 : aucune app lancée)
+# Commandes envoyées à l'app déjà lancée avec ce dossier de données (code 0 : ok, 1 : refus, 3 : aucune app lancée) ;
+# « pairing open », « pairing accept » et « data dump » sont refusées sur le vrai dossier de l'utilisateur (sous-étape 21)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control status        # JSON : port, appairage en cours, appareils
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing open"
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "pairing accept 123456"   # le code affiché par status
