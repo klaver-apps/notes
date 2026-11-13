@@ -94,6 +94,23 @@ class DevicesScreenTest {
             darkTheme = true,
         )
 
+    /** `sync/devices.json` can't be read: said, instead of "No paired device" (sous-étape 25). */
+    @Test
+    fun devicesUnreadableLight() =
+        capture("Devices_unreadable_light", base.copy(devicesUnreadable = true), darkTheme = false)
+
+    @Test
+    fun aListOfDevicesThatCanNotBeReadIsNotShownAsEmpty() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            setContent {
+                Themed(darkTheme = false) {
+                    DevicesScreen(base.copy(devicesUnreadable = true), {}, {}, {}, {})
+                }
+            }
+            onNodeWithText("No paired device").assertDoesNotExist()
+            onNodeWithText("The paired devices can’t be read", substring = true).assertIsDisplayed()
+        }
+
     @Test
     fun aLongFileOnItsWayShowsHowFarItIs() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {

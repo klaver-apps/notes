@@ -203,6 +203,13 @@ enum class Refusal {
     /** Another pairing is going on. */
     BUSY,
 
+    /**
+     * The device that listens can't tell now whether it is paired with this one, or can't note that
+     * it is forgotten: its list of devices can't be read, or written. Nothing is to be forgotten:
+     * to try again later (sous-étape 25). A device of before reads it as [OTHER].
+     */
+    UNAVAILABLE,
+
     /** A reason added by a newer version. */
     OTHER,
 }

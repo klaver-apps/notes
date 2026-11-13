@@ -213,6 +213,38 @@ class SyncServiceTest {
         phone.connect(computer, address).close()
     }
 
+    /**
+     * Revue 24, anomaly 2 (corrected by the sous-étape 25): `sync/devices.json` can't be read when
+     * the app starts. The computer used to take its paired phone for a stranger ("not paired": the
+     * phone then removed the computer), and its screen said "No paired device".
+     */
+    @Test
+    fun aListOfDevicesThatCanNotBeReadIsSaidAndNoPhoneIsToldItWasForgotten() {
+        service.start()
+        val computer = pair()
+        service.close()
+        val file = File(dataDir, "sync/devices.json")
+        val rights = Files.getPosixFilePermissions(file.toPath())
+        Files.setPosixFilePermissions(file.toPath(), emptySet())
+        try {
+            service = SyncService(dataDir, SyncOptions(port = 0, discovery = false))
+            service.start()
+            assertTrue(service.state.value.devicesUnreadable)
+            assertEquals(
+                Refusal.UNAVAILABLE,
+                assertThrows(RefusedException::class.java) { phone.connect(computer, address) }
+                    .refusal,
+            )
+        } finally {
+            Files.setPosixFilePermissions(file.toPath(), rights)
+        }
+        // Readable again: the phone is known as before, and the screen shows it
+        phone.connect(computer, address).use {
+            waitUntil { service.state.value.devices.singleOrNull()?.connected == true }
+        }
+        assertFalse(service.state.value.devicesUnreadable)
+    }
+
     @Test
     fun aPortAlreadyTakenIsToldNotThrown() {
         service.start()

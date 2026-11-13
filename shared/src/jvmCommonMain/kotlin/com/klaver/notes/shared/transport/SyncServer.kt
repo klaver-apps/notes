@@ -179,6 +179,10 @@ class SyncServer(
         }
         when {
             version == null -> refuse(Refusal.VERSION)
+            // The list of the devices can't be read now: nobody is known, which doesn't mean that
+            // the device was forgotten. It must not be told so (it would forget this one)
+            purpose != ChannelPurpose.PAIR && purpose != null && !devices.canBeRead() ->
+                refuse(Refusal.UNAVAILABLE)
             purpose == ChannelPurpose.CONNECT -> {
                 val known = devices.get(peer.id)?.takeIf { it.hasKey(peerKey) }
                 if (known == null) return refuse(Refusal.UNPAIRED)
@@ -190,8 +194,13 @@ class SyncServer(
                 val known = devices.get(peer.id)?.takeIf { it.hasKey(peerKey) }
                 // Forgotten already: that is what it wanted
                 if (known == null) return refuse(Refusal.UNPAIRED)
-                // (its channel, if one is open, is closed by the listener of the devices)
-                devices.remove(peer.id)
+                try {
+                    // (its channel, if one is open, is closed by the listener of the devices)
+                    devices.remove(peer.id)
+                } catch (_: IOException) {
+                    // The list can't be written: the device is still in it, and is told so
+                    return refuse(Refusal.UNAVAILABLE)
+                }
                 channel.send(hello())
                 channel.closeAfterDelivery(timings.closeMillis)
             }

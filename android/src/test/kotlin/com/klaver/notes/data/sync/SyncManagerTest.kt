@@ -22,6 +22,7 @@ import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
 import com.klaver.notes.shared.transport.PairedDevice
 import com.klaver.notes.shared.transport.PairingSession
+import com.klaver.notes.shared.transport.Refusal
 import com.klaver.notes.test.FakeAndroidKeyStore
 import java.io.File
 import java.net.InetAddress
@@ -403,6 +404,32 @@ class SyncManagerTest {
         runBlocking { assertNotNull(database.getSyncDao().getDevice(paired.id)) }
         assertEquals("Reste sur le téléphone", title(identity))
         assertEquals(emptyMap<String, DeviceSyncStatus>(), manager.status.value)
+    }
+
+    /**
+     * Revue 24, anomaly 2 (`app-linux-synchro/24-rapport-revue.md`), corrected by the sous-étape
+     * 25: the computer can't read the list of its paired devices when it starts (rights, a failure
+     * of the disk). It used to answer "not paired": the phone removed the computer and said it had
+     * been forgotten, while the computer still had the phone in its file. It now answers that it
+     * can't tell: the phone keeps the pairing and tries again.
+     */
+    @Test
+    fun `a computer that can't read its paired devices now is not taken for one that forgot the phone`() {
+        val paired = pair()
+        val identity = insert("Du téléphone")
+        computer.devices.readable = false
+        manager.start()
+        manager.onForeground()
+
+        assertEquals(Refusal.UNAVAILABLE, computer.refusals.poll(10, TimeUnit.SECONDS))
+        await("said unreachable") { status()?.problem == SyncProblem.UNREACHABLE }
+        assertEquals(listOf(paired.id), devices.paired.all().map { it.id })
+        assertEquals(emptyList<PairedDevice>(), forgotten.toList())
+
+        // The list can be read again: the synchronisation goes on, nothing was to pair again
+        computer.devices.readable = true
+        await("up to date") { status()?.upToDate == true }
+        assertEquals("Du téléphone", computerStore.note(identity)?.title)
     }
 
     /**
