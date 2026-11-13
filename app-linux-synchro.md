@@ -65,9 +65,13 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
   l'utilisateur. Suite : 22 (revue fable) faite, 23 (corrections, fable / high), puis revue par **opus** qui ne modifie aucun code et
   écrit seulement un rapport ; ce rapport est ensuite **évalué par fable** (chaque anomalie confirmée par une preuve ou écartée), et
   seules les anomalies confirmées par fable vont dans la sous-étape de corrections suivante (choix de l'utilisateur, 2026-11-13).
-- **Décision de l'utilisateur (2026-11-13)** : la prochaine sous-étape de corrections (après l'évaluation par fable du rapport de la
-  24) ferme aussi les deux cas laissés ouverts par la 23, par une migration Room 16 (repères d'envoi `sentRevision` / `seenRevision`
-  gardés sur le téléphone), test rouge d'abord, sauvegardes de référence refaites (`AndroidDatabase`, `NOTES_RECORD_FIXTURES=1`).
+- **Décisions de l'utilisateur (2026-11-13, après le rapport de la 24)** :
+  - **pas de migration Room 16** (décision précédente annulée) : les deux cas laissés ouverts par la 23 sont documentés comme limites
+    connues, et le site ne promet plus que rien n'est perdu dans ces cas (`pairing-and-sync.mdx`) ;
+  - **retirer les conseils de synchronisation par un outil tiers** (FolderSync, Syncthing) hérités de NotallyX : textes de l'option
+    « Store data in public folder » dans l'app (`data_in_public_message`, traductions) et sur le site (`settings.mdx`, `backups.mdx`) ;
+    l'option reste ; la seule synchro est celle de Notes ;
+  - **corriger `devices.json` illisible** : le PC répond « indisponible » et non « non appairé ».
 - **Deux téléphones peuvent être branchés** : toujours `adb -s` et `ANDROID_SERIAL=$PIXEL7_SERIAL` (`installDebug` sans série installe
   partout). Pixel 9a : rien sans l'accord de l'utilisateur ; il décidera lui-même d'y installer la nouvelle version (base 13 → 15).
 - **Réponses et règles de l'utilisateur** :
