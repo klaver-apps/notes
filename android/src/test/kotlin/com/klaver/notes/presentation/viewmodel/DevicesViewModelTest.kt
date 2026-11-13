@@ -88,6 +88,14 @@ class DevicesViewModelTest {
         model.acceptPairing()
         onComputer.accept()
         await { it.pairing == null && it.paired?.size == 1 }
+        // Paired on the computer too before going on: under load it can keep the phone a moment
+        // after the phone (a "Forget" sent before was refused as from an unknown device, and the
+        // computer kept the phone)
+        val end = System.currentTimeMillis() + TIMEOUT_MILLIS
+        while (computer.devices.all().isEmpty() && System.currentTimeMillis() < end) {
+            Thread.sleep(20)
+        }
+        assertEquals(1, computer.devices.all().size)
         computer.server.pairingOpen = false
     }
 

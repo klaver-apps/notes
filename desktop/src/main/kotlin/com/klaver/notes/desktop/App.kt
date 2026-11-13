@@ -95,6 +95,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
@@ -243,11 +244,7 @@ private fun WindowContent(
         LaunchedEffect(lock, thumbnails) {
             // Seulement quand elles se reverrouillent : pas au lancement (déjà verrouillées), où
             // les images des autres cartes se chargent
-            var wasLocked = lock.hiddenNotesLocked.value
-            lock.hiddenNotesLocked.collect { locked ->
-                if (locked && !wasLocked) thumbnails?.clear()
-                wasLocked = locked
-            }
+            lock.hiddenNotesRelocks.drop(1).collect { thumbnails?.clear() }
         }
         val snackbar = remember { SnackbarHostState() }
         val rootFocus = remember { FocusRequester() }

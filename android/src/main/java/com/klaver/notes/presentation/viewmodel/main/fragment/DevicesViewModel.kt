@@ -114,6 +114,12 @@ class DevicesViewModel(
 
     /** Where each paired device was last looked for, not to ask the same place twice. */
     private val checked = HashMap<String, InetSocketAddress?>()
+
+    /**
+     * The last check of each device: the answer of an older one, late (under load), never replaces
+     * what a newer one found (an incompatible version seen by a new discovery, sous-étape 21).
+     */
+    private val lastCheck = HashMap<String, Any>()
     private var session: PairingSession? = null
     private var pairingJob: Job? = null
     private val pairedListener: (List<PairedDevice>) -> Unit = {
@@ -221,6 +227,8 @@ class DevicesViewModel(
                 ?: device.host?.let { InetSocketAddress(it, device.port) }
         if (checked.containsKey(device.id) && checked[device.id] == address) return
         checked[device.id] = address
+        val token = Any()
+        lastCheck[device.id] = token
         val manager = manager
         if (manager != null && managed) {
             // The synchronisation reaches the device itself: it is told where it was just seen
@@ -255,7 +263,7 @@ class DevicesViewModel(
                         DeviceStatus.UNREACHABLE
                     }
                 }
-            if (status != null && checked[device.id] == address) setStatus(device.id, status)
+            if (status != null && lastCheck[device.id] === token) setStatus(device.id, status)
         }
     }
 
