@@ -213,6 +213,11 @@ class ControlSocket(
 
     internal fun execute(command: String): String {
         val words = command.split(Regex("\\s+"), limit = 3)
+        // Only the commands listed (the help of `--control` is made of the list): it can't
+        // forget one
+        if (words[0] !in KEYS && "${words[0]} ${words.getOrNull(1)}" !in KEYS) {
+            throw unknown(command)
+        }
         fun ok(done: Boolean, otherwise: String) = if (done) "ok" else "error: $otherwise"
         val sync by lazy { service ?: throw IllegalStateException("synchronisation off") }
         return when (words[0]) {
@@ -231,8 +236,7 @@ class ControlSocket(
                         ok(sync.acceptPairing(code), "no pairing with this code")
                     }
                     "reject" -> ok(sync.rejectPairing(), "no pairing")
-                    else ->
-                        throw IllegalArgumentException("pairing open|close|accept <code>|reject")
+                    else -> throw unknown(command)
                 }
             "forget" -> {
                 val id = requireNotNull(words.getOrNull(1)) { "identity missing" }
@@ -244,7 +248,7 @@ class ControlSocket(
                         val millis = words.getOrNull(2)?.toLongOrNull() ?: DEFAULT_WAIT_MILLIS
                         ok(sync.awaitSettled(millis), "not up to date")
                     }
-                    else -> throw IllegalArgumentException("sync wait [<ms>]")
+                    else -> throw unknown(command)
                 }
             "note",
             "label",
@@ -262,16 +266,13 @@ class ControlSocket(
                     "show-unfocused" -> ok(app.window(AppRequest.SHOW_UNFOCUSED), "no window")
                     "close" -> ok(app.window(AppRequest.CLOSE_WINDOW), "no window")
                     "status" -> "ok\n" + app.statusJson()
-                    else ->
-                        throw IllegalArgumentException(
-                            "window show|new-note|show-unfocused|close|status"
-                        )
+                    else -> throw unknown(command)
                 }
             }
             "reminders" -> {
                 val app = app ?: return "error: no reminders"
                 val action = words.getOrNull(1)
-                require(action == "status" || action == "close") { "reminders status|close" }
+                if (action != "status" && action != "close") throw unknown(command)
                 app.reminders(action)?.let { "ok\n$it".trimEnd() } ?: "error: no reminders"
             }
             "quit" -> {
@@ -289,10 +290,10 @@ class ControlSocket(
                     "status" -> "ok\n" + storage.statusJson()
                     // Every note in clear, hidden ones included: trials only
                     "dump" -> if (userData) NOT_ON_USER_DATA else "ok\n" + storage.dumpJson()
-                    else -> throw IllegalArgumentException("data status|dump")
+                    else -> throw unknown(command)
                 }
             }
-            else -> throw IllegalArgumentException("unknown command: ${words[0]}")
+            else -> throw unknown(command)
         }
     }
 
@@ -346,10 +347,7 @@ class ControlSocket(
                 "on-save" ->
                     runBlocking { backups.runOnSaveBackup() }?.let { "ok\n${it.path}" }
                         ?: "error: no backup made"
-                else ->
-                    throw IllegalArgumentException(
-                        "backup password|folder|export|restore|restore-all|import|periodic|on-save"
-                    )
+                else -> throw unknown("backup $command")
             }
         } catch (e: WrongBackupPasswordException) {
             "error: wrong password"
@@ -489,7 +487,7 @@ class ControlSocket(
             }
             "edit begin" -> "ok".also { database.editing.begin(argument) }
             "edit end" -> "ok".also { database.editing.end(argument) }
-            else -> throw IllegalArgumentException("unknown command: $what $action")
+            else -> throw unknown("$what $action")
         }
     }
 
@@ -544,6 +542,72 @@ class ControlSocket(
     companion object {
         private const val SOCKET_NAME = "control.sock"
         private const val NOT_ON_USER_DATA = "error: not on the data of the user"
+
+        /**
+         * Every command the app answers, as `--help` lists them (`LaunchOptions.USAGE` is made of
+         * this list): any other is refused as unknown (`ControlSocketTest` checks that each one is
+         * answered). See the comment of the class for what they do.
+         */
+        val COMMANDS =
+            listOf(
+                "status",
+                "pairing open",
+                "pairing close",
+                "pairing accept <code>",
+                "pairing reject",
+                "forget <identity>",
+                "sync wait [<ms>]",
+                "data status",
+                "data dump",
+                "window show",
+                "window new-note",
+                "window show-unfocused",
+                "window close",
+                "window status",
+                "reminders status",
+                "reminders close",
+                "quit",
+                "ping",
+            )
+
+        /** The commands of the trials, refused on the data of the user (as `data dump`). */
+        val TRIAL_COMMANDS =
+            listOf(
+                "note create <json>",
+                "note update <id> <json>",
+                "note delete <id>",
+                "note get <id>",
+                "label add <text>",
+                "label rename <json>",
+                "label delete <text>",
+                "attachment add <kind> <path>",
+                "attachment info <kind> <name>",
+                "attachment record-synthetic <seconds> [<hz>]",
+                "attachment probe <name> [<hz>]",
+                "edit begin <id>",
+                "edit end <id>",
+                "backup password <text>",
+                "backup folder <path>",
+                "backup export <file>",
+                "backup restore <file>[<tab><password>]",
+                "backup restore-all <file>[<tab><password>]",
+                "backup import <source> <path>",
+                "backup periodic",
+                "backup on-save",
+            )
+
+        /** The words that name a command of [COMMANDS] or [TRIAL_COMMANDS], before its values. */
+        internal fun key(syntax: String): String =
+            syntax
+                .split(' ')
+                .takeWhile { !it.startsWith("<") && !it.startsWith("[") }
+                .joinToString(" ")
+
+        private val KEYS = (COMMANDS + TRIAL_COMMANDS).mapTo(HashSet(), ::key)
+
+        private fun unknown(command: String) =
+            IllegalArgumentException("unknown command: $command (notes-desktop --help)")
+
         private const val DEFAULT_WAIT_MILLIS = 30_000L
         private const val MILLIS = 1000.0
         private const val POLL_MILLIS = 5L

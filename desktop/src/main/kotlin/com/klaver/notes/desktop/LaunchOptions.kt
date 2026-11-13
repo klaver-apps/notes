@@ -2,6 +2,7 @@ package com.klaver.notes.desktop
 
 import com.klaver.notes.desktop.ardoise.ArdoiseThemeMode
 import com.klaver.notes.desktop.data.KeyStorePreference
+import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.shared.transport.SyncTransport
 import java.io.File
 
@@ -18,7 +19,8 @@ import java.io.File
  * --no-sync                 n'écoute pas le réseau du tout
  * --devices                 ouvre la fenêtre sur l'écran des appareils
  * --settings                ouvre la fenêtre sur les réglages
- * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données
+ * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données (liste :
+ *                           ControlSocket.COMMANDS et TRIAL_COMMANDS, reprise par l'aide)
  * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
  * --sample-data             remplit une base vide avec le jeu de notes d'essai
  * --theme <choix>           thème forcé : system (celui de la session), light ou dark ; sans : celui des réglages
@@ -55,6 +57,27 @@ data class LaunchOptions(
     companion object {
         const val DEFAULT_CAPTURE_DELAY_MILLIS = 1500L
 
+        private const val HELP_INDENT = 40
+        private const val HELP_WIDTH = 108
+
+        /** [syntaxes] separated by " | ", in lines indented under the descriptions of the help. */
+        private fun commands(syntaxes: List<String>): String {
+            val lines = ArrayList<String>()
+            var line = StringBuilder()
+            for ((index, syntax) in syntaxes.withIndex()) {
+                val item = if (index < syntaxes.size - 1) "$syntax |" else syntax
+                if (line.isNotEmpty() && HELP_INDENT + line.length + 1 + item.length > HELP_WIDTH) {
+                    lines += line.toString()
+                    line = StringBuilder()
+                }
+                if (line.isNotEmpty()) line.append(' ')
+                line.append(item)
+            }
+            if (line.isNotEmpty()) lines += line.toString()
+            // The indentation of the help, which trimIndent() then takes 12 spaces of
+            return lines.joinToString("\n") { " ".repeat(HELP_INDENT + 12) + it }
+        }
+
         val USAGE =
             """
             Usage : notes-desktop [options]
@@ -68,13 +91,11 @@ data class LaunchOptions(
               --devices                 ouvre la fenêtre sur l'écran des appareils
               --settings                ouvre la fenêtre sur les réglages
               --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
-                                        status | pairing open | pairing close | pairing accept <code> |
-                                        pairing reject | forget <identité> | sync wait [<ms>] |
-                                        data status | data dump | window show | window new-note |
-                                        window status | quit ; pour les essais (jamais sur les données
-                                        de l'utilisateur) : note create|update|delete|get, label
-                                        add|rename|delete, attachment add|info, edit begin|end
-                                        (voir ControlSocket)
+${commands(ControlSocket.COMMANDS)}
+                                        pour les essais (refusées sur les données de l'utilisateur, comme
+                                        pairing open, pairing accept et data dump) :
+${commands(ControlSocket.TRIAL_COMMANDS)}
+                                        (ce que fait chacune : commentaire de ControlSocket)
               --key-store <choix>       où garder la clé des données : auto (défaut : le portefeuille du bureau
                                         pour le dossier de données de l'utilisateur, un fichier sinon), wallet
                                         ou file (défaut : ${'$'}${KeyStorePreference.ENV})
