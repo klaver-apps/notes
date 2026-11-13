@@ -94,7 +94,23 @@ Aucune pendant la sous-étape.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Avancement
+
+- [x] 1. Récepteur de debug (`32fa9553`) : `android:permission="android.permission.DUMP"`, `SyncDebugFiles.resolve` (nom simple de
+  `files/sync-debug/` seulement) ; `SyncDebugReceiverTest` (`android/src/testDebug`) : 3/4 rouges avant, 4/4 verts après.
+  Vérification sur le Pixel 7 : à faire (téléphone non branché au début de la sous-étape).
+- [x] 2. `--control` sur le vrai dossier (`c37a55c8`) : `data dump`, `pairing open`, `pairing accept` refusés sur le vrai dossier
+  (paramètre `userData` de `ControlSocket`) ; `ControlSocketTest` : scénario du rapport rouge avant (dump avec « Codes de la
+  maison »), vert après.
+- [ ] 3. Tests sensibles au temps
+- [ ] 4. `--help`
+- [x] 5. Liens amont (`9f1604d7`) : site (url, baseUrl, liens d'édition et GitHub retirés), README, FAQ, contribution,
+  confidentialité, TRANSLATIONS ; l'app n'envoie aucun rapport (rien dans le code) ; site construit sans lien cassé.
+- [ ] 6. Suppressions sans appareil appairé
+- [ ] 7. Clé en fichier
+- [ ] 8. Permissions du dossier de données
+- [ ] 9. Divers
+- [ ] 10. Pièces jointes renommées à la restauration Android
 
 ## Questions pour l'utilisateur
 
