@@ -309,7 +309,8 @@ glisser-déposer `ListDrag`) ; `NoteEditorState.list` les relie à la note (hist
   `NoteEditorState(listSorting = …)`, à brancher sur les réglages (14).
 - **Clavier** (dans un élément) : Entrée (élément après), Retour arrière dans un élément vide (supprimé), Tab / Maj+Tab
   (indenter, désindenter), Alt+↑ / Alt+↓ (déplacer), Ctrl+Entrée (cocher), ↑ / ↓ (élément précédent, suivant). Souris : poignée
-  (survol) pour glisser, décalage latéral pour indenter.
+  (survol) pour glisser, décalage latéral pour indenter (une tâche seulement sur place : déplacée, elle reste une tâche, 17f,
+  comme sur Android).
 - Détails (choix, limites, ce que la suite doit savoir) : `app-linux-synchro/11-desktop-editeur-listes.md`.
 
 ### Pièces jointes (desktop)
