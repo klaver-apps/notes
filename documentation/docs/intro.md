@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Introduction to Notes
 
-Welcome to the official documentation for **Notes**, a minimalistic yet powerful note-taking app for Android.
+Welcome to the official documentation for **Notes**, a minimalistic yet powerful note-taking app for Android, with a companion app for Linux computers.
 
 ![Notes Logo](/img/logo.png)
 
@@ -28,10 +28,13 @@ Whether you need to jot down quick thoughts, create detailed task lists, or orga
 - **Audio Notes**: Create quick audio recordings
 - **Customization**: Extensive preferences to adjust the app to your liking
 - **Import from Other Apps**: Import notes from Google Keep, Evernote, Quillpad, Markdown, JSON, and plain text files
+- **Linux App**: The same notes on your Linux computer, synchronised with your phone over your local network, without a server or an account
 
 ## Getting Started
 
 Ready to start using Notes? Check out our [Quick Start Guide](./quick-start.md) to learn the basics.
+
+To use Notes on your computer too, see [Install the Linux App](./linux-app/installation.mdx), then [Pairing and Synchronisation](./linux-app/pairing-and-sync.mdx).
 
 
 ## Features Overview
@@ -153,6 +156,7 @@ For more detailed information about specific features, check out the following p
 - ⚙️ [Settings](settings.mdx)
 - 🛠️ [Customizing Edit Actions](features/edit-actions.mdx)
 - ⬇️ [Import from Other Apps](features/import-other-apps.mdx)
+- 🐧 [Linux App](linux-app/installation.mdx) and its [synchronisation with your phone](linux-app/pairing-and-sync.mdx)
 
 ## Contributing
 

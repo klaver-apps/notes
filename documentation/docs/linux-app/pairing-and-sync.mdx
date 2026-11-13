@@ -1,0 +1,90 @@
+---
+title: 🔄 Pairing and Synchronisation
+description: Pair your phone with the Linux app and keep your notes in sync on your local network
+sidebar_position: 2
+---
+
+# Pairing and Synchronisation
+
+Notes on your phone and Notes on your Linux computer keep the same notes, directly over your **local network**, the way KDE Connect does: no server, no account, no cloud. Nothing goes through the Internet.
+
+## Before you start
+
+- **Both devices on the same local network**, usually the same Wi-Fi. The phone never looks for your computer over the mobile network.
+- **Notes running on the computer**, with its window open or only in the system tray (see [Install the Linux App](./installation.mdx#system-tray-and-closing-the-window)).
+- **The firewall of the computer** lets the phone in: port **47231/tcp** for the synchronisation and **5353/udp** (mDNS) for the phone to find the computer. See [Troubleshooting](./troubleshooting.mdx#firewall).
+- **On the phone**, Notes asks for the access to the **local network** (Android 17 and later) when you open its **Devices** screen: allow it. On systems that let you turn off the network of each app (such as GrapheneOS), Notes also needs the **Network** permission.
+
+## Pair the phone with the computer
+
+Pairing is done once. Each device then remembers the key of the other one.
+
+1. **On the computer**, open **Settings › Synchronisation › Devices**. Keep this screen open: pairing requests are only accepted while it is shown. It says under which name the computer is visible on the local network.
+2. **On the phone**, open Notes, then **⋮ › Settings › Synchronisation › Devices**. After a few seconds, the computer appears under **Nearby devices**, with **Tap to pair**.
+3. **On the phone**, tap the computer. The phone shows **Pair with &lt;computer&gt;** and a six-digit code; the computer shows **"&lt;phone&gt;" asks to be paired** and a code.
+4. **Check that both codes are the same.** If they differ, refuse: another device could be in the way.
+5. Tap **Pair** on the phone, then click **Pair** on the computer. The phone says **Paired with &lt;computer&gt;**, the computer says **Pairing done**.
+
+The synchronisation starts right away. Both **Devices** screens show its state: **Connected**, **Synchronising…** (with the progress of a large file), **Up to date**, or the time of the last synchronisation.
+
+:::tip The computer is not in the list?
+Tap **Add by address** on the phone and type the IP address of the computer on your Wi-Fi (for example `192.168.1.20`). Some networks (guest Wi-Fi, some routers) block the discovery but let the connection through. See also [Troubleshooting](./troubleshooting.mdx#the-phone-doesnt-find-the-computer).
+:::
+
+You can pair several computers with the same phone, and several phones with the same computer: every paired device gets every change.
+
+## When the devices synchronise
+
+The phone always starts the connection and the computer always listens: this is what lets the phone synchronise without a permanent notification or a background service.
+
+| Situation | What happens |
+| --- | --- |
+| Notes is open on the phone | Changes go both ways live, in about a second |
+| You leave Notes on the phone | What you changed is sent within a few seconds, without any notification |
+| Notes is closed on the phone | The phone synchronises every 15 minutes or so (the minimum Android allows), when it is on a Wi-Fi network that is not metered; the widgets follow |
+| You open Notes on the phone | It synchronises at once |
+| The computer | Notes listens all the time, also with its window closed, and sends its changes as soon as the phone is connected |
+
+:::note Metered networks
+Android counts some networks as metered, for example a hotspot shared by another phone. On such a network, the background synchronisation of a closed Notes doesn't run: the changes are exchanged the next time you open Notes. Android may also delay the background synchronisation when the phone is idle or saving battery.
+:::
+
+## What is synchronised
+
+- Notes and lists, with their formatting, checked items, subtasks and folded subtasks
+- Titles, colors, pins, labels (also renamed or deleted labels), archived and deleted notes, and notes deleted for good
+- Attachments: images, files and audio recordings (each file is sent once, and a transfer cut in the middle starts again where it stopped)
+- Reminders (see [Reminders on the Linux app](./reminders.mdx))
+- Hidden notes, which stay hidden on both devices (see [Hidden Notes and App Lock](./hidden-notes.mdx))
+
+Settings are **not** synchronised: each device keeps its own theme, sort order, backup folder, lock, and so on.
+
+## Changes made on both devices
+
+Notes merges the changes of both devices line by line, so that **nothing you typed is lost**, even when both devices changed the same note while they were apart:
+
+- Changes to different lines, items or properties are all kept.
+- If the same line was changed on both devices, both versions are kept, one under the other (for a title: `A / B`). Remove the one you don't want.
+- If a note became a list on one device and was changed on the other, the note keeps the latest version and the other one becomes a separate copy.
+- A note deleted on one device and changed on the other comes back.
+- While a note is open in the editor, the changes received for it wait until you close it; they are then merged with yours.
+
+## Forget a device
+
+- **On the computer**: **Settings › Synchronisation › Devices**, **Forget** next to the phone, then confirm.
+- **On the phone**: **Settings › Synchronisation › Devices**, tap the computer under **Paired devices**, then **Forget**.
+
+Each device tells the other one when it can reach it; otherwise the other one learns it at the next connection (the phone then says **&lt;computer&gt; has forgotten this phone: pair it again**). Forgetting a device doesn't delete any note. To synchronise again, pair the devices again.
+
+## Privacy and security
+
+- The devices only talk to devices you paired, on your local network. There is no server, and nothing is sent to the Internet.
+- The connection is encrypted with TLS 1.3. Each device proves that it holds its own key, and the key of a paired device is checked at every connection: a device that only pretends to be your computer gets nothing.
+- The six-digit code shown on both screens protects the pairing: a device placed between your phone and your computer would show different codes.
+- The content of your notes is never written to the logs.
+
+## Related Features
+
+- [Install the Linux App](./installation.mdx): Install Notes on your computer
+- [Troubleshooting](./troubleshooting.mdx): Firewall, discovery and slow synchronisation
+- [Backups on the Linux App](./backups.mdx): Backups made on one device can be restored on the other

@@ -53,7 +53,21 @@
 * Extensive preferences to adjust views to your liking
 * Actions to quickly remove checked tasks
 * Adaptive android app icon
-* Support for Lollipop devices and up
+* Android 16 and up
+* **Linux app** with the same notes, **synchronised with your phone over your local network**, without a server or an account (see below)
+
+### Linux app and synchronisation
+
+Notes also runs on Linux computers (Compose Desktop, Debian package for amd64). The Linux app has the features of the Android app (rich text, lists with subtasks, labels, attachments and audio recordings, hidden notes, reminders, backups in the same format) and the same look, and lives in the system tray.
+
+The phone and the computer synchronise **directly on the local network**, the way KDE Connect does: pairing by comparing a six-digit code on both screens, then a TLS 1.3 connection between paired devices only (port 47231/tcp, discovery by mDNS). There is no server and no account, and the phone needs no permanent notification: changes go live while Notes is open, when you leave it, and every 15 minutes on Wi-Fi otherwise.
+
+```bash
+./gradlew :desktop:packageDebian                                   # needs a JDK with jlink and jpackage
+sudo apt install ./desktop/build/package/notes-desktop_<version>_amd64.deb
+```
+
+Documentation: [Install the Linux app](documentation/docs/linux-app/installation.mdx), [Pairing and synchronisation](documentation/docs/linux-app/pairing-and-sync.mdx), [Troubleshooting](documentation/docs/linux-app/troubleshooting.mdx) (firewall, discovery).
 
 ---
 
@@ -84,9 +98,9 @@ For details on how to contribute translations and what languages are available, 
 
 If you would like to contribute code yourself, just grab any open issue (that has no other developer assigned yet), leave a comment that you want to work on it and start developing by forking this repo.
 
-The project is a default Android project written in Kotlin, I highly recommend using Android Studio for development. Also be sure to test your changes with an Android device/emulator that uses the same Android SDK Version as defined in the `build.gradle` `targetSdk`.
+The project is written in Kotlin, I highly recommend using Android Studio for development. It has three Gradle modules: `android/` (the Android app), `shared/` (Kotlin Multiplatform code used by both apps: notes as the devices exchange them, merge, synchronisation, transport) and `desktop/` (the Linux app). It builds with the Commons library checked out next to it (`../commons`). Also be sure to test your changes with an Android device/emulator that uses the same Android SDK Version as defined in the `build.gradle` `targetSdk`.
 
-Before submitting your proposed changes as a Pull-Request, make sure all tests are still working (`./gradlew test`), and run `./gradlew ktfmtFormat` for common formatting (also executed automatically as pre-commit hook).
+Before submitting your proposed changes as a Pull-Request, make sure all tests are still working (`./gradlew test`, `./gradlew :shared:allTests :desktop:test`), and run `./gradlew ktfmtFormat` for common formatting (also executed automatically as pre-commit hook). See also the [contributing guide](documentation/docs/contributing.md).
 
 ### Attribution
 Notes is a fork of [NotallyX](https://github.com/Crustack/NotallyX), developed by [Crustack](https://github.com/Crustack).

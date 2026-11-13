@@ -103,6 +103,20 @@ To restore your notes from a backup file:
 
 Notes stores all your notes locally on your device. Your data is not uploaded to any cloud service unless you explicitly use a cloud storage service or WebDAV mount to back up your notes.
 
+If you use the [Linux app](./linux-app/installation.mdx), your notes are also stored on your computer, in `~/.local/share/com.klaver.notes`. There, the whole database and every attachment are always encrypted, with a key kept by KDE Wallet (or, without a wallet, in a file only you can read). Hidden notes and the app lock open with the password of your Linux session, asked by polkit: see [Hidden Notes and App Lock](./linux-app/hidden-notes.mdx).
+
+### Synchronisation on the Local Network
+
+Notes synchronises your phone with the computers you pair with it, **directly on your local network**:
+
+- There is **no server** and no account. Nothing is sent to the Internet, and the phone never synchronises over the mobile network.
+- The phone only connects to devices you paired. Pairing shows the same six-digit code on both screens, which you compare and confirm on both devices.
+- Each connection is encrypted with TLS 1.3, and each device proves that it holds its own key. A device that is not paired gets nothing.
+- The computer listens on port 47231/tcp and announces itself with mDNS (5353/udp) on the local network. The phone never listens on the network and runs no background service: it connects when Notes is open, when you leave it, and every 15 minutes or so on Wi-Fi.
+- The content of the notes is never written to the logs.
+
+See [Pairing and Synchronisation](./linux-app/pairing-and-sync.mdx).
+
 ### Permissions
 
 Notes requires minimal permissions to function:
@@ -112,12 +126,13 @@ Notes requires minimal permissions to function:
 - **Microphone**: Optional, used only when recording audio notes
 - **Alarms**: Optional, used only when setting time-based reminders
 - **Notifications**: Optional, used for reminder notifications and backup alerts
+- **Network** (Internet) and **local network access**: Used only to find and synchronise with the computers you paired, on your local network
 
 You can review and manage these permissions in your Android device's settings.
 
 ### Privacy Considerations
 
-Notes does not collect any personal data, analytics, or usage statistics. Your notes remain entirely private on your device.
+Notes does not collect any personal data, analytics, or usage statistics. Your notes remain entirely private on your devices: they only go to the computers you paired, directly on your local network.
 For the up-to-date privacy policy, see [Privacy Policy](https://github.com/Crustack/NotallyX/blob/main/Privacy-Policy.md).
 
 ## Related Features

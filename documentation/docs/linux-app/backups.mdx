@@ -1,0 +1,53 @@
+---
+title: 💾 Backups on the Linux App
+description: Back up, restore, import and export notes on the Linux app
+sidebar_position: 5
+---
+
+# Backups on the Linux App
+
+The backups of the Linux app have **the format of the backups of Notes on your phone**: a backup made on the computer can be restored on the phone, and a backup made on the phone can be restored on the computer. All of this is in **⋮ › Settings › Backups**.
+
+## Back up
+
+- **Back up now…** writes a backup (a ZIP file) where you choose.
+- **Backups Folder** chooses the folder of the automatic backups. Once it is set:
+  - **Frequency**: never, every day, every week, every month, or every few days. Each automatic backup is a new `NotallyX_Backup_<date>.zip` file.
+  - **Keep**: how many automatic backups are kept; the oldest ones are deleted.
+  - **When leaving a note**: also writes `NotallyX_AutoBackup.zip` each time you leave a note you changed.
+- **Backup Password**: when set, backups are encrypted with AES and protected by this password. It is kept encrypted with the key of your notes, never in the settings file.
+
+Automatic backups are made even when the window is closed, as long as Notes runs in the system tray.
+
+:::tip Keep a backup somewhere else
+The notes of the Linux app are encrypted with a key kept by KDE Wallet. A backup is the way to get your notes back if that key is lost, and the way to move them to another computer. Choose a backup folder on another disk, or one synchronised with your other devices.
+:::
+
+## Restore a backup
+
+1. Click **Restore a backup…** and choose the file: a backup of Notes from the phone or the computer (ZIP), an XML backup of the original Notally app, or a bare Notes database.
+2. If the backup is protected by a password, type it.
+3. Leave **Check for duplicates** checked to skip the notes you already have with exactly the same content.
+
+A restore **only adds notes**: nothing is replaced or deleted. A note of the backup that the computer doesn't know is added as it was; a note that the computer already has (or had, before deleting it) comes back as a separate note. On a computer paired with your phone, the restored notes are then synchronised to the phone like any new note; nothing is deleted or duplicated there.
+
+## Import notes from other apps
+
+**Import Notes from other App** imports the same sources as the phone:
+
+- **Google Keep**: the ZIP file of [Google Takeout](https://takeout.google.com/)
+- **Evernote**: `.enex` files
+- **Quillpad**: its backup ZIP file
+- **Markdown/Plain Text Files**: one file, or a whole folder with **Import a folder**
+- **JSON Files**
+
+See [Import from Other Apps](../features/import-other-apps.mdx) for what each source keeps.
+
+## Export notes
+
+In the editor, or with notes selected in the overview, **⋮ › Export…** saves the notes as **TXT**, **Markdown**, **HTML** or **JSON** files. Export to PDF is not available on the computer: export to HTML, then print it to PDF from your browser.
+
+## Related Features
+
+- [Backups](../features/backups.mdx): Backups on the phone
+- [Pairing and Synchronisation](./pairing-and-sync.mdx): Keep both devices up to date without backups

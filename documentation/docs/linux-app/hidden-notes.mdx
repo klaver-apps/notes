@@ -1,0 +1,55 @@
+---
+title: 🔒 Hidden Notes and App Lock
+description: Hide notes and lock the Linux app with the password of your session
+sidebar_position: 4
+---
+
+# Hidden Notes and App Lock
+
+On the phone, hidden notes open with the screen lock of the phone. On the Linux app, they open with **the password of your Linux session**, the one you type to log in. The app lock works the same way.
+
+Notes never sees your password: it asks **polkit**, the system service that also asks for your password when you change a system setting, and the authentication agent of your desktop shows its usual dialog.
+
+## What you need
+
+- **polkit** (`polkitd`), installed with the package.
+- **The polkit action of Notes**, `/usr/share/polkit-1/actions/com.klaver.notes.policy`, installed by the package. You can check it with:
+
+  ```bash
+  pkaction --action-id com.klaver.notes.unlock
+  ```
+
+- **An authentication agent** running in your session. KDE Plasma and GNOME have one.
+
+Without them, Notes can't ask for the password: it refuses to hide notes and a dialog says why. Notes that are already hidden stay hidden.
+
+## Hidden notes
+
+Hidden notes are synchronised with your phone and stay hidden on both devices: a note hidden on the phone is hidden on the computer, and the other way round.
+
+- **Hide a note**: in the note, open **⋮** and click **Hide**. From the overview, select notes and click **Hide** in the selection menu. The note leaves the list at once, and **Undo** brings it back.
+- **Open the hidden notes**: **⋮ › Hidden notes**, then type the password of your session in the dialog. They have their own **Notes** and **Lists** tabs, their own search, and the **Archived** and **Bin** chips once some hidden notes are archived or deleted. A note created there is hidden.
+- **Show a note again**: in the hidden notes, open the note and click **Unhide** in **⋮**, or select notes and click **Unhide**.
+
+Hidden notes are locked again when you leave their screens, when you minimise or close the window, after **2 minutes** without using the window, and when the app locks. The screens that show them are then closed, the open note is saved first.
+
+Outside of the hidden notes, they appear nowhere: not in the overview, the archive, the bin, the labels, the search, the links between notes or the reminders. The notification of a reminder of a hidden note only says that a hidden note has a reminder; clicking it asks for your password, then opens the note.
+
+## Lock the app
+
+You can also lock the whole app, as on the phone. It is off by default.
+
+1. Open **⋮ › Settings › Security**.
+2. Turn on **Lock app with the session password**. Notes asks for your password once, to make sure it can ask for it later.
+3. Choose **Lock after**: **Leaving the window**, 1, 5 (default) or 15 minutes, or 1 hour without using the window.
+
+When the app is locked, the window only shows **Notes is locked** with an **Unlock** button, which asks for the password of your session. Notes starts locked, and locks again after the delay without any key or mouse movement in the window, or as soon as you leave the window with **Leaving the window**. The synchronisation, the backups and the reminders go on while the app is locked.
+
+:::note
+Like on the phone, hiding a note doesn't encrypt it differently from the others. On the Linux app, the whole database and every attachment are always encrypted on disk, with a key kept by KDE Wallet (or in a file only you can read, without a wallet).
+:::
+
+## Related Features
+
+- [Security and Privacy](../security-privacy.mdx): Hidden notes and lock on the phone
+- [Troubleshooting](./troubleshooting.mdx#hidden-notes-dont-open): When the password dialog doesn't show

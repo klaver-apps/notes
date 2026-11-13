@@ -4,7 +4,10 @@
 
 **Notes** (a fork of [NotallyX](https://github.com/Crustack/NotallyX)) is an open-source, minimalistic, yet feature-rich note-taking Android application built with Kotlin. It provides users with a distraction-free experience for creating text notes, task lists, rich-text formatting, media attachments (images, audio, files), labels, reminders, and encrypted backups.
 
-- **Target Platform**: Android (Min SDK: 36, Compile/Target SDK: 36, JVM Target: 17). SDK levels come from the Commons version catalog (`commonsLibs`).
+The repository also holds a **Linux app** (`desktop/`, Compose Desktop) with the same features and look, and a **Kotlin Multiplatform module** (`shared/`) with the code both apps must share. The phone and the computer synchronise directly on the local network, without a server (pairing, TLS, three-way merge). The plan, the choices and the notes of each part of this work are in `app-linux-synchro.md` and `app-linux-synchro/`.
+
+- **Target Platform**: Android (Min SDK: 36, Compile/Target SDK: 36, JVM Target: 17). SDK levels come from the Commons version catalog (`commonsLibs`). Linux app: same JVM target, runs on the JetBrains Runtime 21 (embedded in its package, a `.deb` for amd64), Linux only (KDE Plasma first).
+- **Gradle modules**: `:android` (the Android app), `:shared` (Kotlin Multiplatform, targets Android and JVM), `:desktop` (the Linux app, depends on `:shared`). Tasks without a module prefix (`ktfmtCheck`, `ktfmtFormat`) run on all of them; `assembleDebug`, `testDebugUnitTest`… only concern `:android`.
 - **Core Architecture**: MVVM (Model-View-ViewModel) architecture backed by Android Jetpack components (Room, Kotlin Coroutines Flow/StateFlow, ViewModel, Navigation Component, WorkManager), Koin Dependency Injection, with ViewBinding and DataBinding.
 - **Key Tenets**: User privacy, offline-first reliability, non-destructive data handling, robust backup/restore mechanisms, and clean Kotlin idioms.
 
@@ -16,13 +19,15 @@
 - **Language**: Kotlin 2.4.20 (Standard Kotlin Idioms, Coroutines, Serialization).
 - **Build System**: Gradle Kotlin DSL (`build.gradle.kts`), Android Gradle Plugin 9.4.1, KSP (`com.google.devtools.ksp`) for Room compiler.
 - **Dependency Injection**: Koin 4.x (`io.insert-koin`) with Koin Compiler Plugin (`io.insert-koin.compiler.plugin`).
-- **Code Formatter**: `ktfmt` with Kotlin standard style (`kotlinLangStyle`).
+- **Code Formatter**: `ktfmt` with Kotlin standard style (`kotlinLangStyle`), on the three modules (pre-commit hook `.scripts/pre-commit`).
+- **Linux app**: Compose Multiplatform 1.12.2 (Compose Desktop, Material 3 under the Ardoise theme), SQLite with whole-file encryption (`io.github.willena:sqlite-jdbc`), zip4j for backups, no other UI or D-Bus library.
 
 ### UI Framework & Conventions
 - **UI System**: Android Views (XML layouts) on the local Commons library (`../commons`, branch `klaver`, composite build) and its Ardoise design system: `NotesApplication` extends `FossifyApp`, activities extend `BaseSimpleActivity` (through `LockedActivity`), `AppTheme` extends `AppTheme.Base`. Use Commons styles (`Widget.Ardoise.*`, `TextAppearance.Ardoise.*`, `SettingsHolder*`), tokens (`@dimen/ardoise_*`, `@color/ardoise_*`, theme attributes), dialogs (`ConfirmationDialog`, `Context.alertDialogBuilder()`), snackbars (`showUndoSnackbar`) and icons (`ardoise_ic_*`, aliases in `values/ardoise_icon_aliases.xml`, white symbols tinted where used). Never copy a token value, a Commons resource or a Commons screen into Notes, and never mask a Commons resource with a Notes resource of the same name: change Commons instead (separate commit on `klaver`).
 - **View Binding**: ViewBinding and DataBinding enabled (`buildFeatures { viewBinding = true; dataBinding = true }`).
 - **Navigation**: Jetpack Navigation Component with NavHostFragment and XML navigation graphs (`navigation.xml`).
 - **Lists**: `RecyclerView` using custom ViewHolders (`*VH`), ListAdapters / custom Adapters (`*Adapter`), and `ItemTouchHelper` for drag-and-drop / swipe interactions.
+- **Linux app UI**: Compose Desktop on Ardoise generated from `../commons` at each build (`:desktop:generateArdoise`, into `desktop/build/generated/ardoise`): theme `ArdoiseTheme`, components `Ardoise*` (`desktop/…/desktop/ardoise/`), tokens and icons (`ArdoiseColors`, `ArdoiseDimens`, `ArdoiseTextStyles`, `ArdoiseIcons`, `NotesIcons`), texts with `stringResource(Res.string.x)` taken from the strings of Notes Android (and of Commons). Never copy a token, an icon, a string or a font into `desktop/`; a text only the computer uses goes into `android/src/main/res/values*/strings.xml` too (commented blocks "app PC", keys `desktop_*`, unused on the phone). Each screen has a model holding its state (`MainModel`, `NoteEditorState`, `ListEditorState`) tested without UI; composables only read its `StateFlow`s and call it. Details: `app-linux-synchro/08-ardoise-compose.md`.
 
 ### State Management & Concurrency
 - **State Holders**: `AndroidViewModel` / `ViewModel` subclasses handling business logic and exposing observable state (injected via Koin `viewModelOf` / `viewModel`).
@@ -41,24 +46,35 @@
   - Optional external storage mode (`dataInPublicFolder`).
   - Strict WAL checkpointing (`pragma WAL_CHECKPOINT(FULL)`) before any database export, backup, or replacement.
 - **Sync tracking (database version 14, 15 for the paired devices)**: SQLite triggers (`data/sync/SyncTracking.kt`, installed each time the database is opened) keep, next to the notes and the labels, a global identity and a revision for each one (`NoteSync`, `LabelSync`), a trace of each one deleted for good (`DeletedNote`, `DeletedLabel`), a counter of changes (`SyncState`) and the SHA-256 of the attachments (`AttachmentHash`), for the synchronisation between devices. `BaseNote` and `Label` are unchanged. Read and write these tables through `SyncDao` only; changes received from another device are applied in `NotesDatabase.applyRemoteChanges`. Never save a note with `INSERT OR REPLACE` (`BaseNoteDao.insert` updates the note if it exists). Details: `app-linux-synchro/03-android-preparation-synchro.md`.
+- **Type Converters**: `Converters.kt` converts complex models (spans, attachments, folders, reminders, labels) to/from JSON strings.
+- **Legacy NotallyX identifiers (never rename)**: the app was renamed from NotallyX (package `com.philkes.notallyx`) to Notes (`com.klaver.notes`) while already installed with real data. These values are persisted on devices, in backups or by the system and must keep their old spelling: `NotesDatabase.DATABASE_NAME` (`NotallyDatabase`), backup file names `NotallyX_AutoBackup*` / `NotallyX_Backup_*`, the Keystore alias `notallyx_database_encryption_key`, the log file `notallyx-logs`, the WorkManager unique work names `com.philkes.notallyx.AutoBackupWork` / `com.philkes.notallyx.AutoRemoveDeletedNotes`, the preference value `START_VIEW_UNLABELED`, intent actions/extras (`com.philkes.notallyx.ACTION_*`, `notallyx.intent.extra.*`) and notification tags/groups (`notallyx.notifications.*`). `workerModule` (`di/AppModule.kt`) maps the old worker class names still stored by WorkManager to the current workers. WorkManager is set up by Koin (`workManagerFactory()` in `NotesApplication`), its androidx.startup initializer is removed in the manifest: with it, the default factory created the workers and could create neither these old names nor a worker whose constructor takes more than `(Context, WorkerParameters)` (`WorkerFactoryTest`, sous-étape 16b).
+
+### Shared Code, Synchronisation & Linux App
+
+Rules for the code shared by both apps:
+- **Where it goes**: `shared/src/commonMain` is pure Kotlin (no JVM, no Android): the note as the devices exchange it, the exchange format, the merge, the session of the synchronisation. `shared/src/jvmCommonMain` holds what needs the JVM but serves both apps (transport and TLS, the runner of the synchronisation, the reading of HTML and Markdown, the dates of the reminders). Never put Android or desktop code in `:shared`.
+- **Behaviour that exists on both sides is changed on both sides, with its tests**: the lists (`ListManager` ported to `desktop/…/editor/list/`), the dates of the reminders (`ReminderTimes` / `ModelExtensions.kt`, compared by `SharedReminderTimesTest`), the backup format (`AndroidDatabase` follows the Room schema), the dates of a save (`Note.datedForSave`).
+- **Exchange format**: a property the devices must share goes into `Note` and both conversions, following the versioning rules of `SyncFormat`; old versions must still be read. Any change of `SyncSession` keeps `SyncSessionSimulationTest` green.
+- **Tests**: `./gradlew :shared:allTests` (JVM and Android targets), `./gradlew :desktop:test`, `./gradlew :desktop:verifyRoborazziJvm` (screenshots of the Linux app, light and dark, in `desktop/src/screenshots`). Tests of the Linux app never touch the session of the user: no real D-Bus bus, wallet, notification, microphone, speakers, file dialog, browser or clipboard (fakes or a private `dbus-daemon`), always a temporary data folder.
+- **Trials**: the Linux app runs on an isolated data folder (`--data-dir`), never on `~/.local/share/com.klaver.notes`; it is driven by `--control` commands (`ControlSocket`), the phone by the debug receiver `SyncDebugReceiver` (`android/src/debug`, debug builds only). End-to-end trials: `scripts/sync-e2e.sh`, `scripts/backup-e2e.sh`.
+
+The parts, from the shared code to the Linux app:
 - **Shared models and merge (`shared/`, module `:shared`)**: pure Kotlin (Kotlin Multiplatform) that Android and the Linux app must understand alike: the note as the devices exchange it (`Note`, converted from and to `BaseNote` by `data/sync/SharedModels.kt`), the versioned exchange format (`SyncFormat`, `SyncMessage`) and the three-way merge (`mergeNote`, `mergeLabels`). `BaseNote` and the Room database stay those of the Android app. A property added to `BaseNote` that the devices must share is also added to `Note` and to both conversions, following the versioning rules of `SyncFormat`. Details: `app-linux-synchro/04-shared-modeles-fusion.md`.
 - **Transport and pairing between devices (`shared/src/jvmCommonMain`, package `shared.transport`)**: how the phone and the Linux app find each other on the local network, get paired and talk: TCP port 47231, TLS 1.3 where each device shows a certificate of its own key, pairing by comparing a six-digit code on both screens, then channels opened to paired devices only (`SyncClient` on the phone, `SyncServer` on the computer, `SyncConnection` for frames of text and bytes, `PairedDeviceStore`). On Android: `data/sync/transport/` (`SyncDevices` from Koin, identity in the Android Keystore, discovery with `NsdManager`, `NetworkPermissions`) and the screen "Devices" (`DevicesFragment`, `DevicesViewModel`, opened from the settings). The app never listens on the network and has no foreground service; it only reaches paired devices of the local network. Never log what the devices exchange. Details: `app-linux-synchro/05-transport-appairage.md`.
 - **Synchronisation (`shared/…/sync/engine`, `android/…/data/sync`, `desktop/…/sync`)**: the same session runs on both devices (`SyncSession`, pure Kotlin: hello, labels, notes by revision, acknowledgements, files by fingerprint, "settled"), driven on a channel by `SyncRunner`, over a `SyncStore` (`AndroidSyncStore` on Room, `DesktopSyncStore` on the desktop database, `MemorySyncStore` as reference and in tests). On Android, `SyncManager` decides when: a channel kept open while the app is on screen, a short flush when it is left, `SyncWorker` jobs (expedited once, periodic 15 min on Wi-Fi) otherwise; never a foreground service nor a notification. Database version 15 adds what is kept per paired device (`SyncDevice`, `SyncNoteBase`, `PendingAttachment`). Rules: an editor that holds a note registers it (`NotesBeingEdited` on Android, `NotesDatabase.editing` on the desktop) so that what is received for it waits; any change of `SyncSession` must keep `SyncSessionSimulationTest` green (two devices, any order, cuts); never write a note received with a DAO outside of `AndroidSyncStore`. A channel is lost when no byte moves for 45 s in either direction (`TransportTimings.idleMillis`; a long frame that keeps moving on a slow network is not), then opened again and the file on its way is taken up where it stopped; the screens "Devices" show how far that file is (`SyncProgress.filePercent`). When a synchronisation is slow or hangs, measure the network first (`app-linux-synchro/07b-depannage-synchro-lente.md`). Details: `app-linux-synchro/07-synchro-bidirectionnelle.md`.
 - **Database of the Linux app (`desktop/…/desktop/data/`)**: the desktop app has its own storage, not Room: one SQLite file encrypted as a whole (SQLCipher 4 format, JDBC driver `io.github.willena:sqlite-jdbc`), attachment files encrypted on disk (`AttachmentStore`), and one master key kept by KDE Wallet for the user's data folder or by a `rw-------` file otherwise (`KeyVault`; trials and tests always use the file, never the user's wallet). A note is the shared `Note` stored as JSON under its global identity (`StoredNote`). The tracking of the changes has the same meaning as on Android but is done in Kotlin: write notes and labels through `NotesWriter` only (`NotesDatabase.write { }` / `writeBlocking(origin) { }`), never with SQL elsewhere. The interface reads with the `observe…` flows and the `suspend` functions, never with the blocking ones. A change of the tables is a new entry of `Schema.MIGRATIONS` and a new `desktop/schemas/<version>.sql`; never delete a database or a key that can't be read. Details: `app-linux-synchro/06-desktop-base-donnees.md`.
-- **Main screen of the Linux app (`desktop/…/desktop/main/`)**: `MainModel` holds the state and the actions of the main window (screens, tabs, search, selection, "Undo"), as the view models of the main screen of Android; the composables only read its `StateFlow`s and call it. Same rules as Android (sections, sort, what a move does to `modifiedTimestamp`, hidden notes never listed). Places kept for the next sous-étapes: `DesktopFeatures`, `Screen.HiddenNotes` / `Settings` / `Reminders`. Details: `app-linux-synchro/09-desktop-ecran-principal.md`.
+- **Main screen of the Linux app (`desktop/…/desktop/main/`)**: `MainModel` holds the state and the actions of the main window (screens, tabs, search, selection, "Undo"), as the view models of the main screen of Android; the composables only read its `StateFlow`s and call it. Same rules as Android (sections, sort, what a move does to `modifiedTimestamp`, hidden notes never listed). Screens added along the way: `Screen.HiddenNotes`, `Screen.Settings`, `Screen.Reminders` (flags of `DesktopFeatures`, all on). Details: `app-linux-synchro/09-desktop-ecran-principal.md`.
 - **Editor of the Linux app (`desktop/…/desktop/editor/`)**: `NoteEditorState` holds the note of the editor (title, text and its formatting as `StyleRun`s that follow the text as the spans of Android do, undo history) and saves it with the dates of the Android editor (`Note.datedForSave` in `:shared`); `NoteEditor` is its screen. The editor holds its note (`database.editing`) while it is open, merges what changes the note in the database meanwhile, and saves through `EditorStore` only (a save merges, never writes over a change of the database). Details: `app-linux-synchro/10-desktop-editeur-texte.md`.
 - **List editor of the Linux app (`desktop/…/desktop/editor/list/`)**: the rules of the lists are a port of the `ListManager` of Android (`ListManager.kt`, same functions, positions and orders, without the views), tested by the tests of Android ported (`ListManager*Test`); a change of the behaviour of the lists is made on both sides, with its test. `ListEditorState` is what the screen shows and asks, `ListEditor.kt` the screen (drag and drop, keyboard). `Note.items` stays in the order of the list: `openList` / `toNoteItems` convert as `toBaseNote` / `toNote` do. Details: `app-linux-synchro/11-desktop-editeur-listes.md`.
 - **Attachments of the Linux app (`desktop/…/desktop/attachments/`, `editor/AttachmentsController.kt`)**: images, files and recordings of the editor, as Android: the formats Android takes (PNG, JPEG, WebP images; recordings in AAC/MPEG-4 `.m4a`, encoded and decoded by the system `ffmpeg`, WAV without it). The files stay encrypted in `AttachmentStore`; a copy in clear only ever goes to `PrivateTemp` (memory of the session, user only, emptied at stop). Tests and trials never use the microphone, the speakers, a file dialog or another application: `LocalAudioDevices`, `LocalFilePicker` and `LocalFileOpener` are replaced by fakes (synthetic sound, silent output). Details: `app-linux-synchro/12-desktop-pieces-jointes.md`.
 - **Hidden notes and lock of the Linux app (`desktop/…/desktop/lock/`)**: the hidden notes and the lock of the app open with the password of the Linux session, asked by polkit (`pkcheck`; the agent of the desktop shows the dialog, the app never sees the password; actions in `desktop/polkit/com.klaver.notes.policy`, installed by the user or the package, never by an agent). `NotesLock` holds both locks (hidden notes locked again when their screens are left, the window minimised, after 2 minutes without use; app lock off by default, with its delay). The hidden notes are only read once unlocked (`NoteQuery(hidden = true)` in `MainModel.hiddenNotesOf` only). Tests use `FakeAuthenticator`, never the real password. Details: `app-linux-synchro/13-desktop-notes-masquees-verrouillage.md`.
-- **Settings of the Linux app (`desktop/…/desktop/settings/`)**: the screen of the settings as Android's (appearance, language, devices, security of the 13, data folder, export / import / reset), kept in `<data folder>/settings.json` by `SettingsStore` under the keys and in the format of `NotesPreferences` (`AppSettings`: a file exported by one app is imported by the other). A later sous-étape adds its section as a `SettingsSection` in its own file (places kept for 15 and 16), with its own `SettingKey`s. The view, the sort and the tabs of the main screen are kept there. Details: `app-linux-synchro/14-desktop-reglages.md`.
+- **Settings of the Linux app (`desktop/…/desktop/settings/`)**: the screen of the settings as Android's (appearance, language, devices, security of the 13, data folder, export / import / reset), kept in `<data folder>/settings.json` by `SettingsStore` under the keys and in the format of `NotesPreferences` (`AppSettings`: a file exported by one app is imported by the other). A new section is a `SettingsSection` in its own file, listed in `SettingsSections.all`, with its own `SettingKey`s (backups, desktop and reminders are made so). The view, the sort and the tabs of the main screen are kept there. Details: `app-linux-synchro/14-desktop-reglages.md`.
 - **Desktop integration of the Linux app (`desktop/…/desktop/integration/`)**: the app lives in the system tray (`StatusNotifierItem` and its `com.canonical.dbusmenu` menu, over a small D-Bus implementation of its own in `integration/dbus/`, no library), keeps running and synchronising when its window is closed, runs once a data folder (a second launch hands over through `control.sock`), starts with the session from its settings (`--background`, XDG Autostart entry copied only when the user turns it on), and is packaged as a `.deb` by `:desktop:packageDebian` (jlink runtime, jpackage launcher, `.desktop` entry, icon generated from the Android launcher icon, polkit action). Tests use a private `dbus-daemon`, never the session bus; trials never write to `~/.config/autostart` nor install the package. Details: `app-linux-synchro/16-desktop-integration-paquet.md`.
 - **Backups, imports and exports of the Linux app (`desktop/…/desktop/backup/`)**: the backups of the PC have the format of Notes Android in both directions (`BackupArchive`: a ZIP of zip4j, AES with a password, holding the Room database `NotallyDatabase` written and read by `AndroidDatabase`, `appearance.json` and the attachment files under `Images/`, `Files/`, `Audios/`). A restore (`NotesRestore`) only adds: a note keeps the identity of the backup when the computer doesn't know it, else it is another note; never write over or delete a note there. `BackupService` runs the automatic backups with or without a window (`NotallyX_Backup_<date>.zip`, `NotallyX_AutoBackup.zip`: names never renamed). Nothing of the notes goes in clear to the disk on the way (database of a backup in `PrivateTemp`, attachments as streams); the password of the backups is never in `settings.json`. A new version of the Android database is also a change of `AndroidDatabase` (`AndroidDatabaseTest` tells) and of the two reference backups (`DesktopBackupCompatibilityTest` on Android, `AndroidBackupFixtureTest` on the PC, recorded with `NOTES_RECORD_FIXTURES=1`). The reading of HTML and the reading and writing of Markdown are shared code (`shared/src/jvmCommonMain/…/shared/text`): change them there, the Android functions (`HtmlUtils.kt`, `MarkdownUtils.kt`) only convert the spans. Details: `app-linux-synchro/15-desktop-sauvegarde-import.md`.
 - **Reminders of the Linux app (`desktop/…/desktop/reminders/`, `integration/DesktopNotifications.kt`)**: the dates of the reminders are computed by `ReminderTimes` of `:shared` (`shared/src/jvmCommonMain/…/shared/reminder`), a port of the functions of Android (`ModelExtensions.kt`, which Android keeps; `SharedReminderTimesTest` on Android checks that both give the same dates): change both together. `ReminderAlarms` notifies the reminders of the folder Notes by the notifications of the desktop (`org.freedesktop.Notifications` through `integration/dbus`), with or without the window; each device notifies its own (setting `desktopReminderNotifications`), an occurrence is notified once, one missed while the app was stopped is notified at its start if less than a day old, a reminder already past when the PC learns of it is never notified; `reminders.properties` of the data folder keeps until when it looked. A hidden note notifies without anything of it. Writing reminders never dates a note (`MainModel.setReminders`, as `updateReminders` on Android). Tests use a fake notifier or a private `dbus-daemon` with a fake server, never a real notification. Details: `app-linux-synchro/17-rappels.md`.
-- **Type Converters**: `Converters.kt` converts complex models (spans, attachments, folders, reminders, labels) to/from JSON strings.
-- **Legacy NotallyX identifiers (never rename)**: the app was renamed from NotallyX (package `com.philkes.notallyx`) to Notes (`com.klaver.notes`) while already installed with real data. These values are persisted on devices, in backups or by the system and must keep their old spelling: `NotesDatabase.DATABASE_NAME` (`NotallyDatabase`), backup file names `NotallyX_AutoBackup*` / `NotallyX_Backup_*`, the Keystore alias `notallyx_database_encryption_key`, the log file `notallyx-logs`, the WorkManager unique work names `com.philkes.notallyx.AutoBackupWork` / `com.philkes.notallyx.AutoRemoveDeletedNotes`, the preference value `START_VIEW_UNLABELED`, intent actions/extras (`com.philkes.notallyx.ACTION_*`, `notallyx.intent.extra.*`) and notification tags/groups (`notallyx.notifications.*`). `workerModule` (`di/AppModule.kt`) maps the old worker class names still stored by WorkManager to the current workers. WorkManager is set up by Koin (`workManagerFactory()` in `NotesApplication`), its androidx.startup initializer is removed in the manifest: with it, the default factory created the workers and could create neither these old names nor a worker whose constructor takes more than `(Context, WorkerParameters)` (`WorkerFactoryTest`, sous-étape 16b).
 
 ### App Documentation
-- **Docusaurus Website**: App user and developer documentation is located in `@documentation` (`/documentation`). It is a Docusaurus website containing feature guides, setup instructions, FAQs, settings, security & privacy details, and contribution docs.
+- **Docusaurus Website**: App user and developer documentation is located in `@documentation` (`/documentation`). It is a Docusaurus website containing feature guides, setup instructions, FAQs, settings, security & privacy details, and contribution docs. The Linux app has its own pages in `documentation/docs/linux-app/` (installation, pairing and synchronisation, use, hidden notes, backups, reminders, troubleshooting). Check it with `npm run build` in `documentation/` (broken links fail the build).
 
 ---
 
@@ -66,9 +82,10 @@
 
 ```
 Notes/
-├── android/
+├── android/                                           # Module :android, the Android app
 │   ├── schemas/                                       # Room schema exports
 │   ├── src/
+│   │   ├── debug/                                     # Debug build only: SyncDebugReceiver (trials driven by adb)
 │   │   ├── main/
 │   │   │   ├── AndroidManifest.xml                    # Manifest, permissions, activities
 │   │   │   ├── java/com/klaver/notes/
@@ -76,7 +93,9 @@ Notes/
 │   │   │   │   ├── data/                              # Data layer: Room DB, DAOs, entities, importers
 │   │   │   │   │   ├── dao/                           # Room DAOs (BaseNoteDao, LabelDao, CommonDao)
 │   │   │   │   │   ├── imports/                       # Importers (Google Keep, Evernote, Quillpad, JSON, TXT)
-│   │   │   │   │   └── model/                         # Entities & data models (BaseNote, Label, Attachment)
+│   │   │   │   │   ├── model/                         # Entities & data models (BaseNote, Label, Attachment)
+│   │   │   │   │   └── sync/                          # Sync tracking, AndroidSyncStore, SyncManager, SyncWorker
+│   │   │   │   │       └── transport/                 # Devices, identity (Keystore), discovery (NsdManager)
 │   │   │   │   ├── di/                                # Dependency Injection: Koin modules (AppModule.kt)
 │   │   │   │   ├── presentation/                      # Presentation layer: UI & ViewModels
 │   │   │   │   │   ├── activity/                      # Activities & Fragments (MainActivity, EditNoteActivity)
@@ -85,11 +104,48 @@ Notes/
 │   │   │   │   └── utils/                             # Utilities: Backup, security, formatting, media
 │   │   │   └── res/                                   # Resources (layouts, drawables, navigation, values)
 │   │   ├── test/                                      # Unit & Robolectric test suite and resources
-│   │   └── androidTest/                               # Instrumented & UI tests
+│   │   ├── screenshots/                               # Roborazzi reference images
+│   │   └── androidTest/                               # Instrumented & UI tests (Pixel 7 of test only)
 │   └── build.gradle.kts                               # App-level build configurations & dependencies
+├── shared/                                            # Module :shared, Kotlin Multiplatform (Android + JVM)
+│   └── src/
+│       ├── commonMain/kotlin/com/klaver/notes/shared/
+│       │   ├── model/                                 # Note as the devices exchange it (Note, items, colors, NoteEdits)
+│       │   ├── merge/                                 # Three-way merge of notes and labels (mergeNote, mergeLabels)
+│       │   └── sync/                                  # SyncFormat, SyncMessage; engine/ (SyncSession, SyncStore)
+│       ├── jvmCommonMain/kotlin/com/klaver/notes/shared/
+│       │   ├── transport/                             # Discovery, pairing, TLS channels (SyncClient, SyncServer)
+│       │   ├── sync/engine/                           # SyncRunner (a session on a channel)
+│       │   ├── text/                                  # HTML and Markdown reading/writing (imports, exports)
+│       │   └── reminder/                              # ReminderTimes (dates of the reminders)
+│       ├── commonTest/, jvmCommonTest/                # Tests, run on the JVM and Android targets
+│       └── androidMain/, jvmMain/                     # Platform bits (Platform)
+├── desktop/                                           # Module :desktop, the Linux app (Compose Desktop)
+│   ├── src/main/kotlin/com/klaver/notes/desktop/
+│   │   ├── Main.kt, App.kt, LaunchOptions.kt          # Start, window(s), options (notes-desktop --help)
+│   │   ├── ardoise/                                   # Ardoise theme and components in Compose
+│   │   ├── data/                                      # Encrypted database, attachments, key (KeyVault), NotesWriter
+│   │   ├── main/                                      # Main screen (MainModel, Screen, cards, hidden notes screens)
+│   │   ├── editor/                                    # Note editor (NoteEditorState, RichText), list/ (ListManager port)
+│   │   ├── attachments/                               # Import, PrivateTemp, file dialogs, audio (ffmpeg)
+│   │   ├── lock/                                      # Hidden notes and app lock (NotesLock, polkit)
+│   │   ├── settings/                                  # Settings screen and store (SettingsStore, AppSettings)
+│   │   ├── backup/                                    # Backups in the Android format, restore, imports, exports
+│   │   ├── reminders/                                 # Reminders screen, dialogs, alarms (ReminderAlarms)
+│   │   ├── sync/                                      # SyncService, DesktopSyncStore, mDNS, Devices screen, ControlSocket
+│   │   └── integration/                               # System tray, D-Bus (dbus/), notifications, autostart, windows
+│   ├── src/ardoiseGenerator/                          # Generator of Ardoise, the icon and the strings (generateArdoise)
+│   ├── src/test/                                      # Unit, Compose (offscreen) and Roborazzi tests
+│   ├── src/screenshots/                               # Roborazzi reference images (light and dark)
+│   ├── schemas/                                       # Schema of the desktop database (<version>.sql)
+│   ├── polkit/                                        # polkit actions (hidden notes, app lock)
+│   └── build.gradle.kts                               # run, launcher, captureWindow, packageDebian…
+├── scripts/                                           # End-to-end trials Pixel 7 ↔ PC (sync-e2e.sh, backup-e2e.sh)
+├── app-linux-synchro.md, app-linux-synchro/           # Plan and notes of the Linux app and the synchronisation
 ├── documentation/                                     # Docusaurus website for app documentation (@documentation)
+├── .scripts/pre-commit                                # Git hook: ktfmt on the staged Kotlin files of the three modules
 ├── build.gradle.kts                                   # Root build configuration
-└── settings.gradle.kts                                # Project & repository settings
+└── settings.gradle.kts                                # Project & repository settings (modules, ../commons composite build)
 ```
 
 ---
@@ -103,12 +159,14 @@ Notes/
 - **Offload Heavy Work**: Perform file I/O, parsing (JSON/Markdown/HTML), and database queries on `Dispatchers.IO`.
 - **Format with ktfmt**: Ensure Kotlin files comply with `ktfmt` by running `./gradlew ktfmtFormat`.
 - **Follow Existing Patterns**: Match existing naming conventions (`*Activity`, `*Fragment`, `*Model`, `*VH`, `*Adapter`, `*Dao`).
-- **Write Unit, Robolectric & Roborazzi Tests**: Add unit tests under `android/src/test/` and Roborazzi screenshot tests whenever introducing business logic, migration steps, parser utilities, or UI changes.
+- **Write Unit, Robolectric & Roborazzi Tests**: Add unit tests under `android/src/test/` and Roborazzi screenshot tests whenever introducing business logic, migration steps, parser utilities, or UI changes. On the Linux app, tests go under `desktop/src/test/` (models tested without UI, Compose tests offscreen, Roborazzi images in light and dark), shared code is tested in `shared/src/commonTest` or `jvmCommonTest`.
+- **Fix a bug with a test first**: a test that reproduces the bug and fails on the current code, then the fix (see `CLAUDE.md`).
 
 ### Don'ts
 - **NO Blocking Main Thread**: Never invoke synchronous database queries, heavy regex, or file operations on the main thread.
 - **NO Raw SQL Injections**: Use Room DAO annotations (`@Query`, `@Insert`, `@Update`, `@Delete`) or properly parameterised `SupportSQLiteQuery`.
-- **NO Hardcoded Strings**: Use string resources (`R.string.*`) for all UI-visible text to preserve localization support across 30+ languages.
+- **NO Hardcoded Strings**: Use string resources (`R.string.*`; `Res.string.*` on the Linux app, generated from the same resources) for all UI-visible text to preserve localization support across 30+ languages.
+- **NO User Data in Trials**: Never run the Linux app on the real data folder, the user's wallet, session bus or autostart folder during tests or trials, and never install its package or polkit action: the user does it.
 - **NO Unapproved Third-Party Libraries**: Avoid adding heavy external dependencies unless explicitly requested.
 
 ---
@@ -226,7 +284,16 @@ The test suite contains unit tests, Robolectric tests (`testOptions.unitTests.is
 
 # Check code formatting without applying
 ./gradlew ktfmtCheck
+
+# Shared module (JVM and Android targets) and Linux app
+./gradlew :shared:allTests
+./gradlew :desktop:test
+./gradlew :desktop:recordRoborazziJvm
+./gradlew :desktop:verifyRoborazziJvm
+./gradlew :desktop:check                 # tests and checkArdoiseSources
 ```
+
+More commands (launching the Linux app, trials, package, end-to-end scripts): `CLAUDE.md`.
 
 #### Example Unit / Robolectric Test Pattern:
 ```kotlin

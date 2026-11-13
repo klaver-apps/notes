@@ -46,6 +46,30 @@ If you want to contribute code to NotallyX, follow these steps:
    - Set up an Android emulator through AVD Manager in Android Studio, or
    - Connect a physical Android device with USB debugging enabled
 
+### Repository Layout
+
+The repository holds both apps and the code they share, as three Gradle modules:
+
+| Folder | Module | What |
+| --- | --- | --- |
+| `android/` | `:android` | The Android app |
+| `shared/` | `:shared` | Kotlin Multiplatform code used by both apps: the note as the devices exchange it, the exchange format, the merge of changes, the synchronisation engine and the transport between devices |
+| `desktop/` | `:desktop` | The Linux app (Compose Desktop) |
+| `documentation/` | | This website (Docusaurus) |
+
+The build also needs the Commons library, checked out next to this repository (`../commons`). Gradle needs a JDK with a Java compiler, such as the JetBrains Runtime of Android Studio.
+
+### Working on the Linux App
+
+```bash
+./gradlew :desktop:run --args="--data-dir /tmp/notes-test"   # run it, with a separate data folder
+./gradlew :shared:allTests :desktop:test                     # tests of the shared code and the Linux app
+./gradlew :desktop:verifyRoborazziJvm                         # screenshot tests of the Linux app
+./gradlew :desktop:packageDebian                              # build the Debian package
+```
+
+Always run the app on a separate data folder (`--data-dir`) while developing, so that your own notes are never touched. `notes-desktop --help` lists the other options. A change to the shared code, to the exchange format or to the rules of the lists must keep both apps working: run the tests of both.
+
 ### Making Changes
 
 1. **Create a new branch**:
@@ -65,7 +89,7 @@ If you want to contribute code to NotallyX, follow these steps:
    - Run `./gradlew ktfmtFormat` before committing to ensure proper formatting
 
 4. **Test your changes**:
-   - Run existing tests: `./gradlew test`
+   - Run existing tests: `./gradlew test` (and `./gradlew :shared:allTests :desktop:test` for the shared code and the Linux app)
    - Test on different Android versions if possible
    - Ensure your changes don't break existing functionality
 
