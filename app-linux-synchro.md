@@ -53,6 +53,10 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
   demandes de l'utilisateur, toutes validées par lui sur le Pixel 7).
   **Restent** : 18 (opus / high), 19 (**opus / high**, changé par l'utilisateur), 20 (revue finale, opus / high), puis la revue avec
   l'utilisateur et les corrections.
+- **Boucle de fin voulue par l'utilisateur (2026-11-13)** : après la 21 (corrections de la revue, « on corrige tout »), refaire une
+  revue sans contexte (nouvelle sous-étape sur le modèle de la 20, opus / high), présenter son rapport, corriger dans une nouvelle
+  sous-étape, et ainsi de suite tant qu'il reste des anomalies à corriger. Les points « à discuter » de la revue restent à décider avec
+  l'utilisateur.
 - **Deux téléphones peuvent être branchés** : toujours `adb -s` et `ANDROID_SERIAL=$PIXEL7_SERIAL` (`installDebug` sans série installe
   partout). Pixel 9a : rien sans l'accord de l'utilisateur ; il décidera lui-même d'y installer la nouvelle version (base 13 → 15).
 - **Réponses et règles de l'utilisateur** :
