@@ -80,6 +80,32 @@ class ControlSocketTest {
         assertEquals("error: no pairing", control.execute("pairing reject"))
     }
 
+    /**
+     * Sous-étape 23 (revue 22, remarque 10): a folder was the one of a trial as soon as it was not
+     * the default one, so real notes kept in a folder given by `--data-dir` were open to `data
+     * dump`, hidden notes included. Only a folder marked for trials takes these commands.
+     */
+    @Test
+    fun aFolderGivenByDataDirIsTheDataOfAUserUnlessItIsMarkedForTrials() {
+        service.start()
+        assertFalse(NotesStorage.isTrialDirectory(dataDir))
+        // As the app makes it: nothing says more than where the folder is
+        var control = ControlSocket(dataDir, service, storage)
+        val dump = control.execute("data dump")
+        assertFalse(dump, "Codes de la maison" in dump)
+        assertEquals("error: not on the data of the user", dump)
+        assertEquals("error: not on the data of the user", control.execute("pairing open"))
+        assertEquals("error: not on the data of the user", control.execute("note get x"))
+        // Real notes never become those of a trial: the mark is refused where there is a database
+        assertFalse(NotesStorage.markTrialDirectory(dataDir))
+        assertFalse(NotesStorage.isTrialDirectory(dataDir))
+
+        // A folder marked when it was made (--trial, the scripts, the tests)
+        File(dataDir, NotesStorage.TRIAL_MARK).writeText("")
+        control = ControlSocket(dataDir, service, storage)
+        assertTrue(control.execute("data dump").startsWith("ok\n"))
+    }
+
     @Test
     fun onATrialFolderTheScriptsKeepTheirCommands() {
         service.start()

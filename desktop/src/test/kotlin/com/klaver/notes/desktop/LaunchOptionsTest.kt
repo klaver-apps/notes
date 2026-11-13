@@ -78,9 +78,13 @@ class LaunchOptionsTest {
         assertEquals(KeyStorePreference.AUTO, defaults.keyStore)
         assertTrue(!defaults.sampleData)
 
-        val options = LaunchOptions.parse(arrayOf("--key-store", "file", "--sample-data"))
+        assertTrue(!defaults.trial)
+
+        val options =
+            LaunchOptions.parse(arrayOf("--key-store", "file", "--sample-data", "--trial"))
         assertEquals(KeyStorePreference.FILE, options.keyStore)
         assertTrue(options.sampleData)
+        assertTrue(options.trial)
         assertEquals(
             KeyStorePreference.WALLET,
             LaunchOptions.parse(arrayOf("--key-store=wallet")).keyStore,

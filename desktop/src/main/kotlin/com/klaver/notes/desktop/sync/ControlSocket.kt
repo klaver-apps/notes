@@ -90,15 +90,16 @@ interface AppCommands {
  * ```
  *
  * The commands marked "(trials)" above that give or let in the notes (`data dump`, `pairing open`,
- * `pairing accept`) are refused on the real data folder of the user, as the commands below: there,
- * the hidden notes only open with the password of the session and a device is only paired in the
- * screen "Devices" of the window.
+ * `pairing accept`) are only taken on a folder of a trial (marked by the option `--trial`,
+ * `NotesStorage.isTrialDirectory`), as the commands below. On the data of a user, wherever their
+ * folder is, the hidden notes only open with the password of the session and a device is only
+ * paired in the screen "Devices" of the window.
  *
  * The commands `window` and `quit` are how a second launch of the app hands over to the one that
  * runs (sous-étape 16: one instance a data folder).
  *
- * For the trials of the synchronisation, with a data folder that is not the one of the user (they
- * are refused on the real data): what a user would do in the window, done by a script.
+ * For the trials of the synchronisation, with a data folder of a trial (they are refused on any
+ * other folder): what a user would do in the window, done by a script.
  *
  * ```
  * note create <json>            adds a note (the JSON of the shared model `Note`); answers its id
@@ -145,10 +146,10 @@ class ControlSocket(
     /** The backups (sous-étape 15); `null`: commands `backup …` refused. */
     private val backups: BackupService? = null,
     /**
-     * Whether [dataDir] is the real data folder of the user: the commands of the trials are then
-     * refused.
+     * Whether [dataDir] holds the data of a user, the commands of the trials being then refused:
+     * every folder but one marked for trials (`NotesStorage.isTrialDirectory`), wherever it is.
      */
-    private val userData: Boolean = NotesStorage.isUserDataDirectory(dataDir),
+    private val userData: Boolean = !NotesStorage.isTrialDirectory(dataDir),
 ) : AutoCloseable {
     private var channel: ServerSocketChannel? = null
     private var path: Path? = null

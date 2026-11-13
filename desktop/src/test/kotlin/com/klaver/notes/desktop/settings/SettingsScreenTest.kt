@@ -81,6 +81,41 @@ class SettingsScreenTest {
         onNodeWithTag(SETTINGS_SCREEN_TAG).assertIsDisplayed()
     }
 
+    /**
+     * Sous-étape 23 (avis de la revue 22 sur le choix 2 de la 21): the key of the data moved from
+     * its file to the wallet of the desktop was only told in the log. The settings say where the
+     * key is, and that the data can't be read without the wallet once it was moved there.
+     */
+    @Test
+    fun theAdvancedSettingsSayWhereTheKeyOfTheDataIs() {
+        val dir = java.nio.file.Files.createTempDirectory("notes-settings-key").toFile()
+        try {
+            fun shown(descriptor: String, text: String) {
+                java.io.File(dir, "key.json").writeText(descriptor)
+                runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+                    val model = showMainWindow(data, dataDir = dir)
+                    openSettings(model)
+                    waitUntil(timeoutMillis = TIMEOUT) {
+                        onAllNodesWithTag(DATA_KEY_ROW_TAG).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    onNodeWithTag(DATA_KEY_ROW_TAG).performScrollTo().assertIsDisplayed()
+                    onNodeWithText(text, substring = true).assertIsDisplayed()
+                }
+            }
+            shown("""{"version":1,"store":"file"}""", "Gardée dans un fichier du dossier")
+            shown(
+                """{"version":1,"store":"kwallet","entry":"master-key-1"}""",
+                "Gardée par le portefeuille du bureau",
+            )
+            shown(
+                """{"version":1,"store":"kwallet","entry":"master-key-1","movedFromFile":true}""",
+                "sans ce portefeuille, les données de cet ordinateur ne peuvent plus être lues",
+            )
+        } finally {
+            check(dir.deleteRecursively())
+        }
+    }
+
     @Test
     fun theSectionsOfThePcInTheOrderOfAndroid() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {

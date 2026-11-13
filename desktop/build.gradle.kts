@@ -146,6 +146,13 @@ tasks.register<JavaExec>("captureWindow") {
                 }
         }
     )
+    // Dossier d'essai (sous-étape 23) : la marque qui y autorise --sample-data, posée ici pour un
+    // dossier de capture fait avant elle aussi
+    doFirst {
+        val folder = dataDir.get().asFile
+        folder.mkdirs()
+        File(folder, ".notes-trial").createNewFile()
+    }
     outputs.upToDateWhen { false }
 }
 

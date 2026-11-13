@@ -24,8 +24,11 @@ internal class BackupTestDirs : AutoCloseable {
     val out = File(root, "out").apply { mkdirs() }
 
     /** The data folder [name], opened (made empty the first time). */
-    fun storage(name: String): NotesStorage =
-        NotesStorage.open(File(root, name), KeyStorePreference.FILE).also { opened.add(it) }
+    fun storage(name: String): NotesStorage {
+        // A folder of a trial: the commands of the trials are taken there
+        check(NotesStorage.markTrialDirectory(File(root, name)))
+        return NotesStorage.open(File(root, name), KeyStorePreference.FILE).also { opened.add(it) }
+    }
 
     fun archive(storage: NotesStorage, appearance: String? = null) =
         BackupArchive(storage, temp) { appearance }

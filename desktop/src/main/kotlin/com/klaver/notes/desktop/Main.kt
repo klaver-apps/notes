@@ -74,7 +74,7 @@ fun main(args: Array<String>) {
         } catch (e: IllegalArgumentException) {
             System.err.println(e.message)
             System.err.println(LaunchOptions.USAGE)
-            exitProcess(2)
+            exitProcess(EXIT_USAGE)
         }
     if (options.help) {
         println(LaunchOptions.USAGE)
@@ -92,6 +92,15 @@ fun main(args: Array<String>) {
     prepareDataDirectory(dataDir)
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
+    // Dossier d'essai (sous-étape 23) : dit par une marque dans le dossier, jamais par son
+    // emplacement
+    if (options.trial && !NotesStorage.markTrialDirectory(dataDir)) {
+        AppLog.error(
+            "--trial refusé : ce dossier est celui de l'utilisateur, ou contient déjà des données " +
+                "sans être un dossier d'essai"
+        )
+        exitProcess(EXIT_USAGE)
+    }
 
     val storage = openStorage(dataDir, options)
     // Pièces jointes en clair le temps d'un usage (enregistrement, lecture, fichier ouvert
@@ -371,7 +380,8 @@ private fun openStorage(dataDir: File, options: LaunchOptions): NotesStorage {
         }
     if (options.sampleData) {
         when {
-            isUserDataDir -> AppLog.warning("--sample-data ignoré : dossier de données réel")
+            !NotesStorage.isTrialDirectory(dataDir) ->
+                AppLog.warning("--sample-data ignoré : pas un dossier d'essai (option --trial)")
             storage.database.readBlocking { noteCount() } > 0 ->
                 AppLog.info("--sample-data ignoré : la base contient déjà des notes")
             else -> AppLog.info("Jeu de notes d'essai écrit : ${SampleData.fill(storage)} notes")
@@ -458,6 +468,12 @@ private fun sendControlCommand(dataDir: File, command: String): Int =
         System.err.println("Aucune app lancée avec le dossier de données ${dataDir.path}")
         EXIT_NOT_RUNNING
     }
+
+/**
+ * Une option invalide, ou `--trial` refusé (dossier de l'utilisateur, dossier qui a déjà des
+ * notes).
+ */
+const val EXIT_USAGE = 2
 
 /** `--control` : aucune app ne tourne avec ce dossier de données. */
 const val EXIT_NOT_RUNNING = 3

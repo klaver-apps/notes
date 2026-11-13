@@ -5,7 +5,11 @@ import java.nio.file.Files
 
 /** A data folder of a test, with its key in a file; deleted by [delete]. */
 internal class TestDataDir(prefix: String = "notes-data-test") {
-    val dir: File = Files.createTempDirectory(prefix).toFile()
+    /** A folder of a trial: the commands of the trials are taken there (`--control`). */
+    val dir: File =
+        Files.createTempDirectory(prefix).toFile().also {
+            check(NotesStorage.markTrialDirectory(it))
+        }
 
     /** A clock that the test moves by hand. */
     var now = 1_000_000L

@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.sync
 
+import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.shared.transport.DeviceIdentity
 import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.LocalDevice
@@ -33,7 +34,11 @@ import org.junit.Test
 
 /** The synchronisation of the app in this process, a phone played by [SyncClient]. */
 class SyncServiceTest {
-    private val dataDir: File = Files.createTempDirectory("notes-sync-test").toFile()
+    /** A folder of a trial: the commands of the trials are taken there. */
+    private val dataDir: File =
+        Files.createTempDirectory("notes-sync-test").toFile().also {
+            check(NotesStorage.markTrialDirectory(it))
+        }
     private var service = SyncService(dataDir, SyncOptions(port = 0, discovery = false))
     private val control = ControlSocket(dataDir, service)
     private val phoneDevices = MemoryPairedDeviceStore()

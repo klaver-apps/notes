@@ -121,7 +121,8 @@ phone_clean() {
 
 pc_start() { # pc_start <dossier> [options] : app sans fenêtre, sans réseau
     mkdir -p "$1"
-    "$LAUNCHER" --headless --no-sync --data-dir "$1" "${@:2}" >"$1.log" 2>&1 &
+    # --trial : dossier d'essai, où les commandes d'essai de --control sont acceptées (sous-étape 23)
+    "$LAUNCHER" --headless --no-sync --data-dir "$1" --trial "${@:2}" >"$1.log" 2>&1 &
     PIDS+=($!)
     for _ in $(seq 1 60); do
         "$LAUNCHER" --data-dir "$1" --control "data status" >/dev/null 2>&1 && return 0

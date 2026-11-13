@@ -274,8 +274,11 @@ class KeyVaultTest {
         assertTrue("\"store\":\"file\"" in descriptor.readText())
         wallet.keepsWhatIsWritten = true
 
+        assertEquals(KeyStatus(KeyPlace.FILE, movedFromFile = false), KeyVault.status(dir))
         val moved = vault(userDataDir = true).open(hasData = true)
         assertTrue(moved.movedToWallet)
+        // Kept with the place of the key: the settings say it, at this launch and the next ones
+        assertEquals(KeyStatus(KeyPlace.WALLET, movedFromFile = true), KeyVault.status(dir))
         assertFalse(moved.created)
         assertEquals(KeyPlace.WALLET, moved.place)
         assertEquals(first.key, moved.key)
@@ -285,6 +288,7 @@ class KeyVaultTest {
 
         val again = vault(userDataDir = true).open(hasData = true)
         assertFalse(again.movedToWallet)
+        assertEquals(KeyStatus(KeyPlace.WALLET, movedFromFile = true), KeyVault.status(dir))
         assertEquals(KeyPlace.WALLET, again.place)
         assertEquals(first.key, again.key)
     }

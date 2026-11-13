@@ -89,7 +89,7 @@ class SyncHeadlessTest {
     fun phoneIsPairedSynchronisesAndIsForgotten() {
         assertEquals(EXIT_NOT_RUNNING, control("status").first)
 
-        val app = launch("--headless", "--sync-port", "0", "--no-discovery")
+        val app = launch("--headless", "--sync-port", "0", "--no-discovery", "--trial")
         val log = File(dataDir, LOG_FILE)
         waitUntil(30_000) { log.exists() && "Démarré sans fenêtre" in log.readText() }
         val status = Json.parseToJsonElement(ok("status")).jsonObject

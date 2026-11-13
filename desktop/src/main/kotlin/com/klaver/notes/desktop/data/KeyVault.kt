@@ -57,6 +57,14 @@ enum class KeyPlace {
 }
 
 /**
+ * Where the key of a data folder is kept, for the settings.
+ *
+ * @property movedFromFile in the wallet, after having been kept in a file: the file was deleted,
+ *   the data can't be read without the wallet any more
+ */
+data class KeyStatus(val place: KeyPlace, val movedFromFile: Boolean)
+
+/**
  * Finds the [MasterKey] of a data folder, or makes it the first time.
  *
  * Where the key is kept is written in the data folder (`key.json`, nothing secret): the wallet
@@ -206,7 +214,11 @@ internal class KeyVault(
      */
     private fun moveToWallet(key: MasterKey): Opened {
         val wallet =
-            Descriptor(store = STORE_WALLET, entry = ENTRY_PREFIX + randomHex(ENTRY_ID_BYTES))
+            Descriptor(
+                store = STORE_WALLET,
+                entry = ENTRY_PREFIX + randomHex(ENTRY_ID_BYTES),
+                movedFromFile = true,
+            )
         val store = storeOf(wallet)
         try {
             keep(store, key)
@@ -264,6 +276,9 @@ internal class KeyVault(
                 walletLater =
                     (content[KEY_WALLET_LATER] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
                         ?: false,
+                movedFromFile =
+                    (content[KEY_MOVED] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
+                        ?: false,
             )
         } catch (e: SerializationException) {
             throw KeyUnavailableException("${descriptorFile.path} is unreadable", e)
@@ -283,6 +298,7 @@ internal class KeyVault(
             put(KEY_STORE, descriptor.store)
             descriptor.entry?.let { put(KEY_ENTRY, it) }
             if (descriptor.walletLater) put(KEY_WALLET_LATER, true)
+            if (descriptor.movedFromFile) put(KEY_MOVED, true)
         }
         val temporary = File(dataDir, "$DESCRIPTOR_FILE.tmp")
         temporary.writeText(content.toString() + "\n")
@@ -304,11 +320,14 @@ internal class KeyVault(
      * @property entry with the wallet: the name of the entry (folder `Notes` of the default wallet)
      * @property walletLater with a file: the key of the data folder of the user went there only
      *   because the wallet didn't answer; moved to the wallet as soon as it does
+     * @property movedFromFile with the wallet: the key was first kept in a file, then moved to the
+     *   wallet (its file deleted); told in the settings (sous-étape 23)
      */
     private data class Descriptor(
         val store: String,
         val entry: String? = null,
         val walletLater: Boolean = false,
+        val movedFromFile: Boolean = false,
     ) {
         val place: KeyPlace
             get() = if (store == STORE_WALLET) KeyPlace.WALLET else KeyPlace.FILE
@@ -329,5 +348,17 @@ internal class KeyVault(
         private const val KEY_STORE = "store"
         private const val KEY_ENTRY = "entry"
         private const val KEY_WALLET_LATER = "walletLater"
+        private const val KEY_MOVED = "movedFromFile"
+
+        /**
+         * Where the key of the data folder [dataDir] is kept, as `key.json` says (nothing secret),
+         * for the settings; `null` if it can't be told.
+         */
+        fun status(dataDir: File): KeyStatus? =
+            try {
+                KeyVault(dataDir).readDescriptor()?.let { KeyStatus(it.place, it.movedFromFile) }
+            } catch (_: IOException) {
+                null
+            }
     }
 }
