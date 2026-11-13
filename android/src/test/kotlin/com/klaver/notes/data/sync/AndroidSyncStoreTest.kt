@@ -44,6 +44,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -448,6 +449,44 @@ class AndroidSyncStoreTest {
         assertSettled()
         assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
         assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)?.body)
+    }
+
+    /**
+     * Revue 22, anomalie 2 (`app-linux-synchro/22-rapport-revue.md`) : échoue tant que le défaut
+     * n'est pas corrigé. The editor in its real order: it reads the note while its screen is made
+     * (`EditActivity.onCreate`, `NoteModel.prefetch`) and only holds it once it is shown
+     * (`NoteModel.setState`, `hold`). What the computer sends in between is written, the editor
+     * doesn't know it, and its save writes over it: the line of the computer is lost on both
+     * devices.
+     */
+    @Ignore("Revue 22, anomalie 2 : échoue tant que le défaut n'est pas corrigé")
+    @Test
+    fun `a note received while its editor opens is not written over`() {
+        val (id, identity) = insert(note("Liste", "Un\nDeux"))
+        synchronise()
+
+        // The editor opens: the note is read
+        val read = stored(identity)!!
+        // The change of the computer arrives while the screen of the editor is made
+        computer.put(
+            identity,
+            computer.note(identity)!!.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 3_000),
+        )
+        synchronise()
+        // The editor is shown: from now on it holds the note, then saves what was typed
+        NotesBeingEdited.begin(id)
+        try {
+            runBlocking {
+                notes.insert(read.copy(body = "Zéro\nUn\nDeux", modifiedTimestamp = 3_001))
+            }
+        } finally {
+            NotesBeingEdited.end(id)
+        }
+        synchronise()
+
+        assertSettled()
+        assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
+        assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
     }
 
     @Test

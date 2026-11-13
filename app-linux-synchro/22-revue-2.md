@@ -76,12 +76,47 @@ Aucune (l'orchestrateur lui présentera le rapport).
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+Rapport complet : [22-rapport-revue.md](22-rapport-revue.md) (synthèse, ce qui a été lu, vérifications relancées, anomalies avec
+`fichier:ligne`, scénario et preuve, les 10 points de la 21, avis sur les choix, ce qui n'a pas été vérifié).
+
+- **Lu ligne à ligne** : le moteur (`SyncSession`, `SyncStore`, `MemorySyncStore`, `SyncRunner`), `mergeNote` et `mergeLabels`,
+  le transport en entier, `SyncManager`, `SyncWorker`, `AndroidSyncStore`, `SyncDao`, les triggers, les migrations 14 et 15,
+  `importZip`, `SyncService`, `DesktopSyncStore`, la base du PC (`Schema`, `NotesDatabase`, `NotesAccess`, `Sql`), la
+  restauration du PC, le diff de la 21. Non lus ligne à ligne : l'intérieur des fusions de texte et de listes (liste dans le rapport).
+- **Anomalies** : 0 bloquant, 7 à corriger, 5 remarques. Trois pertes de contenu prouvées par des tests (base du PC revenue en
+  arrière ; note reçue pendant que son éditeur s'ouvre sur le téléphone ; note reçue pendant une restauration sur le PC).
+- **Tests fragiles** : cause établie pour `TransportTest` (deux vraies courses : appairage accepté des deux côtés et « échec »
+  sur l'un, 4 sur 300 sous charge ; canal ouvert par un serveur arrêté, une fois sur deux sous charge) et pour
+  `DevicesViewModelTest.deviceThatHasForgottenThisPhoneIsRemovedAndTold` (1 échec sur 8 passages sous charge, non listé par la
+  21 : pas de message quand le téléphone est prévenu sur un canal ouvert). `forgettingADevice…` : 0 échec sur 8 passages sous
+  charge ; cause probable seulement (le canal qui prévient remplacé par celui d'une vérification, mécanisme prouvé par un test).
+- **Tests écrits** (commités ignorés, `@Ignore` avec le numéro de l'anomalie ; chacun a été lancé sans son `@Ignore` et échoue
+  sur le code actuel) : `SyncReview22Test` (2), `TransportReview22Test` (3), `RestoreReview22Test` (1), un test ajouté à
+  `AndroidSyncStoreTest` et un à `DevicesViewModelTest`.
+- **Relancé** : suite complète deux fois (verte : 802 + 210 + 210 + 714, puis 804 + 215 + 215 + 715 avec les tests ignorés),
+  bout en bout par le câble, site, paquet (résultats dans le rapport).
+- **Rien corrigé** dans le code de l'app. Aucune commande sur le Pixel 9a, aucun écran capturé, aucune app sur le bus de la
+  session, dossiers d'essai seulement.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante. À trancher avec le rapport : la gravité de l'anomalie 2 (éditeur d'Android), à corriger ou bloquante
+avant l'usage réel sur le Pixel 9a ; un délai d'expiration pour ce qui est gardé d'un appareil oublié (remarque 8) ; dire dans les
+réglages que la clé a été déplacée dans le portefeuille (choix 2 de la 21).
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Gravités** : les trois pertes de contenu sont classées « à corriger » et non « bloquant » : la 1 demande une base remise
+   depuis une copie ancienne, la 3 une restauration pendant une synchro, la 2 une fenêtre d'un dixième de seconde à l'ouverture
+   de l'éditeur. La 2 touche pourtant le critère « une modification simultanée ne perd aucun contenu ».
+2. **Tests de preuve commités ignorés** (permis par le fichier de la sous-étape) : 8 tests marqués `@Ignore` « Revue 22,
+   anomalie N », dont deux ajoutés à des classes existantes d'Android. À retirer de l'`@Ignore` avec chaque correction.
+   `TransportReview22Test` occupe tous les processeurs pendant environ 30 s quand ses tests ne sont plus ignorés.
+3. **Tests instrumentés Android et `backup-e2e.sh` non relancés** (ils vident ou désinstallent l'app du Pixel 7), comme à la 20.
+4. **Le Pixel 7 garde le build de `f52af46c`** (réinstallé par `--build` du bout en bout, même code que `476e2f81`), ses notes,
+   la liste « Essai17d » et l'appairage « laptop ».
+
+### Statut
+
+`done` : revue terminée, rapport écrit, rien corrigé (les corrections sont pour une sous-étape suivante). Commit « docs: rapport
+de la deuxième revue (sous-étape 22) et tests de preuve ignorés », non poussé.
