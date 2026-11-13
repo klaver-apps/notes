@@ -22,6 +22,7 @@ import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.sync.AttachmentHashes
 import com.klaver.notes.data.sync.SyncManager
+import com.klaver.notes.data.sync.tellForgottenBy
 import com.klaver.notes.di.appModules
 import com.klaver.notes.presentation.activity.note.EditTextPlainActivity
 import com.klaver.notes.presentation.setEnabledSecureFlag
@@ -114,7 +115,13 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
             }
             // The synchronisation between devices follows the app: live while it is on screen,
             // by jobs without notification otherwise
-            syncManager = GlobalContext.get().get<SyncManager>().also { it.start() }
+            val manager = GlobalContext.get().get<SyncManager>().also { it.start() }
+            syncManager = manager
+            // A paired device has forgotten this phone: said on whatever screen is shown, or on
+            // the first one shown next (onActivityStarted) when Notes is not on screen
+            applicationScope.launch {
+                manager.forgottenBy.collect { if (startedActivities > 0) tellForgottenBy(manager) }
+            }
         }
 
         applicationScope.launch {
@@ -331,6 +338,7 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
 
     override fun onActivityStarted(activity: Activity) {
         if (startedActivities++ == 0) syncManager?.onForeground()
+        syncManager?.let { tellForgottenBy(it) }
     }
 
     override fun onActivityResumed(activity: Activity) {}
