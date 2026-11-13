@@ -7,12 +7,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
@@ -56,7 +59,10 @@ import java.awt.Toolkit
 import java.awt.Window as AwtWindow
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.SwingUtilities
+import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -92,6 +98,11 @@ fun main(args: Array<String>) {
     prepareDataDirectory(dataDir)
     AppLog.setup(dataDir)
     AppLog.info("Démarrage de $APP_NAME, dossier de données : ${dataDir.path}")
+    // La boîte à outils de la fenêtre (sous-étape 24b) : avant tout accès à AWT
+    if (!options.headless) {
+        val windowSystem = WindowSystems.configure(options.windowSystem)
+        AppLog.info("Système de fenêtres : ${windowSystem.name.lowercase()}")
+    }
     // Dossier d'essai (sous-étape 23) : dit par une marque dans le dossier, jamais par son
     // emplacement
     if (options.trial && !NotesStorage.markTrialDirectory(dataDir)) {
@@ -535,7 +546,8 @@ private fun runDesktop(
             try {
                 openWindow(
                     // Les écrans et la note demandés au lancement : la première fenêtre seulement
-                    if (first) options else LaunchOptions(theme = options.theme),
+                    if (first) options
+                    else LaunchOptions(theme = options.theme, uiScale = options.uiScale),
                     storage,
                     sync,
                     writes,
@@ -581,15 +593,28 @@ private fun openWindow(
     takeFocus: Boolean,
 ): WindowEnd {
     nameWindowClass()
-    var end = WindowEnd.QUIT
-    // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
-    // (synchro fermée, code de sortie) ou garde la synchro et la barre système
-    application(exitProcessOnExit = false) {
+    val frame =
+        WindowFrame(
+            // Agrandie avec le contenu par --ui-scale
+            size = DpSize(WINDOW_WIDTH * options.uiScale, WINDOW_HEIGHT * options.uiScale),
+            // Une capture, ou une fenêtre ouverte par un script d'essai, ne prend pas le clavier :
+            // elle s'ouvre pendant que l'utilisateur travaille ailleurs
+            focusable = options.captureFile == null && takeFocus,
+            canStayInBackground = {
+                options.captureFile == null &&
+                    settings[DesktopSettings.RunInBackground] &&
+                    desktop.trayShown.value
+            },
+        )
+    val content: MainWindowContent = { window, state, shortcuts, onEnd ->
         CompositionLocalProvider(
             LocalDesktopIntegration provides desktop,
             LocalBackups provides backups,
         ) {
             MainWindow(
+                window,
+                state,
+                shortcuts,
                 options,
                 storage,
                 sync,
@@ -598,22 +623,94 @@ private fun openWindow(
                 settings,
                 lock,
                 windows,
-                canStayInBackground = {
-                    options.captureFile == null &&
-                        settings[DesktopSettings.RunInBackground] &&
-                        desktop.trayShown.value
-                },
                 newNote = newNote,
                 openNote = openNote,
-                takeFocus = takeFocus,
-                onEnd = {
-                    end = it
-                    exitApplication()
-                },
+                close = { onEnd(frame.closing()) },
+                onEnd = onEnd,
             )
         }
     }
+    // Sous Wayland (WLToolkit), la fenêtre de Compose ne peut pas dessiner : une fenêtre de Swing
+    // porte le contenu (sous-étape 24b)
+    return if (WindowSystems.isWaylandToolkit()) runPanelWindow(frame, content)
+    else runComposeWindow(frame, content)
+}
+
+/** Ce que la fenêtre principale demande à ce qui la porte (fenêtre de Compose ou de Swing). */
+private class WindowFrame(
+    val size: DpSize,
+    val focusable: Boolean,
+    val canStayInBackground: () -> Boolean,
+) {
+    /** Fermer la fenêtre : l'app reste en fond, ou s'arrête. */
+    fun closing(): WindowEnd = if (canStayInBackground()) WindowEnd.CLOSED else WindowEnd.QUIT
+
+    /** Ctrl+Q quitte l'app (synchro comprise), d'où que vienne le clavier. */
+    fun isQuit(event: KeyEvent): Boolean =
+        event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.Q
+}
+
+/** Le contenu de la fenêtre principale : la fenêtre AWT, son état, ses raccourcis, sa fin. */
+private typealias MainWindowContent =
+    @Composable (AwtWindow, WindowState, AppShortcuts, (WindowEnd) -> Unit) -> Unit
+
+/** La fenêtre de Compose (X11, XWayland) : rendu OpenGL de Skia sur la surface de la fenêtre. */
+private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): WindowEnd {
+    var end = WindowEnd.QUIT
+    // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
+    // (synchro fermée, code de sortie) ou garde la synchro et la barre système
+    application(exitProcessOnExit = false) {
+        val state = rememberWindowState(size = frame.size)
+        val shortcuts = remember { AppShortcuts() }
+        val onEnd: (WindowEnd) -> Unit = {
+            end = it
+            exitApplication()
+        }
+        Window(
+            onCloseRequest = { onEnd(frame.closing()) },
+            title = APP_NAME,
+            state = state,
+            focusable = frame.focusable,
+            onPreviewKeyEvent = { event ->
+                frame.isQuit(event).also { if (it) onEnd(WindowEnd.QUIT) }
+            },
+            // Raccourcis quand rien dans le contenu n'a le focus (après un dialogue)
+            onKeyEvent = shortcuts::handle,
+        ) {
+            content(window, state, shortcuts, onEnd)
+        }
+    }
     return end
+}
+
+/**
+ * La fenêtre de Swing qui porte Compose ([PanelWindow]), pour la boîte à outils Wayland : ouverte
+ * et fermée sur le fil de l'interface, attendue ici.
+ */
+private fun runPanelWindow(frame: WindowFrame, content: MainWindowContent): WindowEnd {
+    val end = CompletableFuture<WindowEnd>()
+    val onEnd: (WindowEnd) -> Unit = { end.complete(it) }
+    val shortcuts = AppShortcuts()
+    var window: PanelWindow? = null
+    SwingUtilities.invokeAndWait {
+        window =
+            PanelWindow(
+                    APP_NAME,
+                    frame.size,
+                    frame.focusable,
+                    onCloseRequest = { onEnd(frame.closing()) },
+                    onPreviewKeyEvent = { event ->
+                        frame.isQuit(event).also { if (it) onEnd(WindowEnd.QUIT) }
+                    },
+                    onKeyEvent = shortcuts::handle,
+                    onQuitKey = { onEnd(WindowEnd.QUIT) },
+                )
+                .also { it.show { content(it.frame, it.state, shortcuts, onEnd) } }
+    }
+    val result = end.join()
+    // La composition est rendue avec la fenêtre : l'éditeur ouvert enregistre sa note
+    SwingUtilities.invokeAndWait { window?.dispose() }
+    return result
 }
 
 /**
@@ -643,8 +740,15 @@ private fun nameWindowClass() {
 /** La classe X11 des fenêtres, le nom de l'entrée du menu des applications. */
 const val WINDOW_CLASS = "com.klaver.notes"
 
+/**
+ * Le contenu de la fenêtre principale, quelle que soit la fenêtre qui le porte : l'app, les
+ * demandes de la barre système et d'un second lancement, l'icône, la capture de `--capture`.
+ */
 @Composable
-private fun ApplicationScope.MainWindow(
+private fun MainWindow(
+    window: AwtWindow,
+    state: WindowState,
+    shortcuts: AppShortcuts,
     options: LaunchOptions,
     storage: NotesStorage,
     sync: SyncService?,
@@ -653,38 +757,27 @@ private fun ApplicationScope.MainWindow(
     settings: SettingsStore,
     lock: NotesLock,
     windows: AppWindows,
-    canStayInBackground: () -> Boolean,
     newNote: Boolean,
     openNote: String?,
-    takeFocus: Boolean,
+    close: () -> Unit,
     onEnd: (WindowEnd) -> Unit,
 ) {
-    val state = rememberWindowState(width = 960.dp, height = 680.dp)
-    val shortcuts = remember { AppShortcuts() }
     // Ce que la barre système et un second lancement demandent à la fenêtre ouverte
     val actions = remember { Channel<(MainModel) -> Unit>(Channel.UNLIMITED) }
     val actionFlow = remember(actions) { actions.receiveAsFlow() }
     LaunchedEffect(lock, state) {
-        snapshotFlow { state.isMinimized }.collect { lock.onWindowMinimized(it) }
+        var known: Boolean? = null
+        snapshotFlow { state.isMinimized }
+            .collect { minimized ->
+                // Au journal : sous Wayland, le compositeur ne dit pas toujours qu'il a réduit la
+                // fenêtre (sous-étape 24b)
+                if (known != null)
+                    AppLog.info(if (minimized) "Fenêtre réduite" else "Fenêtre rétablie")
+                known = minimized
+                lock.onWindowMinimized(minimized)
+            }
     }
-    val close = { onEnd(if (canStayInBackground()) WindowEnd.CLOSED else WindowEnd.QUIT) }
-    Window(
-        onCloseRequest = close,
-        title = APP_NAME,
-        state = state,
-        // Une capture, ou une fenêtre ouverte par un script d'essai, ne prend pas le clavier : elle
-        // s'ouvre pendant que l'utilisateur travaille ailleurs
-        focusable = options.captureFile == null && takeFocus,
-        // Ctrl+Q quitte l'app (synchro comprise), d'où que vienne le clavier
-        onPreviewKeyEvent = { event ->
-            val quit =
-                event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.Q
-            if (quit) onEnd(WindowEnd.QUIT)
-            quit
-        },
-        // Raccourcis quand rien dans le contenu n'a le focus (après un dialogue)
-        onKeyEvent = shortcuts::handle,
-    ) {
+    UiScale(options.uiScale) {
         NotesApp(
             // Forcé par --theme, sinon celui des réglages
             darkTheme = options.theme?.isDark(isSystemInDarkTheme()),
@@ -700,51 +793,73 @@ private fun ApplicationScope.MainWindow(
             settings = settings,
             actions = actionFlow,
         )
-        LaunchedEffect(Unit) {
-            // L'icône de l'app (barre des tâches, alt+tab), dessinée hors du fil de l'interface
-            window.iconImages =
-                withContext(Dispatchers.Default) { AppIcon.WINDOW_SIZES.map(AppIcon::image) }
-        }
-        LaunchedEffect(Unit) {
-            if (newNote) actions.trySend(::openNewNote)
-            if (openNote != null) actions.trySend { openReminderNote(it, openNote) }
-            while (true) {
-                when (val request = windows.receive()) {
-                    AppRequest.SHOW -> raise(window, state)
-                    AppRequest.SHOW_UNFOCUSED -> state.isMinimized = false
-                    AppRequest.NEW_NOTE -> {
-                        raise(window, state)
-                        actions.trySend(::openNewNote)
-                    }
-                    AppRequest.CLOSE_WINDOW -> close()
-                    AppRequest.QUIT -> onEnd(WindowEnd.QUIT)
-                    is AppRequest.OpenNote -> {
-                        raise(window, state)
-                        val id = request.id
-                        actions.trySend { openReminderNote(it, id) }
-                    }
+    }
+    LaunchedEffect(Unit) {
+        // L'icône de l'app (barre des tâches, alt+tab), dessinée hors du fil de l'interface
+        window.iconImages =
+            withContext(Dispatchers.Default) { AppIcon.WINDOW_SIZES.map(AppIcon::image) }
+    }
+    LaunchedEffect(Unit) {
+        if (newNote) actions.trySend(::openNewNote)
+        if (openNote != null) actions.trySend { openReminderNote(it, openNote) }
+        while (true) {
+            when (val request = windows.receive()) {
+                AppRequest.SHOW -> raise(window, state)
+                AppRequest.SHOW_UNFOCUSED -> state.isMinimized = false
+                AppRequest.NEW_NOTE -> {
+                    raise(window, state)
+                    actions.trySend(::openNewNote)
+                }
+                AppRequest.CLOSE_WINDOW -> close()
+                AppRequest.QUIT -> onEnd(WindowEnd.QUIT)
+                is AppRequest.OpenNote -> {
+                    raise(window, state)
+                    val id = request.id
+                    actions.trySend { openReminderNote(it, id) }
                 }
             }
         }
-        LaunchedEffect(Unit) {
-            // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus
-            window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
-            // Taille et échelle connues seulement une fois la fenêtre affichée
-            while (!window.isShowing || window.width == 0) delay(WINDOW_POLL_MILLIS)
-            windows.setWindowOpen(true)
-            AppLog.info(describeWindow(window))
-        }
-        val captureFile = options.captureFile
-        if (captureFile != null) {
-            LaunchedEffect(captureFile) {
-                delay(options.captureDelayMillis)
-                onEnd(
-                    if (captureAndReport(window, captureFile)) WindowEnd.QUIT
-                    else WindowEnd.CAPTURE_FAILED
-                )
-            }
+    }
+    LaunchedEffect(Unit) {
+        // En dessous, la barre de recherche et une colonne de cartes ne tiennent plus
+        window.minimumSize =
+            Dimension(
+                (MIN_WINDOW_WIDTH * options.uiScale).roundToInt(),
+                (MIN_WINDOW_HEIGHT * options.uiScale).roundToInt(),
+            )
+        // Taille et échelle connues seulement une fois la fenêtre affichée
+        while (!window.isShowing || window.width == 0) delay(WINDOW_POLL_MILLIS)
+        windows.setWindowOpen(true)
+        AppLog.info(describeWindow(window))
+    }
+    val captureFile = options.captureFile
+    if (captureFile != null) {
+        LaunchedEffect(captureFile) {
+            delay(options.captureDelayMillis)
+            onEnd(
+                if (captureAndReport(window, captureFile)) WindowEnd.QUIT
+                else WindowEnd.CAPTURE_FAILED
+            )
         }
     }
+}
+
+/**
+ * Agrandit le contenu de [factor] (`--ui-scale`) : la densité de Compose, donc le texte, les marges
+ * et les images, sans changer l'échelle d'AWT. Pour un écran où l'app dessine à l'échelle 1 sans
+ * que le bureau l'agrandisse (applications X11 « mises à l'échelle par elles-mêmes » de KDE).
+ */
+@Composable
+private fun UiScale(factor: Float, content: @Composable () -> Unit) {
+    if (factor == 1f) {
+        content()
+        return
+    }
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density * factor, density.fontScale),
+        content = content,
+    )
 }
 
 /**
@@ -794,5 +909,7 @@ private suspend fun captureAndReport(window: AwtWindow, file: File): Boolean =
     }
 
 private const val WINDOW_POLL_MILLIS = 50L
+private val WINDOW_WIDTH = 960.dp
+private val WINDOW_HEIGHT = 680.dp
 private const val MIN_WINDOW_WIDTH = 400
 private const val MIN_WINDOW_HEIGHT = 360
