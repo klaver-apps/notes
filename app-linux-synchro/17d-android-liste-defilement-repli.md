@@ -204,6 +204,12 @@ Aucune question bloquante.
 9. Toucher « Annuler » plusieurs fois → chaque changement est défait, sans fermeture de l'app.
 10. Dire ce qui ne va pas à chaque point (ou « tout est bon »).
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-13)** : points 1 à 4 et 6 bons. Défauts relevés par l'utilisateur, confiés à la
+[17e](17e-android-liste-glisser-replie.md) : au point 5 et au point 7, la tâche saisie quitte le doigt quand les sous-tâches se replient
+(elle part en haut de l'écran, le glisser n'a plus d'effet, il faut lâcher et recommencer) ; au point 7, « Fromagerie » garde son chevron
+« déplié » sans montrer ses sous-tâches (deux appuis sur le chevron pour les revoir) ; point 8 bon sauf le défaut du point 5 ; point 9 :
+« Annuler » marche mais ouvre le clavier à chaque fois.
+
 Côté PC (au moment de la revue, fenêtre d'essai) : Maj+Tab sur une sous-tâche en haut d'une longue liste → la note défile
 jusqu'à elle ; glisser une tâche sans sous-tâche → toutes les sous-tâches se replient.
 
