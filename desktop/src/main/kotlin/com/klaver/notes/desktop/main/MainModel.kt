@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -1129,8 +1130,9 @@ class MainModel(
     init {
         // Locked while shown (time without use, app locked): their screens are left
         // Each time they are locked again: counted, so that a lock seen late (unlocked then locked
-        // before this reads it) is never missed (sous-étape 21)
-        scope.launch { lock.hiddenNotesRelocks.collect { leaveHiddenNotes() } }
+        // before this reads it) is never missed, and the value at the start, read late, never
+        // leaves the screens just opened (sous-étape 21)
+        scope.launch { lock.hiddenNotesRelocks.drop(1).collect { leaveHiddenNotes() } }
         followSettings()
     }
 
