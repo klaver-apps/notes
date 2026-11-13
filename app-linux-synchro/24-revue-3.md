@@ -60,12 +60,41 @@ d'accuser l'app. Pas d'app avec icône sur le bus de la session.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+Rapport complet : [24-rapport-revue.md](24-rapport-revue.md) (en-tête, synthèse, vérifications relancées, anomalies avec
+`fichier:ligne`, verdict sur les 12 points de la 23, gravité des deux cas ouverts, avis sur les 12 choix, ce qui n'a pas été
+vérifié, annexe avec la source de chaque test de preuve et sa commande).
+
+- **Aucun code modifié.** Les tests de preuve ont été copiés dans le dépôt le temps de les lancer, puis retirés ; les corrections
+  de la 23 retirées une à une le temps d'un essai, puis remises (`git checkout`). `git status` propre après chaque essai ; seuls ce
+  fichier, le rapport et la ligne du tableau sont commités.
+- **Relancé** : suite complète deux fois (vert : Android 810, `:shared` 227 + 227, `:desktop` 725) ; bout en bout
+  `sync-e2e.sh --build --usb --window` ; site ; paquet (résultats dans le rapport).
+- **Corrections de la 23 prouvées** : retirer `if (!again)`, le contrôle de la note tenue dans la transaction d'Android, la tenue
+  avant lecture ou le contrôle des identités de la restauration fait échouer chaque fois le test de la 23.
+- **Anomalies** : 0 bloquant ; 2 à corriger : (1) les deux cas laissés ouverts par la 23 perdent du contenu (3 tests rouges, 2
+  témoins verts avec un téléphone qui garde `sentRevision` / `seenRevision`, simulation de la 23 rouge 2 fois sur 6 000 avec le
+  téléphone réel) et le site promet le contraire ; (2) `devices.json` du PC illisible au lancement : le téléphone s'entend dire
+  « oublié » et retire le PC. 6 remarques (message d'oubli seulement sur l'écran « Appareils », charge de `TransportReview22Test`
+  pendant la suite parallèle, tenue de `setState` sans test, widgets, `VACUUM` à chaque sauvegarde en quittant une note, divers).
+- Commit `980cac52` de l'orchestrateur arrivé pendant la revue (décision : migration Room 16) : documentation seulement, pris en
+  compte dans le rapport.
+- Pixel 7 seulement (par `sync-e2e.sh`) ; aucune capture d'écran ; rien sur le Pixel 9a.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante. À décider avec le rapport (après l'évaluation par fable) : faut-il traiter dans la même correction que la
+migration Room 16 les remarques 3 (message d'oubli hors de l'écran « Appareils ») et 4 (`TransportReview22Test` hors de la suite
+parallèle) ?
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. Gravité de l'anomalie 1 : « à corriger » et non « bloquant », parce qu'il faut une copie ancienne de la base du téléphone (données
+   dans le dossier public, outil de synchronisation de fichiers) ou du PC, et une suite d'événements rare ; la migration Room 16 est
+   déjà décidée.
+2. Les tests de preuve ne sont pas commités (règle de l'utilisateur) : leur source est dans l'annexe du rapport, à reprendre comme
+   tests rouges de la correction suivante.
+
+### Statut
+
+`done` : revue terminée, rapport [24-rapport-revue.md](24-rapport-revue.md) ; seuls ce fichier, le rapport et la ligne du tableau
+de la spec sont commités (commit « docs: rapport de la troisième revue (sous-étape 24) »), rien n'est poussé.
