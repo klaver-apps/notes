@@ -113,6 +113,37 @@ protocole Wayland de l'app elle-même (`WAYLAND_DEBUG=client`, ses propres messa
   réseau, JBR 21.0.11 du paquet.
 - Tests : `WindowSystemTest` (choix, options, voie des raccourcis de Compose).
 
+### Réponse de l'utilisateur (1er constat) et mesures de fluidité
+
+Réponse : variante 1 nette « comme les autres apps » mais **pas fluide** (la 0 l'est) ; variante 3 zoomée et un peu floue, écartée ;
+la 1 est gardée **si elle devient fluide**. Points 3 et 5 à 9 non constatés.
+
+Mesure : programme d'essai jetable (non commité) qui fait défiler en continu une grille de 400 cartes de texte (Material 3), images
+par seconde comptées par l'horloge de Compose, temps de dessin de Swing ; écran à 180 Hz ; profil par JFR (échantillons du fil de
+l'interface).
+
+| Rendu | 960×680 (défaut) | 1600×1000 | 2990×1220 (plein écran) |
+| --- | --- | --- | --- |
+| X11 / XWayland, fenêtre de Compose (OpenGL, ×1) | 180 im/s | — | 180 im/s |
+| Wayland ×2, avant | 90 im/s (9,5 ms par image) | 38 im/s | 16 im/s (56 ms) |
+| Wayland ×2, après correction | 110 im/s (8 ms) | — | 23 im/s (42 ms) |
+
+- **Où passe le temps** (plein écran, ×2 : 5980×2440 = 15 Mpx par image) : Skia sur le processeur ~35 %, recopie de l'image vers la
+  fenêtre par Java2D ~35 % (boucle générale de mélange `GeneralMaskBlit`, plus une recopie dans le tampon de Swing), lecture des
+  pixels de Skia et recopie dans l'image AWT (dans Skiko) ~15 %, fond repeint par Swing ~5 %.
+- **Corrigé** (`PanelWindow`) : plus de tampon de Swing entre Compose et la fenêtre (`RepaintManager`), fond de la fenêtre opaque mais
+  pas repeint, image posée en `AlphaComposite.Src` (copie directe). +20 à +40 %.
+- **Essayé sans gain** : Vulkan de Java2D (`-Dsun.java2d.vulkan=true` : bibliothèque native absente du JBR 21.0.11 comme du JBR
+  25.0.4.1), OpenGL hors écran de Skiko (« Cannot create OpenGL context », sous X11 aussi : GLX pbuffer), JBR 25.0.4.1 (installé
+  par `mise` pour l'essai : même rendu, toujours pas d'échelle fractionnaire, même erreur de taille avec `uiScale=1.15`).
+- **Limite** : sous `WLToolkit`, le JBR n'a que des tampons en mémoire partagée (pas de surface GPU), et ne sait dessiner qu'à
+  l'échelle entière (2). Chaque image entière (Compose redessine tout) passe donc par le processeur, à 2² = 4 fois les pixels de
+  l'échelle 1 : à 15 Mpx, même sans aucune recopie, Skia seul prend ~15 ms. 60 im/s en plein écran est hors de portée par cette voie ;
+  la fenêtre par défaut (2,6 Mpx) dépasse 100 im/s.
+- **Variante 3** : la réponse « zoomée et un peu floue » est exactement ce que donne `--ui-scale 1.15` quand KWin agrandit encore
+  les applications X11 (réglage pas actif au lancement) ; actif, l'écran X fait 3440×1440. Le script vérifie maintenant le réglage
+  avant la variante 3.
+
 ## Questions pour l'utilisateur
 
 **En attente de l'utilisateur (2026-11-13)** : constat à l'œil sur l'écran externe (×1,15). Une capture de l'app ne montre pas le
@@ -147,6 +178,22 @@ cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./g
     mais petite.) Remettre ensuite « Mises à l'échelle par le système ». Ce réglage vaut pour toutes les applications X11 du bureau.
 12. Dire quelle variante garder : **1** (Wayland natif, par défaut dans une session Wayland, XWayland en repli), **3** (demande ce
     réglage de KDE ; l'app lirait alors l'échelle elle-même), ou **0** (rien ne change) ; et ce qui n'allait pas aux points 3 à 9.
+
+**En attente de l'utilisateur (2e fois, 2026-11-13)** : la variante 1 ne peut pas devenir aussi fluide que la 0 en plein écran
+(voir « Réponse de l'utilisateur (1er constat) et mesures de fluidité »). Choisir :
+
+- **A. Wayland natif quand même** (net) : fluide en fenêtre moyenne (110 im/s à 960×680), saccadé en grande fenêtre (23 im/s en
+  plein écran sur l'écran externe). Pas de réglage du bureau.
+- **B. Rester en XWayland** (variante 0) : fluide partout (180 im/s, carte graphique), un peu flou à 1,15.
+- **C. Choix laissé à l'utilisateur dans l'app** : réglage « Rendu net sous Wayland (plus lent) » (Paramètres › Bureau), XWayland par
+  défaut ; ou l'inverse.
+- **D. Réessayer la variante 3 proprement** : nette au pixel près et fluide (rendu par la carte graphique), mais demande le réglage
+  KDE « Applications X11 : appliquer la mise à l'échelle elles-mêmes », qui vaut pour toutes les applications X11 (celles qui ne
+  savent pas s'agrandir seraient petites). Le premier essai a sans doute été fait réglage inactif. Pour réessayer : activer le
+  réglage, rouvrir la session si `scripts/essai-rendu-net.sh 3` affiche « Attention », lancer la 3 et la comparer à la 1 (netteté,
+  taille, fluidité) ; remettre le réglage ensuite si elle n'est pas gardée. Retenue, l'app lirait l'échelle d'elle-même (`Xft.dpi`).
+
+Les points 3 et 5 à 9 de la première liste restent à vérifier pour A et C.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
