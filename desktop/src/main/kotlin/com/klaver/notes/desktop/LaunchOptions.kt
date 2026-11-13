@@ -22,6 +22,8 @@ import java.io.File
  * --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données (liste :
  *                           ControlSocket.COMMANDS et TRIAL_COMMANDS, reprise par l'aide)
  * --key-store <choix>       où garder la clé des données : auto (défaut), wallet ou file
+ * --trial                   dossier d'essai : marque un dossier de données neuf (jamais celui de
+ *                           l'utilisateur), où les commandes d'essai de --control sont acceptées
  * --sample-data             remplit une base vide avec le jeu de notes d'essai
  * --theme <choix>           thème forcé : system (celui de la session), light ou dark ; sans : celui des réglages
  * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
@@ -45,6 +47,8 @@ data class LaunchOptions(
     val control: String? = null,
     val keyStore: KeyStorePreference = KeyStorePreference.AUTO,
     val sampleData: Boolean = false,
+    /** Marque le dossier de données comme dossier d'essai (sous-étape 23). */
+    val trial: Boolean = false,
     /** Thème forcé (essais, captures) ; `null` : celui des réglages. */
     val theme: ArdoiseThemeMode? = null,
     val openNote: String? = null,
@@ -92,15 +96,19 @@ data class LaunchOptions(
               --settings                ouvre la fenêtre sur les réglages
               --control <commande>      envoie une commande à l'app déjà lancée avec ce dossier de données :
 ${commands(ControlSocket.COMMANDS)}
-                                        pour les essais (refusées sur les données de l'utilisateur, comme
-                                        pairing open, pairing accept et data dump) :
+                                        pour les essais (acceptées seulement dans un dossier d'essai,
+                                        voir --trial, comme pairing open, pairing accept et data dump) :
 ${commands(ControlSocket.TRIAL_COMMANDS)}
                                         (ce que fait chacune : commentaire de ControlSocket)
               --key-store <choix>       où garder la clé des données : auto (défaut : le portefeuille du bureau
                                         pour le dossier de données de l'utilisateur, un fichier sinon), wallet
                                         ou file (défaut : ${'$'}${KeyStorePreference.ENV})
-              --sample-data             remplit une base vide avec le jeu de notes d'essai (jamais le dossier
-                                        de données de l'utilisateur)
+              --trial                   dossier d'essai : marque un dossier de données neuf, donné par
+                                        --data-dir, où les commandes d'essai de --control et --sample-data
+                                        sont acceptées ; refusé pour le dossier de l'utilisateur et pour
+                                        un dossier qui contient déjà des notes sans cette marque
+              --sample-data             remplit une base vide avec le jeu de notes d'essai (dossier d'essai
+                                        seulement)
               --theme <choix>           thème forcé : system (celui de la session), light ou dark ;
                                         sans cette option, celui des réglages
               --open-note <identité>    ouvre cette note dans l'éditeur au lancement (essais, captures)
@@ -162,6 +170,7 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                         "--control" -> options.copy(control = value())
                         "--key-store" -> options.copy(keyStore = KeyStorePreference.parse(value()))
                         "--sample-data" -> options.copy(sampleData = true)
+                        "--trial" -> options.copy(trial = true)
                         "--theme" -> options.copy(theme = parseTheme(value()))
                         "--open-note" -> options.copy(openNote = value())
                         "--background" -> options.copy(background = true)

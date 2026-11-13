@@ -657,6 +657,10 @@
     <string name="desktop_language_session">Langue de la session</string>
     <string name="desktop_data_folder">Dossier des données</string>
     <string name="desktop_data_folder_footer">Les notes et pièces jointes de cet ordinateur (chiffrées), et ses réglages.</string>
+    <string name="desktop_data_key">Clé des données</string>
+    <string name="desktop_data_key_wallet">Gardée par le portefeuille du bureau (KDE Wallet).</string>
+    <string name="desktop_data_key_file">Gardée dans un fichier du dossier des données (master.key).</string>
+    <string name="desktop_data_key_moved">Déplacée de son fichier vers le portefeuille du bureau (KDE Wallet) : sans ce portefeuille, les données de cet ordinateur ne peuvent plus être lues.</string>
     <!-- Bureau de l'app PC (desktop) : barre système, fond, démarrage avec la session, paquet. Chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_app_comment">Notes et listes, synchronisées avec votre téléphone</string>
     <string name="desktop_tray_open">Ouvrir Notes</string>

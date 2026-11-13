@@ -37,36 +37,92 @@ fun resolveDataDirectory(
     return File(xdgDataHome, DATA_DIR_NAME)
 }
 
+/**
+ * Si [dataDir] est le dossier où l'app garde les données de l'utilisateur quand rien d'autre n'est
+ * demandé (`$XDG_DATA_HOME/com.klaver.notes`), par opposition à un dossier donné par `--data-dir`
+ * ou `NOTES_DATA_DIR`.
+ */
+fun isDefaultDataDirectory(
+    dataDir: File,
+    environment: Map<String, String> = System.getenv(),
+    userHome: String = System.getProperty("user.home"),
+): Boolean {
+    val default =
+        resolveDataDirectory(
+            option = null,
+            environment = environment.filterKeys { it != DATA_DIR_ENV },
+            userHome = userHome,
+        )
+    return default.name == DATA_DIR_NAME && default.absoluteFile == dataDir.absoluteFile
+}
+
 /** Les dossiers du dossier de données qui gardent quelque chose de l'utilisateur. */
 private val PRIVATE_FOLDERS = listOf("attachments", "sync", "logs")
 
 private val OWNER_ONLY = PosixFilePermissions.fromString("rwx------")
 
+/** La base de l'app (`NotesDatabase.FILE`) : un dossier qui la contient est un dossier de l'app. */
+private const val DATABASE_FILE = "notes.db"
+
 /**
- * Prépare le dossier de données [dataDir] : créé en `rwx------`, ou remis en `rwx------` s'il était
- * ouvert au groupe ou aux autres (créé avec l'umask par une version d'avant), avec ses dossiers de
- * pièces jointes, de synchro et de journaux. Ce qu'il contient n'est alors lisible que par
- * l'utilisateur, quel que soit le mode de chaque fichier.
+ * Prépare le dossier de données [dataDir] : ce qu'il contient n'est lisible que par l'utilisateur,
+ * quel que soit le mode de chaque fichier.
+ * - Le dossier est créé en `rwx------` s'il n'existe pas ; le dossier par défaut de l'utilisateur
+ *   est remis en `rwx------` s'il était ouvert au groupe ou aux autres (créé avec l'umask par une
+ *   version d'avant).
+ * - Ses dossiers de pièces jointes, de synchro et de journaux sont créés en `rwx------` ; ceux qui
+ *   existent sont remis en `rwx------` quand le dossier est celui de l'app (elle vient de le créer,
+ *   c'est le dossier par défaut, ou il contient déjà sa base).
+ *
+ * L'app ne change jamais les droits d'un dossier qu'elle n'a pas créé (sous-étape 23) : un dossier
+ * existant donné par `--data-dir` (un dossier qui sert aussi à autre chose, « . » dans un dossier
+ * partagé) garde les siens, seuls les dossiers de l'app qu'il contient sont fermés.
  */
-fun prepareDataDirectory(dataDir: File) {
+fun prepareDataDirectory(
+    dataDir: File,
+    environment: Map<String, String> = System.getenv(),
+    userHome: String = System.getProperty("user.home"),
+) {
     val path = dataDir.toPath()
+    var created = false
     if (!Files.isDirectory(path)) {
         path.toAbsolutePath().parent?.let(Files::createDirectories)
         try {
             Files.createDirectory(path, PosixFilePermissions.asFileAttribute(OWNER_ONLY))
+            created = true
         } catch (_: FileAlreadyExistsException) {
-            // Créé entre-temps : ses permissions sont corrigées ci-dessous
+            // Créé entre-temps par un autre : traité comme un dossier qui existait
+        } catch (_: UnsupportedOperationException) {
+            // Système de fichiers sans permissions POSIX
+            Files.createDirectories(path)
+            created = true
         }
     }
-    for (folder in listOf(dataDir) + PRIVATE_FOLDERS.map { File(dataDir, it) }) {
-        if (!folder.isDirectory) continue
+    val default = isDefaultDataDirectory(dataDir, environment, userHome)
+    if (created || default) restrictToOwner(dataDir)
+    val ofTheApp = created || default || File(dataDir, DATABASE_FILE).isFile
+    for (folder in PRIVATE_FOLDERS.map { File(dataDir, it) }) {
+        if (folder.isDirectory) {
+            if (ofTheApp) restrictToOwner(folder)
+            continue
+        }
         try {
-            val current = Files.getPosixFilePermissions(folder.toPath())
-            if (current != OWNER_ONLY) Files.setPosixFilePermissions(folder.toPath(), OWNER_ONLY)
+            Files.createDirectory(folder.toPath(), PosixFilePermissions.asFileAttribute(OWNER_ONLY))
         } catch (_: IOException) {
-            // Un dossier d'un autre propriétaire : laissé tel quel
+            // Créé plus tard par ce qui s'en sert, ou un fichier de ce nom : laissé
         } catch (_: UnsupportedOperationException) {
             // Système de fichiers sans permissions POSIX
         }
+    }
+}
+
+private fun restrictToOwner(folder: File) {
+    try {
+        val current = Files.getPosixFilePermissions(folder.toPath())
+        if (current != OWNER_ONLY) Files.setPosixFilePermissions(folder.toPath(), OWNER_ONLY)
+    } catch (_: IOException) {
+        // Un dossier d'un autre propriétaire : laissé tel quel
+    } catch (_: UnsupportedOperationException) {
+        // Système de fichiers sans permissions POSIX
     }
 }

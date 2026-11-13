@@ -193,6 +193,33 @@ Aucune pendant la sous-étape.
 - [x] 12 (suite) : **`drop(1)` des reverrouillages** (`MainModel`) : le compteur est lu à la création du modèle, tout
   reverrouillage survenu depuis est vu, même avant le début de la collecte. Pas de test : la fenêtre est théorique (la collecte
   démarre à la création du modèle, avant toute navigation du même fil), aucun ordre réel ne la montre.
+- [x] 10. **Dossier d'essai explicite** : un dossier n'est un dossier d'essai que s'il porte la marque `.notes-trial`
+  (`NotesStorage.isTrialDirectory`), posée par la nouvelle option **`--trial`** (seulement sur un dossier neuf, jamais le
+  dossier par défaut de l'utilisateur ni un dossier qui contient déjà une base sans la marque : code de sortie 2), par les
+  scripts (`sync-e2e.sh`, `backup-e2e.sh`), par `captureWindow` et par les tests. Tout autre dossier, où qu'il soit, est
+  celui d'un utilisateur : `data dump`, `pairing open | accept`, les commandes d'essai et `--sample-data` y sont refusés.
+  `ControlSocketTest.aFolderGivenByDataDirIsTheDataOfAUserUnlessItIsMarkedForTrials` : rouge avec l'ancienne règle (le dump
+  sort « Codes de la maison »), vert après ; `NotesStorageTest.aFolderOfATrialIsMarked…`. L'emplacement ne décide plus que de
+  l'endroit de la clé par défaut (portefeuille pour le dossier par défaut seulement : un essai n'y touche jamais).
+- [x] 11. **`prepareDataDirectory` ne change que les droits des dossiers de l'app** : le dossier de données est fermé
+  (`rwx------`) s'il vient d'être créé ou si c'est le dossier par défaut ; un dossier existant donné par `--data-dir` garde
+  ses droits. Les sous-dossiers `attachments`, `sync`, `logs` sont créés en `rwx------` ; ceux qui existaient ne sont
+  refermés que dans un dossier de l'app (créé par elle, par défaut, ou qui contient déjà sa base).
+  `NotesStorageTest.aFolderTheAppDidNotMakeKeepsItsRights` : rouge avec l'ancienne règle (`rwx------` au lieu de
+  `rwxrwxr-x`), vert après.
+- [x] Choix 2 de la 21, **clé déplacée dans le portefeuille** : Réglages › Avancé affiche une ligne « Clé des données »
+  (gardée dans un fichier, gardée par le portefeuille, ou « Déplacée de son fichier vers le portefeuille du bureau (KDE
+  Wallet) : sans ce portefeuille, les données de cet ordinateur ne peuvent plus être lues. »). Le fait est gardé dans
+  `key.json` (`movedFromFile`) : dit à chaque lancement, pas seulement au journal de celui du déplacement.
+  `SettingsScreenTest.theAdvancedSettingsSayWhereTheKeyOfTheDataIs`, `KeyVaultTest`. 4 chaînes `desktop_data_key*` (en, fr).
+- [x] 12 (fin) :
+  - **`notes.last()` sur une liste vide** : `AndroidSyncStore.changesSince` ne dit plus « d'autres notes ont changé » sans en
+    donner une (une page entière de lignes de suivi sans note est passée) ; le moteur vérifie ce contrat par un message clair.
+    `AndroidSyncStoreTest` « changes of notes that are gone never stop the notes after them » : rouge avant, vert après.
+  - **« Annuler » d'une suppression sous une nouvelle identité** (Android) : la trace d'une note supprimée définitivement est
+    gardée au moins 10 minutes (`SyncManager.Timings.undoKeptMillis`), même quand tous les appareils ont la suppression ;
+    « Annuler » rend alors la note sous son identité. `SyncManagerTest` « a note given back by Undo after its deletion was
+    synchronised is the same note » : rouge avant (autre identité), vert après.
 
 ## Questions pour l'utilisateur
 

@@ -272,7 +272,8 @@ start_pc() {
         start_fake_desktop
     fi
     mkdir -p "$XDG_CONFIG_HOME"
-    "$LAUNCHER" $mode --data-dir "$DATA" "${PC_OPTIONS[@]}" >"$DATA.log" 2>&1 &
+    # --trial : dossier d'essai, où les commandes d'essai de --control sont acceptées (sous-étape 23)
+    "$LAUNCHER" $mode --data-dir "$DATA" --trial "${PC_OPTIONS[@]}" >"$DATA.log" 2>&1 &
     PC_PID=$!
     for _ in $(seq 1 100); do
         pc status >/dev/null && break

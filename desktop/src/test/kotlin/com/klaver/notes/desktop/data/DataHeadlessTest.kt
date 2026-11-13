@@ -54,6 +54,8 @@ class DataHeadlessTest {
                     "--sync-port",
                     "0",
                     "--no-discovery",
+                    // A folder of a trial: --sample-data and "data dump" are taken there
+                    "--trial",
                     *args,
                 )
                 .redirectErrorStream(true)
