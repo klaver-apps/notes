@@ -185,10 +185,18 @@ class ListManager(
         fun MutableList<ListItem>.keepFolds() = onEach { item ->
             folded[item.id]?.let { item.collapsed = it }
         }
+        // Undone or redone while an item is being written: the focus goes back where it was, and
+        // the keyboard stays as it is. Otherwise, no item gets the focus: the keyboard would open
+        // (e.g. a drag undone), it only opens when the user touches an item to write it
+        val writing = recyclerView.focusedChild != null
         // Copies: the items shown are changed in place (indented, checked...), which would change
         // the state kept by the history, given again by the next undo or redo
         submitList(state.items.cloneList().keepFolds()) {
-            state.focusedItemPos?.let { itemPos -> focusItem(itemPos, state.cursorPos) }
+            if (writing) {
+                state.focusedItemPos?.let { itemPos ->
+                    focusItem(itemPos, state.cursorPos, showKeyboard = false)
+                }
+            }
         }
         this.itemsChecked?.setItems(state.checkedItems!!.cloneList().keepFolds())
         saveConsistentState()
@@ -199,7 +207,11 @@ class ListManager(
             ListState(items.cloneList(), itemsChecked?.toMutableList()?.cloneList())
     }
 
-    internal fun focusItem(itemPos: Int, cursorPos: Int?) {
+    /**
+     * Gives the focus to the item at [itemPos], its cursor at [cursorPos], and opens the keyboard
+     * when [showKeyboard].
+     */
+    internal fun focusItem(itemPos: Int, cursorPos: Int?, showKeyboard: Boolean = true) {
         // Focus item's EditText and set cursor position
         recyclerView.post {
             if (itemPos in 0..items.size) {
@@ -210,7 +222,7 @@ class ListManager(
                         val maxCursorPos = viewHolder.binding.EditText.length()
                         viewHolder.focusEditText(
                             selectionStart = cursorPos?.coerceIn(0, maxCursorPos) ?: maxCursorPos,
-                            inputMethodManager = inputManager,
+                            inputMethodManager = inputManager.takeIf { showKeyboard },
                         )
                     }
                 }

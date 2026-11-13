@@ -86,7 +86,18 @@ Vérifier sur le Pixel 7 avec la liste préparée.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Où j'en suis (point d'étape, commit `wip`)
+
+- Android corrigé (non fini) : `ListItemDragCallback` (place ajoutée au-dessus et au-dessous des éléments pendant le repli,
+  `roomAbove` / `roomBelow`, défilement compté depuis avant la mise en page, `requestLayout` au lâcher),
+  `NestedScrollViewItemTouchHelper` (`onScrolledWhileDragging(dy, scrolled)`, bords du défilement automatique sans la place
+  ajoutée, décalage de l'élément compté depuis sa place), `ListItemAdapterBase.onViewAttachedToWindow` (ligne remise sans
+  être reliée), `ListManager.setState` (focus rendu seulement si un élément est en cours d'écriture, sans clavier).
+- Tests : `EditListDragTaskTest` (10, vrais gestes envoyés à la fenêtre) ; rouges avant sur le code d'avant (à refaire
+  proprement pour le rapport), verts après sauf « clavier fermé » (le champ ouvre le clavier en prenant le focus :
+  `EditTextWithWatcher.onFocusChanged`, à traiter).
+- Reste : clavier fermé, PC (`ListEditor.kt` : même place au-dessus / au-dessous dans `ListDrag` ; `ListManager.setState`
+  focus), tests PC, suite complète, Pixel 7, liste d'essai, notes finales.
 
 ## Questions pour l'utilisateur
 

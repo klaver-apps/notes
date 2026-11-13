@@ -80,6 +80,9 @@ class ListItemAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         itemAdapterBase.onCreateViewHolder(parent, viewType)
 
+    override fun onViewAttachedToWindow(holder: ListItemVH) =
+        itemAdapterBase.onViewAttachedToWindow(holder)
+
     internal fun setBackgroundColor(@ColorInt color: Int) =
         itemAdapterBase.setBackgroundColor(color)
 

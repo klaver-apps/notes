@@ -10,6 +10,7 @@ import android.view.ViewPropertyAnimator
 import android.view.animation.PathInterpolator
 import androidx.core.view.ancestors
 import androidx.core.view.doOnPreDraw
+import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.NestedScrollViewItemTouchHelper
@@ -95,6 +96,22 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
 
     /** Whether the subtasks are folded: each parent then shows how many it has. */
     internal var subtasksFolded = false
+        private set
+
+    /**
+     * Room added above the items, while the subtasks are folded, where the note can't scroll back
+     * by all the height they free above the dragged item (near the top of the note): the items
+     * closed up around it, it stays under the finger.
+     */
+    internal var roomAbove = 0
+        private set
+
+    /**
+     * Room added below the items, while the subtasks are folded, where the note would otherwise get
+     * too short to stay scrolled where it is (near its bottom): the dragged item stays under the
+     * finger.
+     */
+    internal var roomBelow = 0
         private set
 
     private var stateBefore: ListState? = null
@@ -216,13 +233,13 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
 
     /**
      * Where the dragged item is shown, offset by [dY] from its place: kept within the list (dropped
-     * outside of it, the item would land out of sight), and a subtask among the subtasks of its
-     * task.
+     * outside of it, the item would land out of sight, and not in the room added around its items),
+     * and a subtask among the subtasks of its task.
      */
     internal fun dragTranslationY(recyclerView: RecyclerView, itemView: View, dY: Float): Float {
         val bounds = if (confined) siblingBounds(recyclerView) else null
-        val min = ((bounds?.first ?: 0) - itemView.top).toFloat()
-        val max = ((bounds?.last ?: recyclerView.height) - itemView.bottom).toFloat()
+        val min = ((bounds?.first ?: roomAbove) - itemView.top).toFloat()
+        val max = ((bounds?.last ?: (recyclerView.height - roomBelow)) - itemView.bottom).toFloat()
         return dY.coerceIn(min, max.coerceAtLeast(min))
     }
 
@@ -443,6 +460,10 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
             }
         }
         fold(recyclerView, ids, collapsed = false, dragged = itemView)
+        // Laid out again whole: folded subtasks after the last item shown, without height, were
+        // left out when the list closed up (no room left for them), and come back unfolded (see
+        // ListItemAdapterBase.onViewAttachedToWindow)
+        recyclerView.requestLayout()
     }
 
     /**
@@ -521,10 +542,12 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
      * Folds or unfolds the subtasks [ids] in a single layout pass (animating their height would lay
      * out the whole list on every frame). The note scrolls by the height they take or free above
      * the [dragged] item, which stays in place on screen, and the other views slide from their
-     * former place to their new one.
+     * former place to their new one. Folded, the list gets the room the note can't scroll away
+     * ([roomAbove], [roomBelow]): the dragged item stays under the finger. Unfolded, it gives it
+     * back.
      */
     private fun fold(recyclerView: RecyclerView, ids: Set<Int>, collapsed: Boolean, dragged: View) {
-        if (ids.isEmpty()) return
+        if (ids.isEmpty() && roomAbove == 0 && roomBelow == 0) return
         val holders = mutableListOf<ListItemVH>()
         val others = mutableListOf<View>()
         for (i in 0 until recyclerView.childCount) {
@@ -543,25 +566,38 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         val formerTops = others.associateWith { it.top + it.translationY }
         val formerHeights = holders.associateWith { it.itemView.height }
         val draggedFormerTop = dragged.top
+        val scrollView = recyclerView.ancestors.filterIsInstance<NestedScrollView>().firstOrNull()
+        val scrollYBefore = scrollView?.scrollY ?: 0
+        val roomAboveBefore = roomAbove
+        val roomBelowBefore = roomBelow
+        if (collapsed && scrollView != null) {
+            makeRoomAround(scrollView, holders, dragged)
+        } else {
+            roomAbove = 0
+            roomBelow = 0
+        }
+        recyclerView.updatePadding(
+            top = recyclerView.paddingTop - roomAboveBefore + roomAbove,
+            bottom = recyclerView.paddingBottom - roomBelowBefore + roomBelow,
+        )
         holders.forEach { it.setCollapsed(collapsed, fadeIn = !collapsed) }
         recyclerView.doOnPreDraw {
             val heightChangeAbove =
                 holders
                     .filter { it.itemView.top <= dragged.top }
-                    .sumOf { it.itemView.height - formerHeights.getValue(it) }
-            val scrollView =
-                recyclerView.ancestors.filterIsInstance<NestedScrollView>().firstOrNull()
+                    .sumOf { it.itemView.height - formerHeights.getValue(it) } + roomAbove -
+                    roomAboveBefore
+            // From where it was before the layout: made shorter, the note may already have been
+            // scrolled back as far as it now goes
             val scrolled =
                 scrollView?.let {
-                    val scrollYBefore = it.scrollY
-                    it.scrollBy(0, heightChangeAbove)
+                    it.scrollBy(0, heightChangeAbove - (it.scrollY - scrollYBefore))
                     it.scrollY - scrollYBefore
                 } ?: 0
             if (collapsed) {
-                // In its place in the list closed up, under the finger if the note could scroll by
-                // as much: drawn under the finger, below its place, it would pass over the items
-                // in between, landing elsewhere when let go
-                touchHelper?.onScrolledWhileDragging(heightChangeAbove)
+                // Its place in the list moved by heightChangeAbove, and the note under the finger
+                // by as much (the room added for it): it stays under the finger
+                touchHelper?.onScrolledWhileDragging(heightChangeAbove, scrolled)
             } else if (draggedFormerTop - dragged.top + scrolled != 0) {
                 // The dropped item, settling in its place, stays where it is on screen too
                 dragged.animate().cancel()
@@ -587,6 +623,28 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
                 }
             }
         }
+    }
+
+    /**
+     * The room to add around the items as the subtasks [holders] fold, so that the note can scroll
+     * by all the height they free above the [dragged] item, which then stays under the finger:
+     * above, what the note can't scroll back (near its top); below, what it would lack to stay
+     * scrolled where it is (near its bottom), shortened by the subtasks folding below the item.
+     */
+    private fun makeRoomAround(
+        scrollView: NestedScrollView,
+        holders: List<ListItemVH>,
+        dragged: View,
+    ) {
+        val above = holders.filter { it.itemView.top < dragged.top }.sumOf { it.itemView.height }
+        val below = holders.filter { it.itemView.top > dragged.top }.sumOf { it.itemView.height }
+        val content = scrollView.getChildAt(0)?.height ?: 0
+        val viewport = scrollView.height - scrollView.paddingTop - scrollView.paddingBottom
+        val scrollRange = (content - viewport).coerceAtLeast(0)
+        roomAbove = (above - scrollView.scrollY).coerceAtLeast(0)
+        roomBelow =
+            if (scrollRange == 0) 0
+            else (below - (scrollRange - scrollView.scrollY)).coerceAtLeast(0)
     }
 
     internal fun onDragEnd() {

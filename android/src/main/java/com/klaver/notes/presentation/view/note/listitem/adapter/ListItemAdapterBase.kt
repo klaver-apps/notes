@@ -345,6 +345,23 @@ abstract class ListItemAdapterBase(
         decorate(holder, position, animate = foldToggled)
     }
 
+    /**
+     * A row put back in the list without being bound again: kept aside by the list while it was
+     * left out of it, e.g. a subtask folded during a drag, after the last item shown, left out when
+     * the list closed up. It shows the item as the list now is: unfolded once the drag is over,
+     * without the badge of the folded subtasks, its cursor visible.
+     */
+    fun onViewAttachedToWindow(holder: ListItemVH) {
+        val position = holder.absoluteAdapterPosition
+        if (position == RecyclerView.NO_POSITION || position >= adapter.itemCount) return
+        holder.fold(
+            callback.isCollapsed(holder.boundItemId) || isFoldedAway(position),
+            fadeIn = true,
+        )
+        holder.showSubtaskBadge(callback.subtasksFolded)
+        holder.setCursorVisible(!callback.isDragging)
+    }
+
     abstract fun getItem(position: Int): ListItem
 
     fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ListItemVH {

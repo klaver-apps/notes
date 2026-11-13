@@ -1,0 +1,602 @@
+package com.klaver.notes.presentation.activity.note
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import androidx.core.view.children
+import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.klaver.commons.R as CommonsR
+import com.klaver.notes.R
+import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
+import com.klaver.notes.data.model.ListItem
+import com.klaver.notes.data.model.Type
+import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
+import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
+import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.context
+import com.klaver.notes.test.createListItem
+import com.klaver.notes.test.database
+import java.time.Duration
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+
+/**
+ * A task dragged in a long list (sous-étape 17e, seen on the Pixel 7 with the list "Essai17d"): all
+ * the subtasks fold as it is picked up, and it left the finger, shown at the top of the screen, the
+ * finger no longer moving it; after a drop, a task showed its chevron unfolded without its
+ * subtasks; "Undo" opened the keyboard.
+ *
+ * The finger touches the window, as on the phone: when the note scrolls under it, it stays where it
+ * is on screen, and so moves in the list.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+    manifest = Config.NONE,
+    sdk = [36],
+    shadows = [ShadowContextImplMedia::class],
+    qualifiers = RobolectricDeviceQualifiers.Pixel5,
+)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class EditListDragTaskTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun beforeClass() {
+            FakeAndroidKeyStore.setup
+        }
+
+        private const val FOLDER = "EditListDragTaskTest"
+
+        /** The list "Essai17d" of the Pixel 7: the subtasks with ">". */
+        private val ESSAI =
+            listOf("Marché") +
+                (1..18).map { ">Article $it" } +
+                listOf("Banque", "Fromagerie", ">Comté", ">Brie", "Poste")
+    }
+
+    @After
+    fun tearDown() {
+        runBlocking(Dispatchers.IO) { database.clearAllTables() }
+    }
+
+    private fun insertList(items: List<String> = ESSAI) =
+        runBlocking(Dispatchers.IO) {
+            database
+                .getBaseNoteDao()
+                .insert(
+                    createBaseNote(
+                        type = Type.LIST,
+                        title = "Essai17d",
+                        items =
+                            items.mapIndexed { index, item ->
+                                createListItem(
+                                    item.removePrefix(">"),
+                                    isChild = item.startsWith(">"),
+                                    order = index,
+                                )
+                            },
+                    )
+                )
+        }
+
+    private class Editor(val controller: ActivityController<EditListActivity>) {
+        val activity: EditListActivity = controller.get()
+        val list: RecyclerView = activity.findViewById(R.id.MainListView)
+        val scrollView: NestedScrollView = activity.findViewById(R.id.ScrollView)
+        private val root: View = activity.window.decorView
+
+        fun holder(position: Int) = list.findViewHolderForAdapterPosition(position) as ListItemVH
+
+        fun holder(body: String): ListItemVH =
+            holderOrNull(body) ?: throw AssertionError("$body not laid out")
+
+        /** The row of [body], if laid out: a folded subtask after the last item shown isn't. */
+        fun holderOrNull(body: String): ListItemVH? =
+            (0 until list.childCount)
+                .map { list.getChildViewHolder(list.getChildAt(it)) as ListItemVH }
+                .firstOrNull { it.binding.EditText.text.toString() == body }
+
+        fun item(body: String): ListItem =
+            (list.adapter as ListItemAdapter).items.first { it.body == body }
+
+        /** The items of the list, a subtask with ">". */
+        fun items(): List<String> =
+            (list.adapter as ListItemAdapter).items.map { (if (it.isChild) ">" else "") + it.body }
+
+        /** The items as shown by their views, a subtask with ">". */
+        fun shown(): List<String> =
+            (0 until list.adapter!!.itemCount).map { position ->
+                val holder = holder(position)
+                (if (holder.boundIsChild) ">" else "") + holder.binding.EditText.text
+            }
+
+        /** Draws the note as the screen does, each item too (see `EditListUnindentSubtaskTest`). */
+        fun draw() {
+            val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            root.draw(canvas)
+            for (i in 0 until list.childCount) {
+                list.getChildAt(i).draw(canvas)
+            }
+            bitmap.recycle()
+        }
+
+        /** Top of the row of [holder] in the window, as drawn (translation included). */
+        fun rowTop(holder: ListItemVH): Int {
+            val location = IntArray(2)
+            holder.binding.SwipeLayout.getLocationInWindow(location)
+            return location[1]
+        }
+
+        /**
+         * Scrolls the note so that the row of [body] is at [fraction] of the height of the view.
+         */
+        fun scrollRowTo(body: String, fraction: Float) {
+            val location = IntArray(2)
+            scrollView.getLocationInWindow(location)
+            val target = location[1] + scrollView.height * fraction
+            scrollView.scrollBy(0, (rowTop(holder(body)) - target).toInt())
+        }
+
+        private var downTime = 0L
+
+        /** The finger, in the window. */
+        var fingerX = 0f
+        var fingerY = 0f
+
+        private fun touch(action: Int) {
+            val event =
+                MotionEvent.obtain(
+                    downTime,
+                    SystemClock.uptimeMillis(),
+                    action,
+                    fingerX,
+                    fingerY,
+                    0,
+                )
+            root.dispatchTouchEvent(event)
+            event.recycle()
+        }
+
+        /**
+         * Puts the finger on the drag zone of the item [body], at the start of its row, and moves
+         * it up a little, as a finger does, until the item is lifted.
+         */
+        fun pickUp(body: String): ListItemVH {
+            val holder = holder(body)
+            val location = IntArray(2)
+            holder.itemView.getLocationInWindow(location)
+            downTime = SystemClock.uptimeMillis()
+            fingerX = location[0] + 2f
+            fingerY = rowTop(holder) + holder.binding.SwipeLayout.height / 2f
+            touch(MotionEvent.ACTION_DOWN)
+            repeat(8) {
+                if (holder.itemView.elevation == 0f) {
+                    moveBy(-4f)
+                }
+            }
+            assertTrue("picked up", holder.itemView.elevation > 0f)
+            // The subtasks fold, the note scrolls
+            frames()
+            draw()
+            return holder
+        }
+
+        /** Moves the finger by [dy], a few pixels at a time, as a finger does. */
+        fun moveBy(dy: Float) {
+            val steps = (abs(dy) / 6f).toInt().coerceAtLeast(1)
+            repeat(steps) {
+                fingerY += dy / steps
+                touch(MotionEvent.ACTION_MOVE)
+                draw()
+            }
+        }
+
+        fun release() {
+            touch(MotionEvent.ACTION_UP)
+        }
+
+        /** Whether the row of [holder] is under the finger, where it is drawn. */
+        fun underFinger(holder: ListItemVH): Boolean {
+            val top = rowTop(holder)
+            return fingerY >= top && fingerY <= top + holder.binding.SwipeLayout.height
+        }
+
+        fun assertUnderFinger(holder: ListItemVH, step: String) {
+            assertTrue(
+                "$step: ${holder.binding.EditText.text} under the finger at $fingerY, its row at " +
+                    "${rowTop(holder)}..${rowTop(holder) + holder.binding.SwipeLayout.height}",
+                underFinger(holder),
+            )
+        }
+
+        /** The button of the bottom bar described by [description]. */
+        fun bottomButton(description: Int): View =
+            activity.findViewById<ViewGroup>(R.id.BottomAppBarRight).children.first {
+                it.contentDescription == activity.getString(description)
+            }
+
+        val keyboardShown: Boolean
+            get() =
+                shadowOf(activity.getSystemService(InputMethodManager::class.java))
+                    .isSoftInputVisible
+
+        fun close() = controller.pause().stop().destroy()
+    }
+
+    private fun open(id: Long): Editor {
+        val editor =
+            Editor(
+                Robolectric.buildActivity(
+                        EditListActivity::class.java,
+                        Intent(context, EditListActivity::class.java)
+                            .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id),
+                    )
+                    .setup()
+            )
+        frames()
+        return editor
+    }
+
+    /** Lets the dropped item settle, the subtasks unfold. */
+    private fun Editor.settle() {
+        frames()
+        draw()
+        frames()
+        draw()
+    }
+
+    private fun Editor.assertNothingFolded() {
+        (0 until list.adapter!!.itemCount).forEach { position ->
+            assertFalse("item $position folded", holder(position).collapsed)
+            assertTrue("item $position without height", holder(position).itemView.height > 0)
+        }
+    }
+
+    @Test
+    fun `a task picked up far down a long list stays under the finger, which keeps moving it`() {
+        val editor = open(insertList())
+        try {
+            // As the user did: "Banque" low on the screen, "Marché" and its 18 subtasks above it,
+            // more than the note can scroll back
+            editor.scrollRowTo("Banque", 0.7f)
+            val banque = editor.pickUp("Banque")
+            assertTrue("Article 1 folded", editor.holder("Article 1").collapsed)
+            editor.assertUnderFinger(banque, "picked up")
+            editor.activity.window.decorView.captureRoboImage("$FOLDER/00_picked_up.png")
+
+            // It follows the finger, down then up
+            editor.moveBy(banque.itemView.height / 3f)
+            editor.assertUnderFinger(banque, "moved down")
+            editor.moveBy(-banque.itemView.height / 3f)
+            editor.assertUnderFinger(banque, "moved back")
+
+            // Over "Marché" (its subtasks folded under it), at the top of the list
+            editor.moveBy(-banque.itemView.height.toFloat())
+            editor.assertUnderFinger(banque, "moved up over Marché")
+            editor.release()
+            editor.settle()
+
+            assertEquals(listOf("Banque") + (ESSAI - "Banque"), editor.items())
+            assertEquals(editor.items(), editor.shown())
+            editor.assertNothingFolded()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task picked up far down a long list and let go stays where it is`() {
+        val editor = open(insertList())
+        try {
+            editor.scrollRowTo("Banque", 0.7f)
+            val paddingTop = editor.list.paddingTop
+            val paddingBottom = editor.list.paddingBottom
+            val place = editor.rowTop(editor.holder("Banque"))
+            val banque = editor.pickUp("Banque")
+            editor.moveBy(6f)
+            editor.assertUnderFinger(banque, "moved a little")
+            editor.release()
+            editor.settle()
+
+            assertEquals(ESSAI, editor.items())
+            assertEquals(ESSAI, editor.shown())
+            editor.assertNothingFolded()
+            // The list is as it was, the item back in its place on screen
+            assertEquals(paddingTop, editor.list.paddingTop)
+            assertEquals(paddingBottom, editor.list.paddingBottom)
+            assertTrue(abs(editor.rowTop(banque) - place) <= 1)
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task dragged in a long list closed up scrolls the note only at the edges of the view`() {
+        // Tasks enough after "Poste" for the list closed up to go out of sight
+        val editor = open(insertList(ESSAI + (1..8).map { "Tâche $it" }))
+        try {
+            editor.scrollRowTo("Banque", 0.7f)
+            val banque = editor.pickUp("Banque")
+            val location = IntArray(2)
+            editor.scrollView.getLocationInWindow(location)
+            val top = location[1].toFloat()
+            val bottom = top + editor.scrollView.height
+
+            // Down to the bottom of the view: the note scrolls
+            val scrollY = editor.scrollView.scrollY
+            editor.moveBy(bottom - 20f - editor.fingerY)
+            frames()
+            editor.draw()
+
+            assertTrue("scrolled down", editor.scrollView.scrollY > scrollY)
+
+            // Back to the middle of the view: it no longer does
+            editor.moveBy(top + editor.scrollView.height / 2f - editor.fingerY)
+            editor.assertUnderFinger(banque, "in the middle")
+            val scrolled = editor.scrollView.scrollY
+            frames()
+            editor.moveBy(-2f)
+            frames()
+            editor.draw()
+            assertEquals("scrolled by itself", scrolled, editor.scrollView.scrollY)
+            editor.assertUnderFinger(banque, "still in the middle")
+            editor.release()
+            editor.settle()
+            editor.assertNothingFolded()
+            assertEquals(editor.items(), editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task picked up at the bottom of the note stays under the finger as the subtasks below it fold`() {
+        val tasks = listOf("A", "B", "C", "D", "E", "F")
+        val subtasks = (1..6).map { ">Article $it" }
+        val items = tasks + listOf("Banque", "Marché") + subtasks
+        val editor = open(insertList(items))
+        try {
+            // At the bottom of the note: folded, the subtasks below "Banque" would make it shorter
+            // than where it is scrolled to
+            editor.scrollView.fullScroll(View.FOCUS_DOWN)
+            frames()
+            assertTrue(editor.scrollView.scrollY > 0)
+            val banque = editor.pickUp("Banque")
+            assertTrue("Article 1 folded", editor.holder("Article 1").collapsed)
+            editor.assertUnderFinger(banque, "picked up")
+            editor.moveBy(-banque.itemView.height / 3f)
+            editor.assertUnderFinger(banque, "moved up")
+
+            // Over "F"
+            editor.moveBy(-banque.itemView.height * 0.8f)
+            editor.assertUnderFinger(banque, "moved up over F")
+            editor.release()
+            editor.settle()
+
+            assertEquals(tasks - "F" + listOf("Banque", "F", "Marché") + subtasks, editor.items())
+            assertEquals(editor.items(), editor.shown())
+            editor.assertNothingFolded()
+        } finally {
+            editor.close()
+        }
+    }
+
+    /**
+     * Unfolded, the subtasks of "Fromagerie" are shown and its chevron says so; folded, they are
+     * hidden (not even laid out, after the last item shown).
+     */
+    private fun Editor.assertFromagerie(folded: Boolean) {
+        assertEquals(folded, item("Fromagerie").collapsed)
+        listOf("Comté", "Brie").forEach {
+            val holder = if (folded) holderOrNull(it) else holder(it)
+            if (holder != null) {
+                assertEquals("$it folded", folded, holder.collapsed)
+                assertEquals("$it without height", folded, holder.itemView.height == 0)
+            }
+        }
+        assertEquals(if (folded) 0f else 90f, holder("Fromagerie").binding.FoldSubtasks.rotation)
+    }
+
+    /** A single tap on the chevron of "Fromagerie" folds its subtasks, another unfolds them. */
+    private fun Editor.assertFromagerieFoldsWithOneTap() {
+        holder("Fromagerie").binding.FoldSubtasks.performClick()
+        settle()
+        assertFromagerie(folded = true)
+        holder("Fromagerie").binding.FoldSubtasks.performClick()
+        settle()
+        assertFromagerie(folded = false)
+    }
+
+    @Test
+    fun `a task dropped above the last task leaves its subtasks unfolded, as its chevron says`() {
+        val items = listOf("Banque", "Fromagerie", ">Comté", ">Brie", "Poste")
+        val editor = open(insertList(items))
+        try {
+            // Up over "Fromagerie": its subtasks, folded meanwhile, end the list
+            val poste = editor.pickUp("Poste")
+            editor.moveBy(-poste.itemView.height * 0.9f)
+            editor.release()
+            editor.settle()
+
+            val expected = listOf("Banque", "Poste", "Fromagerie", ">Comté", ">Brie")
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
+            editor.assertFromagerie(folded = false)
+            editor.assertFromagerieFoldsWithOneTap()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task dropped above the last task, at the bottom of a long list, leaves its subtasks unfolded`() {
+        val tasks = (1..15).map { "Tâche $it" }
+        val editor = open(insertList(tasks + listOf("Fromagerie", ">Comté", ">Brie", "Poste")))
+        try {
+            // The note scrolls back by all the height the subtasks free above "Poste": the list
+            // gets shorter, the subtasks after the last item shown are left out of it once "Poste"
+            // is dropped above them
+            editor.scrollView.fullScroll(View.FOCUS_DOWN)
+            frames()
+            val poste = editor.pickUp("Poste")
+            editor.assertUnderFinger(poste, "picked up")
+            editor.moveBy(-poste.itemView.height * 0.9f)
+            editor.release()
+            editor.settle()
+
+            val expected = tasks + listOf("Poste", "Fromagerie", ">Comté", ">Brie")
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
+            editor.assertNothingFolded()
+            editor.assertFromagerie(folded = false)
+            editor.assertFromagerieFoldsWithOneTap()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a task dropped above a task with subtasks in a long list leaves them unfolded`() {
+        val editor = open(insertList())
+        try {
+            // As the user did: "Poste" up over "Fromagerie", whose subtasks fold meanwhile
+            editor.scrollRowTo("Poste", 0.7f)
+            val poste = editor.pickUp("Poste")
+            editor.assertUnderFinger(poste, "picked up")
+            editor.moveBy(-poste.itemView.height * 1.2f)
+            editor.assertUnderFinger(poste, "moved up over Fromagerie")
+            editor.release()
+            editor.settle()
+
+            val expected =
+                ESSAI - "Poste" - "Fromagerie" - ">Comté" - ">Brie" +
+                    listOf("Poste", "Fromagerie", ">Comté", ">Brie")
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
+            editor.assertNothingFolded()
+            editor.assertFromagerie(folded = false)
+            editor.assertFromagerieFoldsWithOneTap()
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `undo and redo of a drag don't open the keyboard`() {
+        val items = listOf("Banque", "Fromagerie", ">Comté", ">Brie", "Poste")
+        val editor = open(insertList(items))
+        try {
+            assertFalse(editor.keyboardShown)
+            val poste = editor.pickUp("Poste")
+            editor.moveBy(-poste.itemView.height * 0.9f)
+            editor.release()
+            editor.settle()
+            val moved = listOf("Banque", "Poste", "Fromagerie", ">Comté", ">Brie")
+            assertEquals(moved, editor.items())
+
+            editor.bottomButton(CommonsR.string.undo).performClick()
+            editor.settle()
+            assertEquals(items, editor.items())
+            assertFalse("keyboard opened by Undo", editor.keyboardShown)
+            assertNull("item focused by Undo", editor.list.focusedChild)
+
+            editor.bottomButton(CommonsR.string.redo).performClick()
+            editor.settle()
+            assertEquals(moved, editor.items())
+            assertFalse("keyboard opened by Redo", editor.keyboardShown)
+            assertNull("item focused by Redo", editor.list.focusedChild)
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `undo while an item is written, the keyboard closed, doesn't open it`() {
+        val editor = open(insertList(listOf("Marché", ">Lait", "Banque")))
+        try {
+            // Being written, the keyboard closed by the user: the item keeps the focus
+            val banque = editor.holder("Banque").binding.EditText
+            banque.requestFocus()
+            banque.setSelection(banque.length())
+            banque.append(" postale")
+            editor.activity
+                .getSystemService(InputMethodManager::class.java)
+                .hideSoftInputFromWindow(banque.windowToken, 0)
+            frames()
+            assertFalse(editor.keyboardShown)
+
+            editor.bottomButton(CommonsR.string.undo).performClick()
+            editor.settle()
+            assertEquals(listOf("Marché", ">Lait", "Banque"), editor.items())
+            assertTrue("still written", editor.holder("Banque").binding.EditText.hasFocus())
+            assertFalse("keyboard opened by Undo", editor.keyboardShown)
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `undo while an item is written gives it back its text and the cursor`() {
+        val editor = open(insertList(listOf("Marché", ">Lait", "Banque")))
+        try {
+            // Being written, the keyboard open: it stays so
+            val banque = editor.holder("Banque").binding.EditText
+            banque.requestFocus()
+            banque.setSelection(banque.length())
+            editor.activity
+                .getSystemService(InputMethodManager::class.java)
+                .showSoftInput(banque, InputMethodManager.SHOW_IMPLICIT)
+            banque.append(" postale")
+            frames()
+            assertEquals("Banque postale", editor.item("Banque postale").body)
+
+            editor.bottomButton(CommonsR.string.undo).performClick()
+            editor.settle()
+            assertEquals(listOf("Marché", ">Lait", "Banque"), editor.items())
+            val written = editor.holder("Banque").binding.EditText
+            assertTrue("still written", written.hasFocus())
+            assertEquals(written.length(), written.selectionStart)
+            assertTrue("keyboard still shown", editor.keyboardShown)
+        } finally {
+            editor.close()
+        }
+    }
+}
+
+private fun frames() {
+    repeat(5) { frame() }
+}
+
+private fun frame() {
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+    Thread.sleep(20)
+}
