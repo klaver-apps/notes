@@ -553,22 +553,29 @@ class TransportTest {
         onPhone.close()
     }
 
+    /**
+     * Under load (a full run of the tests, the app running beside), a thread of the test could
+     * stand still longer than the short delays of [testTimings]: the channel was then lost for
+     * silence (1.5 s) or closed without its last frame (1 s), and the end that stops on purpose was
+     * told an error. What is checked here is the order of the closing, not these delays: long ones.
+     */
     @Test
-    fun aChannelCutIsToldToBothEnds() = twoDevices { devices ->
-        devices.pair()
-        val onPhone = devices.client.connect(devices.computerOnPhone)
-        devices.events.connected.await()
-        val told = LinkedBlockingQueue<String>()
-        onPhone.onClose { told += it?.message ?: "closed" }
-        devices.server.stop()
-        // stop() closes on purpose: no error
-        assertNull(onPhone.receive())
-        assertEquals("closed", told.await())
-        // Told at once to a listener that comes late
-        onPhone.onClose { told += "late" }
-        assertEquals("late", told.await())
-        assertFailsWith<IOException> { devices.client.connect(devices.computerOnPhone) }
-    }
+    fun aChannelCutIsToldToBothEnds() =
+        twoDevices(testTimings.copy(idleMillis = 30_000, closeMillis = 10_000)) { devices ->
+            devices.pair()
+            val onPhone = devices.client.connect(devices.computerOnPhone)
+            devices.events.connected.await()
+            val told = LinkedBlockingQueue<String>()
+            onPhone.onClose { told += it?.message ?: "closed" }
+            devices.server.stop()
+            // stop() closes on purpose: no error
+            assertNull(onPhone.receive())
+            assertEquals("closed", told.await())
+            // Told at once to a listener that comes late
+            onPhone.onClose { told += "late" }
+            assertEquals("late", told.await())
+            assertFailsWith<IOException> { devices.client.connect(devices.computerOnPhone) }
+        }
 
     @Test
     fun aNewChannelOfTheSameDeviceReplacesTheOldOne() = twoDevices { devices ->
