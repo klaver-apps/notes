@@ -144,9 +144,52 @@ l'interface).
   les applications X11 (réglage pas actif au lancement) ; actif, l'écran X fait 3440×1440. Le script vérifie maintenant le réglage
   avant la variante 3.
 
+### Décision de l'utilisateur et fin (2026-11-13)
+
+L'utilisateur **valide la variante 3** avec le réglage KDE « Applications X11 : appliquer la mise à l'échelle elles-mêmes » actif
+(session rouverte ; relevé ensuite : écran X 3440×1440, `Xft.dpi` 110, XSETTINGS `Gdk/UnscaledDPI` 113049 = 96 × 1,15 × 1024).
+
+- **Défaut de l'app** : XWayland (`--window-system auto` = X11, inchangé) et **échelle lue sur le bureau** : `DesktopScale.fromDesktop()`
+  (`UiScale.kt`) lit les XSETTINGS par AWT (`Toolkit.getDesktopProperty("gnome.Gdk/UnscaledDPI")` × `Gdk/WindowScalingFactor`,
+  sinon `gnome.Xft/DPI`), divise par l'échelle qu'AWT applique déjà, arrondit au centième ; 1 hors de 0,5–4 ou à moins de 1 %. Le
+  contenu est agrandi par la densité de Compose (`UiScale`, à la racine du contenu : dialogues et menus compris), la fenêtre et sa
+  taille minimale aussi. Journal : « Contenu de la fenêtre agrandi ×1.15 ». **Réglage KDE inactif** : `Gdk/UnscaledDPI` vaut 96 ×
+  1024, échelle 1, comportement d'avant (KWin agrandit, un peu flou).
+- `--ui-scale <f>` force l'échelle (`1` : jamais) ; `LaunchOptions.uiScale` vaut `null` par défaut (= celle du bureau).
+- **Wayland natif gardé en option** (`--window-system wayland`), jamais par défaut (voir « Choix à vérifier »).
+- **Tests** : `DesktopScaleTest` écrit d'abord contre une fonction qui renvoyait toujours 1 : **3 tests sur 5 rouges** (1,15 attendu,
+  1,0 obtenu ; 1,5 ; 1,25), verts après ; `UiScaleTest` (fenêtre, `Dialog` et `Popup` agrandis de ×1,5 : 150 px pour 100 dp) ;
+  `WindowSystemTest`, `LaunchOptionsTest`.
+- **Vérifications** (JBR d'Android Studio) : `ktfmtCheck :desktop:check :desktop:verifyRoborazziJvm` verts (735 tests, 0 échec,
+  images inchangées) ; `captureWindow -Pcapture.sampleData` : « agrandi ×1.15 », fenêtre 1096×786, capture 1094×752 ; `--capture`
+  (lanceur) : idem, et avec `--ui-scale 1` fenêtre 952×684 ; `packageDebian` construit (`notes-desktop_7.11.4_amd64.deb`, 67 Mo),
+  l'app du paquet (`app-image`) : X11 agrandi ×1,15 et `--window-system wayland` capturés ; barre système sur bus D-Bus privé
+  (faux Plasma de `scripts/e2e-desktop/`, `--background`) : icône enregistrée, `window show-unfocused` → `{"window":true,"tray":true}`,
+  `window close` → l'app reste dans la barre système, `quit` → code 0 ; site Docusaurus construit sans lien cassé.
+- **Documentation** : `CLAUDE.md` (« Wayland et échelle »), `documentation/docs/linux-app/troubleshooting.mdx` (fenêtre floue :
+  activer le réglage KDE, il vaut pour toutes les applications X11, `--ui-scale`, `--window-system wayland`), `installation.mdx`
+  (renvoi). `scripts/essai-rendu-net.sh` : 0 = sans échelle, 1 = Wayland natif, 3 = l'app par défaut.
+- **Outils** : JBR 25 laissé installé (`mise`, noté dans la spec avec sa commande de retrait) : l'utilisateur décidera.
+
+### Vérification par l'utilisateur (app finale)
+
+Réglage KDE actif. Dans le dépôt : `export JAVA_HOME=~/android-studio/jbr && ./gradlew -q :desktop:launcher`, puis
+`scripts/essai-rendu-net.sh 3` (le terminal doit afficher « Écran X : 3440x1440, Xft.dpi : 110 », sans « Attention »).
+
+1. Taille : le texte des cartes a la même taille que celui de Dolphin ou Konsole (ni petit, ni zoomé).
+2. Netteté : texte des cartes, grand titre « Notes », icônes (loupe, tri, ⋮, crayon) nets.
+3. Fluidité : maximiser la fenêtre, faire défiler à la molette, ouvrir une note et taper : aussi fluide qu'avant la 24b.
+4. Menus et dialogues : menu ⋮, menu de tri, ⋮ › Paramètres › Thème (dialogue), survol d'une icône (infobulle) : bien placés, à
+   la bonne taille, nets.
+5. Touches mortes : taper « être, Noël, garçon, œuf » dans une note.
+6. Copier un texte de la note dans Kate, puis l'inverse.
+7. Glisser une image depuis Dolphin sur la note ouverte : ajoutée.
+8. Réduire la fenêtre et la rouvrir ; « Ouvrir » de l'icône de la barre système la ramène devant.
+9. Quitter par Ctrl+Q. Dire ce qui ne va pas, ou « tout est bon ».
+
 ## Questions pour l'utilisateur
 
-**En attente de l'utilisateur (2026-11-13)** : constat à l'œil sur l'écran externe (×1,15). Une capture de l'app ne montre pas le
+**Répondu** (variante 1 nette mais pas fluide, voir les notes). Constat à l'œil sur l'écran externe (×1,15). Une capture de l'app ne montre pas le
 flou de KWin, d'où cette liste.
 
 Préparer (dans le dépôt) :
@@ -179,7 +222,7 @@ cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./g
 12. Dire quelle variante garder : **1** (Wayland natif, par défaut dans une session Wayland, XWayland en repli), **3** (demande ce
     réglage de KDE ; l'app lirait alors l'échelle elle-même), ou **0** (rien ne change) ; et ce qui n'allait pas aux points 3 à 9.
 
-**En attente de l'utilisateur (2e fois, 2026-11-13)** : la variante 1 ne peut pas devenir aussi fluide que la 0 en plein écran
+**Répondu : option D, variante 3 validée** avec le réglage KDE actif (voir « Décision de l'utilisateur et fin »). la variante 1 ne peut pas devenir aussi fluide que la 0 en plein écran
 (voir « Réponse de l'utilisateur (1er constat) et mesures de fluidité »). Choisir :
 
 - **A. Wayland natif quand même** (net) : fluide en fenêtre moyenne (110 im/s à 960×680), saccadé en grande fenêtre (23 im/s en
@@ -197,4 +240,22 @@ Les points 3 et 5 à 9 de la première liste restent à vérifier pour A et C.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Échelle lue dans les XSETTINGS** (`Gdk/UnscaledDPI` × `Gdk/WindowScalingFactor`, sinon `Xft/DPI`) par AWT, pas `Xft.dpi` des
+   ressources X (`xrdb`) : pas de processus lancé, et plus précis (1,15 au lieu de 110 / 96 = 1,146). Sans XSETTINGS (autre bureau
+   sans démon de réglages), échelle 1 ; `--ui-scale` reste possible.
+2. **Agrandissement par la densité de Compose** (AWT reste à l'échelle 1, qu'il ne sait pas dépasser autrement qu'en entier) : la
+   fenêtre et sa taille minimale sont agrandies d'autant ; captures en pixels réels (1094×752 au lieu de 950×650 sur ce laptop,
+   réglage actif). Pas d'option `-Pcapture.*` pour forcer l'échelle d'une capture : `--capture … --ui-scale 1` sur le lanceur.
+3. **Le code Wayland natif reste**, en option seulement (`--window-system wayland`, `NOTES_WINDOW_SYSTEM`) : demandé par
+   l'orchestrateur, net sans réglage du bureau (utile sur un autre bureau, ou si le réglage gêne d'autres applications X11). Coût :
+   `WindowSystem.kt` et `PanelWindow.kt` (~300 lignes), et une voie interne de Compose prise par réflexion pour les raccourcis
+   (`ComposePanel._composeContainer.setKeyEventListeners`), surveillée par `WindowSystemTest` (repli : Ctrl+Q seul). Limites
+   écrites dans les notes : dessiné ×2 par le processeur (23 im/s en plein écran), réduction de la fenêtre non signalée, JBR
+   d'Android Studio incomplet (jamais choisi d'office). À retirer si l'utilisateur préfère moins de code.
+4. **Optimisations de la fenêtre Swing** (sans tampon de Swing, image posée en `Src`) gardées dans `PanelWindow`.
+5. **Journal** : « Contenu de la fenêtre agrandi ×… », « Système de fenêtres : … », « Fenêtre réduite / rétablie ».
+6. **`scripts/essai-rendu-net.sh`** commité (ajouté avec `-f`) pour refaire la comparaison (après une mise à jour du JBR, par
+   exemple).
+7. **JBR 25** (`mise`) laissé installé, noté dans la spec ; aucune autre installation.
+8. Pas de nouvelle image Roborazzi : les tests hors écran ont une densité fixe, leurs images sont inchangées ; l'agrandissement des
+   dialogues et menus est vérifié par mesure (`UiScaleTest`).

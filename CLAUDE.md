@@ -163,8 +163,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/
 - **Arrêt avec fenêtre** : `Main.kt` arrête lui-même le processus quand l'app est quittée (synchro fermée, courte attente, code
   de sortie) ; une fenêtre fermée avec l'icône de la barre système affichée laisse l'app en fond (voir « Bureau et paquet »). Ne pas
   revenir à l'arrêt immédiat par Compose (`exitProcessOnExit`) : le processus se bloque une fois sur deux.
-- **Wayland** : l'app tourne par XWayland (`XToolkit`, rendu OpenGL). Avec le réglage KDE actuel (applications X11 mises à l'échelle
-  par KWin), l'app voit une échelle 1 et KWin l'agrandit (rendu un peu flou à ×1,15, non traité).
+- **Wayland et échelle** (sous-étape 24b) : l'app tourne par XWayland (`XToolkit`, rendu OpenGL). Réglage KDE « Applications X11 :
+  appliquer la mise à l'échelle elles-mêmes » actif (celui de l'utilisateur) : l'app lit l'échelle du bureau dans les XSETTINGS
+  (`Gdk/UnscaledDPI`, `DesktopScale`) et agrandit son contenu par la densité de Compose (`UiScale`, ×1,15 ici) : net. Réglage inactif :
+  KWin agrandit l'app (un peu floue), l'app reste à l'échelle 1. `--ui-scale <f>` force l'échelle (`1` : jamais). `--window-system
+  wayland` (`NOTES_WINDOW_SYSTEM`) : `WLToolkit` du JBR, Compose dans une fenêtre Swing (`PanelWindow`), net sans le réglage mais
+  dessiné ×2 par le processeur (23 im/s en plein écran, contre 180) : option seulement. Comparer les rendus : `scripts/essai-rendu-net.sh`.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
 - **Ardoise sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
   Thème `ArdoiseTheme` et composants `Ardoise*` dans `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` ; jetons

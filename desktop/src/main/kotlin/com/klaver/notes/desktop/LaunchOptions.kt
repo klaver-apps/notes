@@ -29,8 +29,8 @@ import java.io.File
  * --open-note <identité>    ouvre cette note dans l'éditeur au lancement
  * --background              démarre dans la barre système, sans fenêtre (démarrage avec la session)
  * --new-note                ouvre la fenêtre sur une nouvelle note (celle de l'app déjà lancée s'il y en a une)
- * --window-system <choix>   boîte à outils de la fenêtre : auto (défaut), wayland ou x11 (sous-étape 24b)
- * --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15, ou 115 %)
+ * --window-system <choix>   boîte à outils de la fenêtre : auto (défaut, X11), wayland ou x11 (sous-étape 24b)
+ * --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15, ou 115 %) ; défaut : l'échelle du bureau
  * --help                    affiche l'aide
  * ```
  *
@@ -60,8 +60,11 @@ data class LaunchOptions(
     val newNote: Boolean = false,
     /** La boîte à outils de la fenêtre (sous-étape 24b), choisie avant tout accès à AWT. */
     val windowSystem: WindowSystem = WindowSystem.AUTO,
-    /** Agrandissement du contenu de la fenêtre (densité de Compose), 1 : aucun. */
-    val uiScale: Float = 1f,
+    /**
+     * Agrandissement du contenu de la fenêtre (densité de Compose) ; `null` : celui que demande le
+     * bureau ([DesktopScale]).
+     */
+    val uiScale: Float? = null,
     val help: Boolean = false,
 ) {
     companion object {
@@ -122,11 +125,13 @@ ${commands(ControlSocket.TRIAL_COMMANDS)}
                                         session) ; rien si l'app est déjà lancée
               --new-note                ouvre la fenêtre sur une nouvelle note ; l'app déjà lancée avec
                                         ce dossier de données le fait si elle tourne
-              --window-system <choix>   boîte à outils de la fenêtre : auto (défaut : ${WindowSystems.DEFAULT_AUTO.name.lowercase()}),
-                                        wayland (WLToolkit du JBR, session Wayland seulement) ou x11
-                                        (XWayland sous Wayland) ; défaut : ${'$'}${WindowSystem.ENV}
-              --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15 ou 115 %), pour un écran
-                                        où l'app dessine sans que le bureau l'agrandisse
+              --window-system <choix>   boîte à outils de la fenêtre : auto (défaut : ${WindowSystems.DEFAULT_AUTO.name.lowercase()},
+                                        par XWayland sous Wayland), x11, ou wayland (WLToolkit du JBR :
+                                        net sans réglage du bureau, mais dessiné par le processeur, lent
+                                        en grande fenêtre) ; défaut : ${'$'}${WindowSystem.ENV}
+              --ui-scale <facteur>      agrandit le contenu de la fenêtre (1.15 ou 115 % ; 1 : jamais) ;
+                                        sans cette option, l'échelle que le bureau demande aux applications
+                                        X11 qui se mettent à l'échelle elles-mêmes (XSETTINGS)
               --help                    affiche cette aide
             """
                 .trimIndent()

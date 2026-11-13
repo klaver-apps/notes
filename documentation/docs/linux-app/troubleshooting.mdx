@@ -68,7 +68,7 @@ See [Hidden Notes and App Lock](./hidden-notes.mdx).
 
 - **No icon in the system tray**: your desktop needs a system tray that supports StatusNotifierItem (on GNOME, an extension such as AppIndicator). Without it, closing the window quits Notes.
 - **Audio recordings don't play, or are saved as WAV**: install `ffmpeg`.
-- **The window looks a little blurry on a scaled screen**: Notes runs through XWayland and the desktop enlarges it. This is a known limitation.
+- **The window looks a little blurry on a scaled screen** (for example at 115 %): Notes runs through XWayland, and by default KDE Plasma draws X11 apps at 100 % and then enlarges their picture. For a sharp window, let X11 apps scale themselves: *System Settings › Display & Monitor › Display Configuration › Legacy Applications (X11)*, choose **Apply scaling themselves**, apply, then log out and back in. Notes then reads the scale of the desktop and draws itself at that size, sharp. This setting applies to **all** X11 apps: an X11 app that can't scale itself will look small. To come back, choose **Scaled by the system**. Two options of the command line exist too: `notes-desktop --ui-scale 1.15` forces the size of the content (`--ui-scale 1` keeps it at 100 %), and `notes-desktop --window-system wayland` runs Notes natively on Wayland (sharp without the setting, but drawn by the processor: slow in a large window).
 - **The log** of the app is in `~/.local/share/com.klaver.notes/logs/notes-desktop.log`. Attach it when you report a problem.
 
 ## Related Features

@@ -57,7 +57,7 @@ class WindowSystemTest {
     fun parsesTheOptions() {
         val defaults = LaunchOptions.parse(emptyArray(), emptyMap())
         assertEquals(WindowSystem.AUTO, defaults.windowSystem)
-        assertEquals(1f, defaults.uiScale)
+        assertEquals(null, defaults.uiScale)
         assertEquals(
             WindowSystem.WAYLAND,
             LaunchOptions.parse(arrayOf("--window-system", "wayland")).windowSystem,
@@ -76,7 +76,7 @@ class WindowSystemTest {
                 .windowSystem,
         )
         assertEquals(1.15f, LaunchOptions.parse(arrayOf("--ui-scale", "1.15")).uiScale)
-        assertEquals(1.15f, LaunchOptions.parse(arrayOf("--ui-scale=115%")).uiScale, 1e-6f)
+        assertEquals(1.15f, LaunchOptions.parse(arrayOf("--ui-scale=115%")).uiScale!!, 1e-6f)
         assertEquals(1.25f, LaunchOptions.parse(arrayOf("--ui-scale", "1,25")).uiScale)
         listOf(
                 arrayOf("--window-system", "mir"),
