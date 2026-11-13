@@ -386,7 +386,12 @@ suspend fun ContextWrapper.importZip(
                 val imageRoot = getCurrentImagesDirectory()
                 val fileRoot = getCurrentFilesDirectory()
                 val audioRoot = getCurrentAudioDirectory()
-                val restoredNotes = baseNotes.map { baseNote ->
+                val keepsIdentity = keepsIdentity(read.syncIds, baseNotes.size)
+                val restoredNotes = baseNotes.mapIndexed { index, baseNote ->
+                    // A note that keeps its identity on every device keeps the names of its files
+                    // too, as on the computer: else the other devices, which have the same note
+                    // with the files under their names, end up with each file twice
+                    val keepNames = keepsIdentity[index]
                     baseNote.copy(
                         images =
                             importFiles(
@@ -398,6 +403,7 @@ suspend fun ContextWrapper.importZip(
                                 total,
                                 progress,
                                 extracted,
+                                keepNames,
                             ),
                         files =
                             importFiles(
@@ -409,13 +415,21 @@ suspend fun ContextWrapper.importZip(
                                 total,
                                 progress,
                                 extracted,
+                                keepNames,
                             ),
                         audios =
                             baseNote.audios.mapNotNull { audio ->
                                 try {
                                     restoreAttachment(SUBFOLDER_AUDIOS, audio.name, zipFile) {
-                                        val name = "${UUID.randomUUID()}.m4a"
-                                        extracted.add(File(audioRoot!!, name))
+                                        val name =
+                                            restoredName(
+                                                audio.name,
+                                                audioRoot!!,
+                                                keepNames,
+                                            ) {
+                                                "${UUID.randomUUID()}.m4a"
+                                            }
+                                        extracted.add(File(audioRoot, name))
                                         zipFile.extractEntryNoLinks(it, audioRoot, name)
                                         audio.copy(name = name)
                                     } ?: audio.takeIf { keptAttachment(SUBFOLDER_AUDIOS, it.name) }
@@ -513,12 +527,16 @@ private fun ContextWrapper.importFiles(
     total: Int,
     importingBackup: MutableStateFlow<Progress?>?,
     extracted: MutableList<File>,
+    keepNames: Boolean,
 ): List<FileAttachment> {
     return files.mapNotNull { file ->
         try {
             restoreAttachment(subFolder, file.localName, zipFile) { entryName ->
                 val extension = file.localName.substringAfterLast(".")
-                val name = "${UUID.randomUUID()}.$extension"
+                val name =
+                    restoredName(file.localName, localFolder!!, keepNames) {
+                        "${UUID.randomUUID()}.$extension"
+                    }
                 extracted.add(File(localFolder!!, name))
                 zipFile.extractEntryNoLinks(entryName, localFolder, name)
                 file.copy(localName = name)
@@ -529,6 +547,39 @@ private fun ContextWrapper.importFiles(
         }
     }
 }
+
+/**
+ * For each of the [count] notes of a backup, whether it keeps the identity it has on the other
+ * devices ([syncIds]): as `CommonDao.importBackup` decides, an identity that this device knows
+ * neither as a note nor as a deleted one, and the first time the backup gives it.
+ */
+private suspend fun ContextWrapper.keepsIdentity(
+    syncIds: List<String?>,
+    count: Int,
+): List<Boolean> {
+    val dao = NotesDatabase.getDatabase(this).value?.getSyncDao() ?: return List(count) { false }
+    val given = HashSet<String>()
+    return List(count) { index ->
+        val id = syncIds.getOrNull(index)
+        id != null &&
+            id.isSyncId() &&
+            given.add(id) &&
+            dao.getNoteSyncBySyncId(id) == null &&
+            dao.getDeletedNote(id) == null
+    }
+}
+
+/**
+ * The name under which an attachment named [name] in the backup is restored in [folder]: [name]
+ * itself if the note keeps it ([keepNames]) and no file of this device has it (a file is never
+ * written over), else a new one.
+ */
+private fun restoredName(
+    name: String,
+    folder: File,
+    keepNames: Boolean,
+    newName: () -> String,
+): String = if (keepNames && !File(folder, name).exists()) name else newName()
 
 /**
  * The attachment [name] restored from its entry of [zipFile] by [extract], `null` if [name] is not
