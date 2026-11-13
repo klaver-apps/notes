@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.util.Log
 import android.widget.RemoteViews
+import androidx.room.withTransaction
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.extensions.baseConfig
 import com.klaver.commons.helpers.THEME_MODE_DARK
@@ -75,22 +76,7 @@ class WidgetProvider : AppWidgetProvider() {
         GlobalScope.launch {
             withContext(Dispatchers.IO) {
                 try {
-                    val baseNoteDao = database?.getBaseNoteDao() ?: return@withContext
-                    // The widget can show a note that no longer is as it shows it: deleted
-                    // forever (refreshed once the undo snackbar is gone), or with fewer items.
-                    // Outside of the broadcast, an exception would make the app fail.
-                    val note = baseNoteDao.get(noteId)
-                    val item = note?.items?.getOrNull(position)
-                    if (item == null) {
-                        Log.w(TAG, "checkChanged: no item $position in the note $noteId")
-                        return@withContext
-                    }
-                    if (item.isChild) {
-                        changeChildChecked(note, position, checked, baseNoteDao, noteId)
-                    } else {
-                        val childrenPositions = note.items.findChildrenPositions(position)
-                        baseNoteDao.updateChecked(noteId, childrenPositions + position, checked)
-                    }
+                    checkItem(database ?: return@withContext, noteId, position, checked)
                 } catch (e: IllegalArgumentException) {
                     // Deleted, or changed, while being updated (BaseNoteDao.updateChecked)
                     Log.w(TAG, "checkChanged: the note $noteId changed", e)
@@ -107,39 +93,6 @@ class WidgetProvider : AppWidgetProvider() {
                     pendingResult.finish()
                 }
             }
-        }
-    }
-
-    private suspend fun changeChildChecked(
-        note: BaseNote,
-        childPosition: Int,
-        checked: Boolean,
-        baseNoteDao: BaseNoteDao,
-        noteId: Long,
-    ) {
-        val parentPosition =
-            note.items.findParentPosition(childPosition)
-                ?: return baseNoteDao.updateChecked(noteId, childPosition, checked)
-        val parent = note.items[parentPosition]
-        val childrenPositions = note.items.findChildrenPositions(parentPosition)
-        if (parent.checked != checked) {
-            if (checked) {
-                // If the last unchecked child is being checked also check parent
-                if (childrenPositions.none { !note.items[it].checked && it != childPosition }) {
-                    baseNoteDao.updateChecked(noteId, listOf(childPosition, parentPosition), true)
-                } else {
-                    baseNoteDao.updateChecked(noteId, childPosition, true)
-                }
-            } else {
-                if (parent.checked) {
-                    // If any child is unchecked the parent is unchecked too
-                    baseNoteDao.updateChecked(noteId, listOf(childPosition, parentPosition), false)
-                } else {
-                    baseNoteDao.updateChecked(noteId, childPosition, false)
-                }
-            }
-        } else {
-            baseNoteDao.updateChecked(noteId, childPosition, false)
         }
     }
 
@@ -173,6 +126,87 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        /**
+         * Checks or unchecks the item [position] of the list [noteId], as its box in the widget
+         * asks: with its subtasks for a task, with its task for a subtask (the last one checked
+         * checks the task, one unchecked unchecks it).
+         *
+         * The list is read and written in one transaction: the editor is not open, nothing holds
+         * the note, and a version received from another device between the read and the write would
+         * be written over (the item added on the computer lost on both devices, sous-étape 25). The
+         * synchronisation writes before this transaction or after it, and merges.
+         *
+         * The widget can show a note that no longer is as it shows it: deleted for ever (the widget
+         * is only refreshed once the undo snackbar is gone), or with fewer items. Nothing is done
+         * then (`false`), or an [IllegalArgumentException] / [IndexOutOfBoundsException] is thrown
+         * and nothing is written.
+         *
+         * @param dao the DAO of [database] (the tests give one that lets them come between a read
+         *   and the write)
+         */
+        internal suspend fun checkItem(
+            database: NotesDatabase,
+            noteId: Long,
+            position: Int,
+            checked: Boolean,
+            dao: BaseNoteDao = database.getBaseNoteDao(),
+        ): Boolean = database.withTransaction {
+            val note = dao.get(noteId)
+            val item = note?.items?.getOrNull(position)
+            if (item == null) {
+                Log.w(TAG, "checkChanged: no item $position in the note $noteId")
+                return@withTransaction false
+            }
+            if (item.isChild) {
+                changeChildChecked(note, position, checked, dao, noteId)
+            } else {
+                val childrenPositions = note.items.findChildrenPositions(position)
+                dao.updateChecked(noteId, childrenPositions + position, checked)
+            }
+            true
+        }
+
+        private suspend fun changeChildChecked(
+            note: BaseNote,
+            childPosition: Int,
+            checked: Boolean,
+            baseNoteDao: BaseNoteDao,
+            noteId: Long,
+        ) {
+            val parentPosition =
+                note.items.findParentPosition(childPosition)
+                    ?: return baseNoteDao.updateChecked(noteId, childPosition, checked)
+            val parent = note.items[parentPosition]
+            val childrenPositions = note.items.findChildrenPositions(parentPosition)
+            if (parent.checked != checked) {
+                if (checked) {
+                    // If the last unchecked child is being checked also check parent
+                    if (childrenPositions.none { !note.items[it].checked && it != childPosition }) {
+                        baseNoteDao.updateChecked(
+                            noteId,
+                            listOf(childPosition, parentPosition),
+                            true,
+                        )
+                    } else {
+                        baseNoteDao.updateChecked(noteId, childPosition, true)
+                    }
+                } else {
+                    if (parent.checked) {
+                        // If any child is unchecked the parent is unchecked too
+                        baseNoteDao.updateChecked(
+                            noteId,
+                            listOf(childPosition, parentPosition),
+                            false,
+                        )
+                    } else {
+                        baseNoteDao.updateChecked(noteId, childPosition, false)
+                    }
+                }
+            } else {
+                baseNoteDao.updateChecked(noteId, childPosition, false)
+            }
+        }
+
         private const val TAG = "WidgetProvider"
 
         fun updateWidgets(context: Context, noteIds: LongArray? = null, locked: Boolean) {
