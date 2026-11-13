@@ -42,7 +42,6 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
 import com.klaver.notes.presentation.viewmodel.progress.AddFilesProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
-import com.klaver.notes.utils.Cache
 import com.klaver.notes.utils.DatabaseNotConnectedException
 import com.klaver.notes.utils.Event
 import com.klaver.notes.utils.FileError
@@ -399,10 +398,8 @@ open class NoteModel(
             // Held before it is read, never after: see prefetch
             hold(id)
 
-            val cachedNote = Cache.list.find { baseNote -> baseNote.id == id }
             val baseNote =
-                cachedNote
-                    ?: prefetched?.await()
+                prefetched?.await()
                     ?: withContext(Dispatchers.IO) { baseNoteDao?.getForEditing(id) }
 
             if (baseNote != null) {
@@ -803,7 +800,6 @@ open class NoteModel(
                 body = SpannableStringBuilder()
             }
         }
-        Cache.list = ArrayList()
         saveNote(checkBackupOnSave = false)
     }
 
