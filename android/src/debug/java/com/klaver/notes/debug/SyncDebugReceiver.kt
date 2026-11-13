@@ -59,6 +59,10 @@ import org.koin.core.component.inject
  * Debug builds only: lets a script do on the phone what a user would do in the app, and look at the
  * result, for the trials of the synchronisation from adb (`scripts/sync-e2e.sh`).
  *
+ * Only adb reaches it: the manifest asks the sender for `android.permission.DUMP`, which the shell
+ * of adb holds and an app can't get (`SyncDebugReceiverTest`). The names of files (`file`, `image`,
+ * `audio`) are plain names of `files/sync-debug/` ([SyncDebugFiles]).
+ *
  * ```
  * adb shell am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC \
  *     --es do <command> [--es title … --es body … --es id … --es label … --es file …]
@@ -145,16 +149,14 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 val body = text("body").orEmpty()
                 val image =
                     text("image")?.let { name ->
-                        val source = File(File(app.filesDir, DIRECTORY), name)
+                        val source = debugFile(app, name)
                         val local = java.util.UUID.randomUUID().toString() + ".png"
                         source.copyTo(File(app.getCurrentImagesDirectory(), local))
                         AttachmentHashes.of(app, SUBFOLDER_IMAGES, local)
                         FileAttachment(local, name, "image/png")
                     }
                 val audio =
-                    text("audio")?.let { name ->
-                        app.importAudio(File(File(app.filesDir, DIRECTORY), name), false)
-                    }
+                    text("audio")?.let { name -> app.importAudio(debugFile(app, name), false) }
                         ?: text("synth-audio")?.toDoubleOrNull()?.let { seconds ->
                             val made = File(app.cacheDir, "synthetic-audio.m4a")
                             try {
@@ -171,7 +173,7 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 audio?.let { AttachmentHashes.of(app, SUBFOLDER_AUDIOS, it.name) }
                 val document =
                     text("file")?.let { name ->
-                        val source = File(File(app.filesDir, DIRECTORY), name)
+                        val source = debugFile(app, name)
                         val local = java.util.UUID.randomUUID().toString() + "." + source.extension
                         source.copyTo(File(app.getCurrentFilesDirectory(), local))
                         AttachmentHashes.of(app, SUBFOLDER_FILES, local)
@@ -459,7 +461,8 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 }
             "backup-export" -> {
                 // "Back up now", to a file of files/sync-debug/ (pulled by adb)
-                val file = File(File(app.filesDir, DIRECTORY), text("file") ?: error("file"))
+                // Only a file of files/sync-debug/ is replaced (never the database or another file)
+                val file = debugFile(app, text("file") ?: error("file"))
                 file.delete()
                 val (exportedNotes, exportedAttachments) =
                     app.exportAsZip(
@@ -473,7 +476,7 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             }
             "backup-restore" -> {
                 // "Restore a backup", from a file of files/sync-debug/ (pushed by adb)
-                val file = File(File(app.filesDir, DIRECTORY), text("file") ?: error("file"))
+                val file = debugFile(app, text("file") ?: error("file"))
                 check(file.isFile) { "no such file" }
                 val before = notes.count()
                 app.importZip(
@@ -487,6 +490,10 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             else -> error("unknown command: $command")
         }
     }
+
+    /** The file [name] of `files/sync-debug/`, a plain name only ([SyncDebugFiles]). */
+    private fun debugFile(app: ContextWrapper, name: String): File =
+        SyncDebugFiles.resolve(File(app.filesDir, DIRECTORY).apply { mkdirs() }, name)
 
     /**
      * The items of a list from lines: ">" before a line makes it a subtask, then "[x] " checks it,
