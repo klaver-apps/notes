@@ -293,6 +293,9 @@ class DevicesViewModelTest {
     @Test
     fun forgettingADeviceTellsItSoThatItForgetsThisPhone() {
         pair()
+        // No check of the device going on meanwhile (a channel opened at the same time as the one
+        // that tells it replaces it on the computer): telling is the subject here
+        model.stopDiscovery()
         val device = model.uiState.value.paired!!.single().device
         model.forget(device)
         await { it.paired?.isEmpty() == true }
@@ -302,6 +305,8 @@ class DevicesViewModelTest {
             .sleep(20)
         assertTrue(computer.devices.all().isEmpty())
         // It is a nearby device again
+        model.startDiscovery()
+        discovery.found(computer.discovered)
         assertEquals(listOf(computer.discovered), await { it.nearby.isNotEmpty() }.nearby)
     }
 
