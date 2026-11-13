@@ -105,17 +105,30 @@ Aucune pendant la sous-étape.
 - [x] 2. `--control` sur le vrai dossier (`c37a55c8`) : `data dump`, `pairing open`, `pairing accept` refusés sur le vrai dossier
   (paramètre `userData` de `ControlSocket`) ; `ControlSocketTest` : scénario du rapport rouge avant (dump avec « Codes de la
   maison »), vert après.
-- [x] 3. Tests sensibles au temps (`228ee46a`) : boucles « avant » sous charge (24 boucles actives `while :; do :; done` sur
-  12 cœurs, script `loop.sh` du scratchpad, 20 passages `--rerun`) : `:desktop` 10 passages rouges sur 20
-  (`theTypeOfANewNoteFollowsTheTab` ×7, ligne 444 ; `theNotesWithoutLabel` ×2, ligne 140 ; `theirSearchFindsOnlyThem` ×1,
-  délai de 10 s ; `backUpNowThenRestoreWithItsPassword` 0) ; `:shared` `aChannelCutIsToldToBothEnds` 0 sur 20 ;
-  Android : `DevicesViewModelTest.forgetting…` 1 sur 3 (ligne 295, le PC jamais prévenu : connexion ou poignée de main
-  au-delà de 2 s / 5 s), `EditListCheckedSubtasksTest` 0 sur 3 (boucle arrêtée, trop lente : ~4 min par passage).
-  Causes et corrections : `MainModel.setBackStack` publiait l'écran avant de vider la recherche (un mot tapé aussitôt
-  était effacé) ; `followSettings` lisait les réglages la première fois en retard et remettait l'onglet (démarré
-  `UNDISPATCHED`) ; `theNotesWithoutLabel` lisait la liste de l'écran d'avant (attend la liste attendue, calculée depuis la
-  base) ; `TEST_TIMINGS` d'Android plus longs (10 s, 20 s, 5 s) ; `EditListCheckedSubtasksTest` attend l'enregistrement
-  (15 s au plus) ; `aChannelCutIsToldToBothEnds` avec des délais longs (30 s, 10 s).
+- [x] 3. Tests sensibles au temps (`228ee46a`, puis `57dec7fd`, `5605faf1`, `50af82ee`, `48520d28`, `476e2f81` : courses trouvées
+  par les boucles « après ») — **en partie** : un test reste fragile sous forte charge (voir la fin du point).
+  Méthode : script `loop.sh` / `loop2.sh` du scratchpad, 20 passages `--rerun` par série, sous 12 ou 24 boucles actives
+  (`while :; do :; done`) sur 12 cœurs, en même temps qu'une autre série Gradle (worktree `../Notes-21loop` pour Android).
+  - **Avant** : `:desktop` 10 passages rouges sur 20 (`theTypeOfANewNoteFollowsTheTab` ×7, `theNotesWithoutLabel` ×2,
+    `theirSearchFindsOnlyThem` ×1 ; `backUpNowThenRestoreWithItsPassword` 0) ; `:shared` `aChannelCutIsToldToBothEnds` 0 sur 20 ;
+    Android `DevicesViewModelTest.forgetting…` 1 sur 3 ; `EditListCheckedSubtasksTest` 0 sur 3 (série arrêtée, ~4 min par passage).
+  - **Causes et corrections** : `MainModel.setBackStack` publiait l'écran avant de vider la recherche ; `followSettings` lisait les
+    réglages en retard et remettait l'onglet (`UNDISPATCHED`) ; `theNotesWithoutLabel` lisait la liste de l'écran d'avant ;
+    `TEST_TIMINGS` d'Android 10 s / 20 s / 5 s et attentes de `DevicesViewModelTest` 60 s ; `EditListCheckedSubtasksTest` attend
+    l'enregistrement ; `aChannelCut…` avec des délais longs. Trouvées ensuite par les boucles « après » : `openHiddenNotes` qui
+    ouvrait l'écran après un reverrouillage (rend sa tâche, vérifie le verrou) ; écrans des notes masquées quittés sur un compteur
+    de reverrouillages (`NotesLock.hiddenNotesRelocks`, sans sa valeur de départ : lue en retard elle quittait l'écran tout juste
+    ouvert) ; `DevicesViewModel` : réponse tardive d'une vérification plus ancienne qui écrasait « version incompatible », et
+    appareil revérifié quand son annonce change ; `DevicesViewModelTest.pair` attend que le PC ait gardé le téléphone.
+  - **Après** (dernières séries) : `:desktop` (`HiddenNotesModelTest`, `HiddenNotesScreenTest`, `MainModelTest` entiers,
+    `backUpNow…`) **0 sur 20** sous 12 boucles ; Android `EditListCheckedSubtasksTest` 0 échec sur toutes les séries ;
+    `DevicesViewModelTest` : tout vert sauf **`forgettingADeviceTellsItSoThatItForgetsThisPhone`**, encore rouge 2 fois sur les 2
+    derniers passages de la classe entière sous charge (le PC n'est jamais prévenu en 60 s) alors qu'il passe seul sous la même
+    charge (3 sur 3, « forget sent », PC vidé) : cause non trouvée (piste : un état laissé par un test précédent de la classe, ou
+    l'envoi « au mieux » d'`unpairAndClose` perdu quand un autre canal du même appareil arrive). `:shared` : classe `TransportTest`
+    entière 5 rouges sur 20 sous charge **double** (série Android en parallèle) — `aChannelCut…` 1 fois (connexion acceptée après
+    `stop()`, ligne 577, inexpliqué), et d'autres tests de la classe non listés par la revue (appairages `FAILED` en 0,3 s,
+    `Nothing happened in 10 s`). À reprendre par la revue suivante.
 - [x] 4. `--help` (`622b71e3`) : `ControlSocket.COMMANDS` / `TRIAL_COMMANDS`, aide faite de ces listes, toute autre commande refusée
   (« unknown command ») ; `ControlSocketTest.theHelpLists…` rouge avant (`--help without "forget <identity>"`), vert après.
 - [x] 6. Suppressions (`a7bd3f87`) sans appareil appairé : ce qui est gardé pour un appareil oublié (état, bases, traces) n'est plus
@@ -135,10 +148,61 @@ Aucune pendant la sous-étape.
 - [x] 10. Restauration (`3717e921`) Android : une note qui garde son identité garde les noms de ses fichiers (si aucun fichier de ce nom
   n'existe). `RestoreKeepsAttachmentNamesTest` rouge avant (noms changés), vert après.
 
+### Remarques
+
+- `BackupSettingsScreenTest.backUpNowThenRestoreWithItsPassword` n'a échoué dans aucun passage sous charge (20 avant, 60 après) :
+  la cause notée par la 19 (« exception d'une coroutine ») n'a pas été reproduite ; rien changé dans ce test.
+- `TransportTest.aChannelCutIsToldToBothEnds` : aucun échec reproduit (0 sur 20 sous charge) ; délais longs donnés quand même
+  (cause probable, lue dans le code : perte par silence de 1,5 s ou fermeture sans dernière trame en 1 s, threads gelés).
+- Boucle Android « avant » arrêtée après 3 passages (~4 min chacun sous charge) : 1 échec de `DevicesViewModelTest` ;
+  `EditListCheckedSubtasksTest` non reproduit (cause notée par la 10 : enregistrement en fond pas encore fait).
+- Premier passage complet après les corrections : deux images `Main_*` du PC sans la photo d'une carte (les miniatures
+  étaient aussi oubliées au lancement, notes masquées déjà verrouillées) : corrigé (`3c89ce09`) ; image
+  `DevicesScreenTest/05_forget` d'Android réenregistrée (texte du dialogue « Oublier »).
+
+### Vérifications finales (HEAD `476e2f81`)
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
+  :desktop:verifyRoborazziJvm --continue` : **vert deux fois de suite** (14 min 19 s, puis 12 min 47 s avec les résultats de tests
+  effacés pour les relancer) : Android **802** tests, `:shared` **210 + 210**, `:desktop` **714**, 0 échec ; images Android et PC
+  vérifiées (deux réenregistrées, voulues : `Attachments_viewer_dark` du PC, `DevicesScreenTest/05_forget` d'Android).
+- `ANDROID_SERIAL=$PIXEL7_SERIAL scripts/sync-e2e.sh --build --usb --window` : **102 vérifications, 0 échec** (récepteur de debug
+  réservé à adb compris) ; `scripts/backup-e2e.sh` (sans `--reset-phone`) : tout passe.
+- Site Docusaurus construit sans lien cassé (`NO_UPDATE_NOTIFIER=1 npm run build`) ; `:desktop:packageDebian` construit
+  (`notes-desktop_7.11.4_amd64.deb`, mainteneur `Notes for Linux <noreply@notes.invalid>`), non installé.
+- Build de `476e2f81` installé sur le Pixel 7 (par `--build`), liste « Essai17d », notes et appairage « laptop » gardés.
+- Worktree temporaire `../Notes-21loop` (boucles Android) retiré ; `../Notes-essai` laissé (celui de l'orchestrateur).
+
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Point 6 : un appareil oublié est gardé, pas effacé.** Ce que chaque appareil sait de l'autre (où en est la synchro, bases,
+   traces de suppression) reste après « Oublier » ; réappairé, il reprend où il en était et une note supprimée entre-temps est
+   supprimée de l'autre côté. Revers : « Oublier » ne remet plus à zéro (seul un appareil remis à neuf fait tout comparer), et les
+   bases d'un appareil oublié pour toujours restent dans la base (une copie de chaque note, pas de délai d'expiration). Texte du
+   dialogue « Oublier » (en, fr ; les autres langues gardent l'ancien texte, encore juste) et doc mis à jour.
+2. **Point 7 : la clé est déplacée vers le portefeuille** au premier lancement où il répond, seulement pour une clé du vrai dossier
+   mise en fichier faute de portefeuille (`"walletLater"` dans `key.json`, écrit à partir de cette version) ; une clé choisie en
+   fichier (`--key-store file`) ou un `key.json` d'avant ne bouge pas. Pas d'indication dans les réglages (le journal le dit).
+3. **Point 9 : mainteneur du paquet** `Notes for Linux <noreply@notes.invalid>` (`.invalid` : adresse qui n'existe pas, RFC 2606).
+4. **Point 9 : `PrivateTemp` sans `XDG_RUNTIME_DIR`** : `/dev/shm/com.klaver.notes-<utilisateur>` (mémoire), refusé si ce dossier
+   n'est pas à l'utilisateur, en `rwx------`, ou est un lien ; le dossier de données (`tmp/`, `rwx------`, vidé) seulement en
+   dernier recours, avec un avertissement au journal (pas de refus : l'enregistrement et la lecture restent possibles).
+5. **Point 9 : visionneuse d'images** aux couleurs d'Ardoise sombre quel que soit le thème (fond `bg` 0x111113, encre `ink`), comme
+   avant mais par les tokens ; les miniatures sont toutes oubliées au reverrouillage des notes masquées (pas seulement les leurs).
+6. **Point 5 : liens amont.** Site : `url: 'http://localhost'`, `baseUrl: '/'`, plus de liens d'édition ni GitHub ; README, FAQ,
+   contribution, TRANSLATIONS : plus de lien d'issue, de bêta ni de traduction vers NotallyX, empreinte du certificat de NotallyX
+   retirée. Gardés : mentions d'origine, licence, crédits, badges des magasins (déjà dits « app d'origine ») et le lien Ko-fi de
+   l'auteur de NotallyX.
+7. **Point 4 : `--control`** refuse désormais toute commande hors de la liste (`ControlSocket.COMMANDS`, `TRIAL_COMMANDS`), y compris
+   `ping` qui y est listé (utilisé par un second lancement).
+8. **Point 2 :** `forget`, `pairing close` / `reject`, `data status` et `status` restent permis sur le vrai dossier (ne donnent ni
+   notes ni appairage).
+
+### Statut
+
+`done` avec une réserve (point 3, `DevicesViewModelTest.forgetting…` et la classe `TransportTest` encore fragiles sous forte charge,
+voir le point 3) ; commits de `32fa9553` à celui de la fin de sous-étape, non poussés.
