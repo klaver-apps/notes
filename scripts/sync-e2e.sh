@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
-# Essais de bout en bout de la synchronisation entre le Pixel 7 de test et l'app PC (sous-étape 07).
-# Rejouable : un dossier de données d'essai pour le PC, des notes de test sur le téléphone.
+# Essais de bout en bout de la synchronisation entre le Pixel 7 de test et l'app PC (sous-étapes 07
+# et 18). Rejouable : un dossier de données d'essai pour le PC, des notes de test sur le téléphone.
 #
-#   scripts/sync-e2e.sh [--build] [--keep] [--usb] [--window] [scénario…]
+#   scripts/sync-e2e.sh [--build] [--keep] [--usb] [--window] [--big-files] [scénario…]
 #
 #   --build   compile et installe le debug sur le téléphone, et le lanceur du PC, avant les essais
 #   --keep    laisse l'app PC lancée et le téléphone appairé à la fin (pour regarder à la main)
 #   --usb     le téléphone joint l'app PC par le câble (adb reverse) au lieu du Wi-Fi : les essais ne
 #             dépendent plus de la qualité du réseau (un partage de connexion peut être très lent
 #             ou couper, voir la sous-étape 07b). Port 47300 par défaut : ni règle ufw, ni conflit
-#             avec une app PC déjà lancée sur 47231. Le Wi-Fi du téléphone doit rester allumé (Notes
-#             ne cherche pas le PC sur le réseau mobile seul). Le scénario « conflit » est sauté (il
-#             sépare les appareils en coupant le Wi-Fi).
+#             avec une app PC déjà lancée sur 47231. Le téléphone doit rester connecté à un Wi-Fi
+#             (Notes ne cherche pas le PC sans réseau local), n'importe lequel. Les appareils sont
+#             séparés (scénarios « conflit », « coupure ») en retirant le renvoi du câble.
 #   --window  l'app PC tourne comme sur le bureau (sous-étape 16) : lancée avec sa barre système,
 #             sa fenêtre ouverte (sans prendre le clavier) puis fermée avant les essais ; les essais
-#             vérifient donc la synchro de l'app restée en fond, fenêtre fermée
+#             vérifient donc la synchro de l'app restée en fond, fenêtre fermée. L'app est alors
+#             sur un bus D-Bus privé, jamais celui de la session : un faux Plasma (barre système)
+#             et un faux serveur de notifications (scripts/e2e-desktop/) y tiennent la place du
+#             bureau ; le scénario « rappels » y vérifie la notification du PC
+#   --big-files  en Wi-Fi, fait aussi les scénarios qui envoient un gros fichier (« app-tuee »,
+#             « coupure ») : sautés sinon, un réseau qui perd des paquets les rend très longs
 #   scénarios (tous par défaut, dans cet ordre) :
-#     appairage creation modification suppression conflit etiquettes pieces-jointes audio masquees
-#     editeur arriere-plan periodique app-tuee notifications
+#     appairage creation modification suppression listes deplacement conflit simultane etiquettes
+#     pieces-jointes fichier audio masquees editeur sauvegarde rappels arriere-plan reouverture
+#     periodique app-tuee coupure notifications
 #   (audio, sous-étape 12 : un enregistrement fait par l'app PC, son micro remplacé par un son
 #   synthétique, lu par le lecteur d'Android ; un enregistrement fait par l'encodeur du téléphone,
 #   sans micro non plus, lu par le décodeur de l'app PC)
@@ -35,6 +41,9 @@
 #
 # Sur un Wi-Fi « mesuré » (partage de connexion), les tâches de fond du téléphone ne tournent pas :
 # la fin du scénario « arriere-plan » (modification app fermée) échoue alors, c'est attendu.
+#
+# Le téléphone garde ses autres appairages (celui de l'utilisateur) : seul le PC d'essai est
+# appairé puis oublié par le script.
 set -uo pipefail
 
 SERIAL=${ANDROID_SERIAL:-$PIXEL7_SERIAL}
@@ -50,6 +59,7 @@ BUILD=0
 KEEP=0
 USB=0
 WINDOW=0
+BIG_FILES=0
 SCENARIOS=()
 for arg in "$@"; do
     case $arg in
@@ -57,11 +67,13 @@ for arg in "$@"; do
     --keep) KEEP=1 ;;
     --usb) USB=1 ;;
     --window) WINDOW=1 ;;
+    --big-files) BIG_FILES=1 ;;
     *) SCENARIOS+=("$arg") ;;
     esac
 done
-[ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression conflit
-    etiquettes pieces-jointes audio masquees editeur arriere-plan periodique app-tuee notifications)
+[ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression listes
+    deplacement conflit simultane etiquettes pieces-jointes fichier audio masquees editeur sauvegarde
+    rappels arriere-plan reouverture periodique app-tuee coupure notifications)
 
 [ "$SERIAL" != "$FORBIDDEN" ] || { echo "Jamais le Pixel 9a" >&2; exit 2; }
 adb -s "$SERIAL" get-state >/dev/null 2>&1 || { echo "Téléphone $SERIAL non branché" >&2; exit 2; }
@@ -136,12 +148,42 @@ wait_for() {
     pass "$what ($((SECONDS - start)) s)"
 }
 pc_has() { [ "$(pc_note "$1" | jq -r "$2")" = "$3" ]; }
+# pc_change <id> <filtre jq> : la note du PC changée par le filtre, enregistrée (comme sa fenêtre)
+pc_change() {
+    local note
+    note=$(pc_note "$1" | jq -c "$2") || return 1
+    pc "note update $1 $note" | grep -q '^ok'
+}
 pc_lacks() { ! pc "note get $1" | grep -q '^ok'; }
 phone_has() { [ "$(phone_note "$1" | jq -r "$2")" = "$3" ]; }
 phone_lacks() { [ -z "$(phone_note "$1")" ]; }
+# État du PC d'essai vu du téléphone (qui peut avoir d'autres appareils appairés)
+phone_device() { phone status | jq -c --arg id "$PC_ID" '.devices[] | select(.id == $id)'; }
+# Les éléments d'une liste, en lignes : ">" sous-tâche, "[x] " cochée (comme `phone create list`)
+items_lines() { jq -r '[.items[] | (if .isChild then ">" else "" end) + (if .checked then "[x] " else "" end) + .body] | join("\n")'; }
+pc_items() { [ "$(pc_note "$1" | items_lines)" = "$2" ]; }
+phone_items() { [ "$(phone_note "$1" | items_lines)" = "$2" ]; }
+pc_count() { pc_ok "data status" | jq -r .notes; }
+phone_count() { phone dump | jq '.notes | length'; }
+not_connected() { [ "$(pc_status | jq -r '.devices[0].connected')" = false ]; }
+# Sépare les appareils, puis les réunit. En Wi-Fi : Wi-Fi du téléphone coupé. Par le câble : le
+# renvoi est retiré et la liaison adb refaite (retirer le renvoi seul laisse le canal ouvert)
+link_cut() {
+    if [ $USB = 1 ]; then
+        adb -s "$SERIAL" reverse --remove "tcp:$PORT" >/dev/null 2>&1
+        adb -s "$SERIAL" reconnect >/dev/null 2>&1
+        adb -s "$SERIAL" wait-for-device
+    else phone_wifi disable; fi
+}
+link_restore() {
+    if [ $USB = 1 ]; then
+        adb -s "$SERIAL" wait-for-device
+        adb -s "$SERIAL" reverse "tcp:$PORT" "tcp:$PORT" >/dev/null
+    else phone_wifi enable; fi
+}
 both_settled() {
     [ "$(pc_status | jq -r '.devices[0].upToDate')" = true ] &&
-        [ "$(phone status | jq -r '.devices[0].upToDate')" = true ]
+        [ "$(phone_device | jq -r .upToDate)" = true ]
 }
 
 # --- Préparation ---
@@ -169,10 +211,66 @@ else
     PC_OPTIONS=(--sync-port "$PORT")
 fi
 
+# Jamais la configuration de l'utilisateur (démarrage avec la session…)
+export XDG_CONFIG_HOME=$DATA.files/config
+
+# --- Bureau d'essai (--window) : bus D-Bus privé, faux Plasma, faux serveur de notifications ---
+
+DESKTOP=$ROOT/scripts/e2e-desktop
+NOTIFICATIONS_LOG=$DATA.files/notifications.jsonl
+FAKE_PIDS=()
+start_fake_desktop() {
+    mkdir -p "$DATA.files"
+    cat >"$DATA.files/bus.conf" <<'CONF'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <policy context="default">
+    <allow send_destination="*"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+CONF
+    dbus-daemon --config-file="$DATA.files/bus.conf" --nofork --print-address=3 3>"$DATA.files/bus.addr" &
+    FAKE_PIDS+=($!)
+    for _ in $(seq 1 50); do
+        [ -s "$DATA.files/bus.addr" ] && break
+        sleep 0.1
+    done
+    BUS=$(head -1 "$DATA.files/bus.addr")
+    [ -n "$BUS" ] || { echo "Bus D-Bus privé impossible à lancer" >&2; exit 2; }
+    python3 -I "$DESKTOP/fake_plasma.py" "$BUS" "$DATA.files/plasma.jsonl" 30 >/dev/null 2>&1 &
+    FAKE_PIDS+=($!)
+    python3 -I "$DESKTOP/fake_notifications.py" "$BUS" "$NOTIFICATIONS_LOG" >/dev/null 2>&1 &
+    FAKE_PIDS+=($!)
+    for _ in $(seq 1 50); do
+        grep -qs ready "$NOTIFICATIONS_LOG" && grep -qs ready "$DATA.files/plasma.jsonl" && break
+        sleep 0.1
+    done
+    # L'app PC, et elle seule, parle à ce bus
+    export DBUS_SESSION_BUS_ADDRESS=$BUS
+    echo "  bus D-Bus privé, faux Plasma et faux serveur de notifications"
+}
+stop_fake_desktop() {
+    [ ${#FAKE_PIDS[@]} -gt 0 ] || return 0
+    # Les faux d'abord, le bus ensuite
+    for ((i = ${#FAKE_PIDS[@]} - 1; i >= 0; i--)); do
+        kill -TERM "${FAKE_PIDS[$i]}" 2>/dev/null
+        wait "${FAKE_PIDS[$i]}" 2>/dev/null
+    done
+    FAKE_PIDS=()
+}
+
 PC_PID=""
 start_pc() {
     local mode=--headless
-    [ $WINDOW = 1 ] && mode=--background
+    if [ $WINDOW = 1 ]; then
+        mode=--background
+        start_fake_desktop
+    fi
+    mkdir -p "$XDG_CONFIG_HOME"
     "$LAUNCHER" $mode --data-dir "$DATA" "${PC_OPTIONS[@]}" >"$DATA.log" 2>&1 &
     PC_PID=$!
     for _ in $(seq 1 100); do
@@ -214,10 +312,20 @@ stop_pc() {
 cleanup() {
     [ -n "${STAY_ON:-}" ] && adb -s "$SERIAL" shell settings put global stay_on_while_plugged_in "$STAY_ON"
     if [ $KEEP = 0 ]; then
-        phone unpair >/dev/null 2>&1
+        # Les notes faites par ce passage sont supprimées du téléphone (avec leurs fichiers) ; celles
+        # d'avant restent
+        if [ -n "${INITIAL_IDS:-}" ]; then
+            local id
+            for id in $(phone dump | jq -r --argjson keep "$INITIAL_IDS" '[.notes[].id] - $keep | .[]'); do
+                phone delete id "$id" >/dev/null
+            done
+        fi
+        # Le PC d'essai seulement : les autres appairages du téléphone restent
+        [ -n "${PC_ID:-}" ] && phone unpair id "$PC_ID" >/dev/null 2>&1
         stop_pc
         rm -rf "$DATA" "$DATA.log" "$DATA.files"
         [ $USB = 1 ] && adb -s "$SERIAL" reverse --remove "tcp:$PORT" >/dev/null 2>&1
+        stop_fake_desktop
     else
         echo "App PC laissée lancée (pid $PC_PID, dossier $DATA) ; arrêt : kill -TERM $PC_PID"
     fi
@@ -257,16 +365,18 @@ for _ in $(seq 1 10); do
     phone_front && break
 done
 phone_front || { echo "Notes n'est pas au premier plan sur le téléphone (écran verrouillé ?)" >&2; exit 2; }
+# Les notes du téléphone avant les essais (gardées à la fin, les autres supprimées)
+# (seulement d'une réponse complète du téléphone : sans elle, rien n'est supprimé à la fin)
+INITIAL_IDS=$(phone dump | jq -ce 'select(.ok == true and (.notes | type) == "array") | [.notes[].id]') || INITIAL_IDS=""
+echo "  ${INITIAL_IDS:+$(jq length <<<"$INITIAL_IDS") notes sur le téléphone avant les essais (gardées)}"
 
 # --- Scénarios ---
 
 scenario_appairage() {
     step "Appairage"
-    if [ "$(phone status | jq -r --arg id "$PC_ID" '[.devices[] | select(.id == $id)] | length')" = 1 ] &&
-        [ "$(pc_status | jq '.devices | length')" = 1 ]; then
+    if [ -n "$(phone_device)" ] && [ "$(pc_status | jq '.devices | length')" = 1 ]; then
         pass "déjà appairés"
     else
-        phone unpair >/dev/null
         pc "pairing open" >/dev/null
         phone pair host "$HOST_IP" port "$PORT" >"$DATA.files/pair.json" &
         local pairing=$!
@@ -323,25 +433,85 @@ scenario_suppression() {
     wait_for 5 "suppression définitive sur le téléphone appliquée au PC" pc_lacks "$id"
 }
 
-scenario_conflit() {
-    step "Conflit (même note modifiée des deux côtés, téléphone hors Wi-Fi)"
-    if [ $USB = 1 ]; then
-        # Par le câble, couper le Wi-Fi ne sépare pas les deux appareils : le canal reste ouvert
-        echo "  (sauté avec --usb : ce scénario a besoin que le téléphone joigne le PC par le Wi-Fi)"
-        return 0
-    fi
+scenario_listes() {
+    step "Listes (sous-tâches, coches, ordre, dans les deux sens)"
+    phone_open
+    local id expected
+    id=$(phone create list true title "Liste du téléphone" body $'Pain\n>Complet\n>[x] Seigle\nLait' | jq -r .id)
+    wait_for 5 "liste du téléphone sur le PC (sous-tâches, coche)" pc_items "$id" $'Pain\n>Complet\n>[x] Seigle\nLait'
+    # Le PC coche une sous-tâche, ajoute une sous-tâche à « Lait » et monte « Lait » en tête
+    pc_change "$id" '.items = [{body:"Lait"},{body:"Beurre",isChild:true}] + [.items[0], (.items[1] | .checked = true | .checkedTimestamp = 7), .items[2]] | .modifiedTimestamp = 7'
+    expected=$'Lait\n>Beurre\nPain\n>[x] Complet\n>[x] Seigle'
+    wait_for 5 "liste changée sur le PC : même ordre, sous-tâches, coches sur le téléphone" phone_items "$id" "$expected"
+    # Le téléphone décoche, ajoute une tâche et sort « Beurre » de sa tâche
+    expected=$'Lait\nBeurre\nPain\n>Complet\n>[x] Seigle\nŒufs'
+    phone update id "$id" items "$expected" >/dev/null
+    wait_for 5 "liste changée sur le téléphone, la même sur le PC" pc_items "$id" "$expected"
+    local pc_list
+    pc_list=$(pc_ok "note create $(jq -cn '{type:"LIST",title:"Liste du PC",items:[{body:"Un"},{body:"Un point un",isChild:true},{body:"Deux",checked:true,checkedTimestamp:3}],timestamp:3,modifiedTimestamp:3}')")
+    wait_for 5 "liste du PC sur le téléphone" phone_items "$pc_list" $'Un\n>Un point un\n[x] Deux'
+    pc "note delete $id" >/dev/null
+    wait_for 5 "liste supprimée sur le PC, supprimée sur le téléphone" phone_lacks "$id"
+    phone delete id "$pc_list" >/dev/null
+    wait_for 5 "liste supprimée sur le téléphone, supprimée sur le PC" pc_lacks "$pc_list"
+}
+
+scenario_deplacement() {
+    step "Déplacements (archives, épinglage, dans les deux sens)"
+    phone_open
     local id
+    id=$(phone create title "À déplacer" body "archives puis retour" | jq -r .id)
+    wait_for 5 "note arrivée sur le PC" pc_has "$id" .title "À déplacer"
+    phone update id "$id" folder ARCHIVED >/dev/null
+    wait_for 5 "archivée sur le téléphone, archivée sur le PC" pc_has "$id" .folder ARCHIVED
+    pc_change "$id" '.folder = "NOTES" | .pinned = true'
+    wait_for 5 "désarchivée et épinglée sur le PC, de même sur le téléphone" phone_has "$id" '"\(.folder // "NOTES") \(.pinned)"' "NOTES true"
+    phone update id "$id" pinned false folder DELETED >/dev/null
+    wait_for 5 "désépinglée et mise à la corbeille sur le téléphone, de même sur le PC" pc_has "$id" '"\(.folder) \(.pinned // false)"' "DELETED false"
+}
+
+scenario_conflit() {
+    step "Conflit (même note modifiée des deux côtés, appareils séparés)"
+    local id
+    phone_open
     id=$(phone create title "Conflit" body "début" | jq -r .id)
     wait_for 5 "note arrivée sur le PC" pc_has "$id" .title Conflit
-    phone_wifi disable
-    sleep 3
+    link_cut
+    wait_for 60 "appareils séparés" not_connected
     phone append id "$id" body "écrit sur le téléphone hors ligne" >/dev/null
     pc "note update $id $(jq -cn '{title:"Conflit",body:"écrit sur le PC pendant ce temps\ndébut",modifiedTimestamp:5}')" >/dev/null
-    phone_wifi enable
+    link_restore
     phone_open
     local expected=$'écrit sur le PC pendant ce temps\ndébut\nécrit sur le téléphone hors ligne'
     wait_for 60 "les deux modifications sont sur le PC" pc_has "$id" .body "$expected"
     wait_for 10 "les deux modifications sont sur le téléphone" phone_has "$id" .body "$expected"
+}
+
+scenario_simultane() {
+    step "Modifications simultanées (en direct : les deux changements se croisent sur le canal)"
+    phone_open
+    local id expected
+    id=$(phone create title "Simultanée" body "milieu" | jq -r .id)
+    wait_for 5 "note arrivée sur le PC" pc_has "$id" .body milieu
+    # Les deux en même temps, sans attendre l'autre
+    phone append id "$id" body "fin (téléphone)" >/dev/null &
+    local writer=$!
+    pc_change "$id" '.body = "début (PC)\nmilieu" | .modifiedTimestamp = 11'
+    wait $writer
+    expected=$'début (PC)\nmilieu\nfin (téléphone)'
+    wait_for 10 "les deux modifications sont sur le PC" pc_has "$id" .body "$expected"
+    wait_for 10 "les deux modifications sont sur le téléphone" phone_has "$id" .body "$expected"
+    # Dix changements de suite de chaque côté, sur des notes différentes, pendant que l'autre écrit
+    local phone_ids=() pc_ids=() i
+    for i in 1 2 3 4 5; do
+        phone_ids+=("$(phone create title "Rafale téléphone $i" | jq -r .id)")
+        pc_ids+=("$(pc_ok "note create $(jq -cn --arg t "Rafale PC $i" '{title:$t,timestamp:1,modifiedTimestamp:1}')")")
+    done
+    wait_for 20 "à jour des deux côtés après les rafales" both_settled
+    local missing=0
+    for i in "${phone_ids[@]}"; do pc_note "$i" | grep -q Rafale || missing=$((missing + 1)); done
+    for i in "${pc_ids[@]}"; do phone_note "$i" | grep -q Rafale || missing=$((missing + 1)); done
+    if [ $missing = 0 ]; then pass "les dix notes des rafales sont des deux côtés"; else fail "$missing note(s) des rafales manquent"; fi
 }
 
 scenario_etiquettes() {
@@ -388,6 +558,33 @@ scenario_pieces-jointes() {
     wait_for 20 "image du téléphone sur le PC, même empreinte" pc_file_sha "$id" "$sha"
 }
 
+scenario_fichier() {
+    step "Fichiers joints (autres que des images, dans les deux sens)"
+    phone_open
+    local name id sha
+    { printf '%%PDF-1.4\n%%essai\n'; head -c 200000 /dev/urandom; } >"$DATA.files/doc.pdf"
+    name=$(pc_ok "attachment add file $DATA.files/doc.pdf")
+    sha=$(sha256sum "$DATA.files/doc.pdf" | cut -d' ' -f1)
+    id=$(pc_ok "note create $(jq -cn --arg n "$name" '{title:"Fichier du PC",files:[{localName:$n,originalName:"doc.pdf",mimeType:"application/pdf"}]}')")
+    phone_document_sha() { [ "$(phone dump | jq -r --arg id "$1" '.notes[] | select(.id == $id) | .documents[0].sha256')" = "$2" ]; }
+    wait_for 20 "fichier du PC sur le téléphone, même empreinte" phone_document_sha "$id" "$sha"
+    wait_for 5 "nom et type gardés" phone_has "$id" '.files[0] | "\(.originalName) \(.mimeType)"' "doc.pdf application/pdf"
+
+    head -c 150000 /dev/urandom | base64 >"$DATA.files/notes.txt"
+    sha=$(sha256sum "$DATA.files/notes.txt" | cut -d' ' -f1)
+    adb -s "$SERIAL" push "$DATA.files/notes.txt" /data/local/tmp/notes-e2e.txt >/dev/null
+    adb -s "$SERIAL" shell "run-as $PACKAGE sh -c 'mkdir -p files/sync-debug && cp /data/local/tmp/notes-e2e.txt files/sync-debug/notes.txt'"
+    adb -s "$SERIAL" shell rm /data/local/tmp/notes-e2e.txt
+    id=$(phone create title "Fichier du téléphone" file notes.txt mime text/plain | jq -r .id)
+    wait_for 10 "note à fichier du téléphone sur le PC" pc_has "$id" '.files[0].originalName' notes.txt
+    pc_document_sha() {
+        local file
+        file=$(pc_note "$1" | jq -r '.files[0].localName')
+        [ "$(pc_ok "attachment info file $file" | jq -r .sha256)" = "$2" ]
+    }
+    wait_for 20 "fichier du téléphone sur le PC, même empreinte" pc_document_sha "$id" "$sha"
+}
+
 scenario_audio() {
     step "Enregistrements audio (sans micro : sons synthétiques, lus de l'autre côté)"
     local made name duration sha id probe
@@ -430,6 +627,12 @@ scenario_masquees() {
     if grep -rqs "Masquée" "$DATA" --include='*' 2>/dev/null; then fail "le titre de la note masquée est en clair dans le dossier du PC"; else
         pass "rien de la note masquée en clair dans le dossier de données du PC"
     fi
+    phone update id "$id" hidden false >/dev/null
+    wait_for 5 "plus masquée sur le téléphone, plus masquée sur le PC" pc_has "$id" '.hidden // false' false
+    id=$(pc_ok 'note create {"title":"Masquée sur le PC","body":"secret aussi","timestamp":1,"modifiedTimestamp":1}')
+    wait_for 5 "note du PC sur le téléphone" phone_has "$id" .title "Masquée sur le PC"
+    pc_change "$id" '.hidden = true'
+    wait_for 5 "masquée sur le PC, masquée sur le téléphone" phone_has "$id" .hidden true
 }
 
 scenario_editeur() {
@@ -448,6 +651,103 @@ scenario_editeur() {
     wait_for 10 "et sur le PC" pc_has "$id" .body "$expected"
 }
 
+scenario_sauvegarde() {
+    step "Sauvegarde restaurée sur un appareil synchronisé (rien de supprimé ni de doublé)"
+    phone_open
+    local gone kept result before_pc before_phone ids_before
+    gone=$(pc_ok 'note create {"title":"Sauvegardée puis supprimée","timestamp":1,"modifiedTimestamp":1}')
+    kept=$(pc_ok 'note create {"title":"Sauvegardée puis modifiée","body":"avant","timestamp":1,"modifiedTimestamp":1}')
+    wait_for 5 "notes du PC sur le téléphone" phone_has "$kept" .body avant
+    result=$(pc_ok "backup export $DATA.files/pc-backup.zip")
+    if [ "$(jq -r .notes <<<"$result")" -gt 0 ] 2>/dev/null; then pass "sauvegarde du PC faite ($result)"; else
+        fail "sauvegarde du PC : $result"
+        return 1
+    fi
+    pc "note delete $gone" >/dev/null
+    pc_change "$kept" '.body = "après la sauvegarde" | .modifiedTimestamp = 12'
+    wait_for 5 "suppression et modification du PC sur le téléphone" phone_has "$kept" .body "après la sauvegarde"
+    wait_for 20 "à jour des deux côtés" both_settled
+    before_pc=$(pc_count)
+    before_phone=$(phone_count)
+    ids_before=$(phone dump | jq -c '[.notes[].id] | sort')
+    # Restaurée sur le PC, avec la vérification des doublons (le choix par défaut)
+    result=$(pc_ok "backup restore $DATA.files/pc-backup.zip")
+    if [ "$(jq -r .inserted <<<"$result")" = 2 ]; then
+        pass "restaurée sur le PC : la note supprimée et l'ancienne version de la note modifiée reviennent, rien d'autre ($result)"
+    else fail "restauration sur le PC : $result (2 notes ajoutées attendues)"; fi
+    wait_for 30 "à jour des deux côtés" both_settled
+    if [ "$(pc_count)" = $((before_pc + 2)) ] && [ "$(phone_count)" = $((before_phone + 2)) ]; then
+        pass "deux notes de plus des deux côtés, aucune en double"
+    else fail "notes : PC $before_pc → $(pc_count), téléphone $before_phone → $(phone_count) (+2 attendu)"; fi
+    if [ "$(phone dump | jq -c --argjson before "$ids_before" '$before - [.notes[].id]')" = "[]" ]; then
+        pass "aucune note supprimée sur le téléphone"
+    else fail "des notes ont disparu du téléphone"; fi
+    if phone_has "$kept" .body "après la sauvegarde"; then pass "la note modifiée n'est pas remplacée par la sauvegarde"; else
+        fail "la note modifiée a été remplacée par la sauvegarde"
+    fi
+    # Restaurée sur le téléphone : sa propre sauvegarde, avec la vérification des doublons
+    result=$(phone backup-export file e2e-backup.zip)
+    if [ "$(jq -r .ok <<<"$result")" = true ]; then pass "sauvegarde du téléphone faite ($(jq -r .notes <<<"$result") notes)"; else
+        fail "sauvegarde du téléphone : $result"
+        return 1
+    fi
+    before_pc=$(pc_count)
+    before_phone=$(phone_count)
+    result=$(phone backup-restore file e2e-backup.zip)
+    adb -s "$SERIAL" shell "run-as $PACKAGE rm -f files/sync-debug/e2e-backup.zip"
+    if [ "$(jq -r .added <<<"$result")" = 0 ]; then pass "restaurée sur le téléphone : aucune note ajoutée"; else
+        fail "restauration sur le téléphone : $result"
+    fi
+    sleep 2
+    wait_for 30 "à jour des deux côtés" both_settled
+    if [ "$(pc_count)" = "$before_pc" ] && [ "$(phone_count)" = "$before_phone" ]; then
+        pass "aucune note ajoutée, ni supprimée, de part et d'autre"
+    else fail "notes : PC $before_pc → $(pc_count), téléphone $before_phone → $(phone_count)"; fi
+}
+
+scenario_rappels() {
+    step "Rappels (dans les deux sens ; le PC notifie à l'heure)"
+    phone_open
+    local at id title="Rappel du téléphone $$" notified_at
+    at=$(($(date +%s%3N) + 60000))
+    id=$(phone create title "$title" body "à l'heure" reminder-at "$at" | jq -r .id)
+    wait_for 5 "rappel du téléphone sur le PC, même heure" pc_has "$id" '.reminders[0].dateTime' "$at"
+    if [ $WINDOW = 1 ]; then
+        notified() { grep -F "\"summary\": \"$title\"" "$NOTIFICATIONS_LOG" 2>/dev/null | grep -q '"Notify"'; }
+        while [ "$(date +%s%3N)" -lt $((at - 3000)) ]; do
+            notified && break
+            sleep 1
+        done
+        if notified; then fail "notifié par le PC avant l'heure"; else pass "rien de notifié par le PC avant l'heure"; fi
+        while [ "$(date +%s%3N)" -lt $((at + 90000)) ]; do
+            notified && break
+            sleep 0.2
+        done
+        notified_at=$(date +%s%3N)
+        if notified; then
+            pass "notifié par le PC à l'heure, $(((notified_at - at) / 1000)) s après (faux serveur de notifications : $(grep -F "$title" "$NOTIFICATIONS_LOG" | head -1 | jq -c '{app, summary, actions}'))"
+        else fail "le PC n'a pas notifié le rappel"; fi
+        if [ "$(grep -F "\"summary\": \"$title\"" "$NOTIFICATIONS_LOG" | grep -c '"Notify"')" = 1 ]; then pass "une seule notification"; else
+            fail "plusieurs notifications du même rappel"
+        fi
+    else
+        echo "  (notification du PC vérifiée avec --window seulement : l'app sans fenêtre ne notifie pas)"
+    fi
+    # Du PC vers le téléphone : un rappel demain, dont le téléphone pose l'alarme (autorisation des
+    # alarmes exactes donnée comme l'éditeur la demande)
+    adb -s "$SERIAL" shell appops set $PACKAGE SCHEDULE_EXACT_ALARM allow
+    at=$(($(date +%s%3N) + 86400000))
+    local pc_id
+    pc_id=$(pc_ok "note create $(jq -cn --argjson at "$at" '{title:"Rappel du PC",reminders:[{id:1,dateTime:$at}],timestamp:1,modifiedTimestamp:1}')")
+    wait_for 5 "rappel du PC sur le téléphone, même heure" phone_has "$pc_id" '.reminders[0].dateTime' "$at"
+    phone_alarm() { adb -s "$SERIAL" shell dumpsys alarm | tr -d '\r' | grep -A3 "$PACKAGE" | grep -q "origWhen $1"; }
+    wait_for 10 "alarme posée sur le téléphone pour ce rappel" phone_alarm "$at"
+    phone delete id "$pc_id" >/dev/null
+    phone delete id "$id" >/dev/null
+    wait_for 5 "notes des rappels supprimées sur le PC" pc_lacks "$pc_id"
+    if phone_alarm "$at"; then fail "l'alarme du rappel supprimé reste sur le téléphone"; else pass "alarme retirée avec la note"; fi
+}
+
 scenario_arriere-plan() {
     step "Sortie de Notes après une modification, puis modification app fermée"
     phone_open
@@ -456,7 +756,6 @@ scenario_arriere-plan() {
     id=$(phone create title "Juste avant de quitter" | jq -r .id)
     phone_home
     wait_for 8 "la note part à la sortie de l'app" pc_has "$id" .title "Juste avant de quitter"
-    not_connected() { [ "$(pc_status | jq -r '.devices[0].connected')" = false ]; }
     wait_for 20 "canal fermé une fois l'app quittée" not_connected
     sleep 2
     id=$(phone create title "App en arrière-plan" | jq -r .id)
@@ -466,7 +765,6 @@ scenario_arriere-plan() {
 scenario_periodique() {
     step "Synchro périodique (app fermée)"
     phone_home
-    not_connected() { [ "$(pc_status | jq -r '.devices[0].connected')" = false ]; }
     wait_for 20 "canal fermé" not_connected
     local id jobs
     id=$(pc_ok 'note create {"title":"Créée sur le PC, app fermée"}')
@@ -482,8 +780,26 @@ scenario_periodique() {
     wait_for 20 "canal refermé après la tâche" not_connected
 }
 
+big_files_here() {
+    [ $USB = 1 ] || [ $BIG_FILES = 1 ] && return 0
+    echo "  (sauté en Wi-Fi sans --big-files : gros fichier, réseau sujet aux pertes)"
+    return 1
+}
+
+scenario_reouverture() {
+    step "Notes arrêtée, puis rouverte (synchro dès l'ouverture)"
+    adb -s "$SERIAL" shell "am force-stop $PACKAGE"
+    wait_for 20 "canal fermé, Notes arrêtée" not_connected
+    local id
+    id=$(pc_ok 'note create {"title":"Créée sur le PC, Notes arrêtée","timestamp":1,"modifiedTimestamp":1}')
+    sleep 2
+    phone_open
+    wait_for 10 "note reçue dès l'ouverture de Notes" phone_has "$id" .title "Créée sur le PC, Notes arrêtée"
+}
+
 scenario_app-tuee() {
     step "App tuée en pleine synchro (gros fichier), reprise ensuite"
+    big_files_here || return 0
     make_png "$DATA.files/gros.png" 60000000
     local name id sha
     name=$(pc_ok "attachment add image $DATA.files/gros.png")
@@ -505,6 +821,52 @@ scenario_app-tuee() {
     wait_for 120 "fichier complet après relance, même empreinte" phone_file_sha "$id" "$sha"
     if [ -n "$partial" ] && grep -q "offset" "$DATA.log" 2>/dev/null; then :; fi
     wait_for 30 "à jour des deux côtés" both_settled
+}
+
+scenario_coupure() {
+    step "Coupure du réseau en plein envoi d'un fichier, reprise ensuite"
+    big_files_here || return 0
+    make_png "$DATA.files/coupure.png" 120000000
+    local name id sha cut resumed
+    name=$(pc_ok "attachment add image $DATA.files/coupure.png")
+    sha=$(sha256sum "$DATA.files/coupure.png" | cut -d' ' -f1)
+    phone_open
+    wait_for 30 "à jour des deux côtés" both_settled
+    partial_size() {
+        adb -s "$SERIAL" shell "run-as $PACKAGE sh -c 'ls -l files/sync/partial/$sha 2>/dev/null'" 2>/dev/null |
+            tr -d '\r' | awk 'NF > 4 {print $5}' | head -1
+    }
+    id=$(pc_ok "note create $(jq -cn --arg n "$name" '{title:"Fichier coupé",images:[{localName:$n,originalName:"coupure.png",mimeType:"image/png"}]}')")
+    # Coupé quand un dixième au moins est arrivé
+    local size=0
+    for _ in $(seq 1 300); do
+        size=$(partial_size)
+        [ -n "$size" ] && [ "$size" -gt 12000000 ] && break
+        sleep 0.1
+    done
+    link_cut
+    cut=$(partial_size)
+    if [ -n "$cut" ] && [ "$cut" -gt 0 ] && [ "$cut" -lt 120000000 ]; then
+        pass "réseau coupé en plein envoi ($cut octets reçus)"
+    else fail "réseau coupé hors de l'envoi (reçu : ${cut:-rien})"; fi
+    wait_for 60 "canal perdu des deux côtés" not_connected
+    sleep 3
+    if [ "$(partial_size)" = "$cut" ]; then pass "le morceau reçu est gardé"; else fail "le morceau reçu a changé : $(partial_size)"; fi
+    link_restore
+    phone_open
+    # Repris où il s'était arrêté : le fichier partiel ne repart jamais de zéro
+    resumed=1
+    for _ in $(seq 1 600); do
+        size=$(partial_size)
+        [ -z "$size" ] && break
+        [ "$size" -lt "$cut" ] && resumed=0
+        sleep 0.1
+    done
+    if [ $resumed = 1 ]; then pass "envoi repris où il s'était arrêté"; else fail "envoi reparti de zéro"; fi
+    phone_file_sha() { [ "$(phone dump | jq -r --arg id "$1" '.notes[] | select(.id == $id) | .files[0].sha256')" = "$2" ]; }
+    wait_for 120 "fichier complet après la reprise, même empreinte" phone_file_sha "$id" "$sha"
+    wait_for 30 "à jour des deux côtés" both_settled
+    rm -f "$DATA.files/coupure.png"
 }
 
 scenario_notifications() {
