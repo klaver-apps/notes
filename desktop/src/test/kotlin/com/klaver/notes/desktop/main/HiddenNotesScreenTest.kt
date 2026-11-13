@@ -17,6 +17,7 @@ import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
 import com.klaver.notes.desktop.lock.APP_LOCK_SWITCH_TAG
 import com.klaver.notes.desktop.lock.AuthAvailability
@@ -90,6 +91,29 @@ class HiddenNotesScreenTest {
             onNodeWithContentDescription("Retour").performClick()
             awaitCard(meeting)
             assertTrue(lock.hiddenNotesLocked.value)
+        }
+
+    /**
+     * The images of the hidden notes, decrypted for their cards, don't stay in memory once they are
+     * locked again (review of the sous-étape 20, remark 9).
+     */
+    @Test
+    fun theirImagesAreForgottenWhenTheyAreLockedAgain() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val lock = lock()
+            val thumbnails = data.thumbnails()
+            showMainWindow(data, lock = lock, thumbnails = thumbnails)
+            awaitCard(meeting)
+            onNodeWithContentDescription("Plus d’options").performClick()
+            onNodeWithText("Notes masquées").performClick()
+            awaitCard(codes)
+            waitUntil(timeoutMillis = TIMEOUT) {
+                thumbnails.peek(SampleData.IMAGE_HIDDEN) is Thumbnails.Result.Loaded
+            }
+            onNodeWithContentDescription("Retour").performClick()
+            awaitCard(meeting)
+            assertTrue(lock.hiddenNotesLocked.value)
+            waitUntil(timeoutMillis = TIMEOUT) { thumbnails.peek(SampleData.IMAGE_HIDDEN) == null }
         }
 
     @Test

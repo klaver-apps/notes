@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -29,7 +28,9 @@ import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.ardoise.ardoiseColors
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.delete
@@ -67,10 +68,15 @@ internal fun ImageViewer(
         }
     }
     val state = availability.of(AttachmentKind.IMAGE, image.localName)
+    // Behind an image shown alone: the dark background of Ardoise whatever the theme, as the
+    // viewers of photos, with its ink
+    val viewer = remember {
+        ardoiseColors(isDark = true, isHighContrast = false, DefaultArdoiseAccent)
+    }
     Column(
         modifier =
             Modifier.fillMaxSize()
-                .background(VIEWER_BACKGROUND)
+                .background(viewer.bg)
                 .testTag(IMAGE_VIEWER_TAG)
                 .focusRequester(focus)
                 .onPreviewKeyEvent { event ->
@@ -98,12 +104,12 @@ internal fun ImageViewer(
                 ArdoiseIcons.ArrowBack,
                 stringResource(Res.string.back),
                 onClose,
-                tint = Color.White,
+                tint = viewer.ink,
             )
             Text(
                 text = "${index + 1} / ${images.size}",
                 style = ArdoiseTheme.textStyles.headline,
-                color = Color.White,
+                color = viewer.ink,
                 modifier = Modifier.weight(1f).padding(horizontal = ArdoiseDimens.space2),
             )
             ArdoiseIconButton(
@@ -117,19 +123,19 @@ internal fun ImageViewer(
                         state,
                     )
                 },
-                tint = Color.White,
+                tint = viewer.ink,
             )
             if (editable) {
                 ArdoiseIconButton(
                     NotesIcons.Delete,
                     stringResource(Res.string.delete),
                     { controller.deletion = AttachmentDeletion.Image(image) },
-                    tint = Color.White,
+                    tint = viewer.ink,
                 )
             }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            AttachmentImage(image, controller.bigImages, state, Color.White, ContentScale.Fit)
+            AttachmentImage(image, controller.bigImages, state, viewer.ink, ContentScale.Fit)
             if (index > 0) {
                 RoundButton(
                     ArdoiseIcons.ChevronLeft,
@@ -151,6 +157,3 @@ internal fun ImageViewer(
         }
     }
 }
-
-/** Behind an image shown alone: black, as the viewers of photos. */
-private val VIEWER_BACKGROUND = Color(0xFF101010)

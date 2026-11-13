@@ -42,10 +42,11 @@ internal fun ComposeUiTest.showMainWindow(
     desktop: DesktopIntegration = DesktopIntegration.detached(),
     /** The backups (sous-étape 15): none by default, their section and "Export…" are hidden. */
     backups: BackupService? = null,
+    /** The images of the cards. */
+    thumbnails: Thumbnails = data.thumbnails(),
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
-    val thumbnails = data.thumbnails()
     setContent {
         val scope = rememberCoroutineScope()
         model = remember {

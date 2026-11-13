@@ -665,13 +665,15 @@ tasks.register("packageDebian") {
         val installedKb =
             root.walkTopDown().filter { it.isFile }.sumOf { it.length() }.div(1024).toInt()
         val debian = into("/DEBIAN")
+        // Mainteneur neutre (sous-étape 21) : aucune adresse personnelle ; « .invalid » (RFC 2606)
+        // dit que ce n'est pas une adresse à écrire. À remplacer si le paquet est diffusé
         File(debian, "control")
             .writeText(
                 """
                 |Package: $packageName
                 |Version: ${packageVersion.get()}
                 |Architecture: amd64
-                |Maintainer: Notes <notes@localhost>
+                |Maintainer: Notes for Linux <noreply@notes.invalid>
                 |Installed-Size: $installedKb
                 |Section: utils
                 |Priority: optional
