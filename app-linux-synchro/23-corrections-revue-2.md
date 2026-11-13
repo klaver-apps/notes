@@ -93,7 +93,44 @@ Aucune pendant la sous-étape.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Avancement
+
+- [x] 1. **Ancienne copie de la base remise en place** (moteur `SyncSession`, base du PC schéma 3).
+  - Correctif de la revue : `acknowledgeLost` n'est plus appelé après une remise à zéro, et n'accuse jamais au-delà de
+    `store.revision()`. `SyncReview22Test.whatIsWrittenAfterAnOlderCopyOfTheDatabaseIsPutBackIsKept` : rouge avant (« Milk Bread
+    Eggs Jam »), vert après.
+  - **Trois autres chemins du même défaut**, trouvés en écrivant les tests, tous rouges avant et verts après :
+    1. la copie remise en place a tellement été modifiée que ses révisions ont dépassé celles que l'autre appareil avait reçues :
+       plus rien dans les deux `hello` ne le disait, ce qui avait été écrit sous ces révisions n'était jamais envoyé puis était
+       écrasé (`…IsKeptOnceItsRevisionsPassedThoseOfBefore`, `…WithAPhoneThatKeepsLess`, et sur de vraies bases du PC
+       `SyncSynchronisationTest.anOlderCopyOfTheDataFolderPutBackAndWrittenSinceLosesNothing`). Corrigé : chaque appareil garde
+       jusqu'où il a **envoyé** (`SyncPeerState.sentRevision`, écrit avant l'envoi) ; l'autre ne peut rien tenir au-delà ;
+    2. l'appareil revenu en arrière avait reçu puis accusé des changements qu'il n'a plus : l'autre le prenait pour à jour et
+       écrasait (simulation, graine 353). Corrigé : `SyncHello.acknowledged`, comparé à ce que l'appareil a reçu ;
+    3. un message de notes appliqué en partie (une note attend son éditeur) : l'appareil tient des versions au-delà de son
+       `receivedRevision` (simulation, graine 1211). Corrigé : `SyncPeerState.seenRevision` (`IncomingPlan.seenUpTo`).
+  - Les deux appareils regardent les mêmes nombres, chacun de son côté, et arrivent à la même conclusion (tout recomparer, sans
+    base : rien de perdu). Format d'échange **2** (`SyncHello.sent`, `seen`, `acknowledged` : information qu'une version 1
+    ignore ; rien n'est déduit face à une version 1).
+  - Nouvelle simulation `SyncSessionSimulationTest.olderCopiesOfTheDataPutBackInAnyOrder` (6 000 scénarios dans la suite,
+    120 000 lancés une fois sans échec) : un des deux appareils est remis tel qu'il était plus tôt (`MemorySyncStore.copy`),
+    n'importe quand ; à la fin mêmes notes, rien de perdu hors ce que l'appareil revenu en arrière avait écrit seul.
+  - **Une session à la fois par appareil**, des deux côtés (`SyncService.sessionLocks`, `SyncManager.sessionLocks`) : sans cela
+    deux sessions du même appareil qui se chevauchent verraient bouger ces nombres et concluraient à tort à une copie remise
+    en place. C'est aussi le point 12 « deux canaux ouverts au même instant ».
+  - Base du PC : schéma **3** (`Device.sentRevision`, `Device.seenRevision`, `desktop/schemas/3.sql`). Android : ces deux
+    repères ne sont pas gardés (voir « Choix à vérifier », 1).
+- [x] 2. **Note reçue pendant que son éditeur s'ouvre sur le téléphone.**
+  - `NoteModel.prefetch` et `setState` tiennent la note (`hold`) **avant** de la lire, et la lisent dans une transaction
+    (`BaseNoteDao.getForEditing`) ; `AndroidSyncStore.applyIncoming` regarde de nouveau, dans sa transaction, si une note du
+    plan est tenue, et refuse alors (la session recalcule, la note attend l'éditeur). Aucune fenêtre : soit la transaction de
+    la synchro passe avant la lecture de l'éditeur (il lit la version reçue), soit après (elle voit la note tenue).
+  - Même contrôle à l'écriture dans `MemorySyncStore` et `DesktopSyncStore` (deuxième fenêtre, dans le moteur).
+  - Tests : `AndroidSyncStoreTest` « a note received while its editor opens is not written over », réécrit avec le **vrai
+    éditeur** (`EditActivityViewModel` : `prefetch`, synchro, `setState`, saisie, `saveNote`, fermeture) : rouge avant
+    (« Zéro Un Deux », « Trois » perdu), vert après ; « a note opened in its editor while its merge is computed is not
+    written » : rouge avant (écrite sous l'éditeur), vert après ; `SyncReview22Test.aNoteOpenedInItsEditorWhile…` : rouge
+    avant, vert après.
 
 ## Questions pour l'utilisateur
 

@@ -33,9 +33,13 @@ internal class Migration(val version: Int, val migrate: (Sql) -> Unit)
  *   three-way merge (sous-étape 04)
  * - `PendingAttachment` (version 2): the files that notes received name and that this computer
  *   doesn't hold yet, with the fingerprint they were announced with (sous-étape 07)
+ * - `Device.sentRevision`, `Device.seenRevision` (version 3): up to which revision the changes of
+ *   this computer were sent to the device, and the highest revision of the device of which
+ *   something was written here: they tell an older copy of a database put back and written since
+ *   (sous-étape 23); `NULL` in a row made by an older version, until the next synchronisation
  */
 internal object Schema {
-    const val VERSION = 2
+    const val VERSION = 3
 
     private val V1 =
         listOf(
@@ -130,10 +134,17 @@ internal object Schema {
             """
         )
 
+    private val V3 =
+        listOf(
+            "ALTER TABLE Device ADD COLUMN sentRevision INTEGER",
+            "ALTER TABLE Device ADD COLUMN seenRevision INTEGER",
+        )
+
     val MIGRATIONS: List<Migration> =
         listOf(
             Migration(1) { sql -> V1.forEach { sql.execute(it.trimIndent()) } },
             Migration(2) { sql -> V2.forEach { sql.execute(it.trimIndent()) } },
+            Migration(3) { sql -> V3.forEach { sql.execute(it.trimIndent()) } },
         )
 
     fun version(sql: Sql): Int = sql.long("PRAGMA user_version").toInt()

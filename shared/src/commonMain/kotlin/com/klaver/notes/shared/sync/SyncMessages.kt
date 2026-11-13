@@ -33,6 +33,16 @@ import kotlinx.serialization.Serializable
  *   applied: the receiver sends what changed since. 0: everything
  * @property receivedDatabase the [database] of the receiver that [received] is about, `null` if the
  *   sender never got anything from it
+ * @property sent the last revision of the sender whose changes it sent to the receiver, kept before
+ *   they were sent: a receiver that holds changes beyond it got them from this database before an
+ *   older copy of it was put back, everything must be compared again. `null` when the sender
+ *   doesn't keep it (format 1, or a device that doesn't track it)
+ * @property seen the highest revision of the receiver of which the sender wrote something: at least
+ *   [received], more when a message of notes was only applied in part. What the receiver compares
+ *   with how far it sent. `null` when the sender doesn't keep it ([received] is compared)
+ * @property acknowledged the last revision of the sender whose changes the receiver acknowledged: a
+ *   receiver that has not got that far is an older copy of the database that did (format 2; 0 from
+ *   a format 1, which tells nothing)
  */
 @Serializable
 @SerialName("hello")
@@ -44,6 +54,9 @@ data class SyncHello(
     val revision: Long = 0,
     val received: Long = 0,
     val receivedDatabase: String? = null,
+    val sent: Long? = null,
+    val seen: Long? = null,
+    val acknowledged: Long = 0,
 ) : SyncMessage
 
 /**

@@ -106,12 +106,12 @@ class SyncSynchronisationTest {
     }
 
     /** The phone opens a channel and synchronises on it until the channel is closed. */
-    private fun connect(computer: PairedDevice): Session {
+    private fun connect(computer: PairedDevice, store: DesktopSyncStore = phoneStore): Session {
         val connection = client.connect(computer)
         val runner =
             SyncRunner(
                 connection,
-                SyncSession(phoneStore, phoneDevice.id, computer.id, System::currentTimeMillis),
+                SyncSession(store, phoneDevice.id, computer.id, System::currentTimeMillis),
             )
         val session = Session(runner)
         sessions += session
@@ -243,6 +243,69 @@ class SyncSynchronisationTest {
 
         assertEquals("Train réservé\nHôtel\nValise\nPasseport", computer.notes()[id]?.body)
         assertEquals(computer.notes(), phone.notes())
+    }
+
+    /**
+     * Sous-étape 23 (revue 22, anomalie 1): the data folder of a device is put back as it was
+     * earlier (a backup of the system), then written so much that its revisions pass those the
+     * other device had got. What it wrote since must reach the other device, and stay.
+     */
+    @Test
+    fun anOlderCopyOfTheDataFolderPutBackAndWrittenSinceLosesNothing() {
+        val paired = pair()
+        val id =
+            phone.database.writeBlocking {
+                createNote(Note(title = "Courses", body = "Lait\nPain", modifiedTimestamp = 10)).id
+            }
+        connect(paired).also { it.settle() }.runner.close()
+        waitUntil { !service.state.value.devices.single().connected }
+        // The copy: the folder as it is now
+        phone.database.checkpoint()
+        val copyDir = TestDataDir("notes-sync-copy")
+        assertTrue(phoneDir.dir.copyRecursively(copyDir.dir, overwrite = true))
+        // What happens after the copy, and reaches the computer
+        val draft = phone.database.writeBlocking { createNote(Note(title = "Brouillon 0")).id }
+        repeat(4) { phone.database.writeBlocking { putNote(draft, Note(title = "Brouillon $it")) } }
+        connect(paired).also { it.settle() }.runner.close()
+        waitUntil { !service.state.value.devices.single().connected }
+
+        // The copy is put back, and the user writes more than there was since the copy
+        val copy = copyDir.open()
+        try {
+            copy.database.writeBlocking {
+                putNote(
+                    id,
+                    Note(title = "Courses", body = "Lait\nPain\nThé", modifiedTimestamp = 20),
+                )
+            }
+            repeat(8) { copy.database.writeBlocking { createNote(Note(title = "Nouvelle $it")) } }
+            assertTrue(
+                "the revisions passed those of before",
+                copy.database.readBlocking { revision() } >
+                    phone.database.readBlocking { revision() },
+            )
+            val session = connect(paired, DesktopSyncStore(copy))
+            session.settle()
+            assertEquals("Lait\nPain\nThé", computer.notes()[id]?.body)
+
+            computer.database.writeBlocking {
+                putNote(
+                    id,
+                    Note(
+                        title = "Courses",
+                        body = "Lait\nPain\nThé\nConfiture",
+                        modifiedTimestamp = 30,
+                    ),
+                )
+            }
+            waitUntil { copy.notes()[id]?.body == "Lait\nPain\nThé\nConfiture" }
+            session.settle()
+            assertEquals(computer.notes(), copy.notes())
+            session.runner.close()
+        } finally {
+            copy.close()
+            copyDir.delete()
+        }
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.klaver.notes.data.sync
 import android.app.AlarmManager
 import android.app.Application
 import android.os.Environment
+import android.text.SpannableStringBuilder
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.data.NotesDatabase
@@ -17,6 +19,7 @@ import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.SpanRepresentation
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.createNoteUrl
+import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
@@ -25,9 +28,11 @@ import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.engine.LocalNote
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
 import com.klaver.notes.shared.sync.engine.Outgoing
 import com.klaver.notes.shared.sync.engine.SyncSession
+import com.klaver.notes.shared.sync.engine.SyncStore
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentFilesDirectory
@@ -44,7 +49,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -110,11 +114,11 @@ class AndroidSyncStoreTest {
     }
 
     /** A new channel: what was on its way is lost. */
-    private fun connect() {
+    private fun connect(store: SyncStore = phone) {
         toComputer.clear()
         toPhone.clear()
         phone.prepare()
-        onPhone = SyncSession(phone, PHONE, COMPUTER, { 5_000L })
+        onPhone = SyncSession(store, PHONE, COMPUTER, { 5_000L })
         onComputer = SyncSession(computer, COMPUTER, PHONE, { 5_000L })
     }
 
@@ -452,32 +456,84 @@ class AndroidSyncStoreTest {
     }
 
     /**
-     * Revue 22, anomalie 2 (`app-linux-synchro/22-rapport-revue.md`) : échoue tant que le défaut
-     * n'est pas corrigé. The editor in its real order: it reads the note while its screen is made
-     * (`EditActivity.onCreate`, `NoteModel.prefetch`) and only holds it once it is shown
-     * (`NoteModel.setState`, `hold`). What the computer sends in between is written, the editor
-     * doesn't know it, and its save writes over it: the line of the computer is lost on both
-     * devices.
+     * Revue 22, anomalie 2 (`app-linux-synchro/22-rapport-revue.md`), corrected by the sous-étape
+     * 23. The editor in its real order (`EditActivity.onCreate`): the note is read while the screen
+     *     is made (`NoteModel.prefetch`), the editor is shown later (`NoteModel.setState`). The
+     *     editor used to hold the note only then: what the computer sent in between was written,
+     *     the editor didn't know it, and its save wrote over it (the line of the computer lost on
+     *     both devices). It now holds the note before it reads it.
      */
-    @Ignore("Revue 22, anomalie 2 : échoue tant que le défaut n'est pas corrigé")
     @Test
     fun `a note received while its editor opens is not written over`() {
         val (id, identity) = insert(note("Liste", "Un\nDeux"))
         synchronise()
 
+        val model = EditActivityViewModel(application, NotesPreferences.getInstance(application))
+        val editor = ViewModelStore().apply { put("editor", model) }
         // The editor opens: the note is read
-        val read = stored(identity)!!
+        model.prefetch(id)
+        assertTrue("the editor holds the note as soon as it reads it", id in NotesBeingEdited)
         // The change of the computer arrives while the screen of the editor is made
         computer.put(
             identity,
             computer.note(identity)!!.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 3_000),
         )
         synchronise()
-        // The editor is shown: from now on it holds the note, then saves what was typed
-        NotesBeingEdited.begin(id)
+        // The editor is shown, the user types, the note is saved, the editor is closed
+        runBlocking {
+            model.setState(id)
+            assertEquals("Un\nDeux", model.body.toString())
+            model.body = SpannableStringBuilder("Zéro\nUn\nDeux")
+            model.saveNote(checkBackupOnSave = false)
+        }
+        editor.clear()
+        assertFalse("the editor gave the note back", id in NotesBeingEdited)
+        synchronise()
+
+        assertSettled()
+        assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
+        assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
+    }
+
+    /**
+     * The second window of the anomaly 2: the session looks whether the note is open, computes the
+     * merge of the whole message, then writes. An editor that opens the note in between holds the
+     * version of before: the write is refused in its own transaction, and waits for the editor.
+     */
+    @Test
+    fun `a note opened in its editor while its merge is computed is not written`() {
+        val (id, identity) = insert(note("Liste", "Un\nDeux"))
+        synchronise()
+        var editorOpens = false
+        // The phone, where the editor opens the note after the session looked whether it is open
+        val racing =
+            object : SyncStore by phone {
+                override fun localNote(id: String): LocalNote? {
+                    if (editorOpens && id == identity) {
+                        editorOpens = false
+                        NotesBeingEdited.begin(this@AndroidSyncStoreTest.noteId)
+                    }
+                    return phone.localNote(id)
+                }
+            }
+        noteId = id
+        connect(racing)
+        synchronise()
         try {
+            computer.put(
+                identity,
+                computer.note(identity)!!.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 3_000),
+            )
+            editorOpens = true
+            synchronise()
+            assertTrue("the editor holds the note", id in NotesBeingEdited)
+            assertEquals("not written under the editor", "Un\nDeux", stored(identity)!!.body)
+            assertFalse(onPhone.isSettled)
+            // The editor saves what was typed over the version it read
             runBlocking {
-                notes.insert(read.copy(body = "Zéro\nUn\nDeux", modifiedTimestamp = 3_001))
+                notes.insert(
+                    stored(identity)!!.copy(body = "Zéro\nUn\nDeux", modifiedTimestamp = 3_001)
+                )
             }
         } finally {
             NotesBeingEdited.end(id)
@@ -488,6 +544,9 @@ class AndroidSyncStoreTest {
         assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
         assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
     }
+
+    /** The note the editor of the test above opens. */
+    private var noteId = 0L
 
     @Test
     fun `a link to another note names it by its identity for the other devices`() {

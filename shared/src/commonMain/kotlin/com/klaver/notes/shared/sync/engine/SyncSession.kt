@@ -407,6 +407,9 @@ class SyncSession(
             revision = store.revision(),
             received = state?.receivedRevision ?: 0,
             receivedDatabase = state?.databaseId,
+            sent = state?.sentRevision,
+            seen = state?.seenRevision,
+            acknowledged = state?.acknowledgedRevision ?: 0,
         )
     }
 
@@ -429,6 +432,8 @@ class SyncSession(
         val deleted = local.deleted.filter { it.revision <= upTo }
         if (upTo > sendSince) sendSince = upTo
         if (notes.isEmpty() && deleted.isEmpty()) return null
+        // Kept before it is sent: the other device never holds a revision beyond it
+        store.sent(peer, upTo)
         for (note in notes) {
             val held = note.attachments.mapTo(HashSet()) { it.kind to it.name }
             for ((kind, name) in note.note.attachmentKeys()) {
@@ -603,37 +608,61 @@ class SyncSession(
             return fail(if (tooNew) SyncFailure.UPDATE_THIS_APP else SyncFailure.UPDATE_OTHER_APP)
         }
         var state = store.peerState(peer) ?: SyncPeerState()
-        // Its database was made anew, or an older copy of it was put back
+        // What each device keeps of the other tells an older copy of a database put back, even
+        // once written so much that its revisions passed those of before. The two devices look
+        // at the same numbers, each from its side (a device of the format 1 doesn't)
+        val tells = hello.version >= FORMAT_OF_COPIES
+        // Its database was made anew, or an older copy of it was put back: its revisions are
+        // below those received; or it never sent that far; or it has not got what it
+        // acknowledged
+        val seen = state.seenRevision ?: state.receivedRevision
         val peerStartedAgain =
             (state.databaseId != null && state.databaseId != hello.database) ||
-                hello.revision < state.receivedRevision
-        // What it knows of this device is about another database, or about revisions to come
+                hello.revision < state.receivedRevision ||
+                (tells && hello.sent != null && hello.sent < seen) ||
+                (tells && hello.received < state.acknowledgedRevision)
+        // What it knows of this device is about another database, or about revisions to come;
+        // or about revisions this database never sent it; or it acknowledged what this database
+        // doesn't hold of it
+        val peerSeen = hello.seen ?: hello.received
+        val neverSent = state.sentRevision?.let { peerSeen > it } ?: false
         val startedAgain =
             (hello.receivedDatabase != null && hello.receivedDatabase != store.databaseId()) ||
-                hello.received > store.revision()
+                hello.received > store.revision() ||
+                (tells && neverSent) ||
+                (tells && hello.acknowledged > state.receivedRevision)
         // One of the two devices kept nothing of the other (forgotten, then paired again)
         val forgotten = (hello.receivedDatabase == null) != (state.databaseId == null)
-        if (peerStartedAgain || startedAgain || forgotten) {
+        val again = peerStartedAgain || startedAgain || forgotten
+        if (again) {
             // Both devices come to the same conclusion from the two hellos: both start again
             store.resetPeer(peer)
-            state = SyncPeerState()
+            state = SyncPeerState(sentRevision = 0, seenRevision = 0)
             sendSince = 0
         } else {
             sendSince = hello.received
         }
         store.putPeerState(peer, state.copy(databaseId = hello.database))
-        if (hello.received > state.acknowledgedRevision) acknowledgeLost(state, hello.received)
+        if (!again) {
+            // Kept by a version that didn't keep it: the other device holds nothing beyond
+            if (state.sentRevision == null) store.sent(peer, peerSeen)
+            // Never after starting again: what the other device says it received is then about
+            // another life of this database, and the notes of this one are not what it holds
+            if (hello.received > state.acknowledgedRevision) acknowledgeLost(state, hello.received)
+        }
         for (ref in store.pendingAttachments()) want(ref)
         unknown += store.unknownAttachments()
         peerHello = hello
     }
 
     /**
-     * The other device applied the changes of this one up to [upTo], but its acknowledgements never
-     * came (the channel was cut): the notes sent then and not changed since are what it holds, they
-     * become the bases as its acknowledgements would have made them.
+     * The other device applied the changes of this one up to [received], but its acknowledgements
+     * never came (the channel was cut): the notes sent then and not changed since are what it
+     * holds, they become the bases as its acknowledgements would have made them.
      */
-    private fun acknowledgeLost(state: SyncPeerState, upTo: Long) {
+    private fun acknowledgeLost(state: SyncPeerState, received: Long) {
+        // Never beyond what this device ever wrote
+        val upTo = minOf(received, store.revision())
         var since = state.acknowledgedRevision
         while (true) {
             val local = store.changesSince(peer, since, limits.notesPerBatch)
@@ -722,7 +751,7 @@ class SyncSession(
                 }
             }
             if (steps.isEmpty()) return
-            if (!store.applyIncoming(peer, IncomingPlan(steps))) {
+            if (!store.applyIncoming(peer, IncomingPlan(steps, seenUpTo = batch.upTo))) {
                 // A note changed on this device meanwhile: merged again
                 check(++attempts < limits.applyAttempts) {
                     "The notes of this device keep changing"
@@ -907,6 +936,9 @@ class SyncSession(
 
     private companion object {
         const val PERCENT = 100
+
+        /** The format since which a hello tells an older copy put back ([SyncHello.sent]). */
+        const val FORMAT_OF_COPIES = 2
     }
 }
 

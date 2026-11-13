@@ -20,11 +20,17 @@ fun testFingerprint(content: ByteArray): String {
  * each way. The tests decide what moves when.
  */
 class Link(
-    val phone: MemorySyncStore = MemorySyncStore("phone-database-1", ::testFingerprint),
-    val computer: MemorySyncStore = MemorySyncStore("computer-database-1", ::testFingerprint),
+    phone: MemorySyncStore = MemorySyncStore("phone-database-1", ::testFingerprint),
+    computer: MemorySyncStore = MemorySyncStore("computer-database-1", ::testFingerprint),
     private val options: MergeOptions = MergeOptions(),
     private val limits: SyncLimits = SyncLimits(),
 ) {
+    var phone = phone
+        private set
+
+    var computer = computer
+        private set
+
     var clock = 1_000L
     lateinit var onPhone: SyncSession
         private set
@@ -52,6 +58,15 @@ class Link(
         toPhone.clear()
         onPhone = SyncSession(phone, PHONE, COMPUTER, { clock }, options, limits)
         onComputer = SyncSession(computer, COMPUTER, PHONE, { clock }, options, limits)
+    }
+
+    /**
+     * An older copy of the data of a device ([MemorySyncStore.copy]) is put back in place of
+     * [current]: the channel is cut, the device goes on from what it held then.
+     */
+    fun putBack(current: MemorySyncStore, copy: MemorySyncStore) {
+        if (current === phone) phone = copy else computer = copy
+        connect()
     }
 
     /** The phone writes its next message on the channel; `false` if it has nothing to say. */

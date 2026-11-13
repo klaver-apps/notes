@@ -26,6 +26,11 @@ import com.klaver.notes.shared.sync.SyncNoteDeletion
 class MemorySyncStore(
     private val databaseId: String,
     private val fingerprint: (ByteArray) -> String,
+    /**
+     * Whether the device keeps how far it sent and how far it saw (`SyncPeerState.sentRevision`,
+     * `seenRevision`); `false` stands for a device that doesn't (the phone).
+     */
+    private val keepsSent: Boolean = true,
 ) : SyncStore {
 
     class StoredNote(val note: Note, val revision: Long, var origin: String?)
@@ -108,6 +113,29 @@ class MemorySyncStore(
     /** Forgets everything kept for [peer]: it is not paired any more. */
     fun forgetPeer(peer: String) = resetPeer(peer)
 
+    /**
+     * This device as it is now, to put back later: the copy of a database (a backup of the system,
+     * a snapshot), with the same identity, the same revisions and what it keeps for each device.
+     */
+    fun copy(): MemorySyncStore {
+        val copy = MemorySyncStore(databaseId, fingerprint, keepsSent)
+        copy.revision = revision
+        for ((id, note) in stored) copy.stored[id] =
+            StoredNote(note.note, note.revision, note.origin)
+        for ((id, it) in deletedNotes) copy.deletedNotes[id] = Deleted(it.revision, it.origin)
+        for ((id, it) in storedLabels) {
+            copy.storedLabels[id] = StoredLabel(it.label, it.revision, it.origin)
+        }
+        copy.deletedLabels += deletedLabels
+        copy.peers += peers
+        for ((peer, kept) in bases) copy.bases[peer] = HashMap(kept)
+        copy.labelBases += labelBases
+        copy.files += files
+        copy.pending += pending
+        copy.partial += partial
+        return copy
+    }
+
     private fun write(id: String, note: Note, origin: String?): Boolean {
         val canonical = note.canonical()
         if (stored[id]?.note == canonical) return false
@@ -150,7 +178,7 @@ class MemorySyncStore(
     override fun peerState(peer: String): SyncPeerState? = peers[peer]
 
     override fun putPeerState(peer: String, state: SyncPeerState) {
-        peers[peer] = state
+        peers[peer] = if (keepsSent) state else state.copy(sentRevision = null, seenRevision = null)
     }
 
     override fun resetPeer(peer: String) {
@@ -238,6 +266,8 @@ class MemorySyncStore(
             return false
         }
         if (plan.steps.any { stored[it.id]?.revision != it.expectedRevision }) return false
+        // Opened in an editor since the session looked: it holds the note it read before
+        if (plan.steps.any { it.id in editing }) return false
         for (step in plan.steps) {
             for (copy in step.copies) {
                 // Made already (by an earlier merge of the same versions), and maybe changed or
@@ -267,6 +297,12 @@ class MemorySyncStore(
             val state = peers[peer] ?: SyncPeerState()
             peers[peer] = state.copy(receivedRevision = maxOf(state.receivedRevision, upTo))
         }
+        val seen = maxOf(plan.seenUpTo ?: 0, plan.receivedUpTo ?: 0)
+        if (keepsSent && seen > 0) {
+            val state = peers[peer] ?: SyncPeerState()
+            val before = state.seenRevision ?: state.receivedRevision
+            peers[peer] = state.copy(seenRevision = maxOf(before, seen, state.receivedRevision))
+        }
         return true
     }
 
@@ -277,6 +313,12 @@ class MemorySyncStore(
         }
         val state = peers[peer] ?: SyncPeerState()
         peers[peer] = state.copy(acknowledgedRevision = maxOf(state.acknowledgedRevision, upTo))
+    }
+
+    override fun sent(peer: String, upTo: Long) {
+        if (!keepsSent) return
+        val state = peers[peer] ?: SyncPeerState()
+        peers[peer] = state.copy(sentRevision = maxOf(state.sentRevision ?: 0, upTo))
     }
 
     override fun markSynced(peer: String, timestamp: Long) {

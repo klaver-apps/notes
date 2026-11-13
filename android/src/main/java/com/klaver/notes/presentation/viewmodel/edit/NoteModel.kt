@@ -378,10 +378,15 @@ open class NoteModel(
     /**
      * Starts reading the note [id] from the database, while the editor is being created: [setState]
      * then waits less for it.
+     *
+     * The note is held ([hold]) before it is read: a version received from another device between
+     * the reading and the moment the editor is shown would be written without the editor knowing,
+     * and the next save would write the older note over it (sous-étape 23).
      */
     fun prefetch(id: Long) {
         val dao = baseNoteDao ?: return
-        prefetchedNote = id to viewModelScope.async(Dispatchers.IO) { dao.get(id) }
+        hold(id)
+        prefetchedNote = id to viewModelScope.async(Dispatchers.IO) { dao.getForEditing(id) }
     }
 
     suspend fun setState(id: Long, createInDb: Boolean = true) {
@@ -391,12 +396,14 @@ open class NoteModel(
         prefetchedNote = null
         if (id != 0L) {
             isNewNote = false
+            // Held before it is read, never after: see prefetch
+            hold(id)
 
             val cachedNote = Cache.list.find { baseNote -> baseNote.id == id }
             val baseNote =
                 cachedNote
                     ?: prefetched?.await()
-                    ?: withContext(Dispatchers.IO) { baseNoteDao?.get(id) }
+                    ?: withContext(Dispatchers.IO) { baseNoteDao?.getForEditing(id) }
 
             if (baseNote != null) {
                 originalNote = baseNote.deepCopy()

@@ -22,9 +22,13 @@ import kotlin.test.assertTrue
  */
 class SyncSessionSimulationTest {
 
-    private class User(val name: String, val store: MemorySyncStore) {
+    private class User(val name: String, var store: MemorySyncStore) {
         var clock = 1_000L
         var created = 0
+
+        /** A copy of the data of the device, and the step it was made at. */
+        var copy: MemorySyncStore? = null
+        var copiedAt = 0
     }
 
     private fun Note.text() = title + "\n" + body + "\n" + items.joinToString("\n") { it.body }
@@ -136,7 +140,17 @@ class SyncSessionSimulationTest {
         }
     }
 
-    private fun simulate(seed: Int, deletions: Boolean, options: MergeOptions = MergeOptions()) {
+    /**
+     * @param copies whether a device may be put back as it was earlier (an older copy of its data:
+     *   a backup of the system, a snapshot). What it wrote since the copy is gone, unless the other
+     *   device got it; nothing else is lost
+     */
+    private fun simulate(
+        seed: Int,
+        deletions: Boolean,
+        options: MergeOptions = MergeOptions(),
+        copies: Boolean = false,
+    ) {
         val random = Random(seed)
         val link =
             Link(
@@ -180,8 +194,34 @@ class SyncSessionSimulationTest {
         if (random.nextBoolean()) link.run()
 
         val tags = LinkedHashMap<String, String>()
+        val goneFiles = HashSet<String>()
         repeat(random.nextInt(5, 60)) { step ->
-            when (random.nextInt(24)) {
+            when (random.nextInt(if (copies) 26 else 24)) {
+                24 -> {
+                    val user = if (random.nextBoolean()) phone else computer
+                    if (user.copy == null) {
+                        user.copy = user.store.copy()
+                        user.copiedAt = step
+                    }
+                }
+                25 -> {
+                    val user = if (random.nextBoolean()) phone else computer
+                    val copy = user.copy
+                    if (copy != null) {
+                        link.putBack(user.store, copy)
+                        user.store = copy
+                        user.copy = null
+                        // What the device wrote since is gone with it, unless it was sent
+                        val gone = { tag: String ->
+                            tag.startsWith(user.name) && tag.drop(1).toInt() >= user.copiedAt
+                        }
+                        tags.keys.removeAll(gone)
+                        // And the files it added since, unless the other device got them
+                        for (lost in 0..step) {
+                            if (gone("${user.name}$lost")) goneFiles += "${user.name}$lost.jpg"
+                        }
+                    }
+                }
                 0,
                 1,
                 2 -> phone.edit(random, step, tags, deletions)
@@ -241,13 +281,17 @@ class SyncSessionSimulationTest {
             for (store in listOf(link.phone, link.computer)) {
                 for (note in store.notes.values) {
                     for (image in note.images) {
+                        if (image.localName in goneFiles) continue
                         assertNotNull(
                             store.attachment(AttachmentKind.IMAGE, image.localName),
                             "file ${image.localName} missing",
                         )
                     }
                 }
-                assertEquals(emptyList(), store.pendingAttachments())
+                assertEquals(
+                    emptyList(),
+                    store.pendingAttachments().filter { it.name !in goneFiles },
+                )
             }
             // The base of each note is the note both hold
             for ((id, note) in link.phone.notes) {
@@ -262,7 +306,11 @@ class SyncSessionSimulationTest {
             link.assertSettled()
             assertEquals(
                 emptyList(),
-                link.sent.filter { "\"type\":\"changes\"" in it || "\"type\":\"attachment" in it },
+                link.sent.filter {
+                    // A file gone with an older copy put back is asked for at each session
+                    "\"type\":\"changes\"" in it ||
+                        ("\"type\":\"attachment" in it && goneFiles.isEmpty())
+                },
             )
         } catch (e: AssertionError) {
             throw AssertionError("seed $seed: ${e.message}", e)
@@ -277,6 +325,12 @@ class SyncSessionSimulationTest {
     @Test
     fun changesAndDeletionsInAnyOrder() {
         repeat(5_000) { simulate(it, deletions = true) }
+    }
+
+    @Test
+    fun olderCopiesOfTheDataPutBackInAnyOrder() {
+        repeat(4_000) { simulate(it, deletions = false, copies = true) }
+        repeat(2_000) { simulate(it, deletions = true, copies = true) }
     }
 
     @Test

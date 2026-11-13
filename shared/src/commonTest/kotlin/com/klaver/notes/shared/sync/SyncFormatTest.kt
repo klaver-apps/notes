@@ -111,7 +111,7 @@ class SyncFormatTest {
     @Test
     fun messageCarriesItsTypeAndTheVersionOfTheFormat() {
         val text = SyncFormat.encode(SyncAck(5))
-        assertEquals("""{"type":"ack","format":1,"since":1,"upTo":5}""", text)
+        assertEquals("""{"type":"ack","format":2,"since":1,"upTo":5}""", text)
     }
 
     @Test
