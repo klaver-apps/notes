@@ -222,6 +222,10 @@ départ : « Marché » et « Article 1 » à « Article 18 », « Banque », «
    curseur reste dans l'élément et le clavier reste ouvert.
 9. Dire ce qui ne va pas à chaque point (ou « tout est bon »).
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-13)** : l'utilisateur a fait la liste sur le Pixel 7 : tout fonctionne, sauf une
+demande au point 2, confiée à la [17f](17f-android-liste-tache-pas-sous-tache-au-glisser.md) : une tâche déplacée ne doit pas devenir
+une sous-tâche quand le doigt dévie un peu à droite.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 1. **Place laissée au-dessus des éléments pendant le glisser** (remplace le choix 3 de la 17d) : quand la note ne peut pas
