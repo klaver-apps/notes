@@ -98,19 +98,42 @@ Aucune pendant la sous-étape.
 
 - [x] 1. Récepteur de debug (`32fa9553`) : `android:permission="android.permission.DUMP"`, `SyncDebugFiles.resolve` (nom simple de
   `files/sync-debug/` seulement) ; `SyncDebugReceiverTest` (`android/src/testDebug`) : 3/4 rouges avant, 4/4 verts après.
-  Vérification sur le Pixel 7 : à faire (téléphone non branché au début de la sous-étape).
+  Pixel 7 (branché en cours d'étape, build installé) : `am broadcast` par adb marche (`status` ok) ; `backup-export` avec
+  `file=../escape.zip` refusé (« not a plain file name »), rien écrit hors du dossier ; manifeste fusionné du debug :
+  `android:permission="android.permission.DUMP"` (protection `signature|privileged|development` sur le téléphone : aucune
+  app ne l'a sans `pm grant` par adb). Pas d'essai avec une autre app (aucune app de test à soi sur le téléphone).
 - [x] 2. `--control` sur le vrai dossier (`c37a55c8`) : `data dump`, `pairing open`, `pairing accept` refusés sur le vrai dossier
   (paramètre `userData` de `ControlSocket`) ; `ControlSocketTest` : scénario du rapport rouge avant (dump avec « Codes de la
   maison »), vert après.
-- [ ] 3. Tests sensibles au temps
-- [ ] 4. `--help`
-- [x] 5. Liens amont (`9f1604d7`) : site (url, baseUrl, liens d'édition et GitHub retirés), README, FAQ, contribution,
-  confidentialité, TRANSLATIONS ; l'app n'envoie aucun rapport (rien dans le code) ; site construit sans lien cassé.
-- [ ] 6. Suppressions sans appareil appairé
-- [ ] 7. Clé en fichier
-- [ ] 8. Permissions du dossier de données
-- [ ] 9. Divers
-- [ ] 10. Pièces jointes renommées à la restauration Android
+- [x] 3. Tests sensibles au temps (`228ee46a`) : boucles « avant » sous charge (24 boucles actives `while :; do :; done` sur
+  12 cœurs, script `loop.sh` du scratchpad, 20 passages `--rerun`) : `:desktop` 10 passages rouges sur 20
+  (`theTypeOfANewNoteFollowsTheTab` ×7, ligne 444 ; `theNotesWithoutLabel` ×2, ligne 140 ; `theirSearchFindsOnlyThem` ×1,
+  délai de 10 s ; `backUpNowThenRestoreWithItsPassword` 0) ; `:shared` `aChannelCutIsToldToBothEnds` 0 sur 20 ;
+  Android : `DevicesViewModelTest.forgetting…` 1 sur 3 (ligne 295, le PC jamais prévenu : connexion ou poignée de main
+  au-delà de 2 s / 5 s), `EditListCheckedSubtasksTest` 0 sur 3 (boucle arrêtée, trop lente : ~4 min par passage).
+  Causes et corrections : `MainModel.setBackStack` publiait l'écran avant de vider la recherche (un mot tapé aussitôt
+  était effacé) ; `followSettings` lisait les réglages la première fois en retard et remettait l'onglet (démarré
+  `UNDISPATCHED`) ; `theNotesWithoutLabel` lisait la liste de l'écran d'avant (attend la liste attendue, calculée depuis la
+  base) ; `TEST_TIMINGS` d'Android plus longs (10 s, 20 s, 5 s) ; `EditListCheckedSubtasksTest` attend l'enregistrement
+  (15 s au plus) ; `aChannelCutIsToldToBothEnds` avec des délais longs (30 s, 10 s).
+- [x] 4. `--help` (`622b71e3`) : `ControlSocket.COMMANDS` / `TRIAL_COMMANDS`, aide faite de ces listes, toute autre commande refusée
+  (« unknown command ») ; `ControlSocketTest.theHelpLists…` rouge avant (`--help without "forget <identity>"`), vert après.
+- [x] 6. Suppressions (`a7bd3f87`) sans appareil appairé : ce qui est gardé pour un appareil oublié (état, bases, traces) n'est plus
+  effacé ; purge jusqu'au plus petit accusé des appareils appairés ou gardés. PC : `SyncSynchronisationTest.aForgottenPhone…`
+  rouge avant (les deux notes supprimées revenues sur le PC), vert après. Android : `SyncManagerTest.a computer forgotten…`
+  (oubli, suppression, redémarrage de l'app, réappairage) rouge avant (la note revient du PC), vert après. Doc et texte du
+  dialogue « Oublier » (en, fr) mis à jour.
+- [x] 7. Clé (`afc4df02`) en fichier : `"walletLater"` dans `key.json` quand le portefeuille ne répondait pas (auto, vrai dossier) ; clé
+  déplacée au premier lancement où il répond (écrite, relue, `key.json` changé, `master.key` supprimé). `KeyVaultTest` rouge
+  avant (ligne 278), vert après.
+- [x] 8. Permissions (`afc4df02`) : `prepareDataDirectory` (rwx------ à la création, remis à rwx------ au lancement, avec `attachments`,
+  `sync`, `logs`). `NotesStorageTest` rouge avant (`rwxrwxr-x`), vert après.
+- [x] 9. Divers (`2a827311`) : miniatures oubliées au reverrouillage (`Thumbnails.clear`, `HiddenNotesScreenTest.theirImagesAre…` rouge
+  avant, vert après) ; visionneuse aux couleurs d'Ardoise sombre (`ardoiseColors(isDark = true)`) ; mainteneur neutre ;
+  `PrivateTemp` dans `/dev/shm` sans `XDG_RUNTIME_DIR` (`AttachmentImportTest.withoutARuntimeFolder…` rouge avant, vert
+  après) ; `NO_UPDATE_NOTIFIER=1` dans `CLAUDE.md`.
+- [x] 10. Restauration (`3717e921`) Android : une note qui garde son identité garde les noms de ses fichiers (si aucun fichier de ce nom
+  n'existe). `RestoreKeepsAttachmentNamesTest` rouge avant (noms changés), vert après.
 
 ## Questions pour l'utilisateur
 
