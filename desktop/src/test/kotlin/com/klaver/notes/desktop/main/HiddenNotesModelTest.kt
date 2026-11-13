@@ -200,10 +200,11 @@ class HiddenNotesModelTest {
     fun theAppLockedLocksThemToo() {
         lock = NotesLock(auth, LockSettingsStore.inMemory(LockSettings(appLock = true)))
         model = MainModel(data.database, scope, clock = { data.now }, lock = lock)
-        // Locked app: the hidden notes are not even asked for
-        model.openHiddenNotes()
-        runBlocking { delay(100) }
+        // Locked app: the hidden notes are not even asked for (waited to its end: unlocked just
+        // after, a late answer would open them over the screen)
+        runBlocking { model.openHiddenNotes().join() }
         assertTrue(auth.asked.isEmpty())
+        assertEquals(Screen.Overview, model.screen.value)
         runBlocking { lock.unlockApp() }
         unlockAndOpen()
         lock.lockApp()

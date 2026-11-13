@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -539,8 +540,11 @@ class MainModel(
      * Opens the hidden notes, once unlocked with the password of the session (the dialog of the
      * system); nothing if the user didn't type it.
      */
-    fun openHiddenNotes() {
-        scope.launch { if (lock.unlockHiddenNotes()) open(Screen.HiddenNotes()) }
+    fun openHiddenNotes(): Job = scope.launch {
+        // Not if they were locked again meanwhile (app locked while the password was asked)
+        if (lock.unlockHiddenNotes() && !lock.hiddenNotesLocked.value) {
+            open(Screen.HiddenNotes())
+        }
     }
 
     /**

@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 
 /** Why the password of the session could not be asked (a dialog of the window says it). */
@@ -52,6 +54,15 @@ class NotesLock(
 
     /** The hidden notes are locked: never listed, never opened. */
     val hiddenNotesLocked: StateFlow<Boolean> = _hiddenNotesLocked.asStateFlow()
+
+    private val _hiddenNotesRelocks = MutableStateFlow(0)
+
+    /**
+     * How many times the hidden notes were locked again after being unlocked: each one is seen,
+     * even if [hiddenNotesLocked] was read only before and after (what was shown of them is then
+     * forgotten, sous-étape 21).
+     */
+    val hiddenNotesRelocks: StateFlow<Int> = _hiddenNotesRelocks.asStateFlow()
 
     private val _authenticating = MutableStateFlow<AuthPurpose?>(null)
 
@@ -119,7 +130,7 @@ class NotesLock(
 
     /** Locks the hidden notes (their screens are left). */
     fun lockHiddenNotes() {
-        _hiddenNotesLocked.value = true
+        if (!_hiddenNotesLocked.getAndUpdate { true }) _hiddenNotesRelocks.update { it + 1 }
     }
 
     /** Locks the app now if its lock is on, and the hidden notes in any case. */
