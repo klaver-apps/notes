@@ -168,10 +168,15 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 ./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration15Test*'
 
 # Essais de bout en bout Pixel 7 ↔ app PC (dossier de données d'essai /tmp/notes-sync-e2e, jamais le Pixel 9a)
-scripts/sync-e2e.sh --build            # tout : appairage, création, modification, suppression, conflit, étiquettes,
-                                       # pièces jointes, notes masquées, éditeur, arrière-plan, périodique, app tuée, notifications
+scripts/sync-e2e.sh --build            # tout (22 scénarios, liste en tête du script : listes, déplacements, conflit,
+                                       # simultané, pièces jointes, sauvegarde restaurée, rappels, coupure réseau…)
 scripts/sync-e2e.sh creation conflit   # seulement ces scénarios (l'appairage se fait avec « appairage »)
 scripts/sync-e2e.sh --usb              # par le câble (adb reverse, port 47300) : ne dépend ni du Wi-Fi ni du port 47231
+scripts/sync-e2e.sh --usb --window     # suite complète de la 18 : app PC en fond, fenêtre fermée, sur un bus D-Bus privé
+                                       # (faux Plasma, faux serveur de notifications : scripts/e2e-desktop/), ~15 min
+# Le téléphone garde ses notes et ses appairages d'avant ; les notes faites par le script sont supprimées à la fin.
+# En Wi-Fi, les scénarios à gros fichier sont sautés sans --big-files ; « conflit » coupe le Wi-Fi du téléphone (il doit
+# se reconnecter seul ensuite). Résultats et limites : app-linux-synchro/18-tests-bout-en-bout.md
 
 # Commandes d'essai de l'app PC lancée avec un dossier d'essai (refusées sur les données de l'utilisateur)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control 'note create {"title":"Essai","body":"texte"}'

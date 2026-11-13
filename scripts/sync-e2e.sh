@@ -228,7 +228,8 @@ start_fake_desktop() {
   <type>session</type>
   <listen>unix:tmpdir=/tmp</listen>
   <policy context="default">
-    <allow send_destination="*"/>
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
     <allow own="*"/>
   </policy>
 </busconfig>
@@ -777,8 +778,8 @@ scenario_arriere-plan() {
     # demandé) : la note part à la prochaine ouverture de Notes, ce qui n'est pas un échec
     if adb -s "$SERIAL" shell cmd wifi status | grep -q "Metered hint: true"; then
         local start=$SECONDS
-        while [ $((SECONDS - start)) -lt 60 ] && ! pc_has "$id" .title "App en arrière-plan"; do sleep 1; done
-        if pc_has "$id" .title "App en arrière-plan"; then pass "modification faite app fermée : envoyée par une tâche ($((SECONDS - start)) s)"; else
+        while [ $((SECONDS - start)) -lt 60 ] && ! pc_has "$id" .title "App en arrière-plan" 2>/dev/null; do sleep 1; done
+        if pc_has "$id" .title "App en arrière-plan" 2>/dev/null; then pass "modification faite app fermée : envoyée par une tâche ($((SECONDS - start)) s)"; else
             echo "  (Wi-Fi mesuré : la tâche de fond attend un Wi-Fi non mesuré, la modification faite app fermée n'est pas partie : attendu)"
             phone_open
             wait_for 10 "et elle part à l'ouverture de Notes" pc_has "$id" .title "App en arrière-plan"
