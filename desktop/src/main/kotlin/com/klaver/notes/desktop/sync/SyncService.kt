@@ -470,6 +470,9 @@ class SyncService(
     fun awaitSettled(timeoutMillis: Long): Boolean {
         val running = runners.values.toList()
         if (running.isEmpty()) return false
+        // What was just written is looked at now: a session not told yet of the last change (the
+        // database is followed from another thread) would still say "up to date"
+        running.forEach { it.localChanged() }
         val deadline = System.nanoTime() + timeoutMillis * NANOS_PER_MILLI
         return running.all { runner ->
             runner.awaitSettled(((deadline - System.nanoTime()) / NANOS_PER_MILLI).coerceAtLeast(1))

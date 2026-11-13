@@ -123,6 +123,9 @@ class SyncSynchronisationTest {
     }
 
     private fun Session.settle() {
+        // What the test has just written is looked at first: a session not told yet of the last
+        // change would still say "up to date" (seen once in a full run, sous-étape 23)
+        runner.localChanged()
         assertTrue("the phone is not up to date", runner.awaitSettled(20_000))
         assertTrue("the computer is not up to date", service.awaitSettled(20_000))
     }
