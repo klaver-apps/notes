@@ -189,6 +189,10 @@ class ScreenshotTests {
                     "${ScreenshotTests::class.java.simpleName}/settings/01_page_${"%02d".format(it)}.png"
                 },
             )
+            // Nothing of the tests that ran before: a device left paired by one of them was shown
+            // here, too small a difference for the images to tell (sous-étape 25)
+            onView(withId(R.id.PairedDevicesSummary))
+                .check(matches(withText(R.string.sync_no_paired_device)))
         }
     }
 

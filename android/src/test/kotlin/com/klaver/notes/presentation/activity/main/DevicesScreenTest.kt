@@ -105,6 +105,9 @@ class DevicesScreenTest {
     @After
     fun tearDown() {
         computer.close()
+        // No pairing of a test stays for the tests that follow: the computer one of them left
+        // paired was shown by the settings of the screenshots that ran next (sous-étape 25)
+        if (::sync.isInitialized) sync.paired.all().forEach { sync.paired.remove(it.id) }
         unloadKoinModules(testModule)
         // Back to the definitions of the app for the tests that follow
         loadKoinModules(syncModule)
