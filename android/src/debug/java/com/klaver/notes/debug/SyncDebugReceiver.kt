@@ -30,13 +30,16 @@ import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
+import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.backup.exportAsZip
 import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importZip
+import com.klaver.notes.utils.deleteAttachments
 import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.getCurrentAudioDirectory
+import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.scheduleReminder
 import java.io.File
@@ -63,21 +66,24 @@ import org.koin.core.component.inject
  *
  * Commands (`do`): `create` (a note: `title`, `body`, optional `label`, `image` = a file of
  * `files/sync-debug/` to attach, `audio` = a recording of `files/sync-debug/` to attach (added as
- * the editor adds a recording, `importAudio`), `synth-audio` = seconds of a tone of `hz` Hz (440 by
- * default) recorded by the encoder of the phone (AAC in MPEG-4, as `MediaRecorder`), `hidden` =
- * true, `list` = true for a list whose items are the lines of `body` (">" before a line: a
- * subtask), `reminder-at` = a reminder at this date in milliseconds, its alarm set as the editor
- * sets it), `probe-audio` (`id`: each recording of the note read by `MediaMetadataRetriever` and
- * prepared by `MediaPlayer`, as the player of the app does: its length, or the error), `update`
- * (`id` = identity of the note, `title`, `body`), `append` (`id`, `body`: a line added), `bin`,
- * `delete` (for good), `label` (adds the label `label`), `rename-label` (`label`, `to`),
- * `edit-begin` / `edit-end` (`id`: the note is open in an editor), `sync` (synchronises once, as
- * the periodic job does), `job` (has WorkManager run the job of the synchronisation now), `dump`
- * (everything, as JSON), `status`, `pair` (`host`, optional `port`: pairs with the computer there,
- * accepted on this side), `unpair` (forgets every paired device, or only the device `id`),
- * `backup-export` (`file`: "Back up now" to this file of `files/sync-debug/`, optional `password`)
- * and `backup-restore` (`file`: "Restore a backup" from this file of `files/sync-debug/`, optional
- * `password`, `duplicates` = false to restore the notes the phone has already).
+ * the editor adds a recording, `importAudio`), `file` = a file of `files/sync-debug/` attached as a
+ * file (type `mime`), `synth-audio` = seconds of a tone of `hz` Hz (440 by default) recorded by the
+ * encoder of the phone (AAC in MPEG-4, as `MediaRecorder`), `hidden` = true, `pinned` = true,
+ * `folder` = NOTES, ARCHIVED or DELETED, `list` = true for a list whose items are the lines of
+ * `body` (">" before a line: a subtask, then "[x] ": checked), `reminder-at` = a reminder at this
+ * date in milliseconds, its alarm set as the editor sets it), `probe-audio` (`id`: each recording
+ * of the note read by `MediaMetadataRetriever` and prepared by `MediaPlayer`, as the player of the
+ * app does: its length, or the error), `update` (`id` = identity of the note, then what changes:
+ * `title`, `body`, `items` = the lines of a list as `body` of `create`, `folder`, `hidden`,
+ * `pinned`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good, with its files),
+ * `label` (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` / `edit-end`
+ * (`id`: the note is open in an editor), `sync` (synchronises once, as the periodic job does),
+ * `job` (has WorkManager run the job of the synchronisation now), `dump` (everything, as JSON),
+ * `status`, `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side),
+ * `unpair` (forgets every paired device, or only the device `id`), `backup-export` (`file`: "Back
+ * up now" to this file of `files/sync-debug/`, optional `password`) and `backup-restore` (`file`:
+ * "Restore a backup" from this file of `files/sync-debug/`, optional `password`, `duplicates` =
+ * false to restore the notes the phone has already).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -162,37 +168,36 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                             }
                         }
                 audio?.let { AttachmentHashes.of(app, SUBFOLDER_AUDIOS, it.name) }
+                val document =
+                    text("file")?.let { name ->
+                        val source = File(File(app.filesDir, DIRECTORY), name)
+                        val local = java.util.UUID.randomUUID().toString() + "." + source.extension
+                        source.copyTo(File(app.getCurrentFilesDirectory(), local))
+                        AttachmentHashes.of(app, SUBFOLDER_FILES, local)
+                        FileAttachment(
+                            local,
+                            name,
+                            text("mime") ?: "application/octet-stream",
+                        )
+                    }
                 val label = text("label")
                 if (label != null) database.getLabelDao().insert(Label(label, 0))
                 val created =
                     BaseNote(
                         id = 0,
                         type = if (list) Type.LIST else Type.NOTE,
-                        folder = Folder.NOTES,
+                        folder = text("folder")?.let(Folder::valueOf) ?: Folder.NOTES,
                         color = BaseNote.COLOR_DEFAULT,
                         title = text("title").orEmpty(),
-                        pinned = false,
+                        pinned = text("pinned") == "true",
                         timestamp = now,
                         modifiedTimestamp = now,
                         labels = listOfNotNull(label),
                         body = if (list) "" else body,
                         spans = emptyList(),
-                        items =
-                            if (!list) emptyList()
-                            else
-                                body.split("\n").mapIndexed { index, line ->
-                                    // ">" before a line: a subtask
-                                    val isChild = line.startsWith(">")
-                                    ListItem(
-                                        line.removePrefix(">"),
-                                        false,
-                                        isChild,
-                                        index,
-                                        mutableListOf(),
-                                    )
-                                },
+                        items = if (!list) emptyList() else listItems(body, now),
                         images = listOfNotNull(image),
-                        files = emptyList(),
+                        files = listOfNotNull(document),
                         audios = listOfNotNull(audio),
                         reminders =
                             listOfNotNull(
@@ -215,6 +220,10 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                     before.copy(
                         title = text("title") ?: before.title,
                         body = text("body") ?: before.body,
+                        items = text("items")?.let { listItems(it, now) } ?: before.items,
+                        folder = text("folder")?.let(Folder::valueOf) ?: before.folder,
+                        hidden = text("hidden")?.toBooleanStrict() ?: before.hidden,
+                        pinned = text("pinned")?.toBooleanStrict() ?: before.pinned,
                         modifiedTimestamp = now,
                     )
                 )
@@ -292,7 +301,13 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 }
             }
             "bin" -> ok().also { notes.move(longArrayOf(note().id), Folder.DELETED) }
-            "delete" -> ok().also { notes.delete(note().id) }
+            "delete" ->
+                ok().also {
+                    // As "Delete forever" does: the note, then its files
+                    val stored = note()
+                    notes.delete(stored.id)
+                    app.deleteAttachments(listOf(stored))
+                }
             "label" -> ok().also { database.getLabelDao().insert(Label(text("label")!!, 0)) }
             "rename-label" ->
                 ok().also { database.getCommonDao().updateLabel(text("label")!!, text("to")!!) }
@@ -377,6 +392,25 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                                         ),
                                     )
                                     put(
+                                        "documents",
+                                        JsonArray(
+                                            stored.files.map { file ->
+                                                buildJsonObject {
+                                                    put("name", file.localName)
+                                                    put(
+                                                        "sha256",
+                                                        AttachmentHashes.of(
+                                                                app,
+                                                                SUBFOLDER_FILES,
+                                                                file.localName,
+                                                            )
+                                                            ?.sha256,
+                                                    )
+                                                }
+                                            }
+                                        ),
+                                    )
+                                    put(
                                         "files",
                                         JsonArray(
                                             stored.images.map { image ->
@@ -451,6 +485,25 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             else -> error("unknown command: $command")
         }
     }
+
+    /**
+     * The items of a list from lines: ">" before a line makes it a subtask, then "[x] " checks it,
+     * in the order of the lines (the order the list is stored in).
+     */
+    private fun listItems(lines: String, now: Long): List<ListItem> =
+        lines.split("\n").mapIndexed { index, line ->
+            val isChild = line.startsWith(">")
+            val rest = line.removePrefix(">")
+            val checked = rest.startsWith("[x] ")
+            ListItem(
+                rest.removePrefix("[x] "),
+                checked,
+                isChild,
+                index,
+                mutableListOf(),
+                checkedTimestamp = if (checked) now else null,
+            )
+        }
 
     private companion object {
         const val TAG = "NotesSyncDebug"
