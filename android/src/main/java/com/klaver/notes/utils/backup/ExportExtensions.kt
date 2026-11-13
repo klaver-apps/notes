@@ -744,8 +744,21 @@ fun ContextWrapper.modifiedNoteBackupExists(backupPath: String): Boolean {
 
 typealias NotesAndAttachments = Pair<Int, Int>
 
+/**
+ * Exports the database alone, from the screen of errors: the last resort when the app can't start.
+ *
+ * As a backup, without what is kept for the paired devices ([copyDatabaseForBackup]). A database
+ * damaged in part can't be prepared so (emptying these tables then rewrites the whole file): it is
+ * then exported as it is, which is what this export is for (sous-étape 25).
+ */
 suspend fun ContextWrapper.exportRawDatabase(fileUri: Uri) {
-    val (_, databaseCopy) = copyDatabaseForBackup()
+    val databaseCopy =
+        try {
+            copyDatabaseForBackup().second
+        } catch (e: IOException) {
+            log(TAG, "Database not prepared for the export, exported as it is", throwable = e)
+            copyDatabase().second
+        }
     val database =
         SQLiteDatabase.openDatabase(databaseCopy.path, null, SQLiteDatabase.OPEN_READONLY)
     database

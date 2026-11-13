@@ -157,7 +157,50 @@ class BackupWithoutDeviceStateTest {
         assertEquals(identity, runBlocking { sync.getNoteSync(restored.id)!!.syncId })
     }
 
+    /**
+     * Revue 24, remark 8 (`app-linux-synchro/24-rapport-revue.md`), corrected by the sous-étape 25:
+     * the export of the database from the screen of errors is the last resort when the app can't
+     * start. Since the sous-étape 23 it went through the copy made for the backups, emptied of what
+     * is kept for the paired devices and rewritten (`VACUUM`), which reads the whole database: a
+     * database damaged in part, that used to be copied as it is, could not be exported any more.
+     */
+    @Test
+    fun `the export of the screen of errors copies a damaged database as it is`() {
+        val sync = database.getSyncDao()
+        runBlocking {
+            database.getBaseNoteDao().insert(note("Abîmée", NOTE_OF_THE_DAMAGED_PAGE))
+            repeat(40) {
+                database.getBaseNoteDao().insert(note("Note $it", "Texte $it ".repeat(200)))
+            }
+            sync.putDevice(SyncDevice(COMPUTER, "computer-database", 12, 7, 5_000, null))
+            sync.putNoteBase(SyncNoteBase(COMPUTER, "a".repeat(32), """{"title":"$SECRET"}"""))
+        }
+        database.checkpoint()
+        damagePageOf(application.getDatabasePath(NotesDatabase.DATABASE_NAME))
+        val exported = File(workDir, "raw-database")
+
+        runBlocking { application.exportRawDatabase(exported.toUri()) }
+
+        assertTrue("the database is exported", exported.length() > 0)
+        assertTrue(
+            "with the notes that can still be read in it",
+            String(exported.readBytes(), Charsets.ISO_8859_1).contains("Texte 39"),
+        )
+    }
+
+    /** Makes the page of [file] that holds [NOTE_OF_THE_DAMAGED_PAGE] unreadable for SQLite. */
+    private fun damagePageOf(file: File) {
+        val bytes = file.readBytes()
+        val pageSize = ((bytes[16].toInt() and 0xFF) shl 8) or (bytes[17].toInt() and 0xFF)
+        val at = String(bytes, Charsets.ISO_8859_1).indexOf(NOTE_OF_THE_DAMAGED_PAGE)
+        check(at > pageSize) { "the note is not in a page of its own table" }
+        // (the first byte of a page tells what it is: no such kind of page)
+        bytes[at - at % pageSize] = 0x7F
+        file.writeBytes(bytes)
+    }
+
     private companion object {
+        const val NOTE_OF_THE_DAMAGED_PAGE = "Texte de la page qui sera illisible"
         const val COMPUTER = "computer000000000000000000000002"
         const val SECRET = "Texte de la base d une note"
     }
