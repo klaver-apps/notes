@@ -238,6 +238,47 @@ Aucune pendant la sous-étape.
   `deviceThatHasForgottenThisPhoneIsRemovedAndTold`) : 0 échec.
 - Script : `loop.sh` et `load.sh` du scratchpad de la session (non commités).
 
+### Trouvé par les suites complètes de fin (tests fragiles, corrigés)
+
+- `HiddenNotesScreenshotTest.hiddenNotesDark` rouge une fois : l'image de la carte d'une note masquée est lue à chaque fois hors
+  du fil de l'interface (jamais gardée, sous-étape 21), la capture est partie sans elle. Le test attend l'image (`3a1e79a9`).
+- `SyncSynchronisationTest.aBackupRestoredOnASynchronisedComputer…` rouge une fois : `SyncService.awaitSettled` (commande
+  `sync wait`, tests) pouvait répondre « à jour » avant que la session n'ait vu le changement tout juste écrit. Les sessions
+  regardent la base avant d'attendre (`2b9c5588`) ; 3 passages de la classe puis les deux suites complètes : vert.
+- `SyncServiceTest.pairedDevicesAreStillThereAfterARestart` (voir le point 12).
+
+### Vérifications finales (code de `2b9c5588`)
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
+  :desktop:verifyRoborazziJvm --continue`, résultats de tests effacés avant chaque passage : **vert deux fois de suite** (720 s
+  puis 709 s) : Android **810** tests, `:shared` **227 + 227**, `:desktop` **725**, 0 échec, 0 ignoré ; `ktfmtCheck` et
+  `checkArdoiseSources` verts ; images : une seule réenregistrée, voulue (`DevicesScreenTest/05_forget` d'Android, texte du
+  dialogue « Oublier »). Avant ces deux passages : un passage rouge sur cette seule image, puis deux passages rouges chacun sur un
+  test fragile (ci-dessus), corrigés.
+- Plus aucun `@Ignore` de la revue 22 (`git grep` : aucun dans `:shared` ni `:desktop`, aucun « Revue 22 » ignoré sur Android).
+- Preuve de stabilité : 20 passages sur 20 (ci-dessus).
+- `ANDROID_SERIAL=$PIXEL7_SERIAL scripts/sync-e2e.sh --build --usb --window` : **102 vérifications réussies, 0 en échec**, code 0
+  (app PC lancée avec `--trial`, appairage, « Oublier » par le canal `FORGET`, format 2). `scripts/backup-e2e.sh` (sans
+  `--reset-phone`) : tout passe (la sauvegarde du téléphone, sans l'état des appareils, est restaurée par le PC : mêmes notes,
+  mêmes identités).
+- Build de `2b9c5588` installé sur le Pixel 7 (par `--build`) ; il garde ses 7 notes, la liste « Essai17d » et l'appairage
+  « laptop ». Aucune commande sur le Pixel 9a (non branché), aucune capture d'écran, aucune app sur le bus de la session.
+- Site Docusaurus construit sans lien cassé (`NO_UPDATE_NOTIFIER=1 npm run build`). `:desktop:packageDebian` non relancé (hors
+  des conditions de succès ; le paquet ne change pas de contenu, seule l'option `--trial` s'ajoute au lanceur).
+- Worktree temporaire `../Notes-23loop` (charge des boucles) retiré ; `../Notes-essai` laissé.
+
+### Ce que la suite doit savoir
+
+- **Essais** : lancer l'app PC avec `--trial` sur un dossier neuf (`CLAUDE.md`). Les anciens dossiers d'essai (`/tmp/notes-essai`,
+  `/tmp/notes-essai-2`…) n'ont pas la marque : les supprimer ou y créer `.notes-trial`.
+- **Base du PC en schéma 3** : un dossier ouvert par ce build ne se rouvre pas avec un build d'avant (« base plus récente »).
+  Le worktree `../Notes-essai` (9057a124) ne peut donc plus ouvrir un dossier passé par `main`.
+- **Format d'échange 2** : compatible avec le 1 ; les deux apps sont à mettre à jour ensemble pour que la détection d'une copie
+  ancienne joue.
+- Non traité, vu au passage : les widgets d'Android cochent un élément en relisant puis réécrivant la liste sans la déclarer
+  tenue (fenêtre de quelques millisecondes avec la synchro, non mesurée) ; le renommage d'une étiquette reçu pendant qu'une note
+  est ouverte reste la limite connue de la 07.
+
 ## Questions pour l'utilisateur
 
 Aucune question bloquante. À décider avec les « Choix à vérifier » : les points 1 (migration Room 16 ou non), 3 (trois mois) et
@@ -286,3 +327,8 @@ Aucune question bloquante. À décider avec les « Choix à vérifier » : les p
 12. **Tests de preuve** : `SyncReview22Test`, `TransportReview22Test`, `RestoreReview22Test` gardent leur nom et deviennent des
     tests de non-régression. `TransportReview22Test` occupe tous les processeurs environ 40 s (300 appairages, 300 arrêts,
     100 oublis sous charge) : c'est lui qui prouve les courses.
+
+### Statut
+
+`done` : les 7 anomalies, les 5 remarques et le choix 2 de la 21 sont corrigés, chacun avec son test (rouge avant, vert après ;
+le `drop(1)` sans test, fenêtre théorique). Commits de `723aa2f7` à celui de la fin de sous-étape, non poussés.
