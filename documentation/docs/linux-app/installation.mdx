@@ -17,7 +17,7 @@ Widgets, notes pinned to the status bar, launcher shortcuts and text recognition
 - A 64-bit (amd64) Debian-based distribution recent enough to provide `libasound2t64` or `libasound2`, such as Debian 13 or Ubuntu 24.04.
 - A desktop with a system tray (StatusNotifierItem). The app is made for **KDE Plasma 6**, on Wayland or X11 (it runs through XWayland).
 - Optional but recommended:
-  - **KDE Wallet** keeps the key that encrypts your notes. Without a wallet, the key is kept in a file that only you can read; if the wallet only failed to answer at the first launch, Notes moves the key into it at the first launch where it answers.
+  - **KDE Wallet** keeps the key that encrypts your notes. Without a wallet, the key is kept in a file that only you can read; if the wallet only failed to answer at the first launch, Notes moves the key into it at the first launch where it answers and deletes the file: from then on the notes of this computer can't be read without the wallet (**Settings › Advanced › Key of the data** says so).
   - A **polkit authentication agent** (included with Plasma), to open hidden notes with the password of your session.
   - **`kdialog`** or **`zenity`**, for the native file dialogs (a simpler dialog is used otherwise).
 
@@ -89,7 +89,7 @@ This option is only available when Notes is installed from its package. It adds 
 | `~/.local/share/com.klaver.notes/logs/notes-desktop.log` | The log, useful to report a problem |
 | KDE Wallet, folder **Notes** | The key that encrypts the database and the attachments |
 
-**Settings › Advanced › Data folder** shows where the data folder is. To use another folder, start Notes with `notes-desktop --data-dir <folder>` or set the variable `NOTES_DATA_DIR`.
+**Settings › Advanced** shows where the data folder is (**Data folder**) and where its key is kept (**Key of the data**: the wallet of the desktop, or a file of the data folder). To use another folder, start Notes with `notes-desktop --data-dir <folder>` or set the variable `NOTES_DATA_DIR`; the key of such a folder is kept in a file of the folder (`master.key`, readable by you only) unless you start Notes with `--key-store wallet`. Notes creates its data folder readable by you only; it never changes the access rights of a folder that already existed.
 
 :::caution Keep the key with the data
 The database and the attachments can only be read with their key. If you move your data folder to another computer, or if your wallet is reset, the notes can't be read any more. Keep [backups](./backups.mdx) of your notes: a backup can always be restored, on the computer or on your phone.
