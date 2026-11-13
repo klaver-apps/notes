@@ -238,6 +238,9 @@ cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && ./g
 
 Les points 3 et 5 à 9 de la première liste restent à vérifier pour A et C.
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-13, 23:45)** : l'utilisateur a fait la liste de l'app finale (variante 3, réglage KDE
+actif, « Écran X : 3440x1440, Xft.dpi : 110 », « Contenu de la fenêtre agrandi ×1.15 ») : « tout semble ok ».
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 1. **Échelle lue dans les XSETTINGS** (`Gdk/UnscaledDPI` × `Gdk/WindowScalingFactor`, sinon `Xft/DPI`) par AWT, pas `Xft.dpi` des
