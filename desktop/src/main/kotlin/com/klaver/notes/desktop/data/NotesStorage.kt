@@ -4,6 +4,7 @@ import com.klaver.notes.desktop.DATA_DIR_ENV
 import com.klaver.notes.desktop.DATA_DIR_NAME
 import com.klaver.notes.desktop.backup.BackupPasswordStore
 import com.klaver.notes.desktop.backup.SealedBackupPassword
+import com.klaver.notes.desktop.prepareDataDirectory
 import com.klaver.notes.desktop.resolveDataDirectory
 import com.klaver.notes.shared.transport.IdentityStore
 import com.klaver.notes.shared.transport.Pkcs12IdentityStore
@@ -46,6 +47,8 @@ private constructor(
     val keyCreated: Boolean,
     /** Why the wallet of the desktop was given up for a file when the key was made, if it was. */
     val walletFailure: IOException?,
+    /** Whether the key was moved from its file to the wallet at this opening (sous-étape 21). */
+    val keyMovedToWallet: Boolean,
     private val lockFile: RandomAccessFile,
     private val lock: FileLock,
 ) : AutoCloseable {
@@ -108,7 +111,8 @@ private constructor(
             clock: () -> Long = System::currentTimeMillis,
             openKey: (hasData: Boolean) -> KeyVault.Opened,
         ): NotesStorage {
-            dataDir.mkdirs()
+            // The user's only: rwx------, also when an older version made it with the umask
+            prepareDataDirectory(dataDir)
             val lockFile = RandomAccessFile(File(dataDir, LOCK_FILE), "rw")
             val lock =
                 try {
@@ -139,6 +143,7 @@ private constructor(
                     opened.place,
                     opened.created,
                     opened.walletFailure,
+                    opened.movedToWallet,
                     lockFile,
                     lock,
                 )

@@ -6,6 +6,8 @@ import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.transport.Pkcs12IdentityStore
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -127,5 +129,32 @@ class NotesStorageTest {
         assertFalse(isUser("/tmp/trial", mapOf("NOTES_DATA_DIR" to "/tmp/trial")))
         // The tests never run on the data of the user
         assertFalse(NotesStorage.isUserDataDirectory(data.dir))
+    }
+
+    private fun permissions(file: File) =
+        PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()))
+
+    /**
+     * The data folder is the user's only (review of the sous-étape 20, anomaly 8): made, or found
+     * open to the group and the others (`rwxrwxr-x` of the umask), it is `rwx------` once opened,
+     * with its folders of attachments, of the synchronisation and of the logs.
+     */
+    @Test
+    fun theDataFolderAndItsFoldersAreTheUsersOnly() {
+        val open = PosixFilePermissions.fromString("rwxrwxr-x")
+        Files.setPosixFilePermissions(data.dir.toPath(), open)
+        val folders = listOf("attachments", "sync", "logs").map { File(data.dir, it) }
+        folders.forEach {
+            it.mkdirs()
+            Files.setPosixFilePermissions(it.toPath(), open)
+        }
+        data.open().close()
+        assertEquals("rwx------", permissions(data.dir))
+        folders.forEach { assertEquals(it.name, "rwx------", permissions(it)) }
+
+        // Made by the app
+        val made = File(data.dir, "made/notes")
+        NotesStorage.open(made, KeyStorePreference.FILE).close()
+        assertEquals("rwx------", permissions(made))
     }
 }
