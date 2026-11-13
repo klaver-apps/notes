@@ -115,22 +115,28 @@ internal constructor(
             // The answer of this device may still be on its way: let the other end read it
             channel.closeAfterDelivery(timings.closeMillis)
         } catch (_: IOException) {
-            finish(Result.FAILED)
+            // The end of the channel is not a failure when both answers are known: the other
+            // device concluded and closed first, while the thread that answered here was between
+            // sending its answer and concluding (sous-étape 23: one device paired, the other
+            // one "failed")
+            finish(outcome() ?: Result.FAILED)
             channel.abort()
         }
     }
 
+    /** What the answers known so far say, `null` while one that matters is missing. */
+    private fun outcome(): Result? =
+        synchronized(lock) {
+            when {
+                acceptedHere == false -> Result.REJECTED_HERE
+                acceptedThere == false -> Result.REJECTED_THERE
+                acceptedHere == true && acceptedThere == true -> Result.PAIRED
+                else -> null
+            }
+        }
+
     private fun evaluate() {
-        val outcome =
-            synchronized(lock) {
-                when {
-                    acceptedHere == false -> Result.REJECTED_HERE
-                    acceptedThere == false -> Result.REJECTED_THERE
-                    acceptedHere == true && acceptedThere == true -> Result.PAIRED
-                    else -> null
-                }
-            } ?: return
-        finish(outcome)
+        finish(outcome() ?: return)
     }
 
     private fun finish(outcome: Result) {

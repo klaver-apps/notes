@@ -78,6 +78,13 @@ interface PairedDeviceStore {
     /** Adds the device, or replaces the one of the same identity. */
     fun save(device: PairedDevice)
 
+    /**
+     * Changes what is kept of the device [id] (its name, where it was reached), only if it is still
+     * paired: a device forgotten meanwhile is not brought back, as [save] would. Returns whether it
+     * was there.
+     */
+    fun update(id: String, edit: (PairedDevice) -> PairedDevice): Boolean
+
     /** Forgets the device: it can't open a channel any more. Returns whether it was known. */
     fun remove(id: String): Boolean
 
@@ -92,7 +99,14 @@ open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : 
     private val listeners = CopyOnWriteArrayList<(List<PairedDevice>) -> Unit>()
     private var devices: List<PairedDevice> = initial
 
-    @Synchronized override fun all(): List<PairedDevice> = devices
+    @Synchronized
+    override fun all(): List<PairedDevice> {
+        reload()?.let { devices = it }
+        return devices
+    }
+
+    /** Called before the list is read: a list to take in place of the one held, else `null`. */
+    protected open fun reload(): List<PairedDevice>? = null
 
     override fun save(device: PairedDevice) = change { current ->
         if (current.any { it.id == device.id }) {
@@ -100,6 +114,16 @@ open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : 
         } else {
             current + device
         }
+    }
+
+    override fun update(id: String, edit: (PairedDevice) -> PairedDevice): Boolean {
+        var known = false
+        change { current ->
+            known = current.any { it.id == id }
+            // (its identity is never changed)
+            current.map { if (it.id == id) edit(it).copy(id = id) else it }
+        }
+        return known
     }
 
     override fun remove(id: String): Boolean {
@@ -114,7 +138,7 @@ open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : 
     private fun change(transform: (List<PairedDevice>) -> List<PairedDevice>) {
         val changed: List<PairedDevice>
         synchronized(this) {
-            val before = devices
+            val before = all()
             changed = transform(before)
             if (changed == before) return
             persist(changed)
@@ -144,34 +168,49 @@ open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : 
  * one go). They are public keys and names, nothing secret; the file is still closed to the other
  * users of the computer.
  *
- * A file that can't be read is kept beside (`.unreadable`) and the list starts empty: the devices
- * have to be paired again, which is safe.
+ * A file whose content can't be understood is kept beside (`.unreadable`) and the list starts
+ * empty: the devices have to be paired again, which is safe.
+ *
+ * A file that is there and can't be read now (a failure of the disk, rights) is never written over:
+ * the list is empty meanwhile, a change is refused ([IOException]), and the file is read again the
+ * next time the list is asked for. The pairings are never lost without a word (sous-étape 23).
  */
 class FilePairedDeviceStore(private val file: File) : MemoryPairedDeviceStore() {
+    /** The file is there and could not be read (or kept beside): it must not be written over. */
+    private var unread = false
+
     init {
-        replaceAll(read())
+        read()?.let(::replaceAll)
     }
 
-    private fun read(): List<PairedDevice> {
+    /** The devices of the file; `null`, and [unread] set, when it can't be read now. */
+    private fun read(): List<PairedDevice>? {
+        unread = false
         if (!file.isFile) return emptyList()
         return try {
-            json.decodeFromString(StoredDevices.serializer(), file.readText()).devices
-        } catch (e: SerializationException) {
-            keepUnreadable()
-            emptyList()
-        } catch (e: IllegalArgumentException) {
-            keepUnreadable()
-            emptyList()
+            val text = file.readText()
+            try {
+                json.decodeFromString(StoredDevices.serializer(), text).devices
+            } catch (e: SerializationException) {
+                keepUnreadable(text)
+            } catch (e: IllegalArgumentException) {
+                keepUnreadable(text)
+            }
         } catch (e: IOException) {
-            emptyList()
+            unread = true
+            null
         }
     }
 
-    private fun keepUnreadable() {
-        file.copyTo(File(file.path + ".unreadable"), overwrite = true)
+    private fun keepUnreadable(text: String): List<PairedDevice> {
+        File(file.path + ".unreadable").writeText(text)
+        return emptyList()
     }
 
+    override fun reload(): List<PairedDevice>? = if (unread) read() else null
+
     override fun persist(devices: List<PairedDevice>) {
+        if (unread) throw IOException("The paired devices can't be read: not written over")
         file.absoluteFile.parentFile?.mkdirs()
         val temporary = File(file.absoluteFile.parentFile, file.name + ".tmp")
         temporary.delete()

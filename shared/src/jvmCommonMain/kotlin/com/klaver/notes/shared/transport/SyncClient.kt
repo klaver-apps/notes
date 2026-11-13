@@ -5,6 +5,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.PublicKey
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The end that reaches the other one (the phone): asks a device that listens to be paired, then
@@ -15,6 +17,25 @@ class SyncClient(
     private val devices: PairedDeviceStore,
     private val timings: TransportTimings = TransportTimings(),
 ) {
+    private val forgottenListeners = CopyOnWriteArrayList<(PairedDevice) -> Unit>()
+
+    /** The devices this one is forgetting itself ([forget]). */
+    private val forgetting = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * [listener] is called when a paired device says, on an open channel, that it has forgotten
+     * this one: the pairing was just removed from the list, the user is to be told (a device that
+     * turns this one away when a channel is opened is told by [RefusedException]). Not called for a
+     * device this one is forgetting itself. Called on the thread that reads the channel.
+     */
+    fun addForgottenListener(listener: (PairedDevice) -> Unit) {
+        forgottenListeners += listener
+    }
+
+    fun removeForgottenListener(listener: (PairedDevice) -> Unit) {
+        forgottenListeners -= listener
+    }
+
     /**
      * Opens a channel to a paired device.
      *
@@ -34,18 +55,27 @@ class SyncClient(
             val peer =
                 PeerDevice(device.id, cleanDeviceName(hello.name), hello.kind, channel.peerKey)
             val reached = device.copy(name = peer.name, kind = peer.kind).at(target)
-            if (reached != device && devices.get(device.id) != null) {
+            if (reached != device) {
                 try {
-                    devices.save(reached)
+                    // (never brought back if it was forgotten meanwhile)
+                    devices.update(device.id) {
+                        it.copy(name = peer.name, kind = peer.kind).at(target)
+                    }
                 } catch (_: IOException) {
                     // Name and address are only a help for the next time
                 }
             }
             SyncConnection(channel, peer, version, timings) {
                     // The other device has forgotten this one
-                    try {
-                        devices.remove(device.id)
-                    } catch (_: IOException) {}
+                    val removed =
+                        try {
+                            devices.remove(device.id)
+                        } catch (_: IOException) {
+                            false
+                        }
+                    if (removed && device.id !in forgetting) {
+                        forgottenListeners.forEach { it(device) }
+                    }
                 }
                 .also { it.start() }
         }
@@ -86,12 +116,48 @@ class SyncClient(
      * (otherwise it finds out the next time: it is turned away).
      */
     fun forget(device: PairedDevice, address: InetSocketAddress? = null) {
+        forgetting += device.id
         try {
-            connect(device, address).unpairAndClose()
-        } catch (_: IOException) {
-            // Not reachable now
+            try {
+                tell(device, address)
+            } catch (_: IOException) {
+                // Not reachable now
+            }
+            devices.remove(device.id)
+        } finally {
+            forgetting -= device.id
         }
-        devices.remove(device.id)
+    }
+
+    /**
+     * Tells [device] that this one forgets it, and waits for its answer: on a channel opened for
+     * that only ([ChannelPurpose.FORGET]), which no other channel of this device can close before
+     * the word is said.
+     *
+     * @return whether the device was told (or had forgotten this one already)
+     */
+    private fun tell(device: PairedDevice, address: InetSocketAddress?): Boolean {
+        val target =
+            address
+                ?: device.host?.let { InetSocketAddress(it, device.port) }
+                ?: throw IOException("No address known for ${device.name}")
+        return try {
+            open(target, device.key(), ChannelPurpose.FORGET) { channel, _, _ ->
+                channel.closeAfterDelivery(timings.closeMillis)
+                true
+            }
+        } catch (e: RefusedException) {
+            when (e.refusal) {
+                Refusal.UNPAIRED -> true
+                // A device of before the purpose FORGET: told on a channel. One closed by the
+                // device before it is told (another channel of this one took its place) is
+                // opened once more
+                Refusal.OTHER ->
+                    connect(device, address).unpairAndClose() ||
+                        connect(device, address).unpairAndClose()
+                else -> false
+            }
+        }
     }
 
     private fun <T> open(

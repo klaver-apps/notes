@@ -37,6 +37,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -202,6 +203,13 @@ class SyncManager(
                 }
             devicesChanged(paired)
             devices.paired.addListener { now -> scope.launch { devicesChanged(now) } }
+            try {
+                // A device that says on the open channel that it has forgotten this phone: told
+                // like one that turns it away (sous-étape 23)
+                devices.client.addForgottenListener { _forgotten.tryEmit(it) }
+            } catch (e: IOException) {
+                Log.w(TAG, "Identity of the phone unreadable", e)
+            }
         }
         scope.launch {
             // The database can be replaced (encryption turned on or off): the one in use is
@@ -615,42 +623,52 @@ class SyncManager(
             val deadline = System.nanoTime() + timeoutMillis * NANOS_PER_MILLI
             fun left() = ((deadline - System.nanoTime()) / NANOS_PER_MILLI).coerceAtLeast(1)
             var all = true
-            for (device in paired) {
-                var running = runners[device.id]
-                val lock = sessionLock(device.id)
-                // The open app is opening its channel: its session is the one to wait for
-                while (running == null && lock.isLocked && left() > 1) {
-                    delay(OPENING_POLL_MILLIS)
-                    running = runners[device.id]
-                }
-                if (running != null) {
-                    // The session of the open app does the work
-                    all = runInterruptible { running.awaitSettled(left()) } && all
-                    continue
-                }
-                val opened = CountDownLatch(1)
-                val started = AtomicReference<SyncRunner?>()
-                val job = scope.launch {
-                    session(device) {
-                        started.set(it)
-                        opened.countDown()
-                    }
-                }
-                try {
-                    runInterruptible { opened.await(left(), TimeUnit.MILLISECONDS) }
-                    val settled =
-                        started.get()?.let { r -> runInterruptible { r.awaitSettled(left()) } }
-                    all = settled == true && all
-                } finally {
-                    // Done, given up, or stopped by the system (the job is cancelled): the channel
-                    // is closed, the open app has its own
-                    val runner = started.get()
-                    runner?.close()
-                    if (runner == null) job.cancel()
-                }
-            }
+            for (device in paired) all = onceWith(device, ::left) && all
             all
         }
+
+    /**
+     * Synchronises once with [device] for [syncOnce]: on the session of the open app when there is
+     * one, or one is being opened; else on a session of its own, closed once both devices have
+     * everything of each other. Never two sessions with the device at the same time.
+     *
+     * @param left the milliseconds left to the job
+     */
+    private suspend fun onceWith(device: PairedDevice, left: () -> Long): Boolean {
+        val lock = sessionLock(device.id)
+        while (true) {
+            // The session of the open app does the work
+            val running = runners[device.id]
+            if (running != null) return runInterruptible { running.awaitSettled(left()) }
+            if (lock.tryLock()) break
+            // The open app is opening its channel: its session is the one to wait for
+            if (left() <= 1) return false
+            delay(OPENING_POLL_MILLIS)
+        }
+        // The session of the job: nobody else opens one meanwhile
+        val opened = CountDownLatch(1)
+        val started = AtomicReference<SyncRunner?>()
+        val job = scope.launch {
+            lockedSession(device) {
+                started.set(it)
+                opened.countDown()
+            }
+        }
+        try {
+            runInterruptible { opened.await(left(), TimeUnit.MILLISECONDS) }
+            val runner = started.get() ?: return false
+            return runInterruptible { runner.awaitSettled(left()) }
+        } finally {
+            // Done, given up, or stopped by the system (the job is cancelled): the channel is
+            // closed, and its session is over before another one may start
+            withContext(NonCancellable) {
+                started.get()?.close()
+                if (started.get() == null) job.cancel()
+                job.join()
+                lock.unlock()
+            }
+        }
+    }
 
     /** Whether a paired device has not got a change of this phone yet. */
     private suspend fun somethingToSend(): Boolean =

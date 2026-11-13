@@ -178,6 +178,15 @@ enum class ChannelPurpose {
 
     /** To talk to a device it is paired with. */
     CONNECT,
+
+    /**
+     * To tell a device it is paired with that it forgets it: the device forgets it too, answers and
+     * closes. Nothing else passes, and no channel stays open: a channel open to say it could be
+     * closed by another channel of the same device before the word is said (sous-étape 23). A
+     * device of before doesn't know this purpose and answers [Refusal.OTHER]: it is then told on a
+     * channel, as before.
+     */
+    FORGET,
 }
 
 /** Why a device closes the channel right after its [Hello]. */

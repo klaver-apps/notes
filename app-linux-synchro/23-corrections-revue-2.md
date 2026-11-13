@@ -137,6 +137,35 @@ Aucune pendant la sous-étape.
   chacun de ses fichiers), ou est écartée si c'est un doublon. Les étiquettes connues sont lues dans la même transaction.
   `RestoreReview22Test` : 2 tests (sans et avec fichier) rouges avant (« the note received was written over by the backup »),
   verts après.
+- [x] 4. **Appairage accepté des deux côtés, « échec » sur l'un** (`PairingSession`) : à la fin du canal, la session conclut
+  d'après les réponses connues (deux « oui » : appairé) au lieu de « échec ». `TransportReview22Test.aPairingAcceptedOnBoth…` :
+  rouge avant (« round 40: PAIRED / FAILED, round 298 » sur 300), vert après.
+- [x] 5. **Canal ouvert par un serveur déjà arrêté** (`SyncServer`) : drapeau `stopped` posé par `stop()` avant toute fermeture,
+  regardé après `accept()`, après le premier message, dans `connected()` et dans `pair()`. `…noChannelIsOpenedOnceTheServerIsStopped` :
+  rouge avant (un canal ouvert après `stop()` environ une fois sur deux), vert après.
+- [x] 6. **« Oublier » ne prévenait pas le PC quand un autre canal du téléphone prenait la place** : le téléphone prévient
+  maintenant sur un canal fait pour cela (`ChannelPurpose.FORGET` : le PC retire le téléphone, répond, rien d'autre ne passe),
+  qu'aucun autre canal ne ferme, et `forget` attend la réponse. Un PC d'avant répond `OTHER` : il est prévenu comme avant, sur
+  un canal, rouvert une fois si le PC l'a fermé avant le message (`unpairAndClose` dit maintenant s'il a pu le dire).
+  `…aPhoneThatForgetsTheComputerTellsItWhileOtherChannelsOfThePhoneComeAndGo` (le vrai `forget` pendant que d'autres canaux du
+  téléphone vont et viennent, 100 fois sous charge) : rouge avant (le PC garde le téléphone 40 fois sur 100), vert après.
+- [x] 7. **Oublié par le PC sur un canal ouvert : le téléphone le dit** : `SyncClient.addForgottenListener` (appelé quand
+  l'appairage vient d'être retiré parce que l'autre appareil l'a dit sur un canal ouvert, jamais pour un appareil que le
+  téléphone est lui-même en train d'oublier) ; `DevicesViewModel` affiche le message, `SyncManager.forgotten` l'émet quand la
+  synchro de l'app tient le canal. `DevicesViewModelTest.deviceThatForgetsThisPhoneOnAnOpenChannelIsToldToo` : rouge avant
+  (« never told »), vert après ; `SyncManagerTest` « a computer that forgot the phone… » attend maintenant le message.
+- [x] 12 (en partie, avec les points 1, 6 et 7) :
+  - **`devices.save` après un `remove` concurrent** : `PairedDeviceStore.update` (ne change que l'appareil encore appairé), dans
+    `SyncServer.connected` et `SyncClient.connect` ; test `TransportTest.whatIsKeptOfADeviceForgottenMeanwhile…`.
+  - **`devices.json` illisible** : un fichier présent mais illisible n'est plus jamais réécrit (liste vide en attendant, tout
+    changement refusé par une `IOException`, relu à la demande suivante) ; `PairedDevicesTest.aFileThatCanNotBeReadNowIsNeverWrittenOver`.
+    Un fichier au contenu incompréhensible reste copié en `.unreadable` puis repart de zéro (comme avant).
+  - **Deux canaux ouverts au même instant** (tâche de fond et app ouverte) : une session à la fois par appareil
+    (`SyncManager.sessionLocks` ; la tâche attend la session de l'app en cours d'ouverture, ou tient le verrou pour la sienne).
+    `SyncManagerTest` « the job and the open app never synchronise with the same device at the same time » : rouge avant
+    (« round 0 » : la tâche perdait son canal), vert après (3 passages).
+  - Test fragile trouvé au passage : `SyncServiceTest.pairedDevicesAreStillThereAfterARestart` acceptait l'appairage avant que
+    le PC ne l'ait affiché (rouge sous charge) : il attend maintenant la demande.
 
 ## Questions pour l'utilisateur
 

@@ -232,15 +232,23 @@ internal constructor(
     }
 
     /** Closes the channel; the other end sees it as closed on purpose. Does nothing twice. */
-    override fun close() = close(FrameKind.CLOSE, ByteArray(0))
+    override fun close() {
+        close(FrameKind.CLOSE, ByteArray(0))
+    }
 
-    /** Tells the other end that this device forgets it, then closes. */
-    internal fun unpairAndClose() = close(FrameKind.CONTROL, ControlMessage.encode(Unpair))
+    /**
+     * Tells the other end that this device forgets it, then closes.
+     *
+     * @return `false` when it could not be said: the channel was over already (closed by the other
+     *   end, lost), or is being closed
+     */
+    internal fun unpairAndClose(): Boolean = close(FrameKind.CONTROL, ControlMessage.encode(Unpair))
 
-    private fun close(lastKind: Int, lastContent: ByteArray) {
-        if (!closing.compareAndSet(false, true)) return
+    /** @return whether the last frame was written */
+    private fun close(lastKind: Int, lastContent: ByteArray): Boolean {
+        if (!closing.compareAndSet(false, true)) return false
         val alreadyOver = lock.withLock { end != null }
-        if (alreadyOver) return
+        if (alreadyOver) return false
         try {
             // Not behind a frame that the other end doesn't read: the channel is then cut
             if (!writeLock.tryLock(timings.closeMillis.toLong(), TimeUnit.MILLISECONDS)) {
@@ -258,6 +266,7 @@ internal constructor(
                 System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timings.closeMillis.toLong())
             plain.soTimeout = timings.closeMillis
             markEnd(null)
+            return true
         } catch (_: IOException) {
             finish(null)
         } catch (_: InterruptedException) {
@@ -265,6 +274,7 @@ internal constructor(
             Thread.currentThread().interrupt()
             finish(null)
         }
+        return false
     }
 
     /** The channel is over for the callers; the socket is closed by [finish]. */

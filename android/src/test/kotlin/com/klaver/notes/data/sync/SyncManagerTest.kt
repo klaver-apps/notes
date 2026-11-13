@@ -289,6 +289,25 @@ class SyncManagerTest {
         assertEquals(SyncProblem.UNREACHABLE, status()?.problem)
     }
 
+    /**
+     * Sous-étape 23 (revue 22, remarque 12): the job and the app that comes on screen each opened a
+     * channel at the same moment; the computer closed the first one, and its session was lost (a
+     * job that says "not synchronised", a session that starts again). One session at a time with a
+     * device: the job waits for the session of the app when it is being opened.
+     */
+    @Test
+    fun `the job and the open app never synchronise with the same device at the same time`() {
+        pair()
+        manager.start()
+        repeat(8) { round ->
+            insert("À envoyer $round")
+            manager.onForeground()
+            assertTrue("round $round", runBlocking { manager.syncOnce(15_000) })
+            manager.onBackground()
+            await("channel closed") { status()?.connected == false }
+        }
+    }
+
     @Test
     fun `a computer that moved on the network is found again`() {
         val paired = pair()
@@ -313,6 +332,8 @@ class SyncManagerTest {
 
         computer.devices.remove(devices.local.id)
         await("pairing removed") { devices.paired.all().isEmpty() }
+        // Told on the open channel: the screen "Devices" says it (sous-étape 23)
+        await("the user is told") { forgotten.any { it.id == paired.id } }
         // Where the synchronisation stood is kept: paired again, it picks up there
         runBlocking { assertNotNull(database.getSyncDao().getDevice(paired.id)) }
         assertEquals("Reste sur le téléphone", title(identity))
