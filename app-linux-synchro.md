@@ -60,8 +60,9 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
   faite par opus, touche au code de la synchro et des bases de données ; cette revue relit en priorité et ligne à ligne la synchro
   (`SyncSession`, fusion, transport, `SyncManager`, `SyncService`) et les bases (migrations Room, base du PC, `importZip`)), présenter son rapport, corriger dans une nouvelle
   sous-étape, et ainsi de suite tant qu'il reste des anomalies à corriger. Les points « à discuter » de la revue restent à décider avec
-  l'utilisateur. Suite : 22 (revue fable) faite, 23 (corrections, fable / high), puis revue par **opus** (alternance des modèles entre
-  correction et revue, choix de l'utilisateur).
+  l'utilisateur. Suite : 22 (revue fable) faite, 23 (corrections, fable / high), puis revue par **opus** qui ne modifie aucun code et
+  écrit seulement un rapport ; ce rapport est ensuite **évalué par fable** (chaque anomalie confirmée par une preuve ou écartée), et
+  seules les anomalies confirmées par fable vont dans la sous-étape de corrections suivante (choix de l'utilisateur, 2026-11-13).
 - **Deux téléphones peuvent être branchés** : toujours `adb -s` et `ANDROID_SERIAL=$PIXEL7_SERIAL` (`installDebug` sans série installe
   partout). Pixel 9a : rien sans l'accord de l'utilisateur ; il décidera lui-même d'y installer la nouvelle version (base 13 → 15).
 - **Réponses et règles de l'utilisateur** :
