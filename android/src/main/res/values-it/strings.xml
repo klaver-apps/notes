@@ -92,7 +92,7 @@
     <string name="creation_date">Creata</string>
     <string name="daily">Giornaliera</string>
     <string name="data_in_public">Salvare i dati nella cartella pubblica</string>
-    <string name="data_in_public_message">Attivandolo, il database interno dell’app e i file allegati verranno spostati nella cartella pubblica dell’app (Android/media/com.klaver.notes). Abbinandolo con un’app di sincronizzazione file potrai così sincronizzare i dati di Notes tra dispositivi diversi.</string>
+    <string name="data_in_public_message">Attivandolo, il database interno dell’app e i file allegati verranno spostati nella cartella pubblica dell’app (Android/media/com.klaver.notes).</string>
     <string name="database">Database</string>
     <string name="database_dump_created">Dump grezzo del database creato in \'%1$s\'</string>
     <string name="date">Data</string>

@@ -100,7 +100,7 @@
     <string name="creation_date">Datum vytvoření</string>
     <string name="daily">Denně</string>
     <string name="data_in_public">Uložit data do veřejné složky</string>
-    <string name="data_in_public_message">Pokud tuto možnost povolíte, interní databáze aplikace a připojené soubory budou přesunuty do veřejné složky aplikace (Android/media/com.klaver.notes). V kombinaci s aplikacemi pro synchronizaci souborů to může být použito k synchronizaci dat Notes mezi více zařízeními.</string>
+    <string name="data_in_public_message">Pokud tuto možnost povolíte, interní databáze aplikace a připojené soubory budou přesunuty do veřejné složky aplikace (Android/media/com.klaver.notes).</string>
     <string name="database">Databáze</string>
     <string name="database_dump_created">Surový výpis databáze vytvořený v \'%1$s\'</string>
     <string name="date">Datum</string>

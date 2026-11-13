@@ -92,7 +92,7 @@
     <string name="creation_date">Erstellt</string>
     <string name="daily">Täglich</string>
     <string name="data_in_public">Daten in öffentlichen Ordner auslagern</string>
-    <string name="data_in_public_message">Wird dies aktiviert, werden die app-interne Datenbank und angehängte Dateien in einen öffentlichen Ordner ausgelagert (Android/media/com.klaver.notes). In Kombination mit Datei-Synchronisations Apps kann dies genutzt werden um Notes Daten zwischen mehrere Geräte zu synchronisieren.</string>
+    <string name="data_in_public_message">Wird dies aktiviert, werden die app-interne Datenbank und angehängte Dateien in einen öffentlichen Ordner ausgelagert (Android/media/com.klaver.notes).</string>
     <string name="database">Datenbank</string>
     <string name="database_dump_created">Roher Datenbank Dump in \'%1$s\' erstellt</string>
     <string name="date">Datum</string>

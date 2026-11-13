@@ -92,7 +92,7 @@
     <string name="creation_date">Đã tạo</string>
     <string name="daily">Hàng ngày</string>
     <string name="data_in_public">Lưu dữ liệu trên thư mục công cộng</string>
-    <string name="data_in_public_message">Bật chế độ này, cơ sở dữ liệu và các tệp đính kèm trong ứng dụng sẽ được di chuyển đến thư mục công cộng (Android/media/com.klaver.notes). Kết hợp với các ứng dụng đồng bộ tệp, có thể được sử dụng để đồng bộ dữ liệu của Notes giữa nhiều thiết bị.</string>
+    <string name="data_in_public_message">Bật chế độ này, cơ sở dữ liệu và các tệp đính kèm trong ứng dụng sẽ được di chuyển đến thư mục công cộng (Android/media/com.klaver.notes).</string>
     <string name="database">Cơ sở dữ liệu</string>
     <string name="database_dump_created">Bản sao lưu cơ sở dữ liệu thô được tạo trong \'%1$s\'</string>
     <string name="date">Ngày</string>

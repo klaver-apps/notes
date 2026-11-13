@@ -92,7 +92,7 @@
     <string name="creation_date">Створено</string>
     <string name="daily">Щодня</string>
     <string name="data_in_public">Зберігання даних у публічній папці</string>
-    <string name="data_in_public_message">Увімкнувши цю опцію, внутрішню базу даних застосунку та прикріплені файли буде переміщено до публічної папки застосунку (Android/media/com.klaver.notes). У поєднанні з застосунками для синхронізації файлів це можна використовувати для синхронізації даних Notes між кількома пристроями.</string>
+    <string name="data_in_public_message">Увімкнувши цю опцію, внутрішню базу даних застосунку та прикріплені файли буде переміщено до публічної папки застосунку (Android/media/com.klaver.notes).</string>
     <string name="database">База даних</string>
     <string name="database_dump_created">Необроблений дамп бази даних, створений у «»%1$s</string>
     <string name="date">Дата</string>

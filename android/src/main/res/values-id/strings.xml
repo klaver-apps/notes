@@ -92,7 +92,7 @@
     <string name="creation_date">Dibuat</string>
     <string name="daily">Setiap hari</string>
     <string name="data_in_public">Menyimpan data di folder publik</string>
-    <string name="data_in_public_message">Dengan mengaktifkan fitur ini, basis data internal aplikasi dan berkas-berkas yang terlampir akan dipindahkan ke folder publik aplikasi (Android/media/com.klaver.notes). Jika dipadukan dengan aplikasi sinkronisasi berkas, fitur ini dapat digunakan untuk menyinkronkan data Notes di antara beberapa perangkat.</string>
+    <string name="data_in_public_message">Dengan mengaktifkan fitur ini, basis data internal aplikasi dan berkas-berkas yang terlampir akan dipindahkan ke folder publik aplikasi (Android/media/com.klaver.notes).</string>
     <string name="database">Basis Data</string>
     <string name="database_dump_created">Salinan mentah basis data yang dibuat di \'%1$s\'</string>
     <string name="date">Tanggal</string>

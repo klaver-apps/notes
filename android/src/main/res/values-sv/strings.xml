@@ -92,7 +92,7 @@
     <string name="creation_date">Skapad</string>
     <string name="daily">Dagligen</string>
     <string name="data_in_public">Spara data i en offentlig mapp</string>
-    <string name="data_in_public_message">Om du aktiverar denna funktion kommer appens interna databas och bifogade filer att flyttas till appens offentliga mapp (Android/media/com.klaver.notes). Tillsammans med appar för filsynkronisering kan detta användas för att synkronisera Notes-data mellan flera enheter.</string>
+    <string name="data_in_public_message">Om du aktiverar denna funktion kommer appens interna databas och bifogade filer att flyttas till appens offentliga mapp (Android/media/com.klaver.notes).</string>
     <string name="database">Databas</string>
     <string name="database_dump_created">En rå databasdump skapad i \'%1$s\'</string>
     <string name="date">Datum</string>

@@ -92,7 +92,7 @@
     <string name="creation_date">Creado</string>
     <string name="daily">Diariamente</string>
     <string name="data_in_public">Guardar datos en carpeta pública</string>
-    <string name="data_in_public_message">Al habilitar esta opción, la base de datos interna de la aplicación se moverá al directorio público de la aplicación (Android/media/com.klaver.notes).\nEn combinación con aplicaciones de sincronización de archivos, esta opción se puede utilizar para sincronizar datos de Notes entre varios dispositivos.</string>
+    <string name="data_in_public_message">Al habilitar esta opción, la base de datos interna de la aplicación se moverá al directorio público de la aplicación (Android/media/com.klaver.notes).</string>
     <string name="database">Base de datos</string>
     <string name="database_dump_created">Volcado de la base de datos sin procesar creado en \'%1$s\'</string>
     <string name="date">Fecha</string>

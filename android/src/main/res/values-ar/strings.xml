@@ -92,7 +92,7 @@
     <string name="creation_date">تم الإنشاء</string>
     <string name="daily">يومي</string>
     <string name="data_in_public">تخزين البيانات في المجلد العام</string>
-    <string name="data_in_public_message">بتفعيل هذا الخيار، سيتم نقل قاعدة بيانات التطبيق الداخلية والملفات المرفقة إلى المجلد العام للتطبيق (Android/media/com.klaver.notes). وبالاقتران مع تطبيقات مزامنة الملفات، يمكن استخدام ذلك لمزامنة بيانات التطبيق بين عدة أجهزة.</string>
+    <string name="data_in_public_message">بتفعيل هذا الخيار، سيتم نقل قاعدة بيانات التطبيق الداخلية والملفات المرفقة إلى المجلد العام للتطبيق (Android/media/com.klaver.notes).</string>
     <string name="database">قاعدة البيانات</string>
     <string name="database_dump_created">نسخة احتياطية أولية لقاعدة البيانات تم إنشاؤها في \'%1$s\'</string>
     <string name="date">التاريخ</string>

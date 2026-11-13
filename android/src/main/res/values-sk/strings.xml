@@ -92,7 +92,7 @@
     <string name="creation_date">Vytvorené</string>
     <string name="daily">Každý deň</string>
     <string name="data_in_public">Uložiť údaje do verejnej zložky</string>
-    <string name="data_in_public_message">Ak túto funkciu povolíte, vnútorná databáza aplikácie a priložené súbory sa presunú do verejného priečinka aplikácie (Android/media/com.klaver.notes). V kombinácii s aplikáciami na synchronizáciu súborov to môžete využiť na synchronizáciu údajov aplikácie Notes medzi viacerými zariadeniami.</string>
+    <string name="data_in_public_message">Ak túto funkciu povolíte, vnútorná databáza aplikácie a priložené súbory sa presunú do verejného priečinka aplikácie (Android/media/com.klaver.notes).</string>
     <string name="database">Databáza</string>
     <string name="database_dump_created">Surový výpis databázy vytvorený v \'%1$s\'</string>
     <string name="date">Dátum</string>

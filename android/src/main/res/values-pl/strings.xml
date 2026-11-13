@@ -100,7 +100,7 @@
     <string name="creation_date">Utworzono</string>
     <string name="daily">Dziennie</string>
     <string name="data_in_public">Przechowuj dane w folderze publicznym</string>
-    <string name="data_in_public_message">Po włączeniu tej opcji wewnętrzna baza danych aplikacji i załączone pliki zostaną przeniesione do folderu publicznego aplikacji (Android/media/com.klaver.notes). W połączeniu z aplikacjami do synchronizacji plików można to wykorzystać do synchronizacji danych Notes między wieloma urządzeniami.</string>
+    <string name="data_in_public_message">Po włączeniu tej opcji wewnętrzna baza danych aplikacji i załączone pliki zostaną przeniesione do folderu publicznego aplikacji (Android/media/com.klaver.notes).</string>
     <string name="database">Baza danych</string>
     <string name="database_dump_created">Surowy zrzut bazy danych utworzony w „”%1$s</string>
     <string name="date">Data</string>
