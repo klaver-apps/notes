@@ -241,7 +241,13 @@ private fun WindowContent(
         // Les images des notes masquées, déchiffrées pour leurs cartes, ne restent pas en mémoire
         // une fois reverrouillées (sous-étape 21) : toutes oubliées, relues au besoin
         LaunchedEffect(lock, thumbnails) {
-            lock.hiddenNotesLocked.collect { locked -> if (locked) thumbnails?.clear() }
+            // Seulement quand elles se reverrouillent : pas au lancement (déjà verrouillées), où
+            // les images des autres cartes se chargent
+            var wasLocked = lock.hiddenNotesLocked.value
+            lock.hiddenNotesLocked.collect { locked ->
+                if (locked && !wasLocked) thumbnails?.clear()
+                wasLocked = locked
+            }
         }
         val snackbar = remember { SnackbarHostState() }
         val rootFocus = remember { FocusRequester() }
