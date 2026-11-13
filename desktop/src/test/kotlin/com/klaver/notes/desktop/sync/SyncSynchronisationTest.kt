@@ -52,12 +52,15 @@ class SyncSynchronisationTest {
     private val phoneDir = TestDataDir("notes-sync-phone")
     private val computer: NotesStorage = computerDir.open()
     private val phone: NotesStorage = phoneDir.open()
+    /** The clock of the service: when a device is forgotten, when what is kept for it expires. */
+    @Volatile private var now = System.currentTimeMillis()
     private val service =
         SyncService(
             computerDir.dir,
             SyncOptions(port = 0, discovery = false),
             computer.identityStore(),
             computer,
+            clock = { now },
         )
     private val control = ControlSocket(computerDir.dir, service, computer)
     private val phoneDevice = newPhone("Pixel")
@@ -458,6 +461,49 @@ class SyncSynchronisationTest {
         assertEquals(setOf(changed), computer.notes().keys)
         assertEquals(setOf(changed), phone.notes().keys)
         assertEquals("après", phone.notes().getValue(changed).body)
+    }
+
+    /**
+     * Sous-étape 23 (revue 22, remarque 8): what is kept for a forgotten phone (where the
+     * synchronisation stood, a copy of each note as a base, the traces of deletion held back for
+     * it) was kept for ever. It is erased once the phone has been forgotten for three months.
+     */
+    @Test
+    fun whatIsKeptForAForgottenPhoneIsErasedAfterThreeMonths() {
+        val paired = pair()
+        val kept = computer.database.writeBlocking { createNote(Note(title = "Gardée")).id }
+        val deleted = computer.database.writeBlocking { createNote(Note(title = "Supprimée")).id }
+        connect(paired).also { it.settle() }.runner.close()
+        waitUntil { !service.state.value.devices.single().connected }
+        assertEquals("ok", control.execute("forget ${phoneDevice.id}"))
+        // Deleted for good while the phone is forgotten: its trace waits for the phone
+        computer.database.writeBlocking { deleteNote(deleted) }
+        fun state() = computer.database.readBlocking { device(phoneDevice.id) }
+        fun base(id: String) = computer.database.readBlocking { noteBase(phoneDevice.id, id) }
+        fun trace() = computer.database.readBlocking { deletedNote(deleted) }
+
+        val day = 24 * 60 * 60 * 1000L
+        now += 89 * day
+        service.purgeTraces()
+        assertNotNull("kept for a phone that may come back", state())
+        assertNotNull(base(kept))
+        assertNotNull("the base of a note deleted since is kept with it", base(deleted))
+        assertNotNull(trace())
+
+        now += 2 * day
+        service.purgeTraces()
+        assertNull("erased after three months", state())
+        assertNull(base(kept))
+        assertNull(base(deleted))
+        assertNull("nobody waits for the trace any more", trace())
+        // The notes themselves are untouched
+        assertEquals("Gardée", computer.notes()[kept]?.title)
+
+        // Paired again after that: everything is compared again, nothing is lost
+        val again = pairAgain()
+        connect(again).settle()
+        assertEquals(computer.notes(), phone.notes())
+        assertEquals("Gardée", phone.notes()[kept]?.title)
     }
 
     @Test

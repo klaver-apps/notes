@@ -166,6 +166,22 @@ Aucune pendant la sous-étape.
     (« round 0 » : la tâche perdait son canal), vert après (3 passages).
   - Test fragile trouvé au passage : `SyncServiceTest.pairedDevicesAreStillThereAfterARestart` acceptait l'appairage avant que
     le PC ne l'ait affiché (rouge sous charge) : il attend maintenant la demande.
+- [x] 8. **Ce qui est gardé pour un appareil oublié** :
+  - **Délai d'expiration de trois mois** (`FORGOTTEN_DEVICE_KEPT_MILLIS`, 90 jours) : la liste des appareils
+    (`devices.json`, code commun `PairedDeviceStore`) garde quand un appareil a été oublié (`forgotten`, retiré s'il est
+    appairé de nouveau) ; passé le délai, ce que la base gardait pour lui est effacé (`resetDevice` sur le PC, `forgetDevice`
+    sur Android, dans `purgeTraces` : au lancement, à chaque changement des appareils, à chaque synchro terminée) et ne retient
+    plus la purge des traces. Un appareil gardé par une version d'avant est compté comme oublié à partir de maintenant. Réappairé
+    dans les trois mois : rien ne change (défaut de la 21 toujours corrigé). Après : tout est recomparé, sans perte (une
+    note supprimée définitivement entre-temps revient de l'autre appareil). Tests : `PairedDevicesTest` (2),
+    `SyncSynchronisationTest.whatIsKeptForAForgottenPhoneIsErasedAfterThreeMonths` (rouge quand rien n'est effacé, vert après ;
+    réappairé ensuite, rien n'est perdu), `SyncManagerTest` « what is kept for a computer forgotten is erased after three
+    months ». Texte du dialogue « Oublier » complété (en, fr : « dans les trois mois »).
+  - **Sauvegardes d'Android** : la copie de la base mise dans une sauvegarde ou un export (`copyDatabaseForBackup`) n'a plus
+    `SyncDevice`, `SyncNoteBase` ni `PendingAttachment` (vidées, puis `VACUUM` pour que rien ne reste dans les pages libres) ;
+    les identités des notes et des étiquettes restent. `BackupWithoutDeviceStateTest` : rouge avant (« SyncDevice expected 0
+    but was 1 »), vert après (le texte d'une base n'est plus dans le fichier ; restaurée, la note garde son identité).
+    Les sauvegardes du PC n'ont jamais contenu ces lignes.
 
 ## Questions pour l'utilisateur
 

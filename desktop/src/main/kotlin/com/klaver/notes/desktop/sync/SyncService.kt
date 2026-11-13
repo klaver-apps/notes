@@ -7,6 +7,7 @@ import com.klaver.notes.shared.sync.engine.SyncProgress
 import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
 import com.klaver.notes.shared.transport.DeviceKind
+import com.klaver.notes.shared.transport.FORGOTTEN_DEVICE_KEPT_MILLIS
 import com.klaver.notes.shared.transport.FilePairedDeviceStore
 import com.klaver.notes.shared.transport.IdentityStore
 import com.klaver.notes.shared.transport.LocalDevice
@@ -19,6 +20,7 @@ import com.klaver.notes.shared.transport.ServiceAdvert
 import com.klaver.notes.shared.transport.SyncConnection
 import com.klaver.notes.shared.transport.SyncServer
 import com.klaver.notes.shared.transport.SyncTransport
+import com.klaver.notes.shared.transport.expiredForgotten
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
@@ -124,6 +126,8 @@ class SyncService(
         Pkcs12IdentityStore(File(File(dataDir, SYNC_DIR), IDENTITY_FILE)),
     /** The data to synchronise; without it (tests of the transport) the channels stay idle. */
     private val storage: NotesStorage? = null,
+    /** Milliseconds: when a device is forgotten, and when what was kept for it is erased. */
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : AutoCloseable {
     private val syncDir = File(dataDir, SYNC_DIR)
     private val _state = MutableStateFlow(SyncState())
@@ -211,7 +215,7 @@ class SyncService(
             }
         val local = LocalDevice(identity, name, DeviceKind.DESKTOP)
         localId = local.id
-        val devices = FilePairedDeviceStore(File(syncDir, DEVICES_FILE))
+        val devices = FilePairedDeviceStore(File(syncDir, DEVICES_FILE), clock)
         this.devices = devices
         startSynchronisation(devices)
         devices.addListener { publish() }
@@ -294,7 +298,9 @@ class SyncService(
      * What the database keeps for a device (where the synchronisation stood, the bases, the traces
      * of deletion it has not got) is kept when it is forgotten (sous-étape 21): paired again, it
      * picks up where it stood, and a note deleted meanwhile on either side is deleted on the other
-     * one too. Forgotten for good, it only keeps the traces of deletion, which are small.
+     * one too. That lasts [FORGOTTEN_DEVICE_KEPT_MILLIS] (three months): a device that never comes
+     * back (given away, set up again) doesn't leave a copy of each note here for ever
+     * ([purgeTraces], sous-étape 23).
      */
     private fun startSynchronisation(devices: PairedDeviceStore) {
         val storage = storage ?: return
@@ -414,18 +420,42 @@ class SyncService(
      * needs them any more. They are kept as long as a device paired, or forgotten but kept
      * ([startSynchronisation]), has not got them, however long it stays away; a device paired that
      * never synchronised needs them all; without any device, none is needed.
+     *
+     * First, what is kept for a device forgotten for more than [FORGOTTEN_DEVICE_KEPT_MILLIS] is
+     * erased (where the synchronisation stood, the bases of the merges): it doesn't hold the traces
+     * back any more. Paired again after that, everything is compared again with it.
      */
-    private fun purgeTraces() {
+    internal fun purgeTraces() {
         val database = storage?.database ?: return
-        val paired = devices?.all().orEmpty().map { it.id }
+        val devices = devices ?: return
         try {
+            val kept = database.readBlocking { this.devices() }.map { it.device }
+            val expired =
+                try {
+                    devices.expiredForgotten(kept, clock())
+                } catch (e: IOException) {
+                    AppLog.warning("Appareils oubliés : la liste n'a pas pu être écrite", e)
+                    emptyList()
+                }
+            val paired = devices.all().map { it.id }
             database.writeBlocking {
-                val kept = this.devices().associateBy { it.device }
+                for (id in expired) resetDevice(id)
+                val states = this.devices().associateBy { it.device }
                 val upTo =
-                    (paired + kept.keys).minOfOrNull { kept[it]?.acknowledgedRevision ?: 0 }
+                    (paired + states.keys).minOfOrNull { states[it]?.acknowledgedRevision ?: 0 }
                         ?: revision()
                 purgeDeletedNotes(upTo)
                 purgeDeletedLabels(upTo)
+            }
+            for (id in expired) {
+                AppLog.info(
+                    "Appareil oublié depuis trois mois : ce qui était gardé pour $id est effacé"
+                )
+                try {
+                    devices.dropForgotten(id)
+                } catch (e: IOException) {
+                    AppLog.warning("Appareils oubliés : la liste n'a pas pu être écrite", e)
+                }
             }
         } catch (_: IllegalStateException) {
             // The app is stopping

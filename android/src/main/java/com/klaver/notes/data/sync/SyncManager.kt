@@ -22,10 +22,12 @@ import com.klaver.notes.shared.sync.engine.SyncFailure
 import com.klaver.notes.shared.sync.engine.SyncProgress
 import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
+import com.klaver.notes.shared.transport.FORGOTTEN_DEVICE_KEPT_MILLIS
 import com.klaver.notes.shared.transport.PairedDevice
 import com.klaver.notes.shared.transport.Refusal
 import com.klaver.notes.shared.transport.RefusedException
 import com.klaver.notes.shared.transport.SyncConnection
+import com.klaver.notes.shared.transport.expiredForgotten
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
@@ -593,9 +595,34 @@ class SyncManager(
      * needs them any more. They are kept as long as a device paired, or forgotten but kept
      * ([devicesChanged]), has not got them, however long it stays away; a device paired that never
      * synchronised needs them all; without any device, none is needed.
+     *
+     * First, what is kept for a device forgotten for more than [FORGOTTEN_DEVICE_KEPT_MILLIS]
+     * (three months) is erased (where the synchronisation stood, the bases of the merges: a copy of
+     * each note): a device that never comes back doesn't leave them here for ever, and doesn't hold
+     * the traces back any more (sous-étape 23). Paired again after that, everything is compared
+     * again with it.
      */
     private suspend fun purgeTraces(database: NotesDatabase, paired: Set<String>) {
         val dao = database.getSyncDao()
+        val expired =
+            try {
+                devices.paired.expiredForgotten(
+                    dao.getDevices().map { it.device },
+                    System.currentTimeMillis(),
+                )
+            } catch (e: IOException) {
+                Log.w(TAG, "Forgotten devices: the list could not be written", e)
+                emptyList()
+            }
+        for (id in expired) {
+            dao.forgetDevice(id)
+            Log.i(TAG, "Forgotten for three months: what was kept for a device is erased")
+            try {
+                devices.paired.dropForgotten(id)
+            } catch (e: IOException) {
+                Log.w(TAG, "Forgotten devices: the list could not be written", e)
+            }
+        }
         val kept = dao.getDevices().associateBy { it.device }
         val upTo =
             (paired + kept.keys).minOfOrNull { kept[it]?.acknowledgedRevision ?: 0 }
