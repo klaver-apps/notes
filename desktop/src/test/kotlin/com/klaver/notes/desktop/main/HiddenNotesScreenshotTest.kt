@@ -72,6 +72,14 @@ class HiddenNotesScreenshotTest {
             runOnIdle { then(model) }
             if (model.hiddenType.value == NoteType.LIST) {
                 awaitCard(MainTestData.id("Idées de cadeaux"))
+            } else {
+                // The image of a hidden note is read each time, off the thread of the interface
+                // (never kept): the capture waits for it (seen without it once, sous-étape 23)
+                waitUntil(timeoutMillis = TIMEOUT) {
+                    onAllNodesWithTag(CARD_IMAGE_TAG, useUnmergedTree = true)
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
             }
             waitForIdle()
             onNodeWithTag(APP_ROOT_TAG).captureRoboImage("$name.png")
