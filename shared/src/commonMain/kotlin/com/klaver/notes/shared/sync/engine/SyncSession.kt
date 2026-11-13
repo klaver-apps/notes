@@ -428,6 +428,8 @@ class SyncSession(
             notes = notes.take(count)
             more = true
         }
+        // (a store never says "more" without a note: LocalChanges.moreNotes)
+        check(!more || notes.isNotEmpty()) { "More notes changed, and none was given" }
         val upTo = if (more) notes.last().revision else local.revision
         val deleted = local.deleted.filter { it.revision <= upTo }
         if (upTo > sendSince) sendSince = upTo
