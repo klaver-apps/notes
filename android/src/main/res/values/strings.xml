@@ -593,7 +593,7 @@
     <string name="sync_pairing_busy">Another pairing is in progress on this device</string>
     <string name="sync_device_unreachable">Can\'t reach this device</string>
     <string name="sync_forget_device">Forget %1$s?</string>
-    <string name="sync_forget_device_message">Notes will no longer synchronise with this device.</string>
+    <string name="sync_forget_device_message">Notes will no longer synchronise with this device. Paired again, it picks up where it stopped: the notes deleted meanwhile are deleted on it too.</string>
     <string name="sync_forget">Forget</string>
     <string name="sync_forgotten_by_device">%1$s has forgotten this phone: pair it again</string>
     <string name="sync_local_network_permission">Notes needs access to the local network to find your devices</string>

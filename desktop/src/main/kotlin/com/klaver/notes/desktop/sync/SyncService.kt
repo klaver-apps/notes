@@ -279,15 +279,17 @@ class SyncService(
     // --- Synchronisation ---
 
     /**
-     * What the database keeps for the devices: forgotten with a device that is not paired any more,
-     * now and each time one is forgotten. Then follows the changes of this computer, to send them
-     * to the devices connected.
+     * Follows the changes of this computer, to send them to the devices connected.
+     *
+     * What the database keeps for a device (where the synchronisation stood, the bases, the traces
+     * of deletion it has not got) is kept when it is forgotten (sous-étape 21): paired again, it
+     * picks up where it stood, and a note deleted meanwhile on either side is deleted on the other
+     * one too. Forgotten for good, it only keeps the traces of deletion, which are small.
      */
     private fun startSynchronisation(devices: PairedDeviceStore) {
         val storage = storage ?: return
         val database = storage.database
         var paired = devices.all().mapTo(HashSet()) { it.id }
-        database.writeBlocking { retainDevices(paired) }
         for (state in database.readBlocking { this.devices() }) {
             state.lastSyncTimestamp?.let { lastSync[state.device] = it }
         }
@@ -300,16 +302,6 @@ class SyncService(
                 lastSync -= id
                 problems -= id
                 progress -= id
-            }
-            // On a thread of its own: the listener can be called by the interface
-            if (forgotten.isNotEmpty()) {
-                scope.launch {
-                    try {
-                        database.write { forgotten.forEach(::forgetDevice) }
-                    } catch (_: IllegalStateException) {
-                        // The app is stopping
-                    }
-                }
             }
         }
         database.editing.addListener(editingListener)
@@ -401,17 +393,20 @@ class SyncService(
     }
 
     /**
-     * Forgets the traces of deletion that every paired device has acknowledged: nobody needs them
-     * any more. They are kept as long as a paired device has not got them, however long it stays
-     * away; without any paired device, none is needed.
+     * Forgets the traces of deletion that every device ever synchronised has acknowledged: nobody
+     * needs them any more. They are kept as long as a device paired, or forgotten but kept
+     * ([startSynchronisation]), has not got them, however long it stays away; a device paired that
+     * never synchronised needs them all; without any device, none is needed.
      */
     private fun purgeTraces() {
         val database = storage?.database ?: return
         val paired = devices?.all().orEmpty().map { it.id }
         try {
             database.writeBlocking {
+                val kept = this.devices().associateBy { it.device }
                 val upTo =
-                    paired.minOfOrNull { device(it)?.acknowledgedRevision ?: 0 } ?: revision()
+                    (paired + kept.keys).minOfOrNull { kept[it]?.acknowledgedRevision ?: 0 }
+                        ?: revision()
                 purgeDeletedNotes(upTo)
                 purgeDeletedLabels(upTo)
             }

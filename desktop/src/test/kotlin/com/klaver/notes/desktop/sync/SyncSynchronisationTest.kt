@@ -86,6 +86,11 @@ class SyncSynchronisationTest {
 
     private fun pair(): PairedDevice {
         service.start()
+        return pairAgain()
+    }
+
+    /** Pairs the phone with the computer that runs already. */
+    private fun pairAgain(): PairedDevice {
         assertEquals("ok", control.execute("pairing open"))
         val session = client.pair(address)
         session.accept()
@@ -351,22 +356,45 @@ class SyncSynchronisationTest {
         assertNull(service.state.value.devices.single().filePercent)
     }
 
+    /**
+     * A device forgotten then paired again picks up where it stood (review of the sous-étape 20,
+     * anomaly 6): what was deleted for good meanwhile, on either side, is deleted on the other one
+     * too, and never comes back; what changed meanwhile arrives. The computer used to forget
+     * everything of the phone: paired again, both compared everything without a base, and a note
+     * deleted while they were apart came back.
+     */
     @Test
-    fun forgottenPhoneLeavesNothingBehindAndStartsAgainWhenPairedAgain() {
+    fun aForgottenPhonePairedAgainPicksUpWhereItStoodAndNothingDeletedComesBack() {
         val paired = pair()
-        val id = computer.database.writeBlocking { createNote(Note(title = "Gardée")).id }
+        val (deletedHere, deletedThere, changed) =
+            computer.database.writeBlocking {
+                Triple(
+                    createNote(Note(title = "Supprimée sur l'ordinateur")).id,
+                    createNote(Note(title = "Supprimée sur le téléphone")).id,
+                    createNote(Note(title = "Changée", body = "avant")).id,
+                )
+            }
         val session = connect(paired)
         session.settle()
-        assertEquals(1, computer.database.readBlocking { devices() }.size)
-        assertNotNull(computer.database.readBlocking { noteBase(phoneDevice.id, id) })
+        assertNotNull(computer.database.readBlocking { noteBase(phoneDevice.id, changed) })
 
         assertTrue(service.forget(phoneDevice.id))
         session.ended.poll(10, TimeUnit.SECONDS) ?: error("The session goes on")
-        waitUntil { computer.database.readBlocking { devices() }.isEmpty() }
-        assertNull(computer.database.readBlocking { noteBase(phoneDevice.id, id) })
-        // The notes stay on both devices
-        assertNotNull(computer.notes()[id])
-        assertNotNull(phone.notes()[id])
+        waitUntil { phoneDevices.all().isEmpty() }
+        // The notes stay on both devices; what the computer knows of the phone is kept
+        assertEquals(3, phone.notes().size)
+        assertNotNull(computer.database.readBlocking { noteBase(phoneDevice.id, changed) })
+
+        // Apart
+        computer.database.writeBlocking { deleteNote(deletedHere) }
+        phone.database.writeBlocking { deleteNote(deletedThere) }
+        computer.database.writeBlocking { updateNote(changed) { it.copy(body = "après") } }
+
+        val again = connect(pairAgain())
+        again.settle()
+        assertEquals(setOf(changed), computer.notes().keys)
+        assertEquals(setOf(changed), phone.notes().keys)
+        assertEquals("après", phone.notes().getValue(changed).body)
     }
 
     @Test

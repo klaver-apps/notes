@@ -88,22 +88,7 @@ class SyncManagerTest {
                 .also { NotesDatabase.postInstance(it) }
         File(application.filesDir, "sync").deleteRecursively()
         devices = TestComputer.phoneDevices(application, discovery)
-        manager =
-            SyncManager(
-                application,
-                devices,
-                newDiscovery = { discovery },
-                onLocalNetwork = { true },
-                timings =
-                    SyncManager.Timings(
-                        graceMillis = 1_500,
-                        lingerMillis = 100,
-                        retryMillis = 100,
-                        retryMaxMillis = 300,
-                        discoveryMillis = 800,
-                        backgroundDebounceMillis = 50,
-                    ),
-            )
+        manager = newManager()
         collector.launch { manager.forgotten.collect { forgotten += it } }
         // The computer synchronises each phone that opens a channel, as the desktop app does
         thread(isDaemon = true) {
@@ -135,6 +120,24 @@ class SyncManagerTest {
         File(application.filesDir, "sync").deleteRecursively()
         File(application.filesDir, "test-identity.p12").delete()
     }
+
+    /** The manager of the app, as it is made at each start of the app. */
+    private fun newManager() =
+        SyncManager(
+            application,
+            devices,
+            newDiscovery = { discovery },
+            onLocalNetwork = { true },
+            timings =
+                SyncManager.Timings(
+                    graceMillis = 1_500,
+                    lingerMillis = 100,
+                    retryMillis = 100,
+                    retryMaxMillis = 300,
+                    discoveryMillis = 800,
+                    backgroundDebounceMillis = 50,
+                ),
+        )
 
     private val address
         get() = InetSocketAddress(InetAddress.getLoopbackAddress(), computer.server.port)
@@ -310,14 +313,61 @@ class SyncManagerTest {
 
         computer.devices.remove(devices.local.id)
         await("pairing removed") { devices.paired.all().isEmpty() }
-        await("nothing kept for it") {
-            runBlocking { database.getSyncDao().getDevice(paired.id) == null }
-        }
+        // Where the synchronisation stood is kept: paired again, it picks up there
+        runBlocking { assertNotNull(database.getSyncDao().getDevice(paired.id)) }
         assertEquals("Reste sur le téléphone", title(identity))
         assertEquals(emptyMap<String, DeviceSyncStatus>(), manager.status.value)
     }
 
+    /**
+     * The phone forgot the computer, a note was deleted for good on the phone meanwhile, then the
+     * devices were paired again (review of the sous-étape 20, anomaly 6). The phone forgot all it
+     * knew of the computer: both compared everything without a base, and the note came back from
+     * the computer. Kept, the synchronisation picks up where it stood.
+     */
+    @Test
+    fun `a computer forgotten then paired again picks up where it stood, nothing deleted comes back`() {
+        val paired = pair()
+        val deleted = insert("Supprimée pendant l'oubli")
+        val kept = insert("Gardée")
+        manager.start()
+        manager.onForeground()
+        await("up to date") { status()?.upToDate == true }
+        assertEquals("Supprimée pendant l'oubli", computerStore.note(deleted)?.title)
+
+        // "Forget" of the screen "Devices": the computer is told
+        devices.client.forget(paired)
+        await("the computer told") { computer.devices.all().isEmpty() }
+        await("nothing shown for it") { manager.status.value.isEmpty() }
+        // Deleted for good on the phone while they are apart, as the bin does
+        val deletedId = runBlocking { database.getSyncDao().getNoteBySyncId(deleted)!!.id }
+        runBlocking { database.getBaseNoteDao().delete(deletedId) }
+        runBlocking { assertTrue(database.getSyncDao().getDeletedNote(deleted) != null) }
+        // The app started again meanwhile, without a paired device (before the sous-étape 21 it
+        // then purged every trace of deletion and forgot all it knew of the computer; since, both
+        // are kept and the wait goes to its end)
+        manager.close()
+        manager = newManager()
+        manager.start()
+        val end = System.currentTimeMillis() + RESTART_WAIT_MILLIS
+        while (
+            runBlocking { database.getSyncDao().getDeletedNote(deleted) } != null &&
+                System.currentTimeMillis() < end
+        ) {
+            Thread.sleep(20)
+        }
+        computerStore.put(kept, Note(title = "Gardée, changée sur le PC"))
+
+        pair()
+        manager.onForeground()
+        await("up to date again") { status()?.upToDate == true }
+        await("deleted on the computer too") { computerStore.note(deleted) == null }
+        assertNull(title(deleted))
+        await("the change of the computer") { title(kept) == "Gardée, changée sur le PC" }
+    }
+
     private companion object {
+        const val RESTART_WAIT_MILLIS = 3_000L
         const val COMPUTER_NOTE = "computernote00000000000000000001"
 
         fun sha256(content: ByteArray): String =
