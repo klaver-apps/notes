@@ -358,22 +358,21 @@ class NotesRestore(private val storage: NotesStorage) {
         // The files written by this restore: those no note has at the end are deleted
         val created = ArrayList<Pair<AttachmentKind, String>>()
         try {
-            val (keptIds, knownLabels) =
-                database.readBlocking {
-                    val kept = HashSet<String>()
-                    for (note in content.notes) {
-                        val id = note.syncId ?: continue
-                        if (id.isSyncId() && note(id) == null && deletedNote(id) == null) {
-                            kept.add(id)
-                        }
+            val keptIds = database.readBlocking {
+                val kept = HashSet<String>()
+                for (note in content.notes) {
+                    val id = note.syncId ?: continue
+                    if (id.isSyncId() && note(id) == null && deletedNote(id) == null) {
+                        kept.add(id)
                     }
-                    kept to labels().map { it.value }.toSet()
                 }
+                kept
+            }
             val total = content.notes.sumOf { it.note.attachmentNames().size }
             var done = 0
             progress(BackupProgress(0, total))
             val taken = HashSet<String>()
-            val prepared =
+            var prepared =
                 content.notes.map { backup ->
                     // Two notes of a backup never have the same identity; if they did, one keeps it
                     val keepsIdentity = backup.syncId in keptIds && taken.add(backup.syncId!!)
@@ -383,51 +382,71 @@ class NotesRestore(private val storage: NotesStorage) {
                             progress(BackupProgress(++done, total))
                             restored
                         }
-                    Prepared(backup, note, if (keepsIdentity) backup.syncId!! else newSyncId())
+                    val id = if (keepsIdentity) backup.syncId!! else newSyncId()
+                    Prepared(backup, note, id, keepsIdentity)
                 }
             val duplicates = if (checkDuplicates) NoteDuplicates(storage) else null
             var corrupted = content.corrupted
             var skipped = 0
             var inserted = 0
-            database.writeBlocking {
-                duplicates?.load(allNotes())
-                // The notes of the backup by their id there, for the links between them: the note
-                // restored, or the note of this computer it duplicates
-                val finalIds = HashMap<Long, String>()
-                val toWrite = ArrayList<Prepared>()
-                for (item in prepared) {
-                    val duplicate = duplicates?.claim(item.note)
-                    if (duplicate != null) {
-                        finalIds[item.backup.originalId] = duplicate
-                        skipped++
-                    } else {
-                        finalIds[item.backup.originalId] = item.id
-                        toWrite.add(item)
-                    }
-                }
-                for (item in toWrite) {
-                    try {
-                        putNote(item.id, item.note.withLinks { finalIds[it] })
-                        inserted++
-                    } catch (e: IllegalArgumentException) {
-                        AppLog.warning("Note de la sauvegarde non restaurée : ${e.message}")
-                        corrupted++
-                    }
-                }
-                // After the notes: a restore that fails before leaves no label without notes
-                // Shown in the order of the backup (the highest order first, then by text), above
-                // the labels of this computer: the last one shown is added first
-                val shown =
-                    content.labels.sortedWith(
-                        compareByDescending<BackupLabel> { it.order }.thenBy { it.value }
-                    )
-                for (label in shown.asReversed()) {
-                    if (label.value in knownLabels) continue
-                    val id =
-                        label.syncId?.takeIf {
-                            it.isSyncId() && labelById(it) == null && deletedLabel(it) == null
+            while (true) {
+                // The identities are decided in the transaction that writes: a note that came
+                // under one of them while the files were restored (the synchronisation doesn't
+                // wait for a restore) is never written over
+                val known = database.writeBlocking {
+                    val known =
+                        prepared
+                            .filter { it.keepsIdentity }
+                            .filter { note(it.id) != null || deletedNote(it.id) != null }
+                            .mapTo(HashSet()) { it.id }
+                    if (known.isNotEmpty()) return@writeBlocking known
+                    duplicates?.load(allNotes())
+                    // The notes of the backup by their id there, for the links between them:
+                    // the note restored, or the note of this computer it duplicates
+                    val finalIds = HashMap<Long, String>()
+                    val toWrite = ArrayList<Prepared>()
+                    for (item in prepared) {
+                        val duplicate = duplicates?.claim(item.note)
+                        if (duplicate != null) {
+                            finalIds[item.backup.originalId] = duplicate
+                            skipped++
+                        } else {
+                            finalIds[item.backup.originalId] = item.id
+                            toWrite.add(item)
                         }
-                    if (id != null) addLabel(label.value, id) else addLabel(label.value)
+                    }
+                    for (item in toWrite) {
+                        try {
+                            putNote(item.id, item.note.withLinks { finalIds[it] })
+                            inserted++
+                        } catch (e: IllegalArgumentException) {
+                            AppLog.warning("Note de la sauvegarde non restaurée : ${e.message}")
+                            corrupted++
+                        }
+                    }
+                    // After the notes: a restore that fails before leaves no label without
+                    // notes. Shown in the order of the backup (the highest order first, then
+                    // by text), above the labels of this computer: the last one shown is added
+                    // first
+                    val knownLabels = labels().mapTo(HashSet()) { it.value }
+                    val shown =
+                        content.labels.sortedWith(
+                            compareByDescending<BackupLabel> { it.order }.thenBy { it.value }
+                        )
+                    for (label in shown.asReversed()) {
+                        if (label.value in knownLabels) continue
+                        val id =
+                            label.syncId?.takeIf {
+                                it.isSyncId() && labelById(it) == null && deletedLabel(it) == null
+                            }
+                        if (id != null) addLabel(label.value, id) else addLabel(label.value)
+                    }
+                    emptySet()
+                }
+                if (known.isEmpty()) break
+                // Known since: restored as other notes, each with files of its own
+                prepared = prepared.map { item ->
+                    if (item.keepsIdentity && item.id in known) another(item, created) else item
                 }
             }
             return NotesImportResult(inserted, skipped, corrupted)
@@ -436,7 +455,36 @@ class NotesRestore(private val storage: NotesStorage) {
         }
     }
 
-    private class Prepared(val backup: BackupNote, val note: Note, val id: String)
+    private class Prepared(
+        val backup: BackupNote,
+        val note: Note,
+        val id: String,
+        val keepsIdentity: Boolean,
+    )
+
+    /**
+     * [item], which was to keep its identity, as another note: a new identity, and a copy of its
+     * own of each of its files (the note that has its identity now names the same files).
+     */
+    private fun another(
+        item: Prepared,
+        created: MutableList<Pair<AttachmentKind, String>>,
+    ): Prepared {
+        val note =
+            item.note.withFiles { kind, name ->
+                val copy = AttachmentStore.newAttachmentName(name.substringAfterLast('.', ""))
+                try {
+                    attachments.copy(kind, name, copy)?.let {
+                        created.add(kind to copy)
+                        copy
+                    }
+                } catch (e: IOException) {
+                    AppLog.warning("Pièce jointe non copiée : ${e.message}")
+                    null
+                }
+            }
+        return Prepared(item.backup, note, newSyncId(), keepsIdentity = false)
+    }
 
     /**
      * The name on this computer of the file [name] of a restored note, `null` if the note loses it:

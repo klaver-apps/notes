@@ -131,6 +131,12 @@ Aucune pendant la sous-étape.
     (« Zéro Un Deux », « Trois » perdu), vert après ; « a note opened in its editor while its merge is computed is not
     written » : rouge avant (écrite sous l'éditeur), vert après ; `SyncReview22Test.aNoteOpenedInItsEditorWhile…` : rouge
     avant, vert après.
+- [x] 3. **Note reçue pendant la restauration d'une sauvegarde sur le PC** (`NotesRestore.restore`) : l'identité est décidée
+  dans la transaction qui écrit. Une note arrivée entre-temps sous une identité que la sauvegarde devait garder (ou supprimée
+  entre-temps) n'est jamais écrasée : la note de la sauvegarde devient une autre note (nouvelle identité, copie à elle de
+  chacun de ses fichiers), ou est écartée si c'est un doublon. Les étiquettes connues sont lues dans la même transaction.
+  `RestoreReview22Test` : 2 tests (sans et avec fichier) rouges avant (« the note received was written over by the backup »),
+  verts après.
 
 ## Questions pour l'utilisateur
 
