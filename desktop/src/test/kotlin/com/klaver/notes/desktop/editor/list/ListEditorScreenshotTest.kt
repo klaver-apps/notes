@@ -100,15 +100,18 @@ class ListEditorScreenshotTest {
             }
         }
 
-    /** A task dragged right, over a task: it would land as its subtask. */
+    /**
+     * A task dragged right where it is (moved up or down, it stays a task: 17f): it would land as a
+     * subtask of the task above.
+     */
     @Test
     fun draggingIndentedDark() =
         capture("List_dragging_indented_dark", dark = true) {
             onNodeWithTag(LIST_HANDLE_TAG + ListIds.BANK).performMouseInput {
                 moveTo(center)
                 press()
-                moveBy(Offset(0f, 20f))
-                moveBy(Offset(40f, 28f))
+                moveBy(Offset(0f, 12f))
+                moveBy(Offset(40f, -8f))
             }
         }
 
