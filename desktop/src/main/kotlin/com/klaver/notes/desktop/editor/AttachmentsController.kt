@@ -64,12 +64,16 @@ class AttachmentsController(
     /** The titles of the file dialogs, in the language of the window. */
     class Texts(val addImages: String, val attachFile: String, val saveAs: String)
 
-    /** The images of the editor, bigger than those of the cards. */
+    /**
+     * The images of the editor, bigger than those of the cards. Those of a hidden note are never
+     * kept: nothing of them stays in memory but what is on screen (sous-étape 23).
+     */
     val thumbnails =
         Thumbnails(
             attachments.store,
             maxWidth = Thumbnails.EDITOR_WIDTH,
             capacity = Thumbnails.EDITOR_CAPACITY,
+            mayKeep = { !state.note.hidden },
         )
 
     /** The images shown alone in the whole window. */
@@ -78,6 +82,7 @@ class AttachmentsController(
             attachments.store,
             maxWidth = Thumbnails.VIEWER_WIDTH,
             capacity = Thumbnails.VIEWER_CAPACITY,
+            mayKeep = { !state.note.hidden },
         )
 
     /** Files being added: how many are done, of how many; `null` when none. */

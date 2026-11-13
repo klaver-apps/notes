@@ -243,6 +243,11 @@ private fun WindowContent(
         val searchFocus = remember { FocusRequester() }
         var searchRequest by remember { mutableIntStateOf(0) }
         FeedbackSnackbars(model, snackbar)
+        // Une note masquée depuis (ici, dans l'éditeur ou par la synchro) : ses miniatures, lues
+        // quand elle était parmi les autres, ne restent pas en mémoire
+        LaunchedEffect(model, thumbnails) {
+            if (thumbnails != null) model.hiddenImages.collect { thumbnails.forget(it) }
+        }
 
         val handler: (KeyEvent) -> Boolean = { event ->
             // Locked: nothing of the app answers the keyboard
