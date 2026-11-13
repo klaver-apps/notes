@@ -106,12 +106,17 @@ class TestComputer(name: String = "Computer") : AutoCloseable {
 
     companion object {
         const val WAIT_SECONDS = 10L
+        /**
+         * Long enough under load (a full run of the tests, sous-étape 21): with 2 s to connect, 5 s
+         * for the handshake and 1 s for the last frame, a phone that "forgets" a computer could not
+         * tell it, and the tests that wait for it failed. No test here waits for these delays.
+         */
         val TEST_TIMINGS =
             TransportTimings(
-                connectMillis = 2_000,
-                handshakeMillis = 5_000,
+                connectMillis = 10_000,
+                handshakeMillis = 20_000,
                 pairingMillis = 20_000,
-                closeMillis = 1_000,
+                closeMillis = 5_000,
             )
 
         /** The phone under test: its identity in a file, as the Keystore is not there in tests. */

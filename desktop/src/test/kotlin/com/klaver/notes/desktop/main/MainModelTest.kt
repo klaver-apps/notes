@@ -135,8 +135,20 @@ class MainModelTest {
 
     @Test
     fun theNotesWithoutLabel() {
+        // The notes of the folder Notes without a label, notes and lists, never a hidden one
+        val expected = runBlocking {
+            data.database.read { allNotes() }
+        }
+            .filter {
+                it.note.folder == NoteFolder.NOTES && it.note.labels.isEmpty() && !it.note.hidden
+            }
+            .map { it.id }
+            .toSet()
+        assertTrue(expected.isNotEmpty())
         model.showRoot(Screen.Unlabeled)
-        val notes = await(model.notes) { it != null && it.isNotEmpty() }!!
+        // The list shown until then (the overview) may still be there a moment: the one of the
+        // screen comes after it
+        val notes = await(model.notes) { notes -> notes?.map { it.id }?.toSet() == expected }!!
         assertTrue(notes.all { it.note.labels.isEmpty() })
         assertTrue(notes.any { it.note.type == NoteType.LIST })
     }

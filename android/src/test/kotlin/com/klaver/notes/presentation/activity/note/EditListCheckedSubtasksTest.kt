@@ -50,6 +50,8 @@ import org.robolectric.annotation.SQLiteMode
 class EditListCheckedSubtasksTest {
 
     companion object {
+        private const val SAVE_TIMEOUT_MILLIS = 15_000L
+
         @JvmStatic
         @BeforeClass
         fun beforeClass() {
@@ -198,11 +200,19 @@ class EditListCheckedSubtasksTest {
         assertTrue(holder(5).itemView.height > 0)
         assertEquals(0, holder(1).itemView.height)
 
-        // Saved folded
+        // Saved folded: in the background once the editor is closed, which can take more than a
+        // few frames under load (a full run of the tests)
         activity.finish()
         controller.pause().stop().destroy()
-        frames()
-        val saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(id)!! }
+        val deadline = System.currentTimeMillis() + SAVE_TIMEOUT_MILLIS
+        var saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(id)!! }
+        while (
+            !saved.items.first { it.body == "Market" }.collapsed &&
+                System.currentTimeMillis() < deadline
+        ) {
+            frames()
+            saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().get(id)!! }
+        }
         assertTrue(saved.items.first { it.body == "Market" }.collapsed)
         assertFalse(saved.items.first { it.body == "Milk" }.collapsed)
 

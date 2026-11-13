@@ -20,6 +20,7 @@ import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
 import java.sql.SQLException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -302,13 +303,14 @@ class MainModel(
     private fun setBackStack(stack: List<Screen>) {
         val wasInHiddenNotes = _backStack.value.any { it is Screen.HiddenNotes }
         val inHiddenNotes = stack.any { it is Screen.HiddenNotes }
-        _backStack.value = stack
-        _screen.value = stack.last()
         if (wasInHiddenNotes != inHiddenNotes) {
-            // Their search is their own
+            // Their search is their own. Emptied before the screen is shown: a word typed as soon
+            // as it is shown is never emptied after
             keyword.value = ""
             searchFolder.value = NoteFolder.NOTES
         }
+        _backStack.value = stack
+        _screen.value = stack.last()
         // Leaving the hidden notes locks them again, as on Android
         if (wasInHiddenNotes && !inHiddenNotes) lock.lockHiddenNotes()
     }
@@ -605,7 +607,9 @@ class MainModel(
      * of the settings).
      */
     private fun followSettings() {
-        scope.launch {
+        // The settings as they are now read here, before the model is used: a tab chosen at once
+        // is never put back by a late first reading of the settings
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             settings.values.collect {
                 val view = settings[AppSettings.View]
                 val sort =
