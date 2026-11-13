@@ -62,7 +62,8 @@ Il n'y a pas de flavor `foss` : les tâches sont `assembleDebug`, `installDebug`
 # Régénérer les schémas Room (après migration)
 ./gradlew kspDebugKotlin
 
-# Tout vérifier (Android, :shared, :desktop), environ 13 min
+# Tout vérifier (Android, :shared, :desktop), environ 13 min. Les tests de :shared passent après ceux des apps
+# (shared/build.gradle.kts) : TransportReview22Test occupe tous les processeurs une demi-minute
 ./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test \
   :desktop:verifyRoborazziJvm :desktop:check --continue
 ```

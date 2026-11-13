@@ -55,6 +55,14 @@ fun org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler.jvmCommonLibrarie
 
 ktfmt { kotlinLangStyle() }
 
+// Les tests du transport sous charge (TransportReview22Test) occupent tous les processeurs une
+// demi-minute, pour chacune des deux cibles. Lancés en même temps que les tests des apps
+// (org.gradle.parallel), ils ralentissent des tests qui dépendent du temps. Dans une commande qui
+// lance aussi ceux des apps, les tests de :shared attendent donc qu'ils aient fini (sous-étape 25).
+tasks.withType<Test>().configureEach {
+    mustRunAfter(":android:testDebugUnitTest", ":desktop:test")
+}
+
 // Utilisée par le hook .scripts/pre-commit (chemins relatifs à ce module)
 tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
     source = project.fileTree(projectDir)
