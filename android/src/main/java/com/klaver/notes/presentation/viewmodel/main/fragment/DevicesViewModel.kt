@@ -132,7 +132,8 @@ class DevicesViewModel(
     /**
      * A device says on an open channel that it has forgotten this phone (the pairing is removed by
      * then): the user is told, as when a channel is refused (sous-étape 23). Without the
-     * synchronisation of the app only, which tells it itself ([SyncManager.forgotten]).
+     * synchronisation of the app only, which keeps it until any screen tells it
+     * ([SyncManager.forgottenBy], `tellForgottenBy`).
      */
     private val forgottenListener: (PairedDevice) -> Unit = { device ->
         _messages.tryEmit(DevicesMessage(R.string.sync_forgotten_by_device, device.name))
@@ -162,11 +163,6 @@ class DevicesViewModel(
                 manager.status.collect {
                     syncStatus = it
                     refresh()
-                }
-            }
-            viewModelScope.launch {
-                manager.forgotten.collect {
-                    _messages.tryEmit(DevicesMessage(R.string.sync_forgotten_by_device, it.name))
                 }
             }
         }

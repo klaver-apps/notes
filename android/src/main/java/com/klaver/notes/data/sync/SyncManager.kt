@@ -44,11 +44,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -164,10 +161,28 @@ class SyncManager(
     /** Where the synchronisation stands with each paired device. */
     val status: StateFlow<Map<String, DeviceSyncStatus>> = _status.asStateFlow()
 
-    private val _forgotten = MutableSharedFlow<PairedDevice>(extraBufferCapacity = EVENTS)
+    private val notices = context.getSharedPreferences(NOTICES, Context.MODE_PRIVATE)
+    private val _forgottenBy =
+        MutableStateFlow(notices.getStringSet(FORGOTTEN_BY, null).orEmpty().sorted())
 
-    /** A device that turned this phone away: it has forgotten it, the pairing is removed. */
-    val forgotten: SharedFlow<PairedDevice> = _forgotten.asSharedFlow()
+    /**
+     * The names of the devices that have forgotten this phone (they turned it away, or said so on
+     * an open channel: the pairing is removed), until a screen has told the user ([forgottenTold]).
+     * Kept, and from one start of the app to the next: learnt by a job while Notes is closed, or
+     * while no screen listens, it is still told (sous-étape 25).
+     */
+    val forgottenBy: StateFlow<List<String>> = _forgottenBy.asStateFlow()
+
+    /** The user was told that the devices [names] have forgotten this phone. */
+    fun forgottenTold(names: Collection<String>) = changeForgottenBy { it - names.toSet() }
+
+    private fun changeForgottenBy(change: (Set<String>) -> Set<String>) {
+        synchronized(notices) {
+            val names = change(_forgottenBy.value.toSet())
+            notices.edit().putStringSet(FORGOTTEN_BY, names).apply()
+            _forgottenBy.value = names.sorted()
+        }
+    }
 
     /** Whether the manager follows the app ([start] was called): the screens then read [status]. */
     @Volatile
@@ -215,7 +230,9 @@ class SyncManager(
             try {
                 // A device that says on the open channel that it has forgotten this phone: told
                 // like one that turns it away (sous-étape 23)
-                devices.client.addForgottenListener { _forgotten.tryEmit(it) }
+                devices.client.addForgottenListener { device ->
+                    changeForgottenBy { it + device.name }
+                }
             } catch (e: IOException) {
                 Log.w(TAG, "Identity of the phone unreadable", e)
             }
@@ -508,7 +525,7 @@ class SyncManager(
             Refusal.UNPAIRED -> {
                 // It has forgotten this phone: nothing is left to keep here
                 try {
-                    if (devices.paired.remove(id)) _forgotten.tryEmit(device)
+                    if (devices.paired.remove(id)) changeForgottenBy { it + device.name }
                 } catch (e: IOException) {
                     Log.w(TAG, "Device not removed", e)
                 }
@@ -775,7 +792,9 @@ class SyncManager(
     companion object {
         private const val TAG = "NotesSync"
         private const val TRACE_TAG = "NotesSyncTrace"
-        private const val EVENTS = 4
+        /** Preferences of what is still to tell the user: not settings, never exported. */
+        private const val NOTICES = "sync_notices"
+        private const val FORGOTTEN_BY = "forgotten_by"
         private const val NANOS_PER_MILLI = 1_000_000L
         private const val OPENING_POLL_MILLIS = 50L
 

@@ -49,6 +49,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowEnvironment
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowToast
 
 /**
  * When the phone synchronises ([SyncManager]): the app on screen, the app left, and the jobs. The
@@ -68,7 +69,6 @@ class SyncManagerTest {
     private val discovery = FakeDeviceDiscovery()
     private val sessions = CopyOnWriteArrayList<SyncRunner>()
     private val collector = CoroutineScope(Dispatchers.Unconfined)
-    private val forgotten = CopyOnWriteArrayList<PairedDevice>()
     @Volatile private var stopped = false
 
     @Before
@@ -90,7 +90,6 @@ class SyncManagerTest {
         File(application.filesDir, "sync").deleteRecursively()
         devices = TestComputer.phoneDevices(application, discovery)
         manager = newManager()
-        collector.launch { manager.forgotten.collect { forgotten += it } }
         // The computer synchronises each phone that opens a channel, as the desktop app does
         thread(isDaemon = true) {
             while (!stopped) {
@@ -399,11 +398,52 @@ class SyncManagerTest {
         computer.devices.remove(devices.local.id)
         await("pairing removed") { devices.paired.all().isEmpty() }
         // Told on the open channel: the screen "Devices" says it (sous-étape 23)
-        await("the user is told") { forgotten.any { it.id == paired.id } }
+        await("the user is to be told") { manager.forgottenBy.value == listOf(paired.name) }
         // Where the synchronisation stood is kept: paired again, it picks up there
         runBlocking { assertNotNull(database.getSyncDao().getDevice(paired.id)) }
         assertEquals("Reste sur le téléphone", title(identity))
         assertEquals(emptyMap<String, DeviceSyncStatus>(), manager.status.value)
+    }
+
+    /**
+     * Revue 24, remark 3 (`app-linux-synchro/24-rapport-revue.md`), corrected by the sous-étape 25:
+     * the message "… has forgotten this phone" was an event that only the screen "Devices" read
+     * while it was open. Learnt by a job while Notes is closed (or on any other screen), the
+     * pairing was removed without a word, ever. It is now kept until a screen tells it, also after
+     * the process of the job is gone.
+     */
+    @Test
+    fun `a computer that forgot the phone while no screen was there is told once a screen is`() {
+        pair()
+        insert("Du téléphone")
+        manager.start()
+        assertTrue(runBlocking { manager.syncOnce(15_000) })
+        // Forgotten on the computer; the next job of the phone is turned away, Notes closed
+        computer.devices.remove(devices.local.id)
+        runBlocking { manager.syncOnce(15_000) }
+        await("pairing removed") { devices.paired.all().isEmpty() }
+
+        assertEquals(listOf("Computer"), manager.forgottenBy.value)
+        // Still to tell once the process of the job is gone
+        manager.close()
+        manager = newManager()
+        assertEquals(listOf("Computer"), manager.forgottenBy.value)
+
+        // Notes is opened: told on its screen, once
+        application.tellForgottenBy(manager)
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            "Computer has forgotten this phone: pair it again",
+            ShadowToast.getTextOfLatestToast(),
+        )
+        assertEquals(emptyList<String>(), manager.forgottenBy.value)
+        ShadowToast.reset()
+        application.tellForgottenBy(manager)
+        ShadowLooper.idleMainLooper()
+        assertNull(ShadowToast.getLatestToast())
+        manager.close()
+        manager = newManager()
+        assertEquals(emptyList<String>(), manager.forgottenBy.value)
     }
 
     /**
@@ -424,7 +464,7 @@ class SyncManagerTest {
         assertEquals(Refusal.UNAVAILABLE, computer.refusals.poll(10, TimeUnit.SECONDS))
         await("said unreachable") { status()?.problem == SyncProblem.UNREACHABLE }
         assertEquals(listOf(paired.id), devices.paired.all().map { it.id })
-        assertEquals(emptyList<PairedDevice>(), forgotten.toList())
+        assertEquals(emptyList<String>(), manager.forgottenBy.value)
 
         // The list can be read again: the synchronisation goes on, nothing was to pair again
         computer.devices.readable = true
