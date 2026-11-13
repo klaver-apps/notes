@@ -70,6 +70,10 @@ Vérifier sur le Pixel 7 avec la liste préparée.
 
 <!-- rempli par le sous-agent -->
 
+État (en cours) : commit `wip` 74e46eec : correction Android (`ListItemDragCallback`) et PC (`ListDrag`), tests rouges avant et
+verts après (4 Android, 4 PC) ; restent : cas des éléments de hauteurs différentes (tests de chaque partie), suite complète,
+Pixel 7, notes finales.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
