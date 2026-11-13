@@ -488,15 +488,26 @@ scenario_conflit() {
 }
 
 scenario_simultane() {
-    step "Modifications simultanées (en direct : les deux changements se croisent sur le canal)"
+    step "Modifications simultanées (la même note ouverte et modifiée des deux côtés en même temps)"
     phone_open
     local id expected
     id=$(phone create title "Simultanée" body "milieu" | jq -r .id)
     wait_for 5 "note arrivée sur le PC" pc_has "$id" .body milieu
-    # Les deux en même temps, sans attendre l'autre
+    # Ouverte dans l'éditeur des deux côtés (chaque éditeur tient sa note, comme l'app : ce que
+    # l'autre envoie attend sa fermeture), modifiée des deux côtés, puis refermée en même temps
+    phone edit-begin id "$id" >/dev/null
+    pc "edit begin $id" >/dev/null
     phone append id "$id" body "fin (téléphone)" >/dev/null &
     local writer=$!
     pc_change "$id" '.body = "début (PC)\nmilieu" | .modifiedTimestamp = 11'
+    wait $writer
+    sleep 3
+    if phone_has "$id" .body $'milieu\nfin (téléphone)' && pc_has "$id" .body $'début (PC)\nmilieu'; then
+        pass "pendant l'édition, aucun des deux n'est réécrit par l'autre"
+    else fail "une note ouverte a été réécrite pendant l'édition"; fi
+    phone edit-end id "$id" >/dev/null &
+    writer=$!
+    pc "edit end $id" >/dev/null
     wait $writer
     expected=$'début (PC)\nmilieu\nfin (téléphone)'
     wait_for 10 "les deux modifications sont sur le PC" pc_has "$id" .body "$expected"
@@ -742,10 +753,13 @@ scenario_rappels() {
     wait_for 5 "rappel du PC sur le téléphone, même heure" phone_has "$pc_id" '.reminders[0].dateTime' "$at"
     phone_alarm() { adb -s "$SERIAL" shell dumpsys alarm | tr -d '\r' | grep -A3 "$PACKAGE" | grep -q "origWhen $1"; }
     wait_for 10 "alarme posée sur le téléphone pour ce rappel" phone_alarm "$at"
-    phone delete id "$pc_id" >/dev/null
+    # Supprimée sur le PC : le téléphone retire l'alarme en recevant la suppression
+    pc "note delete $pc_id" >/dev/null
+    wait_for 5 "note du rappel supprimée sur le PC, supprimée sur le téléphone" phone_lacks "$pc_id"
+    if phone_alarm "$at"; then fail "l'alarme du rappel supprimé sur le PC reste sur le téléphone"; else
+        pass "alarme retirée du téléphone avec la note supprimée sur le PC"
+    fi
     phone delete id "$id" >/dev/null
-    wait_for 5 "notes des rappels supprimées sur le PC" pc_lacks "$pc_id"
-    if phone_alarm "$at"; then fail "l'alarme du rappel supprimé reste sur le téléphone"; else pass "alarme retirée avec la note"; fi
 }
 
 scenario_arriere-plan() {
@@ -759,7 +773,19 @@ scenario_arriere-plan() {
     wait_for 20 "canal fermé une fois l'app quittée" not_connected
     sleep 2
     id=$(phone create title "App en arrière-plan" | jq -r .id)
-    wait_for 60 "modification faite app fermée : envoyée par une tâche, sans ouvrir l'app" pc_has "$id" .title "App en arrière-plan"
+    # Sur un Wi-Fi mesuré (partage de connexion), Android ne lance pas la tâche (réseau non mesuré
+    # demandé) : la note part à la prochaine ouverture de Notes, ce qui n'est pas un échec
+    if adb -s "$SERIAL" shell cmd wifi status | grep -q "Metered hint: true"; then
+        local start=$SECONDS
+        while [ $((SECONDS - start)) -lt 60 ] && ! pc_has "$id" .title "App en arrière-plan"; do sleep 1; done
+        if pc_has "$id" .title "App en arrière-plan"; then pass "modification faite app fermée : envoyée par une tâche ($((SECONDS - start)) s)"; else
+            echo "  (Wi-Fi mesuré : la tâche de fond attend un Wi-Fi non mesuré, la modification faite app fermée n'est pas partie : attendu)"
+            phone_open
+            wait_for 10 "et elle part à l'ouverture de Notes" pc_has "$id" .title "App en arrière-plan"
+        fi
+    else
+        wait_for 60 "modification faite app fermée : envoyée par une tâche, sans ouvrir l'app" pc_has "$id" .title "App en arrière-plan"
+    fi
 }
 
 scenario_periodique() {

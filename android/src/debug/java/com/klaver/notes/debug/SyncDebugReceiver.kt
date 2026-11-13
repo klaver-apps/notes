@@ -36,6 +36,7 @@ import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.backup.exportAsZip
 import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importZip
+import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.deleteAttachments
 import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.getCurrentAudioDirectory
@@ -303,8 +304,9 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             "bin" -> ok().also { notes.move(longArrayOf(note().id), Folder.DELETED) }
             "delete" ->
                 ok().also {
-                    // As "Delete forever" does: the note, then its files
+                    // As the app does: its alarms, the note, then its files
                     val stored = note()
+                    app.cancelPinAndReminders(listOf(stored))
                     notes.delete(stored.id)
                     app.deleteAttachments(listOf(stored))
                 }
