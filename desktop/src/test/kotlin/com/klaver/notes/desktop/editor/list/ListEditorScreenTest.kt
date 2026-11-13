@@ -661,6 +661,86 @@ class ListEditorScreenTest {
             awaitItems(data, id, *bankAfterCheese)
         }
 
+    /** "Banque", then a task long enough to take several lines, then "Poste". */
+    private val mixedTexts =
+        listOf(
+            "Marché",
+            "Banque",
+            "Assurance : relevés de compte, chéquier, carte, rendez-vous avec la conseillère, " +
+                "virement du loyer, attestation pour la mutuelle, résiliation de l'ancien " +
+                "contrat, déclaration du sinistre, photos du dégât des eaux, devis du plombier, " +
+                "facture de la réparation, courrier recommandé, relance au bout d'un mois",
+            "Poste",
+        )
+
+    private val mixed =
+        Note(type = NoteType.LIST, title = "Courses", items = mixedTexts.map { NoteItem(it) })
+
+    /** The heights of the rows of "Banque" (1), of the long task (2) and of "Poste" (3). */
+    private fun ComposeUiTest.mixedHeights(): Triple<Float, Float, Float> {
+        val heights =
+            (1..3).map {
+                onNodeWithTag(LIST_ROW_TAG + it, useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .height
+            }
+        assertTrue("several lines", heights[1] > 2 * heights[0])
+        return Triple(heights[0], heights[1], heights[2])
+    }
+
+    @Test
+    fun aTaskMovedByHalfItsHeightTowardATallerOneThePointerDriftingRightStaysATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, mixed)
+            val (bankHeight, longHeight, _) = mixedHeights()
+            // Down by more than half its height, not yet past the long task (half its height), the
+            // pointer drifting right: moved, not dropped where it was
+            val pointer = Pointer(this, 1)
+            pointer.pickUp()
+            val dy = bankHeight * 0.75f
+            assertTrue(12f + dy < longHeight / 2)
+            pointer.moveBy(dy, dx = 32f)
+            pointer.release()
+            leave(model)
+            awaitItems(data, id, *mixedTexts.toTypedArray())
+        }
+
+    @Test
+    fun aTallTaskMovedPastAShorterOneAndBackThePointerDriftingRightStaysATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, mixed)
+            val (_, longHeight, posteHeight) = mixedHeights()
+            // Past "Poste" (half its height) at once, less than half its own height, then back
+            val pointer = Pointer(this, 2)
+            pointer.pickUp()
+            val dy = posteHeight * 0.75f
+            assertTrue(12f + dy < longHeight / 2)
+            pointer.moveBy(dy, dx = 32f)
+            pointer.moveBy(-dy)
+            pointer.release()
+            leave(model)
+            awaitItems(data, id, *mixedTexts.toTypedArray())
+        }
+
+    @Test
+    fun aTallTaskLetGoAsSoonAsItPassedAShorterOneThePointerDriftingRightLandsAsATask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data, mixed)
+            val (_, longHeight, posteHeight) = mixedHeights()
+            // Past "Poste" by a single move of the pointer, then let go. (The screen gives the
+            // pointer again once the items slid aside are laid out, before the release: the drop
+            // right after the move is in ListDragTest)
+            val pointer = Pointer(this, 2)
+            pointer.pickUp()
+            val dy = posteHeight * 0.75f
+            assertTrue(12f + dy < longHeight / 2)
+            pointer.moveBy(dy, dx = 32f)
+            pointer.release()
+            leave(model)
+            awaitItems(data, id, "Marché", "Banque", "Poste", mixedTexts[2])
+        }
+
     /** The items whose text field has the focus. */
     private fun ComposeUiTest.focusedItems(): List<String> =
         onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { node ->

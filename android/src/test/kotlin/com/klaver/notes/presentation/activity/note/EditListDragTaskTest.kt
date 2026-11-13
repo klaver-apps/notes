@@ -225,6 +225,17 @@ class EditListDragTaskTest {
             }
         }
 
+        /**
+         * Moves the finger by [dy] and [dx] at once, in a single touch event (a fast finger), and
+         * lets the list draw once.
+         */
+        fun jumpBy(dy: Float, dx: Float = 0f) {
+            fingerX += dx
+            fingerY += dy
+            touch(MotionEvent.ACTION_MOVE)
+            draw()
+        }
+
         /** The indent of a subtask: the finger drifting right by as much would indent an item. */
         val indent: Float
             get() = activity.resources.getDimension(R.dimen.list_item_indent)
@@ -628,6 +639,99 @@ class EditListDragTaskTest {
 
             assertEquals(banqueAfterFromagerie, editor.items())
             assertEquals(editor.items(), editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    /** "Banque", then a task long enough to take several lines, then "Poste". */
+    private val mixed =
+        listOf(
+            "Marché",
+            "Banque",
+            "Assurance : relevés de compte, chéquier, carte, rendez-vous avec la conseillère, " +
+                "virement du loyer, attestation pour la mutuelle, résiliation de l'ancien " +
+                "contrat, déclaration du sinistre, photos du dégât des eaux, devis du plombier",
+            "Poste",
+        )
+
+    private val long = mixed[2]
+
+    /** The heights of the rows of "Banque", of the long task and of "Poste", as laid out. */
+    private fun Editor.heights(): Triple<Int, Int, Int> {
+        val heights = listOf("Banque", long, "Poste").map { holder(it).itemView.height }
+        assertTrue("several lines: $heights", heights[1] > 2 * heights[0])
+        return Triple(heights[0], heights[1], heights[2])
+    }
+
+    @Test
+    fun `a task moved by half its height toward a taller one, the finger drifting right, stays a task`() {
+        val editor = open(insertList(mixed))
+        try {
+            val (banqueHeight, longHeight, _) = editor.heights()
+            val banque = editor.pickUp("Banque")
+            // Down by more than half its height, not yet past the long task (half its height), the
+            // finger drifting right: moved, not dropped where it was
+            editor.moveBy(banqueHeight * 0.75f, dx = editor.indent)
+            assertTrue(banqueHeight * 0.75f < longHeight / 2f)
+            frames()
+            editor.draw()
+            assertEquals("shown indented", 0f, banque.itemView.translationX)
+            editor.release()
+            editor.settle()
+
+            assertEquals(mixed, editor.items())
+            assertEquals(mixed, editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a tall task moved past a shorter one and back, the finger drifting right, stays a task`() {
+        val editor = open(insertList(mixed))
+        try {
+            val (_, longHeight, posteHeight) = editor.heights()
+            val task = editor.pickUp(long)
+            // Past "Poste" (half its height) at once, less than half its own height
+            val dy = posteHeight * 0.75f
+            assertTrue(dy < longHeight / 2f)
+            editor.jumpBy(dy, dx = editor.indent)
+            // The next frames: the item passed over "Poste"
+            editor.draw()
+            frames()
+            editor.draw()
+            assertEquals("shown indented", 0f, task.itemView.translationX)
+            // Back where it was: moved, not dropped where it was
+            editor.jumpBy(-dy)
+            frames()
+            editor.draw()
+            editor.release()
+            editor.settle()
+
+            assertEquals(mixed, editor.items())
+            assertEquals(mixed, editor.shown())
+        } finally {
+            editor.close()
+        }
+    }
+
+    @Test
+    fun `a tall task let go as soon as it passed a shorter one, the finger drifting right, lands as a task`() {
+        val editor = open(insertList(mixed))
+        try {
+            val (_, longHeight, posteHeight) = editor.heights()
+            editor.pickUp(long)
+            // Past "Poste" by a single touch event, let go before the list is drawn again
+            val dy = posteHeight * 0.75f
+            assertTrue(dy < longHeight / 2f)
+            editor.jumpBy(dy, dx = editor.indent)
+            editor.release()
+            editor.settle()
+
+            val expected = listOf("Marché", "Banque", "Poste", long)
+            assertEquals(expected, editor.items())
+            assertEquals(expected, editor.shown())
         } finally {
             editor.close()
         }
