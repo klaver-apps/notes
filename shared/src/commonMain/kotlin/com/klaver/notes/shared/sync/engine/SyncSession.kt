@@ -399,12 +399,20 @@ class SyncSession(
         return Outgoing(SyncFormat.encode(message), bytes)
     }
 
+    /**
+     * The revision of this device as its hello tells it, read once: the other device judges from
+     * that number whether this database went back, and this device must judge from the same one. A
+     * device that writes between its hello and the hello it reads would else conclude alone that
+     * nothing happened (sous-étape 25).
+     */
+    private val toldRevision: Long by lazy(LazyThreadSafetyMode.NONE) { store.revision() }
+
     private fun hello(): SyncHello {
         val state = store.peerState(peer)
         return SyncHello(
             device = localDevice,
             database = store.databaseId(),
-            revision = store.revision(),
+            revision = toldRevision,
             received = state?.receivedRevision ?: 0,
             receivedDatabase = state?.databaseId,
             sent = state?.sentRevision,
@@ -630,7 +638,7 @@ class SyncSession(
         val neverSent = state.sentRevision?.let { peerSeen > it } ?: false
         val startedAgain =
             (hello.receivedDatabase != null && hello.receivedDatabase != store.databaseId()) ||
-                hello.received > store.revision() ||
+                hello.received > toldRevision ||
                 (tells && neverSent) ||
                 (tells && hello.acknowledged > state.receivedRevision)
         // One of the two devices kept nothing of the other (forgotten, then paired again)
