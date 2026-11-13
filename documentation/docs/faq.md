@@ -20,7 +20,7 @@ If you still want to donate to support me as a developer, feel free to donate vi
 
 ### What devices does Notes support?
 
-Notes supports Android devices running Android 7.0 (Nougat, API level 24) and above.
+Notes supports Android devices running Android 16 (API level 36) and above. A companion app runs on Linux computers (64-bit, Debian-based distributions), see [Install the Linux App](linux-app/installation.mdx).
 
 ### Where can I download Notes?
 
@@ -35,6 +35,7 @@ Notes is a personal fork of NotallyX and is not published in app stores. The ori
 ### Where are my notes stored?
 
 Your notes are stored locally on your device. Notes does not upload your data to any cloud service unless you explicitly use a cloud storage service to back up your notes.
+If you pair your phone with the Linux app, your notes are also stored on your computer, encrypted, and travel directly between the two devices on your local network.
 
 ### Does Notes collect any data about me?
 
@@ -57,8 +58,9 @@ Yes, you can use the backup and restore feature to transfer your notes to a new 
 
 ### Can I sync my notes across multiple devices?
 
-Notes doesn't include built-in sync functionality. However, you can use third-party cloud storage services to sync your backup files across devices.
-See [Settings](settings.mdx)
+Yes, between your phone and your Linux computers: Notes synchronises them directly over your local network, without a server, an account or the Internet. See [Pairing and Synchronisation](linux-app/pairing-and-sync.mdx).
+
+There is no synchronisation between two phones, and no synchronisation over the Internet. You can still copy your backup files between devices with a cloud storage service, see [Backups](features/backups.mdx).
 
 ### Can I recover deleted notes?
 

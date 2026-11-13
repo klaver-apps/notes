@@ -1,0 +1,91 @@
+---
+title: ⌨️ Using the Linux App
+description: The window, the editor and the keyboard shortcuts of the Linux app
+sidebar_position: 3
+---
+
+# Using the Linux App
+
+The Linux app works like Notes on your phone, with a mouse and a keyboard. This page lists what differs and the keyboard shortcuts.
+
+## The main window
+
+- The overview has the **Notes** and **Lists** tabs, a search bar and the chips of your labels, as on the phone. The **Reminders** chip opens the list of your reminders.
+- The menu **⋮** of the search bar opens **Edit labels**, **Archived**, **Deleted**, **Hidden notes** and **Settings**. The view button next to it chooses the grid or the list and the sort order, which are kept in the settings.
+- **Select notes** with a right click or Ctrl+click; Shift+click selects a range. The selection menu pins, colors, labels, archives, deletes, hides or exports the selected notes.
+- Most actions show **Undo** for a few seconds after them.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+N | New note in the current tab (Ctrl+Shift+N: the other type, list or note) |
+| Ctrl+F | Search |
+| Ctrl+1 / Ctrl+2 | Notes tab / Lists tab |
+| Ctrl+A | Select all the notes of the screen |
+| Delete | Delete the selected notes |
+| Ctrl+Z | Undo the last action (while **Undo** is shown) |
+| Escape | Leave the selection or the search, or go back |
+| Alt+← | Go back |
+| Ctrl+Q | Quit Notes (see [System tray](./installation.mdx#system-tray-and-closing-the-window)) |
+
+## The editor
+
+The editor has the same top bar (back, pin, menu **⋮**) and bottom bar (text formatting **Aa**, colors, **+** for attachments, undo, redo) as on the phone. A note is saved one second after your last change, when you leave it, and with Ctrl+S. A new note is only created once you type something in it.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+B / Ctrl+I | Bold / italic |
+| Ctrl+E | Monospace |
+| Ctrl+Shift+X | Strikethrough |
+| Ctrl+K | Add or change a link |
+| Ctrl+M | Remove the formatting |
+| Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y | Undo / redo |
+| Ctrl+F | Search in the note |
+| Ctrl+S | Save now |
+| Escape | Close the search or the panel, then the editor |
+
+Ctrl+click on a link opens it. Placing the cursor in a link shows a bubble to open, copy, change or remove it. **Link Note** (under **+**) adds a link to another note.
+
+## Lists
+
+Lists follow the same rules as on the phone: subtasks, checked items moved to the bottom, folded subtasks, and the **⋮** actions to check, uncheck or delete the checked items.
+
+| Shortcut | Action |
+| --- | --- |
+| Enter | New item after this one |
+| Backspace in an empty item | Delete the item |
+| Tab / Shift+Tab | Make a subtask / make a task again |
+| Alt+↑ / Alt+↓ | Move the item up / down |
+| Ctrl+Enter | Check or uncheck the item |
+| ↑ / ↓ | Previous / next item |
+
+With the mouse, drag an item by its handle (shown when the pointer is over it). Dragging it to the right, without moving it, makes it a subtask; a task moved to another place stays a task.
+
+## Attachments
+
+The **+** button of the editor adds images, files and audio recordings. You can also drop files from your file manager onto the editor.
+
+- Images are shown above the title; a click opens them full size.
+- Files are listed under the title; a click opens them with the application of your desktop.
+- Audio recordings use the format of the phone (AAC in an `.m4a` file), so that each device plays the recordings of the other one. Recording and playing need `ffmpeg`, which the package installs.
+- An attachment that is still on its way from your phone shows **Waiting for the synchronisation**, then appears.
+
+Attachments are stored encrypted. A file you open with another application is decrypted to a private folder in memory, which is emptied when Notes stops.
+
+## Settings
+
+**⋮ › Settings** has the settings of the phone that make sense on a computer:
+
+- **Appearance**: theme, accent color, and the language of the app (by default, the language of your session).
+- **Backups**: see [Backups on the Linux App](./backups.mdx).
+- **Synchronisation**: the **Devices** screen, see [Pairing and Synchronisation](./pairing-and-sync.mdx).
+- **Security**: see [Hidden Notes and App Lock](./hidden-notes.mdx).
+- **Reminders**: see [Reminders on the Linux App](./reminders.mdx).
+- **Desktop**: system tray and start with the session, see [Install the Linux App](./installation.mdx).
+- **Advanced**: where the data folder is.
+- **Settings**: export, import and reset the settings. A settings file exported by the phone can be imported on the computer, and the other way round.
+
+## Related Features
+
+- [Rich Text Formatting](../features/rich-text.mdx): Formatting works the same on both devices
+- [Task Lists and Subtasks](../features/task-lists.mdx): The rules of the lists
+- [Labels and Organization](../features/labels.mdx): Labels, colors and pins

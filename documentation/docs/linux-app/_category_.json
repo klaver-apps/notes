@@ -1,0 +1,9 @@
+{
+  "label": "🐧 Linux App",
+  "position": 4,
+  "collapsible": false,
+  "link": {
+    "type": "generated-index",
+    "description": "Notes for your Linux computer: the same notes and lists as on your phone, synchronised directly on your local network, without a server."
+  }
+}

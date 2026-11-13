@@ -1,0 +1,113 @@
+---
+title: 💻 Install the Linux App
+description: Install Notes on a Linux computer, start it with your session and keep it in the system tray
+sidebar_position: 1
+---
+
+# Install the Linux App
+
+Notes also runs on Linux computers. The Linux app has the features of the Android app (rich text notes, task lists with subtasks, labels, colors, attachments, audio recordings, hidden notes, reminders, backups) and the same look. It keeps its notes **in sync with your phone over your local network**, directly between the two devices: there is no server and no account.
+
+:::info What the Linux app does not have
+Widgets, notes pinned to the status bar, launcher shortcuts and text recognition (OCR) only exist on the phone. Exporting a note to PDF is not available either: export it to HTML and print it from your browser.
+:::
+
+## Requirements
+
+- A 64-bit (amd64) Debian-based distribution recent enough to provide `libasound2t64` or `libasound2`, such as Debian 13 or Ubuntu 24.04.
+- A desktop with a system tray (StatusNotifierItem). The app is made for **KDE Plasma 6**, on Wayland or X11 (it runs through XWayland).
+- Optional but recommended:
+  - **KDE Wallet** keeps the key that encrypts your notes. Without a wallet, the key is kept in a file that only you can read.
+  - A **polkit authentication agent** (included with Plasma), to open hidden notes with the password of your session.
+  - **`kdialog`** or **`zenity`**, for the native file dialogs (a simpler dialog is used otherwise).
+
+The package installs `ffmpeg` (audio recordings) and `polkitd` (hidden notes) as dependencies. The Java runtime is included in the package: you don't need to install Java.
+
+## Install the package
+
+The Linux app is distributed as a Debian package, `notes-desktop_<version>_amd64.deb`. Install it with `apt`, which also installs its dependencies:
+
+```bash
+sudo apt install ./notes-desktop_<version>_amd64.deb
+```
+
+The package installs:
+
+| Where | What |
+| --- | --- |
+| `/usr/bin/notes-desktop` | The command that starts Notes |
+| `/usr/lib/notes-desktop` | The app and its own Java runtime |
+| `/usr/share/applications/com.klaver.notes.desktop` | The entry **Notes** of the application menu, with a **New note** action |
+| `/usr/share/icons/hicolor/scalable/apps/com.klaver.notes.svg` | The icon |
+| `/usr/share/polkit-1/actions/com.klaver.notes.policy` | The polkit actions used to unlock hidden notes and the app |
+
+### Build the package yourself
+
+There is no published package yet: build it from the repository. You need what the project needs to build (see [Contributing](../contributing.md)) and, for the package, a full JDK 21 with `jlink`, its `jmods` and `jpackage`, for example the JetBrains Runtime 21 SDK installed with [mise](https://mise.jdx.dev/):
+
+```bash
+mise install java@jetbrains-21.0.11-b1163.125
+./gradlew :desktop:packageDebian
+sudo apt install ./desktop/build/package/notes-desktop_<version>_amd64.deb
+```
+
+The build finds that JDK by itself. To use another one, pass `-Pnotes.packageJdk=<folder>` or set `NOTES_PACKAGE_JDK=<folder>`.
+
+## First launch
+
+1. Open **Notes** from the application menu.
+2. The first time, Notes creates its data folder and a key to encrypt it. If KDE Wallet asks whether Notes may use it (or asks for the wallet password), accept: the key is kept there.
+3. The window opens on an empty overview. The Notes icon also appears in the system tray (on Plasma, it may be among the hidden icons, behind the ^ arrow).
+
+Your notes are now ready to be [synchronised with your phone](./pairing-and-sync.mdx).
+
+## System tray and closing the window
+
+Notes lives in the system tray, like a messaging app: **closing the window keeps Notes running in the background**, so that your phone can synchronise with it at any time and reminders are notified.
+
+- **Left click** on the icon: shows the window again.
+- **Right click** on the icon: **Open Notes**, **New note**, the state of the synchronisation with each paired device, and **Quit Notes**.
+- **Ctrl+Q** in the window, or **Quit Notes** in the menu of the icon: stops Notes completely (the synchronisation stops too).
+- Opening Notes again from the application menu while it runs brings back its window: Notes never runs twice.
+
+To make the close button quit Notes instead, turn off **Settings › Desktop › Keep running after closing the window**. Without a system tray (some desktops don't have one), closing the window always quits Notes.
+
+## Start with the session
+
+To have Notes ready in the system tray as soon as you log in, turn on **Settings › Desktop › Start with the session**. Notes then starts without opening its window. If KDE Wallet is not open yet when Notes starts, Notes waits for it for up to 15 minutes instead of giving up.
+
+This option is only available when Notes is installed from its package. It adds the file `~/.config/autostart/com.klaver.notes.desktop`, and removes it when you turn the option off.
+
+## Where your data is
+
+| Where | What |
+| --- | --- |
+| `~/.local/share/com.klaver.notes/notes.db` | Your notes, in a database encrypted as a whole |
+| `~/.local/share/com.klaver.notes/attachments/` | Images, files and recordings, each file encrypted |
+| `~/.local/share/com.klaver.notes/settings.json` | Your settings |
+| `~/.local/share/com.klaver.notes/sync/` | The key of this computer for the synchronisation and the list of paired devices |
+| `~/.local/share/com.klaver.notes/logs/notes-desktop.log` | The log, useful to report a problem |
+| KDE Wallet, folder **Notes** | The key that encrypts the database and the attachments |
+
+**Settings › Advanced › Data folder** shows where the data folder is. To use another folder, start Notes with `notes-desktop --data-dir <folder>` or set the variable `NOTES_DATA_DIR`.
+
+:::caution Keep the key with the data
+The database and the attachments can only be read with their key. If you move your data folder to another computer, or if your wallet is reset, the notes can't be read any more. Keep [backups](./backups.mdx) of your notes: a backup can always be restored, on the computer or on your phone.
+:::
+
+## Uninstall
+
+1. Turn off **Settings › Desktop › Start with the session** (or delete `~/.config/autostart/com.klaver.notes.desktop`).
+2. Remove the package:
+
+```bash
+sudo apt remove notes-desktop
+```
+
+Your notes stay in `~/.local/share/com.klaver.notes` and their key in KDE Wallet: installing Notes again gives them back. Delete that folder (and the **Notes** folder of the wallet) to remove them for good.
+
+## Related Features
+
+- [Pairing and Synchronisation](./pairing-and-sync.mdx): Connect the Linux app with your phone
+- [Using the Linux App](./using-the-app.mdx): The window, the editor and the keyboard shortcuts
+- [Troubleshooting](./troubleshooting.mdx): Firewall, discovery and other problems

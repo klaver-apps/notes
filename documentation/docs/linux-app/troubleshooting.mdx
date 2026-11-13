@@ -1,0 +1,77 @@
+---
+title: 🛠️ Troubleshooting
+description: Firewall, discovery, pairing and other problems of the Linux app
+sidebar_position: 7
+---
+
+# Troubleshooting the Linux App
+
+## Firewall
+
+The phone connects to the computer on port **47231/tcp**, and finds it with mDNS on port **5353/udp**. A firewall on the computer must let both in from your local network. With `ufw`, replace `wlan0` with the name of your Wi-Fi interface (`ip link` lists them):
+
+```bash
+sudo ufw allow in on wlan0 to any port 47231 proto tcp comment 'Notes sync'
+sudo ufw allow in on wlan0 to any port 5353 proto udp comment 'mDNS'
+```
+
+With `firewalld`, allow the port `47231/tcp` and the `mdns` service in the zone of your Wi-Fi. Notes never needs a port open to the Internet: open these ports for your local network only.
+
+## The phone doesn't find the computer
+
+1. Check that **Notes runs on the computer** (its icon is in the system tray) and that **Settings › Synchronisation › Devices** says **Visible on the local network as "…"**.
+2. Check that **both devices are on the same network**. Guest Wi-Fi networks and some routers keep the devices apart.
+3. On the phone, check that Notes may use the **local network** (Android 17 and later) and, on systems that control the network of each app, the **Network** permission. When Notes can't search, its **Devices** screen says so and offers to open the settings of the app.
+4. Check the [firewall](#firewall) of the computer, port 5353/udp included.
+5. If the computer is still not listed, tap **Add by address** on the phone and type its IP address on your Wi-Fi (`ip -4 addr` on the computer shows it). This works as long as port 47231/tcp is reachable, even when the discovery is blocked.
+
+On the computer, `avahi-browse -rt _notes-sync._tcp` (package `avahi-utils`) shows whether Notes is announced on the network.
+
+## Pairing doesn't work
+
+- **"Open the Devices screen of Notes on the computer, then try again"**: the computer only accepts pairing requests while its **Devices** screen is open.
+- **"Another pairing is in progress on this device"**: finish or cancel the other pairing, then try again.
+- **The codes are different**: refuse the pairing on both devices. Something on your network answered in the place of one of them; try again on a network you trust.
+- **Nothing happens for two minutes**: the pairing is given up. Start again.
+
+## The phone says the computer has forgotten it
+
+The computer was asked to forget the phone (or its data folder was reset). The phone removes the computer from its paired devices: pair them again. No note is deleted.
+
+## "Update Notes on both devices"
+
+The two devices don't speak a common version of the synchronisation. Install the same version of Notes on the phone and on the computer.
+
+## "Synchronisation unavailable: port 47231 is in use"
+
+Another program uses the port of the synchronisation, often another copy of Notes started with another data folder. Quit it, then restart Notes.
+
+## Changes take a long time to arrive
+
+- When Notes is **closed on the phone**, it synchronises about every 15 minutes, and only on a Wi-Fi network that is not metered. Open Notes on the phone to synchronise at once (see [When the devices synchronise](./pairing-and-sync.mdx#when-the-devices-synchronise)).
+- A **large attachment** takes time on a slow Wi-Fi. The **Devices** screens show how much of the current file is sent; if the connection is cut, the file is taken up again where it stopped.
+- A network that **loses packets** (for example a phone shared as a hotspot, or a weak Wi-Fi signal) can stall the connection: a connection on which nothing moves for 45 seconds is closed and opened again. Check the network with `ping` between the two devices before anything else.
+
+## Hidden notes don't open
+
+- **"The polkit action of Notes is not installed on this computer"**: install Notes from its package, which installs `/usr/share/polkit-1/actions/com.klaver.notes.policy`.
+- **"polkit is not installed on this computer"**: install `polkitd`.
+- **"No authentication agent runs in your session"**: your desktop has no polkit agent. Install one (on Plasma, the package `polkit-kde-agent-1`; GNOME has its own).
+
+See [Hidden Notes and App Lock](./hidden-notes.mdx).
+
+## Notes doesn't start
+
+- **The key of the data can't be read**: the database is encrypted with a key kept by KDE Wallet. If the wallet is closed or refuses Notes, Notes stops without touching your data (the log says why): open the wallet, or allow Notes in it, and start Notes again. When Notes starts with the session, it waits up to 15 minutes for the wallet. If the key is really gone (wallet reset, data folder copied to another computer), the notes can't be read: move the data folder aside, start Notes, and restore a [backup](./backups.mdx).
+
+## Other problems
+
+- **No icon in the system tray**: your desktop needs a system tray that supports StatusNotifierItem (on GNOME, an extension such as AppIndicator). Without it, closing the window quits Notes.
+- **Audio recordings don't play, or are saved as WAV**: install `ffmpeg`.
+- **The window looks a little blurry on a scaled screen**: Notes runs through XWayland and the desktop enlarges it. This is a known limitation.
+- **The log** of the app is in `~/.local/share/com.klaver.notes/logs/notes-desktop.log`. Attach it when you report a problem.
+
+## Related Features
+
+- [Install the Linux App](./installation.mdx)
+- [Pairing and Synchronisation](./pairing-and-sync.mdx)
