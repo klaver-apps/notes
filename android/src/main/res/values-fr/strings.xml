@@ -591,7 +591,7 @@
     <string name="sync_pairing_busy">Un autre appairage est en cours sur cet appareil</string>
     <string name="sync_device_unreachable">Appareil injoignable</string>
     <string name="sync_forget_device">Oublier %1$s ?</string>
-    <string name="sync_forget_device_message">Notes ne se synchronisera plus avec cet appareil.</string>
+    <string name="sync_forget_device_message">Notes ne se synchronisera plus avec cet appareil. Appairé de nouveau, il reprend où il en était : les notes supprimées entre-temps y sont supprimées aussi.</string>
     <string name="sync_forget">Oublier</string>
     <string name="sync_forgotten_by_device">%1$s a oublié ce téléphone : appaire-le à nouveau</string>
     <string name="sync_local_network_permission">Notes a besoin de l\'accès au réseau local pour trouver tes appareils</string>

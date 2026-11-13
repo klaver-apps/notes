@@ -233,7 +233,12 @@ class SyncManager(
         runners.values.forEach { it.close() }
     }
 
-    /** The paired devices changed: what was kept for those that are gone is forgotten. */
+    /**
+     * The paired devices changed. What the database keeps for a device that is gone (where the
+     * synchronisation stood, the bases, the traces of deletion it has not got) is kept (sous-étape
+     * 21): paired again, it picks up where it stood, and a note deleted meanwhile on either side is
+     * deleted on the other one too, never brought back.
+     */
     private suspend fun devicesChanged(paired: List<PairedDevice>) {
         val ids = paired.mapTo(HashSet()) { it.id }
         _status.update { before -> ids.associateWith { before[it] ?: DeviceSyncStatus() } }
@@ -242,7 +247,6 @@ class SyncManager(
         schedulePeriodic(ids.isNotEmpty())
         try {
             val database = NotesDatabase.getDatabase(context).value ?: return
-            database.getSyncDao().retainDevices(ids)
             purgeTraces(database, ids)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Forgetting the devices gone failed", e)
@@ -560,14 +564,17 @@ class SyncManager(
     }
 
     /**
-     * Forgets the traces of deletion that every paired device has acknowledged: nobody needs them
-     * any more. They are kept as long as a paired device has not got them, however long it stays
-     * away; without any paired device, none is needed.
+     * Forgets the traces of deletion that every device ever synchronised has acknowledged: nobody
+     * needs them any more. They are kept as long as a device paired, or forgotten but kept
+     * ([devicesChanged]), has not got them, however long it stays away; a device paired that never
+     * synchronised needs them all; without any device, none is needed.
      */
     private suspend fun purgeTraces(database: NotesDatabase, paired: Set<String>) {
         val dao = database.getSyncDao()
         val kept = dao.getDevices().associateBy { it.device }
-        val upTo = paired.minOfOrNull { kept[it]?.acknowledgedRevision ?: 0 } ?: dao.getRevision()
+        val upTo =
+            (paired + kept.keys).minOfOrNull { kept[it]?.acknowledgedRevision ?: 0 }
+                ?: dao.getRevision()
         dao.purgeDeletedNotes(upTo)
         dao.purgeDeletedLabels(upTo)
     }
