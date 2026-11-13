@@ -42,7 +42,14 @@ import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.io.File
 import java.security.MessageDigest
 import java.util.Date
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -485,6 +492,57 @@ class AndroidSyncStoreTest {
         // The editor is shown, the user types, the note is saved, the editor is closed
         runBlocking {
             model.setState(id)
+            assertEquals("Un\nDeux", model.body.toString())
+            model.body = SpannableStringBuilder("Zéro\nUn\nDeux")
+            model.saveNote(checkBackupOnSave = false)
+        }
+        editor.clear()
+        assertFalse("the editor gave the note back", id in NotesBeingEdited)
+        synchronise()
+
+        assertSettled()
+        assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
+        assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
+    }
+
+    /**
+     * Revue 24, remark 5: the same, when the editor reads the note in `setState` alone, without
+     * `prefetch`: the screen made again (rotation, theme, process restored: `EditActivity` only
+     * reads ahead the first time) and the screen of the reminders. No test told a note held too
+     * late there. The change of the computer arrives right after the editor read the note, before
+     * it goes on.
+     */
+    @Test
+    fun `a note received while its editor made again reads it is not written over`() {
+        val (id, identity) = insert(note("Liste", "Un\nDeux"))
+        synchronise()
+
+        val model = EditActivityViewModel(application, NotesPreferences.getInstance(application))
+        val editor = ViewModelStore().apply { put("editor", model) }
+        // The editor, one step at a time: what it does after each wait is run by the test
+        val steps = LinkedBlockingQueue<Runnable>()
+        val stepping =
+            object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) {
+                    steps += block
+                }
+            }
+        fun step() = checkNotNull(steps.poll(10, TimeUnit.SECONDS)) { "the editor is stuck" }
+        val opening = CoroutineScope(stepping).launch { model.setState(id) }
+        // The editor opens without having read ahead: it asks for the note…
+        step().run()
+        // … which is read: the editor goes on at its next step
+        val afterTheRead = step()
+        // The change of the computer arrives in between
+        computer.put(
+            identity,
+            computer.note(identity)!!.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 3_000),
+        )
+        synchronise()
+        afterTheRead.run()
+        while (!opening.isCompleted) step().run()
+        // The user types, the note is saved, the editor is closed
+        runBlocking {
             assertEquals("Un\nDeux", model.body.toString())
             model.body = SpannableStringBuilder("Zéro\nUn\nDeux")
             model.saveNote(checkBackupOnSave = false)
