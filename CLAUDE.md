@@ -298,16 +298,33 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   `devices.json`, `PairedDeviceStore.forgotten`) ; réappairé dans ce délai, il reprend où il en était, une note supprimée
   entre-temps est supprimée de l'autre côté aussi. Passé le délai, c'est effacé (`purgeTraces`) : tout est recomparé au
   réappairage. Les traces sont purgées jusqu'au plus petit accusé des appareils appairés ou gardés (toutes, sans aucun appareil).
-  « Oublier » prévient l'autre appareil sur un canal fait pour cela (`ChannelPurpose.FORGET`).
+  « Oublier » prévient l'autre appareil sur un canal fait pour cela (`ChannelPurpose.FORGET`). L'oubli appris par le
+  téléphone est gardé (`SyncManager.forgottenBy`, d'un lancement à l'autre) jusqu'à ce qu'un écran l'ait dit
+  (`tellForgottenBy`, sur tout écran, ou à l'ouverture suivante de Notes ; sous-étape 25).
+- **Liste des appareils illisible** (sous-étape 25) : tant que `sync/devices.json` du PC ne peut pas être lu (droits, disque),
+  il n'est jamais réécrit, `PairedDeviceStore.canBeRead()` est faux, et le PC répond « indisponible »
+  (`Refusal.UNAVAILABLE`, lu « autre » par une version d'avant) au lieu de « non appairé » : le téléphone garde l'appairage et
+  réessaie ; l'écran « Appareils » du PC le dit. Ne jamais répondre `UNPAIRED` sans avoir pu lire la liste.
 - **Copie ancienne d'une base remise en place** (sous-étape 23) : chaque appareil garde jusqu'où il a envoyé
   (`SyncPeerState.sentRevision`) et ce qu'il a vu de l'autre (`seenRevision` ; les deux sur le PC seulement), et dit dans son
   `hello` ce que l'autre a accusé ; les deux appareils en concluent ensemble qu'une base est revenue en arrière (même modifiée
   au point que ses révisions ont dépassé celles d'avant) et recomparent tout, sans base : rien n'est écrasé. Format d'échange 2.
   Une seule session à la fois par appareil, des deux côtés (`sessionLocks`) : ne jamais en lancer deux pour le même appareil.
+  Chaque appareil juge avec la révision qu'il a dite dans son `hello` (`SyncSession.toldRevision`, sous-étape 25).
+- **Limites connues** (sous-étape 25, décision de l'utilisateur : pas de migration Room 16, le téléphone ne garde ni
+  `sentRevision` ni `seenRevision`) : (a) le fichier de la base **du téléphone** remplacé par une copie plus ancienne (à la main,
+  ou par un outil de synchronisation de fichiers avec les données dans le dossier public) puis réécrit au-delà de ses anciennes
+  révisions avant la synchro suivante ; (b) les données du PC remises en arrière alors que le téléphone tenait un message
+  appliqué en partie (une note du message était ouverte). Un changement peut alors être perdu. Les deux cas et leurs témoins :
+  `SyncKnownLimitsTest` (un test de limite qui échoue = limite fermée, documentation à reprendre) ; ce qui est vu avec le
+  téléphone tel qu'il est : `SyncSessionSimulationTest` (`…WithThePhoneAsItIs`). Le site le dit (`pairing-and-sync.mdx`), et
+  l'app ne conseille plus de synchroniser le dossier public par un outil tiers.
 - **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
   la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait. **La note est
   déclarée avant d'être lue** (`NoteModel.prefetch` / `setState`, lecture par `BaseNoteDao.getForEditing`), et `applyIncoming`
-  refuse dans sa transaction une note tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Les commandes
+  refuse dans sa transaction une note tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Ce qui
+  lit puis réécrit une note sans éditeur le fait dans une seule transaction (case cochée dans un widget,
+  `WidgetProvider.checkItem`, sous-étape 25). Les commandes
   d'essai `note update` du PC et `update` / `append` du téléphone réécrivent la note sans fusionner : elles ne remplacent pas un
   éditeur dans un essai de modification simultanée.
 - **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 3 (`desktop/schemas/3.sql`).

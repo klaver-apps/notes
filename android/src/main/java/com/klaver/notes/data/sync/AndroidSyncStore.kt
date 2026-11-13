@@ -439,10 +439,16 @@ class AndroidSyncStore(
         }
 
     /**
-     * Not kept on the phone (`SyncPeerState.sentRevision` stays `null`, nothing is told from it):
-     * its database is never put back from an older copy by the app (a restored backup only adds
-     * notes, a phone set up again has another identity), and keeping it would take a new version of
-     * the Room database. The computer keeps it, which tells an older copy of its own data.
+     * Not kept on the phone (`SyncPeerState.sentRevision` stays `null`, nothing is told from it;
+     * `seenRevision` neither): its database is never put back from an older copy by the app (a
+     * restored backup only adds notes, a phone set up again has another identity, the backups of
+     * Android leave the database out), and keeping it would take a new version of the Room
+     * database. The computer keeps it, which tells an older copy of its own data.
+     *
+     * A known limit, by decision (sous-étape 25, no version 16): the file of the database replaced
+     * by an older copy of it (by hand, or by a tool that synchronises files when the data is in the
+     * public folder) is not always seen, and a change can then be lost. The cases and their
+     * witnesses: `SyncKnownLimitsTest` of `:shared`.
      */
     override fun sent(peer: String, upTo: Long) = Unit
 
