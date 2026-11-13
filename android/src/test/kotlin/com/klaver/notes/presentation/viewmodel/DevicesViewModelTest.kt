@@ -329,6 +329,10 @@ class DevicesViewModelTest {
     }
 
     private companion object {
-        const val TIMEOUT_MILLIS = 15_000L
+        /**
+         * Generous: each wait ends as soon as its condition holds, and under load (a full run of
+         * the tests) a channel may take up to the delays of TEST_TIMINGS (20 s for the handshake).
+         */
+        const val TIMEOUT_MILLIS = 60_000L
     }
 }
