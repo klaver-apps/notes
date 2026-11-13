@@ -1,8 +1,14 @@
 package com.klaver.notes.desktop.sync
 
+import com.klaver.notes.desktop.LaunchOptions
+import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.backup.BackupPasswordStore
+import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.data.KeyStorePreference
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.integration.AppRequest
+import com.klaver.notes.desktop.settings.SettingsStore
 import java.io.File
 import java.nio.file.Files
 import org.junit.After
@@ -26,8 +32,29 @@ class ControlSocketTest {
         SampleData.fill(storage)
     }
 
+    private val backups =
+        BackupService(
+            storage,
+            SettingsStore.inMemory(),
+            PrivateTemp(File(dataDir, "clear")),
+            BackupPasswordStore.InMemory(),
+        )
+
+    /** The window and the life of the app, as a fake: nothing opens, nothing stops. */
+    private val app =
+        object : AppCommands {
+            override fun window(request: AppRequest) = false
+
+            override fun quit() {}
+
+            override fun statusJson() = "{}"
+
+            override fun reminders(action: String) = "{}"
+        }
+
     @After
     fun cleanUp() {
+        backups.close()
         service.close()
         storage.close()
         check(dataDir.deleteRecursively())
@@ -64,5 +91,58 @@ class ControlSocketTest {
         assertTrue(service.state.value.pairingOpen)
         assertEquals("error: no pairing with this code", control.execute("pairing accept 123456"))
         assertEquals("ok", control.execute("pairing close"))
+    }
+
+    /** A command of the list with values in place of its `<…>` and `[…]`. */
+    private fun sample(syntax: String): String =
+        syntax
+            .replace("[<tab><password>]", "")
+            .replace(Regex("\\[<[a-z]+>]"), "")
+            .replace("<kind>", "IMAGE")
+            .replace("<source>", "JSON")
+            .replace("<seconds>", "0.05")
+            .replace("<ms>", "1")
+            .replace("<json>", "{}")
+            .replace(Regex("<file>|<path>"), File(dataDir, "missing.zip").path)
+            .replace(Regex("<[a-z]+>"), "x")
+            .trim()
+
+    @Test
+    fun theHelpListsEveryCommandAndEveryCommandListedIsAnswered() {
+        service.start()
+        val control =
+            ControlSocket(
+                dataDir,
+                service,
+                storage,
+                PrivateTemp(File(dataDir, "temp")),
+                app,
+                backups,
+            )
+        // The help of --control: each command, with its values
+        for (syntax in ControlSocket.COMMANDS + ControlSocket.TRIAL_COMMANDS) {
+            assertTrue("--help without \"$syntax\"", syntax in LaunchOptions.USAGE)
+        }
+        // Each one is a command of the app (answered, or refused for a reason of its own)
+        for (syntax in ControlSocket.COMMANDS + ControlSocket.TRIAL_COMMANDS) {
+            val command = sample(syntax)
+            val answer =
+                try {
+                    control.execute(command)
+                } catch (e: Exception) {
+                    "${e.javaClass.simpleName}: ${e.message}"
+                }
+            assertFalse("$command: $answer", "unknown command" in answer)
+        }
+        // Any other is refused: none can be missing from the help
+        for (command in listOf("dance", "window dance", "data foo", "pairing", "backup foo")) {
+            val answer =
+                try {
+                    control.execute(command)
+                } catch (e: IllegalArgumentException) {
+                    e.message.orEmpty()
+                }
+            assertTrue("$command: $answer", answer.startsWith("unknown command"))
+        }
     }
 }
