@@ -94,6 +94,11 @@ data class SyncState(
     /** How the last pairing ended, until the next one starts or the screen is left. */
     val lastPairing: PairingSession.Result? = null,
     val devices: List<DeviceRow> = emptyList(),
+    /**
+     * The list of the paired devices can't be read now (`sync/devices.json`: rights, a failure of
+     * the disk): [devices] is empty, which doesn't mean that no device is paired (sous-étape 25).
+     */
+    val devicesUnreadable: Boolean = false,
 )
 
 enum class SyncError {
@@ -194,7 +199,16 @@ class SyncService(
             }
 
             override fun onRefused(address: String, name: String?, refusal: Refusal) {
-                AppLog.info("Appareil refusé ($refusal) : « ${name.orEmpty()} », $address")
+                if (refusal == Refusal.UNAVAILABLE) {
+                    // Not a stranger: the list can't tell. The device keeps its pairing
+                    AppLog.warning(
+                        "Liste des appareils appairés illisible ou impossible à écrire " +
+                            "($DEVICES_FILE) : « ${name.orEmpty()} », $address, réessaiera plus tard"
+                    )
+                    publish()
+                } else {
+                    AppLog.info("Appareil refusé ($refusal) : « ${name.orEmpty()} », $address")
+                }
             }
 
             override fun onFailed(address: String, error: IOException) {
@@ -217,6 +231,12 @@ class SyncService(
         localId = local.id
         val devices = FilePairedDeviceStore(File(syncDir, DEVICES_FILE), clock)
         this.devices = devices
+        if (!devices.canBeRead()) {
+            AppLog.warning(
+                "Liste des appareils appairés illisible ($DEVICES_FILE) : jamais réécrite, " +
+                    "relue à chaque demande ; les appareils appairés devront réessayer"
+            )
+        }
         startSynchronisation(devices)
         devices.addListener { publish() }
         _state.update { it.copy(deviceName = name, deviceId = local.id) }
@@ -485,6 +505,7 @@ class SyncService(
     private fun publish(change: (SyncState) -> SyncState = { it }) {
         val server = server
         val paired: List<PairedDevice> = devices?.all().orEmpty()
+        val unreadable = devices?.canBeRead() == false
         val connected = server?.connections.orEmpty().mapTo(HashSet()) { it.peer.id }
         val session = server?.pairingSession
         _state.update { before ->
@@ -511,6 +532,7 @@ class SyncService(
                                 problem = problems[it.id],
                             )
                         },
+                    devicesUnreadable = unreadable,
                 )
         }
     }

@@ -36,6 +36,7 @@ import com.klaver.notes.desktop.resources.cancel
 import com.klaver.notes.desktop.resources.sync_computer_footer
 import com.klaver.notes.desktop.resources.sync_connected
 import com.klaver.notes.desktop.resources.sync_devices
+import com.klaver.notes.desktop.resources.sync_devices_unreadable
 import com.klaver.notes.desktop.resources.sync_failed
 import com.klaver.notes.desktop.resources.sync_forget
 import com.klaver.notes.desktop.resources.sync_forget_device
@@ -117,7 +118,7 @@ fun DevicesScreen(
                 state.pairing?.let { PairingCard(it, onAcceptPairing, onRejectPairing) }
                 if (state.pairing == null) state.lastPairing?.let { PairingResult(it) }
                 ThisComputer(state)
-                PairedDevices(state.devices, onForget)
+                PairedDevices(state.devices, state.devicesUnreadable, onForget)
             }
         }
     }
@@ -227,10 +228,20 @@ private fun ThisComputer(state: SyncState) {
 }
 
 @Composable
-private fun PairedDevices(devices: List<DeviceRow>, onForget: (String) -> Unit) {
+private fun PairedDevices(
+    devices: List<DeviceRow>,
+    unreadable: Boolean,
+    onForget: (String) -> Unit,
+) {
     var asking by remember { mutableStateOf<DeviceRow?>(null) }
     ArdoiseListGroup(header = stringResource(Res.string.sync_paired_devices)) {
-        if (devices.isEmpty()) {
+        if (unreadable) {
+            // Not "No paired device": they are in a file that can't be read now
+            ArdoiseListRow(
+                title = stringResource(Res.string.sync_devices_unreadable),
+                destructive = true,
+            )
+        } else if (devices.isEmpty()) {
             ArdoiseListRow(
                 title = stringResource(Res.string.sync_no_paired_device),
                 enabled = false,

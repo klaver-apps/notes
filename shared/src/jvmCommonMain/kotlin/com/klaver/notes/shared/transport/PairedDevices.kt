@@ -82,6 +82,13 @@ const val FORGOTTEN_DEVICE_KEPT_MILLIS = 90L * 24 * 60 * 60 * 1000
 interface PairedDeviceStore {
     fun all(): List<PairedDevice>
 
+    /**
+     * Whether the list could be read. `false` while what keeps it can't be read now (a failure of
+     * the disk, rights): [all] is then empty, which says nothing of the devices paired. Nobody is
+     * to be told that it is not paired, or that it was forgotten, in the meantime (sous-étape 25).
+     */
+    fun canBeRead(): Boolean = true
+
     fun get(id: String): PairedDevice? = all().firstOrNull { it.id == id }
 
     /** Adds the device, or replaces the one of the same identity. */
@@ -250,15 +257,16 @@ open class MemoryPairedDeviceStore(
  * empty: the devices have to be paired again, which is safe.
  *
  * A file that is there and can't be read now (a failure of the disk, rights) is never written over:
- * the list is empty meanwhile, a change is refused ([IOException]), and the file is read again the
- * next time the list is asked for. The pairings are never lost without a word (sous-étape 23).
+ * the list is empty meanwhile ([canBeRead] says so), a change is refused ([IOException]), and the
+ * file is read again the next time the list is asked for. The pairings are never lost without a
+ * word (sous-étape 23).
  */
 class FilePairedDeviceStore(
     private val file: File,
     clock: () -> Long = System::currentTimeMillis,
 ) : MemoryPairedDeviceStore(clock = clock) {
     /** The file is there and could not be read (or kept beside): it must not be written over. */
-    private var unread = false
+    @Volatile private var unread = false
 
     init {
         read()?.let(::replaceAll)
@@ -290,6 +298,12 @@ class FilePairedDeviceStore(
     }
 
     override fun reload(): Kept? = if (unread) read() else null
+
+    override fun canBeRead(): Boolean {
+        // (read again if it could not be)
+        all()
+        return !unread
+    }
 
     override fun persist(kept: Kept) {
         if (unread) throw IOException("The paired devices can't be read: not written over")

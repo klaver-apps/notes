@@ -46,6 +46,18 @@ class FakeDeviceDiscovery : DeviceDiscovery {
 }
 
 /**
+ * The paired devices of the computer of the tests. [readable] turned off stands for a file that
+ * can't be read now (`FilePairedDeviceStore`): nobody is known meanwhile.
+ */
+class TestPairedDevices : MemoryPairedDeviceStore() {
+    @Volatile var readable = true
+
+    override fun all() = if (readable) super.all() else emptyList()
+
+    override fun canBeRead() = readable
+}
+
+/**
  * A computer that really listens on the loopback interface (the server of the desktop app), for the
  * phone under test to find, pair with and reach.
  */
@@ -57,7 +69,7 @@ class TestComputer(name: String = "Computer") : AutoCloseable {
             name,
             DeviceKind.DESKTOP,
         )
-    val devices = MemoryPairedDeviceStore()
+    val devices = TestPairedDevices()
     val pairings = LinkedBlockingQueue<PairingSession>()
     val connections = LinkedBlockingQueue<SyncConnection>()
     val refusals = LinkedBlockingQueue<Refusal>()

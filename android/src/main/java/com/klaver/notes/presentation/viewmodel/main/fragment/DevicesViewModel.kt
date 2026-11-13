@@ -371,6 +371,7 @@ class DevicesViewModel(
             Refusal.BUSY -> R.string.sync_pairing_busy
             Refusal.VERSION -> R.string.sync_status_incompatible
             Refusal.UNPAIRED,
+            Refusal.UNAVAILABLE,
             Refusal.OTHER -> R.string.sync_device_unreachable
         }
 
