@@ -1128,7 +1128,9 @@ class MainModel(
 
     init {
         // Locked while shown (time without use, app locked): their screens are left
-        scope.launch { lock.hiddenNotesLocked.collect { locked -> if (locked) leaveHiddenNotes() } }
+        // Each time they are locked again: counted, so that a lock seen late (unlocked then locked
+        // before this reads it) is never missed (sous-étape 21)
+        scope.launch { lock.hiddenNotesRelocks.collect { leaveHiddenNotes() } }
         followSettings()
     }
 

@@ -169,13 +169,20 @@ internal fun noteInk(background: Color, color: String, colors: ArdoiseColors): C
         else -> ardoiseColors(isDark = false, colors.isHighContrast, DefaultArdoiseAccent).ink
     }
 
+/** The image shown on a card (tests). */
+const val CARD_IMAGE_TAG = "card-image"
+
 @Composable
 private fun CardImage(note: Note, thumbnails: Thumbnails, ink: Color) {
     val first = note.images.first()
     val count = note.images.size
-    when (val result = rememberThumbnail(thumbnails, first.localName)) {
+    // The image of a hidden note is never kept by the cache: nothing of it stays in memory once
+    // its card is gone (they are locked again)
+    when (val result = rememberThumbnail(thumbnails, first.localName, keep = !note.hidden)) {
         is Thumbnails.Result.Loaded ->
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_RATIO)) {
+            Box(
+                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_RATIO).testTag(CARD_IMAGE_TAG)
+            ) {
                 Image(
                     bitmap = result.image,
                     contentDescription = null,

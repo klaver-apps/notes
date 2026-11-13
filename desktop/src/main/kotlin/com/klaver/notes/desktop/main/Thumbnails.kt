@@ -63,30 +63,24 @@ class Thumbnails(
         }
 
     /**
-     * Forgets every thumbnail kept: those of the hidden notes when they are locked again (they are
-     * read again, decrypted, when they are shown).
+     * The thumbnail of the image [name], read once (again if it was missing). Not [keep]: read each
+     * time and never kept (the images of the hidden notes: nothing of them stays here once their
+     * cards are gone, sous-étape 21).
      */
-    fun clear() =
-        synchronized(cache) {
-            cache.clear()
-            missingAt.clear()
-            cleared++
+    suspend fun load(name: String, keep: Boolean = true): Result {
+        if (!keep) {
+            synchronized(cache) {
+                cache.remove(name)
+                missingAt.remove(name)
+            }
+            return withContext(Dispatchers.IO) { read(name) }
         }
-
-    /** How many times [clear] was called: an image read meanwhile is not kept. */
-    private var cleared = 0L
-
-    /** The thumbnail of the image [name], read once (again if it was missing). */
-    suspend fun load(name: String): Result {
         peek(name)?.let {
             return it
         }
         val version = changes?.value ?: 0
-        val generation = synchronized(cache) { cleared }
         val result = withContext(Dispatchers.IO) { read(name) }
         synchronized(cache) {
-            // Read before a clear(): given to the card that asked, not kept
-            if (generation != cleared) return result
             cache[name] = result
             if (result == Result.Missing) missingAt[name] = version else missingAt.remove(name)
         }
@@ -143,12 +137,20 @@ class Thumbnails(
  * changes (it may have been received).
  */
 @Composable
-fun rememberThumbnail(thumbnails: Thumbnails, name: String): Thumbnails.Result? {
-    var result by remember(thumbnails, name) { mutableStateOf(thumbnails.peek(name)) }
-    LaunchedEffect(thumbnails, name) {
-        if (result == null) result = thumbnails.load(name)
+fun rememberThumbnail(
+    thumbnails: Thumbnails,
+    name: String,
+    /** `false`: the image of a hidden note, never kept by [thumbnails] ([Thumbnails.load]). */
+    keep: Boolean = true,
+): Thumbnails.Result? {
+    var result by
+        remember(thumbnails, name, keep) {
+            mutableStateOf(if (keep) thumbnails.peek(name) else null)
+        }
+    LaunchedEffect(thumbnails, name, keep) {
+        if (result == null) result = thumbnails.load(name, keep)
         thumbnails.changes?.collect {
-            if (result == Thumbnails.Result.Missing) result = thumbnails.load(name)
+            if (result == Thumbnails.Result.Missing) result = thumbnails.load(name, keep)
         }
     }
     return result
