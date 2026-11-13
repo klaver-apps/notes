@@ -290,6 +290,43 @@ class SyncManagerTest {
     }
 
     /**
+     * Sous-étape 23 (revue 22, remarque 8): what the phone keeps for a computer forgotten (where
+     * the synchronisation stood, a copy of each note as a base) was kept for ever. It is erased
+     * once the computer has been forgotten for three months, not before.
+     */
+    @Test
+    fun `what is kept for a computer forgotten is erased after three months`() {
+        val day = 24 * 60 * 60 * 1000L
+        val now = System.currentTimeMillis()
+        val recent = "recent00000000000000000000000001"
+        val old = "old00000000000000000000000000002"
+        val before = "before00000000000000000000000003"
+        val dao = database.getSyncDao()
+        runBlocking {
+            for (device in listOf(recent, old, before)) {
+                dao.putDevice(SyncDevice(device, "database-$device", 4, 2, 1_000, null))
+                dao.putNoteBase(SyncNoteBase(device, "a".repeat(32), "{}"))
+            }
+        }
+        // Forgotten ten days ago, and more than three months ago; the third one was kept by a
+        // version that didn't note when a device is forgotten
+        devices.paired.markForgotten(recent, now - 10 * day)
+        devices.paired.markForgotten(old, now - 91 * day)
+
+        manager.start()
+
+        await("erased") { runBlocking { dao.getDevice(old) } == null }
+        runBlocking {
+            assertEquals(0, dao.countNoteBases(old))
+            assertNotNull(dao.getDevice(recent))
+            assertEquals(1, dao.countNoteBases(recent))
+            assertNotNull(dao.getDevice(before))
+        }
+        await("noted as forgotten from now on") { before in devices.paired.forgotten() }
+        assertEquals(setOf(recent, before), devices.paired.forgotten().keys)
+    }
+
+    /**
      * Sous-étape 23 (revue 22, remarque 12): the job and the app that comes on screen each opened a
      * channel at the same moment; the computer closed the first one, and its session was lost (a
      * job that says "not synchronised", a session that starts again). One session at a time with a

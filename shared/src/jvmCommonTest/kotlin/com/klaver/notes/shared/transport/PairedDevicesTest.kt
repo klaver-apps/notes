@@ -64,6 +64,58 @@ class PairedDevicesTest {
         assertEquals(listOf(laptop, tower, phone), FilePairedDeviceStore(file).all())
     }
 
+    /** Sous-étape 23 (revue 22, remarque 8): when a device was forgotten is kept, for a time. */
+    @Test
+    fun aDeviceForgottenIsRememberedAsSuchUntilItIsPairedAgain() {
+        var now = 1_000L
+        val devices = FilePairedDeviceStore(file) { now }
+        val laptop = device("Laptop")
+        devices.save(laptop)
+        assertEquals(emptyMap(), devices.forgotten())
+
+        now = 5_000
+        assertTrue(devices.remove(laptop.id))
+        assertEquals(mapOf(laptop.id to 5_000L), devices.forgotten())
+        // Kept with the file
+        assertEquals(mapOf(laptop.id to 5_000L), FilePairedDeviceStore(file).forgotten())
+        // Never noted twice, never for a device that is paired
+        devices.markForgotten(laptop.id, 9_000)
+        assertEquals(mapOf(laptop.id to 5_000L), devices.forgotten())
+
+        devices.save(laptop)
+        assertEquals(emptyMap(), devices.forgotten())
+        devices.markForgotten(laptop.id, 9_000)
+        assertEquals(emptyMap(), FilePairedDeviceStore(file).forgotten())
+    }
+
+    @Test
+    fun whatIsKeptForAForgottenDeviceExpiresAfterThreeMonths() {
+        var now = 1_000L
+        val devices = MemoryPairedDeviceStore { now }
+        val laptop = device("Laptop")
+        val tower = device("Tower")
+        devices.save(laptop)
+        devices.save(tower)
+        devices.remove(tower.id)
+        val day = 24 * 60 * 60 * 1000L
+        // Something is kept for both, and for a device of before that the list never knew
+        val kept = listOf(laptop.id, tower.id, "old")
+
+        now += 89 * day
+        assertEquals(emptyList(), devices.expiredForgotten(kept, now))
+        // The one the list didn't know is forgotten from now on
+        assertEquals(setOf(tower.id, "old"), devices.forgotten().keys)
+
+        now += 2 * day
+        assertEquals(listOf(tower.id), devices.expiredForgotten(kept, now))
+        now += 89 * day
+        assertEquals(listOf(tower.id, "old"), devices.expiredForgotten(kept, now))
+        // Nothing kept any more for them: they are not remembered at all; never a paired device
+        assertEquals(emptyList(), devices.expiredForgotten(listOf(laptop.id), now))
+        assertEquals(emptyMap(), devices.forgotten())
+        assertEquals(listOf(laptop), devices.all())
+    }
+
     @Test
     fun aFileThatIsNotAListOfDevicesIsKeptBeside() {
         file.writeText("not a list of devices")

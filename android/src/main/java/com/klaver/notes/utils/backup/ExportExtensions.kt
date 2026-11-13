@@ -429,7 +429,7 @@ suspend fun ContextWrapper.autoBackupOnSave(
                 // backup (BUG-9-05). In the folder of this backup only: no file shared with
                 // another one (BUG-8-03)
                 File(newDir, APPEARANCE_FILE_NAME).writeBytes(appearanceJson())
-                val (_, databaseFile) = copyDatabase()
+                val (_, databaseFile) = copyDatabaseForBackup()
                 try {
                     toBackupFiles(savedNote, databaseFile, newDir).forEach { backupFile ->
                         if (backupFile.file.exists()) {
@@ -745,7 +745,7 @@ fun ContextWrapper.modifiedNoteBackupExists(backupPath: String): Boolean {
 typealias NotesAndAttachments = Pair<Int, Int>
 
 suspend fun ContextWrapper.exportRawDatabase(fileUri: Uri) {
-    val (_, databaseCopy) = copyDatabase()
+    val (_, databaseCopy) = copyDatabaseForBackup()
     val database =
         SQLiteDatabase.openDatabase(databaseCopy.path, null, SQLiteDatabase.OPEN_READONLY)
     database
@@ -810,7 +810,7 @@ suspend fun ContextWrapper.exportAsZip(
                 }
             }
 
-        val (databaseOriginal, databaseCopy) = copyDatabase()
+        val (databaseOriginal, databaseCopy) = copyDatabaseForBackup()
         zipFile.addFile(databaseCopy, zipParameters.copy(DATABASE_NAME))
 
         // Thème et accent de Commons (Réglages › Apparence), restaurés avec la sauvegarde. Écrits
@@ -974,6 +974,53 @@ suspend fun ContextWrapper.copyDatabase(
         databaseFile.copyToLarge(dbFile, overwrite = true)
         Pair(database, dbFile)
     }
+}
+
+/**
+ * A copy of the database for a backup or an export ([copyDatabase], in clear), without what is only
+ * about this phone and the devices it is paired with ([DEVICE_STATE_TABLES]).
+ */
+suspend fun ContextWrapper.copyDatabaseForBackup(): Pair<NotesDatabase, File> {
+    val (database, copy) = copyDatabase()
+    try {
+        withContext(Dispatchers.IO) { removeDeviceState(copy) }
+    } catch (e: Exception) {
+        copy.delete()
+        throw IOException("The copy of the database could not be prepared for the backup", e)
+    }
+    return database to copy
+}
+
+/**
+ * What a backup doesn't take: where the synchronisation stands with each paired device, the bases
+ * of the merges (a copy of each note for each device, of notes deleted since too) and the files
+ * awaited. A restore never reads them, and a backup can go anywhere, in clear when it has no
+ * password (sous-étape 23). The identities of the notes and of the labels stay: restored, a note is
+ * still the same note for the other devices.
+ */
+internal val DEVICE_STATE_TABLES = listOf("SyncDevice", "SyncNoteBase", "PendingAttachment")
+
+/** Empties [DEVICE_STATE_TABLES] in [databaseCopy], a database in clear nobody else has open. */
+internal fun removeDeviceState(databaseCopy: File) {
+    SQLiteDatabase.openDatabase(databaseCopy.path, null, SQLiteDatabase.OPEN_READWRITE).use { copy
+        ->
+        var removed = false
+        for (table in DEVICE_STATE_TABLES) {
+            val rows =
+                copy
+                    .rawQuery(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                        arrayOf(table),
+                    )
+                    .use { it.count }
+            if (rows == 0) continue
+            if (copy.delete(table, null, null) > 0) removed = true
+        }
+        // What was deleted doesn't stay in the free pages of the file
+        if (removed) copy.execSQL("VACUUM")
+    }
+    // Left by the system beside a database it opened, when it leaves any
+    for (suffix in listOf("-wal", "-shm", "-journal")) File(databaseCopy.path + suffix).delete()
 }
 
 private fun List<String>.toFileAttachments(): Sequence<FileAttachment> {

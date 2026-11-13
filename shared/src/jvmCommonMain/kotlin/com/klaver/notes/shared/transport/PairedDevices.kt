@@ -69,6 +69,15 @@ data class PairedDevice(
     }
 }
 
+/**
+ * How long what the synchronisation keeps for a device is kept once the device is forgotten (where
+ * it stood, the bases of the merges, the traces of deletion it has not got): paired again within
+ * this time, it picks up where it stood. After it, what was kept is erased (a device given away or
+ * set up again never comes back for it): paired again then, everything is compared again, and a
+ * note deleted for good meanwhile on one device comes back from the other.
+ */
+const val FORGOTTEN_DEVICE_KEPT_MILLIS = 90L * 24 * 60 * 60 * 1000
+
 /** The devices paired with this one. Safe to call from any thread. */
 interface PairedDeviceStore {
     fun all(): List<PairedDevice>
@@ -88,40 +97,98 @@ interface PairedDeviceStore {
     /** Forgets the device: it can't open a channel any more. Returns whether it was known. */
     fun remove(id: String): Boolean
 
+    /**
+     * The devices forgotten ([remove]) and not paired again since, with when they were
+     * (milliseconds): what the synchronisation still keeps for them is erased after
+     * [FORGOTTEN_DEVICE_KEPT_MILLIS] ([expiredForgotten]).
+     */
+    fun forgotten(): Map<String, Long>
+
+    /**
+     * Notes that the device [id], which is not paired, is forgotten since [timestamp], unless it is
+     * noted already.
+     */
+    fun markForgotten(id: String, timestamp: Long)
+
+    /** Nothing is kept for the forgotten device [id] any more: it is not remembered at all. */
+    fun dropForgotten(id: String)
+
     /** [listener] is called with the new list after each change, on the thread that made it. */
     fun addListener(listener: (List<PairedDevice>) -> Unit)
 
     fun removeListener(listener: (List<PairedDevice>) -> Unit)
 }
 
-/** The paired devices in memory only: tests, and the base of [FilePairedDeviceStore]. */
-open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : PairedDeviceStore {
+/**
+ * The devices, among those the synchronisation keeps something for ([kept]: where it stood, bases),
+ * whose time is over: forgotten for [FORGOTTEN_DEVICE_KEPT_MILLIS] or more at [now]. What is kept
+ * for them is to erase, then [PairedDeviceStore.dropForgotten].
+ *
+ * A device something is kept for that is neither paired nor noted as forgotten (kept by a version
+ * of before, or the list of the devices was lost) is noted as forgotten now. One noted as forgotten
+ * for which nothing is kept is not remembered any more.
+ *
+ * @throws IOException if the list of the devices can't be written
+ */
+fun PairedDeviceStore.expiredForgotten(kept: Collection<String>, now: Long): List<String> {
+    val paired = all().mapTo(HashSet()) { it.id }
+    val away = kept.filter { it !in paired }
+    for (id in forgotten().keys - away.toSet()) dropForgotten(id)
+    val since = forgotten()
+    for (id in away) if (id !in since) markForgotten(id, now)
+    return away.filter { id -> since[id]?.let { now - it >= FORGOTTEN_DEVICE_KEPT_MILLIS } == true }
+}
+
+/**
+ * The paired devices in memory only: tests, and the base of [FilePairedDeviceStore].
+ *
+ * @param clock milliseconds, for the date a device is forgotten
+ */
+open class MemoryPairedDeviceStore(
+    initial: List<PairedDevice> = emptyList(),
+    private val clock: () -> Long = System::currentTimeMillis,
+) : PairedDeviceStore {
+    /** What is kept: the paired devices, and those forgotten with when they were. */
+    protected data class Kept(
+        val devices: List<PairedDevice> = emptyList(),
+        val forgotten: Map<String, Long> = emptyMap(),
+    )
+
     private val listeners = CopyOnWriteArrayList<(List<PairedDevice>) -> Unit>()
-    private var devices: List<PairedDevice> = initial
+    private var kept = Kept(initial)
 
     @Synchronized
-    override fun all(): List<PairedDevice> {
-        reload()?.let { devices = it }
-        return devices
+    private fun current(): Kept {
+        reload()?.let { kept = it }
+        return kept
     }
 
-    /** Called before the list is read: a list to take in place of the one held, else `null`. */
-    protected open fun reload(): List<PairedDevice>? = null
+    override fun all(): List<PairedDevice> = current().devices
+
+    override fun forgotten(): Map<String, Long> = current().forgotten
+
+    /** Called before what is kept is read: what to take in place of what is held, else `null`. */
+    protected open fun reload(): Kept? = null
 
     override fun save(device: PairedDevice) = change { current ->
-        if (current.any { it.id == device.id }) {
-            current.map { if (it.id == device.id) device else it }
-        } else {
-            current + device
-        }
+        val devices =
+            if (current.devices.any { it.id == device.id }) {
+                current.devices.map { if (it.id == device.id) device else it }
+            } else {
+                current.devices + device
+            }
+        // Paired (again): not forgotten any more
+        Kept(devices, current.forgotten - device.id)
     }
 
     override fun update(id: String, edit: (PairedDevice) -> PairedDevice): Boolean {
         var known = false
         change { current ->
-            known = current.any { it.id == id }
+            known = current.devices.any { it.id == id }
             // (its identity is never changed)
-            current.map { if (it.id == id) edit(it).copy(id = id) else it }
+            current.copy(
+                devices = current.devices.map { if (it.id == id) edit(it).copy(id = id) else it }
+            )
         }
         return known
     }
@@ -129,29 +196,40 @@ open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : 
     override fun remove(id: String): Boolean {
         var removed = false
         change { current ->
-            removed = current.any { it.id == id }
-            current.filter { it.id != id }
+            removed = current.devices.any { it.id == id }
+            if (!removed) current
+            else Kept(current.devices.filter { it.id != id }, current.forgotten + (id to clock()))
         }
         return removed
     }
 
-    private fun change(transform: (List<PairedDevice>) -> List<PairedDevice>) {
-        val changed: List<PairedDevice>
+    override fun markForgotten(id: String, timestamp: Long) = change { current ->
+        if (id in current.forgotten || current.devices.any { it.id == id }) current
+        else current.copy(forgotten = current.forgotten + (id to timestamp))
+    }
+
+    override fun dropForgotten(id: String) = change { current ->
+        current.copy(forgotten = current.forgotten - id)
+    }
+
+    private fun change(transform: (Kept) -> Kept) {
+        val before: Kept
+        val changed: Kept
         synchronized(this) {
-            val before = all()
+            before = current()
             changed = transform(before)
             if (changed == before) return
             persist(changed)
-            devices = changed
+            kept = changed
         }
-        listeners.forEach { it(changed) }
+        if (changed.devices != before.devices) listeners.forEach { it(changed.devices) }
     }
 
-    /** Called before a change is taken; throwing keeps the list as it was. */
-    protected open fun persist(devices: List<PairedDevice>) = Unit
+    /** Called before a change is taken; throwing keeps what is kept as it was. */
+    protected open fun persist(kept: Kept) = Unit
 
-    protected fun replaceAll(devices: List<PairedDevice>) {
-        synchronized(this) { this.devices = devices }
+    protected fun replaceAll(kept: Kept) {
+        synchronized(this) { this.kept = kept }
     }
 
     override fun addListener(listener: (List<PairedDevice>) -> Unit) {
@@ -175,7 +253,10 @@ open class MemoryPairedDeviceStore(initial: List<PairedDevice> = emptyList()) : 
  * the list is empty meanwhile, a change is refused ([IOException]), and the file is read again the
  * next time the list is asked for. The pairings are never lost without a word (sous-étape 23).
  */
-class FilePairedDeviceStore(private val file: File) : MemoryPairedDeviceStore() {
+class FilePairedDeviceStore(
+    private val file: File,
+    clock: () -> Long = System::currentTimeMillis,
+) : MemoryPairedDeviceStore(clock = clock) {
     /** The file is there and could not be read (or kept beside): it must not be written over. */
     private var unread = false
 
@@ -183,14 +264,15 @@ class FilePairedDeviceStore(private val file: File) : MemoryPairedDeviceStore() 
         read()?.let(::replaceAll)
     }
 
-    /** The devices of the file; `null`, and [unread] set, when it can't be read now. */
-    private fun read(): List<PairedDevice>? {
+    /** What the file keeps; `null`, and [unread] set, when it can't be read now. */
+    private fun read(): Kept? {
         unread = false
-        if (!file.isFile) return emptyList()
+        if (!file.isFile) return Kept()
         return try {
             val text = file.readText()
             try {
-                json.decodeFromString(StoredDevices.serializer(), text).devices
+                val stored = json.decodeFromString(StoredDevices.serializer(), text)
+                Kept(stored.devices, stored.forgotten)
             } catch (e: SerializationException) {
                 keepUnreadable(text)
             } catch (e: IllegalArgumentException) {
@@ -202,26 +284,36 @@ class FilePairedDeviceStore(private val file: File) : MemoryPairedDeviceStore() 
         }
     }
 
-    private fun keepUnreadable(text: String): List<PairedDevice> {
+    private fun keepUnreadable(text: String): Kept {
         File(file.path + ".unreadable").writeText(text)
-        return emptyList()
+        return Kept()
     }
 
-    override fun reload(): List<PairedDevice>? = if (unread) read() else null
+    override fun reload(): Kept? = if (unread) read() else null
 
-    override fun persist(devices: List<PairedDevice>) {
+    override fun persist(kept: Kept) {
         if (unread) throw IOException("The paired devices can't be read: not written over")
         file.absoluteFile.parentFile?.mkdirs()
         val temporary = File(file.absoluteFile.parentFile, file.name + ".tmp")
         temporary.delete()
         temporary.createNewFile()
         restrictToOwner(temporary)
-        temporary.writeText(json.encodeToString(StoredDevices.serializer(), StoredDevices(devices)))
+        temporary.writeText(
+            json.encodeToString(
+                StoredDevices.serializer(),
+                StoredDevices(kept.devices, forgotten = kept.forgotten),
+            )
+        )
         moveInPlace(temporary, file)
     }
 
+    /** @property forgotten the devices forgotten and when (absent from a file of before) */
     @Serializable
-    private data class StoredDevices(val devices: List<PairedDevice>, val version: Int = 1)
+    private data class StoredDevices(
+        val devices: List<PairedDevice>,
+        val version: Int = 1,
+        val forgotten: Map<String, Long> = emptyMap(),
+    )
 
     private companion object {
         val json = Json {
