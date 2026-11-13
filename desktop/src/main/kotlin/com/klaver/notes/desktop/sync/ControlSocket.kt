@@ -72,8 +72,8 @@ interface AppCommands {
  *
  * ```
  * status                   the state of the synchronisation, in JSON
- * pairing open | close     takes requests for pairing, or stops taking them
- * pairing accept <code>    accepts the pairing going on, if its code is <code>
+ * pairing open | close     takes requests for pairing, or stops taking them (open: trials)
+ * pairing accept <code>    accepts the pairing going on, if its code is <code> (trials)
  * pairing reject           refuses it
  * forget <identity>        forgets a paired device
  * sync wait [<ms>]         waits until every device connected is up to date (trials)
@@ -88,6 +88,11 @@ interface AppCommands {
  * reminders close          takes away the notifications of reminders the app shows (trials)
  * quit                     stops the app, as "Quit" of the system tray
  * ```
+ *
+ * The commands marked "(trials)" above that give or let in the notes (`data dump`, `pairing open`,
+ * `pairing accept`) are refused on the real data folder of the user, as the commands below: there,
+ * the hidden notes only open with the password of the session and a device is only paired in the
+ * screen "Devices" of the window.
  *
  * The commands `window` and `quit` are how a second launch of the app hands over to the one that
  * runs (sous-étape 16: one instance a data folder).
@@ -139,6 +144,11 @@ class ControlSocket(
     private val app: AppCommands? = null,
     /** The backups (sous-étape 15); `null`: commands `backup …` refused. */
     private val backups: BackupService? = null,
+    /**
+     * Whether [dataDir] is the real data folder of the user: the commands of the trials are then
+     * refused.
+     */
+    private val userData: Boolean = NotesStorage.isUserDataDirectory(dataDir),
 ) : AutoCloseable {
     private var channel: ServerSocketChannel? = null
     private var path: Path? = null
@@ -210,9 +220,13 @@ class ControlSocket(
             "status" -> "ok\n" + statusJson(sync)
             "pairing" ->
                 when (words.getOrNull(1)) {
-                    "open" -> "ok".also { sync.setPairingOpen(true) }
+                    // On the data of the user, a pairing is only taken in the screen "Devices" of
+                    // the window: never opened nor accepted by a command
+                    "open" ->
+                        if (userData) NOT_ON_USER_DATA else "ok".also { sync.setPairingOpen(true) }
                     "close" -> "ok".also { sync.setPairingOpen(false) }
                     "accept" -> {
+                        if (userData) return NOT_ON_USER_DATA
                         val code = requireNotNull(words.getOrNull(2)) { "code missing" }
                         ok(sync.acceptPairing(code), "no pairing with this code")
                     }
@@ -237,9 +251,7 @@ class ControlSocket(
             "attachment",
             "edit" -> {
                 val storage = storage ?: return "error: no database"
-                if (NotesStorage.isUserDataDirectory(dataDir)) {
-                    return "error: not on the data of the user"
-                }
+                if (userData) return NOT_ON_USER_DATA
                 trial(storage, words[0], words.getOrNull(1), words.getOrNull(2).orEmpty())
             }
             "window" -> {
@@ -268,16 +280,15 @@ class ControlSocket(
             }
             "backup" -> {
                 val backups = backups ?: return "error: no backups"
-                if (NotesStorage.isUserDataDirectory(dataDir)) {
-                    return "error: not on the data of the user"
-                }
+                if (userData) return NOT_ON_USER_DATA
                 backup(backups, command.removePrefix("backup").trim())
             }
             "data" -> {
                 val storage = storage ?: return "error: no database"
                 when (words.getOrNull(1)) {
                     "status" -> "ok\n" + storage.statusJson()
-                    "dump" -> "ok\n" + storage.dumpJson()
+                    // Every note in clear, hidden ones included: trials only
+                    "dump" -> if (userData) NOT_ON_USER_DATA else "ok\n" + storage.dumpJson()
                     else -> throw IllegalArgumentException("data status|dump")
                 }
             }
@@ -532,6 +543,7 @@ class ControlSocket(
 
     companion object {
         private const val SOCKET_NAME = "control.sock"
+        private const val NOT_ON_USER_DATA = "error: not on the data of the user"
         private const val DEFAULT_WAIT_MILLIS = 30_000L
         private const val MILLIS = 1000.0
         private const val POLL_MILLIS = 5L
