@@ -72,22 +72,15 @@ Documentation: [Install the Linux app](documentation/docs/linux-app/installation
 ---
 
 ### Bug Reports / Feature-Requests
-If you find any bugs or want to propose a new Feature/Enhancement, feel free to [create a new Issue](https://github.com/Crustack/NotallyX/issues/new/choose)
 
-When using the app and an unknown error occurs, causing the app to crash you will see a dialog (see showcase video in https://github.com/Crustack/NotallyX/pull/171) from which you can immediately create a bug report on Github with the crash details pre-filled.
+This fork has no public repository nor issue tracker. Please **don't report its bugs to NotallyX**: the upstream project
+doesn't have the Linux app, the synchronisation nor the other changes of this fork.
 
+When the app crashes, its crash screen lets you copy the error, view the logs and export a backup of your notes. Nothing is
+sent anywhere: the app has no crash reporting.
 
-#### Beta Releases
-
-I occasionally release BETA versions of the app during development, since its very valuable for me to get feedback before publicly releasing a new version.
-These BETA releases have another `applicationId` as the release versions, thats why when you install a BETA version it will show up on your device as a separate app called `Notes BETA`.
-BETA versions also have their own data, they do not use the data of your Notes app
-You can download the most recent BETA release [here on Github](https://github.com/Crustack/NotallyX/releases/tag/beta)
-
-#### APK Signing Certifcate Fingerprint
-
-If you wish to verify your downloaded .apk file, here is the app's certificate SHA256 fingerpint:
-`D2:14:B6:05:7B:79:F8:25:09:DD:CD:1E:35:19:65:B3:C6:EC:C4:B2:A3:89:6E:5C:DF:88:5A:70:A0:B6:1D:FD`
+Beta builds (`Notes BETA`, another `applicationId` with its own data) and release builds are built from this repository;
+the beta releases and the APK signing certificate of NotallyX don't apply to this fork.
 
 ### Translations
 
