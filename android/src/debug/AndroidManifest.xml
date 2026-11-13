@@ -5,10 +5,13 @@
         <!--
             Builds de debug seulement : fait sur le téléphone ce qu'un utilisateur ferait dans l'app, depuis adb, pour les essais de la
             synchronisation par script (voir SyncDebugReceiver). Absent des builds release et beta.
+            Réservé à adb : l'envoyeur doit avoir DUMP, que le shell d'adb a et qu'aucune app ne peut obtenir (sans elle,
+            n'importe quelle app du téléphone pouvait appairer, supprimer, restaurer).
         -->
         <receiver
             android:name=".debug.SyncDebugReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.klaver.notes.debug.SYNC" />
             </intent-filter>
