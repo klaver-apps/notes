@@ -14,6 +14,7 @@ import com.klaver.notes.shared.transport.ServiceAdvert
 import com.klaver.notes.test.context
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -24,6 +25,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -324,6 +326,44 @@ class DevicesViewModelTest {
         assertTrue(sync.paired.all().isEmpty())
     }
 
+    /**
+     * Revue 22, anomalie 7 (`app-linux-synchro/22-rapport-revue.md`) : échoue tant que le défaut
+     * n'est pas corrigé. The computer forgets the phone while a channel of the phone is open (the
+     * usual case: the synchronisation keeps one open while Notes is on screen): the phone is told
+     * on that channel and removes the computer without a word, the message "… has forgotten this
+     * phone" only follows a channel refused. What made
+     * [deviceThatHasForgottenThisPhoneIsRemovedAndTold] fail under load (its check still open on
+     * the computer).
+     */
+    @Ignore("Revue 22, anomalie 7 : échoue tant que le défaut n'est pas corrigé")
+    @Test
+    fun deviceThatForgetsThisPhoneOnAnOpenChannelIsToldToo() {
+        pair()
+        await { it.paired?.single()?.status == DeviceStatus.AVAILABLE }
+        model.stopDiscovery()
+        val device = model.uiState.value.paired!!.single().device
+        while (computer.connections.poll() != null) Unit
+        val channel = sync.client.connect(device)
+        try {
+            assertEquals(sync.local.id, computer.connections.poll(10, TimeUnit.SECONDS)?.peer?.id)
+            computer.devices.remove(sync.local.id)
+            // Told on the open channel: the computer is gone from the list of the phone
+            await { it.paired?.isEmpty() == true }
+            assertTrue(sync.paired.all().isEmpty())
+
+            model.startDiscovery()
+            val end = System.currentTimeMillis() + TOLD_WITHIN_MILLIS
+            while (messages.none { it.text == R.string.sync_forgotten_by_device }) {
+                ShadowLooper.idleMainLooper()
+                assertTrue("never told: $messages", System.currentTimeMillis() < end)
+                Thread.sleep(20)
+            }
+            assertEquals("Computer", awaitMessage(R.string.sync_forgotten_by_device).argument)
+        } finally {
+            channel.close()
+        }
+    }
+
     @Test
     fun pairedDevicesAreStillThereForANewScreen() {
         pair()
@@ -347,5 +387,8 @@ class DevicesViewModelTest {
          * the tests) a channel may take up to the delays of TEST_TIMINGS (20 s for the handshake).
          */
         const val TIMEOUT_MILLIS = 60_000L
+
+        /** Revue 22 : a message that is not told is not waited for a whole minute. */
+        const val TOLD_WITHIN_MILLIS = 5_000L
     }
 }
