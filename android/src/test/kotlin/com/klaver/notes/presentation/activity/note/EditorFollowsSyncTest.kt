@@ -33,7 +33,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -345,7 +344,6 @@ class EditorFollowsSyncTest {
         assertNotWrittenByThePhone(id, identity, 3_000)
     }
 
-    @Ignore("Relecture 28, défaut 4")
     @Test
     fun `the empty item being written stays when the computer changes the list`() {
         val (id, identity) =
@@ -390,7 +388,6 @@ class EditorFollowsSyncTest {
         assertEquals(listOf("Beurre", "Lait", "Pain", "Sel"), stored(id).items.map { it.body })
     }
 
-    @Ignore("Relecture 28, défaut 5")
     @Test
     fun `an empty item the computer is writing is not removed by the open editor of the phone`() {
         val (id, identity) =
@@ -416,7 +413,6 @@ class EditorFollowsSyncTest {
      * after each change, closed and opened again at any time, the messages moving whole or in part:
      * at the end both devices hold the same text, with each line written once.
      */
-    @Ignore("Relecture 28, défaut 2")
     @Test
     fun `lines written on both devices with the editor open are all there once`() {
         val failures = ArrayList<String>()

@@ -131,6 +131,14 @@ class NoteEditorState(
     private var base: Note? = if (id != null) initial else null
 
     /**
+     * The revision [base] has in the database, once known (a save, a version told by [onStored]): a
+     * version told afterwards with an older revision is one the editor has already, merged by a
+     * save that came first; merged again it would undo what was typed since and double its lines
+     * (sous-étape 28).
+     */
+    private var baseRevision: Long? = null
+
+    /**
      * Whether the editor holds the note for the synchronisation: while it has changes not saved yet
      * ([changed] to [releaseIfSaved]).
      */
@@ -695,12 +703,14 @@ class NoteEditorState(
         }
         val base = base ?: return false
         val toSave = snapshot.datedForSave(base, clock()) ?: return false
-        val written = store.save(id, base, toSave)
-        if (written == null) {
+        val saved = store.saveStored(id, base, toSave)
+        if (saved == null) {
             gone()
             return false
         }
+        val written = saved.note
         this.base = written
+        baseRevision = saved.revision
         if (written == toSave.canonical()) {
             note = note.copy(modifiedTimestamp = written.modifiedTimestamp)
         } else {
@@ -723,6 +733,9 @@ class NoteEditorState(
         }
         val remote = stored.note
         val base = base ?: return@withLock
+        // Older than the version the editor comes from: it has it already
+        if (baseRevision?.let { stored.revision < it } == true) return@withLock
+        baseRevision = stored.revision
         if (remote.canonical() == base.canonical()) return@withLock
         val merged = mergeNote(id, base, note, localDeleted = false, remote).note ?: remote
         this.base = remote

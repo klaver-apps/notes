@@ -326,6 +326,53 @@ private class TextMerger(val mapBase: Boolean) {
         text.append(part)
     }
 
+    /**
+     * The lines of two parts added at the same place: those of the first version in their order,
+     * and, where they are among them, the lines of the second one. A line both have (in the same
+     * order) is there once. An empty line is nobody's: never taken for a line of the other.
+     */
+    private fun appendUnion(
+        firstPart: String,
+        secondPart: String,
+        firstStart: Int,
+        secondStart: Int,
+    ) {
+        val aStarts = lineStarts(firstPart)
+        val bStarts = lineStarts(secondPart)
+        fun keys(part: String, starts: IntArray, side: Char) =
+            List(starts.size - 1) { index ->
+                part.substring(starts[index], starts[index + 1]).let {
+                    if (it.isBlank()) "\u0000$side$index" else it
+                }
+            }
+        val matches = diff(keys(firstPart, aStarts, 'a'), keys(secondPart, bStarts, 'b'))
+        fun first(index: Int) {
+            val length = aStarts[index + 1] - aStarts[index]
+            run(fromFirst, firstStart + aStarts[index], text.length, length)
+            text.appendRange(firstPart, aStarts[index], aStarts[index + 1])
+        }
+        fun second(index: Int) {
+            val length = bStarts[index + 1] - bStarts[index]
+            run(fromSecond, secondStart + bStarts[index], text.length, length)
+            text.appendRange(secondPart, bStarts[index], bStarts[index + 1])
+        }
+        var next = 0
+        for (index in matches.indices) {
+            val match = matches[index]
+            if (match < 0) {
+                first(index)
+                continue
+            }
+            while (next < match) second(next++)
+            // The line of both: once
+            val length = bStarts[match + 1] - bStarts[match]
+            run(fromSecond, secondStart + bStarts[match], text.length, length)
+            first(index)
+            next = match + 1
+        }
+        while (next < bStarts.size - 1) second(next++)
+    }
+
     /** A part that the two versions changed, each in its own way. */
     fun appendBothChanged(
         basePart: String,
@@ -415,6 +462,20 @@ private class TextMerger(val mapBase: Boolean) {
             val erasedByFirst = firstPart.isBlank() && secondPart.isNotBlank()
             val erasedBySecond = secondPart.isBlank() && firstPart.isNotBlank()
             if (!erasedByFirst && !erasedBySecond) conflicts++
+            // Lines that both versions added at the same place, none of them rewritten: the lines
+            // they have in common are there once. Both versions can hold the same lines without
+            // their base having them: a version that was merged with the other one on the other
+            // device, then merged here against an older base (versions that cross on the channel,
+            // sous-étape 28). Put one after the other, those lines were there twice
+            if (
+                basePart.isEmpty() &&
+                    onConflict == OnConflict.KEEP_BOTH &&
+                    !erasedByFirst &&
+                    !erasedBySecond
+            ) {
+                appendUnion(firstPart, secondPart, firstStart, secondStart)
+                return
+            }
             // The lines of both, whole: words of two versions of a sentence are not mixed
             if (!erasedByFirst) {
                 run(fromFirst, firstStart, text.length, firstPart.length)
@@ -446,6 +507,19 @@ private class TextMerger(val mapBase: Boolean) {
             }
         }
     }
+}
+
+/** Where each line of [part] starts (every line ends with its line break), then its length. */
+private fun lineStarts(part: String): IntArray {
+    val starts = ArrayList<Int>()
+    var start = 0
+    while (start < part.length) {
+        starts.add(start)
+        val end = part.indexOf('\n', start)
+        start = if (end < 0) part.length else end + 1
+    }
+    starts.add(part.length)
+    return starts.toIntArray()
 }
 
 /**

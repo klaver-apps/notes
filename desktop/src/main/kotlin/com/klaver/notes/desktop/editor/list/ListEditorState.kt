@@ -174,23 +174,74 @@ class ListEditorState(
     /**
      * The items of the note, in the order of the list ([com.klaver.notes.shared.model.Note.items]).
      */
-    fun noteItems(): List<NoteItem> = manager.allItems.toNoteItems()
+    fun noteItems(): List<NoteItem> = manager.allItems.withoutEmptyItems().toNoteItems()
+
+    /**
+     * As the editor of Android (`NoteModel.getBaseNote`): an item without text is not an item of
+     * the note, it is only shown while it is being written; but a task without text that has
+     * subtasks with text, which would otherwise become those of the task above. An item just added,
+     * still empty, is thus never sent to the other device, where an open editor would take it away
+     * (sous-étape 28).
+     */
+    private fun List<ListItem>.withoutEmptyItems(): List<ListItem> = filterIndexed { index, item ->
+        item.body.isNotEmpty() ||
+            (!item.isChild && drop(index + 1).takeWhile { it.isChild }.any { it.body.isNotEmpty() })
+    }
 
     /** The items, unchecked then checked, as the editor shows them ("Convert to note"). */
     fun shownBodies(): List<String> = manager.allItems.map { it.body }
 
-    /** Starts again with [items] (changed by something else than the editor: a merge). */
+    /**
+     * Starts again with [items] (changed by something else than the editor: a merge). The cursor
+     * stays in the item it was in, found again by what it is (its text, task or subtask, its rank
+     * among the items like it), wherever it is now: at the place it had, the next keys would go to
+     * another item (sous-étape 28). The empty item being written, which is not an item of the note,
+     * is put back after the item it followed.
+     */
     fun load(items: List<NoteItem>) {
-        val focusedPosition = focusedId?.let { id -> manager.items.indexOfFirst { it.id == id } }
+        val before = manager.items.toList()
+        val focusedPosition =
+            focusedId?.let { id -> before.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
+        val focused = focusedPosition?.let { before[it] }
         val cursor = focusedId?.let { fields[it]?.selection?.start }
+        fun key(item: ListItem) = item.body to item.isChild
+        fun rank(position: Int) = before.take(position).count { key(it) == key(before[position]) }
+        val focusedKey = focusedPosition?.let { key(before[it]) to rank(it) }
+        val previousKey =
+            focusedPosition?.takeIf { it > 0 }?.let { key(before[it - 1]) to rank(it - 1) }
         val (unchecked, checked) = openList(items, sorting)
         manager.init(unchecked, checked)
         fields.clear()
-        refresh()
-        // The focus stays at its place
-        if (focusedPosition != null && focusedPosition in manager.items.indices) {
-            focus(focusedPosition, cursor)
+        fun find(wanted: Pair<Pair<String, Boolean>, Int>): Int? {
+            var seen = 0
+            manager.items.forEachIndexed { position, item ->
+                if (key(item) == wanted.first && seen++ == wanted.second) return position
+            }
+            return null
         }
+        val position =
+            when {
+                focused == null || focusedKey == null -> null
+                focused.body.isEmpty() && focused.children.none { it.body.isNotEmpty() } -> {
+                    // After the item it followed; that one gone, at the place it had
+                    var at =
+                        when (previousKey) {
+                            null -> 0
+                            else ->
+                                find(previousKey)?.plus(1)
+                                    ?: focusedPosition.coerceAtMost(manager.items.size)
+                        }
+                    val child = focused.isChild && at > 0
+                    // (a task never goes between a task and its subtasks)
+                    if (!child) while (at < manager.items.size && manager.items[at].isChild) at++
+                    val empty = manager.defaultNewItem(at).apply { isChild = child }
+                    manager.add(at, empty, pushChange = false)
+                    manager.items.indexOfFirst { it === empty }.takeIf { it >= 0 }
+                }
+                else -> find(focusedKey) ?: focusedPosition.takeIf { it in manager.items.indices }
+            }
+        refresh()
+        if (position != null) focus(position, cursor)
     }
 
     // --- What the screen shows ---

@@ -29,13 +29,17 @@ class EditorStore(private val database: NotesDatabase) {
      * `null` if the note was deleted for good meanwhile: it is not written again (it would come
      * back on every device).
      */
-    suspend fun save(id: String, base: Note, note: Note): Note? = database.write {
+    suspend fun save(id: String, base: Note, note: Note): Note? = saveStored(id, base, note)?.note
+
+    /** [save], with the revision the note written has in the database. */
+    suspend fun saveStored(id: String, base: Note, note: Note): StoredNote? = database.write {
         val current = note(id)?.note ?: return@write null
         val written =
             if (current.canonical() == base.canonical()) note.canonical()
             else mergeNote(id, base, note, localDeleted = false, current).note ?: current
         putNote(id, written)
-        written
+        // (the revision it has now: a note written as it was keeps its revision)
+        note(id)?.copy(note = written)
     }
 
     /**
