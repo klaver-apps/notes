@@ -74,11 +74,14 @@ sealed interface EditorEvent {
  * - the note is saved a short moment after each change ([SAVE_DELAY_MILLIS]) and when the editor
  *   closes ([close]), with the dates of Android ([datedForSave]); a new note is created once it has
  *   some content; a note closed empty is deleted for good;
- * - the editor holds the note for the synchronisation (`EditingNotes`) from its opening (or its
- *   creation) to its last save: what is received for it waits;
- * - what changes the note in the database while it is open (a label renamed, an action of the main
- *   window, a test command) is merged into the editor ([onStored]), and a save never writes over it
- *   ([EditorStore.save]).
+ * - the editor holds the note for the synchronisation (`EditingNotes`) only while it has changes
+ *   not saved yet, from the first one to the save that writes them: what is received for it then
+ *   waits (the text being typed is not changed under the cursor). Otherwise, the note is not held:
+ *   what the synchronisation receives for it is written at once, and shown in the editor
+ *   (sous-étape 27);
+ * - what changes the note in the database while it is open (a change received by the
+ *   synchronisation, a label renamed, an action of the main window, a test command) is merged into
+ *   the editor ([onStored]), and a save never writes over it ([EditorStore.save]).
  *
  * Its functions are called on the thread of the interface, the saves run in [scope] (the window),
  * the last one in [writes] (which outlives the window). The text fields call [onTitleChange] and
@@ -126,7 +129,10 @@ class NoteEditorState(
     /** The note in the database the editor's note comes from; `null` for a new note. */
     private var base: Note? = if (id != null) initial else null
 
-    /** Whether the editor holds the note for the synchronisation. */
+    /**
+     * Whether the editor holds the note for the synchronisation: while it has changes not saved yet
+     * ([changed] to [releaseIfSaved]).
+     */
     private var holding = false
 
     private val mutex = Mutex()
@@ -151,7 +157,6 @@ class NoteEditorState(
         private set
 
     init {
-        if (id != null) hold(id)
         if (initial.type == NoteType.LIST) {
             val list = newList(initial.items)
             // As Android: an empty list gets an item to write in, with the focus
@@ -656,6 +661,8 @@ class NoteEditorState(
     /** Something changed: the note is saved a short moment later. */
     private fun changed() {
         if (isClosed) return
+        // Held until saved: what the synchronisation receives for it meanwhile waits
+        id?.let(::hold)
         saveJob?.cancel()
         saveJob = scope.launch {
             delay(SAVE_DELAY_MILLIS)
@@ -666,7 +673,9 @@ class NoteEditorState(
     }
 
     /** Saves the note now (if it changed); `false` if nothing was written. */
-    suspend fun save(): Boolean = mutex.withLock { if (isClosed) false else saveLocked() }
+    suspend fun save(): Boolean = mutex.withLock {
+        if (isClosed) false else saveLocked().also { releaseIfSaved() }
+    }
 
     private suspend fun saveLocked(): Boolean {
         if (deleted || deleteOnClose) return false
@@ -717,7 +726,7 @@ class NoteEditorState(
         val merged = mergeNote(id, base, note, localDeleted = false, remote).note ?: remote
         this.base = remote
         applyMerged(merged)
-        if (!merged.isSameAs(remote)) changed()
+        if (!merged.isSameAs(remote)) changed() else releaseIfSaved()
     }
 
     /** The note of the editor after the database changed from [from] to [to] meanwhile. */
@@ -764,6 +773,20 @@ class NoteEditorState(
         if (holding) return
         store.beginEditing(id)
         holding = true
+    }
+
+    /**
+     * The note is not held any more once everything the editor has is saved: what the
+     * synchronisation received for it meanwhile is written, then merged here ([onStored]). A change
+     * typed during the save keeps it held, until the save that writes it.
+     */
+    private fun releaseIfSaved() {
+        val id = id ?: return
+        val base = base ?: return
+        if (!holding || isClosed || deleted || deleteOnClose) return
+        if (!note.canonical().isSameAs(base.canonical())) return
+        store.endEditing(id)
+        holding = false
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.klaver.notes.desktop.sync
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.backup.BackupArchive
 import com.klaver.notes.desktop.backup.NotesImportResult
@@ -7,9 +9,13 @@ import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.data.TestDataDir
 import com.klaver.notes.desktop.data.containsPlainText
+import com.klaver.notes.desktop.editor.EditorStore
+import com.klaver.notes.desktop.editor.NoteEditorState
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.engine.SyncEnd
 import com.klaver.notes.shared.sync.engine.SyncRunner
@@ -26,12 +32,17 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -75,6 +86,8 @@ class SyncSynchronisationTest {
 
     @After
     fun cleanUp() {
+        uiScope.cancel()
+        ui.close()
         sessions.forEach { it.runner.close() }
         control.close()
         service.close()
@@ -358,6 +371,111 @@ class SyncSynchronisationTest {
         }
         assertEquals("ok", control.execute("edit end $id"))
         waitUntil { computer.notes()[id]?.body == "Zéro\nUn\nDeux\nTrois" }
+        session.settle()
+        assertEquals(computer.notes(), phone.notes())
+    }
+
+    /** The thread of the interface of the editors these tests open, as the window's. */
+    private val ui = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val uiScope = CoroutineScope(SupervisorJob() + ui)
+
+    /** Opens the note [id] in an editor of the computer, as its window does (`NoteEditor`). */
+    private fun openEditor(id: String): NoteEditorState {
+        val store = EditorStore(computer.database)
+        val editor = onUi { NoteEditorState(store, uiScope, id, computer.notes().getValue(id)) }
+        uiScope.launch { store.observe(id).collect { editor.onStored(it) } }
+        return editor
+    }
+
+    private fun <T> onUi(block: suspend () -> T): T = runBlocking(ui) { block() }
+
+    /** Closes [editor] and waits for its last save. */
+    private fun close(editor: NoteEditorState) {
+        onUi { editor.close() }
+        Thread.sleep(200)
+        onUi {}
+    }
+
+    /**
+     * Sous-étape 27: a note open in the editor of the computer, without a change of its own, shows
+     * at once what the phone changed, text then list (before: it was held while open, and changed
+     * once closed and opened again).
+     */
+    @Test
+    fun aNoteOpenInTheEditorOfTheComputerShowsAChangeOfThePhoneAtOnce() {
+        val paired = pair()
+        val (text, list) =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Texte", body = "Un\nDeux", modifiedTimestamp = 10)).id to
+                    createNote(
+                            Note(
+                                type = NoteType.LIST,
+                                title = "Liste",
+                                items = listOf(NoteItem("Lait"), NoteItem("Pain")),
+                                modifiedTimestamp = 10,
+                            )
+                        )
+                        .id
+            }
+        val session = connect(paired)
+        session.settle()
+        val textEditor = openEditor(text)
+        val listEditor = openEditor(list)
+
+        phone.database.writeBlocking {
+            updateNote(text) { it.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 20) }
+            updateNote(list) {
+                it.copy(
+                    items =
+                        listOf(NoteItem("Lait", checked = true), NoteItem("Pain"), NoteItem("Sel")),
+                    modifiedTimestamp = 20,
+                )
+            }
+        }
+        session.runner.localChanged()
+        waitUntil { onUi { textEditor.body.text } == "Un\nDeux\nTrois" }
+        waitUntil {
+            onUi { listEditor.note.items } ==
+                listOf(NoteItem("Lait", checked = true), NoteItem("Pain"), NoteItem("Sel"))
+        }
+        session.settle()
+        assertEquals(computer.notes(), phone.notes())
+        // Nothing to save: closed, they write nothing
+        val revision = computer.database.readBlocking { revision() }
+        close(textEditor)
+        close(listEditor)
+        assertEquals(revision, computer.database.readBlocking { revision() })
+    }
+
+    /**
+     * Sous-étape 27: changes on both sides while the note is open on the computer, the computer's
+     * not saved yet: nothing is lost, the editor ends up with both.
+     */
+    @Test
+    fun aNoteChangedOnBothSidesWhileOpenOnTheComputerLosesNothing() {
+        val paired = pair()
+        val id =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Liste", body = "Un\nDeux", modifiedTimestamp = 10)).id
+            }
+        val session = connect(paired)
+        session.settle()
+        val editor = openEditor(id)
+
+        // Typed on the computer, not saved yet (a second later)
+        onUi { editor.onBodyChange(TextFieldValue("Zéro\nUn\nDeux", TextRange(5))) }
+        phone.database.writeBlocking {
+            updateNote(id) { it.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 20) }
+        }
+        session.runner.localChanged()
+        waitUntil { onUi { editor.body.text } == "Zéro\nUn\nDeux\nTrois" }
+        // The cursor stays after what was typed
+        assertEquals(TextRange(5), onUi { editor.body.selection })
+        session.settle()
+        waitUntil { computer.notes()[id]?.body == "Zéro\nUn\nDeux\nTrois" }
+        session.settle()
+        assertEquals("Zéro\nUn\nDeux\nTrois", phone.notes()[id]?.body)
+        close(editor)
         session.settle()
         assertEquals(computer.notes(), phone.notes())
     }

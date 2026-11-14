@@ -128,8 +128,12 @@ class NoteEditorStateTest {
         assertEquals(CREATED, note.timestamp)
         assertEquals(LATER, note.modifiedTimestamp)
         assertEquals(listOf(EditorEvent.Created(id)), events)
-        // Held for the synchronisation from its creation to the end
+        // Held for the synchronisation only while it has changes not saved (sous-étape 27)
+        assertFalse(id in database.editing)
+        editor.type(" neuve")
         assertTrue(id in database.editing)
+        assertTrue(editor.save())
+        assertFalse(id in database.editing)
         editor.close()
         assertFalse(id in database.editing)
         assertEquals(1, database.read { noteCount() })
@@ -147,13 +151,18 @@ class NoteEditorStateTest {
     fun aChangeDatesTheNoteAndANoteOpenedOnlyIsNotSaved() = runBlocking {
         val id = create(opened)
         val editor = editor(id, stored(id)!!)
-        assertTrue(id in database.editing)
+        // Opened only: not held, what the synchronisation receives for it is shown at once
+        // (sous-étape 27)
+        assertFalse(id in database.editing)
         val revision = database.read { revision() }
         data.now = LATER
         assertFalse(editor.save())
         assertEquals(revision, database.read { revision() })
         editor.onTitleChange(TextFieldValue("Réunion d'équipe ", TextRange(17)))
+        // Changed: held until saved
+        assertTrue(id in database.editing)
         assertTrue(editor.save())
+        assertFalse(id in database.editing)
         // Saved trimmed, as Android
         assertEquals("Réunion d'équipe", stored(id)!!.title)
         assertEquals(LATER, stored(id)!!.modifiedTimestamp)
