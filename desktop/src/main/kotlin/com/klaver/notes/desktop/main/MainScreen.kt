@@ -110,7 +110,6 @@ import com.klaver.notes.desktop.resources.empty_notes_message
 import com.klaver.notes.desktop.resources.empty_notes_title
 import com.klaver.notes.desktop.resources.empty_reminders_title
 import com.klaver.notes.desktop.resources.empty_search_title
-import com.klaver.notes.desktop.resources.empty_unlabeled_title
 import com.klaver.notes.desktop.resources.grid
 import com.klaver.notes.desktop.resources.header_with_info
 import com.klaver.notes.desktop.resources.hidden_notes
@@ -143,7 +142,6 @@ import com.klaver.notes.desktop.resources.sort_palette_order
 import com.klaver.notes.desktop.resources.sort_reverse_order
 import com.klaver.notes.desktop.resources.sort_z_a
 import com.klaver.notes.desktop.resources.title
-import com.klaver.notes.desktop.resources.unlabeled
 import com.klaver.notes.desktop.resources.upcoming
 import com.klaver.notes.desktop.resources.view_and_sort
 import com.klaver.notes.desktop.settings.LocalBackups
@@ -320,7 +318,7 @@ private fun selectionContext(screen: Screen, searching: Boolean, searchFolder: N
         screen is Screen.HiddenNotes -> if (searching) searchFolder else screen.folder
         screen == Screen.Archived -> NoteFolder.ARCHIVED
         screen == Screen.Deleted -> NoteFolder.DELETED
-        searching && screen != Screen.Overview && screen != Screen.Unlabeled -> NoteFolder.NOTES
+        searching && screen != Screen.Overview -> NoteFolder.NOTES
         searching -> searchFolder
         else -> NoteFolder.NOTES
     }
@@ -876,13 +874,17 @@ private fun Filters(model: MainModel, screen: Screen, searching: Boolean) {
         val displayed = (screen as? Screen.LabelNotes)?.label
         val labelsOfTab = summary.labelsByType[type].orEmpty()
         val chips = labels.map { it.value }.filter { it == displayed || it in labelsOfTab }
-        val showUnlabeled = screen == Screen.Unlabeled || summary.hasUnlabeled
-        if (chips.isNotEmpty() || showUnlabeled || DesktopFeatures.reminders) {
+        // As Android (MainActivity.rootFilters): the reminders stay discreet for those who don't
+        // use them, their chip only once a note has one (or while their screen is shown); no chip
+        // of the notes without label, Android has no way to them any more
+        val showReminders =
+            DesktopFeatures.reminders && (summary.hasReminders || screen == Screen.Reminders)
+        if (chips.isNotEmpty() || showReminders) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
                 verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
             ) {
-                if (DesktopFeatures.reminders) {
+                if (showReminders) {
                     ArdoiseChip(
                         text = stringResource(Res.string.reminders),
                         selected = screen == Screen.Reminders,
@@ -895,13 +897,6 @@ private fun Filters(model: MainModel, screen: Screen, searching: Boolean) {
                         selected = label == displayed,
                         onClick = { model.showRoot(Screen.LabelNotes(label)) },
                         modifier = Modifier.testTag(CHIP_TAG + label),
-                    )
-                }
-                if (showUnlabeled) {
-                    ArdoiseChip(
-                        text = stringResource(Res.string.unlabeled),
-                        selected = screen == Screen.Unlabeled,
-                        onClick = { model.showRoot(Screen.Unlabeled) },
                     )
                 }
             }
@@ -1094,8 +1089,6 @@ private fun EmptyNotes(model: MainModel, screen: Screen, searching: Boolean, key
                 )
             screen is Screen.LabelNotes ->
                 Triple(NotesIcons.Label, stringResource(Res.string.empty_label_title), null)
-            screen == Screen.Unlabeled ->
-                Triple(NotesIcons.LabelOff, stringResource(Res.string.empty_unlabeled_title), null)
             screen == Screen.Archived ->
                 Triple(NotesIcons.Archive, stringResource(Res.string.empty_archived_title), null)
             screen == Screen.Reminders ->

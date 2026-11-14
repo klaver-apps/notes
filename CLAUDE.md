@@ -388,9 +388,13 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 ./gradlew :desktop:test --tests '*main*'
 ```
 
-- **Navigation** (`Screen`, pile dans `MainModel.backStack`) : écrans racine (vue d'ensemble Notes / Listes, une étiquette, sans
-  étiquette) avec grand titre, barre de recherche et puces ; écrans secondaires (archives, corbeille, étiquettes, appareils,
-  éditeur, réglages `Screen.Settings`, notes masquées `Screen.HiddenNotes`, rappels `Screen.Reminders`) avec « Retour ».
+- **Navigation** (`Screen`, pile dans `MainModel.backStack`) : écrans racine (vue d'ensemble Notes / Listes, une étiquette,
+  rappels `Screen.Reminders`) avec grand titre, barre de recherche et puces ; écrans secondaires (archives, corbeille,
+  étiquettes, appareils, éditeur, réglages `Screen.Settings`, notes masquées `Screen.HiddenNotes`) avec « Retour ».
+- **Puces de l'accueil, comme Android** (`MainActivity.rootFilters`) : les étiquettes de l'onglet ; « Rappels » seulement quand
+  une note du dossier Notes (non masquée) a un rappel, ou que l'écran des rappels est affiché (`OverviewSummary.hasReminders`).
+  Pas de puce ni d'écran « Sans libellé » : Android n'y mène plus (tiroir retiré, écran de départ fixe depuis le schéma 4 de
+  ses préférences) ; `startView` d'un `settings.json` d'Android (`START_VIEW_UNLABELED`) est ignoré, l'app s'ouvre sur l'accueil.
   `DesktopFeatures` garde les drapeaux des écrans ajoutés au fil des sous-étapes (tous à `true`).
 - **Options d'affichage** (`DisplayOptions` : grille ou liste, tri ; onglets) : gardées dans les réglages (`AppSettings`), aux
   valeurs par défaut d'Android (grille sur le PC) ; `CardOptions` des cartes fixes, comme sur Android.
@@ -624,9 +628,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "back
 ### Rappels (desktop)
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/reminders/` et `integration/DesktopNotifications.kt`. Mêmes rappels qu'Android :
-menu ⋮ « Rappel… » de l'éditeur, pastille sous le titre, puce « Rappels » de l'accueil (`Screen.Reminders` : à venir, passés,
-tous), rappel sur les cartes ; notifications du bureau (`org.freedesktop.Notifications`, par `integration/dbus`) à l'heure prévue,
-avec ou sans fenêtre (`ReminderService`, lancé par `Main.kt` sauf `--headless` et capture).
+menu ⋮ « Rappel… » de l'éditeur, pastille sous le titre, puce « Rappels » de l'accueil dès qu'une note a un rappel
+(`Screen.Reminders` : à venir, passés, tous), rappel sur les cartes ; notifications du bureau (`org.freedesktop.Notifications`, par
+`integration/dbus`) à l'heure prévue, avec ou sans fenêtre (`ReminderService`, lancé par `Main.kt` sauf `--headless` et capture).
 
 ```bash
 # Tests : politique des notifications (horloge du test), écran et dialogues, notifications sur un bus privé, images Reminders_*

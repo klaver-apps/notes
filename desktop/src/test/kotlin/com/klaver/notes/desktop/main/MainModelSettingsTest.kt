@@ -105,6 +105,29 @@ class MainModelSettingsTest {
         await(model.overviewType) { it == NoteType.NOTE }
     }
 
+    /**
+     * The start view "notes without label" of an old export of Android (`startView`, value
+     * `START_VIEW_UNLABELED` of NotallyX, never renamed): Android no longer has it (fixed since its
+     * preferences schema 4), the computer has no such screen. Its file, or this value imported,
+     * opens the overview, and the other settings of the file are still read.
+     */
+    @Test
+    fun theStartViewWithoutLabelOfAnAndroidExportOpensTheOverview() = runBlocking {
+        val android =
+            """{"startView": "com.philkes.notallyx.startview.UNLABELED", "view": "list"}"""
+        File(dir, "settings.json").writeText(android)
+        val settings = SettingsStore.inDataDir(dir)
+        val model = model(settings)
+        assertEquals(listOf<Screen>(Screen.Overview), model.backStack.value)
+        assertEquals(NotesView.LIST, model.display.value.view)
+        await(model.notes) { notes -> notes?.any { it.id == meeting } == true }
+        // Imported from the settings: same
+        val imported = SettingsStore.inMemory()
+        assertTrue(imported.import(android, AppSettings.all))
+        assertEquals(listOf<Screen>(Screen.Overview), model(imported).backStack.value)
+        settings.close()
+    }
+
     @Test
     fun aLabelHiddenFromHomeHidesItsChipAndItsNotes() {
         val settings = SettingsStore.inMemory()

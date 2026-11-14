@@ -1,7 +1,6 @@
 package com.klaver.notes.desktop.main
 
 import com.klaver.notes.desktop.AppLog
-import com.klaver.notes.desktop.data.LabelFilter
 import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
@@ -47,9 +46,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * What the main window shows. The root screens (overview, a label, the notes without label) have
- * the search bar and the filter chips, as the root screens of Notes Android; the others are
- * secondary screens with a bar and "Back".
+ * What the main window shows. The root screens (overview, a label, the reminders) have the search
+ * bar and the filter chips, as the root screens of Notes Android; the others are secondary screens
+ * with a bar and "Back". No screen of the notes without label: Android has no way to it any more
+ * (no drawer, start view fixed since its preferences schema 4).
  */
 sealed interface Screen {
     /** The notes overview: the notes or the lists ([MainModel.overviewType]). */
@@ -57,9 +57,6 @@ sealed interface Screen {
 
     /** The notes and the archived notes of a label (chip of the label). */
     data class LabelNotes(val label: String) : Screen
-
-    /** The notes without label. */
-    data object Unlabeled : Screen
 
     data object Archived : Screen
 
@@ -108,7 +105,7 @@ sealed interface Screen {
 
     /** Whether this screen has the search bar and the chips (root screen). */
     val isRoot: Boolean
-        get() = this == Overview || this is LabelNotes || this == Unlabeled || this == Reminders
+        get() = this == Overview || this is LabelNotes || this == Reminders
 
     /** Whether this screen has a search bar: the root screens, and the hidden notes (their own). */
     val hasSearch: Boolean
@@ -120,7 +117,10 @@ sealed interface Screen {
  * screen exists (menu entry or chip shown).
  */
 object DesktopFeatures {
-    /** Chip "Reminders" and the reminder of the cards (sous-étape 17). */
+    /**
+     * Chip "Reminders" (once a note has a reminder, [OverviewSummary.hasReminders]) and the
+     * reminder of the cards (sous-étape 17).
+     */
     const val reminders = true
 
     /** Entry "Hidden notes" of the menu and action "Hide" of the selection (sous-étape 13). */
@@ -179,8 +179,11 @@ data class OverviewSummary(
     val labelsByType: Map<NoteType, Set<String>> = emptyMap(),
     /** Notes of each label (the notes of the folder Notes), shown by the management. */
     val labelCounts: Map<String, Int> = emptyMap(),
-    /** Whether some notes have no label while others have one. */
-    val hasUnlabeled: Boolean = false,
+    /**
+     * Whether a note of the folder Notes (not hidden) has a reminder, upcoming or elapsed: the chip
+     * "Reminders" is shown (Android: `NavigationCounts.hasReminders`).
+     */
+    val hasReminders: Boolean = false,
 )
 
 /**
@@ -438,8 +441,7 @@ class MainModel(
         if (screen is Screen.HiddenNotes) return hiddenNotesOf(screen, source, keyword)
         val query =
             when (screen) {
-                Screen.Overview,
-                Screen.Unlabeled ->
+                Screen.Overview ->
                     when {
                         keyword.isNotEmpty() ->
                             NoteQuery(
@@ -447,14 +449,13 @@ class MainModel(
                                 keyword = keyword,
                                 sort = sort,
                             )
-                        screen == Screen.Overview ->
+                        else ->
                             return combine(activeNotes, hiddenLabels) { notes, hidden ->
                                 notes?.filter {
                                     it.note.type == source.type &&
                                         it.note.labels.none(hidden::contains)
                                 }
                             }
-                        else -> NoteQuery(labels = LabelFilter.None, sort = sort)
                     }
                 is Screen.LabelNotes ->
                     NoteQuery.ofLabel(screen.label, sort).copy(keyword = keyword)
@@ -1183,27 +1184,25 @@ fun Note.isEmpty(): Boolean =
 /**
  * The tabs, the chips and the counts of the labels, from the notes of the folder Notes. The notes
  * of a label of [hiddenLabels] are not counted in the tabs and give no chip (as Android); the
- * counts of the labels are those of all the notes.
+ * counts of the labels and the chip "Reminders" are those of all the notes.
  */
 internal fun List<StoredNote>.summary(hiddenLabels: Set<String> = emptySet()): OverviewSummary {
     val counts = HashMap<NoteType, Int>()
     val labelsByType = HashMap<NoteType, MutableSet<String>>()
     val labelCounts = HashMap<String, Int>()
-    var unlabeled = 0
-    var shown = 0
+    var hasReminders = false
     forEach { stored ->
         val note = stored.note
         note.labels.forEach { labelCounts[it] = (labelCounts[it] ?: 0) + 1 }
+        if (note.reminders.isNotEmpty()) hasReminders = true
         if (note.labels.any(hiddenLabels::contains)) return@forEach
-        shown++
         counts[note.type] = (counts[note.type] ?: 0) + 1
         labelsByType.getOrPut(note.type) { LinkedHashSet() }.addAll(note.labels)
-        if (note.labels.isEmpty()) unlabeled++
     }
     return OverviewSummary(
         counts = counts,
         labelsByType = labelsByType,
         labelCounts = labelCounts,
-        hasUnlabeled = unlabeled in 1 until shown,
+        hasReminders = hasReminders,
     )
 }
