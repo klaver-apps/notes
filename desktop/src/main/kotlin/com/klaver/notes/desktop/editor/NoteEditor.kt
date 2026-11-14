@@ -443,7 +443,6 @@ private fun NoteEditorScreen(
                 placeholder = placeholder,
                 danger = if (isDefaultColor) colors.danger else ink,
                 lifted = ink.copy(alpha = ArdoiseDimens.stateDragged).compositeOver(background),
-                line = ink.copy(alpha = INDENT_LINE_ALPHA),
                 badge = ink.copy(alpha = BADGE_ALPHA).compositeOver(background),
                 track = ink.copy(alpha = LINE_ALPHA).compositeOver(background),
                 highlight = noteColors.accentSoft,
@@ -1460,6 +1459,5 @@ private const val PLACEHOLDER_ALPHA = 0.55f
 private const val SELECTED_ALPHA = 0.12f
 private const val COMPACT_OFFSET = 4
 private const val CONTROLS_ALPHA = 0.72f
-private const val INDENT_LINE_ALPHA = 0.12f
 private const val BADGE_ALPHA = 0.1f
 private const val TITLE_SCALE = 1.25f
