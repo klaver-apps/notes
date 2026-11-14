@@ -829,6 +829,91 @@ class AndroidSyncStoreTest {
         assertNotNull(stored(identity))
     }
 
+    /**
+     * Sous-étape 28: the scenario `simultane` of `scripts/sync-e2e.sh` on the real database of the
+     * phone, in any order: the note held on both devices, changed on both, given back by each one
+     * at any moment, the messages moving in any order, the channel cut at any point (a new
+     * session). Both changes are on both devices at the end.
+     */
+    @Test
+    fun `a note held and changed on both devices then given back in any order loses nothing`() {
+        val failures = ArrayList<String>()
+        for (seed in 0 until 400) {
+            val random = kotlin.random.Random(seed)
+            connect()
+            val (id, identity) = insert(note("S$seed", "milieu"))
+            synchronise()
+            NotesBeingEdited.begin(id)
+            computer.editing += identity
+            var phoneHeld = true
+            var computerHeld = true
+            var phoneWrote = false
+            var computerWrote = false
+            fun phoneWrites() {
+                if (phoneWrote) return
+                phoneWrote = true
+                runBlocking {
+                    notes.insert(
+                        stored(identity)!!.copy(body = "milieu\nfin", modifiedTimestamp = 9_000)
+                    )
+                }
+            }
+            fun computerWrites() {
+                if (computerWrote) return
+                computerWrote = true
+                computer.put(
+                    identity,
+                    computer.note(identity)!!.copy(body = "début\nmilieu", modifiedTimestamp = 11),
+                )
+            }
+            var steps = 0
+            while ((phoneHeld || computerHeld) && steps < 300) {
+                steps++
+                when (random.nextInt(12)) {
+                    0 -> onPhone.localChanged()
+                    1 -> onComputer.localChanged()
+                    2 -> onPhone.nextOutgoing()?.let(toComputer::addLast)
+                    3 -> onComputer.nextOutgoing()?.let(toPhone::addLast)
+                    4 -> deliver(toPhone, onPhone)
+                    5 -> deliver(toComputer, onComputer)
+                    6 -> phoneWrites()
+                    7 -> computerWrites()
+                    8 ->
+                        if (phoneWrote && phoneHeld && random.nextInt(4) == 0) {
+                            phoneHeld = false
+                            NotesBeingEdited.end(id)
+                            onPhone.localChanged()
+                        }
+                    9 ->
+                        if (computerWrote && computerHeld && random.nextInt(4) == 0) {
+                            computerHeld = false
+                            computer.editing -= identity
+                            onComputer.localChanged()
+                        }
+                    10 -> if (random.nextInt(6) == 0) connect()
+                    else -> Unit
+                }
+            }
+            phoneWrites()
+            computerWrites()
+            if (phoneHeld) NotesBeingEdited.end(id)
+            computer.editing -= identity
+            if (random.nextBoolean()) connect()
+            synchronise()
+            synchronise()
+            val onPhoneNow = stored(identity)?.body
+            val onComputerNow = computer.note(identity)?.body
+            val expected = "début\nmilieu\nfin"
+            if (onPhoneNow != expected || onComputerNow != expected) {
+                failures +=
+                    "seed $seed: phone=${onPhoneNow?.replace("\n", "/")} " +
+                        "computer=${onComputerNow?.replace("\n", "/")} " +
+                        "settled=${onPhone.isSettled}/${onComputer.isSettled}"
+            }
+        }
+        assertEquals("${failures.size} failures", emptyList<String>(), failures.take(10))
+    }
+
     private companion object {
         const val PHONE = "phone000000000000000000000000001"
         const val COMPUTER = "computer000000000000000000000002"

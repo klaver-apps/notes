@@ -21,6 +21,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -430,6 +431,37 @@ class NoteEditorStateTest {
         // Its own save told by the database changes nothing
         editor.onStored(database.note(id))
         assertEquals("0A\nB\nC", editor.body.text)
+    }
+
+    /**
+     * Sous-étape 28: the editor is told of the versions of the database one after the other, on its
+     * own thread, some time after they were written. A version written before a save of the editor
+     * that merged it, and told after that save, is an older version than the one the editor comes
+     * from: it changes nothing.
+     */
+    @Ignore("Relecture 28, défaut 6")
+    @Test
+    fun anOlderVersionOfTheDatabaseToldAfterASaveThatMergedItChangesNothing() = runBlocking {
+        val id = create(opened.copy(body = "A\nB"))
+        val editor = editor(id, stored(id)!!)
+        editor.select(0, 0)
+        editor.type("0")
+        // Written by the synchronisation, and read for the editor, which is not told yet
+        database.write(origin = "phone") { updateNote(id) { it.copy(body = "A\nB\nC") } }
+        val told = database.note(id)
+        // The save comes first: it merges that version
+        editor.save()
+        assertEquals("0A\nB\nC", stored(id)!!.body)
+        // Typed since, not saved yet
+        editor.type("1")
+        assertEquals("01A\nB\nC", editor.body.text)
+        // Now the editor is told of the version of before its save, then of its own save
+        editor.onStored(told)
+        assertEquals("01A\nB\nC", editor.body.text)
+        editor.onStored(database.note(id))
+        assertEquals("01A\nB\nC", editor.body.text)
+        editor.save()
+        assertEquals("01A\nB\nC", stored(id)!!.body)
     }
 
     @Test

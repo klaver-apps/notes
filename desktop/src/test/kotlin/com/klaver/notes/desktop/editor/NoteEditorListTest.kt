@@ -21,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -246,6 +247,41 @@ class NoteEditorListTest {
         assertEquals(
             listOf("Marché", ">Lait", "x>Œufs", "xTomates", "Banque !", "Poste"),
             stored(id)!!.items.texts(),
+        )
+    }
+
+    /**
+     * Sous-étape 28: a version of another device shown while an item is being written (the note is
+     * not held once saved, sous-étape 27): the cursor stays in the item it was in, wherever that
+     * item is now, not at the place it had in the list.
+     */
+    @Ignore("Relecture 28, défaut 3")
+    @Test
+    fun theCursorStaysInItsItemWhenAnotherDeviceAddsItemsAbove() = runBlocking {
+        val id = create(list)
+        val editor = editor(id, stored(id)!!)
+        val items = editor.items
+        items.type("Banque", " !")
+        editor.save()
+        // The other device adds two items at the top
+        database.write(origin = "phone") {
+            updateNote(id) {
+                it.copy(items = listOf(NoteItem("Poste"), NoteItem("Pain")) + it.items)
+            }
+        }
+        editor.onStored(database.note(id))
+        assertEquals(
+            listOf("Poste", "Pain", "Marché", "Lait", "Œufs", "Banque !"),
+            items.rows.map { it.body },
+        )
+        // What is typed next goes on in the same item
+        val request = items.focusRequest
+        val focused = request?.id ?: items.focusedId
+        assertEquals("Banque !", (items.rows + items.checkedRows).first { it.id == focused }.body)
+        assertEquals(
+            "the cursor where it was",
+            8,
+            request?.cursor ?: items.field(focused!!).selection.start,
         )
     }
 
