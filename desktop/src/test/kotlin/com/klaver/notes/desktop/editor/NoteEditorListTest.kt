@@ -21,7 +21,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -255,7 +254,6 @@ class NoteEditorListTest {
      * not held once saved, sous-étape 27): the cursor stays in the item it was in, wherever that
      * item is now, not at the place it had in the list.
      */
-    @Ignore("Relecture 28, défaut 3")
     @Test
     fun theCursorStaysInItsItemWhenAnotherDeviceAddsItemsAbove() = runBlocking {
         val id = create(list)
@@ -282,6 +280,47 @@ class NoteEditorListTest {
             "the cursor where it was",
             8,
             request?.cursor ?: items.field(focused!!).selection.start,
+        )
+    }
+
+    /**
+     * Sous-étape 28: as on Android, an item just added and still empty is not an item of the note.
+     * It is not saved (the open editor of the phone would take it away, and date the note), and it
+     * stays on screen, with the cursor, when a version of another device is shown.
+     */
+    @Test
+    fun anItemStillEmptyIsNotSavedAndStaysWhenAnotherDeviceChangesTheList() = runBlocking {
+        val id = create(list)
+        val editor = editor(id, stored(id)!!)
+        val items = editor.items
+        items.addTask()
+        val empty = items.rows.last()
+        assertEquals("", empty.body)
+        items.onFocusChanged(empty.id, true)
+        data.now = CREATED + 5_000
+        editor.save()
+        assertEquals(
+            listOf("Marché", ">Lait", "x>Œufs", "xTomates", "Banque"),
+            stored(id)!!.items.texts(),
+        )
+        assertEquals("nothing was saved", CREATED, stored(id)!!.modifiedTimestamp)
+        // The other device adds an item at the top
+        database.write(origin = "phone") {
+            updateNote(id) { it.copy(items = listOf(NoteItem("Poste")) + it.items) }
+        }
+        editor.onStored(database.note(id))
+        assertEquals(
+            listOf("Poste", "Marché", "Lait", "Œufs", "Banque", ""),
+            items.rows.map { it.body },
+        )
+        val focused = items.focusRequest?.id ?: items.focusedId
+        assertEquals("the cursor is in the empty item", items.rows.last().id, focused)
+        // Written then: saved with the rest
+        items.type("", "Sel")
+        editor.save()
+        assertEquals(
+            listOf("Poste", "Marché", ">Lait", "x>Œufs", "xTomates", "Banque", "Sel"),
+            stored(id)!!.items.texts(),
         )
     }
 

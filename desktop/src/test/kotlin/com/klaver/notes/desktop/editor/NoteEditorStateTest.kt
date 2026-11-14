@@ -21,7 +21,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -439,7 +438,6 @@ class NoteEditorStateTest {
      * that merged it, and told after that save, is an older version than the one the editor comes
      * from: it changes nothing.
      */
-    @Ignore("Relecture 28, défaut 6")
     @Test
     fun anOlderVersionOfTheDatabaseToldAfterASaveThatMergedItChangesNothing() = runBlocking {
         val id = create(opened.copy(body = "A\nB"))

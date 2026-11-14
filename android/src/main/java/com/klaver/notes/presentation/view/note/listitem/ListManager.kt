@@ -219,12 +219,21 @@ class ListManager(
      * Shows [items] in place of the items of the list: the note merged with a version received from
      * another device (sous-étape 27). Not a change of the history (the editor starts it again). The
      * items found again (same text, task or subtask) keep their identity: the item being written
-     * keeps the focus and its cursor, the keyboard stays as it is.
+     * keeps the focus and its cursor, the keyboard stays as it is. The empty item being written,
+     * which is not an item of the note (it is never saved), is put back after the item it followed
+     * (sous-étape 28).
      */
     internal fun load(items: List<ListItem>) {
         val before = this.items + (itemsChecked?.toMutableList() ?: listOf())
         val (focusedPos, cursorPos) = recyclerView.getFocusedPositionAndCursor()
-        val focusedId = focusedPos?.let { this.items.getOrNull(it)?.id }
+        val focusedItem = focusedPos?.let { this.items.getOrNull(it) }
+        val focusedId = focusedItem?.id
+        val writingEmpty =
+            focusedItem != null &&
+                focusedItem.body.isEmpty() &&
+                focusedItem.children.none { it.body.isNotEmpty() }
+        val previousId = focusedPos?.takeIf { it > 0 }?.let { this.items[it - 1].id }
+        val wasChild = focusedItem?.isChild == true
         val free = HashMap<Pair<String, Boolean>, ArrayDeque<Int>>()
         before.forEach { free.getOrPut(it.body to it.isChild) { ArrayDeque() }.addLast(it.id) }
         var next = maxOf(nextItemId, (before.maxOfOrNull { it.id } ?: -1) + 1)
@@ -243,12 +252,35 @@ class ListManager(
         if (writing) givingFocusBack = true
         submitList(unchecked.toMutableList()) {
             if (writing) {
-                if (target >= 0) focusItem(target, cursorPos, showKeyboard = false)
+                if (target >= 0) {
+                    focusItem(target, cursorPos, showKeyboard = false)
+                } else if (writingEmpty) {
+                    putBackEmptyItem(previousId, focusedPos ?: 0, wasChild)
+                }
                 recyclerView.doOnPreDraw { recyclerView.post { givingFocusBack = false } }
                 recyclerView.invalidate()
             }
         }
         itemsChecked?.setItems(checked.toMutableList())
+        saveConsistentState()
+    }
+
+    /**
+     * Adds again the empty item that was being written when the list was loaded ([load]): after the
+     * item [previousId] it followed (that one gone: at the [position] it had), a subtask if it was
+     * one ([wasChild]) and a task is above. Not a change of the history; it takes the focus.
+     */
+    private fun putBackEmptyItem(previousId: Int?, position: Int, wasChild: Boolean) {
+        var at =
+            if (previousId == null) 0
+            else
+                items
+                    .indexOfFirst { it.id == previousId }
+                    .let { if (it >= 0) it + 1 else position.coerceAtMost(items.size) }
+        val child = wasChild && at > 0
+        // (a task never goes between a task and its subtasks)
+        if (!child) while (at < items.size && items[at].isChild) at++
+        add(at, defaultNewItem(at).apply { isChild = child }, pushChange = false)
         saveConsistentState()
     }
 

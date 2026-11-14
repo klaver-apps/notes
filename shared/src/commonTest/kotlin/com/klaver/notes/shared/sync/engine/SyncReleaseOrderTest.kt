@@ -2,7 +2,6 @@ package com.klaver.notes.shared.sync.engine
 
 import com.klaver.notes.shared.model.Note
 import kotlin.random.Random
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -16,7 +15,6 @@ import kotlin.test.assertEquals
  * in the scenario `simultane` of `scripts/sync-e2e.sh` on the Pixel 7 (sous-étape 27): the computer
  * held both changes, the phone had lost its own, and both said they were up to date.
  */
-@Ignore // Relecture 28, défaut 1
 class SyncReleaseOrderTest {
 
     /**

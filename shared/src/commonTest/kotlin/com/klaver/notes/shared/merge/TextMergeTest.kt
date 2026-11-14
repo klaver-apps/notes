@@ -101,6 +101,31 @@ class TextMergeTest {
         assertMerge("b\nc", "", "b", "c", conflicts = 1)
     }
 
+    /**
+     * Sous-étape 28: both versions hold lines that their base doesn't have (a version merged with
+     * the other one on the other device, then merged here against an older base: versions that
+     * cross on the channel), each with lines of its own around them. Put one after the other, the
+     * lines they have in common were there twice.
+     */
+    @Test
+    fun linesBothAddedAtTheSamePlaceWithOthersAroundThemAreThereOnce() {
+        assertMerge(
+            "t7\nt8\nt4\nt5\nt1\nc6\nc0\nd",
+            "c0\nd",
+            "t7\nt8\nt4\nt5\nt1\nc0\nd",
+            "t4\nt5\nt1\nc6\nc0\nd",
+            conflicts = 1,
+        )
+        // An empty line is not a line both have: the two paragraphs are not mixed
+        assertMerge(
+            "A\n\nB\nC\n\nD\nz",
+            "z",
+            "A\n\nB\nz",
+            "C\n\nD\nz",
+            conflicts = 1,
+        )
+    }
+
     @Test
     fun removedByOneAndRewrittenByTheOtherKeepsTheRewrittenLine() {
         assertMerge("a\nb changed\nc", "a\nb\nc", "a\nc", "a\nb changed\nc")

@@ -13,12 +13,19 @@ import kotlin.test.assertEquals
  * written is there **once**: none lost, none twice.
  *
  * The simulation of the session ([SyncSessionSimulationTest]) only looks for what is lost. A line
- * twice was possible: a version of this device acknowledged by the other one (which merged it)
- * while older versions of the other one still waited here for an editor; merged afterwards, they
- * gave a base that lacked what both devices held, and the lines of the version acknowledged were
- * added a second time.
+ * twice is possible when versions cross on the channel: the base of a merge is then an ancestor too
+ * old (it lacks what both versions already have in common), and two merges made on two devices
+ * don't put the same lines in the same order. Never a line lost.
+ *
+ * **A known limit, measured here** (sous-étape 28, `app-linux-synchro/28-relecture.md`, défaut 2):
+ * the tests are ignored. The merge of the texts now keeps once the lines that both versions added
+ * at the same place (`TextMergeTest`), which takes away a part of the cases (978, 220 and 210
+ * scenarios of 6 000 before; 763, 57 and 71 after). The rest needs the session to keep, for each
+ * note, an ancestor that holds what both devices have: to do in a step of its own, with these tests
+ * as its proof.
  */
-@Ignore // Relecture 28, défaut 2
+@Ignore // Limite connue (sous-étape 28, défaut 2) : des lignes en double quand des versions se
+// croisent
 class SyncOnceSimulationTest {
     private val id = noteId(1)
 

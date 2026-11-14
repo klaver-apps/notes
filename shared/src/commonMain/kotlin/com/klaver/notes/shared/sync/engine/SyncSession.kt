@@ -760,9 +760,23 @@ class SyncSession(
         processReceived()
     }
 
-    /** Applies what can be of the messages of notes received, and acknowledges those done. */
+    /**
+     * Applies what can be of the messages of notes received, and acknowledges those done.
+     *
+     * The versions received for a note are merged in the order they were sent: one waits as long as
+     * an older one of the same note waits. An editor gives its note back on its own thread, at any
+     * moment of this pass: without that, a version looked at after the note was given back was
+     * merged before an older one looked at just before; the older one, merged afterwards against
+     * the newer one as its base, was taken for a change of the other device and written over the
+     * note, as received. One device then lost its own change, and both said they were up to date
+     * (sous-étape 28).
+     */
     private fun processReceived() {
-        for (batch in received) apply(batch)
+        val waitingBefore = HashSet<String>()
+        for (batch in received) {
+            apply(batch, waitingBefore)
+            batch.items.mapTo(waitingBefore) { it.id }
+        }
         while (true) {
             val first = received.firstOrNull() ?: break
             if (first.items.isNotEmpty()) break
@@ -772,11 +786,16 @@ class SyncSession(
         }
     }
 
-    /** Applies the notes of [batch] that are not open in an editor; those stay in it. */
-    private fun apply(batch: ReceivedBatch) {
+    /**
+     * Applies the notes of [batch] that are not open in an editor; those stay in it, and those of
+     * which an older version still waits: in a message of before ([waitingBefore]) or earlier in
+     * this one.
+     */
+    private fun apply(batch: ReceivedBatch, waitingBefore: Set<String>) {
         var attempts = 0
         while (batch.items.isNotEmpty()) {
             val waiting = ArrayList<Item>()
+            val waitingHere = HashSet<String>()
             val applied = ArrayList<Item>()
             val steps = ArrayList<NoteStep>()
             val merged = ArrayList<String>()
@@ -785,8 +804,10 @@ class SyncSession(
             val names = LabelNames(store.labels().labels)
             var rest: List<Item> = emptyList()
             for ((index, item) in batch.items.withIndex()) {
-                if (store.isEditing(item.id)) {
+                val older = item.id in waitingBefore || item.id in waitingHere
+                if (older || store.isEditing(item.id)) {
                     waiting += item
+                    waitingHere += item.id
                 } else if (!planned.add(item.id)) {
                     // The same note twice: the second one is merged once the first is written
                     rest = batch.items.subList(index, batch.items.size).toList()
