@@ -557,7 +557,9 @@ private fun runDesktop(
                     backups,
                     newNote = request == AppRequest.NEW_NOTE,
                     openNote = (request as? AppRequest.OpenNote)?.id,
-                    takeFocus = request != AppRequest.SHOW_UNFOCUSED,
+                    takeFocus =
+                        request != AppRequest.SHOW_UNFOCUSED &&
+                            (request as? AppRequest.OpenNote)?.raise != false,
                 )
             } finally {
                 windows.setWindowOpen(false)
@@ -817,7 +819,7 @@ private fun MainWindow(
                 AppRequest.CLOSE_WINDOW -> close()
                 AppRequest.QUIT -> onEnd(WindowEnd.QUIT)
                 is AppRequest.OpenNote -> {
-                    raise(window, state)
+                    if (request.raise) raise(window, state) else state.isMinimized = false
                     val id = request.id
                     actions.trySend { openReminderNote(it, id) }
                 }

@@ -81,7 +81,7 @@ interface AppCommands {
  * data dump                everything the database holds, notes included, in JSON (trials)
  * window show              shows the window (opened again if it was closed), in front
  * window new-note          the same, on a new note
- * window open-note <id>    the same, on the note <id> in its editor (trials)
+ * window open-note <id>    shows the note <id> in its editor, without taking the focus (trials)
  * window show-unfocused    shows the window without taking the focus (trials)
  * window close             closes the window, as its close button (trials)
  * window status            whether the window is open and the icon of the system tray shown, in JSON
@@ -267,7 +267,7 @@ class ControlSocket(
                     "new-note" -> ok(app.window(AppRequest.NEW_NOTE), "no window")
                     "open-note" -> {
                         val id = words.getOrNull(2) ?: throw unknown(command)
-                        ok(app.window(AppRequest.OpenNote(id)), "no window")
+                        ok(app.window(AppRequest.OpenNote(id, raise = false)), "no window")
                     }
                     "show-unfocused" -> ok(app.window(AppRequest.SHOW_UNFOCUSED), "no window")
                     "close" -> ok(app.window(AppRequest.CLOSE_WINDOW), "no window")

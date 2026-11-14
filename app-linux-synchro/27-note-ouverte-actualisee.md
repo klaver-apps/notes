@@ -136,4 +136,27 @@ Les preuves des 22, 23, 25 et 26 restent vertes (`AndroidSyncStoreTest` entier, 
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent -->
+1. **Pendant la frappe, la version reçue attend l'enregistrement** (la note n'est tenue que tant qu'il y a des changements non
+   enregistrés) : le texte n'est jamais changé sous les doigts. Délai : environ 1 s sur le PC, 5 s sur le téléphone (réglage
+   « Enregistrement automatique » d'Android, 5 s par défaut). L'autre choix (fusionner aussitôt, même pendant la frappe) aurait
+   modifié le texte en cours de composition (clavier, accents). Où : `NoteModel.holdWhileChanged` / `releaseIfSaved`,
+   `NoteEditorState.changed` / `releaseIfSaved`.
+2. **Annuler** : une version reçue n'entre pas dans l'historique, et l'historique repart de zéro quand elle change le titre, le
+   texte ou les éléments (ses pas, faits sur l'ancien texte, risqueraient d'effacer ce qui est arrivé). Couleur, étiquettes,
+   épingle, rappels reçus ne touchent pas à l'historique. Où : `EditActivity.showMerged`, `NoteEditorState.applyMerged`.
+3. **Note convertie (note ↔ liste) sur l'autre appareil pendant qu'elle est ouverte sur le téléphone** : l'éditeur se ferme et la
+   rouvre dans l'éditeur de son nouveau type (le PC, lui, change d'éditeur sur place, comme avant).
+4. **Note supprimée définitivement sur l'autre appareil pendant qu'elle est ouverte** : l'éditeur se ferme s'il n'a rien à
+   enregistrer ; s'il a des changements non enregistrés, la note revient avec eux (règle de la fusion : changée d'un côté,
+   supprimée de l'autre, elle reste). Le PC ferme l'éditeur comme avant.
+5. **Liste reçue sur le téléphone** : les éléments retrouvés (même texte) gardent leur place dans la vue, le focus et le curseur ;
+   un élément en cours d'écriture dont le texte a changé de l'autre côté perd le focus (le clavier reste ouvert). Pas de défilement
+   forcé.
+6. **Trait du PC retiré** plutôt que rendu identique à celui d'Android : celui d'Android ne se voit pas (25 % de `colorOutlineVariant`
+   dans une vue de 1 dp, aucun pixel sur les images Roborazzi).
+7. **Commandes d'essai ajoutées** : `--control "window open-note <id>"` (le PC montre la note dans son éditeur, sans prendre le
+   focus) et `open` du récepteur de debug Android (ouvre l'éditeur d'une note) ; scénario `ouverte` de `scripts/sync-e2e.sh`,
+   vérifié par une ligne de journal sans contenu de chaque app (« Open note: a version written in the database is shown »,
+   « Note ouverte : version changée en base montrée dans l'éditeur »).
+8. Les commandes `edit-begin` / `edit-end` (téléphone) et `edit begin` / `edit end` (PC) gardent leur sens : une note **tenue**,
+   comme par un éditeur qui a des changements non enregistrés ; les scénarios `editeur` et `simultane` ont été renommés en ce sens.
