@@ -302,7 +302,9 @@ abstract class NotesDatabase : RoomDatabase() {
         private var testInstance: NotesDatabase? = null
 
         private fun getTestDatabase(context: ContextWrapper): NotesDatabase {
-            return testInstance
+            // (closed by a test that cleared the instance an editor had taken, [clearInstance]:
+            // made again, or every test after it failed with "Database is closed")
+            return testInstance?.takeIf { it.isOpen }
                 ?: synchronized(this) {
                     testInstance =
                         Room.inMemoryDatabaseBuilder(context, NotesDatabase::class.java)

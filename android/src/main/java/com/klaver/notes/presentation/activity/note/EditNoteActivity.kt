@@ -130,9 +130,13 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
         if (merged.body == shown.body && merged.spans == shown.spans) return
         val field = binding.EnterBody
         val before = field.getTextClone().toString()
-        field.changeText { text ->
-            text.replaceDifference(before, merged.body)
-            text.replaceFormatting(merged.body, merged.spans)
+        field.keepingCursorBefore {
+            var at = 0
+            field.changeText { text ->
+                at = text.replaceDifference(before, merged.body)
+                text.replaceFormatting(merged.body, merged.spans)
+            }
+            at
         }
         noteModel.body = field.getTextClone()
         if (merged.body != shown.body) {

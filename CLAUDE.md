@@ -349,7 +349,20 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   lit puis réécrit une note sans éditeur le fait dans une seule transaction (case cochée dans un widget,
   `WidgetProvider.checkItem`, sous-étape 25). Les commandes
   d'essai `note update` du PC et `update` / `append` du téléphone réécrivent la note sans fusionner : elles ne remplacent pas un
-  éditeur dans un essai de modification simultanée.
+  éditeur dans un essai de modification simultanée (les faire entre `edit begin` et `edit end`, note tenue).
+- **Ordre des versions d'une note (sous-étape 28)** : l'éditeur rend sa note sur un autre fil que la session, à n'importe quel
+  moment. La session fusionne quand même les versions reçues pour une note **dans l'ordre de leur envoi** : une version attend
+  tant qu'une plus ancienne de la même note attend (`SyncSession.processReceived`, `apply`). Sans cela, la note rendue entre
+  deux regards de la session faisait fusionner la version récente avant l'ancienne, et un appareil perdait sa modification
+  sans que rien ne le dise (le défaut rare du scénario `simultane`). Ne jamais relire `isEditing` message par message sans
+  cette garde. Test : `SyncReleaseOrderTest`. Sur le PC, l'éditeur ignore une version de la base plus ancienne que celle dont
+  il vient (`NoteEditorState.baseRevision`).
+- **Limite connue, lignes en double (sous-étape 28)** : quand des versions de la même note se croisent sur le canal (les deux
+  appareils l'écrivent au même moment), une fusion peut se faire sur un ancêtre trop ancien et doubler des lignes que les deux
+  versions avaient déjà ; jamais de perte. La fusion de texte réunit maintenant les lignes ajoutées au même endroit par les
+  deux versions (`TextMerge.appendUnion`), ce qui retire une partie des cas ; le reste demande que la session garde un ancêtre
+  commun par note. Mesure et témoin : `SyncOnceSimulationTest` (ignoré ; chaque ligne écrite doit être là une seule fois),
+  `app-linux-synchro/28-relecture.md`.
 - **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 3 (`desktop/schemas/3.sql`).
 - **Synchro lente ou figée** : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
   entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),
@@ -438,6 +451,11 @@ glisser-déposer `ListDrag`) ; `NoteEditorState.list` les relie à la note (hist
 ./gradlew :desktop:recordRoborazziJvm --tests '*ListEditorScreenshotTest*'
 ```
 
+- **Élément vide** (sous-étape 28) : un élément sans texte n'est pas un élément de la note, des deux côtés : il n'est jamais
+  enregistré ni envoyé (`ListEditorState.noteItems`, comme `NoteModel.getBaseNote` d'Android ; sauf une tâche vide qui a des
+  sous-tâches), et celui qu'on est en train d'écrire reste à l'écran, avec le curseur, quand une version de l'autre appareil
+  est montrée (`ListEditorState.load`, `ListManager.load` d'Android). Après une telle version, le curseur reste dans son
+  élément (retrouvé par son texte, son niveau et son rang), pas à sa place d'avant.
 - **Note.items** reste dans l'ordre de la liste : `openList` le met comme Android l'enregistre (`storedLayout`, puis `init`
   et `splitByChecked`), `toNoteItems` le remet dans l'ordre (comme `toNote()`). Une liste ouverte puis fermée sans changement
   n'est pas réécrite.

@@ -126,6 +126,17 @@ class TextMergeTest {
         )
     }
 
+    /**
+     * Sous-étape 28: a new line started on one device (still empty) where the other one added a
+     * line. The empty line is not an erasure of anything: both are kept, and what is typed next on
+     * it is not put at the end of the line of the other device.
+     */
+    @Test
+    fun aLineBreakAddedWhereTheOtherVersionAddedALineKeepsBoth() {
+        assertMerge("a\n\nb", "a", "a\n", "a\nb")
+        assertMerge("a\n\nb", "a", "a\nb", "a\n")
+    }
+
     @Test
     fun removedByOneAndRewrittenByTheOtherKeepsTheRewrittenLine() {
         assertMerge("a\nb changed\nc", "a\nb\nc", "a\nc", "a\nb changed\nc")
