@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -74,6 +75,54 @@ class MainScreenTest {
             awaitText("Valise d'été")
             onNodeWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL).performClick()
             awaitCard(meeting)
+        }
+
+    /**
+     * As Android since its drawer is gone (`3dc2b212`) and its start view is no longer a setting
+     * (preferences schema 4): no chip for the notes without label, though some have none.
+     */
+    @Test
+    fun noChipForTheNotesWithoutLabel() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            showMainWindow(data)
+            awaitCard(meeting)
+            onNodeWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL).assertIsDisplayed()
+            assertTrue(onAllNodesWithText("Sans libellé").fetchSemanticsNodes().isEmpty())
+            onNodeWithText("Listes", substring = true).performClick()
+            awaitCard(shopping)
+            assertTrue(onAllNodesWithText("Sans libellé").fetchSemanticsNodes().isEmpty())
+        }
+
+    /**
+     * As Android (`MainActivity.rootFilters`): the chip "Reminders" only once a note of the folder
+     * Notes has a reminder, upcoming or elapsed, and while the screen of the reminders is shown.
+     */
+    @Test
+    fun theChipOfTheRemindersOnlyOnceANoteHasOne() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val dentist = MainTestData.id("Rendez-vous dentiste")
+            val reminders = runBlocking { data.database.note(dentist)!! }.note.reminders
+            runBlocking {
+                data.database.write { updateNote(dentist) { it.copy(reminders = emptyList()) } }
+            }
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            waitForIdle()
+            assertTrue(onAllNodesWithText("Rappels").fetchSemanticsNodes().isEmpty())
+            // A reminder (from the editor, or received from the phone): the chip appears
+            runBlocking { model.setReminders(dentist, reminders) }
+            awaitText("Rappels")
+            onNodeWithText("Rappels").performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Reminders }
+            // Its last reminder deleted, the chip stays while its screen is shown (Android too)
+            runBlocking { model.setReminders(dentist, emptyList()) }
+            waitForIdle()
+            onNodeWithText("Rappels").assertIsDisplayed()
+            onNodeWithText("Rappels").performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithText("Rappels").fetchSemanticsNodes().isEmpty()
+            }
         }
 
     @Test

@@ -111,7 +111,8 @@ class MainModelTest {
         )
         assertEquals(2, summary.labelCounts[SampleData.LABEL_TRAVEL])
         assertNull(summary.labelCounts[SampleData.LABEL_UNUSED])
-        assertTrue(summary.hasUnlabeled)
+        // "Rendez-vous dentiste" has reminders: chip "Reminders"
+        assertTrue(summary.hasReminders)
     }
 
     @Test
@@ -133,25 +134,51 @@ class MainModelTest {
         assertEquals(listOf<Screen>(Screen.Overview), model.backStack.value)
     }
 
+    /**
+     * The chip "Reminders" as Android (`NavigationCounts.hasReminders`): once a note of the folder
+     * Notes has a reminder, upcoming or elapsed, even with a label hidden from home; never for an
+     * archived, deleted or hidden note.
+     */
     @Test
-    fun theNotesWithoutLabel() {
-        // The notes of the folder Notes without a label, notes and lists, never a hidden one
-        val expected = runBlocking {
-            data.database.read { allNotes() }
-        }
-            .filter {
-                it.note.folder == NoteFolder.NOTES && it.note.labels.isEmpty() && !it.note.hidden
+    fun theChipOfTheRemindersOnceANoteOfTheFolderNotesHasOne() =
+        runBlocking<Unit> {
+            val dentist = MainTestData.id("Rendez-vous dentiste")
+            val reminders = stored("Rendez-vous dentiste").note.reminders
+            assertTrue(reminders.isNotEmpty())
+            await(model.overview) { it.hasReminders }
+            model.setReminders(dentist, emptyList())
+            await(model.overview) { it.counts.isNotEmpty() && !it.hasReminders }
+            // Elsewhere than in the folder Notes, or hidden: no chip (the note leaves the tab)
+            val elapsed = reminders.map { it.copy(dateTime = data.now - 60_000) }
+            for (elsewhere in
+                listOf<(Note) -> Note>(
+                    { it.copy(folder = NoteFolder.ARCHIVED) },
+                    { it.copy(folder = NoteFolder.DELETED) },
+                    { it.copy(hidden = true) },
+                )) {
+                data.database.write {
+                    updateNote(dentist) { elsewhere(it.copy(reminders = elapsed)) }
+                }
+                assertFalse(await(model.overview) { it.counts[NoteType.NOTE] == 8 }.hasReminders)
+                data.database.write {
+                    updateNote(dentist) { it.copy(folder = NoteFolder.NOTES, hidden = false) }
+                }
+                assertTrue(await(model.overview) { it.counts[NoteType.NOTE] == 9 }.hasReminders)
+                model.setReminders(dentist, emptyList())
+                await(model.overview) { !it.hasReminders }
             }
-            .map { it.id }
-            .toSet()
-        assertTrue(expected.isNotEmpty())
-        model.showRoot(Screen.Unlabeled)
-        // The list shown until then (the overview) may still be there a moment: the one of the
-        // screen comes after it
-        val notes = await(model.notes) { notes -> notes?.map { it.id }?.toSet() == expected }!!
-        assertTrue(notes.all { it.note.labels.isEmpty() })
-        assertTrue(notes.any { it.note.type == NoteType.LIST })
-    }
+            // An elapsed reminder, the note under a label hidden from home: chip all the same
+            model.setLabelHidden(SampleData.LABEL_TRAVEL, true)
+            data.database.write {
+                updateNote(dentist) {
+                    it.copy(reminders = elapsed, labels = listOf(SampleData.LABEL_TRAVEL))
+                }
+            }
+            await(model.overview) { summary ->
+                summary.hasReminders &&
+                    SampleData.LABEL_TRAVEL !in summary.labelsByType[NoteType.NOTE].orEmpty()
+            }
+        }
 
     @Test
     fun theSearchLooksInTheChosenFolderWhateverTheCaseAndTheType() {
