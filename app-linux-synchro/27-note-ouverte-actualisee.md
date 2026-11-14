@@ -130,9 +130,73 @@ sont à droite du retrait). Retiré, avec `ListColors.line` devenu inutile.
 Les preuves des 22, 23, 25 et 26 restent vertes (`AndroidSyncStoreTest` entier, `SyncReview22Test`, `SyncKnownLimitsTest`,
 `SyncOfMigratedNotesTest`, `SyncSharedRevisionTest`, `RestoreReview22Test`, `SyncSessionSimulationTest`).
 
+### Vérifications
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:check
+  :desktop:verifyRoborazziJvm --continue` : **vert** (Android **823** tests, `:shared` **241 + 241**, `:desktop` **741**, 0 échec ;
+  images Android inchangées, images du PC `List_*` et `Editor_list_dark` réenregistrées sans le trait). `SyncBothHeldTest`
+  (`:shared`, ajouté après : 3 000 ordres d'une note tenue des deux côtés puis rendue) vert.
+- En route, quatre tests existants sont passés au rouge puis au vert par des corrections du code (pas des tests) :
+  `NoteModelConcurrentSaveFuzzTest` (2) et `NoteModelLifecycleFuzzTest` (deux enregistrements de l'éditeur qui se chevauchent
+  se fusionnaient l'un avec l'autre : base = la note du dernier enregistrement écrit quand elle est plus récente, et une fusion
+  qui n'apporte rien écrit la note telle que montrée) ; `EditListUnindentSubtaskTest` (un enregistrement commencé était annulé par
+  la fermeture de l'écran dans sa transaction : il est maintenant `NonCancellable`). `EditorFollowsSyncTest` vide
+  `NotesBeingEdited` au départ (`clear`, pour les tests) : un test d'avant laisse un modèle jamais nettoyé qui tient la note 1.
+- **Essai réel Pixel 7 ↔ PC d'essai** (`ANDROID_SERIAL=$PIXEL7_SERIAL scripts/sync-e2e.sh --build --usb --window` : câble, port
+  47300, sans mDNS, dossier `--trial` neuf, bus D-Bus privé) : le nouveau scénario `ouverte` passe en entier (note ouverte dans le
+  vrai éditeur du téléphone, changée par le PC : écrite et montrée en 1 s ; ouverte aussi dans le vrai éditeur du PC, changée par
+  le téléphone : écrite et montrée par les deux éditeurs ; refermées, même note des deux côtés). Résultat du passage complet :
+  107 vérifications réussies, 2 en échec, dans le scénario `simultane` (voir ci-dessous) ; second passage complet : **108 vérifications réussies, 0 en échec**.
+- Build installé sur le Pixel 7 (par `--build`, il garde ses notes) ; `.deb` reconstruit (`:desktop:packageDebian`,
+  `desktop/build/package/notes-desktop_7.11.4_amd64.deb`, non installé). Rien sur le Pixel 9a, ni sur le vrai dossier du PC ni
+  sur l'app du paquet ; le worktree temporaire `../Notes-27check` (build d'avant la 27) et ses dossiers d'essai sont retirés.
+- Statut : `done`. Commits de `df4950df` à celui de la fin de sous-étape, non poussés.
+
+### Défaut trouvé, antérieur à cette sous-étape : `simultane` perd parfois une modification sur le téléphone
+
+Le scénario `simultane` (note **tenue** des deux côtés par `edit-begin` / `edit begin`, modifiée des deux côtés, puis rendue
+des deux côtés au même instant) échoue de temps en temps : « les deux modifications sont sur le PC / sur le téléphone (rien après
+10 s) ». Mesuré : nouveau build 3 fois sur environ 17 passages ; **build d'avant la 27 (3fd729e2, worktree temporaire) 1 fois sur
+16** : le défaut existait déjà (le chemin suivi par ce scénario, récepteur de debug, `NotesBeingEdited`, `AndroidSyncStore`,
+`edit begin` du PC, n'est pas touché par la 27). Une fois, l'état final était **divergent et « à jour » des deux côtés** : le PC
+avait « début (PC) / milieu / fin (téléphone) », le téléphone « début (PC) / milieu » (la ligne du téléphone perdue sur le
+téléphone seulement). Le moteur en mémoire ne le reproduit pas (`SyncBothHeldTest`, 3 000 ordres des messages et des deux
+remises) : la cause est probablement côté Android (`AndroidSyncStore`, ou ce que fait `SyncManager` quand une note est rendue
+pendant qu'un message est en cours), ou dans les commandes d'essai (`append` relit puis réécrit la note sans transaction).
+Non corrigé ici (hors périmètre, et il faut d'abord le reproduire sans le téléphone) ; à traiter dans une sous-étape de
+dépannage. La 27 rend la note plus souvent (à chaque enregistrement) : la fenêtre de ce défaut s'ouvre donc plus souvent dans
+l'usage réel, avec des éditeurs des deux côtés.
+
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante. À décider par l'orchestrateur : ouvrir une sous-étape de dépannage pour le défaut antérieur du
+scénario `simultane` (perte d'une modification sur le téléphone, rare ; voir « Défaut trouvé ») avant l'essai sur le Pixel 9a.
+
+**Liste pour l'utilisateur** (vérification humaine ; d'abord le Pixel 7 et un PC d'essai, puis, s'il le décide, son Pixel 9a et
+son PC) :
+
+0. PC d'essai, dans un terminal : `cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr &&
+   ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-27 --trial --sync-port 47300 --no-discovery --devices"`, puis sur le
+   Pixel 7 (build déjà installé) : `adb -s $PIXEL7_SERIAL reverse tcp:47300 tcp:47300`, Notes › Paramètres › Appareils › « Ajouter
+   par adresse » `127.0.0.1:47300`, appairer (même code des deux côtés). À la fin : fermer la fenêtre, `rm -r
+   /tmp/notes-essai-27`.
+1. Sur le PC, créer une note « Essai 27 » avec deux lignes ; l'ouvrir sur le Pixel 7 sans rien toucher → elle s'ouvre.
+2. Sur le PC, ajouter une troisième ligne → **sur le Pixel 7, la ligne apparaît en 1 à 2 s dans l'éditeur ouvert**, sans le
+   refermer ; le clavier ne s'ouvre pas tout seul.
+3. Sur le Pixel 7, toucher la fin de la première ligne (le clavier s'ouvre), taper « A » ; tout de suite, sur le PC, ajouter « B »
+   à la fin de la dernière ligne → sur le Pixel 7, « B » apparaît **environ 5 s** après la dernière frappe (le temps de
+   l'enregistrement), le curseur reste après « A », le clavier reste ouvert ; sur le PC, « A » apparaît dans l'éditeur ouvert.
+4. Ouvrir la même note dans l'éditeur du PC, et sur le Pixel 7 la modifier puis revenir à la liste → **l'éditeur du PC montre la
+   modification en 1 à 2 s**, sans être refermé ; le curseur du PC ne saute pas.
+5. Même chose avec une liste : ouverte des deux côtés, cocher un élément sur le téléphone → coché aussitôt sur le PC ; ajouter un
+   élément sur le PC → il apparaît sur le téléphone ; l'élément en cours d'écriture garde le curseur.
+6. Après une modification reçue, « Annuler » ne défait pas ce qui vient de l'autre appareil (il est grisé jusqu'à la prochaine
+   frappe).
+7. PC, éditeur de listes, note colorée ou thème sombre : **plus de petit trait clair à gauche des poignées des sous-tâches** (le
+   décalage des sous-tâches reste).
+8. Dire ce qui ne va pas à chaque point, ou « tout est bon ». Ensuite, s'il le décide : installer le build sur le Pixel 9a
+   (`adb -s $PIXEL9A_SERIAL install -r android/build/outputs/apk/debug/Notes-7.11.4.apk`) et reconstruire / réinstaller le paquet
+   du PC (`./gradlew :desktop:packageDebian`, `.deb` dans `desktop/build/`), puis refaire les points 1 à 7 avec ses appareils.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
