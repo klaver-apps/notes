@@ -153,6 +153,8 @@ Choix retenus, options écartées, risques :
 8. **Migration 13 → 14** (`NotesDatabase.Migration14`) : `CREATE TABLE IF NOT EXISTS` des six tables et de leurs index, puis
    `SyncTracking.install` (état, triggers, une identité et la révision 1 pour chaque note et chaque étiquette). Elle ne lit que `id` et
    `value`, **n'écrit jamais** dans `BaseNote` ni `Label`, et peut être rejouée (version remise à 13) sans rien changer.
+   **Corrigé par la [26](26-depannage-synchro-partielle.md)** : la même révision pour toutes les notes faisait que la synchro n'en
+   envoyait que 50 ; chaque note migrée a maintenant sa révision (2 à N + 1).
 9. **Enregistrement d'une note** : `BaseNoteDao.insert(baseNote)` n'est plus un `INSERT OR REPLACE` (qui supprime puis réinsère la ligne,
    donc sans « avant » à comparer) mais une mise à jour si l'id existe, sinon une insertion (`@Transaction`). Même résultat pour l'app
    (pas de clé étrangère ni d'autre index unique), et une note enregistrée sans changement ne prend pas de révision. Un vrai

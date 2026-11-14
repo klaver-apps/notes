@@ -271,6 +271,9 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 ./gradlew :shared:jvmTest --tests '*engine*' :shared:testAndroidHostTest --tests '*engine*'   # allTests ne prend pas --tests
 ./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*SyncHeadlessTest*'
 ./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration15Test*'
+# Base 13 de 120 notes migrée puis synchronisée, et réparation d'une base migrée par une version d'avant (sous-étape 26)
+./gradlew testDebugUnitTest --tests '*SyncOfMigratedNotesTest*'
+./gradlew :shared:jvmTest --tests '*SyncSharedRevisionTest*'
 
 # Essais de bout en bout Pixel 7 ↔ app PC (dossier de données d'essai /tmp/notes-sync-e2e, jamais le Pixel 9a)
 scripts/sync-e2e.sh --build            # tout (22 scénarios, liste en tête du script : listes, déplacements, conflit,
@@ -320,6 +323,17 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   `SyncKnownLimitsTest` (un test de limite qui échoue = limite fermée, documentation à reprendre) ; ce qui est vu avec le
   téléphone tel qu'il est : `SyncSessionSimulationTest` (`…WithThePhoneAsItIs`). Le site le dit (`pairing-and-sync.mdx`), et
   l'app ne conseille plus de synchroniser le dossier public par un outil tiers.
+- **Une révision par note** (sous-étape 26) : la synchro envoie les notes par révision, un message après l'autre, la suite
+  étant lue « après la révision de la dernière note envoyée ». Deux notes ne doivent donc jamais partager une révision : les
+  triggers d'Android et `NotesWriter` du PC en donnent une à chaque écriture, et `SyncTracking.heal` (migration 13 → 14, et
+  avant chaque session par `AndroidSyncStore.prepare`) en redonne une à chaque note qui partage la sienne (`spread`). Avant
+  cette correction, la migration donnait la révision 1 à toutes les notes d'avant le suivi : au-delà de 50 notes (un message),
+  les autres n'étaient jamais envoyées et les deux écrans disaient « à jour ». La session se protège aussi : elle ne coupe
+  jamais un message entre deux notes de même révision (`SyncSession.wholeRevisions`). Une base déjà migrée par une version
+  d'avant se répare seule à la première session : les notes reprennent une révision chacune et repartent, celles que l'autre
+  appareil a déjà sont fusionnées avec leur base, sans changement. Tests : `SyncOfMigratedNotesTest`, `SyncSharedRevisionTest`.
+  Quand une synchro « à jour » semble incomplète : compter des deux côtés avant tout (`--control "data status"`, `do dump`
+  du récepteur de debug) ; détails et requêtes : `app-linux-synchro/26-depannage-synchro-partielle.md`.
 - **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
   la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait. **La note est
   déclarée avant d'être lue** (`NoteModel.prefetch` / `setState`, lecture par `BaseNoteDao.getForEditing`), et `applyIncoming`
