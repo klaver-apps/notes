@@ -144,6 +144,42 @@ import me.zhanghai.android.fastscroll.FastScrollerBuilder
 import me.zhanghai.android.fastscroll.PopupStyles
 
 /**
+ * Replaces [before], the text of this editable, by [after] only where they differ (their common
+ * start and end kept): the selection and the spans stay on the text around the difference
+ * (sous-étape 27: a version of the note received from another device, shown in the editor).
+ */
+fun Editable.replaceDifference(before: String, after: String) {
+    val common = minOf(before.length, after.length)
+    var start = 0
+    while (start < common && before[start] == after[start]) start++
+    var end = 0
+    while (
+        end < common - start && before[before.length - 1 - end] == after[after.length - 1 - end]
+    ) {
+        end++
+    }
+    replace(start, before.length - end, after, start, after.length - end)
+}
+
+/**
+ * The formatting of [body] in this editable becomes [representations] (those of the note), the
+ * other spans (selection, search, composition) kept.
+ */
+fun Editable.replaceFormatting(body: String, representations: List<SpanRepresentation>) {
+    getSpans(0, length, CharacterStyle::class.java)
+        .filter {
+            it is StyleSpan || it is URLSpan || it is TypefaceSpan || it is StrikethroughSpan
+        }
+        .forEach(::removeSpan)
+    val styled = body.applySpans(representations)
+    styled.getSpans(0, styled.length, CharacterStyle::class.java).forEach { span ->
+        val start = styled.getSpanStart(span).coerceIn(0, length)
+        val end = styled.getSpanEnd(span).coerceIn(start, length)
+        setSpan(span, start, end, styled.getSpanFlags(span))
+    }
+}
+
+/**
  * For some reason, this method crashes sometimes with an IndexOutOfBoundsException that I've not
  * been able to replicate. When this happens, to prevent the entire app from crashing and becoming
  * unusable, the exception is suppressed.

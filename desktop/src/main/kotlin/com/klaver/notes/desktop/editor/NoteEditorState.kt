@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.list.ItemMatch
 import com.klaver.notes.desktop.editor.list.ListEditorState
@@ -725,6 +726,8 @@ class NoteEditorState(
         if (remote.canonical() == base.canonical()) return@withLock
         val merged = mergeNote(id, base, note, localDeleted = false, remote).note ?: remote
         this.base = remote
+        // Nothing of the note in the log: only that the editor followed it
+        AppLog.info("Note ouverte : version changée en base montrée dans l'éditeur")
         applyMerged(merged)
         if (!merged.isSameAs(remote)) changed() else releaseIfSaved()
     }

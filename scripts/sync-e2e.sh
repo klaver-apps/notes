@@ -22,8 +22,8 @@
 #             « coupure ») : sautés sinon, un réseau qui perd des paquets les rend très longs
 #   scénarios (tous par défaut, dans cet ordre) :
 #     appairage creation modification suppression listes deplacement conflit simultane etiquettes
-#     pieces-jointes fichier audio masquees editeur sauvegarde rappels arriere-plan reouverture
-#     periodique app-tuee coupure notifications
+#     pieces-jointes fichier audio masquees editeur ouverte sauvegarde rappels arriere-plan
+#     reouverture periodique app-tuee coupure notifications
 #   (audio, sous-étape 12 : un enregistrement fait par l'app PC, son micro remplacé par un son
 #   synthétique, lu par le lecteur d'Android ; un enregistrement fait par l'encodeur du téléphone,
 #   sans micro non plus, lu par le décodeur de l'app PC)
@@ -72,8 +72,8 @@ for arg in "$@"; do
     esac
 done
 [ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression listes
-    deplacement conflit simultane etiquettes pieces-jointes fichier audio masquees editeur sauvegarde
-    rappels arriere-plan reouverture periodique app-tuee coupure notifications)
+    deplacement conflit simultane etiquettes pieces-jointes fichier audio masquees editeur ouverte
+    sauvegarde rappels arriere-plan reouverture periodique app-tuee coupure notifications)
 
 [ "$SERIAL" != "$FORBIDDEN" ] || { echo "Jamais le Pixel 9a" >&2; exit 2; }
 adb -s "$SERIAL" get-state >/dev/null 2>&1 || { echo "Téléphone $SERIAL non branché" >&2; exit 2; }
@@ -116,7 +116,7 @@ phone() {
 phone_note() { phone dump | jq -c --arg id "$1" '.notes[] | select(.id == $id) | .note'; }
 # Ouvre Notes sur l'écran « Archives » (vide pendant les essais) : l'écran tactile du Pixel 7 de test
 # envoie des appuis fantômes, toujours au même endroit, qui ouvriraient une note de la liste (une
-# note ouverte dans l'éditeur n'est pas réécrite par la synchro, ce qui fausserait les essais)
+# note qu'un éditeur change est tenue : la synchro ne la réécrit pas, ce qui fausserait les essais)
 ARCHIVED=$(grep -h "^int id Archived " "$ROOT"/android/build/intermediates/runtime_symbol_list/debug/*/R.txt 2>/dev/null | awk '{print $4}' | head -1)
 phone_open() {
     local extra=""
@@ -495,8 +495,8 @@ scenario_simultane() {
     local id expected
     id=$(phone create title "Simultanée" body "milieu" | jq -r .id)
     wait_for 5 "note arrivée sur le PC" pc_has "$id" .body milieu
-    # Ouverte dans l'éditeur des deux côtés (chaque éditeur tient sa note, comme l'app : ce que
-    # l'autre envoie attend sa fermeture), modifiée des deux côtés, puis refermée en même temps
+    # Tenue par un éditeur des deux côtés (un éditeur tient sa note tant qu'il a des changements non
+    # enregistrés : ce que l'autre envoie attend), modifiée des deux côtés, puis rendue en même temps
     phone edit-begin id "$id" >/dev/null
     pc "edit begin $id" >/dev/null
     phone append id "$id" body "fin (téléphone)" >/dev/null &
@@ -505,7 +505,7 @@ scenario_simultane() {
     wait $writer
     sleep 3
     if phone_has "$id" .body $'milieu\nfin (téléphone)' && pc_has "$id" .body $'début (PC)\nmilieu'; then
-        pass "pendant l'édition, aucun des deux n'est réécrit par l'autre"
+        pass "tenue par l'éditeur, aucun des deux n'est réécrit par l'autre"
     else fail "une note ouverte a été réécrite pendant l'édition"; fi
     phone edit-end id "$id" >/dev/null &
     writer=$!
@@ -649,20 +649,60 @@ scenario_masquees() {
 }
 
 scenario_editeur() {
-    step "Note ouverte dans l'éditeur du téléphone (la version du PC attend)"
+    step "Note tenue par l'éditeur du téléphone, changements non enregistrés (la version du PC attend)"
     local id
     id=$(phone create title "En cours d'édition" body "un" | jq -r .id)
     wait_for 5 "note arrivée sur le PC" pc_has "$id" .body un
     phone edit-begin id "$id" >/dev/null
     pc "note update $id $(jq -cn '{title:"En cours d'"'"'édition",body:"un\ndeux (PC)",modifiedTimestamp:9}')" >/dev/null
     sleep 3
-    if phone_has "$id" .body un; then pass "la note ouverte n'est pas réécrite sous l'éditeur"; else fail "la note ouverte a été réécrite"; fi
+    if phone_has "$id" .body un; then pass "la note tenue n'est pas réécrite sous l'éditeur"; else fail "la note tenue a été réécrite"; fi
     phone update id "$id" body $'zéro (téléphone)\nun' >/dev/null
     phone edit-end id "$id" >/dev/null
     local expected=$'zéro (téléphone)\nun\ndeux (PC)'
     wait_for 10 "éditeur fermé : fusion sur le téléphone" phone_has "$id" .body "$expected"
     wait_for 10 "et sur le PC" pc_has "$id" .body "$expected"
 }
+
+# Les vrais éditeurs (sous-étape 27) : une note ouverte sans changement à enregistrer montre ce que
+# l'autre appareil change, sans être refermée. Vu par les journaux des deux apps (une ligne sans
+# rien de la note) ; l'éditeur du PC seulement avec --window.
+phone_log_shown() {
+    adb -s "$SERIAL" logcat -d -s EditActivity:I | grep -c "Open note: a version written in the database is shown"
+}
+pc_log_shown() {
+    grep -c "Note ouverte : version changée en base montrée dans l'éditeur" "$DATA/logs/notes-desktop.log" 2>/dev/null
+}
+scenario_ouverte() {
+    step "Note ouverte dans l'éditeur, actualisée sans être refermée (téléphone, PC avec --window)"
+    phone_open
+    local id before
+    id=$(phone create title "Ouverte" body "un" | jq -r .id)
+    wait_for 5 "note arrivée sur le PC" pc_has "$id" .body un
+    adb -s "$SERIAL" logcat -c
+    phone open id "$id" >/dev/null
+    sleep 2
+    pc "note update $id $(jq -cn '{title:"Ouverte",body:"un\ndeux (PC)",modifiedTimestamp:20}')" >/dev/null
+    wait_for 10 "ouverte sur le téléphone : la version du PC y est écrite" phone_has "$id" .body $'un\ndeux (PC)'
+    wait_for 10 "l'éditeur du téléphone la montre" test "$(phone_log_shown)" -ge 1
+    if [ $WINDOW = 1 ]; then
+        before=$(pc_log_shown)
+        pc "window open-note $id" >/dev/null
+        sleep 2
+        phone update id "$id" body $'un\ndeux (PC)\ntrois (téléphone)' >/dev/null
+        wait_for 10 "ouverte sur le PC : la version du téléphone y est écrite" pc_has "$id" .body $'un\ndeux (PC)\ntrois (téléphone)'
+        wait_for 10 "l'éditeur du PC la montre" test "$(pc_log_shown)" -gt "${before:-0}"
+        wait_for 10 "et l'éditeur du téléphone aussi" test "$(phone_log_shown)" -ge 2
+        pc "window show" >/dev/null
+    fi
+    # Refermé sans changement : rien de plus écrit, les deux appareils ont la même note
+    adb -s "$SERIAL" shell input keyevent KEYCODE_BACK
+    phone_open
+    local expected=$'un\ndeux (PC)'
+    [ $WINDOW = 1 ] && expected=$'un\ndeux (PC)\ntrois (téléphone)'
+    wait_for 10 "même note des deux côtés" both_same "$id" "$expected"
+}
+both_same() { phone_has "$1" .body "$2" && pc_has "$1" .body "$2"; }
 
 scenario_sauvegarde() {
     step "Sauvegarde restaurée sur un appareil synchronisé (rien de supprimé ni de doublé)"

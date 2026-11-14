@@ -171,6 +171,12 @@ interface BaseNoteDao {
     @Query("SELECT * FROM BaseNote WHERE id = :id") fun get(id: Long): BaseNote?
 
     /**
+     * The note [id] now and after each change of the notes (`null` once deleted): the editor
+     * follows the note it shows (sous-étape 27).
+     */
+    @Query("SELECT * FROM BaseNote WHERE id = :id") fun observe(id: Long): Flow<BaseNote?>
+
+    /**
      * The note [id] for an editor that has just declared it holds it
      * ([com.klaver.notes.data.sync.NotesBeingEdited]). Read in a transaction of its own, which
      * waits for the one that may be writing: a version the synchronisation was writing when the

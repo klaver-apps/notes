@@ -557,6 +557,77 @@ class AndroidSyncStoreTest {
     }
 
     /**
+     * Sous-étape 27: the editor gives the note back while it has nothing to save, and the
+     * synchronisation writes a version received then. A save of what the editor showed before it
+     * merged that version (a change typed in the same moment) is merged with it, never written over
+     * it.
+     */
+    @Test
+    fun `a save of the editor never writes over a version received while it did not hold the note`() {
+        val (id, identity) = insert(note("Liste", "Un\nDeux"))
+        synchronise()
+        val model = EditActivityViewModel(application, NotesPreferences.getInstance(application))
+        val editor = ViewModelStore().apply { put("editor", model) }
+        runBlocking { model.setState(id) }
+        model.releaseIfSaved()
+        assertFalse("nothing to save: given back", id in NotesBeingEdited)
+        computer.put(
+            identity,
+            computer.note(identity)!!.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 3_000),
+        )
+        synchronise()
+        assertEquals("Un\nDeux\nTrois", stored(identity)!!.body)
+        // Typed before the editor showed it
+        runBlocking {
+            model.holdWhileChanged()
+            model.body = SpannableStringBuilder("Zéro\nUn\nDeux")
+            model.saveNote(checkBackupOnSave = false)
+        }
+        assertEquals("Zéro\nUn\nDeux\nTrois", stored(identity)!!.body)
+        // The editor then merges what it did not show, and has nothing left to save
+        val change = runBlocking { model.storedChange() }!!
+        val merged = model.merge(change.base, model.getBaseNote(), change.stored!!).note
+        assertTrue(model.rebased(change))
+        model.takeMerged(merged)
+        assertFalse(model.isModified())
+        editor.clear()
+        synchronise()
+
+        assertSettled()
+        assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
+    }
+
+    /**
+     * Sous-étape 27: a reminder added in the editor while the note was not held is added to the
+     * reminders the database holds: one received meanwhile is kept.
+     */
+    @Test
+    fun `a reminder added in the editor keeps one received while it did not hold the note`() {
+        val (id, identity) = insert(note("Rendez-vous"))
+        synchronise()
+        val model = EditActivityViewModel(application, NotesPreferences.getInstance(application))
+        val editor = ViewModelStore().apply { put("editor", model) }
+        runBlocking { model.setState(id) }
+        model.releaseIfSaved()
+        val inAnHour = System.currentTimeMillis() + 3_600_000
+        computer.put(
+            identity,
+            computer
+                .note(identity)!!
+                .copy(reminders = listOf(NoteReminder(0, inAnHour)), modifiedTimestamp = 3_000),
+        )
+        synchronise()
+        runBlocking { model.addReminder(Reminder(0, Date(inAnHour + 60_000), null)) }
+        editor.clear()
+        synchronise()
+
+        assertSettled()
+        val expected = listOf(inAnHour, inAnHour + 60_000)
+        assertEquals(expected, stored(identity)!!.reminders.map { it.dateTime.time })
+        assertEquals(expected, computer.note(identity)!!.reminders.map { it.dateTime })
+    }
+
+    /**
      * The second window of the anomaly 2: the session looks whether the note is open, computes the
      * merge of the whole message, then writes. An editor that opens the note in between holds the
      * version of before: the write is refused in its own transaction, and waits for the editor.

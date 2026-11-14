@@ -25,6 +25,9 @@ import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.SyncWorker
 import com.klaver.notes.data.sync.toNote
 import com.klaver.notes.data.sync.transport.SyncDevices
+import com.klaver.notes.presentation.activity.note.EditActivity
+import com.klaver.notes.presentation.activity.note.EditListActivity
+import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.transport.PairingSession
@@ -82,13 +85,14 @@ import org.koin.core.component.inject
  * `title`, `body`, `items` = the lines of a list as `body` of `create`, `folder`, `hidden`,
  * `pinned`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good, with its files),
  * `label` (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` / `edit-end`
- * (`id`: the note is open in an editor), `sync` (synchronises once, as the periodic job does),
- * `job` (has WorkManager run the job of the synchronisation now), `dump` (everything, as JSON),
- * `status`, `pair` (`host`, optional `port`: pairs with the computer there, accepted on this side),
- * `unpair` (forgets every paired device, or only the device `id`), `backup-export` (`file`: "Back
- * up now" to this file of `files/sync-debug/`, optional `password`) and `backup-restore` (`file`:
- * "Restore a backup" from this file of `files/sync-debug/`, optional `password`, `duplicates` =
- * false to restore the notes the phone has already).
+ * (`id`: the note is held, as by an editor with changes not saved yet), `open` (`id`: opens the
+ * note in its editor, as a touch on its card; Notes must be on screen), `sync` (synchronises once,
+ * as the periodic job does), `job` (has WorkManager run the job of the synchronisation now), `dump`
+ * (everything, as JSON), `status`, `pair` (`host`, optional `port`: pairs with the computer there,
+ * accepted on this side), `unpair` (forgets every paired device, or only the device `id`),
+ * `backup-export` (`file`: "Back up now" to this file of `files/sync-debug/`, optional `password`)
+ * and `backup-restore` (`file`: "Restore a backup" from this file of `files/sync-debug/`, optional
+ * `password`, `duplicates` = false to restore the notes the phone has already).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -317,6 +321,20 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 ok().also { database.getCommonDao().updateLabel(text("label")!!, text("to")!!) }
             "edit-begin" -> ok().also { NotesBeingEdited.begin(note().id) }
             "edit-end" -> ok().also { NotesBeingEdited.end(note().id) }
+            "open" ->
+                ok().also {
+                    val stored = note()
+                    val editor =
+                        when (stored.type) {
+                            Type.NOTE -> EditNoteActivity::class.java
+                            Type.LIST -> EditListActivity::class.java
+                        }
+                    app.startActivity(
+                        Intent(app, editor)
+                            .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, stored.id)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
             "pair" -> {
                 // Asks the computer at `host` to be paired and accepts on this side: the script
                 // accepts on the computer, with the code its status shows
