@@ -45,7 +45,9 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
 import com.klaver.notes.presentation.viewmodel.progress.AddFilesProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
+import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
+import com.klaver.notes.shared.model.isSameAs
 import com.klaver.notes.utils.DatabaseNotConnectedException
 import com.klaver.notes.utils.Event
 import com.klaver.notes.utils.FileError
@@ -120,6 +122,13 @@ open class NoteModel(
          * [attachmentMutex].
          */
         var deleted = false
+
+        /**
+         * The note of the last save written, its order and when it was written ([epochs]): the
+         * version a later save comes from when it is more recent than the version the editor showed
+         * when that save started (sous-étape 27). Under [attachmentMutex].
+         */
+        var lastWritten: Triple<Long, BaseNote, Long>? = null
 
         /**
          * The order of the last save written ([saves]). Read and written under [attachmentMutex].
@@ -244,8 +253,32 @@ open class NoteModel(
     var audioRoot = app.getCurrentAudioDirectory()
     var filesRoot = app.getCurrentFilesDirectory()
 
-    /** The note as it was loaded or last saved (written under [attachmentMutex]). */
-    @Volatile var originalNote: BaseNote? = null
+    /**
+     * The note as it was loaded or last saved, or as the database had it when the editor merged it
+     * ([rebased]): the version of the database the note shown comes from. Set with [setBase].
+     */
+    @Volatile
+    var originalNote: BaseNote? = null
+        private set
+
+    /** When [originalNote] was set ([epochs]). */
+    @Volatile private var baseEpoch = 0L
+
+    /**
+     * A counter of the versions the notes of the editor come from: [originalNote] and the notes
+     * written by the saves ([SavedNote.lastWritten]). The higher, the more recent.
+     */
+    private val epochs = AtomicLong()
+    private val baseLock = Any()
+
+    private fun setBase(note: BaseNote?): Long =
+        synchronized(baseLock) {
+            originalNote = note?.deepCopy()
+            epochs.incrementAndGet().also { baseEpoch = it }
+        }
+
+    /** [originalNote] with [baseEpoch], read together. */
+    private fun base(): Pair<BaseNote?, Long> = synchronized(baseLock) { originalNote to baseEpoch }
 
     /** Whether a change of the note has been saved since the editor was opened. */
     @Volatile
@@ -405,7 +438,7 @@ open class NoteModel(
                     ?: withContext(Dispatchers.IO) { baseNoteDao?.getForEditing(id) }
 
             if (baseNote != null) {
-                originalNote = baseNote.deepCopy()
+                setBase(baseNote)
 
                 this.id = id
                 folder = baseNote.folder
@@ -430,10 +463,10 @@ open class NoteModel(
                 isPinnedToStatus = baseNote.isPinnedToStatus
                 hidden = baseNote.hidden
             } else {
-                originalNote = createBaseNote(createInDb)
+                setBase(createBaseNote(createInDb))
                 app.showToast(R.string.cant_find_note)
             }
-        } else originalNote = createBaseNote(createInDb)
+        } else setBase(createBaseNote(createInDb))
         hold(this.id)
     }
 
@@ -527,10 +560,10 @@ open class NoteModel(
         val shown = getBaseNote()
         // The version of the database the note shown comes from: a version written meanwhile (by
         // the synchronisation) is merged with it, never written over (sous-étape 27)
-        val base = originalNote
+        val (base, baseEpoch) = base()
         pendingSaves.incrementAndGet()
         try {
-            return writeNote(note, order, shown, base, checkBackupOnSave)
+            return writeNote(note, order, shown, base, baseEpoch, checkBackupOnSave)
         } finally {
             if (pendingSaves.decrementAndGet() == 0 && cleared) release()
         }
@@ -541,9 +574,12 @@ open class NoteModel(
         order: Long,
         shown: BaseNote,
         base: BaseNote?,
+        baseEpoch: Long,
         checkBackupOnSave: Boolean,
     ): Long {
-        return withContext(Dispatchers.IO) {
+        // Once started, a save writes its note even if the editor is closed meanwhile (its
+        // transaction would otherwise be cancelled, and the note of the editor lost)
+        return withContext(Dispatchers.IO + NonCancellable) {
             val (saved, original) =
                 attachmentMutex.withLock {
                     // Closed empty or deleted meanwhile: written again, it would come back
@@ -567,7 +603,14 @@ open class NoteModel(
                             audios = if (current) audios.value else shown.audios,
                             reminders = if (current) reminders.value else shown.reminders,
                         )
-                    val (id, written) = write(toSave, base)
+                    // The most recent version this note comes from: the one the editor showed when
+                    // the save started, or the note of a save written since that started before
+                    // this one (its note holds everything that one had)
+                    val from =
+                        note.lastWritten
+                            ?.takeIf { (written, _, epoch) -> written < order && epoch > baseEpoch }
+                            ?.second ?: base
+                    val (id, written) = write(toSave, from)
                     if (toSave.id == 0L) note.id = id
                     // A note just created is held from now on, until the editor gives it back
                     if (current && !cleared) hold(id)
@@ -576,12 +619,13 @@ open class NoteModel(
                         (written ?: toSave).let { if (it.id == 0L) it.copy(id = id) else it }
                     // In the order the saves write: the last one written is the one kept
                     val original = originalNote
-                    if (current) {
-                        if (toSave != original) isEdited = true
+                    if (current && toSave != original) isEdited = true
+                    val epoch =
+                        if (current && written == null) setBase(saved)
                         // Merged with a version written meanwhile: the editor doesn't show it
-                        // yet, it stays the base until the editor has merged it (storedChange)
-                        if (written == null) originalNote = saved.deepCopy()
-                    }
+                        // yet, the base stays until the editor has merged it (storedChange)
+                        else epochs.incrementAndGet()
+                    note.lastWritten = Triple(order, toSave.copy(id = saved.id), epoch)
                     saved to original
                 }
             if (checkBackupOnSave) {
@@ -618,8 +662,14 @@ open class NoteModel(
                 dao.insertSafe(app, toSave) to null
             } else {
                 val merged = merge(base, toSave, current)
-                merged.copies.forEach { dao.insertSafe(app, it) }
-                dao.insertSafe(app, merged.note) to merged.note
+                if (merged.copies.isEmpty() && sameNote(merged.note, toSave)) {
+                    // Nothing the editor did not have (its own change of an attachment): written
+                    // as it is shown
+                    dao.insertSafe(app, toSave) to null
+                } else {
+                    merged.copies.forEach { dao.insertSafe(app, it) }
+                    dao.insertSafe(app, merged.note) to merged.note
+                }
             }
         }
     }
@@ -649,6 +699,13 @@ open class NoteModel(
             }
         return Merged(note, copies)
     }
+
+    /**
+     * Whether [a] and [b] are the same note for the devices (as they exchange it: not its id, nor
+     * the date of its modification, nor how the items of a list are laid out).
+     */
+    fun sameNote(a: BaseNote, b: BaseNote): Boolean =
+        a.toNote().canonical().isSameAs(b.toNote().canonical())
 
     /** Adds the [copies] of a merge (see [merge]) as notes of their own. */
     suspend fun insertCopies(copies: List<BaseNote>) {
@@ -709,8 +766,10 @@ open class NoteModel(
      */
     fun rebased(change: StoredChange): Boolean {
         val stored = change.stored ?: return false
-        if (originalNote !== change.base) return false
-        originalNote = stored.deepCopy()
+        synchronized(baseLock) {
+            if (originalNote !== change.base) return false
+            setBase(stored)
+        }
         return true
     }
 
@@ -768,21 +827,28 @@ open class NoteModel(
         shown: MutableStateFlow<List<T>>,
         read: (BaseNote) -> List<T>,
         write: suspend (BaseNoteDao, Long, List<T>) -> Unit,
+        with: (BaseNote, List<T>) -> BaseNote,
         change: (List<T>) -> List<T>,
     ): List<T> {
         val db = database.value ?: throw DatabaseNotConnectedException()
         val dao = baseNoteDao ?: throw DatabaseNotConnectedException()
         val id = id
-        val changed =
+        val (stored, changed) =
             withContext(Dispatchers.IO) {
                 db.withTransaction {
                     val stored = if (id != 0L) dao.get(id) else null
-                    change(stored?.let(read) ?: shown.value).also {
-                        if (stored != null) write(dao, id, it)
-                    }
+                    stored to
+                        change(stored?.let(read) ?: shown.value).also {
+                            if (stored != null) write(dao, id, it)
+                        }
                 }
             }
         shown.value = changed
+        // The database had the version the editor shows: it still has it, with this change
+        synchronized(baseLock) {
+            val base = originalNote
+            if (stored != null && base != null && stored == base) setBase(with(base, changed))
+        }
         return changed
     }
 
@@ -791,6 +857,7 @@ open class NoteModel(
             images,
             { it.images },
             { dao, id, list -> dao.updateImages(id, list) },
+            { note, list -> note.copy(images = list) },
             change,
         )
 
@@ -799,6 +866,7 @@ open class NoteModel(
             files,
             { it.files },
             { dao, id, list -> dao.updateFiles(id, list) },
+            { note, list -> note.copy(files = list) },
             change,
         )
 
@@ -807,6 +875,7 @@ open class NoteModel(
             audios,
             { it.audios },
             { dao, id, list -> dao.updateAudios(id, list) },
+            { note, list -> note.copy(audios = list) },
             change,
         )
 
@@ -950,6 +1019,7 @@ open class NoteModel(
                 reminders,
                 { it.reminders },
                 { dao, id, list -> dao.updateReminders(id, list) },
+                { note, list -> note.copy(reminders = list) },
                 change,
             )
         }

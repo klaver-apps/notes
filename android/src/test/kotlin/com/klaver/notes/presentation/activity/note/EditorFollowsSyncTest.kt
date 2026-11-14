@@ -15,6 +15,7 @@ import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.sync.AndroidSyncStore
 import com.klaver.notes.data.sync.NotesBeingEdited
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
+import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
@@ -83,6 +84,8 @@ class EditorFollowsSyncTest {
 
     @Before
     fun setUp() {
+        // An editor of a test before, its model never cleared, may still hold a note of the same id
+        NotesBeingEdited.clear()
         database = com.klaver.notes.test.database
         phone = AndroidSyncStore(context, database)
         phone.prepare()
@@ -276,5 +279,39 @@ class EditorFollowsSyncTest {
         synchronise()
         assertEquals("Zéro\nUn\nDeux\nTrois", stored(id).body)
         assertEquals("Zéro\nUn\nDeux\nTrois", computer.note(identity)!!.body)
+    }
+
+    @Test
+    fun `a list changed on both sides while open loses nothing`() {
+        val (id, identity) =
+            insert(note("Courses", items = listOf(item("Lait", 0), item("Pain", 1))))
+        val activity = open(EditListActivity::class.java, id)
+        // "Lait" checked on the phone, not saved yet: what the computer sends waits
+        val list =
+            activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView)
+        (list.findViewHolderForAdapterPosition(0) as ListItemVH).binding.CheckBox.performClick()
+        idle()
+        assertTrue("changed: held until saved", id in NotesBeingEdited)
+        onComputer(identity) {
+            it.copy(items = it.items + NoteItem("Sel"), modifiedTimestamp = 3_000)
+        }
+        synchronise()
+        idle()
+        assertEquals(listOf("Pain"), activity.items())
+
+        later(6_000)
+        synchronise()
+        idle()
+        assertEquals(listOf("Pain", "Sel"), activity.items())
+        editor!!.pause().stop().destroy()
+        idle()
+        synchronise()
+        val expected = listOf("Pain", "Sel", "x Lait")
+        fun Note.shown() = items.map { (if (it.checked) "x " else "") + it.body }.sorted()
+        assertEquals(expected, computer.note(identity)!!.shown())
+        assertEquals(
+            expected,
+            stored(id).items.map { (if (it.checked) "x " else "") + it.body }.sorted(),
+        )
     }
 }

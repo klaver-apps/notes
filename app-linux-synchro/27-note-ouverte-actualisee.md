@@ -68,7 +68,67 @@ Avec `export JAVA_HOME=~/android-studio/jbr` :
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Ce qui empêchait l'actualisation
+
+L'éditeur **tenait** sa note de l'ouverture à la fermeture (`NotesBeingEdited` sur Android, `database.editing` sur le PC, 07, 10,
+23) : la synchro ne l'écrivait pas tant qu'elle était ouverte, la version reçue attendait la fermeture. Rien d'autre : le PC savait
+déjà fusionner dans l'éditeur ouvert ce qui change en base (`NoteEditorState.onStored`) et son enregistrement ne pouvait rien écraser
+(`EditorStore.save`) ; Android ne savait ni l'un ni l'autre (il enregistre la note entière par-dessus).
+
+### Correction (même règle des deux côtés)
+
+1. **La note n'est tenue que tant que l'éditeur a des changements non enregistrés** (du premier changement à l'enregistrement qui
+   l'écrit ; sur Android aussi pendant l'ouverture, règle de la 23 gardée). Le reste du temps, la synchro l'écrit aussitôt. Ainsi le
+   texte n'est jamais changé sous le curseur pendant la frappe, et une note simplement ouverte suit l'autre appareil en une seconde.
+   - PC (`NoteEditorState`) : plus de tenue à l'ouverture ; `changed()` tient, `releaseIfSaved()` rend après l'enregistrement ou
+     après une fusion qui ne laisse rien à enregistrer.
+   - Android (`NoteModel.holdWhileChanged`, `releaseIfSaved`) : tenue à chaque changement (`EditActivity.resetIdleTimer`), rendue à
+     la fin du chargement, après chaque enregistrement, et 200 ms après un changement qui ne change rien (annulé, historique remis à
+     zéro). Enregistrement automatique 5 s après le dernier changement (réglage d'Android) : c'est le plus long délai de
+     l'actualisation quand on écrit sur le téléphone.
+2. **Android : l'éditeur suit sa note en base et fusionne ce qui y est écrit** (`BaseNoteDao.observe`, `NoteModel.storedSignals` →
+   `EditActivity.showStoredChange`) : la base relue sous le verrou des enregistrements (`NoteModel.storedChange`), fusionnée avec ce
+   que montre l'éditeur, changements non enregistrés compris (`NoteModel.merge` = `mergeNote` de `:shared`, comme la synchro),
+   montrée (`showMerged` : titre et texte remplacés seulement là où ils diffèrent, sans l'historique, curseur gardé, `restartInput`
+   pour le clavier ; liste rechargée par `ListManager.load`, les éléments retrouvés gardant leur identité donc le focus et le
+   curseur ; étiquettes, couleur, épingle, rappels, notes masquées). Note convertie (note ↔ liste) sur l'autre appareil : rouverte
+   dans l'éditeur de son type. Note supprimée définitivement sur l'autre appareil : l'éditeur se ferme s'il n'a rien à enregistrer
+   (sinon elle revient, comme une note changée d'un côté et supprimée de l'autre).
+3. **Android : un enregistrement n'écrase jamais une version écrite depuis ce que l'éditeur montre** (`NoteModel.write`) : dans une
+   transaction, la note en base comparée à la version d'où vient l'éditeur (prise en même temps que la note montrée) ; si elle a
+   changé, la fusion est écrite, et l'éditeur la reprend ensuite par le point 2. C'est ce qui couvre la course « la synchro écrit au
+   moment où l'utilisateur tape ». Les copies d'une fusion (note devenue liste d'un côté et changée de l'autre) sont ajoutées comme
+   notes à part, sans les fichiers (qui restent à la note).
+4. **Android : pièces jointes et rappels changés dans l'éditeur s'appliquent à ce que la base tient** (`NoteModel.changeInDatabase`,
+   une transaction) au lieu de la liste que l'éditeur avait : une image ou un rappel reçu au même moment est gardé.
+5. `onRestart` ne remet plus la version de base à celle de la base sans fusion (`refreshOriginalNote` retiré : il aurait fait
+   passer une version reçue pour déjà montrée, puis l'éditeur l'aurait effacée) : le retour des rappels passe par le point 2.
+
+**Annulation** : une version reçue n'entre pas dans l'historique ; quand elle change le titre, le texte ou les éléments, l'historique
+repart de zéro (ses pas étaient faits sur un texte qui n'est plus là), comme le PC le faisait déjà.
+
+### Trait du PC
+
+Le « petit trait coloré clair à gauche des poignées des sous-tâches » est le trait que l'éditeur de listes du PC dessinait dans le
+retrait de chaque sous-tâche (`ItemLine`, `drawBehind`, encre de la note à 12 %, clair sur une note sombre ou colorée). Android a une
+vue pour ce trait (`IndentLine` de `recycler_list_item`, `colorOutlineVariant` à 25 %) mais on ne la voit pas : aucun pixel dans le
+retrait de « Comté » sur `redesign_light/11_editor_list_focused.png`. Il n'y a pas d'autre trait (la poignée, le chevron et la case
+sont à droite du retrait). Retiré, avec `ListColors.line` devenu inutile.
+
+### Tests (rouges avant, verts après)
+
+| Test | Avant | Partie prouvée |
+| --- | --- | --- |
+| PC `ListEditorScreenTest.nothingIsDrawnInTheIndentOfASubtask` (pixels du retrait des sous-tâches dans la vraie fenêtre rendue) | rouge (pixel (163, 263) gris du trait) | trait retiré ; images `List_*` et `Editor_list_dark` réenregistrées |
+| PC `SyncSynchronisationTest.aNoteOpenInTheEditorOfTheComputerShowsAChangeOfThePhoneAtOnce` (deux vrais dossiers, canal TLS, vrai `NoteEditorState` : texte puis liste) | rouge (« Nothing happened in 10000 ms ») | plus de tenue à l'ouverture |
+| PC `SyncSynchronisationTest.aNoteChangedOnBothSidesWhileOpenOnTheComputerLosesNothing` | rouge | rendue après l'enregistrement (sans `releaseIfSaved` : rouge) |
+| PC `NoteEditorStateTest` (tenue seulement avec des changements non enregistrés) | adapté | tenue au changement (sans elle : rouge), rendue après |
+| Android `EditorFollowsSyncTest` (vrai `EditNoteActivity` / `EditListActivity` Robolectric, vraie base Room, synchro message par message) : note et liste ouvertes actualisées, curseur gardé ; note et liste changées des deux côtés | 3 rouges sur le code d'avant (« not held », liste sans « Sel », « Trois » absent) | points 1 et 2 ; le cas des deux côtés aussi sans la fusion de `write` |
+| Android `AndroidSyncStoreTest` « a save of the editor never writes over a version received… » | rouge sans la fusion de `write` (« Trois » perdu) | point 3 |
+| Android `AndroidSyncStoreTest` « a reminder added in the editor keeps one received… » | rouge sans `changeInDatabase` (un rappel au lieu de deux) | point 4 |
+
+Les preuves des 22, 23, 25 et 26 restent vertes (`AndroidSyncStoreTest` entier, `SyncReview22Test`, `SyncKnownLimitsTest`,
+`SyncOfMigratedNotesTest`, `SyncSharedRevisionTest`, `RestoreReview22Test`, `SyncSessionSimulationTest`).
 
 ## Questions pour l'utilisateur
 

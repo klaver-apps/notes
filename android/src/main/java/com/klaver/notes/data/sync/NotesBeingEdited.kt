@@ -1,5 +1,6 @@
 package com.klaver.notes.data.sync
 
+import androidx.annotation.VisibleForTesting
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -29,6 +30,12 @@ object NotesBeingEdited {
     }
 
     operator fun contains(noteId: Long): Boolean = synchronized(open) { noteId in open }
+
+    /**
+     * Forgets every note held: for the tests, where an editor of a test before (its model never
+     * cleared) would still hold a note of the same id.
+     */
+    @VisibleForTesting fun clear() = synchronized(open) { open.clear() }
 
     /** [listener] is called each time a note is closed, on the thread that closed it. */
     fun addListener(listener: () -> Unit) {

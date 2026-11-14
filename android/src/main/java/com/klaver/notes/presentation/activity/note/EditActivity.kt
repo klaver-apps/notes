@@ -445,12 +445,12 @@ abstract class EditActivity(private val type: Type) :
             finish()
             return
         }
-        if (merged != shown) {
+        if (merged != shown && !noteModel.sameNote(merged, shown)) {
             // Nothing of the note in the log: only that the editor followed it
             Log.i(TAG, "Open note: a version written in the database is shown")
             showMerged(shown, merged)
         }
-        if (merged == stored) {
+        if (merged == stored || noteModel.sameNote(merged, stored)) {
             updateModel()
             noteModel.releaseIfSaved()
         } else {
