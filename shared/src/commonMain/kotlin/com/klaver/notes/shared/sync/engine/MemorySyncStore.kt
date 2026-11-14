@@ -75,6 +75,19 @@ class MemorySyncStore(
 
     fun put(id: String, note: Note): Boolean = write(id, note, origin = null)
 
+    /**
+     * Writes [notes] that then share one revision. A store may hold such notes: those of an Android
+     * database of before the tracking of the changes were all given the same revision when it was
+     * migrated (sous-étape 26). A session must send them all, however many a message takes.
+     */
+    fun putTogether(notes: Map<String, Note>) {
+        val shared = ++revision
+        for ((id, note) in notes) {
+            stored[id] = StoredNote(note.canonical(), shared, null)
+            deletedNotes -= id
+        }
+    }
+
     fun delete(id: String): Boolean = remove(id, origin = null)
 
     fun addLabel(id: String, value: String) {

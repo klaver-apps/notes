@@ -33,8 +33,9 @@ import org.robolectric.annotation.Config
 
 /**
  * [NotesDatabase.Companion.Migration14] on a database of version 13 as the app before left it, with
- * notes of every kind: no note and no label is changed, each one gets an identity and the first
- * revision, the changes made afterwards are tracked, and a second run keeps everything.
+ * notes of every kind: no note and no label is changed, each one gets an identity and a revision
+ * (its own for each note), the changes made afterwards are tracked, and a second run keeps
+ * everything.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [36])
@@ -351,14 +352,17 @@ class Migration14Test {
         assertEquals(identities.size, identities.map { it.syncId }.toSet().size)
         identities.forEach {
             assertTrue("identity '${it.syncId}'", Regex("[0-9a-f]{32}").matches(it.syncId))
-            assertEquals(1L, it.revision)
             assertNull(it.origin)
         }
+        // A revision of its own for each note, in the order of the notes: the synchronisation
+        // sends them by revision, and never sent those that shared one (sous-étape 26)
+        val revisions = identities.map { it.revision }
+        assertEquals((2L..identities.size + 1).toList(), revisions)
         val labelIdentities = runBlocking { sync.getAllLabelSync() }
         assertEquals(labels.sorted(), labelIdentities.map { it.value }.sorted())
         assertEquals(labels.size, labelIdentities.map { it.syncId }.toSet().size)
         labelIdentities.forEach { assertEquals(1L, it.revision) }
-        assertEquals(1L, runBlocking { sync.getRevision() })
+        assertEquals(revisions.last(), runBlocking { sync.getRevision() })
         assertNotNull(runBlocking { sync.getDatabaseId() })
         assertTrue(runBlocking { sync.getDeletedNotesSince(0) }.isEmpty())
         assertTrue(runBlocking { sync.getDeletedLabelsSince(0) }.isEmpty())
@@ -388,6 +392,7 @@ class Migration14Test {
         val list = notes.getAll().single { it.title == "Courses" }
         val hidden = notes.getAll().single { it.title == "Masquée" }
         val identity = runBlocking { sync.getNoteSync(hidden.id) }!!.syncId
+        val migrated = runBlocking { sync.getRevision() }
 
         runBlocking {
             notes.updateChecked(list.id, 2, true)
@@ -396,20 +401,20 @@ class Migration14Test {
             notes.insert(note(Type.NOTE, Folder.NOTES, "Nouvelle"))
         }
 
-        val changed = runBlocking { sync.getNoteChangesSince(1) }
+        val changed = runBlocking { sync.getNoteChangesSince(migrated) }
         assertEquals(
             setOf("Courses", "Réunion du lundi", "Nouvelle"),
             changed.map { notes.get(it.noteId)!!.title }.toSet(),
         )
         assertEquals(
             listOf("Boulot"),
-            runBlocking { sync.getLabelChangesSince(1) }.map { it.value },
+            runBlocking { sync.getLabelChangesSince(migrated) }.map { it.value },
         )
         assertEquals(
             listOf(identity),
-            runBlocking { sync.getDeletedNotesSince(1) }.map { it.syncId },
+            runBlocking { sync.getDeletedNotesSince(migrated) }.map { it.syncId },
         )
-        assertEquals(6L, runBlocking { sync.getRevision() })
+        assertEquals(migrated + 5, runBlocking { sync.getRevision() })
     }
 
     @Test

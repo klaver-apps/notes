@@ -58,7 +58,10 @@ data class LocalNote(
 /**
  * What changed on this device after a revision, read in one consistent state.
  *
- * @property notes the notes changed, the oldest change first, at most the number asked for
+ * @property notes the notes changed, the oldest change first, at most the number asked for. Notes
+ *   may share a revision (a store should give each its own, a database of Android migrated before
+ *   the sous-étape 26 doesn't): the session asks for more until it holds all those of the last
+ *   revision it sends, and never goes on from a revision it sent in part
  * @property deleted the notes deleted for good, the oldest first, all of them
  * @property revision the counter of changes of this device when this was read
  * @property moreNotes whether other notes changed after the last one of [notes]; never `true` with

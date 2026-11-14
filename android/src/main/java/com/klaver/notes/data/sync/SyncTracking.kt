@@ -88,8 +88,8 @@ object SyncTracking {
     /**
      * Makes the tracking complete: the state, the triggers (made again only when they differ from
      * what they should be), and, when triggers were missing, an identity for every note and label
-     * that has none ([heal]: the notes of before the tracking, at the migration). Changes nothing
-     * when everything is in place.
+     * that has none and a revision of its own for every note ([heal]: the notes of before the
+     * tracking, at the migration). Changes nothing when everything is in place.
      *
      * Reads the schema and the state only, never the notes, unless triggers were missing: a
      * database whose notes are corrupted is opened, and reported when the notes are read, as before
@@ -269,9 +269,10 @@ object SyncTracking {
 
     /**
      * An identity for the notes and the labels that have none, with a new revision (they are seen
-     * as changed), and a trace for those deleted without one. Nothing to do once the triggers are
-     * there: only at the migration, or for a database changed while they were missing. Reads the
-     * ids of all the notes.
+     * as changed), and a trace for those deleted without one; then a revision of its own for each
+     * note ([spread]). Nothing to do once the triggers are there: only at the migration, for a
+     * database changed while they were missing, or for one migrated by a version that gave one
+     * revision to all the notes. Reads the ids of all the notes.
      */
     internal fun heal(db: SupportSQLiteDatabase) {
         val missingNotes = "SELECT id FROM BaseNote WHERE id NOT IN (SELECT noteId FROM NoteSync)"
@@ -285,7 +286,46 @@ object SyncTracking {
                         "AND NOT EXISTS ($goneNotes) AND NOT EXISTS ($goneLabels)"
                 )
                 .use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 1 }
-        if (nothing) return
+        if (!nothing) track(db, missingNotes, missingLabels, goneNotes, goneLabels)
+        spread(db)
+    }
+
+    /**
+     * A revision of its own for each note that shares its revision with others, in the order they
+     * had. The triggers never give one revision to two notes, but [track] does, to the notes of
+     * before the tracking: all those of a database of version 13. The synchronisation sends the
+     * notes by revision, a message after the other, each one read "after the revision of the last
+     * note sent": the notes that shared the revision of the last note of a message were never sent,
+     * and both devices said they were up to date (sous-étape 26).
+     *
+     * The notes given a new revision are seen as changed, and sent: all those of a database just
+     * migrated, and, in a database migrated by a version of before, those that were never sent. The
+     * device that already holds one merges it with what both held: nothing changes there.
+     */
+    private fun spread(db: SupportSQLiteDatabase) {
+        val shared = "SELECT revision FROM NoteSync GROUP BY revision HAVING count(*) > 1"
+        val notes = ArrayList<Long>()
+        db.query(
+                "SELECT noteId FROM NoteSync WHERE revision IN ($shared) ORDER BY revision, noteId"
+            )
+            .use { cursor -> while (cursor.moveToNext()) notes.add(cursor.getLong(0)) }
+        for (note in notes) {
+            db.execSQL(BUMP)
+            db.execSQL(
+                "UPDATE NoteSync SET revision = $REVISION, origin = NULL WHERE noteId = ?",
+                arrayOf<Any>(note),
+            )
+        }
+    }
+
+    /** What [heal] does for the notes and the labels without tracking. */
+    private fun track(
+        db: SupportSQLiteDatabase,
+        missingNotes: String,
+        missingLabels: String,
+        goneNotes: String,
+        goneLabels: String,
+    ) {
         db.execSQL(BUMP)
         db.execSQL(
             "INSERT INTO NoteSync (noteId, syncId, revision, origin) " +
