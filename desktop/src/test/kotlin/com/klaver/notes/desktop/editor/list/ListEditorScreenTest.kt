@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop.editor.list
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -8,10 +9,12 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -89,6 +92,33 @@ class ListEditorScreenTest {
             "xCafé",
             "x>Grains",
         )
+
+    /**
+     * Sous-étape 27: nothing is drawn in the indent of a subtask, left of its handle (a light line
+     * was, which Android doesn't show: `IndentLine` of `recycler_list_item` can't be seen).
+     */
+    @Test
+    fun nothingIsDrawnInTheIndentOfASubtask() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            openList(data)
+            val window = onRoot().captureToImage().toPixelMap()
+            val indent = (ListDimens.indent.value * density.density).toInt()
+            for (row in listOf(ListIds.MILK, ListIds.BREAD, ListIds.COMTE)) {
+                // The row of a subtask starts after its indent
+                val bounds = onNodeWithTag(LIST_ROW_TAG + row).fetchSemanticsNode().boundsInRoot
+                val start = bounds.left.toInt() - indent
+                val background = window[start, bounds.top.toInt()]
+                for (x in start until bounds.left.toInt()) {
+                    for (y in bounds.top.toInt() until bounds.bottom.toInt()) {
+                        assertEquals(
+                            "pixel ($x, $y) of the indent of the subtask $row",
+                            background,
+                            window[x, y],
+                        )
+                    }
+                }
+            }
+        }
 
     @Test
     fun aTaskCheckedGoesToTheCheckedSectionAndComesBackUnchecked() =

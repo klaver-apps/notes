@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -143,7 +142,6 @@ data class ListColors(
     val placeholder: Color,
     val danger: Color,
     val lifted: Color,
-    val line: Color,
     val badge: Color,
     val track: Color,
     val highlight: Color,
@@ -532,8 +530,6 @@ private fun ItemLine(
         }
     }
     val shape = RoundedCornerShape(ArdoiseDimens.radiusMd)
-    val lineColor = colors.line
-    val indentPx = with(LocalDensity.current) { ListDimens.indent.toPx() }
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -550,19 +546,8 @@ private fun ItemLine(
                 )
                 .hoverable(hover)
                 .heightIn(min = ArdoiseDimens.touchMin)
-                .drawBehind {
-                    if (row.isChild) {
-                        // The line linking a subtask to its task, at the end of its indent
-                        val x = indentPx - ListDimens.indentLineEnd.toPx()
-                        val top = ListDimens.indentLineInset.toPx()
-                        drawLine(
-                            lineColor,
-                            Offset(x, top),
-                            Offset(x, size.height - top),
-                            strokeWidth = ArdoiseDimens.lineWidth.toPx(),
-                        )
-                    }
-                }
+                // Nothing drawn in the indent of a subtask, as on Android (sous-étape 27: a light
+                // line left of the handle was)
                 .padding(start = if (row.isChild) ListDimens.indent else 0.dp)
                 .testTag(LIST_ROW_TAG + row.id),
         verticalAlignment = Alignment.Top,
@@ -1343,8 +1328,6 @@ internal class ListDrag {
 internal object ListDimens {
     /** The indent of a subtask (`list_item_indent`). */
     val indent = 32.dp
-    val indentLineEnd = 4.dp
-    val indentLineInset = 6.dp
     val listStart = 4.dp
     val handleWidth = 28.dp
     val foldWidth = 24.dp
