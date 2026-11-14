@@ -224,6 +224,10 @@ Liste de constat, une fois Notes ouverte sur le téléphone à côté du PC :
 
 Aucune question bloquante.
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-14, 10:15)** : build corrigé installé sur le Pixel 9a avec l'accord de
+l'utilisateur (`adb install -r`, autorisations gardées) ; l'utilisateur constate : « ça fonctionne maintenant ». Suites demandées dans
+la [27](27-note-ouverte-actualisee.md).
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 1. **Réparation par de nouvelles révisions, sans réappairage** : toutes les notes qui partageaient une révision repartent une fois,
