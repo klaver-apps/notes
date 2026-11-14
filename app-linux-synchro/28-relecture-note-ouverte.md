@@ -160,6 +160,9 @@ Aucune question bloquante. À décider par l'orchestrateur et l'utilisateur :
    curseur est **toujours dans le même élément**.
 7. Dire ce qui ne va pas à chaque point, ou « tout est bon ».
 
+**Résultat (ajouté par l'orchestrateur, 2026-11-14)** : build installé sur le Pixel 9a (avec son accord) et `.deb` installé par
+l'utilisateur sur le PC ; il a fait la liste de vérification : « ça fonctionne ». D2 reste une limite connue (sa décision).
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 1. **D2 laissé en limite connue** plutôt que de refaire le choix de la base des fusions dans le moteur : changement profond
