@@ -77,6 +77,8 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
   - **corriger `devices.json` illisible** : le PC répond « indisponible » et non « non appairé » ;
   - la 25 (fable) évalue le rapport de la 24 **puis corrige** elle-même ; ensuite, **essai en conditions réelles sur le vrai téléphone**
     de l'utilisateur (avec son accord pour l'installation, sauvegarde d'abord).
+- **Après la 27 (opus)** : sous-étape de relecture par **fable / high** du code « note ouverte actualisée en direct » et des commits de la
+  27 (demande de l'utilisateur, 2026-11-14), pour s'assurer qu'il est sans erreur (aucune perte de contenu, courses, fusion, annulation).
 - **Deux téléphones peuvent être branchés** : toujours `adb -s` et `ANDROID_SERIAL=$PIXEL7_SERIAL` (`installDebug` sans série installe
   partout). Pixel 9a : rien sans l'accord de l'utilisateur ; il décidera lui-même d'y installer la nouvelle version (base 13 → 15).
 - **Réponses et règles de l'utilisateur** :
