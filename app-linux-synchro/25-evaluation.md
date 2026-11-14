@@ -83,6 +83,10 @@ Chaque correction de bug commence par son test rouge (règle en tête de `CLAUDE
 
 Sans correction : **7** (`VACUUM`, coût négligeable) et **8.3** (théorique, issue sûre).
 
+> Ce tableau est le plan décidé avant de toucher au code. Ce qui a été fait, avec ses écarts (C3 branché dans `NotesApplication`
+> et non `MainActivity` ; C6 sans transaction ajoutée au DAO), est dans les
+> [notes de la sous-étape](25-evaluation-revue-3.md#notes-du-sous-agent).
+
 ## Annexe : preuves ajoutées par cette évaluation
 
 Rien n'est commité avec cette évaluation. Les preuves A et B deviennent les tests rouges des corrections C6 et C8.
