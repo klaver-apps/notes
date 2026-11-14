@@ -78,9 +78,10 @@ class Outgoing(val text: String, val bytes: ByteArray? = null)
  *    in common: the base of the next merge, used when both devices kept the same one.
  * 3. **Notes**, once the labels of the other device are merged: `SyncChanges` with what changed
  *    since what the other device has, in the order of the revisions, cut in several messages when
- *    there is much. Each note received is merged (`mergeNote`) with the note of this device and the
- *    base kept for this pair of devices, then the message is acknowledged (`SyncAck`, one for each
- *    `SyncChanges`, in order). The version sent becomes the base when it is acknowledged.
+ *    there is much (between two revisions, never between two notes of one). Each note received is
+ *    merged (`mergeNote`) with the note of this device and the base kept for this pair of devices,
+ *    then the message is acknowledged (`SyncAck`, one for each `SyncChanges`, in order). The
+ *    version sent becomes the base when it is acknowledged.
  * 4. **Files**: a note received names files this device doesn't hold; it asks for them one at a
  *    time by their fingerprint (`SyncAttachmentRequest`, from where an earlier reception stopped)
  *    and gets them in pieces (`SyncAttachmentData`, each followed by its bytes).
@@ -421,23 +422,58 @@ class SyncSession(
         )
     }
 
+    /**
+     * The notes changed after [since] that one message takes: at most `limits.notesPerBatch`, cut
+     * once they weigh `limits.charsPerBatch` when they are [weighed], but never some of the notes
+     * of a revision without the others. What follows a message is read after the revision of its
+     * last note: the notes that share that revision and didn't fit would never be sent, while both
+     * devices would say they are up to date (sous-étape 26: the notes of an Android database of
+     * before the tracking were all given the same revision, and fifty only were sent). A revision
+     * that doesn't fit goes whole, in a longer message.
+     *
+     * [LocalChanges.moreNotes] of what is returned: whether notes changed after the last one.
+     */
+    private fun wholeRevisions(since: Long, weighed: Boolean): LocalChanges {
+        var read = limits.notesPerBatch
+        while (true) {
+            // One note more than a message takes: is it of the revision of the last one?
+            val local = store.changesSince(peer, since, read + 1)
+            val notes = local.notes
+            // (a store never says "more" without a note: LocalChanges.moreNotes)
+            check(!local.moreNotes || notes.isNotEmpty()) {
+                "More notes changed, and none was given"
+            }
+            var fit = 0
+            var chars = 0
+            while (fit < notes.size && fit < limits.notesPerBatch) {
+                if (weighed) chars += SyncFormat.encodeNote(notes[fit].note).length
+                fit++
+                if (weighed && chars >= limits.charsPerBatch) break
+            }
+            if (fit == notes.size && !local.moreNotes) return local
+            // Whether the note that follows the first [count] is of another revision
+            fun cutAfter(count: Int): Boolean =
+                if (count < notes.size) notes[count - 1].revision != notes[count].revision
+                else !local.moreNotes
+            val cut =
+                (fit downTo 1).firstOrNull { cutAfter(it) }
+                    ?: (fit + 1..notes.size).firstOrNull { cutAfter(it) }
+            if (cut != null) {
+                return local.copy(
+                    notes = notes.take(cut),
+                    moreNotes = cut < notes.size || local.moreNotes,
+                )
+            }
+            // The notes of one revision are more than those read: all of them are needed
+            check(read <= Int.MAX_VALUE / 4) { "Too many notes share a revision" }
+            read *= 2
+        }
+    }
+
     private fun nextChanges(): SyncChanges? {
-        val local = store.changesSince(peer, sendSince, limits.notesPerBatch)
-        var notes = local.notes
-        var more = local.moreNotes
-        var chars = 0
-        var count = 0
-        for (note in notes) {
-            chars += SyncFormat.encodeNote(note.note).length
-            count++
-            if (chars >= limits.charsPerBatch) break
-        }
-        if (count < notes.size) {
-            notes = notes.take(count)
-            more = true
-        }
-        // (a store never says "more" without a note: LocalChanges.moreNotes)
-        check(!more || notes.isNotEmpty()) { "More notes changed, and none was given" }
+        val local = wholeRevisions(sendSince, weighed = true)
+        val notes = local.notes
+        val more = local.moreNotes
         val upTo = if (more) notes.last().revision else local.revision
         val deleted = local.deleted.filter { it.revision <= upTo }
         if (upTo > sendSince) sendSince = upTo
@@ -675,7 +711,7 @@ class SyncSession(
         val upTo = minOf(received, store.revision())
         var since = state.acknowledgedRevision
         while (true) {
-            val local = store.changesSince(peer, since, limits.notesPerBatch)
+            val local = wholeRevisions(since, weighed = false)
             val notes = local.notes.filter { it.revision <= upTo }
             val reached =
                 if (local.moreNotes && notes.size == local.notes.size) notes.last().revision

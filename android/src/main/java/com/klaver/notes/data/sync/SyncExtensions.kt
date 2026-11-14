@@ -29,10 +29,12 @@ suspend fun <T> NotesDatabase.applyRemoteChanges(origin: String, block: suspend 
 }
 
 /**
- * Checks that every note and every label has an identity, and that those that are gone left a
- * trace, and repairs what is missing ([SyncTracking.heal]). Nothing to repair as long as the
- * triggers of the tracking are in the database, which they always are: a check to make before
- * comparing everything with another device, not a need.
+ * Checks that every note and every label has an identity, that those that are gone left a trace,
+ * and that no two notes share a revision, and repairs what is missing ([SyncTracking.heal]).
+ * Nothing to repair as long as the triggers of the tracking are in the database, which they always
+ * are, but in a database migrated by a version of before the sous-étape 26: its notes of before the
+ * tracking all have the same revision, and those that were never sent are sent once each has its
+ * own. To call before a synchronisation ([AndroidSyncStore.prepare]).
  */
 suspend fun NotesDatabase.repairSyncTracking() {
     withTransaction { SyncTracking.heal(openHelper.writableDatabase) }
