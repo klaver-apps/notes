@@ -74,7 +74,14 @@ Avec `export JAVA_HOME=~/android-studio/jbr` :
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent -->
+### Avancement (2026-11-14, après une coupure de l'API)
+
+- [x] Relecture, rapport [28-relecture.md](28-relecture.md) commité avant les corrections (`5f2776cb`), avec les tests de
+  preuve ignorés.
+- [x] Cause du défaut de `simultane` trouvée (D1, moteur) et corrigée ; D2 en partie (fusion de texte), D3, D4, D5, D6
+  corrigés : commit intermédiaire `wip` (`47dfade3`), tests des trois modules concernés verts.
+- [ ] Simulations sur le Pixel 7 avec le build corrigé (vrais éditeurs, `simultane` 50 passages), suite complète deux fois,
+  bout en bout, `.deb`, documentation, fin de sous-étape.
 
 ## Questions pour l'utilisateur
 

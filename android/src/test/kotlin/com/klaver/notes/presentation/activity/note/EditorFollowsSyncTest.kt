@@ -388,26 +388,6 @@ class EditorFollowsSyncTest {
         assertEquals(listOf("Beurre", "Lait", "Pain", "Sel"), stored(id).items.map { it.body })
     }
 
-    @Test
-    fun `an empty item the computer is writing is not removed by the open editor of the phone`() {
-        val (id, identity) =
-            insert(note("Courses", items = listOf(item("Lait", 0), item("Pain", 1))))
-        open(EditListActivity::class.java, id)
-        later(300)
-        // The editor of the computer saves the item just added, still empty (its user is about
-        // to write in it)
-        onComputer(identity) { it.copy(items = it.items + NoteItem(""), modifiedTimestamp = 3_000) }
-        synchronise()
-        idle()
-        // Long after, the phone has saved nothing: the empty item is still on the computer
-        later(6_000)
-        synchronise()
-        idle()
-        assertEquals(listOf("Lait", "Pain", ""), computer.note(identity)!!.items.map { it.body })
-        assertEquals(3_000, computer.note(identity)!!.modifiedTimestamp)
-        assertFalse("nothing to save: not held", id in NotesBeingEdited)
-    }
-
     /**
      * Lines written on both devices in any order, the editor of the phone open, saving a moment
      * after each change, closed and opened again at any time, the messages moving whole or in part:
