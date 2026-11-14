@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.core.text.getSpans
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.BaseNoteDao
@@ -33,6 +34,8 @@ import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.attachmentsDifferFrom
 import com.klaver.notes.data.model.deepCopy
 import com.klaver.notes.data.sync.NotesBeingEdited
+import com.klaver.notes.data.sync.toBaseNote
+import com.klaver.notes.data.sync.toNote
 import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity.Companion.NEW_REMINDER_ID
 import com.klaver.notes.presentation.applySpans
@@ -42,6 +45,7 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
 import com.klaver.notes.presentation.viewmodel.progress.AddFilesProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
+import com.klaver.notes.shared.merge.mergeNote
 import com.klaver.notes.utils.DatabaseNotConnectedException
 import com.klaver.notes.utils.Event
 import com.klaver.notes.utils.FileError
@@ -62,10 +66,17 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -132,9 +143,11 @@ open class NoteModel(
         }
 
     /**
-     * The note this editor holds for the synchronisation between devices ([NotesBeingEdited]): the
-     * editor saves the note whole, so a version received meanwhile waits until the editor has
-     * closed the note and written its last save. Guarded by [holdLock].
+     * The note this editor holds for the synchronisation between devices ([NotesBeingEdited]): a
+     * version received meanwhile waits, then is written and merged into the editor
+     * ([storedChange]). Held while the editor opens ([prefetch], [setState]) and while it has
+     * changes not saved yet ([holdWhileChanged] to [releaseIfSaved]): the text being written is not
+     * changed under the cursor (sous-étape 27). Guarded by [holdLock].
      */
     private var heldId = 0L
     private val holdLock = Any()
@@ -153,6 +166,28 @@ open class NoteModel(
     }
 
     private fun release() = hold(0L)
+
+    /**
+     * The editor changed the note (not saved yet): held until the save that writes the change
+     * ([releaseIfSaved]), so that what the synchronisation receives meanwhile waits (sous-étape
+     * 27). On the main thread.
+     */
+    fun holdWhileChanged() {
+        if (cleared || id == 0L) return
+        hold(id)
+    }
+
+    /**
+     * Gives the note back to the synchronisation when the editor has nothing left to save: the note
+     * as the model has it (the editor updates it first) is the one in the database, and no save is
+     * running. What was received for it meanwhile is then written, and merged into the editor
+     * ([storedChange]). On the main thread, where the saves start.
+     */
+    fun releaseIfSaved() {
+        if (cleared || pendingSaves.get() > 0) return
+        if (isModified()) return
+        release()
+    }
 
     override fun onCleared() {
         cleared = true
@@ -247,12 +282,7 @@ open class NoteModel(
                 onAudioNotAdded(e)
                 return
             }
-        attachmentMutex.withLock {
-            val copy = ArrayList(audios.value)
-            copy.add(audio)
-            audios.value = copy
-            updateAudios()
-        }
+        attachmentMutex.withLock { changeAudios { it + audio } }
     }
 
     private fun onAudioNotAdded(e: Exception) {
@@ -262,12 +292,7 @@ open class NoteModel(
 
     fun deleteAudio(audio: Audio) {
         viewModelScope.launch(Dispatchers.IO) {
-            attachmentMutex.withLock {
-                val copy = ArrayList(audios.value)
-                copy.remove(audio)
-                audios.value = copy
-                updateAudios()
-            }
+            attachmentMutex.withLock { changeAudios { it - audio } }
             app.deleteAttachments(arrayListOf(audio))
         }
     }
@@ -317,22 +342,9 @@ open class NoteModel(
 
             if (successes.isNotEmpty()) {
                 attachmentMutex.withLock {
-                    val copy =
-                        when (fileType) {
-                            FileType.IMAGE -> ArrayList(images.value)
-                            FileType.ANY -> ArrayList(files.value)
-                        }
-                    copy.addAll(successes)
                     when (fileType) {
-                        FileType.IMAGE -> {
-                            images.value = copy
-                            updateImages()
-                        }
-
-                        FileType.ANY -> {
-                            files.value = copy
-                            updateFiles()
-                        }
+                        FileType.IMAGE -> changeImages { it + successes }
+                        FileType.ANY -> changeFiles { it + successes }
                     }
                 }
             }
@@ -345,24 +357,14 @@ open class NoteModel(
 
     fun deleteImages(list: ArrayList<FileAttachment>) {
         viewModelScope.launch(Dispatchers.IO) {
-            attachmentMutex.withLock {
-                val copy = ArrayList(images.value)
-                copy.removeAll(list)
-                images.value = copy
-                updateImages()
-            }
+            attachmentMutex.withLock { changeImages { it - list.toSet() } }
             app.deleteAttachments(list)
         }
     }
 
     fun deleteFiles(list: ArrayList<FileAttachment>) {
         viewModelScope.launch(Dispatchers.IO) {
-            attachmentMutex.withLock {
-                val copy = ArrayList(files.value)
-                copy.removeAll(list)
-                files.value = copy
-                updateFiles()
-            }
+            attachmentMutex.withLock { changeFiles { it - list.toSet() } }
             app.deleteAttachments(list)
         }
     }
@@ -523,9 +525,12 @@ open class NoteModel(
         // the editor saves): the save, on Dispatchers.IO, reads nothing the main thread may change
         // meanwhile, its text, its items or its labels (BUG-7-04)
         val shown = getBaseNote()
+        // The version of the database the note shown comes from: a version written meanwhile (by
+        // the synchronisation) is merged with it, never written over (sous-étape 27)
+        val base = originalNote
         pendingSaves.incrementAndGet()
         try {
-            return writeNote(note, order, shown, checkBackupOnSave)
+            return writeNote(note, order, shown, base, checkBackupOnSave)
         } finally {
             if (pendingSaves.decrementAndGet() == 0 && cleared) release()
         }
@@ -535,6 +540,7 @@ open class NoteModel(
         note: SavedNote,
         order: Long,
         shown: BaseNote,
+        base: BaseNote?,
         checkBackupOnSave: Boolean,
     ): Long {
         return withContext(Dispatchers.IO) {
@@ -561,19 +567,20 @@ open class NoteModel(
                             audios = if (current) audios.value else shown.audios,
                             reminders = if (current) reminders.value else shown.reminders,
                         )
-                    val id =
-                        baseNoteDao?.insertSafe(app, toSave)
-                            ?: throw DatabaseNotConnectedException()
+                    val (id, written) = write(toSave, base)
                     if (toSave.id == 0L) note.id = id
-                    // A note just created is held from now on
+                    // A note just created is held from now on, until the editor gives it back
                     if (current && !cleared) hold(id)
                     note.written = order
-                    val saved = if (toSave.id == 0L) toSave.copy(id = id) else toSave
+                    val saved =
+                        (written ?: toSave).let { if (it.id == 0L) it.copy(id = id) else it }
                     // In the order the saves write: the last one written is the one kept
                     val original = originalNote
                     if (current) {
                         if (toSave != original) isEdited = true
-                        originalNote = saved.deepCopy()
+                        // Merged with a version written meanwhile: the editor doesn't show it
+                        // yet, it stays the base until the editor has merged it (storedChange)
+                        if (written == null) originalNote = saved.deepCopy()
                     }
                     saved to original
                 }
@@ -591,6 +598,140 @@ open class NoteModel(
             }
             return@withContext saved.id
         }
+    }
+
+    /**
+     * Writes [toSave], the note of the editor made from [base]; returns its id, and the note
+     * written when it is not [toSave]: [toSave] merged with a version written in the database since
+     * [base] (by the synchronisation, while the editor did not hold the note), in the same
+     * transaction. A save never writes over what it has not seen (sous-étape 27).
+     */
+    private suspend fun write(toSave: BaseNote, base: BaseNote?): Pair<Long, BaseNote?> {
+        val db = database.value ?: throw DatabaseNotConnectedException()
+        val dao = baseNoteDao ?: throw DatabaseNotConnectedException()
+        if (toSave.id == 0L || base == null) return dao.insertSafe(app, toSave) to null
+        return db.withTransaction {
+            val current = dao.get(toSave.id)
+            if (current == null || current == base) {
+                // Deleted meanwhile (for good, on another device): the note of the editor, changed
+                // since, comes back, as a note changed on one device and deleted on the other
+                dao.insertSafe(app, toSave) to null
+            } else {
+                val merged = merge(base, toSave, current)
+                merged.copies.forEach { dao.insertSafe(app, it) }
+                dao.insertSafe(app, merged.note) to merged.note
+            }
+        }
+    }
+
+    /** A note merged by [merge], and the copies to add next to it. */
+    class Merged(val note: BaseNote, val copies: List<BaseNote>)
+
+    /**
+     * [local], the note of the editor made from [base], merged with [stored], a version of the
+     * database made from [base] too: what each one changed is kept (`mergeNote`, as the
+     * synchronisation merges two devices). What belongs to the editor only (its id, the pin in the
+     * status bar) is that of [local].
+     */
+    fun merge(base: BaseNote, local: BaseNote, stored: BaseNote): Merged {
+        val sorting = preferences.listItemSorting.value
+        val merge =
+            mergeNote(local.id.toString(), base.toNote(), local.toNote(), false, stored.toNote())
+        val note = merge.note?.toBaseNote(local, sorting) ?: stored.copy(id = local.id)
+        // A note made a list on one side and changed on the other: the version not kept is a note
+        // of its own (as the synchronisation does), its text and items; its files stay with the
+        // note (a file belongs to one note)
+        val copies =
+            merge.copies.map { copy ->
+                copy.note
+                    .toBaseNote(sorting = sorting)
+                    .copy(images = emptyList(), files = emptyList(), audios = emptyList())
+            }
+        return Merged(note, copies)
+    }
+
+    /** Adds the [copies] of a merge (see [merge]) as notes of their own. */
+    suspend fun insertCopies(copies: List<BaseNote>) {
+        if (copies.isEmpty()) return
+        val dao = baseNoteDao ?: throw DatabaseNotConnectedException()
+        withContext(Dispatchers.IO) { copies.forEach { dao.insertSafe(app, it) } }
+    }
+
+    /** What changed the note in the database since [base], the version the editor shows. */
+    class StoredChange(val base: BaseNote, val stored: BaseNote?)
+
+    /** The id of the note the editor follows in the database, 0 for none. */
+    private val followedId = MutableStateFlow(0L)
+
+    /**
+     * Each change of the database that may concern the note of the editor, to look at with
+     * [storedChange] (sous-étape 27). Only a signal: the note is read again then.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val storedSignals: Flow<Unit> =
+        followedId
+            .flatMapLatest { id ->
+                if (id == 0L) emptyFlow()
+                else database.filterNotNull().flatMapLatest { it.getBaseNoteDao().observe(id) }
+            }
+            .map {}
+            .conflate()
+
+    /** Starts following the note of the editor in the database (once it is loaded). */
+    fun followStored() {
+        followedId.value = id
+    }
+
+    /**
+     * The change of the note in the database since the version the editor shows ([originalNote]),
+     * `null` when there is none: a version received from another device while the editor did not
+     * hold the note, a reminder changed on its screen. Read under the lock of the saves: a save
+     * merged with a version written meanwhile keeps [originalNote], so the editor merges it here
+     * too. To give to the editor, which merges it with what it shows ([merge]) then calls
+     * [rebased].
+     */
+    suspend fun storedChange(): StoredChange? =
+        withContext(Dispatchers.IO) {
+            attachmentMutex.withLock {
+                val note = savedNote
+                val id = note.id
+                if (id == 0L || note.deleted) return@withLock null
+                val base = originalNote ?: return@withLock null
+                val stored = baseNoteDao?.get(id)
+                if (stored == base) null else StoredChange(base, stored)
+            }
+        }
+
+    /**
+     * The editor shows [change] merged: the version of the database it comes from is now
+     * [StoredChange.stored]. Whether it still was [StoredChange.base] (otherwise nothing is
+     * changed, the next look sees what changed since).
+     */
+    fun rebased(change: StoredChange): Boolean {
+        val stored = change.stored ?: return false
+        if (originalNote !== change.base) return false
+        originalNote = stored.deepCopy()
+        return true
+    }
+
+    /**
+     * The model takes the note [merged] (the editor shows it, see [storedChange]), but its id, its
+     * date of modification (the editor dates it when saving) and its type.
+     */
+    fun takeMerged(merged: BaseNote) {
+        folder = merged.folder
+        color = merged.color
+        title = merged.title
+        pinned = merged.pinned
+        timestamp = merged.timestamp
+        setLabels(merged.labels)
+        body = merged.body.applySpans(merged.spans)
+        setItems(merged.items)
+        images.value = merged.images
+        files.value = merged.files
+        audios.value = merged.audios
+        reminders.value = merged.reminders
+        hidden = merged.hidden
     }
 
     suspend fun checkBackupOnSave(
@@ -617,23 +758,57 @@ open class NoteModel(
         return getBaseNote() != originalNote
     }
 
-    private suspend fun updateImages() {
-        withContext(Dispatchers.IO) {
-            baseNoteDao?.updateImages(id, images.value) ?: throw DatabaseNotConnectedException()
-        }
+    /**
+     * Changes the attachments of a kind of the note: [change] is applied to those the database
+     * holds now, in one transaction, so that a version received meanwhile (written while the editor
+     * did not hold the note) keeps its own (sous-étape 27); the editor shows the result. Under
+     * [attachmentMutex].
+     */
+    private suspend fun <T> changeInDatabase(
+        shown: MutableStateFlow<List<T>>,
+        read: (BaseNote) -> List<T>,
+        write: suspend (BaseNoteDao, Long, List<T>) -> Unit,
+        change: (List<T>) -> List<T>,
+    ): List<T> {
+        val db = database.value ?: throw DatabaseNotConnectedException()
+        val dao = baseNoteDao ?: throw DatabaseNotConnectedException()
+        val id = id
+        val changed =
+            withContext(Dispatchers.IO) {
+                db.withTransaction {
+                    val stored = if (id != 0L) dao.get(id) else null
+                    change(stored?.let(read) ?: shown.value).also {
+                        if (stored != null) write(dao, id, it)
+                    }
+                }
+            }
+        shown.value = changed
+        return changed
     }
 
-    private suspend fun updateFiles() {
-        withContext(Dispatchers.IO) {
-            baseNoteDao?.updateFiles(id, files.value) ?: throw DatabaseNotConnectedException()
-        }
-    }
+    private suspend fun changeImages(change: (List<FileAttachment>) -> List<FileAttachment>) =
+        changeInDatabase(
+            images,
+            { it.images },
+            { dao, id, list -> dao.updateImages(id, list) },
+            change,
+        )
 
-    private suspend fun updateAudios() {
-        withContext(Dispatchers.IO) {
-            baseNoteDao?.updateAudios(id, audios.value) ?: throw DatabaseNotConnectedException()
-        }
-    }
+    private suspend fun changeFiles(change: (List<FileAttachment>) -> List<FileAttachment>) =
+        changeInDatabase(
+            files,
+            { it.files },
+            { dao, id, list -> dao.updateFiles(id, list) },
+            change,
+        )
+
+    private suspend fun changeAudios(change: (List<Audio>) -> List<Audio>) =
+        changeInDatabase(
+            audios,
+            { it.audios },
+            { dao, id, list -> dao.updateAudios(id, list) },
+            change,
+        )
 
     /**
      * The note as it is now, as a copy that doesn't change with the editor: its items are copies,
@@ -743,15 +918,15 @@ open class NoteModel(
 
     suspend fun removeReminder(reminder: Reminder) {
         app.cancelReminder(this.id, reminder.id)
-        val updatedReminders = reminders.value.filter { it.id != reminder.id }
-        updateReminders(updatedReminders)
+        changeReminders { reminders -> reminders.filter { it.id != reminder.id } }
     }
 
     suspend fun addReminder(reminder: Reminder) {
-        val updatedReminders = ArrayList(reminders.value)
-        val newReminder = reminder.copy(id = (updatedReminders.maxOfOrNull { it.id } ?: -1) + 1)
-        updatedReminders.add(newReminder)
-        updateReminders(updatedReminders)
+        var newReminder = reminder
+        changeReminders { reminders ->
+            newReminder = reminder.copy(id = (reminders.maxOfOrNull { it.id } ?: -1) + 1)
+            reminders + newReminder
+        }
         app.scheduleReminder(id, newReminder)
     }
 
@@ -759,22 +934,25 @@ open class NoteModel(
         if (updatedReminder.id != NEW_REMINDER_ID) {
             app.cancelReminder(id, updatedReminder.id)
         }
-        val updatedReminders = reminders.value.toMutableList()
-        val idx = updatedReminders.indexOfFirst { it.id == updatedReminder.id }
-        if (idx != -1) {
-            updatedReminders[idx] = updatedReminder
-            updateReminders(updatedReminders)
-            app.scheduleReminder(id, updatedReminder)
+        var found = false
+        changeReminders { reminders ->
+            val idx = reminders.indexOfFirst { it.id == updatedReminder.id }
+            found = idx != -1
+            if (found) reminders.toMutableList().apply { set(idx, updatedReminder) } else reminders
         }
+        if (found) app.scheduleReminder(id, updatedReminder)
     }
 
-    private suspend fun updateReminders(updatedReminders: List<Reminder>) {
-        reminders.value = updatedReminders
-        withContext(Dispatchers.IO) {
-            baseNoteDao?.updateReminders(id, updatedReminders)
-                ?: throw DatabaseNotConnectedException()
+    /** As [changeImages], for the reminders. */
+    private suspend fun changeReminders(change: (List<Reminder>) -> List<Reminder>) =
+        attachmentMutex.withLock {
+            changeInDatabase(
+                reminders,
+                { it.reminders },
+                { dao, id, list -> dao.updateReminders(id, list) },
+                change,
+            )
         }
-    }
 
     suspend fun convertTo(noteType: Type) {
         when (noteType) {
@@ -801,17 +979,6 @@ open class NoteModel(
             }
         }
         saveNote(checkBackupOnSave = false)
-    }
-
-    suspend fun refreshOriginalNote() {
-        if (id == 0L) return
-        val baseNote =
-            withContext(Dispatchers.IO) {
-                baseNoteDao?.get(id) ?: throw DatabaseNotConnectedException()
-            }
-        if (baseNote == null) return
-        originalNote = baseNote.deepCopy()
-        reminders.value = baseNote.reminders
     }
 
     enum class FileType {

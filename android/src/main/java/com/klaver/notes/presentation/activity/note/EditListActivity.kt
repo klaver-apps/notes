@@ -466,6 +466,15 @@ class EditListActivity : EditActivity(Type.LIST) {
         }
     }
 
+    /** The items of a version received from another device, merged: see [showStoredChange]. */
+    override fun showMerged(shown: BaseNote, merged: BaseNote) {
+        super.showMerged(shown, merged)
+        if (merged.items != shown.items && adapter != null) {
+            listManager.load(noteModel.items)
+            updateListProgress()
+        }
+    }
+
     override fun setColor() {
         super.setColor()
         adapter?.setBackgroundColor(colorInt)

@@ -15,6 +15,7 @@ import androidx.transition.TransitionManager
 import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.getNoteIdFromUrlOrNull
 import com.klaver.notes.data.model.getNoteLinkTarget
@@ -23,6 +24,8 @@ import com.klaver.notes.data.model.isNoteUrl
 import com.klaver.notes.presentation.addIconButton
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.doOnWindowFocus
+import com.klaver.notes.presentation.replaceDifference
+import com.klaver.notes.presentation.replaceFormatting
 import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.showToast
@@ -119,6 +122,23 @@ class EditNoteActivity : EditActivity(Type.NOTE) {
 
     private fun updateEditText() {
         binding.EnterBody.text = noteModel.body
+    }
+
+    /** The text of a version received from another device, merged: see [showStoredChange]. */
+    override fun showMerged(shown: BaseNote, merged: BaseNote) {
+        super.showMerged(shown, merged)
+        if (merged.body == shown.body && merged.spans == shown.spans) return
+        val field = binding.EnterBody
+        val before = field.getTextClone().toString()
+        field.changeText { text ->
+            text.replaceDifference(before, merged.body)
+            text.replaceFormatting(merged.body, merged.spans)
+        }
+        noteModel.body = field.getTextClone()
+        if (merged.body != shown.body) {
+            if (field.hasFocus()) inputMethodManager?.restartInput(field)
+            updateJumpButtonsVisibility()
+        }
     }
 
     private fun setupEditor() {

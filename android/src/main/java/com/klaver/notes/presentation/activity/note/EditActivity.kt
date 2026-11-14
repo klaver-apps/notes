@@ -75,6 +75,7 @@ import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.getSlightContrastColor
 import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.repeatOnLifecycleScope
+import com.klaver.notes.presentation.replaceDifference
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setControlsContrastColorForAllViews
 import com.klaver.notes.presentation.setEnabledSecureFlag
@@ -84,6 +85,7 @@ import com.klaver.notes.presentation.setupProgressDialog
 import com.klaver.notes.presentation.setupReminderChip
 import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.tintIcons
+import com.klaver.notes.presentation.view.misc.EditTextWithWatcher
 import com.klaver.notes.presentation.view.misc.SlideFromBottomEdge
 import com.klaver.notes.presentation.view.misc.bindColorSwatches
 import com.klaver.notes.presentation.view.note.ErrorAdapter
@@ -113,6 +115,7 @@ import com.klaver.notes.utils.findWebUrls
 import com.klaver.notes.utils.getUriForFile
 import com.klaver.notes.utils.isInLandscapeMode
 import com.klaver.notes.utils.log
+import com.klaver.notes.utils.openNote
 import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.textMaxLengthFilter
 import com.klaver.notes.utils.wrapWithChooser
@@ -164,7 +167,10 @@ abstract class EditActivity(private val type: Type) :
     private val noteChangedRunnable = Runnable {
         if (isFinishing) return@Runnable
         updateModel()
-        isNoteChanged.value = noteModel.isEdited || noteModel.isModified()
+        val modified = noteModel.isModified()
+        isNoteChanged.value = noteModel.isEdited || modified
+        // Nothing changed after all (a change undone, the history reset): given back at once
+        if (!modified) noteModel.releaseIfSaved()
     }
     private val autoSaveRunnable = Runnable {
         lifecycleScope.launch(Dispatchers.Main) {
@@ -172,6 +178,8 @@ abstract class EditActivity(private val type: Type) :
             if (noteModel.isModified()) {
                 Log.d(TAG, "Auto-saving note...")
                 saveNote(checkAutoSave = false)
+            } else {
+                noteModel.releaseIfSaved()
             }
         }
     }
@@ -243,6 +251,12 @@ abstract class EditActivity(private val type: Type) :
         updateModel()
         return noteModel.saveNote(checkAutoSave).also {
             WidgetProvider.sendBroadcast(application, longArrayOf(it))
+            // Everything saved: what another device sent for the note meanwhile can be written,
+            // and shown here (sous-étape 27)
+            if (isNoteLoaded && !isFinishing && !crashing) {
+                updateModel()
+                noteModel.releaseIfSaved()
+            }
         }
     }
 
@@ -274,6 +288,9 @@ abstract class EditActivity(private val type: Type) :
         drawOnceNoteLoaded()
 
         initChangeHistory()
+        // The note followed in the database: a version received from another device is shown
+        // (sous-étape 27)
+        lifecycleScope.launch { noteModel.storedSignals.collect { showStoredChange() } }
         lifecycleScope.launch {
             val persistedId = savedInstanceState?.getLong("id")
             val selectedId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0L)
@@ -379,7 +396,105 @@ abstract class EditActivity(private val type: Type) :
         if (unreadable) {
             closeWithoutSaving = true
             finish()
+            return
         }
+        // Shown: followed in the database from now on, and given back to the synchronisation
+        // while nothing is to save
+        noteModel.followStored()
+        updateModel()
+        noteModel.releaseIfSaved()
+    }
+
+    /**
+     * Shows what changed the note in the database since the version the editor shows (sous-étape
+     * 27): a version received from another device (written while the editor did not hold the note,
+     * see [NoteModel.releaseIfSaved]), a reminder changed on its screen. It is merged with what the
+     * editor shows, changes not saved yet included (`mergeNote`, as the synchronisation merges two
+     * devices): nothing typed on either side is lost. The cursor stays on its text, the keyboard as
+     * it is. The history of "Undo" starts again when the title, the text or the items change: its
+     * steps were made on a text that is not there any more.
+     */
+    private suspend fun showStoredChange() {
+        if (!isNoteLoaded || isFinishing || crashing) return
+        val change = noteModel.storedChange() ?: return
+        if (!isNoteLoaded || isFinishing || crashing) return
+        updateModel()
+        val stored = change.stored
+        if (stored == null) {
+            // Deleted for good on another device: the editor closes, unless it has changes of
+            // its own, saved then (the note comes back, as a note changed on one device and
+            // deleted on the other)
+            if (!noteModel.isModified()) {
+                closeWithoutSaving = true
+                finish()
+            }
+            return
+        }
+        val shown = noteModel.getBaseNote()
+        val merge = noteModel.merge(change.base, shown, stored)
+        val merged = merge.note
+        if (!noteModel.rebased(change)) return
+        noteModel.insertCopies(merge.copies)
+        if (merged.type != noteModel.type) {
+            // Converted on the other device: opened again in the editor of its type
+            noteModel.takeMerged(merged)
+            noteModel.type = merged.type
+            if (merged != stored) noteModel.saveNote(checkBackupOnSave = false)
+            closeWithoutSaving = true
+            openNote(noteModel.id, merged.type)
+            finish()
+            return
+        }
+        if (merged != shown) {
+            // Nothing of the note in the log: only that the editor followed it
+            Log.i(TAG, "Open note: a version written in the database is shown")
+            showMerged(shown, merged)
+        }
+        if (merged == stored) {
+            updateModel()
+            noteModel.releaseIfSaved()
+        } else {
+            // Changes of this editor not saved yet: saved soon, the note held until then
+            resetIdleTimer()
+        }
+    }
+
+    /**
+     * Shows [merged] in place of [shown], the note of the editor: the model takes it, the fields
+     * follow (see [showStoredChange]).
+     */
+    protected open fun showMerged(shown: BaseNote, merged: BaseNote) {
+        noteModel.takeMerged(merged)
+        if (merged.title != shown.title) {
+            binding.EnterTitle.showText(merged.title)
+        }
+        if (merged.labels != shown.labels || merged.folder != shown.folder) bindLabels()
+        if (merged.color != shown.color) setColor()
+        if (merged.pinned != shown.pinned) bindPinned()
+        if (merged.hidden != shown.hidden) {
+            setEnabledSecureFlag(preferences.secureFlag.value || noteModel.hidden)
+        }
+        setupEditNoteReminderChip()
+        if (
+            merged.title != shown.title ||
+                merged.body != shown.body ||
+                merged.spans != shown.spans ||
+                merged.items != shown.items
+        ) {
+            changeHistory.reset()
+            if (isInSearchMode()) updateSearchResults(search.query)
+        }
+    }
+
+    /**
+     * Replaces the text of this field by [text], only where they differ and without the history:
+     * the cursor stays on the text around it, the keyboard as it is.
+     */
+    protected fun EditTextWithWatcher.showText(text: String) {
+        val before = getTextClone().toString()
+        if (before == text) return
+        changeText { editable -> editable.replaceDifference(before, text) }
+        if (hasFocus()) inputMethodManager?.restartInput(this)
     }
 
     /**
@@ -415,8 +530,9 @@ abstract class EditActivity(private val type: Type) :
 
     override fun onRestart() {
         super.onRestart()
+        // Back from the reminders of the note (written in the database): shown as any change
         lifecycleScope.launch {
-            noteModel.refreshOriginalNote()
+            showStoredChange()
             setupEditNoteReminderChip()
         }
     }
@@ -647,6 +763,8 @@ abstract class EditActivity(private val type: Type) :
         autoSaveHandler.removeCallbacks(autoSaveRunnable)
         // Every change of the note goes through here (not the first call, before it is loaded)
         if (isNoteLoaded) {
+            // Held until saved: what another device sends meanwhile waits (sous-étape 27)
+            noteModel.holdWhileChanged()
             autoSaveHandler.removeCallbacks(noteChangedRunnable)
             autoSaveHandler.postDelayed(noteChangedRunnable, NOTE_CHANGED_DELAY_MS)
         }

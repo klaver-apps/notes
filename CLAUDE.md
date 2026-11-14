@@ -334,10 +334,18 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   appareil a déjà sont fusionnées avec leur base, sans changement. Tests : `SyncOfMigratedNotesTest`, `SyncSharedRevisionTest`.
   Quand une synchro « à jour » semble incomplète : compter des deux côtés avant tout (`--control "data status"`, `do dump`
   du récepteur de debug) ; détails et requêtes : `app-linux-synchro/26-depannage-synchro-partielle.md`.
-- **Un éditeur qui tient une note la déclare** (`NotesBeingEdited.begin/end` sur Android, `database.editing` sur le PC) : ce que
-  la synchro reçoit pour elle attend la fermeture de l'éditeur, sinon son prochain enregistrement l'écraserait. **La note est
-  déclarée avant d'être lue** (`NoteModel.prefetch` / `setState`, lecture par `BaseNoteDao.getForEditing`), et `applyIncoming`
-  refuse dans sa transaction une note tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Ce qui
+- **Note ouverte dans un éditeur (sous-étape 27)** : l'éditeur ne **tient** la note (`NotesBeingEdited.begin/end` sur Android,
+  `database.editing` sur le PC) que pendant qu'il a des changements non enregistrés (du premier changement à l'enregistrement
+  qui l'écrit ; sur Android aussi pendant l'ouverture). Ce que la synchro reçoit pour une note tenue attend ; sinon la synchro
+  l'écrit aussitôt et l'**éditeur ouvert le montre** : il suit sa note en base et fusionne la version écrite avec ce qu'il montre
+  (`mergeNote`, changements non enregistrés compris : Android `EditActivity.showStoredChange`, PC `NoteEditorState.onStored`),
+  curseur gardé, historique d'annulation repris à zéro si le titre, le texte ou les éléments changent. **Un enregistrement
+  n'écrase jamais** une version écrite depuis ce que l'éditeur a lu : il fusionne dans sa transaction (Android
+  `NoteModel.write`, PC `EditorStore.save`), et les pièces jointes et rappels changés dans l'éditeur Android s'appliquent à ce
+  que la base tient (`NoteModel.changeInDatabase`). Sur Android, **la note est déclarée avant d'être lue** à l'ouverture
+  (`NoteModel.prefetch` / `setState`, `BaseNoteDao.getForEditing`), et `applyIncoming` refuse dans sa transaction une note
+  tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Tests : `EditorFollowsSyncTest`,
+  `AndroidSyncStoreTest` (sous-étape 27), `SyncSynchronisationTest.aNote…` (PC). Ce qui
   lit puis réécrit une note sans éditeur le fait dans une seule transaction (case cochée dans un widget,
   `WidgetProvider.checkItem`, sous-étape 25). Les commandes
   d'essai `note update` du PC et `update` / `append` du téléphone réécrivent la note sans fusionner : elles ne remplacent pas un
@@ -403,10 +411,11 @@ listes ont leur éditeur dans `editor/list/` (voir « Éditeur de listes (deskto
   attendu par `Main.kt` avant de fermer les données) et par Ctrl+S. Dates : `Note.datedForSave` de `:shared` (une modification
   date la note, un simple déplacement garde sa date, la corbeille la date de la suppression, un repli de tâches la garde). Une
   note neuve n'est créée qu'une fois non vide ; une note vidée puis fermée est supprimée définitivement (comme Android).
-- **Synchro** : l'éditeur tient sa note (`database.editing.begin/end`) de l'ouverture (ou de la création) à son dernier
-  enregistrement. Ce qui change la note en base pendant l'édition (étiquette renommée, commande d'essai, action de l'écran
-  principal) est fusionné dans l'éditeur (`NoteEditorState.onStored`, `mergeNote`), et un enregistrement ne l'écrase jamais
-  (`EditorStore.save` fusionne dans la même transaction si la base a changé).
+- **Synchro** : l'éditeur ne tient sa note (`database.editing.begin/end`) que pendant qu'il a des changements non enregistrés
+  (`changed` → `releaseIfSaved`, sous-étape 27). Ce qui change la note en base pendant l'édition (version reçue du téléphone,
+  étiquette renommée, commande d'essai, action de l'écran principal) est fusionné dans l'éditeur (`NoteEditorState.onStored`,
+  `mergeNote`), et un enregistrement ne l'écrase jamais (`EditorStore.save` fusionne dans la même transaction si la base a
+  changé).
 - **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la
   mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Échap (ferme la recherche ou le
   panneau, puis l'éditeur), Ctrl+N (nouvelle note). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle

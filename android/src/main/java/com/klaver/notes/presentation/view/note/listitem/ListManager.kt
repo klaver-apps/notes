@@ -215,6 +215,43 @@ class ListManager(
         saveConsistentState()
     }
 
+    /**
+     * Shows [items] in place of the items of the list: the note merged with a version received from
+     * another device (sous-étape 27). Not a change of the history (the editor starts it again). The
+     * items found again (same text, task or subtask) keep their identity: the item being written
+     * keeps the focus and its cursor, the keyboard stays as it is.
+     */
+    internal fun load(items: List<ListItem>) {
+        val before = this.items + (itemsChecked?.toMutableList() ?: listOf())
+        val (focusedPos, cursorPos) = recyclerView.getFocusedPositionAndCursor()
+        val focusedId = focusedPos?.let { this.items.getOrNull(it)?.id }
+        val free = HashMap<Pair<String, Boolean>, ArrayDeque<Int>>()
+        before.forEach { free.getOrPut(it.body to it.isChild) { ArrayDeque() }.addLast(it.id) }
+        var next = maxOf(nextItemId, (before.maxOfOrNull { it.id } ?: -1) + 1)
+        val copies = items.map { item ->
+            (item.clone() as ListItem).apply {
+                children = mutableListOf()
+                id = free[body to isChild]?.removeFirstOrNull() ?: next++
+            }
+        }
+        nextItemId = next
+        val loaded = copies.init(resetIds = false)
+        val (checked, unchecked) =
+            if (itemsChecked != null) loaded.splitByChecked() else Pair(listOf(), loaded)
+        val writing = recyclerView.focusedChild != null
+        val target = unchecked.indexOfFirst { it.id == focusedId }
+        if (writing) givingFocusBack = true
+        submitList(unchecked.toMutableList()) {
+            if (writing) {
+                if (target >= 0) focusItem(target, cursorPos, showKeyboard = false)
+                recyclerView.doOnPreDraw { recyclerView.post { givingFocusBack = false } }
+                recyclerView.invalidate()
+            }
+        }
+        itemsChecked?.setItems(checked.toMutableList())
+        saveConsistentState()
+    }
+
     private fun saveConsistentState() {
         lastConsistentState =
             ListState(items.cloneList(), itemsChecked?.toMutableList()?.cloneList())
