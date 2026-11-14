@@ -673,6 +673,8 @@ phone_log_shown() {
 pc_log_shown() {
     grep -c "Note ouverte : version changée en base montrée dans l'éditeur" "$DATA/logs/notes-desktop.log" 2>/dev/null
 }
+phone_shown_at_least() { [ "$(phone_log_shown)" -ge "$1" ]; }
+pc_shown_more_than() { [ "$(pc_log_shown)" -gt "$1" ]; }
 scenario_ouverte() {
     step "Note ouverte dans l'éditeur, actualisée sans être refermée (téléphone, PC avec --window)"
     phone_open
@@ -684,16 +686,16 @@ scenario_ouverte() {
     sleep 2
     pc "note update $id $(jq -cn '{title:"Ouverte",body:"un\ndeux (PC)",modifiedTimestamp:20}')" >/dev/null
     wait_for 10 "ouverte sur le téléphone : la version du PC y est écrite" phone_has "$id" .body $'un\ndeux (PC)'
-    wait_for 10 "l'éditeur du téléphone la montre" test "$(phone_log_shown)" -ge 1
+    wait_for 10 "l'éditeur du téléphone la montre" phone_shown_at_least 1
     if [ $WINDOW = 1 ]; then
         before=$(pc_log_shown)
         pc "window open-note $id" >/dev/null
-        sleep 2
+        sleep 3
         phone update id "$id" body $'un\ndeux (PC)\ntrois (téléphone)' >/dev/null
         wait_for 10 "ouverte sur le PC : la version du téléphone y est écrite" pc_has "$id" .body $'un\ndeux (PC)\ntrois (téléphone)'
-        wait_for 10 "l'éditeur du PC la montre" test "$(pc_log_shown)" -gt "${before:-0}"
-        wait_for 10 "et l'éditeur du téléphone aussi" test "$(phone_log_shown)" -ge 2
-        pc "window show" >/dev/null
+        wait_for 10 "l'éditeur du PC la montre" pc_shown_more_than "${before:-0}"
+        wait_for 10 "et l'éditeur du téléphone aussi" phone_shown_at_least 2
+        pc "window close" >/dev/null
     fi
     # Refermé sans changement : rien de plus écrit, les deux appareils ont la même note
     adb -s "$SERIAL" shell input keyevent KEYCODE_BACK

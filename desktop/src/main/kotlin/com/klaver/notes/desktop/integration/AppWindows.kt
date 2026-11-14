@@ -26,8 +26,11 @@ sealed interface AppRequest {
     /** Stop the app (synchronisation included). */
     data object QUIT : AppRequest
 
-    /** Show the window on the note [id] (the notification of a reminder, sous-étape 17). */
-    data class OpenNote(val id: String) : AppRequest
+    /**
+     * Show the window on the note [id] (the notification of a reminder, sous-étape 17); without
+     * taking the focus when not [raise] (trials by a script, sous-étape 27).
+     */
+    data class OpenNote(val id: String, val raise: Boolean = true) : AppRequest
 }
 
 /**
