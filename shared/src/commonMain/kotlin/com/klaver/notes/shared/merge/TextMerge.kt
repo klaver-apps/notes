@@ -383,6 +383,33 @@ private class TextMerger(val mapBase: Boolean) {
         secondStart: Int,
         onConflict: OnConflict,
     ) {
+        // Empty lines added by one version where the other one added lines, nothing rewritten: a
+        // new line just started on one device. Its line break is not the one of the lines of
+        // the other device: both are kept, the empty lines first (word by word, they were taken
+        // for the same break, and what was typed next went to the end of the line of the other
+        // device)
+        if (
+            basePart.isEmpty() &&
+                onConflict == OnConflict.KEEP_BOTH &&
+                firstPart.isBlank() != secondPart.isBlank()
+        ) {
+            fun first() {
+                run(fromFirst, firstStart, text.length, firstPart.length)
+                text.append(firstPart)
+            }
+            fun second() {
+                run(fromSecond, secondStart, text.length, secondPart.length)
+                text.append(secondPart)
+            }
+            if (firstPart.isBlank()) {
+                first()
+                second()
+            } else {
+                second()
+                first()
+            }
+            return
+        }
         val o = Tokens(basePart)
         val a = Tokens(firstPart, o.ids)
         val b = Tokens(secondPart, o.ids)
@@ -466,13 +493,10 @@ private class TextMerger(val mapBase: Boolean) {
             // they have in common are there once. Both versions can hold the same lines without
             // their base having them: a version that was merged with the other one on the other
             // device, then merged here against an older base (versions that cross on the channel,
-            // sous-étape 28). Put one after the other, those lines were there twice
-            if (
-                basePart.isEmpty() &&
-                    onConflict == OnConflict.KEEP_BOTH &&
-                    !erasedByFirst &&
-                    !erasedBySecond
-            ) {
+            // sous-étape 28). Put one after the other, those lines were there twice. An empty
+            // line added there by one version erases nothing: it is kept too (a new line just
+            // started on one device, where the other one adds a line)
+            if (basePart.isEmpty() && onConflict == OnConflict.KEEP_BOTH) {
                 appendUnion(firstPart, secondPart, firstStart, secondStart)
                 return
             }

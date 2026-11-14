@@ -146,9 +146,10 @@ import me.zhanghai.android.fastscroll.PopupStyles
 /**
  * Replaces [before], the text of this editable, by [after] only where they differ (their common
  * start and end kept): the selection and the spans stay on the text around the difference
- * (sous-étape 27: a version of the note received from another device, shown in the editor).
+ * (sous-étape 27: a version of the note received from another device, shown in the editor). Returns
+ * where the difference starts.
  */
-fun Editable.replaceDifference(before: String, after: String) {
+fun Editable.replaceDifference(before: String, after: String): Int {
     val common = minOf(before.length, after.length)
     var start = 0
     while (start < common && before[start] == after[start]) start++
@@ -159,6 +160,7 @@ fun Editable.replaceDifference(before: String, after: String) {
         end++
     }
     replace(start, before.length - end, after, start, after.length - end)
+    return start
 }
 
 /**

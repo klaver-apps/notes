@@ -493,6 +493,36 @@ class EditorFollowsSyncTest {
         assertEquals("${failures.size} failures", emptyList<String>(), failures.take(5))
     }
 
+    /**
+     * A line added by the computer at the end of the text is written in the database at the very
+     * moment the user presses Enter there (the note is held from that key on, too late for this
+     * version). The new line of the user stays, with the cursor: what is typed next is a line of
+     * its own, not the end of the line of the computer.
+     */
+    @Test
+    fun `a new line started where the computer adds a line stays, with the cursor`() {
+        val (id, identity) = insert(note("Courses", "début\nfin"))
+        val activity = open(EditNoteActivity::class.java, id)
+        activity.body.requestFocus()
+        activity.body.setSelection(9)
+        onComputer(identity) { it.copy(body = "début\nfin\nPC", modifiedTimestamp = 3_000) }
+        // Written on the phone; the editor is not told yet
+        synchronise()
+        activity.body.text.insert(9, "\n")
+        idle()
+        activity.body.text.insert(activity.body.selectionStart, "moi")
+        idle()
+        assertEquals("début\nfin\nmoi\nPC", activity.body.text.toString())
+        later(6_000)
+        synchronise()
+        idle()
+        editor!!.pause().stop().destroy()
+        idle()
+        synchronise()
+        assertEquals("début\nfin\nmoi\nPC", stored(id).body)
+        assertEquals("début\nfin\nmoi\nPC", computer.note(identity)!!.body)
+    }
+
     @Test
     fun `a note changed on both sides while open loses nothing`() {
         val (id, identity) = insert(note("Courses", "Un\nDeux"))

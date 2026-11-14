@@ -493,8 +493,25 @@ abstract class EditActivity(private val type: Type) :
     protected fun EditTextWithWatcher.showText(text: String) {
         val before = getTextClone().toString()
         if (before == text) return
-        changeText { editable -> editable.replaceDifference(before, text) }
+        keepingCursorBefore {
+            var at = 0
+            changeText { editable -> at = editable.replaceDifference(before, text) }
+            at
+        }
         if (hasFocus()) inputMethodManager?.restartInput(this)
+    }
+
+    /**
+     * Runs [change], which returns where it changed the text of this field. What it added right at
+     * the cursor goes after the cursor: the cursor stays at the end of what the user is writing,
+     * the next keys don't go to the end of a line of the other device (sous-étape 28).
+     */
+    protected fun EditTextWithWatcher.keepingCursorBefore(change: () -> Int) {
+        val cursor = selectionStart.takeIf { it >= 0 && it == selectionEnd }
+        val at = change()
+        if (cursor != null && cursor == at && selectionStart != cursor) {
+            setSelection(cursor.coerceAtMost(length()))
+        }
     }
 
     /**
