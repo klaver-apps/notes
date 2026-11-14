@@ -81,6 +81,9 @@ fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
 - **Après la 27 (opus)** : sous-étape de relecture par **fable / high** du code « note ouverte actualisée en direct » et des commits de la
   27 (demande de l'utilisateur, 2026-11-14), pour s'assurer qu'il est sans erreur (aucune perte de contenu, courses, fusion, annulation), avec des **simulations réelles sur le
   Pixel 7** (note ouverte des deux côtés, modifications simultanées, changements non enregistrés, coupures) en plus des tests.
+- **Décision de l'utilisateur (2026-11-14)** : D2 de la 28 (lignes en double quand des versions de la même note se croisent, jamais de
+  perte) reste une **limite connue, documentée et non corrigée** (synchro presque instantanée à l'usage, probabilité très faible). Build
+  de la 28 installé sur le Pixel 9a avec son accord (15:53) ; le `.deb` est installé par l'utilisateur lui-même (`sudo`).
 - **Deux téléphones peuvent être branchés** : toujours `adb -s` et `ANDROID_SERIAL=$PIXEL7_SERIAL` (`installDebug` sans série installe
   partout). Pixel 9a : rien sans l'accord de l'utilisateur ; il décidera lui-même d'y installer la nouvelle version (base 13 → 15).
 - **Réponses et règles de l'utilisateur** :
