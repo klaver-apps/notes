@@ -25,7 +25,7 @@ PC après régénération.
 - Notes a ses propres ressources (`android/src/main/res/` : chaînes en 31 langues, couleurs de notes, alias d'icônes) et les styles
   `Widget.Ardoise.*`, `TextAppearance.Ardoise.*`, `SettingsHolder*` de Commons.
 - Les polices d'Ardoise, si `ardoise_type.xml` en cite, doivent venir de Commons, pas d'une copie.
-- Maquettes de l'app : `design/redesign/maquette-v2.html` et les analyses du même dossier.
+- Maquettes de l'app : `archive/design/redesign/maquette-v2.html` et les analyses du même dossier.
 - Les captures de la fenêtre passent par le mécanisme de la 02 ou les tests hors écran ; le Pixel 7 peut servir de référence visuelle
   (captures permises).
 

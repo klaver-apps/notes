@@ -5,9 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Defects shown by the third review (sous-étape 24, `app-linux-synchro/24-rapport-revue.md`) and
- * its evaluation (`25-evaluation.md`), corrected by the sous-étape 25: each test failed on the code
- * reviewed. What the review showed and was left as it is, by choice: [SyncKnownLimitsTest].
+ * Defects shown by the third review (sous-étape 24,
+ * `archive/app-linux-synchro/24-rapport-revue.md`) and its evaluation (`25-evaluation.md`),
+ * corrected by the sous-étape 25: each test failed on the code reviewed. What the review showed and
+ * was left as it is, by choice: [SyncKnownLimitsTest].
  */
 class SyncReview24Test {
 

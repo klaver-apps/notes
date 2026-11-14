@@ -196,7 +196,7 @@ tasks.register<KtfmtFormatTask>("ktfmtPrecommit") {
 // couleurs, dimensions, typographie, courbes, icônes (Kotlin), chaînes de Notes et police
 // (ressources Compose). Sortie dans build/generated/ardoise, refaite dès qu'une source change.
 // Le générateur échoue sur toute ressource Ardoise qu'il ne sait pas traduire.
-// Détails : app-linux-synchro/08-ardoise-compose.md.
+// Détails : archive/app-linux-synchro/08-ardoise-compose.md.
 val commonsModuleDir = rootProject.layout.projectDirectory.dir("../commons/commons")
 val commonsResDir = commonsModuleDir.dir("src/main/res")
 val notesResDir = rootProject.layout.projectDirectory.dir("android/src/main/res")

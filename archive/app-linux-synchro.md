@@ -3,10 +3,32 @@
 Une app Linux (Compose Desktop) aux mêmes fonctionnalités et à l'apparence proche de Notes Android, synchronisée sans serveur avec le
 téléphone sur le réseau local, à la manière de KDE Connect. Le dépôt contient les deux apps et un module Kotlin partagé.
 
+## Bilan (chantier clos le 2026-11-14)
+
+Chantier terminé et archivé (spec et sous-étapes dans `archive/`, avec `archive/design/`). Les 38 sous-étapes du tableau sont `done`.
+
+- **Fait** : app Linux (Compose Desktop, Ardoise générée depuis Commons) aux fonctions de Notes Android hors exceptions prévues ; synchro
+  sans serveur sur le réseau local (TLS 1.3, appairage par code, fusion à trois voies, synchro de fond sans notification) ; base chiffrée
+  du PC, KDE Wallet, notes masquées par polkit, sauvegardes au format d'Android, rappels, barre système, paquet `.deb`, rendu net à
+  l'échelle du bureau (réglage KDE « applications X11 : mise à l'échelle par elles-mêmes ») ; documentation Docusaurus, `CLAUDE.md`,
+  `AGENTS.md`.
+- **Vérifié** : suite complète verte (Android, `:shared`, `:desktop`), `scripts/sync-e2e.sh` (109 vérifications), trois revues sans
+  contexte (20, 22, 24) et leurs corrections (21, 23, 25), relecture de la note ouverte avec simulations sur le Pixel 7 (28). Validé à
+  la main par l'utilisateur : appairage, synchro complète en Wi-Fi, listes (17c à 17f), rendu net, puis **conditions réelles** sur son
+  Pixel 9a (base 13 migrée, toutes les notes synchronisées après la 26) et son PC (paquet installé), note ouverte actualisée (27, 28).
+- **Limites connues, documentées** : lignes en double possibles quand deux versions de la même note se croisent (D2 de la 28, jamais de
+  perte) ; une copie ancienne de la base du téléphone, ou un PC remis en arrière pendant un message appliqué en partie (24, 25) ; en
+  Wayland natif (option), pas de reverrouillage à la réduction et rendu lent en grande fenêtre (24b).
+- **Reste à l'utilisateur, à son rythme** : la liste finale de la 18 (`archive/app-linux-synchro/18-tests-bout-en-bout.md`) pour ce
+  qu'il n'a pas encore vu (vrai micro, KDE Wallet, rappels des deux côtés, démarrage avec la session, usage sur plusieurs jours) ; les
+  « choix à vérifier » des sous-étapes (les plus structurants sont résumés dans les rapports 20, 22 et 24). Rien n'est poussé.
+- **Ménage fait** : worktree `Notes-essai` retiré, dossiers d'essai `/tmp/notes-*` supprimés, JBR 25 retiré de `mise`. Gardés :
+  l'APK d'avant le chantier (`../Notes-apk-avant-synchro/`, retour en arrière possible), le JBR 21 de `mise` (sert au paquet), les
+  dépendances npm du site (`documentation/node_modules`, pour le construire).
+
 ## Suivi des sous-étapes
 
-Découpage du 2026-11-11 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur app-linux-synchro.md`, dans
-une nouvelle session. Les sous-étapes d'une même vague (voir [Feuille de route](#feuille-de-route)) peuvent tourner en parallèle, chacune
+Découpage du 2026-11-11 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : terminée (voir « Bilan »). Les sous-étapes d'une même vague (voir [Feuille de route](#feuille-de-route)) peuvent tourner en parallèle, chacune
 dans son worktree ; sinon, un sous-agent à la fois. Statuts : `todo`, `ongoing`, `done`, `canceled`. **Chaque sous-agent met à jour sa
 ligne** (statut, commentaire bref). Choix de l'utilisateur (2026-11-11) : si une sous-étape `sonnet` échoue ou
 fait des erreurs, l'orchestrateur la reprend ou la relance en `opus`.
@@ -243,7 +265,7 @@ Tenu à jour par les sous-agents (une ligne par installation).
 | Outil | Version | Méthode (`mise`, `apt`) | Sous-étape | Pourquoi | Pour le retirer |
 | ----- | ------- | ----------------------- | ---------- | -------- | --------------- |
 | JBR 21 SDK (JetBrains Runtime, `java@jetbrains-21.0.11-b1163.125`) | 21.0.11 b1163.125 | `mise install` (sans `mise use` : rien d'activé) | 16 | Le paquet de l'app PC : `jlink` (avec les `jmods`) et `jpackage`, absents du JBR d'Android Studio (`./gradlew :desktop:packageDebian` le trouve seul) | `~/.local/bin/mise uninstall java@jetbrains-21.0.11-b1163.125` |
-| JBR 25 SDK (`java@jetbrains-25.0.4.1-b635.79`) | 25.0.4.1 b635.79 | `mise install` (sans `mise use` : rien d'activé) | 24b | Mesurer si un JBR plus récent rend l'app fluide et nette sous Wayland (non : ni échelle fractionnaire, ni Vulkan sous Wayland) ; à retirer si rien ne s'en sert | `~/.local/bin/mise uninstall java@jetbrains-25.0.4.1-b635.79` |
+| ~~JBR 25 SDK (`java@jetbrains-25.0.4.1-b635.79`)~~ **retiré le 2026-11-14** | 25.0.4.1 b635.79 | `mise install` (sans `mise use` : rien d'activé) | 24b | Mesurer si un JBR plus récent rend l'app fluide et nette sous Wayland (non : ni échelle fractionnaire, ni Vulkan sous Wayland) ; à retirer si rien ne s'en sert | `~/.local/bin/mise uninstall java@jetbrains-25.0.4.1-b635.79` |
 | Dépendances npm du site Docusaurus (`documentation/node_modules`, ignoré par git) | celles de `documentation/package-lock.json` | `npm ci` (Node 24 de nvm, déjà installé) | 19 | Construire le site pour vérifier les liens (`npm run build`) | `rm -r documentation/node_modules` |
 
 ## Critères d'acceptation globaux

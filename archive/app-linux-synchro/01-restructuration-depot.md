@@ -21,7 +21,7 @@ et le build comme les tests restent verts.
 - `app/build.gradle.kts` : `room.schemaLocation` = `$projectDir/schemas` (suit le dossier), configuration Roborazzi, Firebase Test Lab.
 - Fichiers qui citent `app/` (relevé du 2026-11-11, à refaire avec `git grep`) : `AGENTS.md`, `CLAUDE.md`, `.scripts/pre-commit`
   (`sed 's|^app/||'` pour `ktfmtPrecommit`), `.agents/skills/write-ui-tests/SKILL.md`, `TRANSLATIONS.md`,
-  `design/redesign/ECARTS_MAQUETTE.md`, `documentation/docs/contributing.md`, `misc/androidTests/README.md`, les skills
+  `archive/design/redesign/ECARTS_MAQUETTE.md`, `documentation/docs/contributing.md`, `misc/androidTests/README.md`, les skills
   `.claude/skills/diviser-taches` et `.claude/skills/orchestrateur`. Ne pas réécrire les textes historiques (`CHANGELOG.md`, `crashes.txt`).
 - Chercher aussi `:app:` (chemins de tâches Gradle) dans les scripts et la doc.
 
@@ -78,7 +78,7 @@ l'orchestrateur).
   en attendant que la 02 l'étende. `.scripts/pre-commit.bat` (Windows) n'a pas été touché : il ne retirait déjà aucun préfixe et n'a pas de
   filtre par module. Le hook installé dans `.git/hooks` est recopié par `installLocalGitHooks` à chaque build (déjà fait).
 - Références mises à jour : `AGENTS.md` (carte du dépôt, chemins `android/src`, `android/schemas`), `.agents/skills/write-ui-tests/SKILL.md`,
-  `.claude/skills/diviser-taches/SKILL.md`, `design/redesign/ECARTS_MAQUETTE.md`, `misc/androidTests/README.md` (liens et chemins des APK),
+  `.claude/skills/diviser-taches/SKILL.md`, `archive/design/redesign/ECARTS_MAQUETTE.md`, `misc/androidTests/README.md` (liens et chemins des APK),
   commentaire de `android/src/test/.../NotesDatabaseMigrationFuzzTest.kt` (commentaire seulement). `CLAUDE.md` ne citait pas `app/`
   (commandes inchangées). Laissés tels quels : `TRANSLATIONS.md` et `documentation/docs/contributing.md` (liens vers le dépôt amont
   NotallyX, `.../main/app/translations.xlsx`, qui existe toujours à ce chemin chez eux), `CHANGELOG.md`, `crashes.txt`, les fichiers de

@@ -6,8 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Defects shown by the second review (sous-étape 22, `app-linux-synchro/22-rapport-revue.md`),
- * corrected by the sous-étape 23: each test failed on the code reviewed.
+ * Defects shown by the second review (sous-étape 22,
+ * `archive/app-linux-synchro/22-rapport-revue.md`), corrected by the sous-étape 23: each test
+ * failed on the code reviewed.
  */
 class SyncReview22Test {
 

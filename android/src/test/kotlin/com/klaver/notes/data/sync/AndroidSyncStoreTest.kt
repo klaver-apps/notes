@@ -466,7 +466,8 @@ class AndroidSyncStoreTest {
     }
 
     /**
-     * Revue 22, anomalie 2 (`app-linux-synchro/22-rapport-revue.md`), corrected by the sous-étape
+     * Revue 22, anomalie 2 (`archive/app-linux-synchro/22-rapport-revue.md`), corrected by the
+     * sous-étape
      * 23. The editor in its real order (`EditActivity.onCreate`): the note is read while the screen
      *     is made (`NoteModel.prefetch`), the editor is shown later (`NoteModel.setState`). The
      *     editor used to hold the note only then: what the computer sent in between was written,
@@ -678,12 +679,12 @@ class AndroidSyncStoreTest {
     }
 
     /**
-     * Revue 24, remark 6 (`app-linux-synchro/25-evaluation.md`), corrected by the sous-étape 25. A
-     * box checked in the widget of a list read the list, then wrote it whole, outside of any
-     * transaction and without holding the note: a version received in between (the job of the
-     * synchronisation runs while the app is closed) was written over, and the item added on the
-     * computer was lost on both devices. The widget now reads and writes in one transaction: the
-     * synchronisation writes before it or after it, and merges.
+     * Revue 24, remark 6 (`archive/app-linux-synchro/25-evaluation.md`), corrected by the
+     * sous-étape 25. A box checked in the widget of a list read the list, then wrote it whole,
+     * outside of any transaction and without holding the note: a version received in between (the
+     * job of the synchronisation runs while the app is closed) was written over, and the item added
+     * on the computer was lost on both devices. The widget now reads and writes in one transaction:
+     * the synchronisation writes before it or after it, and merges.
      */
     @Test
     fun `an item checked in a widget while the list is received loses nothing`() {

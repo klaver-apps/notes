@@ -12,8 +12,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Defect shown by the third review (sous-étape 24, `app-linux-synchro/24-rapport-revue.md`, anomaly
- * 2), corrected by the sous-étape 25: each test failed on the code reviewed.
+ * Defect shown by the third review (sous-étape 24, `archive/app-linux-synchro/24-rapport-revue.md`,
+ * anomaly 2), corrected by the sous-étape 25: each test failed on the code reviewed.
  *
  * The list of the paired devices of the computer (`devices.json`) can't be read when the app starts
  * (rights, a failure of the disk). It is never written over (sous-étape 23), but it is empty

@@ -23,8 +23,8 @@ deux apps, `shared/`) et `:desktop` (app Linux, Compose Desktop, dépend de `:sh
 (`ktfmtCheck`, `ktfmtFormat`…) s'appliquent à tous les modules ; `assembleDebug`, `testDebugUnitTest`, etc. ne concernent que
 `:android`. Le build inclut Commons (`../commons`, build composite). Conventions et carte du dépôt : `AGENTS.md`.
 
-- **App Linux et synchro** : spec `app-linux-synchro.md`, détails de chaque partie (protocole, choix, limites, listes de
-  vérification) dans `app-linux-synchro/<NN>-*.md`, cités dans les sections ci-dessous.
+- **App Linux et synchro** : spec `archive/app-linux-synchro.md`, détails de chaque partie (protocole, choix, limites, listes de
+  vérification) dans `archive/app-linux-synchro/<NN>-*.md`, cités dans les sections ci-dessous.
 - **Scripts d'essai** : `scripts/` (`sync-e2e.sh`, `backup-e2e.sh`, `e2e-desktop/`) ; `scripts/*.sh` est ignoré par `.gitignore`,
   un nouveau script s'ajoute avec `git add -f`.
 - **Téléphones** : essais et tests instrumentés sur le **Pixel 7 seulement** (`ANDROID_SERIAL=$PIXEL7_SERIAL`, toujours vérifier
@@ -178,7 +178,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --capture /tmp/
   Commons quand Notes ou le PC s'en servent). Un texte propre au PC va aussi dans `android/src/main/res/values*/strings.xml`
   (blocs commentés « app PC », clés `desktop_*`, inutilisés sur le téléphone ; exemple : écran « Appareils »,
   `sync/DevicesScreen.kt`). Galerie : `ArdoiseGallery` (images `desktop/src/screenshots/ArdoiseGallery_*`).
-  Mode d'emploi : `app-linux-synchro/08-ardoise-compose.md`.
+  Mode d'emploi : `archive/app-linux-synchro/08-ardoise-compose.md`.
 
 ### Données (desktop)
 
@@ -219,7 +219,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data
   traces de suppression) ; jamais de SQL ailleurs. Les notes masquées ne sortent d'une liste qu'avec `hidden = true`.
 - **Dans un test** : `NotesStorage.open(dossierTemporaire, KeyStorePreference.FILE)` puis `SampleData.fill(storage)` pour le jeu
   d'essai (20 notes, toujours les mêmes).
-- Mode d'emploi complet (API pour l'interface et pour la synchro, format des fichiers) : `app-linux-synchro/06-desktop-base-donnees.md`.
+- Mode d'emploi complet (API pour l'interface et pour la synchro, format des fichiers) : `archive/app-linux-synchro/06-desktop-base-donnees.md`.
 
 ### Appairage et transport (desktop et Android)
 
@@ -259,7 +259,7 @@ avahi-browse -rt _notes-sync._tcp
   `android/build/intermediates/runtime_symbol_list/debug/*/R.txt`).
 - **Permissions Android** : `INTERNET` et `ACCESS_LOCAL_NETWORK` (demandée à l'ouverture de l'écran « Appareils », dès l'API 37) ;
   sur un système où le réseau se coupe app par app, `INTERNET` peut rester coupée après une mise à jour (`pm grant` pour l'essai).
-- Détails du protocole et de l'interface : `app-linux-synchro/05-transport-appairage.md`.
+- Détails du protocole et de l'interface : `archive/app-linux-synchro/05-transport-appairage.md`.
 
 ### Synchronisation
 
@@ -286,7 +286,7 @@ scripts/sync-e2e.sh --usb --window     # suite complète : app PC en fond, fenê
 # --keep laisse l'app PC lancée et le téléphone appairé. En Wi-Fi, les scénarios à gros fichier sont sautés sans
 # --big-files ; « conflit » coupe le Wi-Fi du téléphone (il doit se reconnecter seul ensuite). Sur un Wi-Fi mesuré
 # (partage de connexion), la tâche de fond du téléphone ne tourne pas : c'est voulu. Résultats et limites :
-# app-linux-synchro/18-tests-bout-en-bout.md (avec la liste de vérifications à la main, Pixel 7 et vrai bureau)
+# archive/app-linux-synchro/18-tests-bout-en-bout.md (avec la liste de vérifications à la main, Pixel 7 et vrai bureau)
 
 # Commandes d'essai de l'app PC lancée avec un dossier d'essai (--trial ; refusées sur tout autre dossier)
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control 'note create {"title":"Essai","body":"texte"}'
@@ -333,7 +333,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   d'avant se répare seule à la première session : les notes reprennent une révision chacune et repartent, celles que l'autre
   appareil a déjà sont fusionnées avec leur base, sans changement. Tests : `SyncOfMigratedNotesTest`, `SyncSharedRevisionTest`.
   Quand une synchro « à jour » semble incomplète : compter des deux côtés avant tout (`--control "data status"`, `do dump`
-  du récepteur de debug) ; détails et requêtes : `app-linux-synchro/26-depannage-synchro-partielle.md`.
+  du récepteur de debug) ; détails et requêtes : `archive/app-linux-synchro/26-depannage-synchro-partielle.md`.
 - **Note ouverte dans un éditeur (sous-étape 27)** : l'éditeur ne **tient** la note (`NotesBeingEdited.begin/end` sur Android,
   `database.editing` sur le PC) que pendant qu'il a des changements non enregistrés (du premier changement à l'enregistrement
   qui l'écrit ; sur Android aussi pendant l'ouverture). Ce que la synchro reçoit pour une note tenue attend ; sinon la synchro
@@ -362,16 +362,16 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   versions avaient déjà ; jamais de perte. La fusion de texte réunit maintenant les lignes ajoutées au même endroit par les
   deux versions (`TextMerge.appendUnion`), ce qui retire une partie des cas ; le reste demande que la session garde un ancêtre
   commun par note. Mesure et témoin : `SyncOnceSimulationTest` (ignoré ; chaque ligne écrite doit être là une seule fois),
-  `app-linux-synchro/28-relecture.md`.
+  `archive/app-linux-synchro/28-relecture.md`.
 - **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 3 (`desktop/schemas/3.sql`).
 - **Synchro lente ou figée** : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
   entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),
   `ss -tni` des deux côtés (`cwnd`, `retrans`, `notsent`). Pour écarter le réseau : `scripts/sync-e2e.sh --usb`. L'écran
   « Appareils » dit où en est le fichier en cours (`SyncProgress.filePercent`), le journal du PC les fichiers lents ou coupés et
   la raison d'un canal perdu, logcat `NotesSync` de même. Un canal sans aucun octet pendant 45 s est fermé puis rouvert, le
-  fichier reprend où il s'était arrêté. Détails : `app-linux-synchro/07b-depannage-synchro-lente.md`.
-- Détails (protocole, choix, limites) : `app-linux-synchro/07-synchro-bidirectionnelle.md` ; modèle commun et fusion :
-  `app-linux-synchro/04-shared-modeles-fusion.md`.
+  fichier reprend où il s'était arrêté. Détails : `archive/app-linux-synchro/07b-depannage-synchro-lente.md`.
+- Détails (protocole, choix, limites) : `archive/app-linux-synchro/07-synchro-bidirectionnelle.md` ; modèle commun et fusion :
+  `archive/app-linux-synchro/04-shared-modeles-fusion.md`.
 
 ### Écran principal (desktop)
 
@@ -399,7 +399,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   sélectionne une plage.
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
   l'interface (`Thumbnails`) ; celles d'une note masquée ne sont jamais gardées en mémoire (oubliées dès que la note est masquée,
-  `NotesDatabase.hiddenImages`). Détails : `app-linux-synchro/09-desktop-ecran-principal.md`.
+  `NotesDatabase.hiddenImages`). Détails : `archive/app-linux-synchro/09-desktop-ecran-principal.md`.
 
 ### Éditeur (desktop)
 
@@ -435,7 +435,7 @@ listes ont leur éditeur dans `editor/list/` (voir « Éditeur de listes (deskto
   (ouvrir, copier, modifier, supprimer). Liens vers une note : `note://<identité>/<NOTE|LIST>`.
 - **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
   session ni le navigateur.
-- Détails (choix, limites) : `app-linux-synchro/10-desktop-editeur-texte.md`.
+- Détails (choix, limites) : `archive/app-linux-synchro/10-desktop-editeur-texte.md`.
 
 ### Éditeur de listes (desktop)
 
@@ -465,7 +465,7 @@ glisser-déposer `ListDrag`) ; `NoteEditorState.list` les relie à la note (hist
   (indenter, désindenter), Alt+↑ / Alt+↓ (déplacer), Ctrl+Entrée (cocher), ↑ / ↓ (élément précédent, suivant). Souris : poignée
   (survol) pour glisser, décalage latéral pour indenter (une tâche seulement sur place : déplacée, elle reste une tâche, comme sur
   Android, sous-étape 17f).
-- Détails (choix, limites) : `app-linux-synchro/11-desktop-editeur-listes.md` ; corrections des listes faites des deux côtés :
+- Détails (choix, limites) : `archive/app-linux-synchro/11-desktop-editeur-listes.md` ; corrections des listes faites des deux côtés :
   `17c` à `17f`.
 
 ### Pièces jointes (desktop)
@@ -499,7 +499,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   l'arrêt et, après un arrêt brutal, au lancement suivant. Les pièces jointes restent chiffrées dans `attachments/`.
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
-- Détails (choix, limites) : `app-linux-synchro/12-desktop-pieces-jointes.md`.
+- Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.
 
 ### Notes masquées et verrouillage (desktop)
 
@@ -531,7 +531,7 @@ pkaction --action-id com.klaver.notes.unlock
 - **Verrouillage de l'app** (désactivé par défaut) : section « Sécurité » des réglages (`LockSettingsSection`, options à part dans
   `lock.properties`) ; l'activer demande le mot de passe. Verrouillée au lancement puis après le délai
   sans usage (touche ou souris dans la fenêtre) ou dès que la fenêtre est quittée ; la fenêtre ne montre alors que `LockScreen`.
-- Détails (choix, limites) : `app-linux-synchro/13-desktop-notes-masquees-verrouillage.md`.
+- Détails (choix, limites) : `archive/app-linux-synchro/13-desktop-notes-masquees-verrouillage.md`.
 
 ### Réglages (desktop)
 
@@ -562,7 +562,7 @@ Paramètres (exporter, importer, réinitialiser).
 - **Thème, accent, langue** : appliqués à toute la fenêtre aussitôt (`NotesWindow`) ; `--theme` force le thème (essais,
   captures). La langue change la locale par défaut de la JVM (`AppLanguage`, textes et dates) ; « Langue de la session » remet
   celle d'avant. Liste des langues générée depuis les traductions de Notes (`NotesLanguages`, par `generateArdoise`).
-- Détails (tableau des options d'Android reprises ou non, choix) : `app-linux-synchro/14-desktop-reglages.md`.
+- Détails (tableau des options d'Android reprises ou non, choix) : `archive/app-linux-synchro/14-desktop-reglages.md`.
 
 ### Sauvegardes, imports et exports (desktop)
 
@@ -619,7 +619,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "back
   (`com.klaver.notes.shared.text`), Android y passe par ses fonctions d'avant (`HtmlUtils.kt`, `MarkdownUtils.kt`). Le reste des
   imports est porté dans `backup/NotesImporter.kt` (mêmes règles, fichiers de test d'Android).
 - Les tests ne lancent aucun dialogue de fichiers (`LocalFilePicker` remplacé) ; `LocalBackups` absent : section et « Exporter… » cachés.
-- Détails (choix, limites) : `app-linux-synchro/15-desktop-sauvegarde-import.md`.
+- Détails (choix, limites) : `archive/app-linux-synchro/15-desktop-sauvegarde-import.md`.
 
 ### Rappels (desktop)
 
@@ -651,7 +651,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "remi
 - **Jamais de vraie notification dans un test** : faux notifieur ou `dbus-daemon` privé avec un faux serveur (`TestBus`,
   `scripts/e2e-desktop/fake_notifications.py`). L'APK installé par adb n'a ni l'autorisation des notifications ni celle de l'alarme
   exacte : le téléphone ne notifie pas un rappel créé par adb sans elles.
-- Détails (politique, choix, limites) : `app-linux-synchro/17-rappels.md`.
+- Détails (politique, choix, limites) : `archive/app-linux-synchro/17-rappels.md`.
 
 ### Bureau et paquet (desktop)
 
@@ -700,9 +700,9 @@ scripts/sync-e2e.sh --usb --window
   (`mise install java@jetbrains-21.0.11-b1163.125`, trouvé seul), ou `-Pnotes.packageJdk=<dossier>` / `NOTES_PACKAGE_JDK`.
 - **Démarrage avec la session** (`--background`) : si le portefeuille du bureau ne répond pas encore, l'app réessaie pendant 15 min
   (sauf refus de l'utilisateur) au lieu de s'arrêter avec le code 5.
-- Détails (choix, contenu du paquet, limites) : `app-linux-synchro/16-desktop-integration-paquet.md` ; Plasma figé pendant un
+- Détails (choix, contenu du paquet, limites) : `archive/app-linux-synchro/16-desktop-integration-paquet.md` ; Plasma figé pendant un
   essai (défaut de Plasma, témoin `busctl --user call org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Peer Ping`) :
-  `app-linux-synchro/17b-enquete-plasma-barre-systeme.md`.
+  `archive/app-linux-synchro/17b-enquete-plasma-barre-systeme.md`.
 
 ## Documentation
 
