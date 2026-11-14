@@ -23,7 +23,7 @@ les sous-étapes suivantes compléteront.
 ## Contexte utile
 
 - Apparence : proche d'Android, avec Ardoise (08) ; le Pixel 7 sert de référence (captures permises ; créer les notes nécessaires).
-  Maquette : `design/redesign/maquette-v2.html`.
+  Maquette : `archive/design/redesign/maquette-v2.html`.
 - Entrées de navigation réservées : notes masquées (13), réglages (14), rappels (17, à garder cachée jusque-là). Prévoir où elles se
   brancheront sans les réaliser.
 - La synchro (07) avance en parallèle : l'écran doit se mettre à jour quand la base change (lectures observables de la 06).

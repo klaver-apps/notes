@@ -326,7 +326,8 @@ class DevicesViewModelTest {
     }
 
     /**
-     * Revue 22, anomalie 7 (`app-linux-synchro/22-rapport-revue.md`), corrected by the sous-étape
+     * Revue 22, anomalie 7 (`archive/app-linux-synchro/22-rapport-revue.md`), corrected by the
+     * sous-étape
      * 23. The computer forgets the phone while a channel of the phone is open (the usual case: the
      *     synchronisation keeps one open while Notes is on screen): the phone is told on that
      *     channel and removes the computer without a word, the message "… has forgotten this phone"

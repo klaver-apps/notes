@@ -11,8 +11,9 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * A defect shown by the second review (sous-étape 22, `app-linux-synchro/22-rapport-revue.md`,
- * anomaly 3), corrected by the sous-étape 23: the tests failed on the code reviewed.
+ * A defect shown by the second review (sous-étape 22,
+ * `archive/app-linux-synchro/22-rapport-revue.md`, anomaly 3), corrected by the sous-étape 23: the
+ * tests failed on the code reviewed.
  */
 class RestoreReview22Test {
     private val dirs = BackupTestDirs()

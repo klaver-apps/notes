@@ -158,11 +158,12 @@ class BackupWithoutDeviceStateTest {
     }
 
     /**
-     * Revue 24, remark 8 (`app-linux-synchro/24-rapport-revue.md`), corrected by the sous-étape 25:
-     * the export of the database from the screen of errors is the last resort when the app can't
-     * start. Since the sous-étape 23 it went through the copy made for the backups, emptied of what
-     * is kept for the paired devices and rewritten (`VACUUM`), which reads the whole database: a
-     * database damaged in part, that used to be copied as it is, could not be exported any more.
+     * Revue 24, remark 8 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
+     * sous-étape 25: the export of the database from the screen of errors is the last resort when
+     * the app can't start. Since the sous-étape 23 it went through the copy made for the backups,
+     * emptied of what is kept for the paired devices and rewritten (`VACUUM`), which reads the
+     * whole database: a database damaged in part, that used to be copied as it is, could not be
+     * exported any more.
      */
     @Test
     fun `the export of the screen of errors copies a damaged database as it is`() {

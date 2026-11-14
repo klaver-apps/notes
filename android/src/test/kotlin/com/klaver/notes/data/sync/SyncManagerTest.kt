@@ -406,11 +406,11 @@ class SyncManagerTest {
     }
 
     /**
-     * Revue 24, remark 3 (`app-linux-synchro/24-rapport-revue.md`), corrected by the sous-étape 25:
-     * the message "… has forgotten this phone" was an event that only the screen "Devices" read
-     * while it was open. Learnt by a job while Notes is closed (or on any other screen), the
-     * pairing was removed without a word, ever. It is now kept until a screen tells it, also after
-     * the process of the job is gone.
+     * Revue 24, remark 3 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
+     * sous-étape 25: the message "… has forgotten this phone" was an event that only the screen
+     * "Devices" read while it was open. Learnt by a job while Notes is closed (or on any other
+     * screen), the pairing was removed without a word, ever. It is now kept until a screen tells
+     * it, also after the process of the job is gone.
      */
     @Test
     fun `a computer that forgot the phone while no screen was there is told once a screen is`() {
@@ -447,11 +447,11 @@ class SyncManagerTest {
     }
 
     /**
-     * Revue 24, anomaly 2 (`app-linux-synchro/24-rapport-revue.md`), corrected by the sous-étape
-     * 25: the computer can't read the list of its paired devices when it starts (rights, a failure
-     * of the disk). It used to answer "not paired": the phone removed the computer and said it had
-     * been forgotten, while the computer still had the phone in its file. It now answers that it
-     * can't tell: the phone keeps the pairing and tries again.
+     * Revue 24, anomaly 2 (`archive/app-linux-synchro/24-rapport-revue.md`), corrected by the
+     * sous-étape 25: the computer can't read the list of its paired devices when it starts (rights,
+     * a failure of the disk). It used to answer "not paired": the phone removed the computer and
+     * said it had been forgotten, while the computer still had the phone in its file. It now
+     * answers that it can't tell: the phone keeps the pairing and tries again.
      */
     @Test
     fun `a computer that can't read its paired devices now is not taken for one that forgot the phone`() {
