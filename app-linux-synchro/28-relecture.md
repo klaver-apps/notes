@@ -2,7 +2,8 @@
 
 > Sous-étape [28](28-relecture-note-ouverte.md) de [app-linux-synchro](../app-linux-synchro.md). Relecture par `fable` / `high` du
 > code et des commits de la [27](27-note-ouverte-actualisee.md) (`df4950df` à `a705c33a`), sans le contexte de son auteur.
-> Ce rapport est commité **avant** les corrections ; la fin (« Corrections », « Simulations sur le Pixel 7 ») est complétée ensuite.
+> La première version de ce rapport (`5f2776cb`) est commitée **avant** les corrections ; D7, D8 et la fin (« Simulations sur
+> le Pixel 7 », « Corrections ») ont été ajoutés ensuite.
 
 ## En-tête
 
@@ -19,7 +20,8 @@ une version écrite par la synchro** (fusion dans la transaction, des deux côt�
 sous lui avec une base juste. La sûreté ne dépend pas de la tenue de la note : la tenue ne sert qu'à ne pas changer le texte sous
 le curseur. Aucune perte de contenu n'a été trouvée dans le code propre à la 27.
 
-La relecture trouve pourtant **six défauts**, tous prouvés par un test qui échoue sur le code actuel. Les deux plus graves sont
+La relecture trouve pourtant **six défauts** (et deux autres ensuite, D7 et D8, pendant les simulations et la suite
+complète), tous prouvés par un test qui échoue sur le code actuel. Les deux plus graves sont
 dans le moteur commun et **antérieurs à la 27**, mais la 27 les rend plus faciles à atteindre (l'éditeur rend sa note après chaque
 enregistrement, au lieu d'une fois à la fermeture) :
 
@@ -39,7 +41,7 @@ enregistrement, au lieu d'une fois à la fermeture) :
    une ligne.
 
 Le défaut de `simultane` ne vient **ni des commandes d'essai ni d'Android** : il est dans le moteur (D1). Il ne se reproduit pas
-à la demande sur le téléphone (0 échec sur 148 passages ici, voir « Simulations »), parce que la fenêtre est de l'ordre de la
+à la demande sur le téléphone (0 échec sur 150 passages ici, voir « Simulations »), parce que la fenêtre est de l'ordre de la
 milliseconde ; il se reproduit à tous les coups dans un test qui place la remise de la note entre deux regards de la session.
 
 ## Ce qui a été lu
@@ -106,10 +108,9 @@ les voir échouer. Ils deviennent des tests de non-régression avec les correcti
   présente (`containsMatchIn`), pas qu'elle l'est une seule fois.
 - **Ancienneté** : antérieur à la 27 (04, 07). Il faut que les messages se croisent : rare sur un canal qui répond en quelques
   millisecondes, courant dans une simulation qui les mélange.
-- **Correctif prévu** : (1) fusion de texte : deux ajouts au même endroit sont réunis (ce qu'ils ont en commun, dans l'ordre,
-  n'est gardé qu'une fois) au lieu d'être mis bout à bout ; (2) moteur : à l'accusé d'une version, les versions plus anciennes
-  de l'autre appareil qui attendent encore sont périmées (l'autre les a fusionnées avec la version accusée, et envoie le
-  résultat) : elles sont retirées et la version accusée devient la base.
+- **Correctif** : fait en partie, voir « Corrections ». (1) Fusion de texte : deux ajouts au même endroit sont réunis (ce
+  qu'ils ont en commun, dans l'ordre, n'est gardé qu'une fois) au lieu d'être mis bout à bout : fait. (2) Moteur : un ancêtre
+  commun juste pour chaque note quand des versions se croisent : **non fait** (limite connue, sous-étape à ouvrir).
 
 ### D3. PC : après une version reçue, le curseur d'une liste est dans un autre élément
 
@@ -158,6 +159,31 @@ les voir échouer. Ils deviennent des tests de non-régression avec les correcti
 - **Preuve** : `NoteEditorStateTest.anOlderVersionOfTheDatabaseToldAfterASaveThatMergedItChangesNothing` : rouge.
 - **Correctif prévu** : l'éditeur garde la révision de la version dont il vient et ignore une version plus ancienne.
 
+### D7. Android : une ligne commencée là où le PC en ajoute une est collée à la sienne (trouvé par les simulations, après le premier commit de ce rapport)
+
+- **Où** : `TextMerge.appendBothChanged` (un saut de ligne ajouté par une version et la ligne ajoutée par l'autre au même endroit
+  sont comparés mot à mot : les deux sauts de ligne passent pour le même) et `EditNoteActivity.showMerged` (ce qui est ajouté
+  au curseur passe avant le curseur).
+- **Constat** : sur le téléphone, on appuie sur Entrée à la fin du texte à l'instant où une ligne du PC, ajoutée au même
+  endroit, est écrite en base (la note n'est tenue qu'à partir de cette touche, trop tard pour cette version). La fusion ne
+  garde qu'un saut de ligne, le curseur se retrouve à la fin de la ligne du PC, et la frappe suivante s'y colle : « c10x1t10y1 »
+  au lieu de deux lignes. Rien n'est perdu, mais deux lignes sont mêlées.
+- **Preuve** : vu sur le Pixel 7 (simulation des éditeurs, passage 10) ; `TextMergeTest.aLineBreakAddedWhereTheOtherVersion
+  AddedALineKeepsBoth` et `EditorFollowsSyncTest` « a new line started where the computer adds a line stays, with the
+  cursor » : rouges (« expected: moi / PC but was: PCmoi »).
+
+### D8. Tests Android : un test d'éditeur relancé en premier fait échouer 76 tests (trouvé par la suite complète)
+
+- **Où** : `NotesDatabase.getTestDatabase` : la base de test, unique, n'est jamais refaite.
+- **Constat** : un éditeur prend la base de test pour instance de l'app ; un test suivant qui vide l'instance
+  (`clearInstance`, tests du chiffrement) la ferme ; tous les tests d'après échouent (« Database is closed »). Dans l'ordre
+  habituel, les tests du chiffrement passent avant ceux des éditeurs. Mais Gradle relance en premier une classe qui a échoué
+  au passage d'avant : après un test d'éditeur rouge (la règle « d'abord un test qui échoue » en fait à chaque correction),
+  la suite suivante échoue en cascade.
+- **Preuve** : première suite complète de cette sous-étape : 76 échecs sur 828, tous après `EditorFollowsSyncTest` ; rejoué
+  avec quatre classes (`HiddenNotesDaoTest`, `EncryptionToggleCrashTest`, `EncryptionTransitionCrashTest`,
+  `EditorFollowsSyncTest`) : 8 échecs avant, 0 après.
+
 ## Points douteux vérifiés, sans défaut
 
 | Point | Verdict | Preuve |
@@ -196,15 +222,87 @@ Remarques sans correction :
 - **Ce qui a été écarté, avec preuve** : le store d'Android (400 ordres avec coupures sur la vraie base : vert) ; les
   appairages périmés (TLS) ; la charge du PC (30 passages sur 30 avec 14 boucles actives) ; l'ordre et l'écart des deux remises
   (30 sur 30, écart de 0 à 1,5 s dans les deux ordres).
-- **Les échecs « rien après 10 s » de la 27** (3 sur 17) ne se reproduisent pas ici (0 sur 148). Le téléphone portait alors
+- **Les échecs « rien après 10 s » de la 27** (3 sur 17) ne se reproduisent pas ici (0 sur 150). Le téléphone portait alors
   environ 300 notes laissées par des passages `--keep` : `dump` y prend 4 à 7 s, et l'attente de 10 s du script ne laisse
   qu'un ou deux essais ; avec une suite Gradle en parallèle sur le PC, c'est l'explication la plus probable de ces échecs
   d'attente, sans rapport avec D1. Les notes laissées ont été supprimées (313) : `dump` prend maintenant moins d'une seconde.
 
 ## Simulations sur le Pixel 7
 
-À compléter (voir la fin de ce fichier après les corrections).
+Pixel 7 (`$PIXEL7_SERIAL`) et app PC d'essai (`--trial`, dossier neuf à chaque série), par le câble (`adb reverse`, port
+47300), jamais le port 47231 ni le vrai dossier. Scripts du dossier de travail de la session (non commités ; leur principe est
+décrit ici). À chaque passage, une note neuve, puis comparaison du contenu des deux côtés : même texte, **chaque ligne écrite
+présente une seule fois**.
+
+### Avant les corrections (build de la 27)
+
+| Série | Ce qui est fait | Passages | Échecs |
+| --- | --- | --- | --- |
+| `simultane`, comme le script | note tenue des deux côtés (`edit-begin` / `edit begin`), modifiée des deux côtés, rendue au même instant | 30 | 0 |
+| `scripts/sync-e2e.sh --usb --keep appairage conflit simultane …` | le vrai script, `conflit` puis `simultane` en boucle | 8 | 0 |
+| `simultane`, appairage périmé sur le téléphone | un autre PC d'essai appairé avant, à la même adresse | 20 | 0 |
+| `simultane` sous charge, ordre au hasard | 14 boucles actives sur le PC ; l'un rend la note, l'autre 0 à 1,5 s après, dans les deux ordres | 30 | 0 |
+| flux | le PC écrit 30 versions pendant que le téléphone tient la note, puis la rend au milieu | 22 | 0 |
+| flux, 300 étiquettes | idem, la session du téléphone ralentie par 300 étiquettes à relire | 40 | 0 |
+| **Total** | | **150** | **0** |
+
+Le défaut D1 ne se voit donc pas à la demande sur le téléphone : il faut que la note soit rendue entre deux regards de la
+session, à la milliseconde près, avec au moins deux messages en attente (le PC n'en garde que quatre en vol). La 27 l'a vu une
+fois en une trentaine de passages ; la preuve est le test `SyncReleaseOrderTest`, qui place la remise à cet endroit et échoue
+à tous les coups avant la correction. Un essai à 2 000 étiquettes pour élargir la fenêtre a seulement montré que le téléphone
+ne suit plus à cette charge (voir les remarques).
+
+### Avec les vrais éditeurs, avant D7
+
+Première série de la simulation des éditeurs (build corrigé de D1 à D6) : 16 passages, **1 échec** (passage 10 : « c10x1t10y1 »,
+deux lignes collées, rien de perdu) : c'est D7, corrigé ensuite.
+
+### Après les corrections (build de `f621f4ee`, installé sur le Pixel 7)
+
+| Série | Ce qui est fait | Passages | Pertes | Doubles |
+| --- | --- | --- | --- | --- |
+| **Éditeurs** | note ouverte dans le **vrai éditeur du téléphone** (frappe par `adb shell input`) et dans celui du **PC** (fenêtre sur un bus D-Bus privé) ; 4 à 8 pas au hasard : une ligne tapée sur le téléphone, une ligne écrite par le PC (note tenue, lue, écrite, rendue, comme son éditeur), une attente de 6 s (enregistrement automatique), et une fois sur trois **les deux au même moment**. Cinq fins, 10 passages chacune : attente puis fermeture ; **éditeur fermé aussitôt après une frappe** ; **app quittée après une frappe puis tuée** (`am kill`) et rouverte ; **liaison coupée** pendant deux pas (renvoi du câble retiré) ; **éditeur fermé pendant que le PC écrit** | 50 (459 lignes écrites) | 0 | 0 |
+| **`simultane`** | note tenue des deux côtés, modifiée des deux côtés, rendue par l'un puis par l'autre 0 à 1,5 s après, dans un ordre au hasard | 50 | 0 | 0 |
+| **Listes** | liste ouverte dans les deux vrais éditeurs ; éléments ajoutés et cochés des deux côtés, une fois sur deux au même moment (chaque côté écrit comme son éditeur : liste tenue, lue, écrite, rendue) | 20 (126 éléments) | 0 | 0 |
+| **Flux** | le PC écrit quatre versions d'un coup pendant que le téléphone tient la note, qui la rend à un moment au hasard des 400 premières millisecondes | 20 | 0 | 0 |
+| **Total** | | **140** | **0** | **0** |
+
+Pendant ces séries, l'éditeur ouvert a montré une version écrite en base 211 fois sur le téléphone (85 + 126) et 407 fois sur
+le PC (279 + 128) : lignes de journal sans contenu des deux apps (« Open note: a version written in the database is shown »,
+« Note ouverte : version changée en base montrée dans l'éditeur »). Limites de ces simulations : le PC n'a pas de frappe réelle
+(aucune injection de touches dans une fenêtre du bureau : ses écritures passent par `--control`, note tenue) ; dans une liste,
+le téléphone écrit par le récepteur de debug, note tenue, pas par le clavier.
+
+Rejouer : les séries tiennent en quatre boucles de quelques dizaines de lignes de shell autour de
+`adb -s $PIXEL7_SERIAL shell am broadcast … SyncDebugReceiver` (`create`, `open`, `edit-begin`, `append`, `edit-end`, `dump`),
+`adb shell input tap 540 1400`, `input keyevent 66`, `input text`, et des commandes `--control` de l'app PC (`note get`,
+`note update`, `edit begin`, `edit end`, `window open-note`). `scripts/sync-e2e.sh --usb --window simultane ouverte editeur`
+en rejoue l'essentiel.
 
 ## Corrections
 
-À compléter après ce commit : une par défaut, chacune avec son test rouge avant, vert après.
+Chaque test échouait avant sa correction et passe après (colonne « Preuve »).
+
+| Défaut | Correction | Où | Preuve (rouge avant, verte après) |
+| --- | --- | --- | --- |
+| **D1** | La session fusionne les versions reçues pour une note dans l'ordre de leur envoi : une version attend tant qu'une plus ancienne de la même note attend, dans un message d'avant ou plus haut dans le sien | `SyncSession.processReceived`, `apply` | `SyncReleaseOrderTest` (3 tests ; 220 ordres sur 4 000 en échec avant) ; `simultane` 50 sur 50 |
+| **D2** (en partie : **limite connue**) | La fusion de texte réunit les lignes que les deux versions ont ajoutées au même endroit : celles qu'elles ont en commun ne sont gardées qu'une fois. Le reste (les mêmes lignes de part et d'autre d'une ligne de la base, ordre différent d'une fusion à l'autre) demande que la session garde un ancêtre commun par note : **non fait**, à traiter dans une sous-étape à part | `TextMerge.appendUnion` | `TextMergeTest.linesBothAddedAtTheSamePlaceWithOthersAroundThemAreThereOnce` ; `EditorFollowsSyncTest` « lines written on both devices with the editor open are all there once » (24 scénarios avec le vrai éditeur) ; mesure : `SyncOnceSimulationTest`, **ignoré**, 978 / 220 / 210 scénarios sur 6 000 avant, 763 / 57 / 71 après (jamais une perte) |
+| **D3** | Le curseur reste dans son élément, retrouvé par son texte, son niveau et son rang | `ListEditorState.load` (PC) | `NoteEditorListTest.theCursorStaysInItsItemWhenAnotherDeviceAddsItemsAbove` |
+| **D4** | L'élément vide qui avait le curseur est remis après l'élément qu'il suivait, sans entrer dans l'historique | `ListManager.load`, `putBackEmptyItem` (Android) | `EditorFollowsSyncTest` « the empty item being written stays when the computer changes the list » |
+| **D5** | Le PC fait comme Android : un élément sans texte n'est pas un élément de la note (ni enregistré, ni envoyé ; sauf une tâche vide qui a des sous-tâches), et celui qu'on écrit reste à l'écran après une fusion | `ListEditorState.noteItems`, `load` (PC) | `NoteEditorListTest.anItemStillEmptyIsNotSavedAndStaysWhenAnotherDeviceChangesTheList` (le test Android de la première version du rapport, qui jouait un PC d'avant, est retiré : un PC non mis à jour garde le défaut) |
+| **D6** | L'éditeur garde la révision de la version dont il vient et ignore une version plus ancienne | `NoteEditorState.baseRevision`, `EditorStore.saveStored` (PC) | `NoteEditorStateTest.anOlderVersionOfTheDatabaseToldAfterASaveThatMergedItChangesNothing` |
+| **D7** | Des lignes vides ajoutées par une version là où l'autre ajoute des lignes sont gardées, devant ; dans l'éditeur d'Android, ce qui est ajouté au curseur va après le curseur | `TextMerge.appendBothChanged` ; `EditActivity.keepingCursorBefore`, `EditNoteActivity.showMerged` | `TextMergeTest.aLineBreakAddedWhereTheOtherVersionAddedALineKeepsBoth` ; `EditorFollowsSyncTest` « a new line started where the computer adds a line stays, with the cursor » ; éditeurs 50 sur 50 |
+| **D8** | La base de test est refaite quand un test l'a fermée | `NotesDatabase.getTestDatabase` | les quatre classes citées : 8 échecs avant, 0 après ; suite complète verte deux fois |
+
+Tests ajoutés qui passaient déjà (non-régression) : `AndroidSyncStoreTest` « a note held and changed on both devices then given
+back in any order loses nothing » (400 ordres, coupures, vraie base) ; `EditorFollowsSyncTest` « a note / a list that only shows
+what the computer changed is not saved by the phone ».
+
+## Ce qui n'a pas été vérifié
+
+- La frappe réelle dans la fenêtre du PC (voir « Simulations ») ; le Wi-Fi (tout par le câble) ; le Pixel 9a et le vrai PC.
+- La fusion des listes (`ItemsMerge`) n'a pas de simulation « une seule fois » comme celle du texte : les 126 éléments des
+  simulations réelles n'ont montré ni perte ni double, mais les croisements y sont moins mélangés que dans une simulation en
+  mémoire.
+- D2 reste ouvert pour le cas des versions croisées (limite connue) : fréquence réelle non mesurée ; sur un canal qui répond en
+  quelques millisecondes, il faut deux enregistrements dans la même fenêtre des deux côtés, plusieurs fois de suite.
