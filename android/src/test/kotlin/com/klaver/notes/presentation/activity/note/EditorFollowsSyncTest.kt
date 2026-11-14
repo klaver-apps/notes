@@ -33,6 +33,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -91,12 +92,17 @@ class EditorFollowsSyncTest {
         phone.prepare()
         onPhone = SyncSession(phone, PHONE, COMPUTER, { 5_000L })
         onComputer = SyncSession(computer, COMPUTER, PHONE, { 5_000L })
+        // As SyncManager does: the session looks again when an editor gives a note back
+        NotesBeingEdited.addListener(givenBack)
     }
+
+    private val givenBack: () -> Unit = { onPhone.localChanged() }
 
     @After
     fun tearDown() {
         editor?.let { if (!it.get().isDestroyed) it.pause().stop().destroy() }
         idle()
+        NotesBeingEdited.removeListener(givenBack)
         runBlocking(Dispatchers.IO) { database.clearAllTables() }
     }
 
@@ -196,6 +202,14 @@ class EditorFollowsSyncTest {
     private val EditActivity.body: EditText
         get() = findViewById(R.id.EnterBody)
 
+    /** The items of the editor, the checked ones (in their own list) after the others. */
+    private fun EditListActivity.shownItems(): List<String> {
+        updateModel()
+        return noteModel.items.map {
+            (if (it.isChild) ">" else "") + (if (it.checked) "x " else "") + it.body
+        }
+    }
+
     private fun EditListActivity.items(): List<String> {
         val adapter =
             findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView).adapter
@@ -251,6 +265,256 @@ class EditorFollowsSyncTest {
             listOf("Lait", "Pain", "Sel"),
             computer.note(identity)!!.items.map { it.body },
         )
+    }
+
+    // --- Sous-étape 28 (relecture) ---
+
+    /** The date the computer gave the note, and whether the phone still has to send it. */
+    private fun assertNotWrittenByThePhone(id: Long, identity: String, date: Long) {
+        assertFalse("nothing to save: not held", id in NotesBeingEdited)
+        assertEquals("the date on the phone", date, stored(id).modifiedTimestamp)
+        assertEquals("the date on the computer", date, computer.note(identity)!!.modifiedTimestamp)
+        val sync = runBlocking(Dispatchers.IO) { database.getSyncDao().getNoteSync(id)!! }
+        assertEquals(
+            "the version shown is the one received, not one to send",
+            COMPUTER,
+            sync.origin,
+        )
+    }
+
+    @Test
+    fun `a note that only shows what the computer changed is not saved by the phone`() {
+        val (id, identity) = insert(note("Courses", "Un\nDeux"))
+        open(EditNoteActivity::class.java, id)
+        onComputer(identity) { it.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 3_000) }
+        synchronise()
+        idle()
+        // Long after: the save of a moment later has nothing to write
+        later(6_000)
+        synchronise()
+        idle()
+        assertNotWrittenByThePhone(id, identity, 3_000)
+        editor!!.pause().stop().destroy()
+        idle()
+        synchronise()
+        assertNotWrittenByThePhone(id, identity, 3_000)
+    }
+
+    @Test
+    fun `a list that only shows what the computer changed is not saved by the phone`() {
+        val (id, identity) =
+            insert(
+                note(
+                    "Courses",
+                    // As the editor saves them: the checked ones after the others
+                    items =
+                        listOf(item("Lait", 0), item("Sel", 2), item("Pain", 1, checked = true)),
+                )
+            )
+        open(EditListActivity::class.java, id)
+        // (a list with checked items tells a change of its history when it opens: held for a
+        // moment, then given back as nothing is to save)
+        later(300)
+        assertFalse("nothing to save: not held", id in NotesBeingEdited)
+        onComputer(identity) {
+            it.copy(
+                items =
+                    listOf(
+                        NoteItem("Beurre"),
+                        NoteItem("Doux", isChild = true),
+                        NoteItem("Lait", checked = true, checkedTimestamp = 2_500),
+                        NoteItem("Pain", checked = true),
+                        NoteItem("Sel"),
+                    ),
+                modifiedTimestamp = 3_000,
+            )
+        }
+        synchronise()
+        idle()
+        assertEquals(
+            listOf("Beurre", ">Doux", "Sel", "x Lait", "x Pain"),
+            (editor!!.get() as EditListActivity).shownItems(),
+        )
+        later(6_000)
+        synchronise()
+        idle()
+        assertNotWrittenByThePhone(id, identity, 3_000)
+        editor!!.pause().stop().destroy()
+        idle()
+        synchronise()
+        assertNotWrittenByThePhone(id, identity, 3_000)
+    }
+
+    @Ignore("Relecture 28, défaut 4")
+    @Test
+    fun `the empty item being written stays when the computer changes the list`() {
+        val (id, identity) =
+            insert(note("Courses", items = listOf(item("Lait", 0), item("Pain", 1))))
+        val activity = open(EditListActivity::class.java, id)
+        // "Add an item": a new item at the end, empty, with the cursor in it
+        activity.findViewById<android.view.View>(R.id.AddItem).performClick()
+        idle()
+        assertEquals(listOf("Lait", "Pain", ""), activity.items())
+        // An empty item is nothing to save: the note is given back a moment later
+        later(300)
+        assertFalse("nothing to save: not held", id in NotesBeingEdited)
+
+        onComputer(identity) {
+            it.copy(items = listOf(NoteItem("Beurre")) + it.items, modifiedTimestamp = 3_000)
+        }
+        synchronise()
+        idle()
+
+        // What the computer added is shown, and the item the user is about to write is still
+        // there, where it was
+        assertEquals(listOf("Beurre", "Lait", "Pain", ""), activity.items())
+        // Written then: saved with the rest, on both devices
+        val list =
+            activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView)
+        (list.findViewHolderForAdapterPosition(3) as ListItemVH)
+            .binding
+            .EditText
+            .text!!
+            .append("Sel")
+        idle()
+        later(6_000)
+        synchronise()
+        idle()
+        editor!!.pause().stop().destroy()
+        idle()
+        synchronise()
+        assertEquals(
+            listOf("Beurre", "Lait", "Pain", "Sel"),
+            computer.note(identity)!!.items.map { it.body },
+        )
+        assertEquals(listOf("Beurre", "Lait", "Pain", "Sel"), stored(id).items.map { it.body })
+    }
+
+    @Ignore("Relecture 28, défaut 5")
+    @Test
+    fun `an empty item the computer is writing is not removed by the open editor of the phone`() {
+        val (id, identity) =
+            insert(note("Courses", items = listOf(item("Lait", 0), item("Pain", 1))))
+        open(EditListActivity::class.java, id)
+        later(300)
+        // The editor of the computer saves the item just added, still empty (its user is about
+        // to write in it)
+        onComputer(identity) { it.copy(items = it.items + NoteItem(""), modifiedTimestamp = 3_000) }
+        synchronise()
+        idle()
+        // Long after, the phone has saved nothing: the empty item is still on the computer
+        later(6_000)
+        synchronise()
+        idle()
+        assertEquals(listOf("Lait", "Pain", ""), computer.note(identity)!!.items.map { it.body })
+        assertEquals(3_000, computer.note(identity)!!.modifiedTimestamp)
+        assertFalse("nothing to save: not held", id in NotesBeingEdited)
+    }
+
+    /**
+     * Lines written on both devices in any order, the editor of the phone open, saving a moment
+     * after each change, closed and opened again at any time, the messages moving whole or in part:
+     * at the end both devices hold the same text, with each line written once.
+     */
+    @Ignore("Relecture 28, défaut 2")
+    @Test
+    fun `lines written on both devices with the editor open are all there once`() {
+        val failures = ArrayList<String>()
+        for (seed in 0 until 24) {
+            val random = kotlin.random.Random(seed)
+            val (id, identity) = insert(note("N$seed", "début\nfin"))
+            var activity = open(EditNoteActivity::class.java, id)
+            val written = ArrayList<String>()
+            fun phoneWrites() {
+                val line = "t${seed}n${written.size}"
+                val text = activity.body.text
+                val starts = listOf(0) + text.indices.filter { text[it] == '\n' }.map { it + 1 }
+                // (the cursor where the user writes)
+                val at = starts.random(random)
+                activity.body.requestFocus()
+                activity.body.setSelection(at)
+                text.insert(at, line + "\n")
+                written += line
+                idle(1)
+            }
+            fun computerWrites() {
+                val line = "c${seed}n${written.size}"
+                onComputer(identity) {
+                    val lines = it.body.split("\n").toMutableList()
+                    lines.add(random.nextInt(lines.size + 1), line)
+                    it.copy(
+                        body = lines.joinToString("\n"),
+                        modifiedTimestamp = it.modifiedTimestamp + 1,
+                    )
+                }
+                written += line
+            }
+            repeat(random.nextInt(8, 28)) {
+                when (random.nextInt(12)) {
+                    0,
+                    1,
+                    2 -> phoneWrites()
+                    3,
+                    4 -> computerWrites()
+                    5,
+                    6 -> {
+                        synchronise()
+                        idle(1)
+                    }
+                    7 -> later(random.nextLong(100, 3_000))
+                    8 -> later(6_000)
+                    9 -> {
+                        // Some messages only, each way
+                        onPhone.localChanged()
+                        onComputer.localChanged()
+                        repeat(random.nextInt(1, 4)) {
+                            onPhone.nextOutgoing()?.let(toComputer::addLast)
+                            deliver(toComputer, onComputer)
+                            onComputer.nextOutgoing()?.let(toPhone::addLast)
+                            deliver(toPhone, onPhone)
+                        }
+                        idle(1)
+                    }
+                    10 -> {
+                        // Closed as the user does ("Back": saved), or left as the system does
+                        // (its state saved, then destroyed), and opened again
+                        if (random.nextBoolean()) {
+                            activity.finish()
+                            idle()
+                            editor!!.pause().stop().destroy()
+                        } else {
+                            editor!!.pause().stop().saveInstanceState(android.os.Bundle()).destroy()
+                        }
+                        idle()
+                        activity = open(EditNoteActivity::class.java, id)
+                    }
+                    else -> idle(1)
+                }
+            }
+            repeat(2) {
+                later(6_000)
+                synchronise()
+                idle()
+            }
+            val shown = activity.body.text.toString()
+            editor!!.pause().stop().destroy()
+            idle()
+            synchronise()
+            val onPhoneNow = stored(id).body
+            val onComputerNow = computer.note(identity)!!.body
+            val lines = onPhoneNow.split("\n")
+            val wrong =
+                (written + listOf("début", "fin")).filter { line ->
+                    lines.count { it == line } != 1
+                }
+            if (onPhoneNow != onComputerNow || wrong.isNotEmpty() || shown != onPhoneNow) {
+                failures +=
+                    "seed $seed: not once: $wrong\n  phone:    ${onPhoneNow.replace("\n", "/")}" +
+                        "\n  computer: ${onComputerNow.replace("\n", "/")}" +
+                        "\n  shown:    ${shown.replace("\n", "/")}"
+            }
+        }
+        assertEquals("${failures.size} failures", emptyList<String>(), failures.take(5))
     }
 
     @Test
