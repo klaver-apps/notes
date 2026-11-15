@@ -1,0 +1,34 @@
+# Pièces jointes (desktop)
+
+> Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
+
+`desktop/src/main/kotlin/com/klaver/notes/desktop/attachments/` (import, fichiers en clair temporaires, dialogues de fichiers, son)
+et, dans l'éditeur, `editor/AttachmentsController.kt`, `EditorAttachments.kt`, `ImageViewer.kt`, `RecordAudioDialog.kt`. Bouton
+« + » de la barre du bas (images, fichier, enregistrement, « Lier une note »), images au-dessus du titre, fichiers sous le titre,
+enregistrements à la fin ; glisser-déposer de fichiers depuis le bureau.
+
+```bash
+# Tests : son (enregistrement, encodage, décodage, lecteur), import, éditeur (souris, clavier), images Attachments_*
+./gradlew :desktop:test --tests '*attachments*' --tests '*EditorAttachments*' --tests '*NoteEditorAttachmentsTest*'
+./gradlew :desktop:recordRoborazziJvm --tests '*AttachmentsScreenshotTest*'
+# Essai de bout en bout : enregistrement du PC lu par Android, enregistrement du téléphone lu par le PC (par le câble)
+scripts/sync-e2e.sh --usb appairage audio
+# Commandes d'essai (app lancée avec un dossier d'essai) : enregistrer un son synthétique, décoder un enregistrement
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "attachment record-synthetic 3 440"
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "attachment probe <nom> 440"
+```
+
+- **Micro et haut-parleurs : jamais dans les tests ni les essais.** `LocalAudioDevices` (micro `MicrophoneCapture`, sortie
+  `SpeakerOutput`) est remplacé dans les tests par `TestAudioDevices` (son synthétique `SyntheticCapture`, sortie muette
+  `SilentOutput`) ; de même `LocalFilePicker` (dialogues `kdialog`, `zenity` ou Swing) et `LocalFileOpener` (`xdg-open`) par des
+  faux (`editor/AttachmentTesting.kt`) : aucun test n'ouvre de dialogue ni d'application.
+- **Format des enregistrements** : celui d'Android (AAC LC dans un MPEG-4, `.m4a`), encodé par `ffmpeg` pendant
+  l'enregistrement ; sans `ffmpeg` (`NOTES_FFMPEG=none` pour essayer), WAV, qu'Android lit aussi. La lecture décode par `ffmpeg`
+  (sans lui : WAV seulement). Le paquet dépend de `ffmpeg`.
+- **Fichiers en clair** (enregistrement en cours, lecture, fichier ouvert avec une autre application) : seulement dans
+  `PrivateTemp` (`$XDG_RUNTIME_DIR/com.klaver.notes/<pid>`, en mémoire, `rwx------` ; sans `XDG_RUNTIME_DIR`, un dossier de
+  l'utilisateur seul dans `/dev/shm`, vérifié ; le dossier de données en dernier recours, avec un avertissement au journal), vidé à
+  l'arrêt et, après un arrêt brutal, au lancement suivant. Les pièces jointes restent chiffrées dans `attachments/`.
+- Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
+  attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
+- Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.

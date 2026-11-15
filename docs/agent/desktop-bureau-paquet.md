@@ -1,0 +1,52 @@
+# Bureau et paquet (desktop)
+
+> Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
+
+`desktop/src/main/kotlin/com/klaver/notes/desktop/integration/`. L'app vit dans la **barre système** (icône `StatusNotifierItem`
+par D-Bus, menu `com.canonical.dbusmenu` : ouvrir, nouvelle note, état de la synchro par appareil, quitter) ; **fermer la fenêtre
+la laisse en fond** (synchro, sauvegardes et rappels compris) tant que l'icône est affichée et que le réglage « Continuer après la
+fermeture de la fenêtre » est actif ; **une seule app par dossier de données** (un second lancement montre la fenêtre de la première
+par `control.sock`, puis s'arrête). Ctrl+Q ou « Quitter Notes » arrêtent tout.
+
+```bash
+# Démarrer dans la barre système, sans fenêtre (ce que fait le démarrage avec la session) ; dossier et config d'essai
+XDG_CONFIG_HOME=/tmp/notes-config desktop/build/launcher/notes-desktop --background --data-dir /tmp/notes-essai --trial --sync-port 0 --no-discovery
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window status"          # {"window":…,"tray":…}
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window show-unfocused"  # essais : sans prendre le clavier
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "window close"           # comme le bouton de fermeture
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control quit                     # comme « Quitter Notes »
+# Synchro de bout en bout avec l'app restée en fond, fenêtre fermée
+scripts/sync-e2e.sh --usb --window
+# Tests : D-Bus (bus privé dbus-daemon, jamais celui de la session), icône et menu, réglages, instance unique
+./gradlew :desktop:test --tests '*integration*' --tests '*SingleInstanceTest*' --tests '*DesktopIntegrationSettingsTest*'
+# Paquet Debian (construit, jamais installé par un agent) : desktop/build/package/notes-desktop_<version>_amd64.deb
+./gradlew :desktop:packageDebian
+```
+
+- **Icône sur le bureau de l'utilisateur** : une app lancée avec fenêtre ou `--background` publie son icône sur le bus D-Bus de la
+  session ; les essais automatiques passent par `--headless` ou par un bus privé (`dbus-daemon`, comme
+  `scripts/sync-e2e.sh --window`).
+- **D-Bus** : `integration/dbus/` (format, connexion qui appelle et exporte des objets, sans bibliothèque) ; le `SessionBus` de
+  `data/` (portefeuille) reste à part. Les tests lancent leur propre `dbus-daemon` (`TestBus`, sans les dossiers de services du
+  système) : jamais d'icône de test sur le bureau.
+- **Fenêtre** : `Main.kt` (`runDesktop`) ouvre une fenêtre par `application {}` et la rouvre à chaque demande (`AppWindows`,
+  `AppRequest` : barre système, second lancement, `--new-note`, clic sur la notification d'un rappel) ; le verrou est gardé d'une
+  fenêtre à l'autre, une fenêtre fermée compte comme réduite (`lock.onWindowMinimized(true)`). Classe X11 des fenêtres
+  `com.klaver.notes` (`--add-opens java.desktop/sun.awt.X11`, dans `run`, `launcher`, `captureWindow` et le paquet) : la barre des
+  tâches de Plasma la relie à l'entrée du menu.
+- **Réglages** : section « Bureau » (`settings/DesktopIntegrationSettingsSection.kt`) : `desktopRunInBackground` (exporté avec les
+  autres), « Lancer avec la session » (copie de l'entrée du paquet dans `$XDG_CONFIG_HOME/autostart`, seulement pour l'app installée
+  ; `:desktop:test` fixe `XDG_CONFIG_HOME` sur `desktop/build/tmp/test-config`). **Jamais rien dans `~/.config/autostart` ou
+  `~/.local/share/applications` pendant les essais** : `XDG_CONFIG_HOME` d'essai.
+- **Icône** : `files/com.klaver.notes.svg`, générée par `generateArdoise` depuis l'icône de lancement ronde d'Android
+  (`AppIconGenerator`) ; dessinée par Skia pour la fenêtre et la barre système (`AppIcon`).
+- **Paquet** : `.deb` (dépend de `ffmpeg`, `polkitd` ; recommande `kdialog | zenity`, un agent polkit) : `/usr/lib/notes-desktop`
+  (lanceur natif de jpackage, JVM réduite par jlink, jars, `libsqlitejdbc.so` hors du jar), `/usr/bin/notes-desktop`, entrée
+  `com.klaver.notes.desktop`, icône, action polkit, entrée de démarrage avec la session. Version = `app.versionName` d'Android. Il
+  faut un JDK avec jlink, ses jmods et jpackage (pas le JBR d'Android Studio) : le JBR 21 de `mise`
+  (`mise install java@jetbrains-21.0.11-b1163.125`, trouvé seul), ou `-Pnotes.packageJdk=<dossier>` / `NOTES_PACKAGE_JDK`.
+- **Démarrage avec la session** (`--background`) : si le portefeuille du bureau ne répond pas encore, l'app réessaie pendant 15 min
+  (sauf refus de l'utilisateur) au lieu de s'arrêter avec le code 5.
+- Détails (choix, contenu du paquet, limites) : `archive/app-linux-synchro/16-desktop-integration-paquet.md` ; Plasma figé pendant un
+  essai (défaut de Plasma, témoin `busctl --user call org.kde.plasmashell /PlasmaShell org.freedesktop.DBus.Peer Ping`) :
+  `archive/app-linux-synchro/17b-enquete-plasma-barre-systeme.md`.
