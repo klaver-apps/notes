@@ -293,7 +293,7 @@ The test suite contains unit tests, Robolectric tests (`testOptions.unitTests.is
 ./gradlew :desktop:check                 # tests and checkArdoiseSources
 ```
 
-More commands (launching the Linux app, trials, package, end-to-end scripts): `CLAUDE.md`.
+More commands (launching the Linux app, trials, package, end-to-end scripts): `CLAUDE.md`, which points to one detail page per topic in `docs/agent/` (in French).
 
 #### Example Unit / Robolectric Test Pattern:
 ```kotlin

@@ -1,0 +1,37 @@
+# Éditeur (desktop)
+
+> Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
+
+`desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. `NoteEditor(model, screen)` (ouvert par `Screen.Editor`) : cadre de
+l'éditeur d'Android (barre du haut : retour, titre compact, épingler, menu ⋮ avec les dates ; titre, étiquettes, texte ; barre du
+bas : « Aa », couleurs, « + », annuler, rétablir). L'état et les règles sont dans `NoteEditorState` (testé sans interface), la
+mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base dans `EditorStore`. Les
+listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](desktop-editeur-listes.md)).
+
+```bash
+# Fenêtre ouverte sur une note du jeu d'essai (la première : 5a3b1e00000000000000000000000001)
+./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --sample-data --no-sync --open-note 5a3b1e00000000000000000000000001"
+# Capture de la vraie fenêtre sur cette note (base de capture vide la première fois : rm -r desktop/build/tmp/capture-data)
+./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.note=5a3b1e00000000000000000000000001 -Pcapture.theme=dark
+# Tests de l'éditeur (logique, base réelle, souris et clavier, images Editor_* en français, clair et sombre)
+./gradlew :desktop:test --tests '*editor*'
+# Règles des dates d'enregistrement (communes, dans :shared, celles de NoteModel d'Android)
+./gradlew :shared:jvmTest --tests '*NoteEditsTest*'
+```
+
+- **Enregistrement** : 1 s après le dernier changement, à la fermeture (« Retour », Échap, fenêtre fermée : `PendingWrites`,
+  attendu par `Main.kt` avant de fermer les données) et par Ctrl+S. Dates : `Note.datedForSave` de `:shared` (une modification
+  date la note, un simple déplacement garde sa date, la corbeille la date de la suppression, un repli de tâches la garde). Une
+  note neuve n'est créée qu'une fois non vide ; une note vidée puis fermée est supprimée définitivement (comme Android).
+- **Synchro** : l'éditeur ne tient sa note (`database.editing.begin/end`) que pendant qu'il a des changements non enregistrés
+  (`changed` → `releaseIfSaved`, sous-étape 27). Ce qui change la note en base pendant l'édition (version reçue du téléphone,
+  étiquette renommée, commande d'essai, action de l'écran principal) est fusionné dans l'éditeur (`NoteEditorState.onStored`,
+  `mergeNote`), et un enregistrement ne l'écrase jamais (`EditorStore.save` fusionne dans la même transaction si la base a
+  changé).
+- **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la
+  mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Échap (ferme la recherche ou le
+  panneau, puis l'éditeur), Ctrl+N (nouvelle note). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle
+  (ouvrir, copier, modifier, supprimer). Liens vers une note : `note://<identité>/<NOTE|LIST>`.
+- **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
+  session ni le navigateur.
+- Détails (choix, limites) : `archive/app-linux-synchro/10-desktop-editeur-texte.md`.

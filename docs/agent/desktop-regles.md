@@ -1,0 +1,42 @@
+# Règles et repères (desktop)
+
+> Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
+
+- **Dossier de données** : option `--data-dir <dossier>`, sinon variable `NOTES_DATA_DIR`, sinon `$XDG_DATA_HOME/com.klaver.notes`
+  (par défaut `~/.local/share/com.klaver.notes`, le vrai dossier de l'utilisateur : jamais pendant les essais). `:desktop:test` fixe
+  `NOTES_DATA_DIR` sur `desktop/build/tmp/test-data` ; les tests créent leurs propres dossiers temporaires. Une seule app par
+  dossier de données (voir [desktop-bureau-paquet.md](desktop-bureau-paquet.md)).
+- **Dossier d'essai** (sous-étape 23) : un dossier de données n'est un dossier d'essai que s'il porte la marque `.notes-trial`,
+  posée par l'option **`--trial`** au premier lancement (dossier neuf seulement ; refusée, code 2, pour le dossier par défaut de
+  l'utilisateur et pour un dossier qui contient déjà une base sans la marque), par les scripts d'essai, par `captureWindow` et
+  par les tests (`TestDataDir`, `NotesStorage.markTrialDirectory`). Là seulement `--sample-data` et les commandes d'essai de
+  `--control` (`data dump`, `pairing open | accept`, `note …`, `backup …`…) sont acceptés. Tout autre dossier est celui d'un
+  utilisateur, où qu'il soit. Un dossier d'essai fait avant cette règle : le supprimer, ou y créer le fichier `.notes-trial`.
+- **Codes de sortie** : 0 arrêt normal ; 1 capture ratée ou commande `--control` refusée ; 2 option invalide ou `--trial` refusé ;
+  3 aucune app lancée pour `--control` ;
+  4 dossier de données déjà ouvert par une autre app (qui ne peut pas prendre le relais) ; 5 clé introuvable ou base illisible (rien
+  n'est supprimé).
+- **Journal** : sortie d'erreur et `<dossier de données>/logs/notes-desktop.log`. `NOTES_SYNC_TRACE=1` y ajoute le type et la taille
+  de chaque message de la synchro (jamais son contenu).
+- **Captures** : jamais d'outil de capture du système (`spectacle`, `grim`, `import`…), seulement `captureWindow`/`--capture` ou les
+  tests Roborazzi. Le journal donne la taille de la fenêtre, l'échelle (HiDPI) et le rendu utilisé. La fenêtre d'une capture ne prend
+  pas le focus (l'utilisateur continue de taper ailleurs) ; préférer quand même les tests hors écran, et éviter d'ouvrir la fenêtre en
+  série.
+- **Arrêt avec fenêtre** : `Main.kt` arrête lui-même le processus quand l'app est quittée (synchro fermée, courte attente, code
+  de sortie) ; une fenêtre fermée avec l'icône de la barre système affichée laisse l'app en fond (voir [desktop-bureau-paquet.md](desktop-bureau-paquet.md)). Ne pas
+  revenir à l'arrêt immédiat par Compose (`exitProcessOnExit`) : le processus se bloque une fois sur deux.
+- **Wayland et échelle** (sous-étape 24b) : l'app tourne par XWayland (`XToolkit`, rendu OpenGL). Réglage KDE « Applications X11 :
+  appliquer la mise à l'échelle elles-mêmes » actif (celui de l'utilisateur) : l'app lit l'échelle du bureau dans les XSETTINGS
+  (`Gdk/UnscaledDPI`, `DesktopScale`) et agrandit son contenu par la densité de Compose (`UiScale`, ×1,15 ici) : net. Réglage inactif :
+  KWin agrandit l'app (un peu floue), l'app reste à l'échelle 1. `--ui-scale <f>` force l'échelle (`1` : jamais). `--window-system
+  wayland` (`NOTES_WINDOW_SYSTEM`) : `WLToolkit` du JBR, Compose dans une fenêtre Swing (`PanelWindow`), net sans le réglage mais
+  dessiné ×2 par le processeur (23 im/s en plein écran, contre 180) : option seulement. Comparer les rendus : `scripts/essai-rendu-net.sh`.
+- **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
+- **Ardoise sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
+  Thème `ArdoiseTheme` et composants `Ardoise*` dans `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` ; jetons
+  générés (`ArdoiseColors`, `ArdoiseDimens`, `ArdoiseTextStyles`, `ArdoiseIcons`, `NotesIcons`…) ; textes par
+  `stringResource(Res.string.x)` (paquet `com.klaver.notes.desktop.resources`), tirés des chaînes de Notes Android (et de
+  Commons quand Notes ou le PC s'en servent). Un texte propre au PC va aussi dans `android/src/main/res/values*/strings.xml`
+  (blocs commentés « app PC », clés `desktop_*`, inutilisés sur le téléphone ; exemple : écran « Appareils »,
+  `sync/DevicesScreen.kt`). Galerie : `ArdoiseGallery` (images `desktop/src/screenshots/ArdoiseGallery_*`).
+  Mode d'emploi : `archive/app-linux-synchro/08-ardoise-compose.md`.

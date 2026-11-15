@@ -11,8 +11,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// App Linux (Compose Desktop). Options de lancement : voir LaunchOptions.kt et CLAUDE.md (« Desktop
-// »).
+// App Linux (Compose Desktop). Options de lancement : voir LaunchOptions.kt et docs/agent/desktop-commandes.md.
 plugins {
     id("org.jetbrains.kotlin.jvm")
     alias(commonsLibs.plugins.compose.compiler)
