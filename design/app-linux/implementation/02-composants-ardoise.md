@@ -99,6 +99,11 @@ onSelect, onClose, closeLabel, containerColor = couleur de la note, first = (ind
 `closeLabel` (« Fermer … ») n'existe pas encore dans les chaînes : 06 / 07 l'ajoutent (clé `desktop_*`). Les noms accessibles des boutons
 (`label`) servent aussi d'infobulle. Rien d'Android ni de Commons n'a changé dans cette sous-étape.
 
+**Échecs hors de cette sous-étape** (non corrigés, le 16/11/2026 pendant le travail de 03) : `:desktop:ktfmtCheckScripts` sur
+`desktop/build.gradle.kts` (déjà mal formaté avant) ; `ktfmtCheck` sur `Main.kt`, `NoteEditor.kt` (fichiers de 03 en cours) et
+`SyncSynchronisationTest.kt` ; 4 tests de `MainModelTest` / `MainModelSettingsTest` (`MainModel.kt` modifié par 03). Dans la dernière
+exécution complète de `:desktop:test` (736 tests), aucun échec ne vient des fichiers de cette sous-étape.
+
 **Vérifications** : `:desktop:test --tests '*ArdoiseDesktopComponentsTest*'` vert (10 tests) ; `recordRoborazziJvm` puis
 `verifyRoborazziJvm --tests '*ArdoiseGalleryScreenshotTest*'` verts. Formatage : `ktfmtPrecommit --include-only=` sur mes seuls
 fichiers (pas `ktfmtFormat` : il aurait reformaté les fichiers de la sous-étape 03 en cours).
