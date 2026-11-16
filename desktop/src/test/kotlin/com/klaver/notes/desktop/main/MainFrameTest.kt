@@ -257,6 +257,35 @@ class MainFrameTest {
             assertNull(model.editors.active.value)
         }
 
+    /**
+     * Ctrl+W closes the tab that is on screen: in a narrow window with the list in front of the
+     * editor, the tab behind it is not seen, so it stays open (11, rapport de revue, remarque 5).
+     */
+    @Test
+    fun ctrlWLeavesTheTabAloneWhileTheListIsInFrontOfTheEditor() =
+        runDesktopComposeUiTest(NARROW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithTag(NavigationTags.ARCHIVED).performClick()
+            awaitCard(suitcase)
+            onAllNodesWithTag(EDITOR_TITLE_TAG).assertCountEquals(0)
+            onNodeWithTag(APP_ROOT_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.W) }
+            }
+            waitForIdle()
+            assertEquals(listOf(meeting), model.editors.tabs.value.map { it.noteId })
+            // The editor back in front (a note opened): Ctrl+W closes its tab again
+            onNodeWithTag(NOTE_CARD_TAG + suitcase).performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithTag(APP_ROOT_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.W) }
+            }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.tabs.value.size == 1 }
+            assertEquals(listOf(meeting), model.editors.tabs.value.map { it.noteId })
+        }
+
     private fun assertWidth(expected: Dp, node: SemanticsNodeInteraction) {
         val bounds = node.getBoundsInRoot()
         assertEquals(expected.value, (bounds.right - bounds.left).value, 1f)

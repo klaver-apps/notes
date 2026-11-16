@@ -42,6 +42,7 @@ import com.klaver.notes.desktop.lock.LockSettingsStore
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
+import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
 import kotlinx.coroutines.channels.Channel
@@ -153,6 +154,27 @@ class ButtonsAndShortcutsTest {
             press(Key.W, ctrl = true)
             press(Key.Tab, ctrl = true)
             assertTrue(model.editors.tabs.value.isEmpty())
+        }
+
+    /**
+     * "Delete" of the menu of the editor puts the note in the bin and closes its tab, saved (the
+     * user did it: 11, décision de l'utilisateur); the other tabs stay.
+     */
+    @Test
+    fun deleteInTheMenuOfTheEditorClosesItsTab() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            runOnIdle {
+                model.openNote(note(readings))
+                model.openNote(note(meeting))
+            }
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithContentDescription("Plus d’options").performClick()
+            onNodeWithText("Supprimer").performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.tabs.value.size == 1 }
+            assertEquals(listOf(readings), model.editors.tabs.value.map { it.noteId })
+            waitUntil(timeoutMillis = TIMEOUT) { note(meeting).note.folder == NoteFolder.DELETED }
         }
 
     /** The shortcuts of the tabs belong to the screens of notes: the settings have none. */

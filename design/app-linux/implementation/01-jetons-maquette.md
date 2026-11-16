@@ -124,6 +124,7 @@ Aucune question bloquante.
   `values-night/`).
 - **Titre du document** (30 / 36 / 700 dans la maquette) : pas de style de 30 sp dans Ardoise ; le PC garde le titre actuel (`title` ×
   1,25 par rapport au corps, `titleStyle()` de `NoteEditor.kt`). Alternative : ajouter un style `TextAppearance.Ardoise.DocumentTitle` dans Commons.
+  **Changé en 11** : le style est ajouté dans Commons (`362f3acad`, 30 / 36 / 700, -0,015 em) et le titre du document le prend.
 - **Jetons de mesure propres au bureau dans Commons** (11 dimensions) plutôt que des constantes dans `desktop/` : règle « jamais de valeur
   recopiée », décision de l'utilisateur du 14/11. Ils ne figurent pas dans `design-system/tokens.json` (hors dépôt Notes) : à y reporter si
   on le tient à jour.

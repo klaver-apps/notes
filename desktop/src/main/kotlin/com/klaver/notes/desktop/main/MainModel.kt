@@ -796,7 +796,10 @@ class MainModel(
 
     fun archive() = move(NoteFolder.ARCHIVED, FeedbackKind.ARCHIVED)
 
-    /** Moves the selected notes to the bin (once confirmed by the interface). */
+    /**
+     * Moves the selected notes to the bin (once confirmed by the interface); the tabs of the notes
+     * that are open close.
+     */
     fun moveToBin() = move(NoteFolder.DELETED, FeedbackKind.MOVED_TO_BIN)
 
     /** Gives the archived or deleted selected notes back to the notes. */
@@ -813,11 +816,19 @@ class MainModel(
         clearSelection()
         val now = clock()
         scope.launch {
+            // A note the user puts in the bin closes its tab, once what is typed in it is saved
+            // (nouveau design, sous-étape 11); put there by the synchronisation, or archived, it
+            // keeps its tab
+            val tabs =
+                if (folder == NoteFolder.DELETED) before.mapNotNull { editors.tabOf(it.id) }
+                else emptyList()
+            tabs.forEach { it.state.save() }
             database.updateNotes(before.map { it.id }) { note ->
                 if (folder == NoteFolder.DELETED) {
                     note.copy(folder = folder, modifiedTimestamp = now)
                 } else note.copy(folder = folder)
             }
+            tabs.forEach(editors::close)
             val restoresDate =
                 folder == NoteFolder.DELETED || before.any { it.note.folder == NoteFolder.DELETED }
             _feedback.emit(

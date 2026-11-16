@@ -43,5 +43,5 @@
 - **Anneau de focus** (09b) : `Modifier.ardoiseFocusRing` (`ArdoiseTheme.kt`) ne dessine l'anneau que si l'élément a le focus **et** que
   le dernier geste est au clavier (`LocalInputModeManager`, comme `:focus-visible` du web) : Tab et flèches l'affichent, un clic de
   souris non, et ce pour tous les éléments qui l'utilisent. Tout nouveau composant cliquable prend ce modificateur (jamais un anneau
-  fait à la main). Test : `ArdoiseFocusRingTest` (clé de sémantique `FocusRingShownKey`). Le calque d'état « focus » du ripple
+  fait à la main), la rangée d'un enregistrement audio (`AudioRow`) comprise (sous-étape 11). Test : `ArdoiseFocusRingTest` (clé de sémantique `FocusRingShownKey`). Le calque d'état « focus » du ripple
   (`stateFocus`, 10 %) n'est pas touché. Les champs de texte gardent leur bord de focus.

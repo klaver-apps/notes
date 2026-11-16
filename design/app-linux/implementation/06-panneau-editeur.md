@@ -197,4 +197,4 @@ Aucune.
 13. **Focus** : annuler, rétablir, les styles et « Modifier la couleur » ne prennent pas le focus (la sélection du texte reste,
     comme avant) ; épingler, « Rappel… », « Joindre… » et ⋮ se prennent au clavier (Tab).
 14. **Recherche dans la note** à la place de la barre d'outils (comme avant à la place de la barre du haut).
-15. **Taille du titre** : 20 sp gardés (`titleStyle()`, choix de 01) au lieu des 30 de la maquette.
+15. **Taille du titre** : 20 sp gardés (`titleStyle()`, choix de 01) au lieu des 30 de la maquette. **Changé en 11** : 30 sp (style `documentTitle`).

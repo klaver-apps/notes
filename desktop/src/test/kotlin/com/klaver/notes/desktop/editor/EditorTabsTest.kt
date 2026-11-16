@@ -359,6 +359,54 @@ class EditorTabsTest {
         assertFalse(meeting in data.database.editing)
     }
 
+    /** Waits until the list of the window has the notes [ids] (so that they can be selected). */
+    private fun awaitListed(vararg ids: String) = await {
+        model.notes.value.orEmpty().map { it.id }.containsAll(ids.toList())
+    }
+
+    /**
+     * A note put in the bin by the user from the selection of the column closes its tab, after what
+     * is typed in it is saved (11, décision de l'utilisateur, changement du choix 7 de 03); the
+     * other tabs stay.
+     */
+    @Test
+    fun aNoteMovedToTheBinByTheUserClosesItsTabSaved() {
+        val first = open(meeting)
+        val second = open(readings)
+        first.type("Avant la corbeille. ")
+        awaitListed(meeting, readings)
+        model.toggleSelection(meeting)
+        model.askDelete()
+        model.confirm()
+        await { ids() == listOf(readings) }
+        assertSame(second, tabs.active.value)
+        awaitWrites()
+        val inBin = stored(meeting)!!.note
+        assertEquals(NoteFolder.DELETED, inBin.folder)
+        assertTrue(inBin.body.startsWith("Avant la corbeille. "))
+        assertFalse(meeting in data.database.editing)
+    }
+
+    /**
+     * A note put in the bin by the synchronisation (the phone) keeps its tab, read only; so does an
+     * archive made from the selection (unchanged by 11).
+     */
+    @Test
+    fun aNoteMovedToTheBinByTheSynchronisationKeepsItsTabAndAnArchiveToo() {
+        val first = open(meeting)
+        val second = open(readings)
+        runBlocking {
+            data.database.updateNotes(listOf(meeting)) { it.copy(folder = NoteFolder.DELETED) }
+        }
+        await { first.note.folder == NoteFolder.DELETED }
+        assertEquals(listOf(meeting, readings), ids())
+        awaitListed(readings)
+        model.toggleSelection(readings)
+        model.archive()
+        await { second.note.folder == NoteFolder.ARCHIVED }
+        assertEquals(listOf(meeting, readings), ids())
+    }
+
     @Test
     fun theTabClosedGivesBackTheOneShownBeforeIt() {
         val first = open(meeting)

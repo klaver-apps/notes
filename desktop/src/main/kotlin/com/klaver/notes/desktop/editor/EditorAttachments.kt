@@ -72,6 +72,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
 import com.klaver.notes.desktop.attachments.AttachmentAvailability
 import com.klaver.notes.desktop.attachments.ImportErrorReason
 import com.klaver.notes.desktop.attachments.NoteAttachments
@@ -510,11 +511,14 @@ private fun AudioRow(
     onClick: () -> Unit,
 ) {
     val present = availability == AttachmentAvailability.PRESENT
+    val shape = RoundedCornerShape(ArdoiseDimens.radiusMd)
     Row(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(horizontal = ArdoiseDimens.space4, vertical = ArdoiseDimens.space1)
-                .clip(RoundedCornerShape(ArdoiseDimens.radiusMd))
+                // The ring of Ardoise (with the keyboard only), outside the clip
+                .ardoiseFocusRing(ArdoiseTheme.colors, shape)
+                .clip(shape)
                 .clickable(role = Role.Button, onClick = onClick)
                 .background(ink.copy(alpha = CHIP_ALPHA))
                 .padding(ArdoiseDimens.space2)

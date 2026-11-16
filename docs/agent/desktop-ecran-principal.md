@@ -76,7 +76,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 - **Options d'affichage** (`DisplayOptions` : grille ou liste, tri ; onglets) : gardées dans les réglages (`AppSettings`), aux
   valeurs par défaut d'Android (grille sur le PC) ; `CardOptions` des cartes fixes, comme sur Android.
 - **Raccourcis** (`App.kt`, `handleShortcut` ; l'éditeur et les champs gardent ceux qu'ils utilisent) : Ctrl+F, Ctrl+N
-  (Ctrl+Maj+N : l'autre type ; `MainModel.newNoteFromShortcut`), **Ctrl+W** (ferme l'onglet affiché), **Ctrl+Tab / Ctrl+Maj+Tab**
+  (Ctrl+Maj+N : l'autre type ; `MainModel.newNoteFromShortcut`), **Ctrl+W** (ferme l'onglet affiché ; sans effet quand la liste est devant l'éditeur dans une fenêtre étroite, `editorShown`), **Ctrl+Tab / Ctrl+Maj+Tab**
   ou **Ctrl+Pg.Suiv / Ctrl+Pg.Préc** (onglet suivant / précédent, en faisant le tour : `MainModel.showTab`) sur un écran de
   notes qui a un onglet, Ctrl+A, Suppr, Ctrl+Z (« Annuler » du snackbar), Ctrl+1 / Ctrl+2 (Notes / Listes, depuis tout écran ;
   dans les notes masquées, les leurs), Échap (sélection, puis recherche, puis `back()` ; **jamais un onglet**), Alt+←,

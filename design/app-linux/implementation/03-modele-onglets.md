@@ -286,6 +286,9 @@ Aucune question bloquante.
    ferme, enregistré. Déverrouillées : il reste jusqu'au reverrouillage. `EditorTabs.watch`.
 7. **Note archivée ou mise à la corbeille ailleurs** : son onglet reste ouvert et la suit (lecture seule dans la corbeille) ; seule la
    suppression définitive le ferme. `EditorTabs.watch` pour fermer aussi à la corbeille.
+   **Changé en 11** (décision de l'utilisateur du 16/11) : une note que l'**utilisateur** met lui-même à la corbeille sur le PC (sélection de la
+   colonne, menu ⋮ de l'éditeur) ferme son onglet, après enregistrement (`MainModel.move`) ; mise à la corbeille par la synchro, ou archivée,
+   elle garde son onglet comme décrit ci-dessus.
 8. **Note neuve encore vide** : remplacée par la note neuve suivante (pas d'onglets vides empilés). `EditorTabs.openNew`.
 9. **Fenêtre fermée, app restée dans la barre système** : les onglets sont fermés (enregistrés) ; la fenêtre rouverte n'en a aucun
    (« onglets gardés d'un lancement à l'autre » est hors périmètre, mais ce cas-ci se voit sans relancer l'app).
