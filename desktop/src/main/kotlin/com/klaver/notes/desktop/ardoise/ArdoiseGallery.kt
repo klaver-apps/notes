@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,7 +39,10 @@ import com.klaver.notes.desktop.resources.attach_file
 import com.klaver.notes.desktop.resources.auto_backup
 import com.klaver.notes.desktop.resources.backup_password
 import com.klaver.notes.desktop.resources.behaviour
+import com.klaver.notes.desktop.resources.bold
 import com.klaver.notes.desktop.resources.checked_items_progress
+import com.klaver.notes.desktop.resources.close
+import com.klaver.notes.desktop.resources.color
 import com.klaver.notes.desktop.resources.date_format
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_forever
@@ -51,27 +55,36 @@ import com.klaver.notes.desktop.resources.empty_notes_message
 import com.klaver.notes.desktop.resources.empty_notes_title
 import com.klaver.notes.desktop.resources.export_backup
 import com.klaver.notes.desktop.resources.follow_system
+import com.klaver.notes.desktop.resources.hidden_notes
+import com.klaver.notes.desktop.resources.italic
 import com.klaver.notes.desktop.resources.label_exists
 import com.klaver.notes.desktop.resources.labels
+import com.klaver.notes.desktop.resources.link
 import com.klaver.notes.desktop.resources.lists
 import com.klaver.notes.desktop.resources.loading
+import com.klaver.notes.desktop.resources.monospace
+import com.klaver.notes.desktop.resources.more_options
 import com.klaver.notes.desktop.resources.new_list
 import com.klaver.notes.desktop.resources.new_note
 import com.klaver.notes.desktop.resources.notes
 import com.klaver.notes.desktop.resources.notes_selected
 import com.klaver.notes.desktop.resources.pin_note
 import com.klaver.notes.desktop.resources.pinned
+import com.klaver.notes.desktop.resources.redo
 import com.klaver.notes.desktop.resources.reminder_on
 import com.klaver.notes.desktop.resources.reminders
 import com.klaver.notes.desktop.resources.search_notes
 import com.klaver.notes.desktop.resources.show_as_grid
 import com.klaver.notes.desktop.resources.show_as_list
+import com.klaver.notes.desktop.resources.strikethrough
+import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.take_note
 import com.klaver.notes.desktop.resources.text_default
 import com.klaver.notes.desktop.resources.time_24h
 import com.klaver.notes.desktop.resources.time_am_pm
 import com.klaver.notes.desktop.resources.undo
 import com.klaver.notes.desktop.resources.unlabeled
+import com.klaver.notes.desktop.resources.unpin
 import com.klaver.notes.desktop.resources.view
 import com.klaver.notes.desktop.resources.wrong_password
 import org.jetbrains.compose.resources.pluralStringResource
@@ -93,7 +106,11 @@ enum class ArdoiseGallerySection(val title: String) {
     ChipsCards("Chip · Card · SegmentedControl"),
     Fields("TextField · SearchField"),
     Feedback("Snackbar · Dialog · EmptyState · Progress"),
-    Icons("Icon");
+    Icons("Icon"),
+    Navigation("NavRow · NavSectionHeader · MiniButton (PC)"),
+    Tabs("Tab · TabBar (PC)"),
+    Toolbar("Toolbar · ToolButton · IconSegmented (PC)"),
+    Tags("LabelChip · AddChip · Tag · Pill (PC)");
 
     val tag: String
         get() = "gallery-${name.lowercase()}"
@@ -136,6 +153,10 @@ fun GallerySection(section: ArdoiseGallerySection, modifier: Modifier = Modifier
             ArdoiseGallerySection.Fields -> Fields()
             ArdoiseGallerySection.Feedback -> Feedback()
             ArdoiseGallerySection.Icons -> Icons()
+            ArdoiseGallerySection.Navigation -> Navigation()
+            ArdoiseGallerySection.Tabs -> Tabs()
+            ArdoiseGallerySection.Toolbar -> Toolbar()
+            ArdoiseGallerySection.Tags -> Tags()
         }
     }
 }
@@ -567,3 +588,234 @@ private fun Icons() {
 
 private val SWATCH_LABEL_WIDTH = ArdoiseDimens.space10 * 2 + ArdoiseDimens.space4
 private const val PROGRESS_SAMPLE = 0.6f
+
+@Composable
+private fun Navigation() {
+    var selected by remember { mutableIntStateOf(0) }
+    var expanded by remember { mutableStateOf(true) }
+    val rows =
+        listOf(
+            Triple(Res.string.notes, ArdoiseIcons.StickyNote2, "12"),
+            Triple(Res.string.lists, ArdoiseIcons.Checklist, "3"),
+            Triple(Res.string.reminders, ArdoiseIcons.Notifications, "2"),
+        )
+    Padded {
+        Column(
+            modifier =
+                Modifier.width(ArdoiseDimens.sideWidth)
+                    .testTag("gallery-nav-side")
+                    .background(ArdoiseTheme.colors.surfaceNav)
+                    .padding(ArdoiseDimens.space3),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+        ) {
+            rows.forEachIndexed { index, (title, icon, count) ->
+                ArdoiseNavRow(
+                    stringResource(title),
+                    icon,
+                    { selected = index },
+                    selected = selected == index,
+                    count = count,
+                    modifier = Modifier.testTag("gallery-nav-$index"),
+                )
+            }
+            ArdoiseNavSectionHeader(stringResource(Res.string.labels)) {
+                ArdoiseMiniButton(ArdoiseIcons.Add, stringResource(Res.string.add_label), {})
+                ArdoiseMiniButton(
+                    ArdoiseIcons.KeyboardArrowDown,
+                    stringResource(Res.string.labels),
+                    { expanded = !expanded },
+                )
+            }
+            ArdoiseNavRow(
+                stringResource(Res.string.unlabeled),
+                ArdoiseIcons.Label,
+                { selected = 3 },
+                selected = selected == 3,
+                count = "1",
+            )
+            ArdoiseNavRow(
+                stringResource(Res.string.archived),
+                ArdoiseIcons.Archive,
+                { selected = 4 },
+                selected = selected == 4,
+            )
+            ArdoiseNavRow(
+                stringResource(Res.string.deleted),
+                ArdoiseIcons.Delete,
+                { selected = 5 },
+                selected = selected == 5,
+            )
+            ArdoiseNavRow(
+                stringResource(Res.string.hidden_notes),
+                ArdoiseIcons.VisibilityOff,
+                { selected = 6 },
+                selected = selected == 6,
+            )
+            ArdoiseDeviceRow(
+                "Pixel 7",
+                ArdoiseIcons.Mobile,
+                {},
+                state = stringResource(Res.string.sync_status_synced),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Tabs() {
+    var selected by remember { mutableIntStateOf(0) }
+    val titles =
+        listOf(
+            stringResource(Res.string.new_note),
+            stringResource(Res.string.new_list),
+            stringResource(Res.string.empty_notes_message),
+        )
+    val icons = listOf(ArdoiseIcons.StickyNote2, ArdoiseIcons.Checklist, ArdoiseIcons.StickyNote2)
+    val close = stringResource(Res.string.close)
+    ArdoiseTabBar(Modifier.testTag("gallery-tabbar")) {
+        titles.forEachIndexed { index, title ->
+            ArdoiseTab(
+                title,
+                icons[index],
+                selected == index,
+                { selected = index },
+                {},
+                close,
+                modifier = Modifier.testTag("gallery-tab-$index"),
+                first = index == 0,
+            )
+        }
+    }
+    // Trop d'onglets : la barre défile.
+    ArdoiseTabBar {
+        repeat(8) { index ->
+            ArdoiseTab(
+                titles[index % 2],
+                icons[index % 2],
+                index == 6,
+                {},
+                {},
+                close,
+                first = index == 0,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Toolbar() {
+    var grid by remember { mutableIntStateOf(0) }
+    var bold by remember { mutableStateOf(true) }
+    var pinned by remember { mutableStateOf(true) }
+    ArdoiseToolbar(Modifier.testTag("gallery-edbar")) {
+        ArdoiseToolButton(ArdoiseIcons.Undo, stringResource(Res.string.undo), {})
+        ArdoiseToolButton(ArdoiseIcons.Redo, stringResource(Res.string.redo), {}, enabled = false)
+        ArdoiseToolbarSeparator()
+        ArdoiseToolButton(
+            ArdoiseIcons.FormatBold,
+            stringResource(Res.string.bold),
+            { bold = !bold },
+            shape = ArdoiseToolButtonShape.Format,
+            selected = bold,
+        )
+        ArdoiseToolButton(
+            ArdoiseIcons.FormatItalic,
+            stringResource(Res.string.italic),
+            {},
+            shape = ArdoiseToolButtonShape.Format,
+            selected = false,
+        )
+        ArdoiseToolButton(
+            ArdoiseIcons.FormatStrikethrough,
+            stringResource(Res.string.strikethrough),
+            {},
+            shape = ArdoiseToolButtonShape.Format,
+        )
+        ArdoiseToolButton(
+            ArdoiseIcons.Code,
+            stringResource(Res.string.monospace),
+            {},
+            modifier = Modifier.testTag("gallery-toolbtn"),
+            shape = ArdoiseToolButtonShape.Format,
+        )
+        ArdoiseToolButton(
+            ArdoiseIcons.Link,
+            stringResource(Res.string.link),
+            {},
+            shape = ArdoiseToolButtonShape.Format,
+        )
+        Spacer(Modifier.weight(1f))
+        ArdoiseToolButton(
+            ArdoiseIcons.Keep,
+            stringResource(if (pinned) Res.string.unpin else Res.string.pin_note),
+            { pinned = !pinned },
+            selected = pinned,
+            selectedIcon = ArdoiseIcons.KeepFill,
+        )
+        ArdoiseToolButton(ArdoiseIcons.Notifications, stringResource(Res.string.reminders), {})
+        ArdoiseToolButton(ArdoiseIcons.Palette, stringResource(Res.string.color), {})
+        ArdoiseToolButton(ArdoiseIcons.AttachFile, stringResource(Res.string.attach_file), {})
+        ArdoiseToolButton(ArdoiseIcons.MoreVert, stringResource(Res.string.more_options), {})
+    }
+    Padded {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
+        ) {
+            ArdoiseIconSegmented(
+                segments =
+                    listOf(
+                        ArdoiseIconSegment(
+                            ArdoiseIcons.GridView,
+                            stringResource(Res.string.show_as_grid),
+                        ),
+                        ArdoiseIconSegment(
+                            ArdoiseIcons.ViewAgenda,
+                            stringResource(Res.string.show_as_list),
+                        ),
+                    ),
+                selectedIndex = grid,
+                onSelect = { grid = it },
+                label = stringResource(Res.string.view),
+                modifier = Modifier.testTag("gallery-segmented"),
+            )
+            ArdoiseButton(
+                stringResource(Res.string.new_note),
+                {},
+                icon = ArdoiseIcons.Add,
+                compact = true,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tags() {
+    Padded {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+        ) {
+            ArdoiseLabelChip(stringResource(Res.string.labels))
+            ArdoiseLabelChip(stringResource(Res.string.unlabeled), onClick = {})
+            ArdoiseAddChip(
+                stringResource(Res.string.add_label),
+                {},
+                modifier = Modifier.testTag("gallery-addchip"),
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+        ) {
+            ArdoiseTag(stringResource(Res.string.labels))
+            ArdoiseTag(stringResource(Res.string.pinned))
+            ArdoisePill(
+                stringResource(Res.string.reminder_on, "9:00"),
+                icon = ArdoiseIcons.Notifications,
+            )
+            ArdoisePill("0:12", icon = ArdoiseIcons.PlayArrowFill)
+        }
+    }
+}
