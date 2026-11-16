@@ -19,7 +19,7 @@ Deux retouches demandées par l'utilisateur après l'essai du nouveau design de 
    `docs/agent/desktop-regles.md`, `docs/agent/desktop-commandes.md` (captures autorisées : `captureWindow` / `--capture`, Roborazzi).
 2. `docs/agent/desktop-pieces-jointes.md` (enregistrements, lecteur) et `docs/agent/desktop-editeur.md`.
 3. Les « Notes du sous-agent » de 02 (composants), 06 (panneau de l'éditeur) et 09 (essai) dans ce dossier.
-4. La maquette `design/app-linux/maquette.html` pour l'enregistrement (classe `.rec` ou voisine), si elle en montre un.
+4. La maquette `archive/design/app-linux/maquette.html` pour l'enregistrement (classe `.rec` ou voisine), si elle en montre un.
 
 ## Tâches
 
@@ -55,7 +55,7 @@ Aucune pendant la sous-étape. Il constatera les deux retouches lors de la revue
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers (pas `android/translations.xlsx`, modifié par un outil de build) :
   message en français au format du dépôt (`feat: …`, `fix: …`, `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées

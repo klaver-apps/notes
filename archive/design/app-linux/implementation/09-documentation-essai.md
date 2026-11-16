@@ -10,7 +10,7 @@ vérifications.
 ## À lire avant de commencer
 
 1. `CLAUDE.md` (en entier pour les sections du PC), `AGENTS.md` (carte du dépôt).
-2. Ce fichier, `design/app-linux/implementation.md`, notes et « Choix à vérifier » de 01 à 08.
+2. Ce fichier, `archive/design/app-linux/implementation.md`, notes et « Choix à vérifier » de 01 à 08.
 3. `documentation/docs/linux-app/` (`using-the-app.mdx` surtout, `hidden-notes.mdx`, `reminders.mdx`, `pairing-and-sync.mdx`,
    `troubleshooting.mdx`), `README.md`.
 
@@ -28,7 +28,7 @@ vérifications.
    (desktop) » (onglets, barre d'outils du haut, enregistrement en quittant un onglet, raccourcis), et toute autre section qui décrit
    l'ancien cadre. `AGENTS.md` : carte du dépôt si des fichiers sont apparus.
 2. Site : pages de l'app Linux qui décrivent l'interface ; build du site sans lien cassé.
-3. Faire de `design/app-linux/` l'historique du chantier (spec, sous-étapes, maquette) : rien à déplacer, liens vérifiés.
+3. Faire de `archive/design/app-linux/` l'historique du chantier (spec, sous-étapes, maquette) : rien à déplacer, liens vérifiés.
 4. Préparer l'essai : `./gradlew :desktop:launcher`, la commande de lancement sur un dossier d'essai, et une **liste numérotée de
    vérifications** (action à faire, résultat attendu) qui couvre : menu (chaque ligne, compteurs, repli, « + », menu contextuel, Rappels
    qui apparaît), colonne (grille, liste, tri, recherche, sélection multiple, corbeille vidée), onglets (ouvrir trois notes, changer,
@@ -55,7 +55,7 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part
@@ -72,7 +72,7 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
   `docs/agent/`, déjà mises à jour par 03 à 08 (cadre, menu, onglets, barre d'outils, raccourcis, mise à jour en direct : relues,
   justes). Dans `CLAUDE.md` : deux lignes de la table « Où lire quoi » (« Cadre du PC : menu de gauche, colonne des notes, cartes,
   raccourcis, mise à jour en direct » ; « Éditeur de texte du PC (onglets, barre d'outils…) ») au lieu de « puces », et une ligne dans
-  « Dépôt » qui dit que `design/app-linux/` est l'historique du chantier.
+  « Dépôt » qui dit que `archive/design/app-linux/` est l'historique du chantier.
 - **`AGENTS.md`** : carte du dépôt (`main/` : `NavigationMenu`, `ColumnHeader` ; `editor/` : `EditorTabs`, `EditorPane`) ; la règle
   de la mise à jour en direct (rien rafraîchi à la main : un flux de la base ou `SyncService.state`) ajoutée à l'écran principal.
 - **Site** (`documentation/docs/linux-app/`) : `using-the-app.mdx` réécrit pour la fenêtre (menu, colonne, éditeur), les onglets (nouvelle
@@ -82,8 +82,8 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
   `troubleshooting` et `README.md` : rien à changer. Aucune image ajoutée : le site n'en a aucune pour l'app Linux.
 - **Vérifications** (`JAVA_HOME` d'Android Studio) : `npm ci && npm run build` dans `documentation/` : succès, aucun lien cassé
   (`yarn.lock` remis) ; `./gradlew :desktop:launcher ktfmtCheck :desktop:check --continue` : vert ; `captureWindow` (rendu de l'app,
-  jeu d'essai, clair) regardée : menu, colonne, onglet, barre d'outils et document comme attendu ; liens relatifs de `design/app-linux/`,
-  `docs/agent/`, `CLAUDE.md` et `AGENTS.md` vérifiés par script (aucun cassé). `design/app-linux/` n'a rien à déplacer.
+  jeu d'essai, clair) regardée : menu, colonne, onglet, barre d'outils et document comme attendu ; liens relatifs de `archive/design/app-linux/`,
+  `docs/agent/`, `CLAUDE.md` et `AGENTS.md` vérifiés par script (aucun cassé). `archive/design/app-linux/` n'a rien à déplacer.
 - `android/translations.xlsx` (modifié par un outil de build) n'est pas commité.
 
 ### Préparation de l'essai

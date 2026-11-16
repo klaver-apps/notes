@@ -1,11 +1,11 @@
 # Nouveau design de l'app PC (menu à gauche, onglets d'éditeurs)
 
-> Mise en œuvre de la maquette `design/app-linux/maquette.html` (piste G, commit `3e084585`) dans l'app Linux (`:desktop`, Compose
+> Mise en œuvre de la maquette `archive/design/app-linux/maquette.html` (piste G, commit `3e084585`) dans l'app Linux (`:desktop`, Compose
 > Desktop sur Ardoise). `maquette.dc.html` est la même maquette au format du canevas Design de claude.ai, d'où elle vient.
 
 ## Suivi des sous-étapes
 
-Découpage du 14/11/2026 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur design/app-linux/implementation.md`,
+Découpage du 14/11/2026 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur archive/design/app-linux/implementation.md`,
 dans une nouvelle session ; un sous-agent à la fois (seul parallélisme sûr : 03 à côté de 01-02, fichiers disjoints). Statuts : `todo`,
 `ongoing`, `done`, `canceled`.
 
@@ -23,6 +23,17 @@ dans une nouvelle session ; un sous-agent à la fois (seul parallélisme sûr : 
 | [09b Retouches après l'essai](implementation/09b-retouches-essai.md) | anneaux de focus seulement au clavier, enregistrements audio avec forme d'onde et bouton lecture | `done` | anneau de focus seulement après Tab (`LocalInputModeManager`, `ArdoiseFocusRingTest`), enregistrement avec forme d'onde (`ardoise_ic_waveform` dans Commons) et bouton lecture ; 4 choix à vérifier | `sonnet` / `high` |
 | [10 Revue finale](implementation/10-revue-finale.md)                | revue complète sans contexte, rapport                                                                    | `done` | [rapport](implementation/10-rapport-revue.md) : tout vert (850 tests, 113 images inchangées, site) ; aucun bloquant, 2 à corriger (`translations.xlsx` à committer, course de `Thumbnails`), 7 remarques | `opus` / `high`   |
 | [11 Corrections de la revue](implementation/11-corrections-revue.md) | translations.xlsx, Ctrl+W en fenêtre étroite, anneau audio, onglet fermé à la corbeille, titre à 30 sp | `done` | Ctrl+W sans effet quand l'éditeur est caché, anneau de focus de la rangée audio, onglet fermé à la corbeille faite par l'utilisateur, titre à 30 sp (`DocumentTitle` dans Commons `362f3acad`) ; 858 tests, 34 images ; 5 choix à vérifier | `sonnet` / `high` |
+
+## Bilan final (17/11/2026)
+
+Chantier clos : sous-étapes 01 à 11 faites (09b et 11 ajoutées après l'essai et la revue), essai validé par l'utilisateur sur son
+bureau, revue sans anomalie bloquante (`implementation/10-rapport-revue.md`), corrections décidées avec lui faites en 11. Documents
+archivés ici (`archive/design/app-linux/`) le 17/11/2026 ; la documentation vivante est dans `docs/agent/` et le site.
+
+- **Non essayé en vrai** : la synchro avec le Pixel 7 sur le nouveau cadre (points 25 à 28 de l'essai), couverte par les tests.
+- **Laissé de côté, décision de l'utilisateur** : miniature gardée après `forget` dans `main/Thumbnails.kt` (défaut ancien, vu à la
+  lecture, sans test) ; fragilité de `MainScreenScreenshotTest > selectionLight` ; barre d'outils de l'éditeur qui défile dans un
+  panneau étroit.
 
 ## Objectif
 

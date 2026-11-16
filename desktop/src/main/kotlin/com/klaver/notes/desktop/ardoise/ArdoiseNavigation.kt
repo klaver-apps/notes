@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toUpperCase
 
 /*
- * Composants du menu de navigation à gauche de l'app PC (maquette `design/app-linux/maquette.html`,
+ * Composants du menu de navigation à gauche de l'app PC (maquette `archive/design/app-linux/maquette.html`,
  * classes `.nav`, `.nav.dev`, `.lblhead`, `.mini`). Ils reçoivent leurs textes en paramètre. Le PC
  * a une souris : l'état de survol est dessiné (fond `hover`), et les cibles suivent la maquette
  * (36 dp pour une ligne, 24 dp pour un petit bouton), pas les 48 dp du tactile.

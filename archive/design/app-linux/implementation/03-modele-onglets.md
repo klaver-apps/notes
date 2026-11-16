@@ -15,7 +15,7 @@ continue de marcher avec l'interface actuelle (l'éditeur affiché étant l'ongl
 1. `CLAUDE.md` : « Éditeur (desktop) », « Éditeur de listes (desktop) », « Synchronisation » (points « Note ouverte dans un éditeur
    (sous-étape 27) » et « Ordre des versions d'une note (sous-étape 28) »), « Notes masquées et verrouillage (desktop) », « Arrêt avec
    fenêtre » ; `AGENTS.md`.
-2. Ce fichier, puis `design/app-linux/implementation.md` (décisions de l'utilisateur).
+2. Ce fichier, puis `archive/design/app-linux/implementation.md` (décisions de l'utilisateur).
 3. `archive/app-linux-synchro/10-desktop-editeur-texte.md`, `27-note-ouverte-actualisee.md`, `28-relecture-note-ouverte.md`.
 4. Code : `desktop/…/desktop/editor/NoteEditor.kt` (fonction `NoteEditor` : état créé par `remember(screen)`, fermé par
    `DisposableEffect`, observation de la base), `editor/NoteEditorState.kt`, `editor/EditorStore.kt`, `main/MainModel.kt` (`Screen.Editor`,
@@ -100,7 +100,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part
