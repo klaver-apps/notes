@@ -10,26 +10,48 @@ The Linux app works like Notes on your phone, with a mouse and a keyboard. This 
 
 ## The main window
 
-- The overview has the **Notes** and **Lists** tabs, a search bar and the chips of your labels, as on the phone. Once a note has a reminder, a **Reminders** chip opens the list of your reminders, as on the phone.
-- The menu **⋮** of the search bar opens **Edit labels**, **Archived**, **Deleted**, **Hidden notes** and **Settings**. The view button next to it chooses the grid or the list and the sort order, which are kept in the settings.
+The window has three zones: the **menu** on the left, the **column of the notes** in the middle and the **editor** on the right, where each open note has its own tab.
+
+- The **menu** lists **Notes**, **Lists** and, once a note has a reminder, **Reminders**, each with its count. Under **Labels** come your labels, one line each, with their count. At the bottom are **Archived**, **Bin**, **Hidden notes** and **Settings**, then one line for each paired phone, which says in a word whether it is up to date, synchronising (with the progress of a large file), not connected or to check. A click on that line opens the **Devices** screen. The line of the screen you are on is highlighted.
+- Next to **Labels**, the **+** button creates a label, the pencil opens the management of the labels and the arrow folds or unfolds the list of labels (the choice is kept). A right click on a label opens its menu: **Rename**, **Hide from home**, **Edit labels** and **Delete**; the Menu key or Shift+F10 opens it when the line has the focus.
+- The **column** shows the name of the screen, the **New note** button (or **New list**, on **Lists** and on the screen of a label), the search bar, the buttons that switch between the grid and the list, and the sort order, which are kept in the settings. The card of the note open in the editor is outlined.
 - **Select notes** with a right click or Ctrl+click; Shift+click selects a range. The selection menu pins, colors, labels, archives, deletes, hides or exports the selected notes.
+- **Settings**, **Devices** and the management of the labels take the place of the column and of the editor; the menu stays on the left. The open notes keep their tabs, and are saved when you leave them.
 - Most actions show **Undo** for a few seconds after them.
+
+Nothing needs refreshing by hand. The counts, the labels, the state of your phone, the cards and the open tabs follow what you do and what the phone changes: a note created or edited on the phone appears within a second or so, and a label renamed on the phone is renamed in the menu, also when you are looking at it. The line of the dates in a note (**Modified just now**, then the time, then **yesterday**) is read again as time passes.
+
+### A narrow window
+
+The window opens at 1280 × 680 pixels. When it is narrower than about 1070 pixels, the menu folds to its icons (the name of each line appears when the pointer rests on it). When there is no room for the column and the editor side by side, the editor takes the place of the column; a line of the menu, **Back** or a search brings the column back, and opening a note brings the editor back. The open tabs stay open all the while.
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+N | New note in the current tab (Ctrl+Shift+N: the other type, list or note) |
+| Ctrl+N | New note (Ctrl+Shift+N: the other type, list or note) |
 | Ctrl+F | Search |
-| Ctrl+1 / Ctrl+2 | Notes tab / Lists tab |
+| Ctrl+1 / Ctrl+2 | Notes / Lists |
 | Ctrl+A | Select all the notes of the screen |
 | Delete | Delete the selected notes |
 | Ctrl+Z | Undo the last action (while **Undo** is shown) |
-| Escape | Leave the selection or the search, or go back |
+| Escape | Leave the selection or the search, or go back. It never closes a tab |
 | Alt+← | Go back |
 | Ctrl+Q | Quit Notes (see [System tray](./installation.mdx#system-tray-and-closing-the-window)) |
 
+## Tabs
+
+Opening a note from a card, a link or a notification opens it in a **tab** above the editor, and the other open notes stay in their tabs. A note is open in one tab at most: opening it again shows its tab. A new note is created in a new tab.
+
+- Click a tab to show it; the **×** of the tab, a middle click on it, or Ctrl+W closes it.
+- Ctrl+Tab and Ctrl+Page Down show the next tab, Ctrl+Shift+Tab and Ctrl+Page Up the previous one, going round. These shortcuts work on the screens that list notes, not in the settings.
+- A note is saved when you leave its tab, so that nothing waits to be saved in a tab you do not see. Closing the window, or quitting Notes with Ctrl+Q, saves all the tabs. Notes does not reopen the tabs the next time it starts.
+- A note changed on the phone while it is open in a tab you are not looking at is updated in its tab, and what you typed there is kept.
+- The tabs of the hidden notes close, saved, when these are locked again (see [Hidden Notes and App Lock](./hidden-notes.mdx)).
+
 ## The editor
 
-The editor has the same top bar (back, pin, menu **⋮**) and bottom bar (text formatting **Aa**, colors, **+** for attachments, undo, redo) as on the phone. A note is saved one second after your last change, when you leave it, and with Ctrl+S. A new note is only created once you type something in it.
+Above the note, the toolbar has: undo and redo; bold, italic, strikethrough, monospace and link (for a note); pin; **Reminder…**; **Change color**; **Attach…** (images, files, audio recording, **Link Note**); and the menu **⋮** (search in the note, labels, convert, export, archive, hide, delete, and the actions of the lists). Without a selection, the formatting buttons apply to the word under the cursor. The note itself is on the color of the note, with the dates, the title, the labels (a click opens the dialog of the labels, a right click offers **Remove**, with **Undo**), then the text or the list.
+
+A note is saved one second after your last change, when you leave its tab, and with Ctrl+S. A new note is only created once you type something in it; it starts with the cursor in the title.
 
 | Shortcut | Action |
 | --- | --- |
@@ -41,9 +63,11 @@ The editor has the same top bar (back, pin, menu **⋮**) and bottom bar (text f
 | Ctrl+Z / Ctrl+Shift+Z or Ctrl+Y | Undo / redo |
 | Ctrl+F | Search in the note |
 | Ctrl+S | Save now |
-| Escape | Close the search or the panel, then the editor |
+| Ctrl+W | Close the tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Escape | Close the search or the colors, then take the keyboard out of the text. It never closes the tab |
 
-Ctrl+click on a link opens it. Placing the cursor in a link shows a bubble to open, copy, change or remove it. **Link Note** (under **+**) adds a link to another note.
+Ctrl+click on a link opens it. Placing the cursor in a link shows a bubble to open, copy, change or remove it. **Link Note** (under **Attach…**) adds a link to another note.
 
 ## Lists
 
@@ -62,7 +86,7 @@ With the mouse, drag an item by its handle (shown when the pointer is over it). 
 
 ## Attachments
 
-The **+** button of the editor adds images, files and audio recordings. You can also drop files from your file manager onto the editor.
+The **Attach…** button of the editor adds images, files and audio recordings. You can also drop files from your file manager onto the editor.
 
 - Images are shown above the title; a click opens them full size.
 - Files are listed under the title; a click opens them with the application of your desktop.
@@ -73,7 +97,7 @@ Attachments are stored encrypted. A file you open with another application is de
 
 ## Settings
 
-**⋮ › Settings** has the settings of the phone that make sense on a computer:
+**Settings**, at the bottom of the menu, has the settings of the phone that make sense on a computer:
 
 - **Appearance**: theme, accent color, and the language of the app (by default, the language of your session).
 - **Backups**: see [Backups on the Linux App](./backups.mdx).
