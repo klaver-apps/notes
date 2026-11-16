@@ -77,12 +77,124 @@ Aucune.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+Fait le 16/11/2026 (`desktop/`, 2 chaînes dans `android/`, pages de `docs/agent/`).
+
+### Ce qui a été fait
+
+- **Panneau** (`editor/EditorPane.kt`, nouveau) : `EditorPane(model, shown, attachments)` = barre des onglets puis l'éditeur de
+  l'onglet affiché (`key(shown.key) { NoteEditor(...) }`) ; `App.kt` (`NotesAndEditor`) l'appelle à la place de `NoteEditor`.
+  Barre : `ArdoiseTabBar` / `ArdoiseTab` de 02, un onglet par `model.editors.tabs`, icône du type (`NotesIcons.Notebook` ou
+  `ArdoiseIcons.Checklist`), titre (`tabTitle` : titre, sinon première ligne ou premier élément, sinon « Nouvelle note / liste » pour
+  une note pas encore créée, « Note / Liste vide »), clic → `editors.activate`, « × » → `editors.close`, onglet affiché à la couleur
+  de sa note. Tags `EDITOR_TAB_BAR_TAG`, `EDITOR_TAB_TAG`, `EDITOR_ACTIVE_TAB_TAG`.
+- **Barre d'outils** (`EditorToolbar` dans `NoteEditor.kt`, composants `ArdoiseToolbar`, `ArdoiseToolButton`,
+  `ArdoiseToolbarSeparator`) à la place de `EditorTopBar` (retour, titre compact, épingle, ⋮ avec les dates) et de
+  `EditorBottomBar` (« + », « Aa », couleurs, annuler, rétablir), tous deux **retirés**, comme `FormattingPanel` (« Aa »),
+  `CompactTitle`, `BarButton`, `EDITOR_BOTTOM_BAR_HEIGHT`, `EDITOR_COMPACT_TITLE_TAG`, `EDITOR_FORMAT_PANEL_TAG`,
+  `AddAttachmentButton` (remplacé par `attachmentItems`). Ordre de la maquette : annuler, rétablir | gras, italique, barré,
+  chasse fixe, lien (note seulement) — épingler (à deux états, `Keep` / `KeepFill`), « Rappel… », « Modifier la couleur » (rangée
+  des couleurs sous la barre, `ColorRow`, trait en bas), « Joindre… » (`EDITOR_ADD_TAG`), ⋮. La barre lit les couleurs « lisibles
+  sur la note » (`LocalArdoiseColors provides noteColors`), ses menus gardent celles de la fenêtre. La recherche dans la note
+  (Ctrl+F) prend la place de la barre (`EditorSearchBar` refait sur `ArdoiseToolbar`, 50 dp, boutons de 32 dp).
+- **Où va chaque fonction d'avant** :
+
+  | Avant | Maintenant |
+  | ----- | ---------- |
+  | « Retour » (barre du haut) | « × » de l'onglet (et Échap, inchangé) |
+  | titre compact quand le titre défile | retiré : l'onglet porte le titre |
+  | épingler (barre du haut) | bouton épingle de la barre d'outils (actif quand épinglée) |
+  | dates (en-tête du menu ⋮) | ligne des dates en haut du document (`EDITOR_DATES_TAG`) |
+  | ⋮ « Rappel… » | bouton « Rappel… » de la barre (pas dans la corbeille, inactif pour une note neuve vide) |
+  | ⋮ rechercher, libellés, convertir, exporter, archiver, masquer, supprimer, actions des listes, restaurer, supprimer définitivement | ⋮ de la barre, inchangés |
+  | « Aa » : gras, italique, barré, chasse fixe | boutons de style de la barre (actifs quand la sélection a le style) |
+  | « Aa » : « Lien… » | bouton lien de la barre (Ctrl+K) |
+  | « Aa » : « Lier une note » | menu « Joindre… » (comme avant dans « + ») |
+  | « Aa » : « Effacer la mise en forme » | ⋮ « Effacer la mise en forme (Ctrl+M) » (note seulement) |
+  | « Aa » : « Sélectionner le mot » | fondu dans les boutons de style : sans sélection, ils s'appliquent au mot du curseur |
+  | barre du bas : couleurs | bouton « Modifier la couleur » (rangée sous la barre, Échap la ferme) |
+  | barre du bas : « + » (images, fichier, enregistrement, « Lier une note ») | « Joindre… » (même menu) |
+  | barre du bas : annuler, rétablir | à gauche de la barre d'outils |
+  | clic sur une étiquette : « Retirer » avec « Annuler » | clic : dialogue des étiquettes (demandé par ce fichier) |
+
+- **Document** : colonne centrée de `readingMaxWidth` (640 dp, marges comprises, comme `.doc` en `border-box`), marge du document
+  `space10` (36 → 40) obtenue par `DOC_MARGIN` (`space4`) + la marge `space6` de chaque champ, `space8` en haut. Ordre : images
+  (pager, en haut, comme avant au-dessus du titre), dates (`subtext`, `inkSecondary` ou encre de la note à 72 %, absente pour une note
+  pas encore créée), titre (`titleStyle()` gardé, marge basse `space4`), fichiers, progression d'une liste, rappel puis étiquettes
+  (`ArdoiseLabelChip`, `ArdoiseAddChip` « + Libellé » ; clic : dialogue ; marge basse `space8`), texte ou liste, enregistrements.
+  Fond : couleur de la note sur tout le panneau ; **sans couleur, `colors.surface`** (avant `colors.bg`).
+- **Ardoise** : `ArdoiseLabelChip` reçoit `containerColor` / `contentColor` (défauts inchangés : galerie identique) pour les
+  étiquettes sur une note de couleur (lavis de l'encre, comme avant).
+- **Chaînes** (`values`, `values-fr`, bloc « Éditeur de l'app PC ») : `desktop_close_tab` (« Fermer « %1$s » » / “Close “%1$s””),
+  `desktop_attach` (« Joindre… » / “Attach…”). « Modifier la couleur », « Rappel… », « Plus d'options », « Épingler » /
+  « Désépingler » : chaînes existantes.
+- **Snackbar** : plus de décalage au-dessus d'une barre du bas (`App.kt`, toujours `space4`).
+- **Tests** : helper `closeShownTab()` (`EditorTesting.kt`, le « × » de l'onglet affiché) à la place de « Retour » dans
+  `NoteEditorScreenTest`, `EditorTabsScreenTest`, `EditorAttachmentsScreenTest`, `ListEditorScreenTest`, `MainScreenTest`.
+  `NoteEditorScreenTest` : `theToolbarFormatsTheWordOfTheCursorOrTheSelectionAndMakesALink` (remplace le test du panneau),
+  `aListHasNoButtonOfTheStyles`, `pinAndLabelsFromTheirChips` (remplace `pinLabelsAndUndoOfALabelTakenAway`),
+  `theDatesOfTheNoteAreAtTheTopOfItsDocument`, `escapeClosesTheColoursThenTheEditor` (remplace le test du panneau « Aa »),
+  `linkNoteMakesALinkToTheNoteChosen` par « Joindre… », `aClickInALongNoteDoesNotMoveIt` sans le titre compact (défilement de 20
+  au lieu de 10 : le document commence plus bas). `RemindersScreenTest` : « Rappel… » de la barre. Un premier essai a montré une
+  régression vraie, corrigée : le pager d'images composé seulement avec des images ne montrait plus les images ajoutées (« 2/2 »,
+  `imagesChosenJoinTheNote`) ; il est de nouveau composé sans images.
+- **Images** : `Editor_*`, `List_*`, `Attachments_*`, `Reminders_*` (éditeur) refaites et regardées une à une ou par planches ;
+  nouvelles : `Editor_tabs_{light,dark}` (trois onglets), `Editor_menu_dark` (⋮ ouvert sur une note de couleur),
+  `Editor_attach_light` ; retirée : `Editor_formatting_dark` (le panneau « Aa » n'existe plus) ; `Editor_formatting_light` montre
+  maintenant le bouton gras actif.
+- **Documentation** : `docs/agent/desktop-editeur.md` (panneau, barre, document, Échap, tests), `desktop-pieces-jointes.md`
+  (« Joindre… »), `desktop-rappels.md` (bouton « Rappel… »).
+
+### Vérifications
+
+Avec `export JAVA_HOME=~/android-studio/jbr`, le 16/11/2026 : `./gradlew :desktop:test :desktop:verifyRoborazziJvm
+:desktop:check ktfmtCheck --continue` vert (**810 tests, 0 échec**). `captureWindow -Pcapture.sampleData -Pcapture.note=…01
+-Pcapture.theme=dark` (base de capture vide) regardée : onglet, barre d'outils, dates, titre, étiquettes et texte comme la maquette,
+panneau à la couleur de la note. Non essayé dans la vraie fenêtre au clavier et à la souris (couvert par les tests hors écran).
+
+**Statut** : `done`, commit indiqué par le rapport (message « feat: panneau de l'éditeur de l'app PC (sous-étape 06 du nouveau
+design) »).
+
+### Pour la suite
+
+- **07** : raccourcis des onglets (Ctrl+Tab, Ctrl+W…) à brancher sur `editors.activateNext/Previous/closeActive` ; les boutons de la
+  barre sont tous branchés. Un menu contextuel sur une étiquette (« Retirer » avec « Annuler », `NoteEditorState.removeLabel`, qui
+  n'est plus appelé par l'interface) serait le moyen de retrouver le retrait direct, si l'utilisateur le veut.
+- **08** : la ligne des dates lit `model.clock()` à la composition (« Modifié à 08:00 ») ; elle suit `note.modifiedTimestamp` mais pas
+  le passage du temps (« à l'instant » reste tant que rien ne recompose). Les titres des onglets suivent déjà `tab.note`.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+1. **Fond d'une note sans couleur : `surface`** (comme `.pane` de la maquette et la carte de la note) au lieu de `bg` d'avant. Où :
+   `background` de `NoteEditorScreen` (`NoteEditor.kt`) et `containerColor` de l'onglet (`EditorPane.kt`).
+2. **Boutons de style sans sélection** : ils s'appliquent au mot du curseur (l'ancien « Sélectionner le mot » du panneau « Aa », puis
+   le style, en un clic) quand le texte a le focus ; sinon ils ne font que lui rendre le focus. Les raccourcis (Ctrl+B…) restent
+   sans effet sans sélection, comme avant. Les boutons sont toujours actifs (la maquette ne les grise pas), et « allumés » quand la
+   sélection a le style. Où : `onSelection` (`NoteEditor.kt`).
+3. **« Effacer la mise en forme »** dans le menu ⋮ (avec le même repli sur le mot) et non en 6ᵉ bouton : la maquette en a 5 et la
+   barre déborde déjà à 420 dp. Où : `editorMenu`.
+4. **« Lier une note »** dans le menu « Joindre… » (comme dans l'ancien « + »), présent même sans pièces jointes possibles pour une
+   note. Où : `AttachButton`.
+5. **Pour une liste**, les boutons de style et leur séparateur sont **cachés** (pas grisés). Où : `EditorToolbar`.
+6. **« Rappel… »** quitte le menu ⋮ pour la barre ; absent dans la corbeille ; inactif pour une note neuve vide (comme l'entrée du
+   menu d'avant). « Libellés… » reste dans le ⋮ en plus de la puce « + Libellé ».
+7. **Couleurs** : le bouton ouvre la rangée des couleurs **sous la barre d'outils** (l'ancienne rangée, déplacée), pas un menu
+   flottant ; Échap la ferme, puis l'onglet. Où : `colorsOpen`, `ColorRow`.
+8. **Clic sur une étiquette du document : dialogue des étiquettes** (ce fichier le demande) ; le « Retirer » direct avec « Annuler »
+   disparaît (le retrait se fait dans le dialogue, sans « Annuler »). Voir « Pour la suite » (07) pour le retrouver en menu
+   contextuel.
+9. **Dates** : en haut du document, sous les images, en `subtext` gris (encre de la note à 72 % sur une couleur) ; aucune ligne pour
+   une note pas encore créée.
+10. **Panneau étroit** (420 dp) : les boutons de gauche (annuler… lien) défilent sous ceux de la note, qui restent visibles ; un
+    bouton peut être à moitié caché (`Editor_narrow_light`). Autre option : passer les styles dans un menu sous une largeur donnée.
+11. **Titre compact retiré** (l'onglet porte le titre), et avec lui la progression d'une liste dans la barre quand on fait défiler.
+12. **Titre d'un onglet sans titre** : première ligne du texte (premier élément d'une liste), sinon « Nouvelle note » / « Nouvelle
+    liste » tant qu'elle n'est pas créée, sinon « Note vide » / « Liste vide ». Nom de fermeture « Fermer « titre » »
+    (`desktop_close_tab`). Où : `tabTitle`.
+13. **Focus** : annuler, rétablir, les styles et « Modifier la couleur » ne prennent pas le focus (la sélection du texte reste,
+    comme avant) ; épingler, « Rappel… », « Joindre… » et ⋮ se prennent au clavier (Tab).
+14. **Recherche dans la note** à la place de la barre d'outils (comme avant à la place de la barre du haut).
+15. **Taille du titre** : 20 sp gardés (`titleStyle()`, choix de 01) au lieu des 30 de la maquette.

@@ -37,6 +37,7 @@ import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
 import com.klaver.notes.desktop.editor.awaitTag
+import com.klaver.notes.desktop.editor.closeShownTab
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
@@ -229,7 +230,7 @@ class MainScreenTest {
             awaitCard(meeting)
             onNodeWithTag(NEW_NOTE_TAG).performClick()
             onNodeWithTag(EDITOR_TITLE_TAG).performTextInput("Nouvelle idée")
-            onNodeWithContentDescription("Retour").performClick()
+            closeShownTab()
             awaitText("Nouvelle idée")
             val created = runBlocking {
                 data.database.read { allNotes() }
@@ -248,7 +249,7 @@ class MainScreenTest {
             val count = runBlocking { data.database.read { noteCount() } }
             onNodeWithTag(NEW_NOTE_TAG).performClick()
             onNodeWithTag(EDITOR_TITLE_TAG).assertIsDisplayed()
-            onNodeWithContentDescription("Retour").performClick()
+            closeShownTab()
             awaitCard(meeting)
             waitForIdle()
             assertEquals(count, runBlocking { data.database.read { noteCount() } })

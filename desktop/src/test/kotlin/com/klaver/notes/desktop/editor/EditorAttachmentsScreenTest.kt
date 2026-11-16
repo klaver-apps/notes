@@ -90,7 +90,7 @@ class EditorAttachmentsScreenTest {
     }
 
     private fun ComposeUiTest.leave(model: MainModel) {
-        onNodeWithContentDescription("Retour").performClick()
+        closeShownTab()
         waitForIdle()
         assertTrue(model.writes.awaitAll(TIMEOUT))
     }

@@ -7,9 +7,15 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performClick
 import com.klaver.notes.desktop.NotesWindow
 import com.klaver.notes.desktop.attachments.AudioDevices
 import com.klaver.notes.desktop.attachments.LocalAudioDevices
@@ -100,3 +106,13 @@ internal fun ComposeUiTest.awaitTag(tag: String) =
     waitUntil(timeoutMillis = TIMEOUT) {
         onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     }
+
+/** The "×" of the tab shown: it closes the tab (and so the editor of its note). */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.closeShownTab() {
+    onNode(
+            hasAnyAncestor(hasTestTag(EDITOR_ACTIVE_TAB_TAG)) and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        )
+        .performClick()
+}

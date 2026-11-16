@@ -3,7 +3,7 @@
 > Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/reminders/` et `integration/DesktopNotifications.kt`. Mêmes rappels qu'Android :
-menu ⋮ « Rappel… » de l'éditeur, pastille sous le titre, entrée « Rappels » du menu de gauche (avec leur nombre) dès qu'une note a un rappel
+bouton « Rappel… » de la barre d'outils de l'éditeur, pastille sous le titre (avec les étiquettes), entrée « Rappels » du menu de gauche (avec leur nombre) dès qu'une note a un rappel
 (`Screen.Reminders` : à venir, passés, tous), rappel sur les cartes ; notifications du bureau (`org.freedesktop.Notifications`, par
 `integration/dbus`) à l'heure prévue, avec ou sans fenêtre (`ReminderService`, lancé par `Main.kt` sauf `--headless` et capture).
 

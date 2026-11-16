@@ -1,0 +1,106 @@
+package com.klaver.notes.desktop.editor
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoiseTab
+import com.klaver.notes.desktop.ardoise.ArdoiseTabBar
+import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.attachments.NoteAttachments
+import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.noteColor
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.desktop_close_tab
+import com.klaver.notes.desktop.resources.empty_list
+import com.klaver.notes.desktop.resources.empty_note
+import com.klaver.notes.desktop.resources.new_list
+import com.klaver.notes.desktop.resources.new_note
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteType
+import org.jetbrains.compose.resources.stringResource
+
+/** Tags for the tests: the bar of the tabs, a tab, the tab shown. */
+const val EDITOR_TAB_BAR_TAG = "editor-tabs"
+const val EDITOR_TAB_TAG = "editor-tab"
+const val EDITOR_ACTIVE_TAB_TAG = "editor-tab-active"
+
+/**
+ * The panel of the editor (nouveau design, sous-étape 06): the bar of the tabs of the notes open
+ * ([MainModel.editors]), then the editor of the tab [shown]. A click on a tab shows it (the one
+ * left is saved), its "×" closes it. The tab shown has the colour of its note, as the editor under
+ * it.
+ */
+@Composable
+fun EditorPane(model: MainModel, shown: EditorTab, attachments: NoteAttachments?) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        EditorTabBar(model, shown)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            key(shown.key) { NoteEditor(model, shown, attachments) }
+        }
+    }
+}
+
+@Composable
+private fun EditorTabBar(model: MainModel, shown: EditorTab) {
+    val tabs by model.editors.tabs.collectAsState()
+    val colors = ArdoiseTheme.colors
+    ArdoiseTabBar(modifier = Modifier.testTag(EDITOR_TAB_BAR_TAG)) {
+        tabs.forEachIndexed { index, tab ->
+            // Each tab reads its note: it follows what is typed and what the database receives
+            val note = tab.note
+            val title = tabTitle(note, isNew = tab.noteId == null)
+            val selected = tab.key == shown.key
+            ArdoiseTab(
+                title = title,
+                icon =
+                    if (note.type == NoteType.LIST) ArdoiseIcons.Checklist else NotesIcons.Notebook,
+                selected = selected,
+                onSelect = { model.editors.activate(tab) },
+                onClose = { model.editors.close(tab) },
+                closeLabel = stringResource(Res.string.desktop_close_tab, title),
+                containerColor = noteColor(note.color, colors.isDark, colors.surface),
+                first = index == 0,
+                modifier =
+                    Modifier.testTag(if (selected) EDITOR_ACTIVE_TAB_TAG else EDITOR_TAB_TAG),
+            )
+        }
+    }
+}
+
+/**
+ * The name of a tab: the title of its note, else its first line (the first item of a list), else
+ * "New note" for a note not created yet and "Empty note" for one without text (as its card).
+ */
+@Composable
+internal fun tabTitle(note: Note, isNew: Boolean): String {
+    note.title
+        .trim()
+        .takeIf { it.isNotEmpty() }
+        ?.let {
+            return it
+        }
+    val firstLine =
+        if (note.type == NoteType.LIST) note.items.firstOrNull { it.body.isNotBlank() }?.body
+        else note.body.lineSequence().firstOrNull { it.isNotBlank() }
+    firstLine?.trim()?.let {
+        return it
+    }
+    val list = note.type == NoteType.LIST
+    return stringResource(
+        when {
+            isNew && list -> Res.string.new_list
+            isNew -> Res.string.new_note
+            list -> Res.string.empty_list
+            else -> Res.string.empty_note
+        }
+    )
+}

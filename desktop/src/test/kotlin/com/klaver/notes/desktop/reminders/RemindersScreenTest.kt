@@ -160,8 +160,8 @@ class RemindersScreenTest {
             val meeting = MainTestData.id("Réunion d'équipe")
             showEditorWindow(data) { open(it, meeting) }
             awaitTag(EDITOR_TITLE_TAG)
-            onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText(text(Res.string.action_reminder)).performClick()
+            // "Reminder…" of the toolbar of the editor
+            onNodeWithContentDescription(text(Res.string.action_reminder)).performClick()
             awaitText(text(Res.string.add_reminder))
             onNodeWithText(text(Res.string.save)).performClick()
             waitUntil(timeoutMillis = TIMEOUT) { note(meeting).reminders.isNotEmpty() }

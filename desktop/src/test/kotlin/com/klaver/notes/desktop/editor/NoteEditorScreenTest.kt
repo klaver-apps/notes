@@ -8,13 +8,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -45,6 +46,7 @@ import com.klaver.notes.desktop.main.awaitText
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteSpan
+import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -97,7 +99,7 @@ class NoteEditorScreenTest {
 
     /** Leaves the editor and waits for its last save. */
     private fun ComposeUiTest.leave(model: MainModel) {
-        onNodeWithContentDescription("Retour").performClick()
+        closeShownTab()
         waitForIdle()
         assertTrue(model.writes.awaitAll(TIMEOUT))
     }
@@ -142,31 +144,49 @@ class NoteEditorScreenTest {
         }
 
     @Test
-    fun thePanelFormatsTheSelectionAndMakesALink() =
+    fun theToolbarFormatsTheWordOfTheCursorOrTheSelectionAndMakesALink() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val id = runBlocking { data.database.createNote(Note(body = "Voir le site")).id }
             val model = open(id)
-            onNodeWithContentDescription("Mise en forme").performClick()
-            awaitTag(EDITOR_FORMAT_PANEL_TAG)
-            // Without a selection, the styles are off and "Select word" is offered
-            onNodeWithContentDescription("Gras").assertIsNotEnabled()
-            onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(8))
-            onNodeWithText("Sélectionner le mot").performClick()
-            waitForIdle()
-            onNodeWithContentDescription("Gras").assertIsEnabled().assertIsOff()
-            onNodeWithContentDescription("Gras").performClick()
-            onNodeWithContentDescription("Gras").assertIsOn()
+            onNodeWithContentDescription("Gras (Ctrl+B)").assertIsNotSelected()
+            // Without a selection, the word of the cursor ("Select word" of the "Aa" panel of
+            // before)
+            onNodeWithTag(EDITOR_BODY_TAG).performClick()
+            onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(10))
+            onNodeWithContentDescription("Gras (Ctrl+B)").performClick()
+            onNodeWithContentDescription("Gras (Ctrl+B)").assertIsSelected()
+            onNodeWithTag(EDITOR_BODY_TAG).assertIsFocused()
+            // A selection: the style on it, as Ctrl+I
+            onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(0, 4))
+            onNodeWithContentDescription("Italique (Ctrl+I)").performClick()
+            onNodeWithContentDescription("Italique (Ctrl+I)").assertIsSelected()
             // "Link…": the selected text with an address
-            onNodeWithText("Lien…").performClick()
+            onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(8, 12))
+            onNodeWithContentDescription("Lien… (Ctrl+K)").performClick()
             onNodeWithText("Éditer le lien").assertIsDisplayed()
             onNodeWithTag(LINK_URL_FIELD_TAG).performTextInput("https://example.org")
             onNodeWithText("Enregistrer").performClick()
             waitForIdle()
             leave(model)
             assertEquals(
-                listOf(NoteSpan(8, 12, bold = true, link = true, linkData = "https://example.org")),
-                note(id)!!.note.spans,
+                listOf(
+                    NoteSpan(0, 4, italic = true),
+                    NoteSpan(8, 12, bold = true, link = true, linkData = "https://example.org"),
+                ),
+                note(id)!!.note.spans.sortedBy { it.start },
             )
+        }
+
+    /** A list has no styles: the toolbar has none of their buttons. */
+    @Test
+    fun aListHasNoButtonOfTheStyles() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            open(MainTestData.id("Courses de la semaine"))
+            onNodeWithContentDescription("Annuler (Ctrl+Z)").assertIsDisplayed()
+            assertTrue(
+                onAllNodesWithContentDescription("Gras (Ctrl+B)").fetchSemanticsNodes().isEmpty()
+            )
+            onNodeWithContentDescription("Modifier la couleur").assertIsDisplayed()
         }
 
     @Test
@@ -227,7 +247,7 @@ class NoteEditorScreenTest {
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == readings }
             assertEquals(listOf(id, readings), model.editors.tabs.value.map { it.noteId })
             // Back closes it: the first note again
-            onNodeWithContentDescription("Retour").performClick()
+            closeShownTab()
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == id }
             assertEquals(listOf(id), model.editors.tabs.value.map { it.noteId })
         }
@@ -238,7 +258,8 @@ class NoteEditorScreenTest {
             val id = runBlocking { data.database.createNote(Note(body = "Voir ")).id }
             val model = open(id)
             onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(5))
-            onNodeWithContentDescription("Mise en forme").performClick()
+            // "Attach…" of the toolbar
+            onNodeWithContentDescription("Joindre…").performClick()
             onNodeWithText("Lier une note").performClick()
             onNodeWithText("Sélectionnez une note").assertIsDisplayed()
             onNode(hasSetTextAction() and hasText("Rechercher")).performTextInput("Lectures")
@@ -301,31 +322,52 @@ class NoteEditorScreenTest {
         }
 
     @Test
-    fun pinLabelsAndUndoOfALabelTakenAway() =
+    fun pinAndLabelsFromTheirChips() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = open(meeting)
-            // Pinned: "Unpin"
-            onNodeWithContentDescription("Désépingler").performClick()
-            onNodeWithContentDescription("Épingler").assertIsDisplayed()
+            // Pinned: "Unpin", on
+            onNodeWithContentDescription("Désépingler").assertIsSelected().performClick()
+            onNodeWithContentDescription("Épingler").assertIsDisplayed().assertIsNotSelected()
             // "+ Label": the labels dialog, a label given
             onNodeWithTag(EDITOR_ADD_LABEL_TAG).performClick()
             // In the dialog (the menu of the window has a row of this label too)
             onNode(hasText("Voyage") and hasAnyAncestor(isDialog())).performClick()
             onNodeWithText("Fermer").performClick()
             awaitTag(EDITOR_LABEL_TAG + "Voyage")
-            // A tag clicked: "Remove", then "Undo" of the snackbar
+            // A label clicked: the same dialog, where it is taken away
             onNodeWithTag(EDITOR_LABEL_TAG + "Travail").performClick()
-            onNodeWithText("Retirer").performClick()
-            awaitText("« Travail » retiré de la note")
+            onNode(hasText("Travail") and hasAnyAncestor(isDialog())).performClick()
+            onNodeWithText("Fermer").performClick()
             waitUntil(timeoutMillis = TIMEOUT) {
                 onAllNodesWithTag(EDITOR_LABEL_TAG + "Travail").fetchSemanticsNodes().isEmpty()
             }
-            onNodeWithText("Annuler").performClick()
-            awaitTag(EDITOR_LABEL_TAG + "Travail")
             leave(model)
             val saved = note(meeting)!!.note
             assertFalse(saved.pinned)
-            assertEquals(listOf("Travail", "Voyage"), saved.labels)
+            assertEquals(listOf("Voyage"), saved.labels)
+        }
+
+    /** The dates of the note are at the top of its document; a new note has none yet. */
+    @Test
+    fun theDatesOfTheNoteAreAtTheTopOfItsDocument() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = open(meeting)
+            val dates = onNodeWithTag(EDITOR_DATES_TAG, useUnmergedTree = true)
+            dates.assertIsDisplayed()
+            assertTrue(
+                dates.fetchSemanticsNode().positionInRoot.y <
+                    onNodeWithTag(EDITOR_TITLE_TAG).fetchSemanticsNode().positionInRoot.y
+            )
+            onNodeWithText("· Créé le", substring = true, useUnmergedTree = true)
+                .assertIsDisplayed()
+            runOnIdle { model.newNote(NoteType.NOTE) }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.tabs.value.size == 2 }
+            waitForIdle()
+            assertTrue(
+                onAllNodesWithTag(EDITOR_DATES_TAG, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .isEmpty()
+            )
         }
 
     @Test
@@ -385,13 +427,11 @@ class NoteEditorScreenTest {
             open(readings)
             onNodeWithTag(EDITOR_CONTENT_TAG).performMouseInput {
                 moveTo(center)
-                scroll(10f)
+                scroll(20f)
             }
             waitForIdle()
             val before = onNodeWithTag(EDITOR_BODY_TAG).fetchSemanticsNode().positionInRoot
             assertTrue(before.y < 0f)
-            // The title went away: it is in the top bar
-            awaitTag(EDITOR_COMPACT_TITLE_TAG)
             onNodeWithTag(EDITOR_BODY_TAG).performMouseInput { click(Offset(100f, 200f)) }
             mainClock.advanceTimeBy(1_000)
             waitForIdle()
@@ -399,15 +439,16 @@ class NoteEditorScreenTest {
         }
 
     @Test
-    fun escapeClosesThePanelThenTheEditor() =
+    fun escapeClosesTheColoursThenTheEditor() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = open(meeting)
-            onNodeWithContentDescription("Mise en forme").performClick()
-            awaitTag(EDITOR_FORMAT_PANEL_TAG)
+            onNodeWithContentDescription("Modifier la couleur").performClick()
+            awaitTag(EDITOR_COLOR_ROW_TAG)
+            onNodeWithContentDescription("Modifier la couleur").assertIsSelected()
             onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(0))
             onNodeWithTag(EDITOR_BODY_TAG).performKeyInput { pressKey(Key.Escape) }
             waitUntil(timeoutMillis = TIMEOUT) {
-                onAllNodesWithTag(EDITOR_FORMAT_PANEL_TAG).fetchSemanticsNodes().isEmpty()
+                onAllNodesWithTag(EDITOR_COLOR_ROW_TAG).fetchSemanticsNodes().isEmpty()
             }
             assertEquals(meeting, model.editors.active.value?.noteId)
             onNodeWithTag(EDITOR_BODY_TAG).performKeyInput { pressKey(Key.Escape) }

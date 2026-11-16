@@ -53,9 +53,8 @@ import com.klaver.notes.desktop.ardoise.showUndoSnackbar
 import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.NotesStorage
-import com.klaver.notes.desktop.editor.EDITOR_BOTTOM_BAR_HEIGHT
+import com.klaver.notes.desktop.editor.EditorPane
 import com.klaver.notes.desktop.editor.EditorTab
-import com.klaver.notes.desktop.editor.NoteEditor
 import com.klaver.notes.desktop.lock.LockProblemDialog
 import com.klaver.notes.desktop.lock.LockScreen
 import com.klaver.notes.desktop.lock.NotesLock
@@ -371,13 +370,7 @@ private fun WindowContent(
                     snackbar,
                     modifier =
                         Modifier.align(Alignment.BottomCenter)
-                            .padding(
-                                // Above the bottom bar of the editor, as Android anchors it
-                                bottom =
-                                    if (editorShown && !appLocked) {
-                                        EDITOR_BOTTOM_BAR_HEIGHT + ArdoiseDimens.space2
-                                    } else ArdoiseDimens.space4
-                            ),
+                            .padding(bottom = ArdoiseDimens.space4),
                 )
             }
         }
@@ -445,7 +438,7 @@ private fun NotesAndEditor(
                 )
             }
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                key(shown.key) { NoteEditor(model, shown, attachments) }
+                EditorPane(model, shown, attachments)
             }
         }
     }
