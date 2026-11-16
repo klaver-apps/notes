@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.NEW_NOTE_TAG
+import com.klaver.notes.desktop.main.NavigationTags
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -58,8 +59,7 @@ class NotesAppScreenshotTest {
                 runDesktopComposeUiTest(width = 720, height = 560) {
                     setContent { NotesApp(darkTheme = false, storage = data.storage, sync = sync) }
                     assertFalse(sync.state.value.pairingOpen)
-                    onNodeWithContentDescription("Plus d’options").performClick()
-                    onNodeWithText("Paramètres").performClick()
+                    onNodeWithTag(NavigationTags.SETTINGS).performClick()
                     onNodeWithText("Aucun appareil appairé").assertIsDisplayed()
                     onNodeWithText("Appareils").performClick()
                     onNodeWithText("Appareils appairés", ignoreCase = true).assertIsDisplayed()
@@ -68,9 +68,13 @@ class NotesAppScreenshotTest {
                     onNodeWithContentDescription("Retour").performClick()
                     onNodeWithText("Synchronisation", ignoreCase = true).assertIsDisplayed()
                     assertFalse(sync.state.value.pairingOpen)
-                    onNodeWithContentDescription("Retour").performClick()
+                    onNodeWithTag(NavigationTags.NOTES).performClick()
                     onNodeWithTag(NEW_NOTE_TAG).assertIsDisplayed()
                     assertFalse(sync.state.value.pairingOpen)
+                    // The row of the menu while no device is paired opens the same screen
+                    onNodeWithTag(NavigationTags.DEVICES).performClick()
+                    onNodeWithText("Appareils appairés", ignoreCase = true).assertIsDisplayed()
+                    assertTrue(sync.state.value.pairingOpen)
                 }
             } finally {
                 sync.close()

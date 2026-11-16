@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -73,26 +74,32 @@ class HiddenNotesScreenTest {
         NotesLock(auth, LockSettingsStore.inMemory(settings))
 
     @Test
-    fun theMenuOpensThemWithThePasswordAndBackLocksThem() =
+    fun theMenuOpensThemWithThePasswordAndLeavingThemLocksThem() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val lock = lock()
             showMainWindow(data, lock = lock)
             awaitCard(meeting)
             onAllNodesWithTag(NOTE_CARD_TAG + codes).assertCountEquals(0)
-            onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText("Notes masquées").performClick()
+            onNodeWithTag(NavigationTags.HIDDEN_NOTES).performClick()
             awaitCard(codes)
             onNodeWithTag(HIDDEN_NOTES_BAR_TAG).assertIsDisplayed()
+            onNodeWithTag(NavigationTags.HIDDEN_NOTES).assertIsSelected()
             onAllNodesWithTag(NOTE_CARD_TAG + meeting).assertCountEquals(0)
             assertEquals(listOf(AuthPurpose.HIDDEN_NOTES), auth.asked)
-            // Their archived notes and their bin
+            // Their archived notes and their bin, by their chips; touched again, their notes
             onNodeWithTag(HIDDEN_FOLDER_CHIP_TAG + "ARCHIVED").performClick()
             awaitCard(MainTestData.id("Journal de mai"))
-            onNodeWithContentDescription("Retour").performClick()
+            onNodeWithTag(HIDDEN_FOLDER_CHIP_TAG + "ARCHIVED").performClick()
             awaitCard(codes)
-            onNodeWithContentDescription("Retour").performClick()
+            // Another entry of the menu: locked again
+            onNodeWithTag(NavigationTags.NOTES).performClick()
             awaitCard(meeting)
             assertTrue(lock.hiddenNotesLocked.value)
+            onAllNodesWithTag(NOTE_CARD_TAG + codes).assertCountEquals(0)
+            // Opened again: the password again
+            onNodeWithTag(NavigationTags.HIDDEN_NOTES).performClick()
+            awaitCard(codes)
+            assertEquals(listOf(AuthPurpose.HIDDEN_NOTES, AuthPurpose.HIDDEN_NOTES), auth.asked)
         }
 
     /**
@@ -107,8 +114,7 @@ class HiddenNotesScreenTest {
             val thumbnails = data.thumbnails()
             showMainWindow(data, lock = lock, thumbnails = thumbnails)
             awaitCard(meeting)
-            onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText("Notes masquées").performClick()
+            onNodeWithTag(NavigationTags.HIDDEN_NOTES).performClick()
             awaitCard(codes)
             // Shown on its card (the only image of their screen), not kept by the cache
             waitUntil(timeoutMillis = TIMEOUT) {
@@ -117,7 +123,7 @@ class HiddenNotesScreenTest {
                     .isNotEmpty()
             }
             assertNull(thumbnails.peek(SampleData.IMAGE_HIDDEN))
-            onNodeWithContentDescription("Retour").performClick()
+            onNodeWithTag(NavigationTags.NOTES).performClick()
             awaitCard(meeting)
             assertTrue(lock.hiddenNotesLocked.value)
             assertNull(thumbnails.peek(SampleData.IMAGE_HIDDEN))
@@ -231,8 +237,7 @@ class HiddenNotesScreenTest {
             val lock = lock()
             showMainWindow(data, lock = lock)
             awaitCard(meeting)
-            onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText("Paramètres").performClick()
+            onNodeWithTag(NavigationTags.SETTINGS).performClick()
             onNodeWithText("Sécurité", ignoreCase = true).assertIsDisplayed()
             onNodeWithTag(APP_LOCK_SWITCH_TAG).performClick()
             waitUntil(timeoutMillis = TIMEOUT) { lock.settings.value.appLock }

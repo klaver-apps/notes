@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -63,8 +62,7 @@ class DesktopIntegrationSettingsTest {
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.openSettings(model: MainModel) {
-        onNodeWithContentDescription("Plus d’options").performClick()
-        onNodeWithText("Paramètres").performClick()
+        onNodeWithTag(com.klaver.notes.desktop.main.NavigationTags.SETTINGS).performClick()
         waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Settings }
     }
 

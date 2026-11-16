@@ -67,13 +67,11 @@ import com.klaver.notes.desktop.ardoise.ArdoiseFab
 import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
-import com.klaver.notes.desktop.ardoise.ArdoiseOverflowMenu
 import com.klaver.notes.desktop.ardoise.ArdoisePillShape
 import com.klaver.notes.desktop.ardoise.ArdoiseSearchField
 import com.klaver.notes.desktop.ardoise.ArdoiseSegmentedControl
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
-import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.backup.ExportNotesDialog
 import com.klaver.notes.desktop.data.NoteSort
@@ -84,7 +82,6 @@ import com.klaver.notes.desktop.reminders.reminderEntries
 import com.klaver.notes.desktop.reminders.reminderRows
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.all
-import com.klaver.notes.desktop.resources.app_title
 import com.klaver.notes.desktop.resources.archived
 import com.klaver.notes.desktop.resources.archived_chip
 import com.klaver.notes.desktop.resources.color
@@ -94,7 +91,6 @@ import com.klaver.notes.desktop.resources.delete_notes_forever_title
 import com.klaver.notes.desktop.resources.deleted
 import com.klaver.notes.desktop.resources.deleted_chip
 import com.klaver.notes.desktop.resources.desktop_empty_hidden_notes_message
-import com.klaver.notes.desktop.resources.edit_labels
 import com.klaver.notes.desktop.resources.elapsed
 import com.klaver.notes.desktop.resources.empty_archived_title
 import com.klaver.notes.desktop.resources.empty_bin
@@ -127,7 +123,6 @@ import com.klaver.notes.desktop.resources.search
 import com.klaver.notes.desktop.resources.search_hidden_notes
 import com.klaver.notes.desktop.resources.search_lists
 import com.klaver.notes.desktop.resources.search_notes
-import com.klaver.notes.desktop.resources.settings
 import com.klaver.notes.desktop.resources.sort_a_z
 import com.klaver.notes.desktop.resources.sort_by
 import com.klaver.notes.desktop.resources.sort_creation_date
@@ -158,7 +153,6 @@ const val NOTES_LIST_TAG = "notes-list"
 const val SELECTION_BAR_TAG = "selection-bar"
 const val NEW_NOTE_TAG = "new-note"
 const val VIEW_MENU_TAG = "view-menu"
-const val CHIP_TAG = "chip-"
 const val FOLDER_CHIP_TAG = "folder-chip-"
 const val HIDDEN_FOLDER_CHIP_TAG = "hidden-folder-chip-"
 const val HIDDEN_NOTES_BAR_TAG = "hidden-notes-bar"
@@ -168,10 +162,11 @@ const val REMINDER_FILTER_TAG = "reminder-filter"
 private const val REMINDERS_REFRESH_MILLIS = 30_000L
 
 /**
- * A screen of notes: the root screens (overview, a label, the notes without label: large title,
- * search bar, Notes / Lists tabs, chips) or the archived notes and the bin (bar with "Back"), as
- * the screens of Notes Android. Selecting notes puts the selection bar in place of the search bar
- * or of the bar of the screen.
+ * A screen of notes, in the column beside the editor (nouveau design): the root screens (the notes
+ * or the lists of the overview, a label, the reminders: large title and search bar), the archived
+ * notes and the bin (a bar), the hidden notes (a bar, their search, their own Notes / Lists and
+ * folders), as the screens of Notes Android; the menu on the left of the window leads to them.
+ * Selecting notes puts the selection bar in place of the search bar or of the bar of the screen.
  */
 @Composable
 fun NotesScreen(
@@ -190,6 +185,7 @@ fun NotesScreen(
     var exportDialog by remember { mutableStateOf(false) }
     var labelsDialog by remember { mutableStateOf(false) }
     val title = rememberCollapsingTitle()
+    val overviewType by model.overviewType.collectAsState()
 
     val context = selectionContext(screen, searching, model.searchFolder.collectAsState().value)
     val actions =
@@ -212,7 +208,7 @@ fun NotesScreen(
         Column(modifier = Modifier.fillMaxSize().nestedScroll(title.connection)) {
             if (screen.isRoot) {
                 ContentWidth(display.view) {
-                    CollapsingTitle(title, stringResource(Res.string.app_title))
+                    CollapsingTitle(title, screenTitle(screen, overviewType))
                 }
                 ContentWidth(display.view) {
                     if (selection.isNotEmpty()) {
@@ -236,7 +232,7 @@ fun NotesScreen(
                 )
             } else if (hiddenScreen) {
                 HiddenNotesBar(screen as Screen.HiddenNotes, model, onEmptyBin = model::askEmptyBin)
-                ContentWidth(display.view) { SearchBar(model, keyword, searchFocus, menu = false) }
+                ContentWidth(display.view) { SearchBar(model, keyword, searchFocus) }
             } else {
                 SecondaryBar(screen, model, onEmptyBin = model::askEmptyBin)
             }
@@ -307,6 +303,20 @@ fun NotesScreen(
         )
     }
 }
+
+/**
+ * The name of a root screen, as its row of the menu: the notes, the lists, a label, the reminders.
+ */
+@Composable
+private fun screenTitle(screen: Screen, overviewType: NoteType): String =
+    when (screen) {
+        is Screen.LabelNotes -> screen.label
+        Screen.Reminders -> stringResource(Res.string.reminders)
+        else ->
+            stringResource(
+                if (overviewType == NoteType.LIST) Res.string.lists else Res.string.notes
+            )
+    }
 
 /** Whether every selected note is pinned (the action is then "Unpin"). */
 private fun selectedPinned(model: MainModel, selection: Set<String>): Boolean =
@@ -438,17 +448,11 @@ private fun maxContentWidth(view: NotesView) =
     else GRID_MAX_WIDTH
 
 /**
- * The search bar of the root screens (pill): the search field, "View and sort" and the menu of the
- * other screens (labels, archived notes, bin, devices). Also the search of the hidden notes,
- * without the [menu].
+ * The search bar of the root screens (pill): the search field and "View and sort". Also the search
+ * of the hidden notes. The other screens are in the menu on the left of the window.
  */
 @Composable
-private fun SearchBar(
-    model: MainModel,
-    keyword: String,
-    focus: FocusRequester,
-    menu: Boolean = true,
-) {
+private fun SearchBar(model: MainModel, keyword: String, focus: FocusRequester) {
     val screen by model.screen.collectAsState()
     val type by model.overviewType.collectAsState()
     val focusManager = LocalFocusManager.current
@@ -486,50 +490,7 @@ private fun SearchBar(
                     },
         )
         ViewMenu(model)
-        if (menu) ArdoiseOverflowMenu(mainMenu(model))
     }
-}
-
-/**
- * The menu ⋮ of the search bar: the screens of the rare functions, as Android ("Devices" is in the
- * settings, as Android).
- */
-@Composable
-private fun mainMenu(model: MainModel): List<List<ArdoiseMenuItem>> {
-    val labels = stringResource(Res.string.edit_labels)
-    val archived = stringResource(Res.string.archived)
-    val deleted = stringResource(Res.string.deleted)
-    val hidden = stringResource(Res.string.hidden_notes)
-    val settings = stringResource(Res.string.settings)
-    return listOf(
-            buildList {
-                add(ArdoiseMenuItem(labels, { model.open(Screen.Labels) }, NotesIcons.Label))
-                add(ArdoiseMenuItem(archived, { model.open(Screen.Archived) }, NotesIcons.Archive))
-                add(ArdoiseMenuItem(deleted, { model.open(Screen.Deleted) }, NotesIcons.Delete))
-                if (DesktopFeatures.hiddenNotes) {
-                    add(
-                        ArdoiseMenuItem(
-                            hidden,
-                            // Always there, whether there are hidden notes or not (as Android)
-                            model::openHiddenNotes,
-                            NotesIcons.VisibilityOff,
-                        )
-                    )
-                }
-            },
-            buildList {
-                if (DesktopFeatures.settings) {
-                    add(
-                        ArdoiseMenuItem(
-                            settings,
-                            { model.open(Screen.Settings) },
-                            NotesIcons.Settings,
-                        )
-                    )
-                }
-            },
-        )
-        .filter { it.isNotEmpty() }
 }
 
 /**
@@ -635,7 +596,10 @@ private fun NoteSortBy.directionLabels(): List<Pair<SortDirection, StringResourc
             )
     }
 
-/** The bar of the archived notes and of the bin ("Empty bin…" in its menu). */
+/**
+ * The bar of the archived notes and of the bin ("Empty bin…" in its menu); no "Back": the menu on
+ * the left leads elsewhere.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SecondaryBar(screen: Screen, model: MainModel, onEmptyBin: () -> Unit) {
@@ -649,8 +613,6 @@ private fun SecondaryBar(screen: Screen, model: MainModel, onEmptyBin: () -> Uni
     val folder = if (screen == Screen.Deleted) NoteFolder.DELETED else NoteFolder.ARCHIVED
     ArdoiseTopAppBar(
         title = title,
-        navigation = ArdoiseTopBarNavigation.Back,
-        onNavigate = { model.back() },
         actions =
             listOf(
                 ArdoiseBarAction(ArdoiseIcons.Search, searchLabel, { model.startSearch(folder) })
@@ -672,16 +634,14 @@ private fun SecondaryBar(screen: Screen, model: MainModel, onEmptyBin: () -> Uni
 }
 
 /**
- * The bar of the hidden notes (sous-étape 13): "Back" (which locks them again), their title, and
- * "Empty bin…" in their bin.
+ * The bar of the hidden notes (sous-étape 13): their title, and "Empty bin…" in their bin. Leaving
+ * them by the menu locks them again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HiddenNotesBar(screen: Screen.HiddenNotes, model: MainModel, onEmptyBin: () -> Unit) {
     ArdoiseTopAppBar(
         title = stringResource(Res.string.hidden_notes),
-        navigation = ArdoiseTopBarNavigation.Back,
-        onNavigate = { model.back() },
         menu =
             if (screen.folder == NoteFolder.DELETED) {
                 listOf(
@@ -837,92 +797,39 @@ private fun NotesList(
 }
 
 /**
- * Under the search bar: the Notes / Lists tabs and the chips of the labels (overview), or the
- * folders of the search.
+ * Under the search bar: the folders of the search, or how the reminders are filtered (upcoming,
+ * elapsed, all). The notes, the lists, the labels and the reminders are entries of the menu.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Filters(model: MainModel, screen: Screen, searching: Boolean) {
-    val summary by model.overview.collectAsState()
-    val labels by model.labels.collectAsState()
-    val type by model.overviewType.collectAsState()
     val folder by model.searchFolder.collectAsState()
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(bottom = ArdoiseDimens.space2),
-        verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
-    ) {
-        if (searching) {
-            // Search of a label: its notes only, no folders to choose
-            if (screen is Screen.LabelNotes) return@Column
+    if (searching) {
+        // Search of a label: its notes only, no folders to choose
+        if (screen is Screen.LabelNotes) return
+        Box(modifier = Modifier.padding(bottom = ArdoiseDimens.space2)) {
             SearchFolders(model, folder)
-            return@Column
         }
-        if (screen == Screen.Overview) {
-            val notesText = stringResource(Res.string.notes)
-            val listsText = stringResource(Res.string.lists)
-            ArdoiseSegmentedControl(
-                options =
-                    listOf(
-                        tabText(notesText, summary.counts[NoteType.NOTE] ?: 0),
-                        tabText(listsText, summary.counts[NoteType.LIST] ?: 0),
-                    ),
-                selectedIndex = if (type == NoteType.LIST) 1 else 0,
-                onSelect = { model.selectType(if (it == 1) NoteType.LIST else NoteType.NOTE) },
-                label = "$notesText / $listsText",
-            )
-        }
-        val displayed = (screen as? Screen.LabelNotes)?.label
-        val labelsOfTab = summary.labelsByType[type].orEmpty()
-        val chips = labels.map { it.value }.filter { it == displayed || it in labelsOfTab }
-        // As Android (MainActivity.rootFilters): the reminders stay discreet for those who don't
-        // use them, their chip only once a note has one (or while their screen is shown); no chip
-        // of the notes without label, Android has no way to them any more
-        val showReminders =
-            DesktopFeatures.reminders && (summary.hasReminders || screen == Screen.Reminders)
-        if (chips.isNotEmpty() || showReminders) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
-                verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
-            ) {
-                if (showReminders) {
-                    ArdoiseChip(
-                        text = stringResource(Res.string.reminders),
-                        selected = screen == Screen.Reminders,
-                        onClick = { model.showRoot(Screen.Reminders) },
-                    )
-                }
-                chips.forEach { label ->
-                    ArdoiseChip(
-                        text = label,
-                        selected = label == displayed,
-                        onClick = { model.showRoot(Screen.LabelNotes(label)) },
-                        modifier = Modifier.testTag(CHIP_TAG + label),
-                    )
-                }
-            }
-        }
-        if (screen == Screen.Reminders) {
-            // Below the chip "Reminders", which names the screen, as Android
-            val filter by model.reminderFilter.collectAsState()
-            val options = ReminderFilter.entries
-            ArdoiseSegmentedControl(
-                options =
-                    options.map {
-                        stringResource(
-                            when (it) {
-                                ReminderFilter.UPCOMING -> Res.string.upcoming
-                                ReminderFilter.ELAPSED -> Res.string.elapsed
-                                ReminderFilter.ALL -> Res.string.all
-                            }
-                        )
-                    },
-                selectedIndex = options.indexOf(filter),
-                onSelect = { model.reminderFilter.value = options[it] },
-                label = stringResource(Res.string.reminders),
-                modifier = Modifier.testTag(REMINDER_FILTER_TAG),
-            )
-        }
+        return
     }
+    if (screen != Screen.Reminders) return
+    val filter by model.reminderFilter.collectAsState()
+    val options = ReminderFilter.entries
+    ArdoiseSegmentedControl(
+        options =
+            options.map {
+                stringResource(
+                    when (it) {
+                        ReminderFilter.UPCOMING -> Res.string.upcoming
+                        ReminderFilter.ELAPSED -> Res.string.elapsed
+                        ReminderFilter.ALL -> Res.string.all
+                    }
+                )
+            },
+        selectedIndex = options.indexOf(filter),
+        onSelect = { model.reminderFilter.value = options[it] },
+        label = stringResource(Res.string.reminders),
+        modifier = Modifier.padding(bottom = ArdoiseDimens.space2).testTag(REMINDER_FILTER_TAG),
+    )
 }
 
 /** The folders of a search: Notes, Archived, Bin. */

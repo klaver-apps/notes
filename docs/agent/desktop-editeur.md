@@ -12,8 +12,10 @@ listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](d
 `state`, `noteId`, `note`). Le `NoteEditorState` de chaque onglet vit **hors de la composition**, dans `MainModel.editors`, tant que
 l'onglet est ouvert : affiché ou non, il enregistre et suit sa note en base. `tabs`, `active`, `activeNoteId` (`StateFlow`) ; `open`
 (une note n'est ouverte qu'une fois : son onglet est activé), `openNew`, `activate`, `activateNext` / `activatePrevious`, `close`
-(l'onglet affiché juste avant revient), `closeAll`, `closeHidden`, `saveAll`. Tant que l'éditeur n'a pas son panneau (sous-étapes 04
-et 06), il couvre l'écran et montre l'onglet actif ; « Retour » (`MainModel.back`) ferme cet onglet. Ne jamais recréer un
+(l'onglet affiché juste avant revient), `closeAll`, `closeHidden`, `saveAll`. L'éditeur de l'onglet actif est à droite de la liste des notes (sous-étape 04 du nouveau
+design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; son « Retour » et Échap ferment l'onglet, `MainModel.back`
+(Alt+←) ne touche plus aux onglets ; un écran à la place de la liste et de l'éditeur (réglages, appareils, étiquettes)
+enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 `NoteEditorState` dans un composable (`remember`) : il se fermerait au changement d'onglet.
 
 ```bash

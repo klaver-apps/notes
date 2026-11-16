@@ -898,7 +898,8 @@ private suspend fun captureAndReport(window: AwtWindow, file: File): Boolean =
     }
 
 private const val WINDOW_POLL_MILLIS = 50L
-private val WINDOW_WIDTH = 960.dp
+// Wide enough for the menu, the list and the editor side by side (nouveau design, sous-étape 04)
+private val WINDOW_WIDTH = 1280.dp
 private val WINDOW_HEIGHT = 680.dp
 private const val MIN_WINDOW_WIDTH = 400
 private const val MIN_WINDOW_HEIGHT = 360

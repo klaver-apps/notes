@@ -48,13 +48,15 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * What the main window shows. The root screens (overview, a label, the reminders) have the search
- * bar and the filter chips, as the root screens of Notes Android; the others are secondary screens
- * with a bar and "Back". No screen of the notes without label: Android has no way to it any more
- * (no drawer, start view fixed since its preferences schema 4).
+ * What the main window shows, chosen in the menu on its left (nouveau design, sous-étape 04): the
+ * root screens (the notes or the lists of the overview, a label, the reminders) have the search
+ * bar; the archived notes, the bin and the hidden notes are lists of notes too; the others
+ * (settings, devices, management of the labels) take the place of the list and of the editor. No
+ * screen of the notes without label: Android has no way to it any more (no drawer, start view fixed
+ * since its preferences schema 4).
  *
  * The editor is not a screen: the notes open in it are the tabs of [MainModel.editors] (nouveau
- * design, sous-étape 03), whatever the screen displayed.
+ * design, sous-étape 03), shown beside the list of the screens of notes ([hasNoteList]).
  */
 sealed interface Screen {
     /** The notes overview: the notes or the lists ([MainModel.overviewType]). */
@@ -103,24 +105,13 @@ sealed interface Screen {
     /** Whether this screen has a search bar: the root screens, and the hidden notes (their own). */
     val hasSearch: Boolean
         get() = isRoot || this is HiddenNotes
-}
 
-/**
- * The places of the navigation kept for the next sous-étapes: each one turns its flag on once its
- * screen exists (menu entry or chip shown).
- */
-object DesktopFeatures {
     /**
-     * Chip "Reminders" (once a note has a reminder, [OverviewSummary.hasReminders]) and the
-     * reminder of the cards (sous-étape 17).
+     * Whether this screen is a list of notes, with the editor beside it; the others (settings,
+     * devices, labels) take the place of both.
      */
-    const val reminders = true
-
-    /** Entry "Hidden notes" of the menu and action "Hide" of the selection (sous-étape 13). */
-    const val hiddenNotes = true
-
-    /** Entry "Settings" of the menu (sous-étape 14). */
-    const val settings = true
+    val hasNoteList: Boolean
+        get() = isRoot || this == Archived || this == Deleted || this is HiddenNotes
 }
 
 /** The reminders the screen of the reminders shows (Android: `FilterOptions`). */
@@ -164,20 +155,27 @@ data class DisplayOptions(
     val cards: CardOptions = CardOptions(),
 )
 
-/** What the notes of the overview say about the labels and the tabs. */
+/** What the notes of the overview say about the labels and the menu. */
 data class OverviewSummary(
-    /** Notes of each type, shown in the tabs. */
+    /** Notes of each type, counted in the menu ("Notes", "Lists"). */
     val counts: Map<NoteType, Int> = emptyMap(),
-    /** The labels of the notes of each type: the chips of each tab. */
+    /** The labels of the notes of each type. */
     val labelsByType: Map<NoteType, Set<String>> = emptyMap(),
-    /** Notes of each label (the notes of the folder Notes), shown by the management. */
-    val labelCounts: Map<String, Int> = emptyMap(),
     /**
-     * Whether a note of the folder Notes (not hidden) has a reminder, upcoming or elapsed: the chip
-     * "Reminders" is shown (Android: `NavigationCounts.hasReminders`).
+     * Notes of each label (the notes of the folder Notes), counted in the menu and by the
+     * management.
      */
-    val hasReminders: Boolean = false,
-)
+    val labelCounts: Map<String, Int> = emptyMap(),
+    /** Notes of the folder Notes (not hidden) with a reminder, upcoming or elapsed. */
+    val reminderCount: Int = 0,
+) {
+    /**
+     * Whether a note of the folder Notes (not hidden) has a reminder, upcoming or elapsed: the
+     * entry "Reminders" of the menu is shown (Android: `NavigationCounts.hasReminders`).
+     */
+    val hasReminders: Boolean
+        get() = reminderCount > 0
+}
 
 /**
  * A message of the snackbar, with "Undo" when [undo] is given; [argument] for the messages that
@@ -306,8 +304,11 @@ class MainModel(
             keyword.value = ""
             searchFolder.value = NoteFolder.NOTES
         }
+        val wasShowingTabs = _screen.value.hasNoteList
         _backStack.value = stack
         _screen.value = stack.last()
+        // A screen in place of the list and of the editor: the tab shown is left, saved at once
+        if (wasShowingTabs && !stack.last().hasNoteList) editors.saveAll()
         // Leaving the hidden notes locks them again, as on Android
         if (wasInHiddenNotes && !inHiddenNotes) lock.lockHiddenNotes()
     }
@@ -489,37 +490,51 @@ class MainModel(
 
     // --- Navigation ---
 
-    /** Opens a secondary screen above the displayed one. */
+    private val _listInFront = MutableStateFlow(false)
+
+    /**
+     * In a window too narrow for the list and the editor side by side, which of the two is shown
+     * while a tab is open: the list after a choice of the menu (`true`), the editor once a note is
+     * opened (`false`). Not used when both have room.
+     */
+    val listInFront: StateFlow<Boolean> = _listInFront.asStateFlow()
+
+    /** Opens a secondary screen above the displayed one ("Back" leads to it again). */
     fun open(screen: Screen) {
         clearSelection()
+        _listInFront.value = true
         val stack = _backStack.value
         if (stack.last() != screen) setBackStack(stack + screen)
     }
 
     /**
-     * Shows a root screen in place of the displayed one (a chip), or the overview again if it is
-     * already displayed (the chip touched again), as on Android.
+     * Shows [screen], chosen in the menu, in place of the displayed one: "Back" from it leads to
+     * the overview. The tabs of the editor stay open (shown beside the list of a screen of notes).
      */
-    fun showRoot(screen: Screen) {
-        require(screen.isRoot)
+    fun navigate(screen: Screen) {
         clearSelection()
-        val target = if (_backStack.value.last() == screen) Screen.Overview else screen
+        _listInFront.value = true
         setBackStack(
-            if (target == Screen.Overview) listOf(Screen.Overview)
-            else listOf(Screen.Overview, target)
+            if (screen == Screen.Overview) listOf(Screen.Overview)
+            else listOf(Screen.Overview, screen)
         )
     }
 
+    /** The notes or the lists of the overview ("Notes", "Lists" of the menu). */
+    fun showType(type: NoteType) {
+        navigate(Screen.Overview)
+        selectType(type)
+    }
+
     /**
-     * Goes back to the previous screen; `false` if the displayed one is the overview. While the
-     * editor covers the screen (until it has its own panel, sous-étapes 04 and 06), "Back" closes
-     * the tab shown first: the tab shown before it comes back, or the screen.
+     * Goes back to the previous screen; `false` if the displayed one is the overview. The tabs of
+     * the editor are not screens: "Back" leaves them open.
      */
     fun back(): Boolean {
-        if (editors.closeActive()) return true
         val stack = _backStack.value
         if (stack.size <= 1) return false
         clearSelection()
+        _listInFront.value = true
         setBackStack(stack.dropLast(1))
         return true
     }
@@ -543,7 +558,7 @@ class MainModel(
     fun openHiddenNotes(): Job = scope.launch {
         // Not if they were locked again meanwhile (app locked while the password was asked)
         if (lock.unlockHiddenNotes() && !lock.hiddenNotesLocked.value) {
-            open(Screen.HiddenNotes())
+            navigate(Screen.HiddenNotes())
         }
     }
 
@@ -578,6 +593,8 @@ class MainModel(
      * overview, with this folder chosen.
      */
     fun startSearch(folder: NoteFolder = NoteFolder.NOTES) {
+        // The list of the results, in front of the editor in a narrow window
+        _listInFront.value = true
         val current = screen.value
         if (current is Screen.HiddenNotes) {
             // Their own search
@@ -965,12 +982,14 @@ class MainModel(
                 hidden = screen.value is Screen.HiddenNotes,
             )
         clearSelection()
+        _listInFront.value = false
         editors.openNew(draft)
     }
 
     /** Opens [note] in a tab of the editor, or shows its tab if it is open already. */
     fun openNote(note: StoredNote) {
         clearSelection()
+        _listInFront.value = false
         editors.open(note.id, note.note)
     }
 
@@ -1219,19 +1238,19 @@ fun Note.isEmpty(): Boolean =
         audios.isEmpty()
 
 /**
- * The tabs, the chips and the counts of the labels, from the notes of the folder Notes. The notes
- * of a label of [hiddenLabels] are not counted in the tabs and give no chip (as Android); the
- * counts of the labels and the chip "Reminders" are those of all the notes.
+ * The counts of the menu, from the notes of the folder Notes. The notes of a label of
+ * [hiddenLabels] are not counted in "Notes" and "Lists" (as the tabs of Android); the counts of the
+ * labels and of the reminders are those of all the notes.
  */
 internal fun List<StoredNote>.summary(hiddenLabels: Set<String> = emptySet()): OverviewSummary {
     val counts = HashMap<NoteType, Int>()
     val labelsByType = HashMap<NoteType, MutableSet<String>>()
     val labelCounts = HashMap<String, Int>()
-    var hasReminders = false
+    var reminderCount = 0
     forEach { stored ->
         val note = stored.note
         note.labels.forEach { labelCounts[it] = (labelCounts[it] ?: 0) + 1 }
-        if (note.reminders.isNotEmpty()) hasReminders = true
+        if (note.reminders.isNotEmpty()) reminderCount++
         if (note.labels.any(hiddenLabels::contains)) return@forEach
         counts[note.type] = (counts[note.type] ?: 0) + 1
         labelsByType.getOrPut(note.type) { LinkedHashSet() }.addAll(note.labels)
@@ -1240,6 +1259,6 @@ internal fun List<StoredNote>.summary(hiddenLabels: Set<String> = emptySet()): O
         counts = counts,
         labelsByType = labelsByType,
         labelCounts = labelCounts,
-        hasReminders = hasReminders,
+        reminderCount = reminderCount,
     )
 }

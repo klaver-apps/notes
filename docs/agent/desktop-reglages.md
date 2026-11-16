@@ -2,10 +2,11 @@
 
 > Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
 
-`desktop/src/main/kotlin/com/klaver/notes/desktop/settings/`. Menu ⋮ → « Paramètres » (`Screen.Settings`), comme l'écran des
-réglages d'Android. Sections, dans l'ordre (`SettingsSections.all`, `SettingsSlot`) : Apparence (thème, accent ; langue, propre au
-PC), Sauvegardes, Synchronisation (Appareils, si la synchro tourne), Sécurité, Rappels, Bureau, Avancé (dossier des données),
-Paramètres (exporter, importer, réinitialiser).
+`desktop/src/main/kotlin/com/klaver/notes/desktop/settings/`. Entrée « Paramètres » du menu de gauche (`Screen.Settings`, à
+la place de la liste et de l'éditeur, sans « Retour »), comme l'écran des réglages d'Android. Sections, dans l'ordre
+(`SettingsSections.all`, `SettingsSlot`) : Apparence (thème, accent ; langue, propre au PC), Sauvegardes, Synchronisation
+(Appareils, si la synchro tourne), Sécurité, Rappels, Bureau, Avancé (dossier des données), Paramètres (exporter, importer,
+réinitialiser).
 
 ```bash
 # Fenêtre ouverte sur les réglages (dossier d'essai) ; capture de la vraie fenêtre sur les réglages

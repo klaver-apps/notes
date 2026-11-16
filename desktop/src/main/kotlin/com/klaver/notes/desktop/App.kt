@@ -3,17 +3,24 @@ package com.klaver.notes.desktop
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,6 +43,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import com.klaver.notes.desktop.ardoise.ArdoiseAccent
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseSnackbarHost
@@ -46,14 +54,17 @@ import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.editor.EDITOR_BOTTOM_BAR_HEIGHT
+import com.klaver.notes.desktop.editor.EditorTab
 import com.klaver.notes.desktop.editor.NoteEditor
 import com.klaver.notes.desktop.lock.LockProblemDialog
 import com.klaver.notes.desktop.lock.LockScreen
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.main.COMPACT_MENU_WIDTH
 import com.klaver.notes.desktop.main.Feedback
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsScreen
 import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.NavigationMenu
 import com.klaver.notes.desktop.main.NotesScreen
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.Screen
@@ -238,9 +249,9 @@ private fun WindowContent(
 ) {
     ArdoiseTheme(darkTheme = darkTheme, accent = accent) {
         val screen by model.screen.collectAsState()
-        // L'onglet affiché : tant que l'éditeur n'a pas son panneau (sous-étapes 04 et 06), il
-        // couvre l'écran
+        // L'onglet affiché à côté de la liste, ou à sa place dans une fenêtre étroite
         val tab by model.editors.active.collectAsState()
+        val listInFront by model.listInFront.collectAsState()
         val lock = model.lock
         val appLocked by lock.appLocked.collectAsState()
         WatchUse(lock)
@@ -248,6 +259,10 @@ private fun WindowContent(
         val rootFocus = remember { FocusRequester() }
         val searchFocus = remember { FocusRequester() }
         var searchRequest by remember { mutableIntStateOf(0) }
+        // Whether the editor of the tab and the list are on screen: the frame decides, from the
+        // room it has
+        var editorShown by remember { mutableStateOf(false) }
+        var listShown by remember { mutableStateOf(true) }
         FeedbackSnackbars(model, snackbar)
         // Une note masquée depuis (ici, dans l'éditeur ou par la synchro) : ses miniatures, lues
         // quand elle était parmi les autres, ne restent pas en mémoire
@@ -258,7 +273,14 @@ private fun WindowContent(
         val handler: (KeyEvent) -> Boolean = { event ->
             // Locked: nothing of the app answers the keyboard
             !lock.appLocked.value &&
-                handleShortcut(event, model, snackbar, onSearch = { searchRequest++ })
+                handleShortcut(
+                    event,
+                    model,
+                    snackbar,
+                    editorShown = { editorShown },
+                    listShown = { listShown },
+                    onSearch = { searchRequest++ },
+                )
         }
         DisposableEffect(shortcuts) {
             shortcuts?.handler = handler
@@ -306,36 +328,44 @@ private fun WindowContent(
             contentColor = ArdoiseTheme.colors.ink,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                val shown = tab
-                // Verrouillée : rien des notes, seulement l'écran de verrouillage (sous-étape 13)
-                if (appLocked) LockScreen(lock)
-                // Un onglet affiché : son éditeur à la place de l'écran
-                else if (shown != null) key(shown.key) { NoteEditor(model, shown, attachments) }
-                else
-                    key(screen) {
-                        when (val current = screen) {
-                            Screen.Labels -> LabelsScreen(model)
-                            Screen.Devices ->
-                                if (sync != null) DevicesOf(sync, onBack = { model.back() })
-                            Screen.Settings ->
-                                SettingsScreen(
-                                    SettingsContext(model.settings, model, sync, dataDir),
-                                    onBack = { model.back() },
-                                )
-                            is Screen.SettingsPage ->
-                                SettingsPageScreen(
-                                    current.id,
-                                    SettingsContext(model.settings, model, sync, dataDir),
-                                    onBack = { model.back() },
-                                )
-                            else ->
-                                NotesScreen(
-                                    model = model,
-                                    thumbnails = thumbnails,
-                                    searchFocus = searchFocus,
-                                )
+                // Verrouillée : rien des notes, seulement l'écran de verrouillage, sur toute la
+                // fenêtre (sous-étape 13)
+                if (appLocked) {
+                    LockScreen(lock)
+                } else {
+                    val devices =
+                        if (sync != null) sync.state.collectAsState().value.devices else null
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val frame = FrameLayout.of(maxWidth)
+                        val shown = tab
+                        val notesShown = screen.hasNoteList
+                        val withEditor =
+                            notesShown && shown != null && (frame.sideBySide || !listInFront)
+                        val withList = !withEditor || frame.sideBySide
+                        SideEffect {
+                            editorShown = withEditor
+                            listShown = notesShown && withList
+                        }
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            NavigationMenu(model, devices, compact = frame.compactMenu)
+                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                if (notesShown) {
+                                    NotesAndEditor(
+                                        model,
+                                        screen,
+                                        shown?.takeIf { withEditor },
+                                        listShown = withList,
+                                        thumbnails,
+                                        attachments,
+                                        searchFocus,
+                                    )
+                                } else {
+                                    key(screen) { OtherScreen(screen, model, sync, dataDir) }
+                                }
+                            }
                         }
                     }
+                }
                 ArdoiseSnackbarHost(
                     snackbar,
                     modifier =
@@ -343,13 +373,92 @@ private fun WindowContent(
                             .padding(
                                 // Above the bottom bar of the editor, as Android anchors it
                                 bottom =
-                                    if (tab != null) {
+                                    if (editorShown && !appLocked) {
                                         EDITOR_BOTTOM_BAR_HEIGHT + ArdoiseDimens.space2
                                     } else ArdoiseDimens.space4
                             ),
                 )
             }
         }
+    }
+}
+
+/**
+ * How the window shares its width (nouveau design, sous-étape 04): the menu, the list of the notes
+ * and the editor of the tab shown. The menu folds to its icons when the window can't hold it with a
+ * list and an editor of the width of the list each; the list and the editor stay side by side while
+ * each has that width, else the editor takes the place of the list.
+ */
+internal data class FrameLayout(val compactMenu: Boolean, val sideBySide: Boolean) {
+    companion object {
+        /** The narrowest the list and the editor can be, side by side. */
+        private val PANE_MIN_WIDTH = ArdoiseDimens.listPaneWidth
+
+        fun of(windowWidth: Dp): FrameLayout {
+            val compact = windowWidth < ArdoiseDimens.sideWidth + PANE_MIN_WIDTH * 2
+            val menu = if (compact) COMPACT_MENU_WIDTH else ArdoiseDimens.sideWidth
+            return FrameLayout(compact, windowWidth - menu >= PANE_MIN_WIDTH * 2)
+        }
+    }
+}
+
+/**
+ * The list of the notes of [screen] and, when a tab is [shown], its editor: beside the list (the
+ * list of the width of the maquette), or in its place ([listShown] `false`).
+ */
+@Composable
+private fun NotesAndEditor(
+    model: MainModel,
+    screen: Screen,
+    shown: EditorTab?,
+    listShown: Boolean,
+    thumbnails: Thumbnails?,
+    attachments: NoteAttachments?,
+    searchFocus: FocusRequester,
+) {
+    Row(modifier = Modifier.fillMaxSize()) {
+        if (listShown) {
+            Box(
+                modifier =
+                    if (shown != null) {
+                        Modifier.width(ArdoiseDimens.listPaneWidth).fillMaxHeight()
+                    } else Modifier.weight(1f).fillMaxHeight()
+            ) {
+                key(screen) {
+                    NotesScreen(model = model, thumbnails = thumbnails, searchFocus = searchFocus)
+                }
+            }
+        }
+        if (shown != null) {
+            if (listShown) {
+                VerticalDivider(
+                    thickness = ArdoiseDimens.lineWidth,
+                    color = ArdoiseTheme.colors.line,
+                )
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                key(shown.key) { NoteEditor(model, shown, attachments) }
+            }
+        }
+    }
+}
+
+/** A screen in place of the list and of the editor: the settings, the devices, the labels. */
+@Composable
+private fun OtherScreen(screen: Screen, model: MainModel, sync: SyncService?, dataDir: File?) {
+    when (screen) {
+        Screen.Labels -> LabelsScreen(model)
+        Screen.Devices -> if (sync != null) DevicesOf(sync, onBack = { model.back() })
+        // Opened from the menu: no "Back", the menu leads elsewhere
+        Screen.Settings ->
+            SettingsScreen(SettingsContext(model.settings, model, sync, dataDir), onBack = null)
+        is Screen.SettingsPage ->
+            SettingsPageScreen(
+                screen.id,
+                SettingsContext(model.settings, model, sync, dataDir),
+                onBack = { model.back() },
+            )
+        else -> Unit
     }
 }
 
@@ -428,29 +537,28 @@ private suspend fun Feedback.message(): String =
  * Les raccourcis de la fenêtre (patterns Ardoise du clavier physique) : Ctrl+F rechercher, Ctrl+N
  * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+A tout sélectionner, Suppr supprimer la sélection,
  * Ctrl+Z annuler la dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap fermer la sélection,
- * vider la recherche ou revenir, Alt+← revenir. Un champ de texte garde les touches qu'il utilise.
+ * l'onglet affiché, vider la recherche ou revenir, Alt+← revenir. Ils viennent ici quand l'élément
+ * qui a le focus ne les a pas pris : l'éditeur et un champ de texte gardent les touches qu'ils
+ * utilisent (Échap, Ctrl+F dans l'éditeur).
+ *
+ * @param editorShown whether the editor of the tab is on screen (beside the list or in its place)
+ * @param listShown whether the list of the notes is on screen (not in a narrow window where the
+ *   editor takes its place)
  */
 private fun handleShortcut(
     event: KeyEvent,
     model: MainModel,
     snackbar: SnackbarHostState,
+    editorShown: () -> Boolean,
+    listShown: () -> Boolean,
     onSearch: () -> Unit,
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val screen = model.screen.value
-    // The editor covers the screen while a tab is shown (until the sous-étapes 04 and 06): the
-    // shortcuts of the screen under it wait
-    val editing = model.editors.active.value != null
-    val notesScreen =
-        !editing &&
-            (screen.isRoot ||
-                screen == Screen.Archived ||
-                screen == Screen.Deleted ||
-                screen is Screen.HiddenNotes)
+    val notesScreen = screen.hasNoteList
     val hasSelection = model.selection.value.isNotEmpty()
     return when {
-        // In the editor, Ctrl+F searches the note (the editor handles it)
-        event.isCtrlPressed && event.key == Key.F && !editing -> {
+        event.isCtrlPressed && event.key == Key.F -> {
             model.startSearch(
                 when (screen) {
                     Screen.Archived -> NoteFolder.ARCHIVED
@@ -461,16 +569,15 @@ private fun handleShortcut(
             onSearch()
             true
         }
-        event.isCtrlPressed && event.key == Key.N && (notesScreen || editing) -> {
-            // From the archived notes or the bin: a new note of the screen below. From the editor:
-            // a new tab, the note of the tab shown stays open
-            if (!editing && !model.hasNewNote(screen)) model.back()
+        event.isCtrlPressed && event.key == Key.N && notesScreen -> {
+            // From the archived notes or the bin: a new note of the overview. The tabs open stay
+            if (!model.hasNewNote(screen)) model.back()
             val type = if (model.hasNewNote(model.screen.value)) model.fabType() else NoteType.NOTE
             val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
             model.newNote(if (event.isShiftPressed) other else type)
             true
         }
-        event.isCtrlPressed && event.key == Key.A && notesScreen -> {
+        event.isCtrlPressed && event.key == Key.A && listShown() -> {
             model.selectAll()
             true
         }
@@ -481,12 +588,10 @@ private fun handleShortcut(
                 true
             } else false
         }
-        event.isCtrlPressed && event.key == Key.One && !editing && screen.hasTabs -> {
-            model.selectType(NoteType.NOTE)
-            true
-        }
-        event.isCtrlPressed && event.key == Key.Two && !editing && screen.hasTabs -> {
-            model.selectType(NoteType.LIST)
+        event.isCtrlPressed && (event.key == Key.One || event.key == Key.Two) -> {
+            val type = if (event.key == Key.One) NoteType.NOTE else NoteType.LIST
+            // The hidden notes have their own Notes / Lists; elsewhere, the entries of the menu
+            if (screen == Screen.HiddenNotes()) model.selectType(type) else model.showType(type)
             true
         }
         (event.key == Key.Delete || event.key == Key.Backspace && event.isCtrlPressed) &&
@@ -496,9 +601,9 @@ private fun handleShortcut(
         }
         event.key == Key.Escape -> {
             when {
-                // Closes the tab shown
-                editing -> return model.back()
                 hasSelection -> model.clearSelection()
+                // Closes the tab shown (the editor gives Escape here when it has not the focus)
+                notesScreen && editorShown() -> model.editors.closeActive()
                 screen.hasSearch && model.keyword.value.isNotEmpty() -> model.setKeyword("")
                 else -> return model.back()
             }
@@ -508,10 +613,6 @@ private fun handleShortcut(
         else -> false
     }
 }
-
-/** The screens with the Notes / Lists tabs: the overview, the hidden notes. */
-private val Screen.hasTabs
-    get() = this == Screen.Overview || this == Screen.HiddenNotes()
 
 @Composable
 private fun DevicesOf(sync: SyncService, onBack: () -> Unit) {

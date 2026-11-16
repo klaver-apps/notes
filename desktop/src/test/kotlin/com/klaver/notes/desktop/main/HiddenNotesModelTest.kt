@@ -90,12 +90,12 @@ class HiddenNotesModelTest {
         model.selectType(NoteType.LIST)
         check()
         // The label of a hidden note shows its other notes only
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_HOME))
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_HOME))
         await(model.notes) { notes ->
             notes != null && notes.all { SampleData.LABEL_HOME in it.note.labels }
         }
         check()
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_HOME))
+        model.navigate(Screen.Overview)
         // The words of every hidden note, in every folder
         listOf("Codes", "cadeaux", "Journal de mai", "Ancien mot de passe", "masquée").forEach {
             model.setKeyword(it)
@@ -187,13 +187,16 @@ class HiddenNotesModelTest {
     fun lockedWhileShownTheirScreensAndTheirNotesAreLeft() {
         model.open(Screen.Archived)
         unlockAndOpen()
-        val codes = await(model.notes) { !it.isNullOrEmpty() }!!.first()
+        // Their notes, not those of the archived notes still listed a moment
+        val codes =
+            await(model.notes) { !it.isNullOrEmpty() && it.all { n -> n.note.hidden } }!!.first()
         model.openNote(codes)
         assertEquals(codes.id, model.editors.active.value?.noteId)
-        // Two minutes without use, or the app locked
+        // Two minutes without use, or the app locked: the overview (opened from the menu, they
+        // took the place of the screen shown before)
         lock.lockHiddenNotes()
-        await(model.screen) { it == Screen.Archived }
-        assertEquals(listOf(Screen.Overview, Screen.Archived), model.backStack.value)
+        await(model.screen) { it == Screen.Overview }
+        assertEquals(listOf<Screen>(Screen.Overview), model.backStack.value)
         // The tab of the hidden note closed with their screens
         await(model.editors.tabs) { it.isEmpty() }
     }

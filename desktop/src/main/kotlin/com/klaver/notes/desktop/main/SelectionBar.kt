@@ -166,7 +166,7 @@ fun SelectionBar(
                         actions.onArchive,
                     ),
                     delete,
-                ) to listOfNotNull(selectAll, export, hide.takeIf { DesktopFeatures.hiddenNotes })
+                ) to listOfNotNull(selectAll, export, hide)
             NoteFolder.ARCHIVED ->
                 listOf(
                     ArdoiseBarAction(
@@ -182,7 +182,7 @@ fun SelectionBar(
                         labels.toMenuItem(),
                         color.toMenuItem(),
                         export,
-                        hide.takeIf { DesktopFeatures.hiddenNotes },
+                        hide,
                     )
             NoteFolder.DELETED ->
                 listOf(
