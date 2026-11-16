@@ -330,8 +330,8 @@ private fun WindowContent(
                 if (appLocked) {
                     LockScreen(lock)
                 } else {
-                    val devices =
-                        if (sync != null) sync.state.collectAsState().value.devices else null
+                    val syncState = sync?.state?.collectAsState()?.value
+                    val devices = syncState?.devices
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val frame = FrameLayout.of(maxWidth)
                         val shown = tab
@@ -341,7 +341,12 @@ private fun WindowContent(
                         val withList = !withEditor || frame.sideBySide
                         SideEffect { listShown = notesShown && withList }
                         Row(modifier = Modifier.fillMaxSize()) {
-                            NavigationMenu(model, devices, compact = frame.compactMenu)
+                            NavigationMenu(
+                                model,
+                                devices,
+                                compact = frame.compactMenu,
+                                devicesUnreadable = syncState?.devicesUnreadable == true,
+                            )
                             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                                 if (notesShown) {
                                     NotesAndEditor(

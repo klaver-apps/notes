@@ -8,7 +8,7 @@ la couleur de sa note), puis `NoteEditor(model, tab)` (l'onglet affiché, `MainM
 rétablir | gras, italique, barré, chasse fixe, lien pour une note — puis épingler, « Rappel… », « Modifier la couleur » (rangée des
 couleurs sous la barre), « Joindre… » (images, fichier, enregistrement, « Lier une note »), menu ⋮ (rechercher, effacer la mise en
 forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des listes)) ; puis le document centré (640 dp au plus) :
-images, dates (« Modifié … · Créé … »), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
+images, dates (« Modifié … · Créé … » : relue après une minute puis à chaque minuit, `rememberNow`, pour que « à l'instant » ne reste pas), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
 étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. Tout le panneau a la couleur de la note (`surface` sans
 couleur). Les boutons de mise en forme agissent sur la sélection, ou sans sélection sur le mot du curseur ; plus de « Aa », de
 barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Ctrl+W, ou son clic du milieu). La recherche dans la note (Ctrl+F) prend la place de

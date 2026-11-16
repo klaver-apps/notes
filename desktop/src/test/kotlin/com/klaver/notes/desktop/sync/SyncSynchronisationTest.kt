@@ -14,10 +14,12 @@ import com.klaver.notes.desktop.editor.EditorTab
 import com.klaver.notes.desktop.editor.NoteEditorState
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.PendingWrites
+import com.klaver.notes.desktop.main.Screen
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.engine.SyncEnd
@@ -605,6 +607,60 @@ class SyncSynchronisationTest {
         closeTabs(model)
         session.settle()
         assertTrue(computer.notes().isEmpty())
+        assertEquals(computer.notes(), phone.notes())
+    }
+
+    /**
+     * Nouveau design, sous-étape 08, through a real synchronisation: the counts and the labels of
+     * the menu, the label shown, and the row of the phone follow what the phone does, with nobody
+     * touching the window.
+     */
+    @Test
+    fun theMenuFollowsWhatThePhoneDoesThroughARealSynchronisation() {
+        val paired = pair()
+        val session = connect(paired)
+        session.settle()
+        val model = mainModel()
+        // The row of the phone in the menu is built from this state: connected, up to date
+        val row = service.state.value.devices.single()
+        assertTrue(row.connected && row.upToDate)
+
+        phone.database.writeBlocking {
+            addLabel("Du téléphone")
+            createNote(
+                Note(
+                    type = NoteType.LIST,
+                    title = "Courses",
+                    labels = listOf("Du téléphone"),
+                    reminders = listOf(NoteReminder(id = 0, dateTime = now + 3_600_000)),
+                    modifiedTimestamp = 10,
+                )
+            )
+        }
+        session.runner.localChanged()
+        waitUntil {
+            val summary = onUi { model.overview.value }
+            onUi { model.labels.value }.any { it.value == "Du téléphone" } &&
+                summary.counts[NoteType.LIST] == 1 &&
+                summary.labelCounts["Du téléphone"] == 1 &&
+                summary.reminderCount == 1
+        }
+
+        // The label shown is renamed on the phone: the window follows it; deleted there, it leaves
+        onUi { model.navigate(Screen.LabelNotes("Du téléphone")) }
+        phone.database.writeBlocking { renameLabel("Du téléphone", "Du portable") }
+        session.runner.localChanged()
+        waitUntil { onUi { model.screen.value } == Screen.LabelNotes("Du portable") }
+        assertEquals(listOf("Du portable"), onUi { model.overview.value.labelCounts.keys.toList() })
+        phone.database.writeBlocking { deleteLabel("Du portable") }
+        session.runner.localChanged()
+        waitUntil { onUi { model.screen.value } == Screen.Overview }
+        waitUntil { onUi { model.labels.value }.none { it.value.startsWith("Du ") } }
+        session.settle()
+
+        // The channel lost: the row says it is not connected
+        session.runner.close()
+        waitUntil { !service.state.value.devices.single().connected }
         assertEquals(computer.notes(), phone.notes())
     }
 

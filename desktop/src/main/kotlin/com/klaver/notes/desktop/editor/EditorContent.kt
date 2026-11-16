@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -98,6 +99,7 @@ import java.text.DateFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags for the tests. */
@@ -495,6 +497,43 @@ internal fun NoteDates(
         color = color,
         modifier = modifier,
     )
+}
+
+/**
+ * The time [NoteDates] reads: [clock] now, read again each time the line of the dates could say
+ * something else ("just now" after a minute, "today" after midnight), so that it never stays behind
+ * while the note is open (sous-étape 08). [modified] restarts it when the note is saved.
+ */
+@Composable
+internal fun rememberNow(
+    clock: () -> Long,
+    modified: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Long {
+    var now by remember(modified) { mutableLongStateOf(clock()) }
+    LaunchedEffect(modified) {
+        while (true) {
+            now = clock()
+            delay(millisBeforeDatesChange(modified, now, zone))
+        }
+    }
+    return now
+}
+
+/**
+ * How long, from [now], the line of the dates of a note [modified] at that time keeps its text: a
+ * minute ("just now"), then until the next midnight (the time of today, "yesterday", the date).
+ */
+internal fun millisBeforeDatesChange(
+    modified: Long,
+    now: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Long {
+    val untilMinute = modified + MINUTE_MILLIS - now
+    if (untilMinute > 0) return untilMinute
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val midnight = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    return (midnight - now).coerceAtLeast(1)
 }
 
 private fun shortDate(timestamp: Long): String =
