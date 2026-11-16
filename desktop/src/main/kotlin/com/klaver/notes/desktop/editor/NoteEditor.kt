@@ -1,16 +1,12 @@
 package com.klaver.notes.desktop.editor
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,19 +17,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,7 +42,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -60,25 +52,26 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
+import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
-import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
+import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
-import com.klaver.notes.desktop.ardoise.ArdoiseIntegers
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
-import com.klaver.notes.desktop.ardoise.ArdoiseOverflowMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
+import com.klaver.notes.desktop.ardoise.ArdoiseToolButtonShape
+import com.klaver.notes.desktop.ardoise.ArdoiseToolbar
+import com.klaver.notes.desktop.ardoise.ArdoiseToolbarSeparator
 import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
+import com.klaver.notes.desktop.ardoise.LocalArdoiseColors
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
 import com.klaver.notes.desktop.attachments.LocalAudioDevices
@@ -86,7 +79,6 @@ import com.klaver.notes.desktop.attachments.LocalFileOpener
 import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.backup.ExportNotesDialog
-import com.klaver.notes.desktop.editor.list.CompactProgress
 import com.klaver.notes.desktop.editor.list.ListColors
 import com.klaver.notes.desktop.editor.list.ListEditor
 import com.klaver.notes.desktop.editor.list.ListProgress
@@ -108,9 +100,9 @@ import com.klaver.notes.desktop.resources.action_reminder
 import com.klaver.notes.desktop.resources.add_images
 import com.klaver.notes.desktop.resources.archive
 import com.klaver.notes.desktop.resources.attach_file
-import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.change_color
 import com.klaver.notes.desktop.resources.check_all_items
+import com.klaver.notes.desktop.resources.clear_formatting
 import com.klaver.notes.desktop.resources.close
 import com.klaver.notes.desktop.resources.convert_to_list_note
 import com.klaver.notes.desktop.resources.convert_to_text_note
@@ -120,7 +112,10 @@ import com.klaver.notes.desktop.resources.delete_checked_items_message
 import com.klaver.notes.desktop.resources.delete_checked_items_title
 import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_note_forever
+import com.klaver.notes.desktop.resources.desktop_attach
 import com.klaver.notes.desktop.resources.hide_note
+import com.klaver.notes.desktop.resources.link_note
+import com.klaver.notes.desktop.resources.more_options
 import com.klaver.notes.desktop.resources.next
 import com.klaver.notes.desktop.resources.pin_note
 import com.klaver.notes.desktop.resources.previous
@@ -128,7 +123,6 @@ import com.klaver.notes.desktop.resources.redo
 import com.klaver.notes.desktop.resources.restore
 import com.klaver.notes.desktop.resources.save_as
 import com.klaver.notes.desktop.resources.search
-import com.klaver.notes.desktop.resources.text_formatting
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.unarchive
 import com.klaver.notes.desktop.resources.uncheck_all_items
@@ -150,25 +144,21 @@ import org.jetbrains.compose.resources.stringResource
 const val EDITOR_TITLE_TAG = "editor-title"
 const val EDITOR_BODY_TAG = "editor-body"
 const val EDITOR_CONTENT_TAG = "editor-content"
-const val EDITOR_COMPACT_TITLE_TAG = "editor-compact-title"
-
-/** The panels above the bottom bar of the editor: one at a time, as on Android. */
-private enum class EditorPanel {
-    FORMATTING,
-    COLORS,
-}
+const val EDITOR_TOOLBAR_TAG = "editor-toolbar"
+const val EDITOR_DATES_TAG = "editor-dates"
 
 /** What "Link note" does with the note chosen: a new link, or the note of [link] changed. */
 private data class NotePick(val link: StyleRun?)
 
 /**
- * The editor of a note (sous-étape 10), the one of [tab]: as `EditActivity` and `EditNoteActivity`
- * of Notes Android, a top bar (back, title once it scrolled away, pin, menu with the dates and the
- * actions), the title, the labels, the text with its formatting (the "Aa" panel, keyboard
- * shortcuts, links), the colours, "Undo" and "Redo" in the bottom bar. A list shows its progress
- * under its title and its items ([ListEditor], sous-étape 11) in place of the text.
+ * The editor of a note (sous-étape 10), the one of [tab], as the panel of the maquette (nouveau
+ * design, sous-étape 06): a toolbar at the top (undo, redo, the styles of the text, then pin,
+ * reminder, colours, attachments and the menu), then the document in the middle: its dates, its
+ * title, its labels and its reminder, the text with its formatting (keyboard shortcuts, links) or
+ * the items of a list ([ListEditor], sous-étape 11), and the attachments (images above the dates,
+ * files under the title, recordings at the end). The whole panel has the colour of the note.
  *
- * The note is saved as it changes and when its tab is left or closed ("Back", Escape); see
+ * The note is saved as it changes and when its tab is left or closed (its "×", Escape); see
  * [NoteEditorState]. The editor of the note lives in its [tab] ([EditorTabs]), not here: it goes on
  * (saves, changes of the database merged) while another tab is shown.
  */
@@ -195,13 +185,15 @@ private fun NoteEditorScreen(
     newNote: Boolean,
     scope: CoroutineScope,
     attachments: NoteAttachments?,
-    /** Closes the tab of the note ("Back", Escape, a note moved, hidden or deleted for good). */
+    /** Closes the tab of the note (Escape, a note moved, hidden or deleted for good). */
     onClose: () -> Unit,
 ) {
     val colors = ArdoiseTheme.colors
     val note = state.note
     val isDefaultColor = note.color == Note.COLOR_DEFAULT
-    val background = noteColor(note.color, colors.isDark, colors.bg)
+    // The colour of the note on the whole panel (decision of 14/11/2026); without one, the surface
+    // of the cards and of the document of the maquette
+    val background = noteColor(note.color, colors.isDark, colors.surface)
     // On a colour, the colours of the theme that read on it (as
     // setControlsContrastColorForAllViews)
     val noteColors =
@@ -215,7 +207,7 @@ private fun NoteEditorScreen(
                 )
         }
     val ink = noteInk(background, note.color, colors)
-    val barColor = if (isDefaultColor) colors.bar.compositeOver(background) else background
+    val secondaryInk = if (isDefaultColor) colors.inkSecondary else ink.copy(alpha = CONTROLS_ALPHA)
     val line = ink.copy(alpha = LINE_ALPHA)
     val placeholder =
         if (isDefaultColor) colors.placeholder else ink.copy(alpha = PLACEHOLDER_ALPHA)
@@ -227,7 +219,7 @@ private fun NoteEditorScreen(
     val bodyFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
     var bodyFocused by remember { mutableStateOf(false) }
-    var panel by remember { mutableStateOf<EditorPanel?>(null) }
+    var colorsOpen by remember { mutableStateOf(false) }
     var linkRequest by remember { mutableStateOf<LinkRequest?>(null) }
     var notePick by remember { mutableStateOf<NotePick?>(null) }
     var labelsDialog by remember { mutableStateOf(false) }
@@ -235,12 +227,9 @@ private fun NoteEditorScreen(
     var confirmDeleteForever by remember { mutableStateOf(false) }
     var exportDialog by remember { mutableStateOf(false) }
     var confirmDeleteChecked by remember { mutableStateOf(false) }
-    var headerBottom by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
-    var titleBottom by remember { mutableIntStateOf(0) }
     val positions = remember { EditorPositions() }
     var bodyLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    var panelHeight by remember { mutableIntStateOf(0) }
 
     // Attachments (sous-étape 12): absent without their files (some tests)
     val picker = LocalFilePicker.current
@@ -315,24 +304,35 @@ private fun NoteEditorScreen(
         }
     }
 
+    fun openSearch() {
+        state.openSearch()
+        scope.launch {
+            withFrameNanos {}
+            try {
+                searchFocus.requestFocus()
+            } catch (_: IllegalStateException) {
+                // Not laid out
+            }
+        }
+    }
+
     fun leave() {
         onClose()
     }
 
-    val formattingActions =
-        FormattingActions(
-            onToggle = { format ->
-                state.toggleFormat(format)
-                focus(EditorField.BODY)
-            },
-            onLink = ::openLinkDialog,
-            onLinkNote = { notePick = NotePick(null) },
-            onClear = {
-                state.clearFormatting()
-                focus(EditorField.BODY)
-            },
-            onSelectWord = { if (state.selectWord()) focus(EditorField.BODY) },
-        )
+    /**
+     * A button of the styles of the toolbar: on the selected text, as its shortcut; without a
+     * selection, on the word of the cursor ("Select word" of the "Aa" panel of before, then the
+     * style).
+     */
+    fun onSelection(action: () -> Unit) {
+        if (state.body.selection.collapsed && !(bodyFocused && state.selectWord())) {
+            focus(EditorField.BODY)
+            return
+        }
+        action()
+        focus(EditorField.BODY)
+    }
 
     fun onKey(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
@@ -345,7 +345,7 @@ private fun NoteEditorScreen(
                         state.closeSearch()
                         focus(EditorField.BODY)
                     }
-                    panel != null -> panel = null
+                    colorsOpen -> colorsOpen = false
                     else -> leave()
                 }
                 true
@@ -359,15 +359,7 @@ private fun NoteEditorScreen(
                 true
             }
             ctrl && event.key == Key.F -> {
-                state.openSearch()
-                scope.launch {
-                    withFrameNanos {}
-                    try {
-                        searchFocus.requestFocus()
-                    } catch (_: IllegalStateException) {
-                        // Not laid out
-                    }
-                }
+                openSearch()
                 true
             }
             ctrl && event.key == Key.S -> {
@@ -438,6 +430,34 @@ private fun NoteEditorScreen(
             )
         }
     val list = state.list
+    val menu =
+        editorMenu(
+            state,
+            onSearch = ::openSearch,
+            onLabels = { labelsDialog = true },
+            onClearFormatting =
+                if (note.type == NoteType.NOTE) {
+                    { onSelection(state::clearFormatting) }
+                } else null,
+            onExport = if (LocalBackups.current != null) ({ exportDialog = true }) else null,
+            onConvert = state::convert,
+            onCheckAll = { checked -> list?.checkAll(checked) },
+            onDeleteChecked = { confirmDeleteChecked = true },
+            onMove = { folder ->
+                state.moveTo(folder)
+                leave()
+            },
+            onHide = { hidden ->
+                scope.launch {
+                    // A note is hidden only where its password can be asked
+                    if (!hidden || model.lock.checkCanHide()) {
+                        state.setHidden(hidden)
+                        leave()
+                    }
+                }
+            },
+            onDeleteForever = { confirmDeleteForever = true },
+        )
 
     val selectionColors =
         TextSelectionColors(handleColor = noteColors.accent, backgroundColor = noteColors.selection)
@@ -456,75 +476,52 @@ private fun NoteEditorScreen(
                             onDrop = { controller?.drop(it) },
                         )
             ) {
-                val hasProgress = list != null && list.progress.second > 0
-                val compactHeader =
-                    (note.title.isNotBlank() || hasProgress) &&
-                        headerBottom > 0 &&
-                        scroll.value >= headerBottom
-                if (state.searchQuery != null) {
-                    EditorSearchBar(state, ink, placeholder, barColor, searchFocus, bodyFocus)
-                } else {
-                    EditorTopBar(
-                        state = state,
-                        ink = ink,
-                        barColor = barColor,
-                        compactTitle = if (compactHeader) note.title else null,
-                        compactProgress =
-                            if (compactHeader && list != null && hasProgress) {
-                                { CompactProgress(list.progress, listColors) }
-                            } else null,
-                        menu =
-                            editorMenu(
-                                state,
-                                onSearch = {
-                                    state.openSearch()
-                                    scope.launch {
-                                        withFrameNanos {}
-                                        try {
-                                            searchFocus.requestFocus()
-                                        } catch (_: IllegalStateException) {
-                                            // Not laid out
+                // The bars read on the colour of the note; their menus keep those of the window
+                CompositionLocalProvider(LocalArdoiseColors provides noteColors) {
+                    if (state.searchQuery != null) {
+                        EditorSearchBar(state, ink, placeholder, searchFocus, bodyFocus)
+                    } else {
+                        EditorToolbar(
+                            state = state,
+                            windowColors = colors,
+                            menu = menu,
+                            onUndo = { state.undo()?.let(::focus) },
+                            onRedo = { state.redo()?.let(::focus) },
+                            onFormat = { format -> onSelection { state.toggleFormat(format) } },
+                            onLink = ::openLinkDialog,
+                            onReminders =
+                                if (editable) {
+                                    {
+                                        scope.launch {
+                                            // A new note is created first, as Android saves it
+                                            if (state.id == null) state.save()
+                                            if (state.id != null) remindersDialog = true
                                         }
                                     }
-                                },
-                                onLabels = { labelsDialog = true },
-                                onReminders = {
-                                    scope.launch {
-                                        // A new note is created first, as Android saves it
-                                        if (state.id == null) state.save()
-                                        if (state.id != null) remindersDialog = true
-                                    }
-                                },
-                                onExport =
-                                    if (LocalBackups.current != null) ({ exportDialog = true })
-                                    else null,
-                                onConvert = state::convert,
-                                onCheckAll = { checked -> list?.checkAll(checked) },
-                                onDeleteChecked = { confirmDeleteChecked = true },
-                                onMove = { folder ->
-                                    state.moveTo(folder)
-                                    leave()
-                                },
-                                onHide = { hidden ->
-                                    scope.launch {
-                                        // A note is hidden only where its password can be asked
-                                        if (!hidden || model.lock.checkCanHide()) {
-                                            state.setHidden(hidden)
-                                            leave()
-                                        }
-                                    }
-                                },
-                                onDeleteForever = { confirmDeleteForever = true },
-                            ),
-                        showDates = state.id != null,
-                        now = model.clock(),
-                        onBack = ::leave,
+                                } else null,
+                            colorsOpen = colorsOpen,
+                            onColors = { colorsOpen = !colorsOpen },
+                            attachments =
+                                if (editable && (controller != null || note.type == NoteType.NOTE))
+                                    AttachActions(
+                                        controller,
+                                        onLinkNote =
+                                            if (note.type == NoteType.NOTE) {
+                                                { notePick = NotePick(null) }
+                                            } else null,
+                                    )
+                                else null,
+                        )
+                    }
+                }
+                if (colorsOpen) {
+                    ColorRow(
+                        current = note.color,
+                        background = background,
+                        line = line,
+                        onColor = state::setColor,
                     )
                 }
-                HorizontalDivider(
-                    thickness = ArdoiseDimens.lineWidth,
-                    color = if (scroll.value > 0) line else Color.Transparent,
-                )
                 ImportProgress(controller?.importing, ink)
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     Column(
@@ -534,22 +531,45 @@ private fun NoteEditorScreen(
                                 .testTag(EDITOR_CONTENT_TAG),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        // The document (`.doc`): 640 at most, centred; its fields have their own
+                        // margins (DOC_FIELD_MARGIN), the edge of the document the rest
                         Column(
                             modifier =
-                                Modifier.widthIn(
-                                        max =
-                                            ArdoiseDimens.readingMaxWidth + ArdoiseDimens.space6 * 2
-                                    )
+                                Modifier.widthIn(max = ArdoiseDimens.readingMaxWidth)
                                     .fillMaxWidth()
+                                    .padding(
+                                        start = DOC_MARGIN,
+                                        end = DOC_MARGIN,
+                                        top = ArdoiseDimens.space8,
+                                    )
                                     .onGloballyPositioned { positions.content = it }
                         ) {
                             if (controller != null) {
+                                // Composed without images too: it shows those added
                                 ImagePager(
                                     images = note.images,
                                     thumbnails = controller.thumbnails,
                                     availability = availability,
                                     ink = ink,
                                     onOpen = { controller.viewedImage = it },
+                                )
+                                if (note.images.isNotEmpty()) {
+                                    Spacer(Modifier.height(ArdoiseDimens.space4))
+                                }
+                            }
+                            if (state.id != null) {
+                                NoteDates(
+                                    created = note.timestamp,
+                                    modified = note.modifiedTimestamp,
+                                    now = model.clock(),
+                                    color = secondaryInk,
+                                    modifier =
+                                        Modifier.padding(
+                                                start = DOC_FIELD_MARGIN,
+                                                end = DOC_FIELD_MARGIN,
+                                                bottom = ArdoiseDimens.space3,
+                                            )
+                                            .testTag(EDITOR_DATES_TAG),
                                 )
                             }
                             TitleField(
@@ -560,12 +580,6 @@ private fun NoteEditorScreen(
                                 onEnter = {
                                     if (list != null) list.focusFirst() else focus(EditorField.BODY)
                                 },
-                                modifier =
-                                    Modifier.onGloballyPositioned {
-                                        titleBottom =
-                                            (it.positionInParent().y + it.size.height).toInt()
-                                        if (list == null) headerBottom = titleBottom
-                                    },
                             )
                             if (controller != null) {
                                 FileChips(
@@ -596,31 +610,29 @@ private fun NoteEditorScreen(
                                 ListProgress(
                                     list.progress,
                                     listColors,
-                                    modifier =
-                                        Modifier.onGloballyPositioned {
-                                            headerBottom =
-                                                (it.positionInParent().y + it.size.height).toInt()
-                                        },
+                                    Modifier.padding(bottom = ArdoiseDimens.space4),
                                 )
                             }
-                            LabelTags(
-                                labels = note.labels,
-                                ink = ink,
-                                editable = note.folder != NoteFolder.DELETED,
-                                onRemove = state::removeLabel,
-                                onAdd = { labelsDialog = true },
-                                reminder =
-                                    if (note.reminders.isNotEmpty()) {
-                                        {
-                                            ReminderChip(
-                                                note.reminders,
-                                                model.clock(),
-                                                ink,
-                                                onClick = { remindersDialog = true },
-                                            )
-                                        }
-                                    } else null,
-                            )
+                            CompositionLocalProvider(LocalArdoiseColors provides noteColors) {
+                                LabelTags(
+                                    labels = note.labels,
+                                    ink = ink,
+                                    tonal = !isDefaultColor,
+                                    editable = editable,
+                                    onOpen = { labelsDialog = true },
+                                    reminder =
+                                        if (note.reminders.isNotEmpty()) {
+                                            {
+                                                ReminderChip(
+                                                    note.reminders,
+                                                    model.clock(),
+                                                    ink,
+                                                    onClick = { remindersDialog = true },
+                                                )
+                                            }
+                                        } else null,
+                                )
+                            }
                             when (note.type) {
                                 NoteType.NOTE ->
                                     BodyField(
@@ -703,8 +715,7 @@ private fun NoteEditorScreen(
                                 )
                             }
                             // Clicked, the empty end of the note places the cursor at the end of
-                            // the
-                            // text (as the content of the editor of Android)
+                            // the text (as the content of the editor of Android)
                             Spacer(
                                 modifier =
                                     Modifier.fillMaxWidth()
@@ -716,61 +727,10 @@ private fun NoteEditorScreen(
                                             }
                                         }
                             )
-                            if (panel == EditorPanel.FORMATTING) {
-                                // The end of the text can scroll above the panel
-                                Spacer(
-                                    Modifier.height(
-                                        with(LocalDensity.current) { panelHeight.toDp() }
-                                    )
-                                )
-                            }
                         }
-                    }
-                    if (panel == EditorPanel.FORMATTING) {
-                        FormattingPanel(
-                            formats = TOGGLED_FORMATS.filter(state::hasFormat).toSet(),
-                            hasSelection = !state.body.selection.collapsed,
-                            canSelectWord = state.body.text.isNotBlank(),
-                            actions = formattingActions,
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter).onGloballyPositioned {
-                                    panelHeight = it.size.height
-                                },
-                        )
                     }
                     DropOverlay(controller?.dropping == true, noteColors.accent)
                 }
-                if (panel == EditorPanel.COLORS) {
-                    ColorRow(
-                        current = note.color,
-                        background = barColor,
-                        line = line,
-                        onColor = state::setColor,
-                    )
-                }
-                EditorBottomBar(
-                    state = state,
-                    ink = ink,
-                    barColor = barColor,
-                    line = line,
-                    panel = panel,
-                    onPanel = { panel = if (panel == it) null else it },
-                    onUndo = { state.undo()?.let(::focus) },
-                    onRedo = { state.redo()?.let(::focus) },
-                    addButton =
-                        if (controller != null && editable) {
-                            {
-                                AddAttachmentButton(
-                                    controller,
-                                    ink,
-                                    onLinkNote =
-                                        if (note.type == NoteType.NOTE) {
-                                            { notePick = NotePick(null) }
-                                        } else null,
-                                )
-                            }
-                        } else null,
-                )
             }
             val viewed = controller?.viewedImage
             if (controller != null && viewed != null) {
@@ -917,13 +877,17 @@ private fun NoteEditorScreen(
     }
 }
 
-/** The menu of the editor ("More options"), as the sheet of Android without what the PC lacks. */
+/**
+ * The menu of the editor ("More options", ⋮ of the toolbar), as the sheet of Android without what
+ * the PC lacks and without what the toolbar has (pin, reminder, colours, attachments).
+ */
 @Composable
 private fun editorMenu(
     state: NoteEditorState,
     onSearch: () -> Unit,
     onLabels: () -> Unit,
-    onReminders: () -> Unit,
+    /** "Clear formatting" of a note (the "Aa" panel of before), `null` for a list. */
+    onClearFormatting: (() -> Unit)?,
     onExport: (() -> Unit)?,
     onConvert: () -> Unit,
     onCheckAll: (Boolean) -> Unit,
@@ -963,14 +927,16 @@ private fun editorMenu(
             listOfNotNull(
                 listOfNotNull(
                     search,
-                    // Sous-étape 17, as the sheet of Android: the reminders of the note (a new note
-                    // has some content first)
-                    ArdoiseMenuItem(
-                        stringResource(Res.string.action_reminder),
-                        onReminders,
-                        NotesIcons.Notifications,
-                        enabled = state.id != null || !note.isEmpty(),
-                    ),
+                    onClearFormatting?.let {
+                        ArdoiseMenuItem(
+                            withShortcut(
+                                stringResource(Res.string.clear_formatting),
+                                shortcut("M"),
+                            ),
+                            it,
+                            NotesIcons.FormatClear,
+                        )
+                    },
                     ArdoiseMenuItem(
                         stringResource(Res.string.action_labels),
                         onLabels,
@@ -1069,205 +1035,180 @@ private fun listActions(
             .takeUnless { hasCheckedSection },
     )
 
+/** What "Attach…" of the toolbar offers: the files ([controller]), and "Link note" for a note. */
+private class AttachActions(val controller: AttachmentsController?, val onLinkNote: (() -> Unit)?)
+
 /**
- * The top bar of the editor: back, the title of the note once it scrolled out of view (as the
- * compact header of Android), pin, and the menu with the dates of the note.
+ * The toolbar of the editor (`.edbar` of the maquette), in place of the top and bottom bars of
+ * before: undo, redo | bold, italic, strikethrough, monospace, link (a note) — then pin, reminder,
+ * colours, attach and the menu (⋮). Its buttons of the text don't take the focus from it (its
+ * selection stays), as the buttons of the bar of Android don't close the keyboard. In a panel too
+ * narrow, the buttons of the text scroll; those of the note stay.
+ *
+ * Its colours are those of the note ([LocalArdoiseColors]); its menus have those of the window
+ * ([windowColors]).
  */
 @Composable
-private fun EditorTopBar(
+private fun EditorToolbar(
     state: NoteEditorState,
-    ink: Color,
-    barColor: Color,
-    compactTitle: String?,
-    compactProgress: (@Composable () -> Unit)?,
+    windowColors: ArdoiseColors,
     menu: List<List<ArdoiseMenuItem>>,
-    showDates: Boolean,
-    now: Long,
-    onBack: () -> Unit,
-) {
-    val note = state.note
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .background(barColor)
-                .height(ArdoiseDimens.topBar)
-                .padding(horizontal = ArdoiseDimens.space1),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ArdoiseIconButton(
-            ArdoiseIcons.ArrowBack,
-            stringResource(Res.string.back),
-            onBack,
-            tint = ink,
-        )
-        Box(modifier = Modifier.weight(1f).padding(horizontal = ArdoiseDimens.space2)) {
-            CompactTitle(compactTitle, compactProgress, ink)
-        }
-        ArdoiseIconButton(
-            if (note.pinned) NotesIcons.Unpin else NotesIcons.Pin,
-            stringResource(if (note.pinned) Res.string.unpin else Res.string.pin_note),
-            { state.setPinned(!note.pinned) },
-            tint = ink,
-        )
-        ArdoiseOverflowMenu(
-            menu,
-            tint = ink,
-            header =
-                if (showDates) {
-                    { NoteDates(note.timestamp, note.modifiedTimestamp, now) }
-                } else null,
-        )
-    }
-}
-
-/**
- * The title of the note in the top bar, shown once the title of the content scrolled out of view
- * (`null`: hidden), as the compact header of Android.
- */
-@Composable
-private fun CompactTitle(title: String?, progress: (@Composable () -> Unit)?, ink: Color) {
-    var shown by remember { mutableStateOf(title.orEmpty()) }
-    if (title != null) shown = title
-    AnimatedVisibility(
-        visible = title != null,
-        enter =
-            fadeIn(tween(ArdoiseIntegers.durationState)) +
-                slideInVertically(tween(ArdoiseIntegers.durationState)) { it / COMPACT_OFFSET },
-        exit =
-            fadeOut(tween(ArdoiseIntegers.durationState)) +
-                slideOutVertically(tween(ArdoiseIntegers.durationState)) { it / COMPACT_OFFSET },
-    ) {
-        Column {
-            if (shown.isNotBlank()) {
-                Text(
-                    text = shown,
-                    style = ArdoiseTheme.textStyles.headline,
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag(EDITOR_COMPACT_TITLE_TAG),
-                )
-            }
-            progress?.invoke()
-        }
-    }
-}
-
-/**
- * The bottom bar of the editor: "+" (the attachments), "Aa" (a note), the colours, then "Undo" and
- * "Redo".
- */
-@Composable
-private fun EditorBottomBar(
-    state: NoteEditorState,
-    ink: Color,
-    barColor: Color,
-    line: Color,
-    panel: EditorPanel?,
-    onPanel: (EditorPanel) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
-    addButton: (@Composable () -> Unit)? = null,
+    onFormat: (TextFormat) -> Unit,
+    onLink: () -> Unit,
+    /** The reminders of the note, `null` in the bin. */
+    onReminders: (() -> Unit)?,
+    colorsOpen: Boolean,
+    onColors: () -> Unit,
+    /** "Attach…", `null` where nothing can be attached (the bin). */
+    attachments: AttachActions?,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().background(barColor)) {
-        HorizontalDivider(thickness = ArdoiseDimens.lineWidth, color = line)
+    val note = state.note
+    val noFocus = Modifier.focusProperties { canFocus = false }
+    ArdoiseToolbar(modifier = Modifier.testTag(EDITOR_TOOLBAR_TAG)) {
         Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .height(EDITOR_BOTTOM_BAR_HEIGHT)
-                    .padding(horizontal = ArdoiseDimens.space2),
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
         ) {
-            addButton?.invoke()
-            if (state.note.type == NoteType.NOTE) {
-                BarButton(
-                    NotesIcons.TextFormat,
-                    stringResource(Res.string.text_formatting),
-                    ink,
-                    selected = panel == EditorPanel.FORMATTING,
-                ) {
-                    onPanel(EditorPanel.FORMATTING)
+            ArdoiseToolButton(
+                ArdoiseIcons.Undo,
+                withShortcut(stringResource(Res.string.undo), shortcut("Z")),
+                onUndo,
+                enabled = state.history.canUndo,
+                modifier = noFocus,
+            )
+            ArdoiseToolButton(
+                ArdoiseIcons.Redo,
+                withShortcut(stringResource(Res.string.redo), shortcut("Z", shift = true)),
+                onRedo,
+                enabled = state.history.canRedo,
+                modifier = noFocus,
+            )
+            if (note.type == NoteType.NOTE) {
+                ArdoiseToolbarSeparator()
+                TOOLBAR_FORMATS.forEach { format ->
+                    ArdoiseToolButton(
+                        format.icon(),
+                        withShortcut(stringResource(format.labelRes()), shortcutOf(format)),
+                        { if (format == TextFormat.LINK) onLink() else onFormat(format) },
+                        shape = ArdoiseToolButtonShape.Format,
+                        selected = if (format == TextFormat.LINK) null else state.hasFormat(format),
+                        modifier = noFocus,
+                    )
                 }
             }
-            BarButton(
-                NotesIcons.ChangeColor,
-                stringResource(Res.string.change_color),
-                ink,
-                selected = panel == EditorPanel.COLORS,
-            ) {
-                onPanel(EditorPanel.COLORS)
-            }
-            Spacer(Modifier.weight(1f))
-            BarButton(
-                NotesIcons.Undo,
-                withShortcut(stringResource(Res.string.undo), shortcut("Z")),
-                ink,
-                enabled = state.history.canUndo,
-                onClick = onUndo,
+        }
+        ArdoiseToolButton(
+            ArdoiseIcons.Keep,
+            stringResource(if (note.pinned) Res.string.unpin else Res.string.pin_note),
+            { state.setPinned(!note.pinned) },
+            selected = note.pinned,
+            selectedIcon = ArdoiseIcons.KeepFill,
+        )
+        if (onReminders != null) {
+            ArdoiseToolButton(
+                ArdoiseIcons.Notifications,
+                stringResource(Res.string.action_reminder),
+                onReminders,
+                // A new note has some content first, as on Android
+                enabled = state.id != null || !note.isEmpty(),
             )
-            BarButton(
-                NotesIcons.Redo,
-                withShortcut(stringResource(Res.string.redo), shortcut("Z", shift = true)),
-                ink,
-                enabled = state.history.canRedo,
-                onClick = onRedo,
+        }
+        ArdoiseToolButton(
+            ArdoiseIcons.Palette,
+            stringResource(Res.string.change_color),
+            onColors,
+            selected = colorsOpen,
+            modifier = noFocus,
+        )
+        if (attachments != null) AttachButton(attachments, windowColors)
+        ToolbarMenu(menu, windowColors)
+    }
+}
+
+/** The styles of the toolbar, in the order of the maquette. */
+private val TOOLBAR_FORMATS =
+    listOf(
+        TextFormat.BOLD,
+        TextFormat.ITALIC,
+        TextFormat.STRIKETHROUGH,
+        TextFormat.MONOSPACE,
+        TextFormat.LINK,
+    )
+
+/** "Attach…" (`attach_file`): images, a file, a recording, and "Link note" for a note. */
+@Composable
+private fun AttachButton(actions: AttachActions, windowColors: ArdoiseColors) {
+    var expanded by remember { mutableStateOf(false) }
+    val controller = actions.controller
+    Box {
+        ArdoiseToolButton(
+            ArdoiseIcons.AttachFile,
+            stringResource(Res.string.desktop_attach),
+            { expanded = true },
+            modifier = Modifier.testTag(EDITOR_ADD_TAG),
+        )
+        CompositionLocalProvider(LocalArdoiseColors provides windowColors) {
+            ArdoiseDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                groups =
+                    listOfNotNull(
+                        controller?.let { attachmentItems(it) },
+                        actions.onLinkNote?.let {
+                            listOf(
+                                ArdoiseMenuItem(
+                                    stringResource(Res.string.link_note),
+                                    it,
+                                    NotesIcons.Notebook,
+                                )
+                            )
+                        },
+                    ),
+            )
+        }
+    }
+}
+
+/** The menu of the editor (⋮), with the colours of the window. */
+@Composable
+private fun ToolbarMenu(groups: List<List<ArdoiseMenuItem>>, windowColors: ArdoiseColors) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        ArdoiseToolButton(
+            ArdoiseIcons.MoreVert,
+            stringResource(Res.string.more_options),
+            { expanded = true },
+        )
+        CompositionLocalProvider(LocalArdoiseColors provides windowColors) {
+            ArdoiseDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                groups = groups,
             )
         }
     }
 }
 
 /**
- * A button of the bottom bar: it doesn't take the focus from the text (its selection stays, the
- * cursor too), as the buttons of the bar of Android don't close the keyboard.
+ * The search in the note, in place of the toolbar (as Android in place of its top bar): close,
+ * field, count, previous, next.
  */
-@Composable
-private fun BarButton(
-    icon: ImageVector,
-    label: String,
-    ink: Color,
-    enabled: Boolean = true,
-    selected: Boolean? = null,
-    onClick: () -> Unit,
-) {
-    ArdoiseIconButton(
-        icon = icon,
-        label = label,
-        onClick = onClick,
-        enabled = enabled,
-        tint = ink,
-        disabledTint = ink.copy(alpha = ArdoiseDimens.stateDisabled),
-        modifier =
-            Modifier.focusProperties { canFocus = false }
-                .then(
-                    if (selected == true) {
-                        Modifier.background(ink.copy(alpha = SELECTED_ALPHA), CircleShape)
-                    } else Modifier
-                ),
-    )
-}
-
-/** The search in the note, in place of the top bar (as Android): field, count, previous, next. */
 @Composable
 private fun EditorSearchBar(
     state: NoteEditorState,
     ink: Color,
     placeholder: Color,
-    barColor: Color,
     focusRequester: FocusRequester,
     bodyFocus: FocusRequester,
 ) {
     val query = state.searchQuery.orEmpty()
     val count = state.searchCount
     val style = ArdoiseTheme.textStyles.body.copy(color = ink)
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .background(barColor)
-                .height(ArdoiseDimens.topBar)
-                .padding(horizontal = ArdoiseDimens.space1),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ArdoiseIconButton(
+    ArdoiseToolbar {
+        ArdoiseToolButton(
             ArdoiseIcons.Close,
             stringResource(Res.string.close),
             {
@@ -1278,7 +1219,6 @@ private fun EditorSearchBar(
                     // Not laid out
                 }
             },
-            tint = ink,
         )
         BasicTextField(
             value = query,
@@ -1317,21 +1257,17 @@ private fun EditorSearchBar(
                 modifier = Modifier.padding(horizontal = ArdoiseDimens.space2),
             )
         }
-        ArdoiseIconButton(
-            NotesIcons.ArrowUpward,
+        ArdoiseToolButton(
+            ArdoiseIcons.ArrowUpward,
             stringResource(Res.string.previous),
             { state.moveSearch(-1) },
             enabled = count > 0,
-            tint = ink,
-            disabledTint = ink.copy(alpha = ArdoiseDimens.stateDisabled),
         )
-        ArdoiseIconButton(
-            NotesIcons.ArrowDownward,
+        ArdoiseToolButton(
+            ArdoiseIcons.ArrowDownward,
             stringResource(Res.string.next),
             { state.moveSearch(1) },
             enabled = count > 0,
-            tint = ink,
-            disabledTint = ink.copy(alpha = ArdoiseDimens.stateDisabled),
         )
     }
 }
@@ -1356,10 +1292,9 @@ private fun TitleField(
             modifier
                 .fillMaxWidth()
                 .padding(
-                    start = ArdoiseDimens.space6,
-                    end = ArdoiseDimens.space6,
-                    top = ArdoiseDimens.space3,
-                    bottom = ArdoiseDimens.space1,
+                    start = DOC_FIELD_MARGIN,
+                    end = DOC_FIELD_MARGIN,
+                    bottom = ArdoiseDimens.space4,
                 )
                 .focusRequester(focusRequester)
                 .onPreviewKeyEvent { event ->
@@ -1438,13 +1373,15 @@ private fun Modifier.clickableWithoutIndication(onClick: () -> Unit): Modifier =
 /** Name of the search field, for the tests. */
 const val EDITOR_SEARCH_FIELD_TAG = "editor-search"
 
-/** Height of the bottom bar of the editor (and the room the snackbar leaves above it). */
-val EDITOR_BOTTOM_BAR_HEIGHT = ArdoiseDimens.topBar
+/**
+ * The margins of the document (`.doc`, 36 of the maquette, space-10): the edge of the document,
+ * then those of its fields (title, text, labels, list), which have space-6 of their own.
+ */
+internal val DOC_FIELD_MARGIN = ArdoiseDimens.space6
+private val DOC_MARGIN = ArdoiseDimens.space10 - DOC_FIELD_MARGIN
 
 private const val LINE_ALPHA = 0.14f
 private const val PLACEHOLDER_ALPHA = 0.55f
-private const val SELECTED_ALPHA = 0.12f
-private const val COMPACT_OFFSET = 4
 private const val CONTROLS_ALPHA = 0.72f
 private const val BADGE_ALPHA = 0.1f
 private const val TITLE_SCALE = 1.25f

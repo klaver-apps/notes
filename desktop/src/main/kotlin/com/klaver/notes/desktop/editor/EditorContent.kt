@@ -2,7 +2,6 @@ package com.klaver.notes.desktop.editor
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,13 +10,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewResponder
 import androidx.compose.foundation.relocation.bringIntoViewResponder
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -33,20 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -65,11 +56,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import com.klaver.notes.desktop.ardoise.ArdoiseAddChip
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
-import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
-import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
+import com.klaver.notes.desktop.ardoise.ArdoiseLabelChip
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseTooltip
@@ -89,7 +80,6 @@ import com.klaver.notes.desktop.resources.note
 import com.klaver.notes.desktop.resources.note_dates
 import com.klaver.notes.desktop.resources.open_link
 import com.klaver.notes.desktop.resources.open_note
-import com.klaver.notes.desktop.resources.remove_label
 import com.klaver.notes.desktop.resources.remove_link
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -380,19 +370,19 @@ private fun LinkBubble(
 }
 
 /**
- * The labels of the note as tonal tags, then "+ Label" (dashed) that opens the labels dialog, as
- * Android (`bindLabels`). A click on a tag offers to take it away ("Remove", with "Undo"). Not
- * editable in the bin.
+ * The labels of the note (`.chip` of the maquette), then "+ Label" (dashed); a click on either
+ * opens the labels of the note (the dialog where they are given or taken away). [reminder], the
+ * reminder of the note (sous-étape 17), comes first. Not editable in the bin. On a colour
+ * ([tonal]), the labels are a wash of the [ink] of the note.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LabelTags(
     labels: List<String>,
     ink: Color,
+    tonal: Boolean,
     editable: Boolean,
-    onRemove: (String) -> Unit,
-    onAdd: () -> Unit,
-    /** The reminder of the note (sous-étape 17), before its labels. */
+    onOpen: () -> Unit,
     reminder: (@Composable () -> Unit)? = null,
 ) {
     if (labels.isEmpty() && !editable && reminder == null) return
@@ -402,109 +392,53 @@ internal fun LabelTags(
                 .padding(
                     start = ArdoiseDimens.space6,
                     end = ArdoiseDimens.space6,
-                    top = ArdoiseDimens.space2,
                     bottom = ArdoiseDimens.space8,
                 ),
-        horizontalArrangement = Arrangement.spacedBy(TAG_SPACING),
-        verticalArrangement = Arrangement.spacedBy(TAG_SPACING),
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+        verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
     ) {
         reminder?.invoke()
-        labels.forEach { label -> LabelTag(label, ink, editable, onRemove) }
-        if (editable) AddLabelTag(ink, onAdd)
-    }
-}
-
-@Composable
-private fun LabelTag(label: String, ink: Color, editable: Boolean, onRemove: (String) -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(ArdoiseDimens.radiusSm)
-    Box {
-        Box(
-            modifier =
-                Modifier.heightIn(min = ArdoiseDimens.controlSm)
-                    .clip(shape)
-                    .background(ink.copy(alpha = TAG_ALPHA))
-                    .clickable(enabled = editable, role = Role.Button) { menu = true }
-                    .padding(horizontal = TAG_PADDING)
-                    .testTag(EDITOR_LABEL_TAG + label),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text = label, style = ArdoiseTheme.textStyles.subtext, color = ink, maxLines = 1)
+        labels.forEach { label ->
+            if (tonal) {
+                ArdoiseLabelChip(
+                    label,
+                    onClick = if (editable) onOpen else null,
+                    containerColor = ink.copy(alpha = TAG_ALPHA),
+                    contentColor = ink,
+                    modifier = Modifier.testTag(EDITOR_LABEL_TAG + label),
+                )
+            } else {
+                ArdoiseLabelChip(
+                    label,
+                    onClick = if (editable) onOpen else null,
+                    modifier = Modifier.testTag(EDITOR_LABEL_TAG + label),
+                )
+            }
         }
-        ArdoiseDropdownMenu(
-            expanded = menu,
-            onDismissRequest = { menu = false },
-            groups =
-                listOf(
-                    listOf(
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.remove_label),
-                            { onRemove(label) },
-                            ArdoiseIcons.Close,
-                        )
-                    )
-                ),
-        )
-    }
-}
-
-@Composable
-private fun AddLabelTag(ink: Color, onAdd: () -> Unit) {
-    val shape = RoundedCornerShape(ArdoiseDimens.radiusSm)
-    ArdoiseTooltip(stringResource(Res.string.add_label)) {
-        Row(
-            modifier =
-                Modifier.heightIn(min = ArdoiseDimens.controlSm)
-                    .clip(shape)
-                    .drawBehind {
-                        val width = ArdoiseDimens.lineWidth.toPx()
-                        drawRoundRect(
-                            color = ink.copy(alpha = DASH_ALPHA),
-                            topLeft = Offset(width / 2, width / 2),
-                            size =
-                                Size(
-                                    size.width - width,
-                                    size.height - width,
-                                ),
-                            cornerRadius = CornerRadius(ArdoiseDimens.radiusSm.toPx()),
-                            style =
-                                Stroke(
-                                    width = width,
-                                    pathEffect =
-                                        PathEffect.dashPathEffect(
-                                            floatArrayOf(DASH.toPx(), DASH_GAP.toPx())
-                                        ),
-                                ),
-                        )
-                    }
-                    .clickable(role = Role.Button, onClick = onAdd)
-                    .padding(start = ADD_TAG_PADDING_START, end = TAG_PADDING)
-                    .alpha(ADD_TAG_ALPHA)
-                    .testTag(EDITOR_ADD_LABEL_TAG),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                ArdoiseIcons.Add,
-                contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(ADD_TAG_ICON),
-            )
-            Text(
-                text = stringResource(Res.string.add_label_short),
-                style = ArdoiseTheme.textStyles.caption,
-                color = ink,
-                modifier = Modifier.padding(start = ADD_TAG_ICON_GAP),
-            )
+        if (editable) {
+            ArdoiseTooltip(stringResource(Res.string.add_label)) {
+                ArdoiseAddChip(
+                    stringResource(Res.string.add_label_short),
+                    onClick = onOpen,
+                    modifier = Modifier.testTag(EDITOR_ADD_LABEL_TAG),
+                )
+            }
         }
     }
 }
 
 /**
- * The dates of the note, at the top of the menu of the editor, as the sheet of Android: "Modified
- * just now · Created Nov 7, 2026".
+ * The dates of the note, at the top of its document (before: at the top of the menu of the editor),
+ * as the sheet of Android: "Modified just now · Created Nov 7, 2026".
  */
 @Composable
-internal fun NoteDates(created: Long, modified: Long, now: Long) {
+internal fun NoteDates(
+    created: Long,
+    modified: Long,
+    now: Long,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     val zone = ZoneId.systemDefault()
     val modifiedDay = Instant.ofEpochMilli(modified).atZone(zone).toLocalDate()
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -521,13 +455,9 @@ internal fun NoteDates(created: Long, modified: Long, now: Long) {
         }
     Text(
         text = stringResource(Res.string.note_dates, modifiedText, shortDate(created)),
-        style = ArdoiseTheme.textStyles.caption,
-        color = ArdoiseTheme.colors.inkSecondary,
-        modifier =
-            Modifier.padding(
-                horizontal = ArdoiseDimens.space4,
-                vertical = ArdoiseDimens.space3,
-            ),
+        style = ArdoiseTheme.textStyles.subtext,
+        color = color,
+        modifier = modifier,
     )
 }
 
@@ -613,17 +543,7 @@ internal fun String.isWebAddress(): Boolean =
 private const val MINUTE_MILLIS = 60_000L
 private const val VIEW_MARGIN = 0.1f
 
-// Dimensions of the tags and of the bubble (Android: bindLabels, LinkMovementMethod dialog) that
-// Ardoise does not name
-private val TAG_SPACING = 6.dp
-private val TAG_PADDING = 10.dp
-private val ADD_TAG_PADDING_START = 6.dp
-private val ADD_TAG_ICON = 16.dp
-private val ADD_TAG_ICON_GAP = 2.dp
-private val DASH = 4.dp
-private val DASH_GAP = 3.dp
+// Dimensions of the bubble (Android: LinkMovementMethod dialog) that Ardoise does not name
 private val BUBBLE_GAP = 4.dp
 private val BUBBLE_MAX_WIDTH = 480.dp
 private const val TAG_ALPHA = 0.1f
-private const val DASH_ALPHA = 0.5f
-private const val ADD_TAG_ALPHA = 0.7f

@@ -2,9 +2,17 @@
 
 > Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
 
-`desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. `NoteEditor(model, tab)` (l'onglet affiché, `MainModel.editors`) : cadre
-de l'éditeur d'Android (barre du haut : retour, titre compact, épingler, menu ⋮ avec les dates ; titre, étiquettes, texte ; barre du
-bas : « Aa », couleurs, « + », annuler, rétablir). L'état et les règles sont dans `NoteEditorState` (testé sans interface), la
+`desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. **Panneau** (nouveau design, sous-étape 06) : `EditorPane` (barre des
+onglets `ArdoiseTabBar` : un onglet par note ouverte, icône du type, titre ou première ligne, « × » qui le ferme, l'onglet affiché à
+la couleur de sa note), puis `NoteEditor(model, tab)` (l'onglet affiché, `MainModel.editors`) : barre d'outils en haut (annuler,
+rétablir | gras, italique, barré, chasse fixe, lien pour une note — puis épingler, « Rappel… », « Modifier la couleur » (rangée des
+couleurs sous la barre), « Joindre… » (images, fichier, enregistrement, « Lier une note »), menu ⋮ (rechercher, effacer la mise en
+forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des listes)) ; puis le document centré (640 dp au plus) :
+images, dates (« Modifié … · Créé … »), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
+étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. Tout le panneau a la couleur de la note (`surface` sans
+couleur). Les boutons de mise en forme agissent sur la sélection, ou sans sélection sur le mot du curseur ; plus de « Aa », de
+barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Échap). La recherche dans la note (Ctrl+F) prend la place de
+la barre d'outils. L'état et les règles sont dans `NoteEditorState` (testé sans interface), la
 mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base dans `EditorStore`. Les
 listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](desktop-editeur-listes.md)).
 
@@ -13,7 +21,7 @@ listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](d
 l'onglet est ouvert : affiché ou non, il enregistre et suit sa note en base. `tabs`, `active`, `activeNoteId` (`StateFlow`) ; `open`
 (une note n'est ouverte qu'une fois : son onglet est activé), `openNew`, `activate`, `activateNext` / `activatePrevious`, `close`
 (l'onglet affiché juste avant revient), `closeAll`, `closeHidden`, `saveAll`. L'éditeur de l'onglet actif est à droite de la liste des notes (sous-étape 04 du nouveau
-design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; son « Retour » et Échap ferment l'onglet, `MainModel.back`
+design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; le « × » de son onglet et Échap le ferment, `MainModel.back`
 (Alt+←) ne touche plus aux onglets ; un écran à la place de la liste et de l'éditeur (réglages, appareils, étiquettes)
 enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 `NoteEditorState` dans un composable (`remember`) : il se fermerait au changement d'onglet.
@@ -23,7 +31,9 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai --trial --sample-data --no-sync --open-note 5a3b1e00000000000000000000000001"
 # Capture de la vraie fenêtre sur cette note (base de capture vide la première fois : rm -r desktop/build/tmp/capture-data)
 ./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.note=5a3b1e00000000000000000000000001 -Pcapture.theme=dark
-# Tests de l'éditeur (logique, base réelle, souris et clavier, images Editor_* en français, clair et sombre)
+# Tests de l'éditeur (logique, base réelle, souris et clavier, images Editor_* en français, clair et sombre ; onglets :
+# Editor_tabs_*, menus de la barre d'outils : Editor_menu_dark, Editor_attach_light). Les tests ferment un onglet par
+# closeShownTab() (EditorTesting.kt)
 ./gradlew :desktop:test --tests '*editor*'
 # Onglets : modèle sans interface (EditorTabsTest), fenêtre (EditorTabsScreenTest), synchro (aNoteInATabNotShown…)
 ./gradlew :desktop:test --tests '*EditorTabs*' --tests '*SyncSynchronisationTest.aNote*'
@@ -33,7 +43,7 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 
 - **Enregistrement** : 1 s après le dernier changement, par Ctrl+S, **en quittant un onglet** (autre onglet activé,
   `NoteEditorState.saveNow` ; app verrouillée ou autre écran à la place de l'éditeur : `EditorTabs.saveAll`) et à la fermeture de
-  l'onglet (« Retour », Échap ; fenêtre fermée ou app quittée : `MainModel.closeEditors`, appelé par `NotesWindow` quand elle
+  l'onglet (« × », Échap ; fenêtre fermée ou app quittée : `MainModel.closeEditors`, appelé par `NotesWindow` quand elle
   s'en va ; dernier enregistrement dans `PendingWrites`, attendu par `Main.kt` avant de fermer les données). Aucun indicateur
   « non enregistré ». Dates : `Note.datedForSave` de `:shared` (une modification date la note, un simple déplacement garde sa
   date, la corbeille la date de la suppression, un repli de tâches la garde). Une note neuve n'est créée qu'une fois non vide
@@ -47,10 +57,10 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
   son onglet ; archivée ou mise à la corbeille ailleurs, l'onglet reste et la suit ; masquée ailleurs pendant que les notes
   masquées sont verrouillées, l'onglet se ferme (une fois que la liste affichée ne la montre plus : `MainModel.awaitUnlisted`).
 - **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la
-  mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Échap (ferme la recherche ou le
-  panneau, puis l'éditeur), Ctrl+N (nouvelle note). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle
+  mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Échap (ferme la recherche ou la
+  rangée des couleurs, puis l'onglet), Ctrl+N (nouvelle note). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle
   (ouvrir, copier, modifier, supprimer). Liens vers une note : `note://<identité>/<NOTE|LIST>`.
 - **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
   session ni le navigateur.
 - Détails (choix, limites) : `archive/app-linux-synchro/10-desktop-editeur-texte.md` ; onglets :
-  `design/app-linux/implementation/03-modele-onglets.md`.
+  `design/app-linux/implementation/03-modele-onglets.md` ; panneau : `design/app-linux/implementation/06-panneau-editeur.md`.

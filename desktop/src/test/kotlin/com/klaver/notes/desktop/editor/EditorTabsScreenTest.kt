@@ -107,12 +107,12 @@ class EditorTabsScreenTest {
             runBlocking { data.database.renameLabel("Travail", "Bureau") }
             // Its tab closed, the first one is back as it was left: same editor, what was typed,
             // its "Undo", and what its note received meanwhile
-            onNodeWithContentDescription("Retour").performClick()
+            closeShownTab()
             awaitTag(EDITOR_LABEL_TAG + "Bureau")
             assertSame(first, model.editors.active.value)
             awaitText("1. Ordre du jour", substring = true)
             onNodeWithContentDescription("Annuler (Ctrl+Z)").assertIsEnabled()
-            onNodeWithContentDescription("Retour").performClick()
+            closeShownTab()
             waitForIdle()
             assertTrue(model.writes.awaitAll(TIMEOUT))
             awaitCard(meeting)

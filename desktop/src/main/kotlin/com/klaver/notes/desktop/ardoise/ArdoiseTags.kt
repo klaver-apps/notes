@@ -41,9 +41,16 @@ import androidx.compose.ui.unit.Dp
 /**
  * Étiquette d'une note dans le document (`.chip`) : control-sm, radius-sm, fond surface-high, texte
  * subtext medium. Cliquable si [onClick] est donné (elle ouvre alors les étiquettes de la note).
+ * [containerColor] et [contentColor] : fond et texte sur une note de couleur.
  */
 @Composable
-fun ArdoiseLabelChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun ArdoiseLabelChip(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    containerColor: Color = ArdoiseTheme.colors.surfaceHigh,
+    contentColor: Color = ArdoiseTheme.colors.ink,
+) {
     val colors = ArdoiseTheme.colors
     val shape = ArdoiseShapes.small
     Row(
@@ -52,7 +59,7 @@ fun ArdoiseLabelChip(text: String, modifier: Modifier = Modifier, onClick: (() -
                 .height(ArdoiseDimens.controlSm)
                 .then(if (onClick != null) Modifier.ardoiseFocusRing(colors, shape) else Modifier)
                 .clip(shape)
-                .background(colors.surfaceHigh)
+                .background(containerColor)
                 .then(
                     if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
                     else Modifier
@@ -63,7 +70,7 @@ fun ArdoiseLabelChip(text: String, modifier: Modifier = Modifier, onClick: (() -
         Text(
             text = text,
             style = ArdoiseTheme.textStyles.subtext.withWeight(ArdoiseIntegers.weightMedium),
-            color = colors.ink,
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

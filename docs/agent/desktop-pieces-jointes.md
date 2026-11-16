@@ -4,7 +4,7 @@
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/attachments/` (import, fichiers en clair temporaires, dialogues de fichiers, son)
 et, dans l'éditeur, `editor/AttachmentsController.kt`, `EditorAttachments.kt`, `ImageViewer.kt`, `RecordAudioDialog.kt`. Bouton
-« + » de la barre du bas (images, fichier, enregistrement, « Lier une note »), images au-dessus du titre, fichiers sous le titre,
+« Joindre… » de la barre d'outils (images, fichier, enregistrement, « Lier une note »), images en haut du document, fichiers sous le titre,
 enregistrements à la fin ; glisser-déposer de fichiers depuis le bureau.
 
 ```bash

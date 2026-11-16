@@ -98,7 +98,6 @@ import com.klaver.notes.desktop.resources.desktop_drop_to_attach
 import com.klaver.notes.desktop.resources.desktop_open_file
 import com.klaver.notes.desktop.resources.image_format_not_supported
 import com.klaver.notes.desktop.resources.invalid_image
-import com.klaver.notes.desktop.resources.link_note
 import com.klaver.notes.desktop.resources.more_options
 import com.klaver.notes.desktop.resources.next
 import com.klaver.notes.desktop.resources.pause
@@ -134,57 +133,28 @@ internal fun Availability.of(kind: AttachmentKind, name: String) =
     this[kind to name] ?: AttachmentAvailability.MISSING
 
 /**
- * The button "+" of the bottom bar and its menu, as the sheet of Android: add images, attach a
- * file, record, and for a note "Link note".
+ * What "Attach…" of the toolbar offers from the files: images, a file, a recording (the "+" of the
+ * bottom bar of before, as the one of Android).
  */
 @Composable
-internal fun AddAttachmentButton(
-    controller: AttachmentsController,
-    ink: Color,
-    onLinkNote: (() -> Unit)?,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        ArdoiseIconButton(
-            NotesIcons.AddCircle,
-            stringResource(Res.string.adding_files),
-            { expanded = true },
-            tint = ink,
-            modifier = Modifier.testTag(EDITOR_ADD_TAG),
-        )
-        ArdoiseDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            groups =
-                listOf(
-                    listOfNotNull(
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.add_images),
-                            controller::addImages,
-                            NotesIcons.AddImages,
-                        ),
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.attach_file),
-                            controller::attachFiles,
-                            NotesIcons.TextFile,
-                        ),
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.record_audio),
-                            { controller.recording = true },
-                            NotesIcons.RecordAudio,
-                        ),
-                        onLinkNote?.let {
-                            ArdoiseMenuItem(
-                                stringResource(Res.string.link_note),
-                                it,
-                                NotesIcons.Notebook,
-                            )
-                        },
-                    )
-                ),
-        )
-    }
-}
+internal fun attachmentItems(controller: AttachmentsController): List<ArdoiseMenuItem> =
+    listOf(
+        ArdoiseMenuItem(
+            stringResource(Res.string.add_images),
+            controller::addImages,
+            NotesIcons.AddImages,
+        ),
+        ArdoiseMenuItem(
+            stringResource(Res.string.attach_file),
+            controller::attachFiles,
+            NotesIcons.TextFile,
+        ),
+        ArdoiseMenuItem(
+            stringResource(Res.string.record_audio),
+            { controller.recording = true },
+            NotesIcons.RecordAudio,
+        ),
+    )
 
 /**
  * The images of the note, above its title, as the pager of Android: one at a time (4:3, cropped),

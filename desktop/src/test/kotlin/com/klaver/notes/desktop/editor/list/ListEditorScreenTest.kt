@@ -26,6 +26,7 @@ import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.editor.EDITOR_BODY_TAG
 import com.klaver.notes.desktop.editor.awaitTag
+import com.klaver.notes.desktop.editor.closeShownTab
 import com.klaver.notes.desktop.editor.showEditorWindow
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
@@ -69,7 +70,7 @@ class ListEditorScreenTest {
 
     /** Leaves the editor and waits for its last save. */
     private fun ComposeUiTest.leave(model: MainModel) {
-        onNodeWithContentDescription("Retour").performClick()
+        closeShownTab()
         waitForIdle()
         assertTrue(model.writes.awaitAll(TIMEOUT))
     }
