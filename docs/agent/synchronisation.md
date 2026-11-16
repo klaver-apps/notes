@@ -83,8 +83,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   `NoteModel.write`, PC `EditorStore.save`), et les pièces jointes et rappels changés dans l'éditeur Android s'appliquent à ce
   que la base tient (`NoteModel.changeInDatabase`). Sur Android, **la note est déclarée avant d'être lue** à l'ouverture
   (`NoteModel.prefetch` / `setState`, `BaseNoteDao.getForEditing`), et `applyIncoming` refuse dans sa transaction une note
-  tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Tests : `EditorFollowsSyncTest`,
-  `AndroidSyncStoreTest` (sous-étape 27), `SyncSynchronisationTest.aNote…` (PC). Ce qui
+  tenue (sous-étape 23) : ne jamais lire une note pour l'éditer et la déclarer après. Sur le PC, chaque onglet de l'éditeur
+  suit ces règles, affiché ou non (`EditorTabs`, voir [desktop-editeur.md](desktop-editeur.md)). Tests :
+  `EditorFollowsSyncTest`, `AndroidSyncStoreTest` (sous-étape 27), `SyncSynchronisationTest.aNote…` (PC). Ce qui
   lit puis réécrit une note sans éditeur le fait dans une seule transaction (case cochée dans un widget,
   `WidgetProvider.checkItem`, sous-étape 25). Les commandes
   d'essai `note update` du PC et `update` / `append` du téléphone réécrivent la note sans fusionner : elles ne remplacent pas un

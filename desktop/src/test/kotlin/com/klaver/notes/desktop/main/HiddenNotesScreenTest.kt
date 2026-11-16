@@ -213,6 +213,7 @@ class HiddenNotesScreenTest {
                 withKeyDown(Key.CtrlLeft) { pressKey(Key.N) }
             }
             assertEquals(Screen.Overview, model.screen.value)
+            assertNull(model.editors.active.value)
             onNodeWithTag(UNLOCK_BUTTON_TAG).performClick()
             awaitCard(meeting)
             assertEquals(listOf(AuthPurpose.APP), auth.asked)

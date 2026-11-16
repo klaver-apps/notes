@@ -17,7 +17,11 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 
 - **Navigation** (`Screen`, pile dans `MainModel.backStack`) : écrans racine (vue d'ensemble Notes / Listes, une étiquette,
   rappels `Screen.Reminders`) avec grand titre, barre de recherche et puces ; écrans secondaires (archives, corbeille,
-  étiquettes, appareils, éditeur, réglages `Screen.Settings`, notes masquées `Screen.HiddenNotes`) avec « Retour ».
+  étiquettes, appareils, réglages `Screen.Settings`, notes masquées `Screen.HiddenNotes`) avec « Retour ». L'éditeur n'est pas
+  un écran : les notes ouvertes sont les onglets de `MainModel.editors` (`EditorTabs`, voir
+  [desktop-editeur.md](desktop-editeur.md)), quel que soit l'écran ; `openNote` et `newNote` ouvrent ou activent un onglet.
+  Tant qu'un onglet est affiché, l'éditeur couvre l'écran (jusqu'aux sous-étapes 04 et 06 du nouveau design) : « Retour »,
+  Échap et Alt+← ferment d'abord cet onglet, les raccourcis de l'écran du dessous attendent.
 - **Puces de l'accueil, comme Android** (`MainActivity.rootFilters`) : les étiquettes de l'onglet ; « Rappels » seulement quand
   une note du dossier Notes (non masquée) a un rappel, ou que l'écran des rappels est affiché (`OverviewSummary.hasReminders`).
   Pas de puce ni d'écran « Sans libellé » : Android n'y mène plus (tiroir retiré, écran de départ fixe depuis le schéma 4 de

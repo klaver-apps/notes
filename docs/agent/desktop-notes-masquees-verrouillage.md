@@ -24,10 +24,15 @@ pkaction --action-id com.klaver.notes.unlock
   paquet ; pendant les essais, par l'utilisateur seulement :
   `sudo install -m 644 desktop/polkit/com.klaver.notes.policy /usr/share/polkit-1/actions/` (jamais par un agent).
 - **Notes masquées** : menu ⋮ « Notes masquées » → mot de passe → `Screen.HiddenNotes(folder)` (onglets, puces Archivées / Corbeille,
-  recherche à elles) ; « Masquer » / « Ne plus masquer » dans le menu de la sélection et de l'éditeur, avec « Annuler ». Reverrouillées
-  en quittant leurs écrans, fenêtre réduite ou fermée, 2 min sans usage (`HIDDEN_NOTES_IDLE_MILLIS`), app verrouillée ; leurs écrans
-  (et l'éditeur ouvert depuis eux) sont alors quittés. Lues seulement déverrouillées (`hiddenNotesOf`, `hiddenSummary`).
+  recherche à elles) ; « Masquer » / « Ne plus masquer » dans le menu de la sélection et de l'éditeur (l'onglet se ferme), avec
+  « Annuler ». Reverrouillées en quittant leurs écrans, fenêtre réduite ou fermée, 2 min sans usage (`HIDDEN_NOTES_IDLE_MILLIS`),
+  app verrouillée ; leurs écrans sont alors quittés et **les onglets de notes masquées se ferment**, enregistrés
+  (`EditorTabs.closeHidden`). Verrouillées, aucune note masquée ne s'ouvre dans un onglet (`EditorTabs.open` renvoie `null`), et
+  l'onglet d'une note masquée ailleurs (téléphone, sélection) se ferme. Lues seulement déverrouillées (`hiddenNotesOf`,
+  `hiddenSummary`).
 - **Verrouillage de l'app** (désactivé par défaut) : section « Sécurité » des réglages (`LockSettingsSection`, options à part dans
   `lock.properties`) ; l'activer demande le mot de passe. Verrouillée au lancement puis après le délai
   sans usage (touche ou souris dans la fenêtre) ou dès que la fenêtre est quittée ; la fenêtre ne montre alors que `LockScreen`.
+  Les onglets de l'éditeur sont enregistrés aussitôt et **gardés** (ceux des notes masquées fermés) : ils reviennent au
+  déverrouillage de l'app.
 - Détails (choix, limites) : `archive/app-linux-synchro/13-desktop-notes-masquees-verrouillage.md`.

@@ -84,9 +84,10 @@ sealed interface EditorEvent {
  *   synchronisation, a label renamed, an action of the main window, a test command) is merged into
  *   the editor ([onStored]), and a save never writes over it ([EditorStore.save]).
  *
- * Its functions are called on the thread of the interface, the saves run in [scope] (the window),
- * the last one in [writes] (which outlives the window). The text fields call [onTitleChange] and
- * [onBodyChange].
+ * Its functions are called on the thread of the interface, the saves run in [scope] (the one of its
+ * tab, in the window: [EditorTabs]), the last one in [writes] (which outlives the window). The text
+ * fields call [onTitleChange] and [onBodyChange]. It lives out of the composition, as long as its
+ * tab: shown or not, it saves and follows its note.
  */
 @Stable
 class NoteEditorState(
@@ -679,6 +680,17 @@ class NoteEditorState(
             // editor knowing it
             withContext(NonCancellable) { save() }
         }
+    }
+
+    /**
+     * Saves the note now instead of a moment after its last change, without waiting for the save:
+     * its tab is left, another screen takes the place of the editor, the app is locked (nouveau
+     * design, sous-étape 03). Nothing is written if nothing changed.
+     */
+    fun saveNow() {
+        if (isClosed) return
+        saveJob?.cancel()
+        saveJob = scope.launch { withContext(NonCancellable) { save() } }
     }
 
     /** Saves the note now (if it changed); `false` if nothing was written. */

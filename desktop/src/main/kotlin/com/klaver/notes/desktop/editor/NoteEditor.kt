@@ -30,7 +30,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,7 +94,6 @@ import com.klaver.notes.desktop.editor.list.ListSearch
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsDialog
 import com.klaver.notes.desktop.main.MainModel
-import com.klaver.notes.desktop.main.Screen
 import com.klaver.notes.desktop.main.isEmpty
 import com.klaver.notes.desktop.main.needsLightInk
 import com.klaver.notes.desktop.main.noteColor
@@ -164,43 +162,30 @@ private enum class EditorPanel {
 private data class NotePick(val link: StyleRun?)
 
 /**
- * The editor of a note (sous-étape 10), opened by [screen]: as `EditActivity` and
- * `EditNoteActivity` of Notes Android, a top bar (back, title once it scrolled away, pin, menu with
- * the dates and the actions), the title, the labels, the text with its formatting (the "Aa" panel,
- * keyboard shortcuts, links), the colours, "Undo" and "Redo" in the bottom bar. A list shows its
- * progress under its title and its items ([ListEditor], sous-étape 11) in place of the text.
+ * The editor of a note (sous-étape 10), the one of [tab]: as `EditActivity` and `EditNoteActivity`
+ * of Notes Android, a top bar (back, title once it scrolled away, pin, menu with the dates and the
+ * actions), the title, the labels, the text with its formatting (the "Aa" panel, keyboard
+ * shortcuts, links), the colours, "Undo" and "Redo" in the bottom bar. A list shows its progress
+ * under its title and its items ([ListEditor], sous-étape 11) in place of the text.
  *
- * The note is saved as it changes and when the editor closes ("Back", Escape); see
- * [NoteEditorState].
+ * The note is saved as it changes and when its tab is left or closed ("Back", Escape); see
+ * [NoteEditorState]. The editor of the note lives in its [tab] ([EditorTabs]), not here: it goes on
+ * (saves, changes of the database merged) while another tab is shown.
  */
 @Composable
-fun NoteEditor(model: MainModel, screen: Screen.Editor, attachments: NoteAttachments? = null) {
+fun NoteEditor(model: MainModel, tab: EditorTab, attachments: NoteAttachments? = null) {
     val scope = rememberCoroutineScope()
-    val newNote = remember(screen) { screen.id == null && screen.session.id == null }
-    val state =
-        remember(screen) {
-            NoteEditorState(
-                store = model.editorStore,
-                scope = scope,
-                id = screen.session.id ?: screen.id,
-                initial = screen.draft,
-                writes = model.writes::launch,
-                clock = model.clock,
-                onEvent = { event ->
-                    when (event) {
-                        is EditorEvent.Created -> screen.session.id = event.id
-                        EditorEvent.NoteGone -> if (model.screen.value == screen) model.back()
-                        else -> model.onEditorEvent(event)
-                    }
-                },
-            )
-        }
-    DisposableEffect(state) { onDispose { state.close() } }
-    val id = state.id
-    LaunchedEffect(id) {
-        if (id != null) model.editorStore.observe(id).collect { state.onStored(it) }
-    }
-    NoteEditorScreen(state, model, newNote, scope, attachments)
+    val state = tab.state
+    // A note not created yet when its tab is shown is ready to be written
+    val newNote = remember(tab) { state.id == null }
+    NoteEditorScreen(
+        state,
+        model,
+        newNote,
+        scope,
+        attachments,
+        onClose = { model.editors.close(tab) },
+    )
 }
 
 @Composable
@@ -210,6 +195,8 @@ private fun NoteEditorScreen(
     newNote: Boolean,
     scope: CoroutineScope,
     attachments: NoteAttachments?,
+    /** Closes the tab of the note ("Back", Escape, a note moved, hidden or deleted for good). */
+    onClose: () -> Unit,
 ) {
     val colors = ArdoiseTheme.colors
     val note = state.note
@@ -329,7 +316,7 @@ private fun NoteEditorScreen(
     }
 
     fun leave() {
-        model.back()
+        onClose()
     }
 
     val formattingActions =

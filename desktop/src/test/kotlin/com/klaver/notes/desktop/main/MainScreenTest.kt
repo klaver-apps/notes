@@ -31,6 +31,7 @@ import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -211,6 +212,7 @@ class MainScreenTest {
                 .single { it.note.title == "Nouvelle idée" }
             assertEquals(NoteType.NOTE, created.note.type)
             assertEquals(Screen.Overview, model.screen.value)
+            assertNull(model.editors.active.value)
         }
 
     @Test
@@ -239,9 +241,10 @@ class MainScreenTest {
             root.performKeyInput {
                 withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.N) } }
             }
-            assertEquals(NoteType.NOTE, (model.screen.value as Screen.Editor).draft.type)
+            assertEquals(NoteType.NOTE, model.editors.active.value!!.note.type)
             root.performKeyInput { pressKey(Key.Escape) }
-            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
+            assertEquals(Screen.Overview, model.screen.value)
             // Ctrl+A selects every list, Escape ends the selection
             awaitCard(shopping)
             root.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.A) } }

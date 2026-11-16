@@ -851,8 +851,9 @@ private fun MainWindow(
 }
 
 /**
- * Une nouvelle note, comme Ctrl+N depuis la vue d'ensemble : on revient d'abord à un écran racine
- * (l'éditeur ouvert enregistre sa note en se fermant).
+ * Une nouvelle note, comme Ctrl+N depuis la vue d'ensemble, dans un onglet : on revient d'abord à
+ * un écran racine (sur un écran secondaire, « Retour » ferme d'abord les onglets, chacun enregistre
+ * sa note ; sur un écran racine, les onglets ouverts le restent).
  */
 private fun openNewNote(model: MainModel) {
     while (!model.screen.value.isRoot) {
@@ -862,8 +863,8 @@ private fun openNewNote(model: MainModel) {
 }
 
 /**
- * La note d'une notification de rappel (sous-étape 17), comme une nouvelle note : au-dessus d'un
- * écran racine (l'éditeur ouvert enregistre sa note en se fermant).
+ * La note d'une notification de rappel (sous-étape 17), comme une nouvelle note : dans un onglet,
+ * au-dessus d'un écran racine.
  */
 private fun openReminderNote(model: MainModel, id: String) {
     while (!model.screen.value.isRoot) {
