@@ -30,8 +30,18 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   ligne de l'écran affiché reste visible) puis une ligne par étiquette (compteur `labelCounts` ; clic droit ou Maj+F10 / touche
   Menu : menu « Renommer », « Masquer de l'accueil », « Modifier les libellés », « Supprimer » avec confirmation) ; en bas Archivées,
   Corbeille, Notes masquées (mot de passe), Paramètres, puis une ligne par appareil appairé (état court, ouvre
-  `Screen.Devices` ; « Appareils » tant qu'aucun ne l'est ; aucune sans synchro). La ligne de l'écran affiché est
-  sélectionnée.
+  `Screen.Devices` ; « Appareils » tant qu'aucun ne l'est, avec « Indisponible » quand la liste des appareils ne se lit pas ;
+  aucune sans synchro). La ligne de l'écran affiché est sélectionnée.
+- **Mise à jour en direct** (sous-étape 08 ; `LiveUpdateModelTest`, `LiveUpdateScreenTest`, et dans `SyncSynchronisationTest`
+  `theMenuFollowsWhatThePhoneDoesThroughARealSynchronisation`) : rien dans le cadre ne se rafraîchit à la main. Compteurs
+  (`OverviewSummary`, dont les rappels) et liste des étiquettes (`MainModel.labels`) lisent les flux de la base : une écriture
+  d'origine synchro les change aussitôt. Une étiquette **renommée** par le téléphone (même identité, autre texte) : l'écran de
+  l'étiquette affichée la suit et le réglage « masquée de l'accueil » aussi ; **supprimée** : l'écran revient à Notes
+  (`MainModel.followLabelsOfTheDatabase`, qui suit les identités, pas les textes). État d'un appareil (`deviceShortStatus` :
+  « À jour », « Synchronisation… », le pourcentage du fichier en cours, « Non connecté », « À vérifier » pour un problème que
+  l'écran des appareils détaille) : lu dans `SyncService.state`, la même source que l'écran des appareils et la barre système.
+  Onglets et carte ouverte : `tab.note` et `editors.activeNoteId` (voir [desktop-editeur.md](desktop-editeur.md)). Une
+  nouvelle donnée du cadre se lit par un flux de la base ou de `SyncService.state`, jamais par une lecture faite une fois.
 - **Navigation** (`Screen`, pile dans `MainModel.backStack`) : `navigate(screen)` (une entrée du menu : pile `[Overview,
   écran]`), `showType(type)` (Notes / Listes), `open(screen)` (au-dessus de l'écran affiché : appareils et pages ouverts depuis
   les réglages), `back()` (Alt+←, Échap en dernier recours ; ne touche jamais aux onglets). Écrans de notes

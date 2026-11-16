@@ -581,7 +581,7 @@ private fun NoteEditorScreen(
                                 NoteDates(
                                     created = note.timestamp,
                                     modified = note.modifiedTimestamp,
-                                    now = model.clock(),
+                                    now = rememberNow(model.clock, note.modifiedTimestamp),
                                     color = secondaryInk,
                                     modifier =
                                         Modifier.padding(

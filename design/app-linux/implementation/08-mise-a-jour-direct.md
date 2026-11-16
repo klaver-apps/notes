@@ -68,12 +68,64 @@ Aucune.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+### Ce qui a été fait
+
+Le cadre suivait déjà la base presque partout (flux `observe…`) ; la sous-étape a **vérifié chaque point par des tests** et corrigé trois défauts.
+
+- **Compteurs et étiquettes** (`MainModel.overview`, `labels`) : suivent déjà les écritures d'origine synchro. Rien à changer, tests ajoutés
+  (`LiveUpdateModelTest`, `LiveUpdateScreenTest`, et par une vraie synchro `SyncSynchronisationTest.theMenuFollowsWhatThePhoneDoesThroughARealSynchronisation`).
+  Le compte des rappels vient de `OverviewSummary.reminderCount` (déjà dérivé des notes observées, aucune nouvelle lecture).
+- **Défaut 1, étiquette affichée renommée ou supprimée par le téléphone** (`MainModel.followLabelsOfTheDatabase`, `followLabels`) :
+  l'écran `Screen.LabelNotes(ancien texte)` restait affiché sur une étiquette qui n'existait plus (liste vide, titre qui nomme rien),
+  et le réglage « masquée de l'accueil » gardait l'ancien texte. Maintenant l'écran suit le **nouveau texte** (les étiquettes se
+  reconnaissent par leur identité, qui ne change pas au renommage), ou revient à Notes si l'étiquette est supprimée ; le réglage suit
+  de même. Branché dans le flux qui alimente `labels` (`onEach`), donc toute liste vue par l'interface a déjà été suivie. Test rouge
+  avant : `theLabelShownFollowsItsRenaming…` et `aLabelHiddenFromHomeFollows…` (délai dépassé, l'écran ne bougeait pas), vert après ; chaque
+  partie retirée une à une (écran, réglage) fait échouer son test (`LiveUpdateModelTest`, `LiveUpdateScreenTest`, test de synchro).
+- **Défaut 2, ligne des dates qui reste à « Modifié à l'instant »** (note de 06) : `rememberNow` / `millisBeforeDatesChange`
+  (`editor/EditorContent.kt`) relisent l'heure après une minute puis à chaque minuit (« à l'instant » → l'heure → « hier » → la date).
+  Test rouge avant (`theDatesOfTheOpenNoteDoNotStayAtJustNow`, horloge de test + `mainClock.advanceTimeBy`), vert après ;
+  `theLineOfTheDatesIsReadAgainAfterAMinuteThenAtEachMidnight` pour le calcul.
+- **Défaut 3 (manque), état des appareils** : `shortStatus` (« À jour » / « Synchronisation… » / « Non connecté ») ne disait ni
+  l'avancée du fichier ni un problème, et « Appareils » ne disait rien quand la liste des appareils ne se lit pas. Remplacé par
+  `deviceShortStatus` (`NavigationMenu.kt`) : « À jour », « Synchronisation… », le pourcentage du fichier en cours, « Non connecté »,
+  « À vérifier » (mise à jour à faire ou synchro coupée, détaillé par l'écran des appareils), et « Indisponible » sur la ligne
+  « Appareils » quand `SyncState.devicesUnreadable` (nouveau paramètre `devicesUnreadable` de `NavigationMenu`, passé par `App.kt`).
+  Deux chaînes ajoutées dans `strings.xml` (`desktop_sync_status_check`, `desktop_sync_status_unavailable`, en et fr).
+  Test : `theDeviceRowsOfTheMenuFollowTheStateOfTheSynchronisation` (écrit après le code : c'est un ajout, pas une régression).
+- **Onglets et carte de la note ouverte** : rien à changer (`tab.note`, `editors.activeNoteId`). Tests : titre, couleur, type, dossier
+  (archivée : l'onglet reste), suppression (onglet fermé, carte disparue) venus du téléphone.
+- **Documentation** : `docs/agent/desktop-ecran-principal.md` (paragraphe « Mise à jour en direct »), `docs/agent/desktop-editeur.md` (dates).
+
+### Vérifications
+
+Avec `export JAVA_HOME=~/android-studio/jbr`, le 16/11/2026 :
+
+- `./gradlew :desktop:test :desktop:verifyRoborazziJvm :desktop:check ktfmtCheck --continue` : **vert** (BUILD SUCCESSFUL ; 844 tests,
+  aucune image changée).
+- **Essai** : `--data-dir /tmp/notes-essai-08 --trial --sample-data --no-sync --capture … --capture-delay 15000`, puis pendant que la
+  fenêtre était ouverte `--control 'note create {…"labels":["Voyage"]}'` : la capture du rendu de l'app montre Notes 10 (9 avant) et
+  Voyage 3 (2 avant) sans autre action. Dossier d'essai supprimé. (Écriture locale, pas d'origine synchro : la synchro est couverte par
+  `SyncSynchronisationTest` et les tests d'origine « téléphone ».)
+
+### Problèmes et écarts
+
+- Un premier jet suivait les étiquettes dans une coroutine à part : en charge (suite complète), elle pouvait lire sa première liste après
+  le renommage et le manquer (test `theLabelShown…` en échec dans la suite complète, pas seul). Corrigé en le plaçant dans le flux de
+  `labels` (voir ci-dessus).
+- `android/translations.xlsx` modifié par l'outil de build : non commité.
+
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+1. **Étiquette affichée renommée par le téléphone** : l'écran suit le nouveau nom (au lieu de revenir à Notes). Supprimée : retour à Notes. À changer dans `MainModel.followLabels`.
+2. **Réglage « masquée de l'accueil »** : suit aussi le renommage et la suppression faits par le téléphone (comme le fait déjà un renommage local).
+3. **Texte court d'un appareil** : « À jour » / « Synchronisation… » / pourcentage seul du fichier en cours (« 40 % ») / « Non connecté » / « À vérifier » pour toute synchro cassée (mise à jour à faire ou coupure ; le détail est sur l'écran Appareils, la ligne est trop étroite pour la phrase). Fonction `deviceShortStatus` dans `NavigationMenu.kt`.
+4. **Aucun appareil appairé** : la ligne « Appareils » reste (comme avant, pour appairer), avec « Indisponible » seulement si le fichier des appareils ne se lit pas.
+5. **Dates du document** : relues une fois par minute au début (« à l'instant » dure une minute), puis à chaque minuit ; pas de rafraîchissement chaque minute ensuite (le texte ne change pas). `millisBeforeDatesChange`.
+6. **Note archivée ou envoyée à la corbeille par le téléphone** pendant qu'elle est ouverte : onglet gardé (décision de 03, vérifiée par un test), pas changé ici.
+

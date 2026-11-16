@@ -674,6 +674,8 @@
     <string name="desktop_tray_open">Open Notes</string>
     <string name="desktop_tray_quit">Quit Notes</string>
     <string name="desktop_sync_off">Synchronisation off</string>
+    <string name="desktop_sync_status_check">To check</string>
+    <string name="desktop_sync_status_unavailable">Unavailable</string>
     <string name="desktop_section">Desktop</string>
     <string name="desktop_run_in_background">Keep running after closing the window</string>
     <string name="desktop_run_in_background_summary">Notes stays in the system tray and keeps synchronising</string>

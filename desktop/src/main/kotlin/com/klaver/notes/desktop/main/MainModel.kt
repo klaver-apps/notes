@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -349,8 +350,16 @@ class MainModel(
             )
         )
 
+    /** The labels as the last read of the database gave them ([followLabelsOfTheDatabase]). */
+    private var labelsRead: List<StoredLabel>? = null
+
     val labels: StateFlow<List<StoredLabel>> =
-        database.observeLabels().stateIn(scope, SharingStarted.Eagerly, emptyList())
+        database
+            .observeLabels()
+            // Before the labels are published: whoever sees a list of labels, the screens have
+            // already followed the renamings and deletions it holds
+            .onEach(::followLabelsOfTheDatabase)
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** The notes of the folder Notes (both types, not hidden), in the order of the sort. */
     private val activeNotes: StateFlow<List<StoredNote>?> =
@@ -1242,6 +1251,52 @@ class MainModel(
         // The app locked: what the tabs have not saved yet is written at once (nobody is typing)
         scope.launch { lock.appLocked.filter { it }.collect { editors.saveAll() } }
         followSettings()
+    }
+
+    /**
+     * A label renamed or deleted by something else than this window (the phone, through the
+     * synchronisation): the screen of the label follows its new name or is left, and the setting
+     * "hidden from home" follows it too (sous-étape 08). Labels are told apart by their identity: a
+     * text that disappears next to a new one with the same identity is a renaming.
+     */
+    private fun followLabelsOfTheDatabase(labels: List<StoredLabel>) {
+        val known = labelsRead
+        labelsRead = labels
+        if (known == null) return
+        val byId = labels.associateBy { it.id }
+        val renames = HashMap<String, String?>()
+        for (old in known) {
+            val now = byId[old.id]
+            if (now == null) renames[old.value] = null
+            else if (now.value != old.value) renames[old.value] = now.value
+        }
+        if (renames.isNotEmpty()) followLabels(renames)
+    }
+
+    /** Applies [renames] (a text and its new text, `null`: the label is gone) to the screens. */
+    private fun followLabels(renames: Map<String, String?>) {
+        val stack = _backStack.value
+        val followed =
+            stack
+                .mapNotNull { screen ->
+                    if (screen !is Screen.LabelNotes || screen.label !in renames) screen
+                    else renames.getValue(screen.label)?.let { Screen.LabelNotes(it) }
+                }
+                .ifEmpty { listOf(Screen.Overview) }
+        if (followed != stack) {
+            // The selection of the screen left names notes of another list
+            if (followed.last() != stack.last()) clearSelection()
+            setBackStack(followed)
+        }
+        val hidden = settings[AppSettings.LabelsHiddenInNavigation]
+        if (hidden.any { it in renames }) {
+            settings.set(
+                AppSettings.LabelsHiddenInNavigation,
+                hidden.flatMapTo(LinkedHashSet()) { label ->
+                    if (label in renames) listOfNotNull(renames[label]) else listOf(label)
+                },
+            )
+        }
     }
 
     private companion object {

@@ -48,6 +48,8 @@ import com.klaver.notes.desktop.resources.archived_chip
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.deleted_chip
 import com.klaver.notes.desktop.resources.desktop_fold_labels
+import com.klaver.notes.desktop.resources.desktop_sync_status_check
+import com.klaver.notes.desktop.resources.desktop_sync_status_unavailable
 import com.klaver.notes.desktop.resources.desktop_unfold_labels
 import com.klaver.notes.desktop.resources.edit_labels
 import com.klaver.notes.desktop.resources.hidden_notes
@@ -65,8 +67,8 @@ import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.sync_status_syncing
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.sync.DeviceRow
+import com.klaver.notes.desktop.sync.formatPercent
 import com.klaver.notes.shared.model.NoteType
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the menu on the left, for the tests: one a row. */
@@ -103,6 +105,8 @@ val COMPACT_MENU_WIDTH: Dp = ArdoiseDimens.navIndicatorWidth + ArdoiseDimens.spa
  * screen shown is selected.
  *
  * @param devices the paired devices; `null` when the synchronisation is off (`--no-sync`): no row
+ * @param devicesUnreadable the list of the paired devices can't be read now (it is empty then,
+ *   which does not mean that none is paired)
  * @param compact folded to its icons (a narrow window), their names as tooltips
  */
 @Composable
@@ -111,6 +115,7 @@ fun NavigationMenu(
     devices: List<DeviceRow>?,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    devicesUnreadable: Boolean = false,
 ) {
     val screen by model.screen.collectAsState()
     val type by model.overviewType.collectAsState()
@@ -286,6 +291,10 @@ fun NavigationMenu(
                             text = stringResource(Res.string.sync_devices),
                             icon = ArdoiseIcons.Mobile,
                             onClick = openDevices,
+                            state =
+                                if (devicesUnreadable)
+                                    stringResource(Res.string.desktop_sync_status_unavailable)
+                                else null,
                             compact = compact,
                             modifier = Modifier.testTag(NavigationTags.DEVICES),
                         )
@@ -295,7 +304,7 @@ fun NavigationMenu(
                             text = device.name,
                             icon = ArdoiseIcons.Mobile,
                             onClick = openDevices,
-                            state = stringResource(device.shortStatus()),
+                            state = deviceShortStatus(device),
                             compact = compact,
                             modifier = Modifier.testTag(NavigationTags.DEVICE_PREFIX + device.id),
                         )
@@ -397,12 +406,17 @@ private fun NavGroup(
 private fun countText(count: Int?): String? = count?.takeIf { it > 0 }?.toString()
 
 /**
- * Where the synchronisation with [this] device stands, in a word for its row of the menu: up to
- * date, synchronising, or not connected (the screen of the devices tells more).
+ * Where the synchronisation with [device] stands, in a word for its row of the menu, from the same
+ * state as the screen of the devices and the system tray: up to date, synchronising (how far the
+ * file on its way is, when there is one), not connected, or a problem to look at on the screen of
+ * the devices (an app to update, a synchronisation cut short). It follows the state as it changes.
  */
-internal fun DeviceRow.shortStatus(): StringResource =
+@Composable
+internal fun deviceShortStatus(device: DeviceRow): String =
     when {
-        connected && upToDate -> Res.string.sync_status_synced
-        connected -> Res.string.sync_status_syncing
-        else -> Res.string.sync_not_connected
+        device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
+        device.connected && device.filePercent != null -> formatPercent(device.filePercent)
+        device.connected -> stringResource(Res.string.sync_status_syncing)
+        device.problem != null -> stringResource(Res.string.desktop_sync_status_check)
+        else -> stringResource(Res.string.sync_not_connected)
     }
