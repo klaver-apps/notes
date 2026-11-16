@@ -62,12 +62,32 @@ Aucune (la revue du rapport avec l'utilisateur est faite par l'orchestrateur).
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+Fait le 16/11/2026 sur `6a0f91da` (Commons `574228a87`, `0cb40d680`). Rapport : [10-rapport-revue.md](10-rapport-revue.md).
+
+- **Relancé** (`JAVA_HOME` d'Android Studio) : un premier passage de `:desktop:test :desktop:verifyRoborazziJvm :desktop:check
+  ktfmtCheck assembleDebug` n'a rien testé (tâches à jour) ; relancé avec `:desktop:test --rerun` en mode vérification Roborazzi :
+  850 tests, 0 échec, 113 images inchangées, `checkArdoiseSources` et `ktfmtCheck` verts, `assembleDebug` vert.
+  `MainScreenScreenshotTest` relancé 6 fois seul : vert. `captureWindow` accueil et note ouverte, clair et sombre (base de capture
+  vidée) : code 0, regardées. Site : `npm ci && npm run build` vert, `yarn.lock` remis.
+- **Résultat** : aucun bloquant ; à corriger : `android/translations.xlsx` à committer (seules différences : les 9 chaînes `desktop_*`
+  du chantier ; le dépôt le commite d'habitude), course ancienne de `Thumbnails.load` / `forget` (image d'une note masquée remise en
+  cache, plus probable depuis que la colonne reste à côté de l'éditeur ; non reproduite, correctif et test proposés) ; 7 remarques.
+- **Intégrité des notes** : aucun chemin de perte trouvé (raisonnement détaillé dans le rapport).
+- `android/translations.xlsx` reste modifié et non commité (régénéré encore par mon `assembleDebug`) : à committer par la sous-étape
+  de corrections.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+1. `android/translations.xlsx` : le committer avec les 9 chaînes `desktop_*` du chantier (recommandé, comme les étapes passées) ?
+2. Note mise à la corbeille par la sélection de la colonne pendant qu'elle est ouverte : garder l'onglet en lecture seule (aujourd'hui)
+   ou le fermer ?
+3. Titre du document à 20 sp (maquette : 30) : garder, ou ajouter un style dans Commons ?
+4. Barre d'outils à 420 dp (bouton à moitié caché) : la laisser défiler, ou passer les styles dans un menu ?
+
+Aucune n'est bloquante.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+- Gravités : la course de `Thumbnails` classée « à corriger » et non « bloquant » (mémoire du processus seulement, défaut ancien) ;
+  le test fragile classé « remarque » (non reproduit en 7 passages).
+- Commit de la sous-étape : le rapport, la ligne du tableau et ce fichier (ses notes), pas `translations.xlsx`.
