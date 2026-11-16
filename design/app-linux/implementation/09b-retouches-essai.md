@@ -1,6 +1,6 @@
 # 09b Retouches après l'essai
 
-> Sous-étape de [implementation](../implementation.md). Modèle : `sonnet` / `high`. Dépend de : 09. Statut : tableau de la spec.
+> Sous-étape de [implementation](../implementation.md). Modèle : `sonnet` / `high`. Dépend de : 09. Statut : `done` (tableau de la spec).
 > Ajoutée par l'orchestrateur le 16/11/2026, après l'essai de l'utilisateur sur son bureau (le reste est validé).
 
 ## Objectif
@@ -66,8 +66,40 @@ Aucune pendant la sous-étape. Il constatera les deux retouches lors de la revue
 
 ## Notes du sous-agent
 
+- **Focus.** Cause : `FocusRingNode` (`ardoise/ArdoiseTheme.kt`, derrière `Modifier.ardoiseFocusRing`, utilisé par tous les composants
+  Ardoise cliquables, cartes et barre de sélection) dessinait l'anneau dès que l'élément avait le focus, et un clic de souris donne le
+  focus sur le bureau. Correction centrale, donc identique partout : l'anneau n'est dessiné que si l'élément a le focus **et** que
+  `LocalInputModeManager.inputMode` est `Keyboard` (le bureau passe en `Touch` à un geste de souris et en `Keyboard` à une touche :
+  principe de `:focus-visible`). Un clic après Tab cache de nouveau l'anneau.
+- **Test d'abord.** `ArdoiseFocusRingTest` (3 tests, clé de sémantique `FocusRingShownKey` posée sur le noeud pour pouvoir le lire) : sur
+  le code d'avant, les 3 échouaient (« après un clic sur row expected:<false> but was:<true> », idem après un clic suivant Tab) ; ils
+  passent après. Une seule partie à la correction, rien à retirer une à une.
+- **Images Roborazzi** refaites : les 5 qui montraient un anneau après un clic (`Attachments_add_menu_light`, `Attachments_record_light`,
+  `Editor_attach_light`, `Editor_menu_dark`, `Settings_language_light`), vues pour `Editor_menu_dark` (l'anneau du bouton « ⋮ » a disparu,
+  rien d'autre ne change).
+- **Enregistrement.** `AudioRow` (`editor/EditorAttachments.kt`) : même encadré arrondi que le lecteur (fond encre à 8 %), icône de forme
+  d'onde, date, durée en dessous, bouton lecture rond (anneau de 2 dp et triangle en accent, l'encre sur une note colorée), grisé si le
+  fichier n'est pas là. Le clic sur la rangée entière, bouton compris, ouvre le lecteur qui joue aussitôt (comme avant). Icône : aucune
+  forme d'onde dans Ardoise, ajoutée dans Commons (`ardoise_ic_waveform`, cinq barres arrondies dessinées pour l'occasion, pas copiée de
+  Material), commit `0cb40d680` sur `klaver`. Test `aRecordingShowsAWaveformAndAPlayButtonBeforeItIsClicked` ; images
+  `Attachments_recording_light` et `_dark` (vues) ; galerie d'icônes refaite.
+- Vérifications finales : `:desktop:test :desktop:verifyRoborazziJvm :desktop:check ktfmtCheck` verts. Un passage a vu `MainScreenScreenshotTest > selectionLight` échouer une fois (sans rapport avec les retouches : elle passe seule et au passage suivant, image inchangée) : fragile à surveiller.
+- Pas de changement pour Android (le composant est celui du PC).
+- Vérifications pour l'utilisateur : 1. cliquer sur un bouton, une ligne du menu, une carte, un onglet : aucun anneau ne s'affiche.
+  2. Appuyer sur Tab : un anneau apparaît sur l'élément suivant ; recliquer ailleurs le fait disparaître. 3. Ouvrir une note avec un
+  enregistrement : l'encadré montre la forme d'onde à gauche, date et durée, et un bouton lecture rond à droite. 4. Cliquer sur le bouton :
+  le lecteur s'ouvre et la lecture démarre.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
 
+Aucune.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+1. **Anneau gardé au clavier** (au lieu de le retirer partout) : il reste après Tab / flèches, pour l'accessibilité.
+2. **Calque d'état « focus » du ripple** (voile à 10 %, `stateFocus`) : non touché ; un élément cliqué peut rester un peu plus sombre
+   tant qu'il a le focus, comme au survol. À dire si cela gêne aussi. Les champs de texte gardent le bord accent de leur focus.
+3. **Bouton lecture** : rond à anneau (accent), plutôt qu'un rond plein ; même action que le clic sur la rangée (pas un second arrêt Tab).
+4. **Icône** : forme d'onde à cinq barres, dessinée pour Ardoise (rien de tel dans Material Symbols local).

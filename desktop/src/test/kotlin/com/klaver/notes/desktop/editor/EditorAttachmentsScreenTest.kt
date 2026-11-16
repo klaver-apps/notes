@@ -3,6 +3,11 @@ package com.klaver.notes.desktop.editor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -233,6 +238,32 @@ class EditorAttachmentsScreenTest {
             assertTrue("${output.totalFrames}", output.totalFrames in 90_000..100_000)
             onNodeWithContentDescription("Fermer").performClick()
             awaitGone(EDITOR_PLAYER_TAG)
+        }
+
+    /**
+     * Before any click: a waveform and a play button in the box, then the click on the button
+     * plays.
+     */
+    @Test
+    fun aRecordingShowsAWaveformAndAPlayButtonBeforeItIsClicked() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val memo = MainTestData.id("Mémo vocal")
+            val devices = TestAudioDevices(speed = 4.0)
+            open(memo, devices)
+            val row = hasAnyAncestor(hasTestTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO))
+            onNode(hasTestTag(EDITOR_AUDIO_WAVEFORM_TAG) and row, useUnmergedTree = true)
+                .assertIsDisplayed()
+            onNode(hasTestTag(EDITOR_AUDIO_PLAY_TAG) and row, useUnmergedTree = true)
+                .assertIsDisplayed()
+            onNode(hasContentDescription("Lecture") and row, useUnmergedTree = true)
+                .assertIsDisplayed()
+            // No player yet, nothing played
+            onAllNodesWithTag(EDITOR_PLAYER_TAG).assertCountEquals(0)
+            assertTrue(devices.outputs.isEmpty())
+            // The button plays at once, as a click on the row does
+            onNode(hasTestTag(EDITOR_AUDIO_PLAY_TAG), useUnmergedTree = true).performClick()
+            awaitTag(EDITOR_PLAYER_TAG)
+            awaitText("0:02 / 0:02")
         }
 
     @Test
