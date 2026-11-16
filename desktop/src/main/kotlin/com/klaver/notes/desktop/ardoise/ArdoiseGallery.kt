@@ -651,6 +651,13 @@ private fun Navigation() {
                 { selected = 6 },
                 selected = selected == 6,
             )
+            ArdoiseSectionCaption(
+                stringResource(Res.string.pinned),
+                icon = ArdoiseIcons.Keep,
+                modifier =
+                    Modifier.padding(start = ArdoiseDimens.space3, top = ArdoiseDimens.space2)
+                        .testTag("gallery-sectioncaption"),
+            )
             ArdoiseDeviceRow(
                 "Pixel 7",
                 ArdoiseIcons.Mobile,
@@ -707,6 +714,7 @@ private fun Toolbar() {
     var grid by remember { mutableIntStateOf(0) }
     var bold by remember { mutableStateOf(true) }
     var pinned by remember { mutableStateOf(true) }
+    var query by remember { mutableStateOf("") }
     ArdoiseToolbar(Modifier.testTag("gallery-edbar")) {
         ArdoiseToolButton(ArdoiseIcons.Undo, stringResource(Res.string.undo), {})
         ArdoiseToolButton(ArdoiseIcons.Redo, stringResource(Res.string.redo), {}, enabled = false)
@@ -762,6 +770,12 @@ private fun Toolbar() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
         ) {
+            ArdoiseSearchBox(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(Res.string.search_notes),
+                modifier = Modifier.weight(1f).testTag("gallery-searchbox"),
+            )
             ArdoiseIconSegmented(
                 segments =
                     listOf(
@@ -816,6 +830,12 @@ private fun Tags() {
                 icon = ArdoiseIcons.Notifications,
             )
             ArdoisePill("0:12", icon = ArdoiseIcons.PlayArrowFill)
+            ArdoisePill(
+                stringResource(Res.string.reminder_on, "9:00"),
+                icon = ArdoiseIcons.Notifications,
+                trailingIcon = ArdoiseIcons.Repeat,
+                strikethrough = true,
+            )
         }
     }
 }

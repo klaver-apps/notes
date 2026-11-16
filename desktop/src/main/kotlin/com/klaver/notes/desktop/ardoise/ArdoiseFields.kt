@@ -1,11 +1,17 @@
 package com.klaver.notes.desktop.ardoise
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -17,16 +23,22 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.clear_search
 import com.klaver.notes.desktop.resources.field_optional
@@ -206,5 +218,83 @@ fun ArdoiseSearchField(
                 unfocusedTextColor = colors.ink,
                 cursorColor = colors.accent,
             ),
+    )
+}
+
+/**
+ * Champ de recherche de la colonne des notes (`.search`) : pilule control-md sur surface-high,
+ * loupe icon-small, texte subtext, [placeholder] qui nomme le périmètre, petit bouton pour effacer
+ * dès qu'il y a du texte. Plus bas que [ArdoiseSearchField], qui reste le champ tactile de 48 dp ;
+ * toute la pilule prend le focus.
+ */
+@Composable
+fun ArdoiseSearchBox(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ArdoiseTheme.colors
+    val style = ArdoiseTheme.textStyles.subtext
+    // The cursor goes after the text when it is set from outside (a search started by a key typed
+    // on another screen)
+    var value by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    var seen by remember { mutableStateOf(query) }
+    if (seen != query) {
+        seen = query
+        if (value.text != query) value = TextFieldValue(query, TextRange(query.length))
+    }
+    BasicTextField(
+        value = value,
+        onValueChange = {
+            value = it
+            if (it.text != query) onQueryChange(it.text)
+        },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(ArdoiseDimens.controlMd)
+                .ardoiseFocusRing(colors, ArdoisePillShape),
+        textStyle = style.copy(color = colors.ink),
+        singleLine = true,
+        cursorBrush = SolidColor(colors.accent),
+        decorationBox = { field ->
+            Row(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .clip(ArdoisePillShape)
+                        .background(colors.surfaceHigh)
+                        .padding(start = ArdoiseDimens.space3, end = ArdoiseDimens.space2),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
+            ) {
+                Icon(
+                    ArdoiseIcons.Search,
+                    contentDescription = null,
+                    tint = colors.inkSecondary,
+                    modifier = Modifier.size(ArdoiseDimens.iconSmall),
+                )
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = style,
+                            color = colors.placeholder,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    field()
+                }
+                if (query.isNotEmpty()) {
+                    ArdoiseMiniButton(
+                        icon = ArdoiseIcons.Cancel,
+                        label = stringResource(Res.string.clear_search),
+                        onClick = { onQueryChange("") },
+                        tint = colors.inkSecondary,
+                    )
+                }
+            }
+        },
     )
 }

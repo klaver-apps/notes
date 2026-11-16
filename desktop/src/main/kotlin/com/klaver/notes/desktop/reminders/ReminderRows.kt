@@ -28,12 +28,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseSectionCaption
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.main.noteColor
@@ -86,19 +86,9 @@ private fun PeriodHeader(period: ReminderPeriod) {
                 ReminderPeriod.LATER -> Res.string.later
             }
         )
-    Text(
-        text = text,
-        style = ArdoiseTheme.textStyles.label,
-        color = ArdoiseTheme.colors.inkSecondary,
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(
-                    start = ArdoiseDimens.space4,
-                    end = ArdoiseDimens.space4,
-                    top = HEADER_TOP,
-                    bottom = ArdoiseDimens.space1,
-                )
-                .semantics { heading() },
+    ArdoiseSectionCaption(
+        text,
+        modifier = Modifier.padding(start = ArdoiseDimens.space1, top = ArdoiseDimens.space4),
     )
 }
 
@@ -218,5 +208,4 @@ private fun sameDay(a: Long, b: Long): Boolean {
 
 private val TIME_WIDTH = 88.dp
 private val DOT_SIZE = 12.dp
-private val HEADER_TOP = 14.dp
 private const val DOT_LINE_ALPHA = 0.25f

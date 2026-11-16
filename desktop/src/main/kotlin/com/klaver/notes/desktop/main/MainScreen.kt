@@ -1,33 +1,27 @@
 package com.klaver.notes.desktop.main
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,48 +29,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import com.klaver.notes.desktop.ardoise.ArdoiseBarAction
+import androidx.compose.ui.unit.Dp
 import com.klaver.notes.desktop.ardoise.ArdoiseChip
 import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
-import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseEmptyState
-import com.klaver.notes.desktop.ardoise.ArdoiseFab
-import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
-import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
-import com.klaver.notes.desktop.ardoise.ArdoisePillShape
-import com.klaver.notes.desktop.ardoise.ArdoiseSearchField
+import com.klaver.notes.desktop.ardoise.ArdoiseSectionCaption
 import com.klaver.notes.desktop.ardoise.ArdoiseSegmentedControl
-import com.klaver.notes.desktop.ardoise.ArdoiseTheme
-import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.backup.ExportNotesDialog
-import com.klaver.notes.desktop.data.NoteSort
-import com.klaver.notes.desktop.data.NoteSortBy
-import com.klaver.notes.desktop.data.SortDirection
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.reminders.reminderEntries
 import com.klaver.notes.desktop.reminders.reminderRows
@@ -88,12 +57,10 @@ import com.klaver.notes.desktop.resources.color
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_notes_forever_title
-import com.klaver.notes.desktop.resources.deleted
 import com.klaver.notes.desktop.resources.deleted_chip
 import com.klaver.notes.desktop.resources.desktop_empty_hidden_notes_message
 import com.klaver.notes.desktop.resources.elapsed
 import com.klaver.notes.desktop.resources.empty_archived_title
-import com.klaver.notes.desktop.resources.empty_bin
 import com.klaver.notes.desktop.resources.empty_bin_title
 import com.klaver.notes.desktop.resources.empty_deleted_message
 import com.klaver.notes.desktop.resources.empty_deleted_title
@@ -106,44 +73,20 @@ import com.klaver.notes.desktop.resources.empty_notes_message
 import com.klaver.notes.desktop.resources.empty_notes_title
 import com.klaver.notes.desktop.resources.empty_reminders_title
 import com.klaver.notes.desktop.resources.empty_search_title
-import com.klaver.notes.desktop.resources.grid
 import com.klaver.notes.desktop.resources.header_with_info
-import com.klaver.notes.desktop.resources.hidden_notes
-import com.klaver.notes.desktop.resources.list
 import com.klaver.notes.desktop.resources.lists
 import com.klaver.notes.desktop.resources.move_notes_to_bin_title
 import com.klaver.notes.desktop.resources.move_to_bin_consequence
-import com.klaver.notes.desktop.resources.new_list
-import com.klaver.notes.desktop.resources.new_note
 import com.klaver.notes.desktop.resources.notes
 import com.klaver.notes.desktop.resources.others
 import com.klaver.notes.desktop.resources.pinned
 import com.klaver.notes.desktop.resources.reminders
-import com.klaver.notes.desktop.resources.search
-import com.klaver.notes.desktop.resources.search_hidden_notes
-import com.klaver.notes.desktop.resources.search_lists
-import com.klaver.notes.desktop.resources.search_notes
-import com.klaver.notes.desktop.resources.sort_a_z
-import com.klaver.notes.desktop.resources.sort_by
-import com.klaver.notes.desktop.resources.sort_creation_date
-import com.klaver.notes.desktop.resources.sort_info_color
-import com.klaver.notes.desktop.resources.sort_info_creation_date
-import com.klaver.notes.desktop.resources.sort_info_modified_date
-import com.klaver.notes.desktop.resources.sort_info_title
-import com.klaver.notes.desktop.resources.sort_modified_date
-import com.klaver.notes.desktop.resources.sort_newest_first
-import com.klaver.notes.desktop.resources.sort_oldest_first
-import com.klaver.notes.desktop.resources.sort_palette_order
-import com.klaver.notes.desktop.resources.sort_reverse_order
-import com.klaver.notes.desktop.resources.sort_z_a
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.desktop.resources.upcoming
-import com.klaver.notes.desktop.resources.view_and_sort
 import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -162,17 +105,21 @@ const val REMINDER_FILTER_TAG = "reminder-filter"
 private const val REMINDERS_REFRESH_MILLIS = 30_000L
 
 /**
- * A screen of notes, in the column beside the editor (nouveau design): the root screens (the notes
- * or the lists of the overview, a label, the reminders: large title and search bar), the archived
- * notes and the bin (a bar), the hidden notes (a bar, their search, their own Notes / Lists and
- * folders), as the screens of Notes Android; the menu on the left of the window leads to them.
- * Selecting notes puts the selection bar in place of the search bar or of the bar of the screen.
+ * A screen of notes, in the column beside the editor (nouveau design, maquette `.list`): the header
+ * (name of the screen, its button, search, grid / list, sort; the selection bar in place of the
+ * search when notes are selected), then the sections and the cards. The root screens (the notes or
+ * the lists of the overview, a label, the reminders), the archived notes, the bin and the hidden
+ * notes (their search, their own Notes / Lists and folders) are the screens of Notes Android; the
+ * menu on the left of the window leads to them.
  */
 @Composable
 fun NotesScreen(
     model: MainModel,
     thumbnails: Thumbnails?,
     searchFocus: FocusRequester,
+    onSearch: () -> Unit = {},
+    /** The editor is beside the column: two columns of cards in its width. */
+    beside: Boolean = false,
 ) {
     val screen by model.screen.collectAsState()
     val notes by model.notes.collectAsState()
@@ -184,8 +131,6 @@ fun NotesScreen(
     var colorDialog by remember { mutableStateOf(false) }
     var exportDialog by remember { mutableStateOf(false) }
     var labelsDialog by remember { mutableStateOf(false) }
-    val title = rememberCollapsingTitle()
-    val overviewType by model.overviewType.collectAsState()
 
     val context = selectionContext(screen, searching, model.searchFolder.collectAsState().value)
     val actions =
@@ -204,65 +149,39 @@ fun NotesScreen(
         )
     val hiddenScreen = screen is Screen.HiddenNotes
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().nestedScroll(title.connection)) {
-            if (screen.isRoot) {
-                ContentWidth(display.view) {
-                    CollapsingTitle(title, screenTitle(screen, overviewType))
-                }
-                ContentWidth(display.view) {
-                    if (selection.isNotEmpty()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        ColumnHeader(
+            model = model,
+            screen = screen,
+            keyword = keyword,
+            searchFocus = searchFocus,
+            onSearch = onSearch,
+            onEmptyBin = model::askEmptyBin,
+            selectionBar =
+                if (selection.isEmpty()) null
+                else {
+                    {
                         SelectionBar(
                             selection.size,
                             context,
                             selectedPinned(model, selection),
                             actions,
+                            hidden = hiddenScreen,
                         )
-                    } else {
-                        SearchBar(model, keyword, searchFocus)
                     }
-                }
-            } else if (selection.isNotEmpty()) {
-                SelectionBar(
-                    selection.size,
-                    context,
-                    selectedPinned(model, selection),
-                    actions,
-                    hidden = hiddenScreen,
-                )
-            } else if (hiddenScreen) {
-                HiddenNotesBar(screen as Screen.HiddenNotes, model, onEmptyBin = model::askEmptyBin)
-                ContentWidth(display.view) { SearchBar(model, keyword, searchFocus) }
-            } else {
-                SecondaryBar(screen, model, onEmptyBin = model::askEmptyBin)
-            }
-            NotesList(
-                model = model,
-                screen = screen,
-                notes = notes,
-                display = display,
-                selection = selection,
-                keyword = if (searching) keyword.trim() else "",
-                searching = searching,
-                thumbnails = thumbnails,
-            )
-        }
-        if (model.hasNewNote(screen) && selection.isEmpty()) {
-            val type = model.fabType()
-            ArdoiseFab(
-                icon = if (type == NoteType.LIST) NotesIcons.Checkbox else NotesIcons.Edit,
-                label =
-                    stringResource(
-                        if (type == NoteType.LIST) Res.string.new_list else Res.string.new_note
-                    ),
-                onClick = { model.newNote(type) },
-                extended = true,
-                modifier =
-                    Modifier.align(Alignment.BottomEnd)
-                        .padding(ArdoiseDimens.space4)
-                        .testTag(NEW_NOTE_TAG),
-            )
-        }
+                },
+        )
+        NotesList(
+            model = model,
+            screen = screen,
+            notes = notes,
+            display = display,
+            selection = selection,
+            keyword = if (searching) keyword.trim() else "",
+            searching = searching,
+            thumbnails = thumbnails,
+            beside = beside,
+        )
     }
 
     confirmation?.let { current ->
@@ -303,20 +222,6 @@ fun NotesScreen(
         )
     }
 }
-
-/**
- * The name of a root screen, as its row of the menu: the notes, the lists, a label, the reminders.
- */
-@Composable
-private fun screenTitle(screen: Screen, overviewType: NoteType): String =
-    when (screen) {
-        is Screen.LabelNotes -> screen.label
-        Screen.Reminders -> stringResource(Res.string.reminders)
-        else ->
-            stringResource(
-                if (overviewType == NoteType.LIST) Res.string.lists else Res.string.notes
-            )
-    }
 
 /** Whether every selected note is pinned (the action is then "Unpin"). */
 private fun selectedPinned(model: MainModel, selection: Set<String>): Boolean =
@@ -370,295 +275,6 @@ private fun ConfirmationDialog(
     }
 }
 
-// --- Header ---
-
-/**
- * The large title of the root screens, folded while the notes scroll down and unfolded at their top
- * (as the large title of Android, which follows the scroll of the list).
- */
-private class CollapsingTitle {
-    var offset by mutableFloatStateOf(0f)
-    var height by mutableFloatStateOf(0f)
-
-    val connection =
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y >= 0f) return Offset.Zero
-                val new = (offset - available.y).coerceAtMost(height)
-                val consumed = new - offset
-                offset = new
-                return Offset(0f, -consumed)
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                if (available.y <= 0f) return Offset.Zero
-                val new = (offset - available.y).coerceAtLeast(0f)
-                val used = offset - new
-                offset = new
-                return Offset(0f, used)
-            }
-        }
-}
-
-@Composable private fun rememberCollapsingTitle() = remember { CollapsingTitle() }
-
-@Composable
-private fun CollapsingTitle(state: CollapsingTitle, text: String) {
-    Text(
-        text = text,
-        style = ArdoiseTheme.textStyles.largeTitle,
-        color = ArdoiseTheme.colors.ink,
-        maxLines = 1,
-        modifier =
-            Modifier.fillMaxWidth()
-                .clipToBounds()
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    state.height = placeable.height.toFloat()
-                    val offset = state.offset.toInt().coerceIn(0, placeable.height)
-                    layout(placeable.width, placeable.height - offset) {
-                        placeable.place(0, -offset)
-                    }
-                }
-                .padding(top = ArdoiseDimens.space4, bottom = ArdoiseDimens.space3)
-                .semantics { heading() },
-    )
-}
-
-/** The width of the notes and of their header: one reading column, or the cards side by side. */
-@Composable
-private fun ContentWidth(view: NotesView, content: @Composable () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Box(
-            modifier =
-                Modifier.widthIn(max = maxContentWidth(view))
-                    .padding(horizontal = ArdoiseDimens.space4)
-        ) {
-            content()
-        }
-    }
-}
-
-private fun maxContentWidth(view: NotesView) =
-    if (view == NotesView.LIST) ArdoiseDimens.readingMaxWidth + ArdoiseDimens.space4 * 2
-    else GRID_MAX_WIDTH
-
-/**
- * The search bar of the root screens (pill): the search field and "View and sort". Also the search
- * of the hidden notes. The other screens are in the menu on the left of the window.
- */
-@Composable
-private fun SearchBar(model: MainModel, keyword: String, focus: FocusRequester) {
-    val screen by model.screen.collectAsState()
-    val type by model.overviewType.collectAsState()
-    val focusManager = LocalFocusManager.current
-    val placeholder =
-        when {
-            screen is Screen.HiddenNotes -> stringResource(Res.string.search_hidden_notes)
-            screen != Screen.Overview -> stringResource(Res.string.search)
-            type == NoteType.LIST -> stringResource(Res.string.search_lists)
-            else -> stringResource(Res.string.search_notes)
-        }
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(ArdoiseDimens.topBar)
-                .clip(ArdoisePillShape)
-                .background(ArdoiseTheme.colors.surfaceHigh)
-                .padding(end = ArdoiseDimens.space2),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ArdoiseSearchField(
-            query = keyword,
-            onQueryChange = model::setKeyword,
-            placeholder = placeholder,
-            modifier =
-                Modifier.weight(1f)
-                    .focusRequester(focus)
-                    .testTag(SEARCH_FIELD_TAG)
-                    .onPreviewKeyEvent { event ->
-                        // Échap : vide la recherche, puis rend la main à la liste
-                        if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                            if (keyword.isNotEmpty()) model.setKeyword("")
-                            else focusManager.clearFocus()
-                            true
-                        } else false
-                    },
-        )
-        ViewMenu(model)
-    }
-}
-
-/**
- * "View and sort", as Android: list or grid, the criterion of the sort, then its direction (whose
- * words depend on the criterion).
- */
-@Composable
-private fun ViewMenu(model: MainModel) {
-    val display by model.display.collectAsState()
-    var expanded by remember { mutableStateOf(false) }
-    val sort = display.sort
-    val items =
-        listOf(
-            listOf(
-                ArdoiseMenuItem(
-                    stringResource(Res.string.list),
-                    { model.setView(NotesView.LIST) },
-                    checked = display.view == NotesView.LIST,
-                ),
-                ArdoiseMenuItem(
-                    stringResource(Res.string.grid),
-                    { model.setView(NotesView.GRID) },
-                    checked = display.view == NotesView.GRID,
-                ),
-            ),
-            listOf(ArdoiseMenuItem.header(stringResource(Res.string.sort_by))) +
-                SORT_MENU_ORDER.map { by ->
-                    ArdoiseMenuItem(
-                        stringResource(by.label()),
-                        { model.setSort(NoteSort(by, by.defaultDirection())) },
-                        checked = by == sort.by,
-                    )
-                },
-            sort.by.directionLabels().map { (direction, label) ->
-                ArdoiseMenuItem(
-                    stringResource(label),
-                    { model.setSort(sort.copy(direction = direction)) },
-                    checked = direction == sort.direction,
-                )
-            },
-        )
-    Box {
-        ArdoiseIconButton(
-            ArdoiseIcons.Sort,
-            stringResource(Res.string.view_and_sort),
-            { expanded = true },
-            modifier = Modifier.testTag(VIEW_MENU_TAG),
-        )
-        ArdoiseDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            groups = items,
-        )
-    }
-}
-
-/** Criteria in the order of the menu of Android: the dates first, then title and colour. */
-private val SORT_MENU_ORDER =
-    listOf(NoteSortBy.MODIFIED_DATE, NoteSortBy.CREATION_DATE, NoteSortBy.TITLE, NoteSortBy.COLOR)
-
-private fun NoteSortBy.label(): StringResource =
-    when (this) {
-        NoteSortBy.TITLE -> Res.string.title
-        NoteSortBy.CREATION_DATE -> Res.string.sort_creation_date
-        NoteSortBy.MODIFIED_DATE -> Res.string.sort_modified_date
-        NoteSortBy.COLOR -> Res.string.color
-    }
-
-private fun NoteSortBy.info(): StringResource =
-    when (this) {
-        NoteSortBy.TITLE -> Res.string.sort_info_title
-        NoteSortBy.CREATION_DATE -> Res.string.sort_info_creation_date
-        NoteSortBy.MODIFIED_DATE -> Res.string.sort_info_modified_date
-        NoteSortBy.COLOR -> Res.string.sort_info_color
-    }
-
-/** Newest first for the dates, A → Z otherwise, as Android. */
-private fun NoteSortBy.defaultDirection(): SortDirection =
-    when (this) {
-        NoteSortBy.CREATION_DATE,
-        NoteSortBy.MODIFIED_DATE -> SortDirection.DESC
-        NoteSortBy.TITLE,
-        NoteSortBy.COLOR -> SortDirection.ASC
-    }
-
-private fun NoteSortBy.directionLabels(): List<Pair<SortDirection, StringResource>> =
-    when (this) {
-        NoteSortBy.CREATION_DATE,
-        NoteSortBy.MODIFIED_DATE ->
-            listOf(
-                SortDirection.DESC to Res.string.sort_newest_first,
-                SortDirection.ASC to Res.string.sort_oldest_first,
-            )
-        NoteSortBy.TITLE ->
-            listOf(
-                SortDirection.ASC to Res.string.sort_a_z,
-                SortDirection.DESC to Res.string.sort_z_a,
-            )
-        NoteSortBy.COLOR ->
-            listOf(
-                SortDirection.ASC to Res.string.sort_palette_order,
-                SortDirection.DESC to Res.string.sort_reverse_order,
-            )
-    }
-
-/**
- * The bar of the archived notes and of the bin ("Empty bin…" in its menu); no "Back": the menu on
- * the left leads elsewhere.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SecondaryBar(screen: Screen, model: MainModel, onEmptyBin: () -> Unit) {
-    val title =
-        when (screen) {
-            Screen.Archived -> stringResource(Res.string.archived)
-            Screen.Deleted -> stringResource(Res.string.deleted)
-            else -> ""
-        }
-    val searchLabel = stringResource(Res.string.search)
-    val folder = if (screen == Screen.Deleted) NoteFolder.DELETED else NoteFolder.ARCHIVED
-    ArdoiseTopAppBar(
-        title = title,
-        actions =
-            listOf(
-                ArdoiseBarAction(ArdoiseIcons.Search, searchLabel, { model.startSearch(folder) })
-            ),
-        menu =
-            if (screen == Screen.Deleted) {
-                listOf(
-                    listOf(
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.empty_bin),
-                            onEmptyBin,
-                            NotesIcons.DeleteAll,
-                            destructive = true,
-                        )
-                    )
-                )
-            } else emptyList(),
-    )
-}
-
-/**
- * The bar of the hidden notes (sous-étape 13): their title, and "Empty bin…" in their bin. Leaving
- * them by the menu locks them again.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HiddenNotesBar(screen: Screen.HiddenNotes, model: MainModel, onEmptyBin: () -> Unit) {
-    ArdoiseTopAppBar(
-        title = stringResource(Res.string.hidden_notes),
-        menu =
-            if (screen.folder == NoteFolder.DELETED) {
-                listOf(
-                    listOf(
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.empty_bin),
-                            onEmptyBin,
-                            NotesIcons.DeleteAll,
-                            destructive = true,
-                        )
-                    )
-                )
-            } else emptyList(),
-        modifier = Modifier.testTag(HIDDEN_NOTES_BAR_TAG),
-    )
-}
-
 // --- List ---
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
@@ -672,6 +288,7 @@ private fun NotesList(
     keyword: String,
     searching: Boolean,
     thumbnails: Thumbnails?,
+    beside: Boolean,
 ) {
     val entries = remember(notes) { sectioned(notes.orEmpty()) }
     // The screen of the reminders (sous-étape 17): rows by period, seen at a time that goes on
@@ -701,33 +318,35 @@ private fun NotesList(
         if (screen == Screen.Overview && !searching) stringResource(display.sort.by.info())
         else null
 
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    val openNote by model.editors.activeNoteId.collectAsState()
+    val thumbs = if (display.view == NotesView.LIST) LIST_THUMBS else GRID_THUMBS
+    val hasFilters =
+        when {
+            screen is Screen.HiddenNotes -> true
+            screen.isRoot -> screen == Screen.Reminders || searching && screen !is Screen.LabelNotes
+            else -> false
+        }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        val width = minOf(maxWidth, maxContentWidth(display.view))
         LazyVerticalStaggeredGrid(
-            columns =
-                if (display.view == NotesView.GRID) StaggeredGridCells.Adaptive(CARD_MIN_WIDTH)
-                else StaggeredGridCells.Fixed(1),
+            columns = StaggeredGridCells.Fixed(gridColumns(width, display.view, beside)),
             state = gridState,
-            modifier =
-                Modifier.widthIn(max = maxContentWidth(display.view))
-                    .fillMaxSize()
-                    .testTag(NOTES_LIST_TAG),
+            modifier = Modifier.width(width).fillMaxHeight().testTag(NOTES_LIST_TAG),
             contentPadding =
                 PaddingValues(
                     start = ArdoiseDimens.space4,
                     end = ArdoiseDimens.space4,
-                    top = ArdoiseDimens.space3,
-                    bottom = ArdoiseDimens.floatingBarClearance,
+                    top = ArdoiseDimens.space1,
+                    bottom = ArdoiseDimens.space4,
                 ),
-            verticalItemSpacing = ArdoiseDimens.space2,
-            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+            verticalItemSpacing = ArdoiseDimens.space3,
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
         ) {
-            if (screen.isRoot) {
+            if (hasFilters) {
                 item(key = "filters", span = StaggeredGridItemSpan.FullLine) {
-                    Filters(model, screen, searching)
-                }
-            } else if (screen is Screen.HiddenNotes) {
-                item(key = "filters", span = StaggeredGridItemSpan.FullLine) {
-                    HiddenFilters(model, screen, searching)
+                    if (screen is Screen.HiddenNotes) HiddenFilters(model, screen, searching)
+                    else Filters(model, screen, searching)
                 }
             }
             if (reminderEntries != null) {
@@ -757,7 +376,12 @@ private fun NotesList(
                     },
                 ) { entry ->
                     when (entry) {
-                        is ListEntry.Header -> SectionHeader(entry.section, othersInfo)
+                        is ListEntry.Header ->
+                            SectionHeader(
+                                entry.section,
+                                othersInfo,
+                                first = !hasFilters && entry == entries.first(),
+                            )
                         is ListEntry.Card -> {
                             val stored = entry.note
                             NoteCard(
@@ -766,8 +390,10 @@ private fun NotesList(
                                 sortBy = display.sort.by,
                                 keyword = keyword,
                                 selected = stored.id in selection,
+                                open = stored.id == openNote,
                                 selectionActive = selectionActive,
                                 thumbnails = thumbnails,
+                                maxThumbs = thumbs,
                                 onClick = {
                                     val modifiers = keyboard.keyboardModifiers
                                     when {
@@ -909,8 +535,9 @@ private fun HiddenFilters(model: MainModel, screen: Screen.HiddenNotes, searchin
 /** "Notes 7": the title of a tab and its count, as Android. */
 private fun tabText(title: String, count: Int) = if (count == 0) title else "$title  $count"
 
+/** "Pinned", "Others · by title": the name of a section (`.cap`). */
 @Composable
-private fun SectionHeader(section: NoteSection, othersInfo: String?) {
+private fun SectionHeader(section: NoteSection, othersInfo: String?, first: Boolean) {
     val text =
         when (section) {
             NoteSection.PINNED -> stringResource(Res.string.pinned)
@@ -926,35 +553,37 @@ private fun SectionHeader(section: NoteSection, othersInfo: String?) {
         }
     val icon =
         when (section) {
-            NoteSection.PINNED -> NotesIcons.Pin
+            NoteSection.PINNED -> ArdoiseIcons.Keep
             NoteSection.OTHERS -> NotesIcons.Notebook
             NoteSection.ARCHIVED -> null
         }
-    val color = ArdoiseTheme.colors.inkSecondary
-    Row(
+    ArdoiseSectionCaption(
+        text,
+        icon = icon,
         modifier =
-            Modifier.fillMaxWidth()
-                .padding(
-                    start = ArdoiseDimens.space4,
-                    end = ArdoiseDimens.space4,
-                    top = HEADER_TOP,
-                    bottom = ArdoiseDimens.space1,
-                )
-                .semantics(mergeDescendants = true) { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(HEADER_ICON),
-            )
-            Spacer(Modifier.size(HEADER_ICON_GAP))
-        }
-        Text(text = text, style = ArdoiseTheme.textStyles.label, color = color)
-    }
+            Modifier.padding(
+                start = ArdoiseDimens.space1,
+                top = if (first) ArdoiseDimens.space2 else ArdoiseDimens.space6,
+            ),
+    )
 }
+
+/**
+ * The columns of cards (`.cards`): one in a list; in a grid two beside the editor, else as many as
+ * fit in [width] (the grid with its padding) at `cardColumnMinWidth` each, up to [MAX_COLUMNS].
+ */
+internal fun gridColumns(width: Dp, view: NotesView, beside: Boolean): Int {
+    if (view == NotesView.LIST) return 1
+    if (beside) return BESIDE_COLUMNS
+    val gap = ArdoiseDimens.space3
+    val room = width - ArdoiseDimens.space4 * 2
+    return ((room + gap) / (ArdoiseDimens.cardColumnMinWidth + gap))
+        .toInt()
+        .coerceIn(1, MAX_COLUMNS)
+}
+
+private const val BESIDE_COLUMNS = 2
+private const val MAX_COLUMNS = 4
 
 @Composable
 private fun EmptyNotes(model: MainModel, screen: Screen, searching: Boolean, keyword: String) {
@@ -1018,14 +647,3 @@ private fun EmptyNotes(model: MainModel, screen: Screen, searching: Boolean, key
         modifier = Modifier.padding(top = ArdoiseDimens.space10),
     )
 }
-
-/** The narrowest card of the grid: as many columns as the window has room for. */
-private val CARD_MIN_WIDTH = 240.dp
-
-/** The cards don't spread beyond this width, on a very wide window. */
-private val GRID_MAX_WIDTH = 1440.dp
-
-// Section header of Notes Android (recycler_header.xml, HeaderVH)
-private val HEADER_TOP = 14.dp
-private val HEADER_ICON = 16.dp
-private val HEADER_ICON_GAP = 6.dp

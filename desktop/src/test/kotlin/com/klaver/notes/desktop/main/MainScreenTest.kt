@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.main
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,7 +29,10 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
@@ -69,6 +74,8 @@ class MainScreenTest {
     private val memo = MainTestData.id("Mémo vocal")
     private val beach = MainTestData.id("Week-end à la mer")
     private val shopping = MainTestData.id("Courses de la semaine")
+    private val dentist = MainTestData.id("Rendez-vous dentiste")
+    private val bivouac = MainTestData.id("Bivouac : matériel")
 
     @Test
     fun aLabelOfTheMenuShowsItsNotesThenNotesShowsThemAll() =
@@ -279,48 +286,214 @@ class MainScreenTest {
             assertEquals(NoteFolder.DELETED, model.searchFolder.value)
         }
 
+    /** The header of the maquette doesn't fold: its name and its search stay where they are. */
     @Test
-    fun theLargeTitleFoldsWhenTheNotesScrollAndUnfoldsAtTheirTop() =
+    fun theHeaderStaysWhileTheNotesScroll() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             showMainWindow(data)
             awaitCard(meeting)
-            // The search bar stays, the title above it folds
             val search = onNodeWithTag(SEARCH_FIELD_TAG)
-            val unfolded = search.getBoundsInRoot().top
-            assertTrue(unfolded.value > 40f)
+            val title = onNode(isHeading() and hasText("Notes"), useUnmergedTree = true)
+            val searchTop = search.getBoundsInRoot().top.value
+            val titleTop = title.getBoundsInRoot().top.value
+            val card = onNodeWithTag(NOTE_CARD_TAG + meeting).getBoundsInRoot().top.value
             onNodeWithTag(NOTES_LIST_TAG).performMouseInput {
                 moveTo(center)
                 scroll(WHEEL_STEPS)
             }
             waitForIdle()
-            val folded = search.getBoundsInRoot().top.value
-            val card = onNodeWithTag(NOTE_CARD_TAG + meeting).getBoundsInRoot().top.value
-            assertTrue("search $folded (was $unfolded), card $card", folded < 20f)
-            onNodeWithTag(NOTES_LIST_TAG).performMouseInput {
-                moveTo(center)
-                scroll(-WHEEL_STEPS * 4)
-            }
-            waitForIdle()
-            assertEquals(unfolded.value, search.getBoundsInRoot().top.value, 0.5f)
+            assertEquals(searchTop, search.getBoundsInRoot().top.value, 0.5f)
+            assertEquals(titleTop, title.getBoundsInRoot().top.value, 0.5f)
+            // The cards did scroll, under the header
+            val scrolled = onNodeWithTag(NOTE_CARD_TAG + meeting).getBoundsInRoot().top.value
+            assertTrue("card $scrolled (was $card)", scrolled < card)
         }
 
     @Test
-    fun theViewMenuSwitchesToOneColumnAndChangesTheSort() =
+    fun theViewSwitchAndTheSortMenuChangeTheDisplay() =
         runDesktopComposeUiTest(WINDOW_WIDTH, TALL_WINDOW) {
             val model = showMainWindow(data)
             awaitCard(meeting)
-            onNodeWithTag(VIEW_MENU_TAG).performClick()
-            onNodeWithText("Liste").performClick()
+            assertEquals(NotesView.GRID, model.display.value.view)
+            onNodeWithContentDescription("Liste").performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.display.value.view == NotesView.LIST }
+            onNodeWithContentDescription("Liste").assertIsSelected()
+            onNodeWithContentDescription("Grille").assertIsNotSelected()
             onNodeWithTag(VIEW_MENU_TAG).performClick()
             onNodeWithText("Titre").performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.display.value.sort.by == NoteSortBy.TITLE }
-            awaitText("Autres · par titre")
+            awaitText("AUTRES · PAR TITRE")
             // One column: the cards are one above the other
             awaitCard(memo)
             val first = onNodeWithTag(NOTE_CARD_TAG + beach).getBoundsInRoot()
             val second = onNodeWithTag(NOTE_CARD_TAG + memo).getBoundsInRoot()
             assertEquals(first.left, second.left)
+            onNodeWithContentDescription("Grille").performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.display.value.view == NotesView.GRID }
+        }
+
+    /** The grid (`.cards.grid`): one column in a list, four at most when the column is alone. */
+    @Test
+    fun theColumnsOfCardsFollowTheViewAndTheRoom() {
+        // A list: one column, whatever the room
+        assertEquals(1, gridColumns(ArdoiseDimens.readingMaxWidth, NotesView.LIST, beside = false))
+        // Beside the editor (the column of 420 dp): two columns
+        assertEquals(2, gridColumns(ArdoiseDimens.listPaneWidth, NotesView.GRID, beside = true))
+        // Alone: as many as fit at `cardColumnMinWidth`, up to four
+        assertEquals(1, gridColumns(348.dp, NotesView.GRID, beside = false))
+        assertEquals(1, gridColumns(ArdoiseDimens.listPaneWidth, NotesView.GRID, beside = false))
+        assertEquals(2, gridColumns(460.dp, NotesView.GRID, beside = false))
+        assertEquals(3, gridColumns(700.dp, NotesView.GRID, beside = false))
+        assertEquals(4, gridColumns(1_048.dp, NotesView.GRID, beside = false))
+        assertEquals(4, gridColumns(GRID_MAX_WIDTH, NotesView.GRID, beside = false))
+    }
+
+    /** Beside the editor the column has two columns of cards, in its 420 dp. */
+    @Test
+    fun besideTheEditorTheCardsAreInTwoColumns() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, TALL_WINDOW) {
+            val model = showMainWindow(data)
+            val notes = listOf(memo, beach, dentist, bivouac)
+            notes.forEach { awaitCard(it) }
+            // Alone: the cards of the section are on several columns of the width of the window
+            assertTrue(notes.map { left(it) }.distinct().size >= 3)
+            runOnIdle { model.openNote(runBlocking { data.database.note(meeting)!! }) }
+            awaitTag(EDITOR_TITLE_TAG)
+            waitForIdle()
+            notes.forEach { awaitCard(it) }
+            val list = onNodeWithTag(NOTES_LIST_TAG).getBoundsInRoot()
+            assertEquals(ArdoiseDimens.listPaneWidth.value, list.width.value, 1f)
+            assertEquals(2, notes.map { left(it) }.distinct().size)
+        }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.left(id: String) =
+        onNodeWithTag(NOTE_CARD_TAG + id).getBoundsInRoot().left
+
+    /** The card of the note of the tab shown is the open one (accent outline). */
+    @Test
+    fun theCardOfTheNoteOfTheTabShownIsMarkedOpen() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            val open = SemanticsMatcher.expectValue(OpenNoteKey, true)
+            onAllNodes(open).assertCountEquals(0)
+            onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithTag(NOTE_CARD_TAG + meeting).assert(open)
+            assertEquals(1, onAllNodes(open).fetchSemanticsNodes().size)
+            // Another card: its tab is shown, the mark follows
+            awaitCard(memo)
+            onNodeWithTag(NOTE_CARD_TAG + memo).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.activeNoteId.value == memo }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodes(open).fetchSemanticsNodes().map { it.id } ==
+                    onAllNodesWithTag(NOTE_CARD_TAG + memo).fetchSemanticsNodes().map { it.id }
+            }
+            // The tab closed: no card marked
+            runOnIdle {
+                model.editors.closeActive()
+                model.editors.closeActive()
+            }
+            waitUntil(timeoutMillis = TIMEOUT) { onAllNodes(open).fetchSemanticsNodes().isEmpty() }
+        }
+
+    /** The selection bar is in place of the search; the name of the screen stays. */
+    @Test
+    fun theSelectionBarTakesThePlaceOfTheSearchAndHidesTheNewNoteButton() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            showMainWindow(data)
+            awaitCard(memo)
+            onNodeWithTag(SEARCH_FIELD_TAG).assertIsDisplayed()
+            onNodeWithTag(NEW_NOTE_TAG).assertIsDisplayed()
+            onNodeWithTag(NOTE_CARD_TAG + memo).performMouseInput { rightClick() }
+            onNodeWithTag(SELECTION_BAR_TAG).assertIsDisplayed()
+            onAllNodesWithTag(SEARCH_FIELD_TAG).assertCountEquals(0)
+            onAllNodesWithTag(NEW_NOTE_TAG).assertCountEquals(0)
+            onNode(isHeading() and hasText("Notes"), useUnmergedTree = true).assertIsDisplayed()
+            // The actions are those of the bar before
+            listOf("Épingler", "Modifier la couleur", "Libellés", "Archiver", "Supprimer").forEach {
+                onNodeWithContentDescription(it).assertIsDisplayed()
+            }
+            onNodeWithContentDescription("Fermer").performClick()
+            onNodeWithTag(SEARCH_FIELD_TAG).assertIsDisplayed()
+            onNodeWithTag(NEW_NOTE_TAG).assertIsDisplayed()
+        }
+
+    /** The button of the header creates what the screen is about, in a tab. */
+    @Test
+    fun theButtonOfTheHeaderCreatesTheNoteOfItsScreen() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            // The lists: a list
+            onNodeWithTag(NavigationTags.LISTS).performClick()
+            awaitCard(shopping)
+            onNodeWithText("Nouvelle liste", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag(NEW_NOTE_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value != null }
+            assertEquals(NoteType.LIST, model.editors.active.value!!.note.type)
+            runOnIdle { model.editors.closeActive() }
+            // A label: a note that has it
+            onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL).performClick()
+            awaitCard(beach)
+            onNodeWithText("Nouvelle note", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag(NEW_NOTE_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value != null }
+            assertEquals(NoteType.NOTE, model.editors.active.value!!.note.type)
+            assertEquals(listOf(SampleData.LABEL_TRAVEL), model.editors.active.value!!.note.labels)
+        }
+
+    /** The archived notes have no button; the bin has "Empty bin…", which asks first. */
+    @Test
+    fun theArchivedNotesAndTheBinHaveTheirOwnHeader() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            onNodeWithTag(NavigationTags.ARCHIVED).performClick()
+            awaitText("Archivées", substring = false)
+            onAllNodesWithTag(NEW_NOTE_TAG).assertCountEquals(0)
+            onAllNodesWithTag(EMPTY_BIN_TAG).assertCountEquals(0)
+            onNodeWithTag(SEARCH_FIELD_TAG).assertIsDisplayed()
+            onNodeWithTag(NavigationTags.DELETED).performClick()
+            awaitCard(MainTestData.id("Brouillon à jeter"))
+            onAllNodesWithTag(NEW_NOTE_TAG).assertCountEquals(0)
+            onNodeWithTag(EMPTY_BIN_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.confirmation.value is Confirmation.EmptyBin }
+            onNodeWithText("Annuler").performClick()
+            assertNull(model.confirmation.value)
+        }
+
+    /** Typing in the search of the archived notes searches them, in the overview. */
+    @Test
+    fun typingInTheSearchOfTheArchivedNotesSearchesThem() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            onNodeWithTag(NavigationTags.ARCHIVED).performClick()
+            awaitCard(MainTestData.id("Déclaration d'impôts 2025"))
+            onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("impôts")
+            waitUntil(timeoutMillis = TIMEOUT) { model.keyword.value == "impôts" }
+            assertEquals(Screen.Overview, model.screen.value)
+            assertEquals(NoteFolder.ARCHIVED, model.searchFolder.value)
+            awaitCard(MainTestData.id("Déclaration d'impôts 2025"))
+        }
+
+    /** The pills of a card: the length of a recording, the files; the reminder of another. */
+    @Test
+    fun theCardsShowTheirPills() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            showMainWindow(data)
+            awaitCard(memo)
+            fun pill(id: String, description: String) =
+                onNode(
+                    hasContentDescription(description, substring = true) and
+                        hasAnyAncestor(hasTestTag(NOTE_CARD_TAG + id)),
+                    useUnmergedTree = true,
+                )
+            pill(memo, "Enregistrements audio 0:02").assertExists()
+            pill(dentist, "Rappel : ").assertExists()
+            onNodeWithTag(NOTE_CARD_TAG + bivouac)
+                .assert(hasText("2 pièces jointes", substring = true))
         }
 
     @Test

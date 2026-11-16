@@ -221,7 +221,8 @@ class EditorAttachmentsScreenTest {
             val devices = TestAudioDevices(speed = 2.0)
             open(memo, devices)
             onNodeWithText("Enregistrements audio").assertExists()
-            onNodeWithText("0:02").assertExists()
+            // Its length, in the editor and on the pill of its card beside it
+            assertEquals(2, onAllNodesWithText("0:02").fetchSemanticsNodes().size)
             onNodeWithTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO).performClick()
             awaitTag(EDITOR_PLAYER_TAG)
             // It plays at once, to its end

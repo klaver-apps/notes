@@ -358,6 +358,7 @@ private fun WindowContent(
                                         thumbnails,
                                         attachments,
                                         searchFocus,
+                                        onSearch = { searchRequest++ },
                                     )
                                 } else {
                                     key(screen) { OtherScreen(screen, model, sync, dataDir) }
@@ -415,6 +416,7 @@ private fun NotesAndEditor(
     thumbnails: Thumbnails?,
     attachments: NoteAttachments?,
     searchFocus: FocusRequester,
+    onSearch: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
         if (listShown) {
@@ -425,7 +427,13 @@ private fun NotesAndEditor(
                     } else Modifier.weight(1f).fillMaxHeight()
             ) {
                 key(screen) {
-                    NotesScreen(model = model, thumbnails = thumbnails, searchFocus = searchFocus)
+                    NotesScreen(
+                        model = model,
+                        thumbnails = thumbnails,
+                        searchFocus = searchFocus,
+                        onSearch = onSearch,
+                        beside = shown != null,
+                    )
                 }
             }
         }

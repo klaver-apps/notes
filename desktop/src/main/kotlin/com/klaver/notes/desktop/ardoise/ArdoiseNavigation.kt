@@ -245,6 +245,38 @@ fun ArdoiseNavSectionHeader(
 }
 
 /**
+ * Titre de section d'une colonne (`.cap`) : texte en capitales (caption de section, ink-secondary,
+ * annoncé comme titre) précédé d'une [icon] de icon-xs. Les marges autour sont celles de la
+ * colonne.
+ */
+@Composable
+fun ArdoiseSectionCaption(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val styles = ArdoiseTheme.textStyles
+    val color = ArdoiseTheme.colors.inkSecondary
+    Row(
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+    ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(ArdoiseDimens.iconXs),
+            )
+        }
+        Text(
+            text = if (styles.captionSectionAllCaps) text.toUpperCase(Locale.current) else text,
+            style = styles.captionSection,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
  * Petit bouton icône carré de control-xs (`.mini`, et `.x` pour fermer un onglet) : [label] est son
  * nom accessible et son infobulle. Sans fond au repos ; au survol, fond hover et icône en
  * [hoverTint]. [tint] : l'icône au repos (ink-tertiary pour un `.mini`, ink-secondary pour un

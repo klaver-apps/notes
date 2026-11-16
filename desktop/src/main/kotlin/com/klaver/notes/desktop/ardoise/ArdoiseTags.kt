@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
@@ -139,24 +140,29 @@ private const val DASH_FACTOR = 3f
 
 /**
  * Étiquette d'une carte (`.tag`) : control-xs, radius-sm, fond hover, texte caption medium en
- * ink-secondary. Elle n'est pas cliquable : toute la carte l'est.
+ * ink-secondary. Elle n'est pas cliquable : toute la carte l'est. Sur une note de couleur,
+ * [containerColor] et [contentColor] suivent l'encre de la note.
  */
 @Composable
-fun ArdoiseTag(text: String, modifier: Modifier = Modifier) {
-    val colors = ArdoiseTheme.colors
+fun ArdoiseTag(
+    text: String,
+    modifier: Modifier = Modifier,
+    containerColor: Color = ArdoiseTheme.colors.hover,
+    contentColor: Color = ArdoiseTheme.colors.inkSecondary,
+) {
     Row(
         modifier =
             modifier
                 .height(ArdoiseDimens.controlXs)
                 .clip(ArdoiseShapes.small)
-                .background(colors.hover)
+                .background(containerColor)
                 .padding(horizontal = ArdoiseDimens.space2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             style = ArdoiseTheme.textStyles.caption.withWeight(ArdoiseIntegers.weightMedium),
-            color = colors.inkSecondary,
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -165,17 +171,26 @@ fun ArdoiseTag(text: String, modifier: Modifier = Modifier) {
 
 /**
  * Pastille d'une carte (`.pill`) : control-xs, radius-sm, fond hover, [icon] éventuelle (durée d'un
- * son avec sa flèche de lecture) et texte caption en ink.
+ * son avec sa flèche de lecture) et texte caption en ink. [trailingIcon] : une icône après le texte
+ * (rappel répété) ; [strikethrough] : texte barré (rappel passé). Sur une note de couleur,
+ * [containerColor] et [contentColor] suivent l'encre de la note.
  */
 @Composable
-fun ArdoisePill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    val colors = ArdoiseTheme.colors
+fun ArdoisePill(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    strikethrough: Boolean = false,
+    containerColor: Color = ArdoiseTheme.colors.hover,
+    contentColor: Color = ArdoiseTheme.colors.ink,
+) {
     Row(
         modifier =
             modifier
                 .height(ArdoiseDimens.controlXs)
                 .clip(ArdoiseShapes.small)
-                .background(colors.hover)
+                .background(containerColor)
                 .padding(horizontal = ArdoiseDimens.space3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
@@ -185,14 +200,25 @@ fun ArdoisePill(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
                 icon,
                 contentDescription = null,
                 modifier = Modifier.size(ArdoiseDimens.iconXs),
-                tint = colors.ink,
+                tint = contentColor,
             )
         }
         Text(
             text = text,
-            style = ArdoiseTheme.textStyles.caption,
-            color = colors.ink,
+            style =
+                ArdoiseTheme.textStyles.caption.copy(
+                    textDecoration = if (strikethrough) TextDecoration.LineThrough else null
+                ),
+            color = contentColor,
             maxLines = 1,
         )
+        if (trailingIcon != null) {
+            Icon(
+                trailingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(ArdoiseDimens.iconXs),
+                tint = contentColor,
+            )
+        }
     }
 }

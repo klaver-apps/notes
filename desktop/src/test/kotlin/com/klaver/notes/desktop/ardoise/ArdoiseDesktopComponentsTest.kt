@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,15 +20,23 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.clear_search
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -292,5 +301,80 @@ class ArdoiseDesktopComponentsTest {
         onNodeWithText("Étiquette").performClick()
         onNodeWithText("Travail").performClick()
         assertEquals(listOf("mini", "add", "chip"), log)
+    }
+
+    /**
+     * `.search` : a pill of `controlMd` that types, clears, and keeps its cursor after the text.
+     */
+    @Test
+    fun searchBoxTypesClearsAndHasTheHeightOfItsToken() = runDesktopComposeUiTest {
+        var query by mutableStateOf("")
+        setContent {
+            ArdoiseTheme(darkTheme = false) {
+                ArdoiseSearchBox(
+                    query,
+                    { query = it },
+                    "Rechercher",
+                    Modifier.testTag("search").width(300.dp),
+                )
+            }
+        }
+        onNodeWithText("Rechercher").assertExists()
+        assertEquals(ArdoiseDimens.controlMd, onNodeWithTag("search").getBoundsInRoot().height)
+        onNodeWithTag("search").performTextInput("jardin")
+        assertEquals("jardin", query)
+        onNodeWithText("Rechercher").assertDoesNotExist()
+        // Set from outside (a search started elsewhere): shown, and the next key goes after it
+        query = "plage"
+        waitForIdle()
+        onNodeWithTag("search").performTextInput("s")
+        assertEquals("plages", query)
+        onNodeWithContentDescription(runBlocking { getString(Res.string.clear_search) })
+            .performClick()
+        assertEquals("", query)
+    }
+
+    /** `.cap` : the title of a section, in capitals, announced as a heading. */
+    @Test
+    fun sectionCaptionIsInCapitalsAndAHeading() = runDesktopComposeUiTest {
+        setContent {
+            ArdoiseTheme(darkTheme = false) {
+                ArdoiseSectionCaption("Autres · par titre", icon = ArdoiseIcons.Keep)
+            }
+        }
+        onNode(isHeading()).assertExists()
+        onNodeWithText("AUTRES · PAR TITRE").assertExists()
+    }
+
+    /** `.pill` : the text struck through (a past reminder) and the icon after it (a repetition). */
+    @Test
+    fun pillStrikesItsTextThroughAndHasAnIconAfterIt() = runDesktopComposeUiTest {
+        setContent {
+            ArdoiseTheme(darkTheme = false) {
+                Column {
+                    ArdoisePill("0:12", icon = ArdoiseIcons.PlayArrowFill)
+                    ArdoisePill(
+                        "12 nov. 10:00",
+                        icon = ArdoiseIcons.Notifications,
+                        trailingIcon = ArdoiseIcons.Repeat,
+                        strikethrough = true,
+                        modifier = Modifier.testTag("struck"),
+                    )
+                }
+            }
+        }
+        val decoration =
+            onNodeWithText("12 nov. 10:00")
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.GetTextLayoutResult)
+                ?.action
+                ?.let { read ->
+                    val result = mutableListOf<TextLayoutResult>()
+                    read(result)
+                    result.firstOrNull()?.layoutInput?.style?.textDecoration
+                }
+        assertEquals(TextDecoration.LineThrough, decoration)
+        assertEquals(ArdoiseDimens.controlXs, onNodeWithTag("struck").getBoundsInRoot().height)
     }
 }

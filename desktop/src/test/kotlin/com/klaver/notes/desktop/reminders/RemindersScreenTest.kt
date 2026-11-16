@@ -87,9 +87,9 @@ class RemindersScreenTest {
             onNodeWithText(text(Res.string.reminders)).performClick()
             awaitTag(REMINDER_NOTE_ROW_TAG + dentist)
             assertEquals(Screen.Reminders, model.screen.value)
-            // Upcoming: today, tomorrow, this week; not the past one
+            // Upcoming: today, tomorrow, this week (titles in capitals); not the past one
             listOf(Res.string.today, Res.string.tomorrow, Res.string.this_week).forEach {
-                awaitText(text(it))
+                awaitText(text(it).uppercase())
             }
             assertTrue(rows().containsAll(listOf(ids.getValue("Appeler le plombier"), dentist)))
             assertTrue(ids.getValue("Rendre les livres") !in rows())
