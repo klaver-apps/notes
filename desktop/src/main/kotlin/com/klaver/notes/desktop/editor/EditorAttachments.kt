@@ -124,6 +124,8 @@ const val EDITOR_IMAGES_TAG = "editor-images"
 const val EDITOR_FILE_TAG = "editor-file-"
 const val EDITOR_AUDIO_TAG = "editor-audio-"
 const val EDITOR_PLAYER_TAG = "editor-player"
+const val EDITOR_AUDIO_WAVEFORM_TAG = "editor-audio-waveform"
+const val EDITOR_AUDIO_PLAY_TAG = "editor-audio-play"
 const val EDITOR_ADD_TAG = "editor-add"
 
 /** Where the file of each attachment stands. */
@@ -486,34 +488,61 @@ internal fun AudioSection(
             if (open == audio) {
                 AudioPlayerRow(audio, controller, state, ink, accent, editable) { open = null }
             } else {
-                AudioRow(audio, state, ink) { if (controller.checkPresent(state)) open = audio }
+                AudioRow(audio, state, ink, accent) {
+                    if (controller.checkPresent(state)) open = audio
+                }
             }
         }
     }
 }
 
-/** A recording: its date and its length (`recycler_audio` of Android). */
+/**
+ * A recording, before it is clicked (`recycler_audio` of Android): in the same box as its player, a
+ * waveform, its date and its length, and a play button that can be seen. A click anywhere on it
+ * (the button included) opens the player, which plays at once.
+ */
 @Composable
 private fun AudioRow(
     audio: NoteAudio,
     availability: AttachmentAvailability,
     ink: Color,
+    accent: Color,
     onClick: () -> Unit,
 ) {
+    val present = availability == AttachmentAvailability.PRESENT
     Row(
         modifier =
             Modifier.fillMaxWidth()
+                .padding(horizontal = ArdoiseDimens.space4, vertical = ArdoiseDimens.space1)
+                .clip(RoundedCornerShape(ArdoiseDimens.radiusMd))
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = ArdoiseDimens.space6, vertical = ArdoiseDimens.space3)
+                .background(ink.copy(alpha = CHIP_ALPHA))
+                .padding(ArdoiseDimens.space2)
                 .testTag(EDITOR_AUDIO_TAG + audio.name),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = formatRecordingDate(audio.timestamp),
-            style = ArdoiseTheme.textStyles.subtext,
-            color = ink,
-            modifier = Modifier.weight(1f).padding(end = ArdoiseDimens.space2),
+        Icon(
+            ArdoiseIcons.Waveform,
+            contentDescription = null,
+            tint = ink.copy(alpha = SECONDARY_ALPHA),
+            modifier =
+                Modifier.padding(horizontal = ArdoiseDimens.space2)
+                    .testTag(EDITOR_AUDIO_WAVEFORM_TAG),
         )
+        Column(modifier = Modifier.weight(1f).padding(end = ArdoiseDimens.space2)) {
+            Text(
+                text = formatRecordingDate(audio.timestamp),
+                style = ArdoiseTheme.textStyles.subtext,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = audio.duration?.let(::formatElapsed) ?: "-",
+                style = ArdoiseTheme.textStyles.caption,
+                color = ink.copy(alpha = SECONDARY_ALPHA),
+            )
+        }
         if (availability == AttachmentAvailability.WAITING) {
             ArdoiseProgressIndicator(
                 stringResource(Res.string.desktop_attachment_waiting),
@@ -521,11 +550,22 @@ private fun AudioRow(
             )
             Spacer(Modifier.size(ArdoiseDimens.space2))
         }
-        Text(
-            text = audio.duration?.let(::formatElapsed) ?: "-",
-            style = ArdoiseTheme.textStyles.subtext,
-            color = ink.copy(alpha = SECONDARY_ALPHA),
-        )
+        // The play button: a ring and the triangle in the accent (the ink on a colored note)
+        val buttonColor = accent.copy(alpha = if (present) 1f else SECONDARY_ALPHA)
+        Box(
+            modifier =
+                Modifier.size(ArdoiseDimens.controlMd)
+                    .border(ArdoiseDimens.controlBorder, buttonColor, CircleShape)
+                    .testTag(EDITOR_AUDIO_PLAY_TAG),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                ArdoiseIcons.PlayArrowFill,
+                contentDescription = stringResource(Res.string.play),
+                tint = buttonColor,
+                modifier = Modifier.size(ArdoiseDimens.iconSmall),
+            )
+        }
     }
 }
 

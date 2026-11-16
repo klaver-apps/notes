@@ -89,6 +89,19 @@ class AttachmentsScreenshotTest {
             awaitText("1 / 3")
         }
 
+    /** The recording before any click: its waveform, its date and length, its play button. */
+    @Test
+    fun recordingLight() =
+        capture("Attachments_recording_light", dark = false) {
+            onNodeWithTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO).performScrollTo()
+        }
+
+    @Test
+    fun recordingDark() =
+        capture("Attachments_recording_dark", dark = true) {
+            onNodeWithTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO).performScrollTo()
+        }
+
     /** The player of the recording, played to its end. */
     @Test
     fun playerLight() =

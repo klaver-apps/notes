@@ -31,10 +31,18 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.SemanticsModifierNode
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.invalidateSemantics
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -261,6 +269,10 @@ fun Modifier.ardoiseFocusRing(colors: ArdoiseColors, shape: Shape): Modifier =
             shape = shape,
         )
 
+/** Pour les tests : l'anneau de focus d'un élément est-il dessiné en ce moment ? */
+val FocusRingShownKey = SemanticsPropertyKey<Boolean>("FocusRingShown")
+private var SemanticsPropertyReceiver.focusRingShown by FocusRingShownKey
+
 private data class FocusRingElement(
     val ringColor: Color,
     val gapColor: Color,
@@ -293,19 +305,37 @@ private class FocusRingNode(
     var width: Dp,
     var gap: Dp,
     var shape: Shape,
-) : Modifier.Node(), FocusEventModifierNode, DrawModifierNode {
+) :
+    Modifier.Node(),
+    FocusEventModifierNode,
+    DrawModifierNode,
+    SemanticsModifierNode,
+    CompositionLocalConsumerModifierNode {
     private var focused = false
+
+    /**
+     * Comme `:focus-visible` du web : l'anneau n'est dessiné que si le dernier geste est au clavier
+     * (Tab, flèches), jamais après un clic de souris. Lu dans le dessin et la sémantique, donc
+     * suivi (le mode d'entrée est un état).
+     */
+    private val shown: Boolean
+        get() = focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard
+
+    override fun SemanticsPropertyReceiver.applySemantics() {
+        focusRingShown = shown
+    }
 
     override fun onFocusEvent(focusState: FocusState) {
         if (focused != focusState.hasFocus) {
             focused = focusState.hasFocus
             invalidateDraw()
+            invalidateSemantics()
         }
     }
 
     override fun ContentDrawScope.draw() {
         drawContent()
-        if (!focused) return
+        if (!shown) return
         val gapPx = gap.toPx()
         val ringPx = width.toPx()
         drawRing(gapColor, gapPx / 2, gapPx)
