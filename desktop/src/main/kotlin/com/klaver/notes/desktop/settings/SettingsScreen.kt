@@ -25,11 +25,12 @@ const val SETTINGS_SCREEN_TAG = "settings-screen"
 const val SETTINGS_LIST_TAG = "settings-list"
 
 /**
- * The screen of the settings (Android: `SettingsFragment`), opened from the menu ⋮: the sections of
- * [SettingsContext.sections] shown, in the order of their slots, in a column of reading width.
+ * The screen of the settings (Android: `SettingsFragment`), opened from the menu on the left of the
+ * window: the sections of [SettingsContext.sections] shown, in the order of their slots, in a
+ * column of reading width. "Back" only when [onBack] is given.
  */
 @Composable
-fun SettingsScreen(context: SettingsContext, onBack: () -> Unit) {
+fun SettingsScreen(context: SettingsContext, onBack: (() -> Unit)?) {
     val shown =
         context.sections
             .withIndex()
@@ -53,12 +54,16 @@ fun SettingsPageScreen(id: String, context: SettingsContext, onBack: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsScaffold(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+private fun SettingsScaffold(
+    title: String,
+    onBack: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxSize().testTag(SETTINGS_SCREEN_TAG)) {
         ArdoiseTopAppBar(
             title = title,
-            navigation = ArdoiseTopBarNavigation.Back,
-            onNavigate = onBack,
+            navigation = if (onBack != null) ArdoiseTopBarNavigation.Back else null,
+            onNavigate = { onBack?.invoke() },
         )
         Box(
             modifier =

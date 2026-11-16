@@ -104,7 +104,7 @@ class RemindersScreenshotTest {
     private fun screen(name: String, dark: Boolean, filter: ReminderFilter) =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             showMainWindow(data, darkTheme = dark) {
-                it.showRoot(Screen.Reminders)
+                it.navigate(Screen.Reminders)
                 it.reminderFilter.value = filter
             }
             awaitTag(REMINDER_NOTE_ROW_TAG + dentist)

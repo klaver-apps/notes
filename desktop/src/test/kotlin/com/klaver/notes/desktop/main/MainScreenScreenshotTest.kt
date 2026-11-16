@@ -63,7 +63,7 @@ class MainScreenScreenshotTest {
     @Test
     fun labelLight() =
         capture("Main_label_light", dark = false, waitFor = MainTestData.id("Week-end à la mer")) {
-            it.showRoot(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
+            it.navigate(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
         }
 
     @Test

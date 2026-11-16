@@ -2,12 +2,18 @@ package com.klaver.notes.desktop.main
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,6 +31,7 @@ import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
+import com.klaver.notes.desktop.editor.awaitTag
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
@@ -64,42 +71,45 @@ class MainScreenTest {
     private val shopping = MainTestData.id("Courses de la semaine")
 
     @Test
-    fun aChipShowsItsLabelAndTouchedAgainAllTheNotes() =
+    fun aLabelOfTheMenuShowsItsNotesThenNotesShowsThemAll() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = showMainWindow(data)
             awaitCard(meeting)
-            onNodeWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL).performClick()
+            onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL).performClick()
             awaitNoCard(meeting)
             awaitCard(beach)
             assertEquals(Screen.LabelNotes(SampleData.LABEL_TRAVEL), model.screen.value)
+            onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL).assertIsSelected()
+            onNodeWithTag(NavigationTags.NOTES).assertIsNotSelected()
             // Its archived note under "Archived"
             awaitText("Valise d'été")
-            onNodeWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL).performClick()
+            onNodeWithTag(NavigationTags.NOTES).performClick()
             awaitCard(meeting)
+            assertEquals(Screen.Overview, model.screen.value)
         }
 
     /**
      * As Android since its drawer is gone (`3dc2b212`) and its start view is no longer a setting
-     * (preferences schema 4): no chip for the notes without label, though some have none.
+     * (preferences schema 4): no entry for the notes without label, though some have none.
      */
     @Test
-    fun noChipForTheNotesWithoutLabel() =
+    fun noEntryForTheNotesWithoutLabel() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             showMainWindow(data)
             awaitCard(meeting)
-            onNodeWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL).assertIsDisplayed()
+            onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL).assertIsDisplayed()
             assertTrue(onAllNodesWithText("Sans libellé").fetchSemanticsNodes().isEmpty())
-            onNodeWithText("Listes", substring = true).performClick()
+            onNodeWithTag(NavigationTags.LISTS).performClick()
             awaitCard(shopping)
             assertTrue(onAllNodesWithText("Sans libellé").fetchSemanticsNodes().isEmpty())
         }
 
     /**
-     * As Android (`MainActivity.rootFilters`): the chip "Reminders" only once a note of the folder
+     * As Android (`MainActivity.rootFilters`): the entry "Reminders" only once a note of the folder
      * Notes has a reminder, upcoming or elapsed, and while the screen of the reminders is shown.
      */
     @Test
-    fun theChipOfTheRemindersOnlyOnceANoteHasOne() =
+    fun theEntryOfTheRemindersOnlyOnceANoteHasOne() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val dentist = MainTestData.id("Rendez-vous dentiste")
             val reminders = runBlocking { data.database.note(dentist)!! }.note.reminders
@@ -109,33 +119,41 @@ class MainScreenTest {
             val model = showMainWindow(data)
             awaitCard(meeting)
             waitForIdle()
-            assertTrue(onAllNodesWithText("Rappels").fetchSemanticsNodes().isEmpty())
-            // A reminder (from the editor, or received from the phone): the chip appears
+            onAllNodesWithTag(NavigationTags.REMINDERS).assertCountEquals(0)
+            // A reminder (from the editor, or received from the phone): the entry appears, counted
             runBlocking { model.setReminders(dentist, reminders) }
-            awaitText("Rappels")
-            onNodeWithText("Rappels").performClick()
+            awaitTag(NavigationTags.REMINDERS)
+            onNodeWithTag(NavigationTags.REMINDERS).assert(hasText("1"))
+            onNodeWithTag(NavigationTags.REMINDERS).performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Reminders }
-            // Its last reminder deleted, the chip stays while its screen is shown (Android too)
+            onNodeWithTag(NavigationTags.REMINDERS).assertIsSelected()
+            // Its last reminder deleted, the entry stays while its screen is shown (Android too)
             runBlocking { model.setReminders(dentist, emptyList()) }
             waitForIdle()
-            onNodeWithText("Rappels").assertIsDisplayed()
-            onNodeWithText("Rappels").performClick()
+            onNodeWithTag(NavigationTags.REMINDERS).assertIsDisplayed()
+            onNodeWithTag(NavigationTags.NOTES).performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
             waitUntil(timeoutMillis = TIMEOUT) {
-                onAllNodesWithText("Rappels").fetchSemanticsNodes().isEmpty()
+                onAllNodesWithTag(NavigationTags.REMINDERS).fetchSemanticsNodes().isEmpty()
             }
         }
 
     @Test
-    fun theTabsShowTheNotesOrTheLists() =
+    fun notesAndListsOfTheMenuShowTheNotesOrTheLists() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
-            showMainWindow(data)
+            val model = showMainWindow(data)
             awaitCard(meeting)
-            onNodeWithText("Listes", substring = true).performClick()
+            onNodeWithTag(NavigationTags.LISTS).performClick()
             awaitCard(shopping)
             awaitNoCard(meeting)
+            assertEquals(NoteType.LIST, model.overviewType.value)
+            onNodeWithTag(NavigationTags.LISTS).assertIsSelected()
+            onNodeWithTag(NavigationTags.NOTES).assertIsNotSelected()
             onNodeWithTag(NEW_NOTE_TAG).assertIsDisplayed()
             onNodeWithText("Nouvelle liste", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag(NavigationTags.NOTES).performClick()
+            awaitCard(meeting)
+            assertEquals(NoteType.NOTE, model.overviewType.value)
         }
 
     @Test
@@ -235,8 +253,11 @@ class MainScreenTest {
             val model = showMainWindow(data)
             awaitCard(meeting)
             val root = onNodeWithTag(APP_ROOT_TAG)
-            // Ctrl+2: the lists; Ctrl+Shift+N: a new note of the other type
+            // Ctrl+2: the lists (from another screen too); Ctrl+Shift+N: a new note of the other
+            // type
+            runOnIdle { model.navigate(Screen.Archived) }
             root.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Two) } }
+            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
             waitUntil(timeoutMillis = TIMEOUT) { model.overviewType.value == NoteType.LIST }
             root.performKeyInput {
                 withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.N) } }
@@ -334,15 +355,15 @@ class MainScreenTest {
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = showMainWindow(data)
             awaitCard(meeting)
-            onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText("Modifier les libellés").performClick()
+            onNodeWithTag(NavigationTags.EDIT_LABELS).performClick()
             onNodeWithTag(LABEL_ROW_TAG + SampleData.LABEL_WORK).assertIsDisplayed()
             onNodeWithTag(NEW_LABEL_TAG).performClick()
             onNodeWithText("Ajouter un libellé").assertIsDisplayed()
             onNode(hasSetTextAction()).performTextInput("Lecture")
             onNodeWithText("Enregistrer").performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.labels.value.any { it.value == "Lecture" } }
-            awaitText("Lecture")
+            // In the menu at once
+            awaitTag(NavigationTags.LABEL_PREFIX + "Lecture")
             // A label that exists: refused, the dialog stays
             onNodeWithTag(NEW_LABEL_TAG).performClick()
             onNode(hasSetTextAction()).performTextInput(SampleData.LABEL_WORK)
@@ -350,12 +371,13 @@ class MainScreenTest {
             awaitText("Le libellé existe déjà")
             onNodeWithText("Annuler").performClick()
             // Rename by a click on the row
-            onNodeWithText(SampleData.LABEL_IDEAS).performClick()
+            onNodeWithTag(LABEL_ROW_TAG + SampleData.LABEL_IDEAS).performClick()
             onNodeWithText("Modifier le libellé").assertIsDisplayed()
             onNode(hasSetTextAction()).performTextReplacement("Pensées")
             onNodeWithText("Enregistrer").performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.labels.value.any { it.value == "Pensées" } }
             assertTrue("Pensées" in runBlocking { data.database.note(memo)!! }.note.labels)
+            awaitTag(NavigationTags.LABEL_PREFIX + "Pensées")
             // Delete from its menu, once confirmed
             onNode(
                     hasContentDescription("Plus d’options") and
@@ -366,5 +388,10 @@ class MainScreenTest {
             onNodeWithText("Supprimer « Pensées » ?").assertIsDisplayed()
             onNodeWithText("Supprimer").performClick()
             waitUntil(timeoutMillis = TIMEOUT) { model.labels.value.none { it.value == "Pensées" } }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithTag(NavigationTags.LABEL_PREFIX + "Pensées")
+                    .fetchSemanticsNodes()
+                    .isEmpty()
+            }
         }
 }

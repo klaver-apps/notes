@@ -149,10 +149,10 @@ class MainModelSettingsTest {
             after.labelCounts[SampleData.LABEL_TRAVEL],
         )
         // Its own screen still shows its notes
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
         await(model.notes) { notes -> notes?.any { it.id == travel } == true }
 
-        model.showRoot(Screen.Overview)
+        model.navigate(Screen.Overview)
         model.setLabelHidden(SampleData.LABEL_TRAVEL, false)
         await(model.notes) { notes -> notes?.any { it.id == travel } == true }
         await(model.notes) { notes -> notes?.any { it.id == meeting } == true }

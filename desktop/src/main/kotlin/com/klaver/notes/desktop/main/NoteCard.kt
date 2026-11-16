@@ -311,7 +311,7 @@ private fun CardContent(
             else -> null
         }
     val showDate = options.showDate && date != null
-    val showReminder = DesktopFeatures.reminders && note.reminders.isNotEmpty()
+    val showReminder = note.reminders.isNotEmpty()
     if (note.files.isNotEmpty() || showDate || showReminder) {
         Row(
             modifier =

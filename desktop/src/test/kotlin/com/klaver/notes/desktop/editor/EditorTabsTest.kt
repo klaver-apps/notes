@@ -180,6 +180,72 @@ class EditorTabsTest {
         assertEquals(0, scheduler.currentTime)
     }
 
+    /**
+     * Nouveau design, sous-étape 04: the settings, the devices and the labels take the place of the
+     * list and of the editor; the tab shown is left then, saved at once, and stays open.
+     */
+    @Test
+    fun aScreenInPlaceOfTheEditorSavesTheTabAtOnceAndKeepsIt() {
+        val tab = open(meeting)
+        tab.type("Avant les réglages. ")
+        model.navigate(Screen.Settings)
+        await { stored(meeting)!!.note.body.startsWith("Avant les réglages. ") }
+        await { meeting !in data.database.editing }
+        assertEquals(0, scheduler.currentTime)
+        assertSame(tab, tabs.active.value)
+        assertFalse(tab.state.isClosed)
+        // Back to the notes: the same tab, beside the list
+        model.showType(NoteType.NOTE)
+        assertSame(tab, tabs.active.value)
+        tab.type("Retour. ")
+        // Another list of notes (the editor stays beside it): nothing to save at once
+        model.navigate(Screen.Archived)
+        scheduler.runCurrent()
+        assertTrue(meeting in data.database.editing)
+        laterSaves()
+        await { stored(meeting)!!.note.body.startsWith("Avant les réglages. Retour. ") }
+    }
+
+    /**
+     * The menu and "Back" (Alt+←) change the screen, never the tabs: the editor has its own panel
+     * beside the list (nouveau design, sous-étape 04).
+     */
+    @Test
+    fun theMenuAndBackLeaveTheTabsOpen() {
+        val first = open(meeting)
+        val second = open(readings)
+        model.navigate(Screen.Deleted)
+        assertSame(second, tabs.active.value)
+        assertTrue(model.back())
+        assertEquals(Screen.Overview, model.screen.value)
+        assertFalse(model.back())
+        assertEquals(listOf(first, second), tabs.tabs.value)
+        assertSame(second, tabs.active.value)
+    }
+
+    /**
+     * In a window too narrow for both, the editor takes the place of the list: a choice of the menu
+     * (or "Back", a search) puts the list in front, a note opened puts its editor back.
+     */
+    @Test
+    fun theListComesInFrontOfTheEditorByTheMenuAndANoteOpenedPutsItBack() {
+        assertFalse(model.listInFront.value)
+        open(meeting)
+        assertFalse(model.listInFront.value)
+        model.navigate(Screen.Archived)
+        assertTrue(model.listInFront.value)
+        open(meeting)
+        assertFalse(model.listInFront.value)
+        model.startSearch()
+        assertTrue(model.listInFront.value)
+        model.newNote(NoteType.NOTE)
+        assertFalse(model.listInFront.value)
+        model.open(Screen.Labels)
+        assertTrue(model.listInFront.value)
+        // The tabs stayed open all along
+        assertEquals(2, tabs.tabs.value.size)
+    }
+
     @Test
     fun aTabNotShownSavesAMomentAfterItsChangeToo() {
         val first = open(meeting)
@@ -219,7 +285,7 @@ class EditorTabsTest {
         assertEquals(1, tabs.tabs.value.size)
         assertEquals(NoteType.LIST, tabs.active.value!!.note.type)
         assertTrue(empty.state.isClosed)
-        assertTrue(model.back())
+        assertTrue(tabs.closeActive())
         assertTrue(tabs.tabs.value.isEmpty())
         awaitWrites()
         laterSaves()
@@ -316,9 +382,9 @@ class EditorTabsTest {
         // A tab not shown closed: the one shown stays
         tabs.close(first)
         assertSame(third, tabs.active.value)
-        assertTrue(model.back())
+        assertTrue(tabs.closeActive())
         assertNull(tabs.active.value)
-        assertFalse(model.back())
+        assertFalse(tabs.closeActive())
     }
 
     @Test

@@ -25,10 +25,10 @@ import com.klaver.notes.desktop.ardoise.ArdoiseThemeMode
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.FakeFilePicker
-import com.klaver.notes.desktop.main.CHIP_TAG
 import com.klaver.notes.desktop.main.LABEL_ROW_TAG
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
+import com.klaver.notes.desktop.main.NavigationTags
 import com.klaver.notes.desktop.main.NotesView
 import com.klaver.notes.desktop.main.SHOWN_DATA_DIR
 import com.klaver.notes.desktop.main.Screen
@@ -75,8 +75,7 @@ class SettingsScreenTest {
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.openSettings(model: MainModel) {
-        onNodeWithContentDescription("Plus d’options").performClick()
-        onNodeWithText("Paramètres").performClick()
+        onNodeWithTag(NavigationTags.SETTINGS).performClick()
         waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Settings }
         onNodeWithTag(SETTINGS_SCREEN_TAG).assertIsDisplayed()
     }
@@ -262,8 +261,10 @@ class SettingsScreenTest {
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val settings = SettingsStore.inMemory()
             val model = showMainWindow(data, settings = settings)
-            onNodeWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL).assertIsDisplayed()
-            runOnIdle { model.open(Screen.Labels) }
+            onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL).assertIsDisplayed()
+            // The management of the labels, from the menu
+            onNodeWithTag(NavigationTags.EDIT_LABELS).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Labels }
             onNode(
                     hasContentDescription("Plus d’options") and
                         hasAnyAncestor(hasTestTag(LABEL_ROW_TAG + SampleData.LABEL_TRAVEL))
@@ -274,11 +275,19 @@ class SettingsScreenTest {
                 settings[AppSettings.LabelsHiddenInNavigation] == setOf(SampleData.LABEL_TRAVEL)
             }
             awaitText("masqué de l'accueil", substring = true)
-            onNodeWithContentDescription("Retour").performClick()
+            // No longer in the menu, whatever the screen; the others stay
             waitUntil(timeoutMillis = TIMEOUT) {
-                onAllNodesWithTag(CHIP_TAG + SampleData.LABEL_TRAVEL)
+                onAllNodesWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL)
                     .fetchSemanticsNodes()
                     .isEmpty()
             }
+            onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_WORK).assertIsDisplayed()
+            onNodeWithContentDescription("Retour").performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
+            assertTrue(
+                onAllNodesWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_TRAVEL)
+                    .fetchSemanticsNodes()
+                    .isEmpty()
+            )
         }
 }

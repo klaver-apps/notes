@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
@@ -34,6 +33,7 @@ import com.klaver.notes.desktop.lock.UNLOCK_BUTTON_TAG
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.NOTE_CARD_TAG
+import com.klaver.notes.desktop.main.NavigationTags
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.TIMEOUT
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
@@ -200,8 +200,7 @@ class EditorTabsScreenTest {
             val thumbnails = data.thumbnails()
             val model = showMainWindow(data, lock = lock, thumbnails = thumbnails)
             awaitCard(meeting)
-            onNodeWithContentDescription("Plus d’options").performClick()
-            onNodeWithText("Notes masquées").performClick()
+            onNodeWithTag(NavigationTags.HIDDEN_NOTES).performClick()
             awaitCard(codes)
             onNodeWithTag(NOTE_CARD_TAG + codes).performClick()
             awaitTag(EDITOR_TITLE_TAG)

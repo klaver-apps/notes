@@ -116,8 +116,8 @@ class MainModelTest {
     }
 
     @Test
-    fun aLabelShowsItsNotesAndListsThenItsArchivedNotesAndTheChipShowsAllAgain() {
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_HOME))
+    fun aLabelShowsItsNotesAndListsThenItsArchivedNotesAndBackLeadsToAllTheNotes() {
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_HOME))
         val notes = await(model.notes) { it != null && it.size == 3 }!!
         assertEquals(
             listOf(NoteFolder.NOTES, NoteFolder.NOTES, NoteFolder.ARCHIVED),
@@ -129,8 +129,13 @@ class MainModelTest {
             listOf(NoteSection.ARCHIVED),
             sectioned(notes).filterIsInstance<ListEntry.Header>().map { it.section },
         )
-        // The chip touched again: all the notes
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_HOME))
+        // Chosen again in the menu, it stays; "Back": all the notes
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_HOME))
+        assertEquals(
+            listOf(Screen.Overview, Screen.LabelNotes(SampleData.LABEL_HOME)),
+            model.backStack.value,
+        )
+        assertTrue(model.back())
         assertEquals(listOf<Screen>(Screen.Overview), model.backStack.value)
     }
 
@@ -434,7 +439,7 @@ class MainModelTest {
         }
         assertEquals(FeedbackKind.LABEL_EXISTS, feedback.kind)
 
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
         assertTrue(runBlocking { model.renameLabel(SampleData.LABEL_TRAVEL, "Vacances") })
         // The displayed label follows its new name, and its notes have it
         assertEquals(Screen.LabelNotes("Vacances"), model.screen.value)
@@ -459,7 +464,7 @@ class MainModelTest {
 
     @Test
     fun aNewNoteIsSavedOnlyOnceItHasContentAndInALabelItHasTheLabel() {
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_IDEAS))
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_IDEAS))
         model.newNote(NoteType.LIST)
         // In a tab of the editor, over the screen of the label
         val editor = model.editors.active.value!!
@@ -475,8 +480,8 @@ class MainModelTest {
             assertEquals("Idée !", data.database.note(id)!!.note.title)
         }
         assertEquals(13, runBlocking { data.database.read { notes(NoteQuery()).size } })
-        // "Back" closes the tab: the screen of the label again
-        assertTrue(model.back())
+        // Its tab closed: the screen of the label, which stayed beside it
+        assertTrue(model.editors.closeActive())
         assertNull(model.editors.active.value)
         assertEquals(Screen.LabelNotes(SampleData.LABEL_IDEAS), model.screen.value)
     }
@@ -486,7 +491,7 @@ class MainModelTest {
         assertEquals(NoteType.NOTE, model.fabType())
         model.selectType(NoteType.LIST)
         assertEquals(NoteType.LIST, model.fabType())
-        model.showRoot(Screen.LabelNotes(SampleData.LABEL_HOME))
+        model.navigate(Screen.LabelNotes(SampleData.LABEL_HOME))
         assertEquals(NoteType.NOTE, model.fabType())
     }
 

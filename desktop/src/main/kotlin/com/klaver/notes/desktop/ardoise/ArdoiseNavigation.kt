@@ -6,6 +6,7 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +47,8 @@ internal fun TextStyle.withWeight(weight: Int): TextStyle = copy(fontWeight = Fo
 /**
  * Ligne du menu de navigation (`.nav`) : icône, texte, [count] (compteur) à droite. [selected] :
  * fond accent-soft, texte on-accent-soft en semibold, annoncée comme sélectionnée ; survol : fond
- * hover. Hauteur nav-row-height, radius-sm.
+ * hover. Hauteur nav-row-height, radius-sm. [compact] (menu replié d'une fenêtre étroite) : l'icône
+ * seule, centrée ; [text] est alors son nom accessible et son infobulle.
  */
 @Composable
 fun ArdoiseNavRow(
@@ -56,6 +58,7 @@ fun ArdoiseNavRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     count: String? = null,
+    compact: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -70,23 +73,34 @@ fun ArdoiseNavRow(
     val content = if (selected) colors.onAccentSoft else colors.ink
     val secondary = if (selected) colors.onAccentSoft else colors.inkSecondary
     val weight = if (selected) ArdoiseIntegers.weightSemibold else ArdoiseIntegers.weightMedium
+    val row =
+        modifier
+            .fillMaxWidth()
+            .height(ArdoiseDimens.navRowHeight)
+            .ardoiseFocusRing(colors, shape)
+            .clip(shape)
+            .background(container)
+            .hoverable(source)
+            .selectable(
+                selected = selected,
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+    if (compact) {
+        CompactNavRow(text, row) {
+            Icon(
+                icon,
+                contentDescription = text,
+                modifier = Modifier.size(ArdoiseDimens.iconSmall),
+                tint = secondary,
+            )
+        }
+        return
+    }
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(ArdoiseDimens.navRowHeight)
-                .ardoiseFocusRing(colors, shape)
-                .clip(shape)
-                .background(container)
-                .hoverable(source)
-                .selectable(
-                    selected = selected,
-                    interactionSource = source,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = ArdoiseDimens.space3),
+        modifier = row.padding(horizontal = ArdoiseDimens.space3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
     ) {
@@ -118,7 +132,7 @@ fun ArdoiseNavRow(
 /**
  * Ligne « appareil » en bas du menu (`.nav.dev`) : petite icône, texte secondaire, [state] (« À
  * jour ») à droite en caption. Un seul clic, sans état sélectionné : elle ouvre l'écran des
- * appareils.
+ * appareils. [compact] : l'icône seule, [text] et [state] dans son nom et son infobulle.
  */
 @Composable
 fun ArdoiseDeviceRow(
@@ -127,27 +141,40 @@ fun ArdoiseDeviceRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     state: String? = null,
+    compact: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val shape = ArdoiseShapes.small
+    val row =
+        modifier
+            .fillMaxWidth()
+            .height(ArdoiseDimens.navRowHeight)
+            .ardoiseFocusRing(colors, shape)
+            .clip(shape)
+            .background(if (hovered) colors.hover else Color.Transparent)
+            .hoverable(source)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+    if (compact) {
+        val name = if (state != null) "$text · $state" else text
+        CompactNavRow(name, row) {
+            Icon(
+                icon,
+                contentDescription = name,
+                modifier = Modifier.size(ArdoiseDimens.iconXs),
+                tint = colors.inkSecondary,
+            )
+        }
+        return
+    }
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(ArdoiseDimens.navRowHeight)
-                .ardoiseFocusRing(colors, shape)
-                .clip(shape)
-                .background(if (hovered) colors.hover else Color.Transparent)
-                .hoverable(source)
-                .clickable(
-                    interactionSource = source,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = ArdoiseDimens.space3),
+        modifier = row.padding(horizontal = ArdoiseDimens.space3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
     ) {
@@ -173,6 +200,14 @@ fun ArdoiseDeviceRow(
                 maxLines = 1,
             )
         }
+    }
+}
+
+/** Une ligne du menu replié : [icon] centrée, [text] en infobulle. */
+@Composable
+private fun CompactNavRow(text: String, modifier: Modifier, icon: @Composable () -> Unit) {
+    ArdoiseTooltip(text) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) { icon() }
     }
 }
 

@@ -57,14 +57,13 @@ internal fun MainTestData.addReminderNotes(): Map<String, String> = runBlocking 
                 labels = listOf("Idées"),
             ),
         )
-    notes.associate { note ->
+    notes.withIndex().associate { (index, note) ->
+        // Dates of their own: the column of the notes, shown beside the editor, keeps one order
+        val date = now - DAY - index * MINUTE
         note.title to
-            database
-                .write {
-                    createNote(note.copy(timestamp = now - DAY, modifiedTimestamp = now - DAY))
-                }
-                .id
+            database.write { createNote(note.copy(timestamp = date, modifiedTimestamp = date)) }.id
     }
 }
 
 private const val DAY = 24 * 60 * 60 * 1000L
+private const val MINUTE = 60 * 1000L

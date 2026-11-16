@@ -107,6 +107,6 @@ private object NoFilePicker : FilePicker {
         error("Dialogue de fichiers inattendu : $title")
 }
 
-/** The size of the window of the app when it opens. */
-internal const val WINDOW_WIDTH = 960
+/** The size of the window of the app when it opens (`Main.kt`). */
+internal const val WINDOW_WIDTH = 1280
 internal const val WINDOW_HEIGHT = 680

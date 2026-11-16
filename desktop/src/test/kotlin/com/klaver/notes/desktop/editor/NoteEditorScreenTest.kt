@@ -11,8 +11,10 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -307,7 +309,8 @@ class NoteEditorScreenTest {
             onNodeWithContentDescription("Épingler").assertIsDisplayed()
             // "+ Label": the labels dialog, a label given
             onNodeWithTag(EDITOR_ADD_LABEL_TAG).performClick()
-            onNodeWithText("Voyage").performClick()
+            // In the dialog (the menu of the window has a row of this label too)
+            onNode(hasText("Voyage") and hasAnyAncestor(isDialog())).performClick()
             onNodeWithText("Fermer").performClick()
             awaitTag(EDITOR_LABEL_TAG + "Voyage")
             // A tag clicked: "Remove", then "Undo" of the snackbar

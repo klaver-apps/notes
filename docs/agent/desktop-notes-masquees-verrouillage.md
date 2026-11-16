@@ -23,8 +23,8 @@ pkaction --action-id com.klaver.notes.unlock
   `com.klaver.notes.unlock`, rien de gardé par polkit). Sans elle, masquer est refusé et un dialogue dit pourquoi. Installée par le
   paquet ; pendant les essais, par l'utilisateur seulement :
   `sudo install -m 644 desktop/polkit/com.klaver.notes.policy /usr/share/polkit-1/actions/` (jamais par un agent).
-- **Notes masquées** : menu ⋮ « Notes masquées » → mot de passe → `Screen.HiddenNotes(folder)` (onglets, puces Archivées / Corbeille,
-  recherche à elles) ; « Masquer » / « Ne plus masquer » dans le menu de la sélection et de l'éditeur (l'onglet se ferme), avec
+- **Notes masquées** : entrée « Notes masquées » du menu de gauche → mot de passe → `Screen.HiddenNotes(folder)` dans la colonne
+  des notes (leurs Notes / Listes, puces Archivées / Corbeille, recherche à elles) ; « Masquer » / « Ne plus masquer » dans le menu de la sélection et de l'éditeur (l'onglet se ferme), avec
   « Annuler ». Reverrouillées en quittant leurs écrans, fenêtre réduite ou fermée, 2 min sans usage (`HIDDEN_NOTES_IDLE_MILLIS`),
   app verrouillée ; leurs écrans sont alors quittés et **les onglets de notes masquées se ferment**, enregistrés
   (`EditorTabs.closeHidden`). Verrouillées, aucune note masquée ne s'ouvre dans un onglet (`EditorTabs.open` renvoie `null`), et
