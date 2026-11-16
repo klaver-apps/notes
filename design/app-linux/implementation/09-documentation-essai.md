@@ -94,9 +94,19 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
 - Le téléphone (Pixel 7, `$PIXEL7_SERIAL`) est piloté par adb (récepteur `SyncDebugReceiver`, sans toucher à l'écran) : appairage,
   renommage d'une étiquette, modification d'une note. Commandes dans le rapport intermédiaire.
 
+### Résultat de l'essai sur le vrai bureau (16/11/2026)
+
+- L'utilisateur a validé tout ce qui a été essayé, les choix par défaut de la spec (écrans secondaires dans la zone de contenu,
+  fenêtre étroite) et les choix des sous-étapes de la liste (c) du rapport intermédiaire.
+- **Deux retouches demandées**, pour une sous-étape à part (09b, autre sous-agent ; non faites ici) : 1. les anneaux de focus
+  (« encadrés avec tab ») apparaissent dès qu'on clique sur un élément, ce qui n'est pas joli ; 2. sur les enregistrements audio du
+  document : une icône de forme d'onde dans l'encadré avant le clic, et un bouton lecture visible.
+- **Points 25 à 28** (synchro avec le Pixel 7) : non faits en vrai, couverts par les tests (`SyncSynchronisationTest`,
+  `LiveUpdateModelTest`, `LiveUpdateScreenTest`, `EditorTabsTest`).
+
 ## Questions pour l'utilisateur
 
-1. L'app installée occupe le port 47231 : peut-on, pour l'essai avec le Pixel 7, soit la quitter pendant l'essai (le plus simple),
+1. (Sans objet après l'essai.) L'app installée occupe le port 47231 : peut-on, pour l'essai avec le Pixel 7, soit la quitter pendant l'essai (le plus simple),
    soit lancer l'essai sur un autre port (`--sync-port 47300`, avec le câble : `adb reverse`, comme `sync-e2e.sh --usb`) ? Non bloquant :
    les points sans téléphone se font dans les deux cas.
 
@@ -107,3 +117,7 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
 2. **Onglets non gardés d'un lancement à l'autre** : dit tel quel sur le site (hors périmètre de la spec).
 3. **Page `using-the-app`** : « Tabs » en section propre, fenêtre étroite décrite en sous-section de « The main window » (1 280 × 680 à
    l'ouverture, menu replié sous environ 1 070 px).
+4. **Validés par l'utilisateur** à l'essai : les choix par défaut de la spec, ceux de 03 à 08 vus dans la liste (c) (Échap, onglet
+   fermé, focus d'une note neuve, boutons de style sans sélection, fond sans couleur, étiquette renommée, pas de limite d'onglets, onglets
+   non gardés au lancement) et les 3 choix ci-dessus (site sans captures, onglets non gardés, page `using-the-app`) n'ont pas été
+   contestés.
