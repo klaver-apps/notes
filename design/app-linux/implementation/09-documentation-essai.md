@@ -66,12 +66,44 @@ de la spec (écrans secondaires dans la zone de contenu, fenêtre étroite) et l
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+### Documentation (faite le 16/11/2026)
+
+- **`CLAUDE.md`** : les sections « Écran principal » et « Éditeur » citées par ce fichier sont depuis `1bc9bc97` des pages de
+  `docs/agent/`, déjà mises à jour par 03 à 08 (cadre, menu, onglets, barre d'outils, raccourcis, mise à jour en direct : relues,
+  justes). Dans `CLAUDE.md` : deux lignes de la table « Où lire quoi » (« Cadre du PC : menu de gauche, colonne des notes, cartes,
+  raccourcis, mise à jour en direct » ; « Éditeur de texte du PC (onglets, barre d'outils…) ») au lieu de « puces », et une ligne dans
+  « Dépôt » qui dit que `design/app-linux/` est l'historique du chantier.
+- **`AGENTS.md`** : carte du dépôt (`main/` : `NavigationMenu`, `ColumnHeader` ; `editor/` : `EditorTabs`, `EditorPane`) ; la règle
+  de la mise à jour en direct (rien rafraîchi à la main : un flux de la base ou `SyncService.state`) ajoutée à l'écran principal.
+- **Site** (`documentation/docs/linux-app/`) : `using-the-app.mdx` réécrit pour la fenêtre (menu, colonne, éditeur), les onglets (nouvelle
+  section), la fenêtre étroite, la barre d'outils et les raccourcis (Échap ne ferme plus l'éditeur ; Ctrl+W, Ctrl+Tab…, clic du milieu,
+  menu d'une étiquette, repli, mise à jour en direct). `hidden-notes.mdx`, `reminders.mdx`, `backups.mdx`, `pairing-and-sync.mdx` :
+  les chemins « ⋮ › Settings », « ⋮ › Hidden notes », la puce Rappels et « ⋮ › Reminder… » ne sont plus ceux de l'app. `installation`,
+  `troubleshooting` et `README.md` : rien à changer. Aucune image ajoutée : le site n'en a aucune pour l'app Linux.
+- **Vérifications** (`JAVA_HOME` d'Android Studio) : `npm ci && npm run build` dans `documentation/` : succès, aucun lien cassé
+  (`yarn.lock` remis) ; `./gradlew :desktop:launcher ktfmtCheck :desktop:check --continue` : vert ; `captureWindow` (rendu de l'app,
+  jeu d'essai, clair) regardée : menu, colonne, onglet, barre d'outils et document comme attendu ; liens relatifs de `design/app-linux/`,
+  `docs/agent/`, `CLAUDE.md` et `AGENTS.md` vérifiés par script (aucun cassé). `design/app-linux/` n'a rien à déplacer.
+- `android/translations.xlsx` (modifié par un outil de build) n'est pas commité.
+
+### Préparation de l'essai
+
+- Lanceur construit : `desktop/build/launcher/notes-desktop`. **Le port 47231 est déjà pris** par l'app installée de l'utilisateur
+  (`/usr/bin/notes-desktop`, pid 204112 au moment de la préparation) : pour l'essai avec synchro, l'utilisateur doit d'abord la quitter
+  (Ctrl+Q, ou « Quitter Notes » dans la barre système) ; sans cela l'essai ne se synchronise pas (autre port : seulement avec son accord).
+- Le téléphone (Pixel 7, `$PIXEL7_SERIAL`) est piloté par adb (récepteur `SyncDebugReceiver`, sans toucher à l'écran) : appairage,
+  renommage d'une étiquette, modification d'une note. Commandes dans le rapport intermédiaire.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+1. L'app installée occupe le port 47231 : peut-on, pour l'essai avec le Pixel 7, soit la quitter pendant l'essai (le plus simple),
+   soit lancer l'essai sur un autre port (`--sync-port 47300`, avec le câble : `adb reverse`, comme `sync-e2e.sh --usb`) ? Non bloquant :
+   les points sans téléphone se font dans les deux cas.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+1. **Site sans captures** : les pages de l'app Linux n'ont aucune image, on n'en ajoute pas ; le texte décrit les zones. Une capture du
+   rendu de l'app (`captureWindow`) pourrait être ajoutée dans `documentation/static/img/` si l'utilisateur le veut.
+2. **Onglets non gardés d'un lancement à l'autre** : dit tel quel sur le site (hors périmètre de la spec).
+3. **Page `using-the-app`** : « Tabs » en section propre, fenêtre étroite décrite en sous-section de « The main window » (1 280 × 680 à
+   l'ouverture, menu replié sous environ 1 070 px).

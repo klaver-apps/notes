@@ -33,6 +33,8 @@ deux apps, `shared/`) et `:desktop` (app Linux, Compose Desktop, dépend de `:sh
 - **Téléphones** : essais et tests instrumentés sur le **Pixel 7 seulement** (`ANDROID_SERIAL=$PIXEL7_SERIAL`, toujours vérifier
   `adb devices -l`, `adb -s`) ; jamais le Pixel 9a (`installDebug` sans série installe sur tous les téléphones branchés).
 - **Documentation utilisateur** : site Docusaurus dans `documentation/` (page [documentation-site](docs/agent/documentation-site.md)).
+- **Nouveau design de l'app PC** (menu à gauche, colonne, éditeur à onglets) : historique du chantier dans `design/app-linux/`
+  (`implementation.md`, une page par sous-étape avec ses notes et choix, `maquette.html`).
 
 ## Règles impératives (toujours valables)
 
@@ -95,8 +97,8 @@ fichier : une référence « `CLAUDE.md`, section X » des documents de `design/
 | Base du PC (`NotesStorage`, `NotesWriter`), fichiers du dossier de données, clé, schéma            | [desktop-donnees](docs/agent/desktop-donnees.md)                                                 |
 | Appairage, transport, mDNS, pare-feu, `SyncDebugReceiver`, permissions réseau                      | [appairage-transport](docs/agent/appairage-transport.md)                                         |
 | Moteur de synchro, `SyncSession`, révisions, fusion, appareil oublié, limites connues, `sync-e2e.sh` | [synchronisation](docs/agent/synchronisation.md)                                              |
-| Écran principal du PC (navigation, puces, options d'affichage, raccourcis)                         | [desktop-ecran-principal](docs/agent/desktop-ecran-principal.md)                                 |
-| Éditeur de texte du PC (enregistrement, raccourcis, synchro de la note ouverte)                    | [desktop-editeur](docs/agent/desktop-editeur.md)                                                 |
+| Cadre du PC : menu de gauche, colonne des notes, cartes, raccourcis, mise à jour en direct         | [desktop-ecran-principal](docs/agent/desktop-ecran-principal.md)                                 |
+| Éditeur de texte du PC (onglets, barre d'outils, enregistrement, raccourcis, synchro de la note)   | [desktop-editeur](docs/agent/desktop-editeur.md)                                                 |
 | Éditeur de listes du PC (portage de `ListManager`, clavier, glisser)                               | [desktop-editeur-listes](docs/agent/desktop-editeur-listes.md)                                   |
 | Pièces jointes du PC (images, fichiers, son, `PrivateTemp`)                                        | [desktop-pieces-jointes](docs/agent/desktop-pieces-jointes.md)                                   |
 | Notes masquées, verrouillage de l'app, polkit                                                      | [desktop-notes-masquees-verrouillage](docs/agent/desktop-notes-masquees-verrouillage.md)         |
