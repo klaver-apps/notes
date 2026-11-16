@@ -261,6 +261,9 @@ private fun WindowContent(
         // Whether the list is on screen (not in a narrow window where the editor takes its place):
         // the frame decides, from the room it has
         var listShown by remember { mutableStateOf(true) }
+        // Whether the editor is on screen (a tab open, and in a narrow window not hidden behind the
+        // list): the shortcuts of the tab shown (Ctrl+W) leave a tab that is not seen alone
+        var editorShown by remember { mutableStateOf(false) }
         FeedbackSnackbars(model, snackbar)
         // Une note masquée depuis (ici, dans l'éditeur ou par la synchro) : ses miniatures, lues
         // quand elle était parmi les autres, ne restent pas en mémoire
@@ -276,6 +279,7 @@ private fun WindowContent(
                     model,
                     snackbar,
                     listShown = { listShown },
+                    editorShown = { editorShown },
                     onSearch = { searchRequest++ },
                 )
         }
@@ -339,7 +343,10 @@ private fun WindowContent(
                         val withEditor =
                             notesShown && shown != null && (frame.sideBySide || !listInFront)
                         val withList = !withEditor || frame.sideBySide
-                        SideEffect { listShown = notesShown && withList }
+                        SideEffect {
+                            listShown = notesShown && withList
+                            editorShown = withEditor
+                        }
                         Row(modifier = Modifier.fillMaxSize()) {
                             NavigationMenu(
                                 model,
@@ -536,21 +543,25 @@ private suspend fun Feedback.message(): String =
 
 /**
  * Les raccourcis de la fenêtre (patterns Ardoise du clavier physique) : Ctrl+F rechercher, Ctrl+N
- * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+W fermer l'onglet affiché, Ctrl+Tab / Ctrl+Maj+Tab
- * (ou Ctrl+Pg.Suiv / Ctrl+Pg.Préc) onglet suivant / précédent, Ctrl+A tout sélectionner, Suppr
- * supprimer la sélection, Ctrl+Z annuler la dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap
- * fermer la sélection, vider la recherche ou revenir (il ne ferme jamais un onglet), Alt+← revenir.
- * Ils viennent ici quand l'élément qui a le focus ne les a pas pris : l'éditeur et un champ de
- * texte gardent les touches qu'ils utilisent (Échap, Ctrl+F dans l'éditeur).
+ * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+W fermer l'onglet affiché (sans effet tant que
+ * l'éditeur n'est pas à l'écran), Ctrl+Tab / Ctrl+Maj+Tab (ou Ctrl+Pg.Suiv / Ctrl+Pg.Préc) onglet
+ * suivant / précédent, Ctrl+A tout sélectionner, Suppr supprimer la sélection, Ctrl+Z annuler la
+ * dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap fermer la sélection, vider la recherche ou
+ * revenir (il ne ferme jamais un onglet), Alt+← revenir. Ils viennent ici quand l'élément qui a le
+ * focus ne les a pas pris : l'éditeur et un champ de texte gardent les touches qu'ils utilisent
+ * (Échap, Ctrl+F dans l'éditeur).
  *
  * @param listShown whether the list of the notes is on screen (not in a narrow window where the
  *   editor takes its place)
+ * @param editorShown whether the editor is on screen (not in a narrow window where the list is in
+ *   front of it): Ctrl+W then does nothing, rather than close a tab that is not seen
  */
 private fun handleShortcut(
     event: KeyEvent,
     model: MainModel,
     snackbar: SnackbarHostState,
     listShown: () -> Boolean,
+    editorShown: () -> Boolean,
     onSearch: () -> Unit,
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
@@ -575,7 +586,7 @@ private fun handleShortcut(
             true
         }
         // The tabs of the editor (as a browser or an editor of code): close, next, previous
-        event.isCtrlPressed && event.key == Key.W && notesScreen && hasTab -> {
+        event.isCtrlPressed && event.key == Key.W && notesScreen && hasTab && editorShown() -> {
             model.editors.closeActive()
             true
         }

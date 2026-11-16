@@ -19,6 +19,7 @@ import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.TIMEOUT
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
 import com.klaver.notes.desktop.main.WINDOW_WIDTH
+import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteType
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
@@ -136,6 +137,27 @@ class EditorScreenshotTest {
     @Test
     fun narrowLight() =
         capture("Editor_narrow_light", dark = false, open = meeting, width = NARROW_WIDTH)
+
+    /** A very long title (30 sp) wraps in the narrowest panel, in the light and dark themes. */
+    @Test fun longTitleNarrowLight() = longTitle("Editor_long_title_narrow_light", dark = false)
+
+    @Test fun longTitleNarrowDark() = longTitle("Editor_long_title_narrow_dark", dark = true)
+
+    private fun longTitle(name: String, dark: Boolean) {
+        val id = runBlocking {
+            data.database
+                .createNote(
+                    Note(
+                        title =
+                            "Un titre très long qui doit passer à la ligne proprement dans un " +
+                                "panneau étroit",
+                        body = "Le texte de la note commence ici.",
+                    )
+                )
+                .id
+        }
+        capture(name, dark = dark, open = id, width = NARROW_WIDTH)
+    }
 
     private fun capture(
         name: String,

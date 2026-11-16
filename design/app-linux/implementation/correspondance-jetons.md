@@ -104,7 +104,7 @@ variantes `_hc` d'Ardoise.
 | `.search` (champ de recherche)                             | 14, ink-2                                    | `subtext`, `placeholder`                                      | aucun |
 | `.kbd`                                                     | 12 / 18 / 500, ink-2                         | `caption`                                                     | interligne 16 au lieu de 18 |
 | Date du document (« Modifiée aujourd'hui… »)               | 13, ink-2                                    | `subtext`, `inkSecondary`                                     | 14 au lieu de 13 |
-| `h2` titre du document                                     | 30 / 36 / 700, -0,015 em                     | `title` agrandi comme aujourd'hui (`titleStyle()` : corps × 1,25, `NoteEditor.kt`) | pas de style de 30 sp dans Ardoise : voir « Choix à vérifier » |
+| `h2` titre du document                                     | 30 / 36 / 700, -0,015 em                     | `ArdoiseTheme.textStyles.documentTitle` (`TextAppearance.Ardoise.DocumentTitle`, ajouté dans Commons en 11) | 30 / 36 / 700, -0,015 em ; remplace le `title` × 1,25 de 01 |
 | `.edbody p` (texte de la note)                             | 16 / 26                                      | `body`                                                        | interligne 24 au lieu de 26 |
 | `.edbody code` (chasse fixe)                               | monospace 14,5                               | `FontFamily.Monospace` comme `RichTextStyles.kt`              | pas de police mono dans Ardoise (JetBrains Mono et DejaVu Sans Mono ne sont pas copiées) |
 

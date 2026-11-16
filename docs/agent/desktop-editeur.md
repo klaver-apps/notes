@@ -11,7 +11,9 @@ forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des
 images, dates (« Modifié … · Créé … » : relue après une minute puis à chaque minuit, `rememberNow`, pour que « à l'instant » ne reste pas), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
 étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. Tout le panneau a la couleur de la note (`surface` sans
 couleur). Les boutons de mise en forme agissent sur la sélection, ou sans sélection sur le mot du curseur ; plus de « Aa », de
-barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Ctrl+W, ou son clic du milieu). La recherche dans la note (Ctrl+F) prend la place de
+barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Ctrl+W, ou son clic du milieu). Le titre du document a le style
+Ardoise `documentTitle` (30 sp, interligne 36, graisse 700, de la maquette ; `TextAppearance.Ardoise.DocumentTitle` de Commons), pour une note
+et une liste, et passe à la ligne dans un panneau étroit (sous-étape 11). La recherche dans la note (Ctrl+F) prend la place de
 la barre d'outils. L'état et les règles sont dans `NoteEditorState` (testé sans interface), la
 mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base dans `EditorStore`. Les
 listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](desktop-editeur-listes.md)).
@@ -54,11 +56,13 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
   étiquette renommée, commande d'essai, action de l'écran principal) est fusionné dans l'éditeur (`NoteEditorState.onStored`,
   `mergeNote`), et un enregistrement ne l'écrase jamais (`EditorStore.save` fusionne dans la même transaction si la base a
   changé). Vrai pour chaque onglet, **affiché ou non** (`EditorTabs.watch`). Une note supprimée définitivement ailleurs ferme
-  son onglet ; archivée ou mise à la corbeille ailleurs, l'onglet reste et la suit ; masquée ailleurs pendant que les notes
+  son onglet ; archivée ailleurs, ou mise à la corbeille par la synchro, l'onglet reste et la suit (lecture seule dans la corbeille) ;
+  mise à la corbeille **par l'utilisateur** (« Supprimer » du menu ⋮, ou la sélection de la colonne : `MainModel.move`, après avoir
+  enregistré l'onglet), elle ferme son onglet (sous-étape 11) ; masquée ailleurs pendant que les notes
   masquées sont verrouillées, l'onglet se ferme (une fois que la liste affichée ne la montre plus : `MainModel.awaitUnlisted`).
 - **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la
   mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Ctrl+N (nouvelle note), et ceux de la
-  fenêtre qui passent par l'éditeur : Ctrl+W (ferme l'onglet), Ctrl+Tab / Ctrl+Maj+Tab, Ctrl+Pg.Suiv / Ctrl+Pg.Préc (autre
+  fenêtre qui passent par l'éditeur : Ctrl+W (ferme l'onglet affiché ; sans effet tant que l'éditeur n'est pas à l'écran, dans une fenêtre étroite où la liste est devant), Ctrl+Tab / Ctrl+Maj+Tab, Ctrl+Pg.Suiv / Ctrl+Pg.Préc (autre
   onglet : voir [desktop-ecran-principal.md](desktop-ecran-principal.md)). **Échap ne ferme jamais l'onglet** : il ferme la
   recherche ou la rangée des couleurs, sinon sort le clavier du champ (titre, texte, élément : le focus passe à l'éditeur
   lui-même, ce qui est tapé n'entre plus dans la note), sinon le laisse à la fenêtre (sélection, recherche de la colonne).

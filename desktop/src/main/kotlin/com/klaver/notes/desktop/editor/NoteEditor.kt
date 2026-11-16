@@ -58,7 +58,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
 import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
@@ -1304,7 +1303,8 @@ private fun TitleField(
     onEnter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val style = titleStyle().copy(color = ink)
+    // The style of the title of the document of the maquette (30 sp), a token of Ardoise
+    val style = ArdoiseTheme.textStyles.documentTitle.copy(color = ink)
     BasicTextField(
         value = state.title,
         onValueChange = state::onTitleChange,
@@ -1341,18 +1341,6 @@ private fun TitleField(
                 inner()
             }
         },
-    )
-}
-
-/** The size of the title in the editor: the one of Android (the size of the text + 4sp). */
-@Composable
-private fun titleStyle(): TextStyle {
-    val title = ArdoiseTheme.textStyles.title
-    val body = ArdoiseTheme.textStyles.body
-    val size = body.fontSize * TITLE_SCALE
-    return title.copy(
-        fontSize = size,
-        lineHeight = title.lineHeight * (size.value / title.fontSize.value),
     )
 }
 
@@ -1406,4 +1394,3 @@ private const val LINE_ALPHA = 0.14f
 private const val PLACEHOLDER_ALPHA = 0.55f
 private const val CONTROLS_ALPHA = 0.72f
 private const val BADGE_ALPHA = 0.1f
-private const val TITLE_SCALE = 1.25f

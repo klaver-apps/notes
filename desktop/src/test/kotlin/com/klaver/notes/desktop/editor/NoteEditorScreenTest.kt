@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -26,13 +28,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performMultiModalInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
@@ -46,6 +51,7 @@ import com.klaver.notes.desktop.main.awaitNoCard
 import com.klaver.notes.desktop.main.awaitText
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
@@ -111,6 +117,45 @@ class NoteEditorScreenTest {
                 if (shift) withKeyDown(Key.ShiftLeft) { pressKey(key) } else pressKey(key)
             }
         }
+
+    /** The layout of the text of the field with the tag [tag]. */
+    private fun ComposeUiTest.layoutOf(tag: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        onNodeWithTag(tag).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+            it(results)
+        }
+        return results.single()
+    }
+
+    /**
+     * The title of the document is the style of Ardoise of the maquette (30 sp, line of 36 sp), for
+     * a note and for a list; a long one wraps in a narrow panel and stays inside it (11).
+     */
+    @Test
+    fun theTitleOfTheDocumentIs30spAndAVeryLongOneWraps() {
+        val long = "Un titre très long qui doit passer à la ligne proprement dans un panneau étroit"
+        val note = runBlocking { data.database.createNote(Note(title = long, body = "Texte")).id }
+        val list = runBlocking {
+            data.database
+                .createNote(
+                    Note(type = NoteType.LIST, title = long, items = listOf(NoteItem("Un")))
+                )
+                .id
+        }
+        for (id in listOf(note, list)) {
+            runDesktopComposeUiTest(NARROW_WIDTH, WINDOW_HEIGHT) {
+                val model = open(id)
+                val layout = layoutOf(EDITOR_TITLE_TAG)
+                assertEquals(ArdoiseDimens.textDocumentTitle, layout.layoutInput.style.fontSize)
+                assertEquals(ArdoiseDimens.lineDocumentTitle, layout.layoutInput.style.lineHeight)
+                assertTrue("${layout.lineCount} lines", layout.lineCount > 1)
+                assertFalse(layout.didOverflowWidth)
+                val bounds = onNodeWithTag(EDITOR_TITLE_TAG).getBoundsInRoot()
+                assertTrue(bounds.right.value <= NARROW_WIDTH)
+                leave(model)
+            }
+        }
+    }
 
     @Test
     fun theShortcutsFormatTheSelectionAndUndoTakesItBack() =
@@ -488,6 +533,9 @@ class NoteEditorScreenTest {
         }
 
     private companion object {
+        /** The narrowest window. */
+        const val NARROW_WIDTH = 420
+
         /** Where the link of the meeting is on its line, and the height of a line of text. */
         const val LINK_X = 200f
         const val LINE_HEIGHT = 24f

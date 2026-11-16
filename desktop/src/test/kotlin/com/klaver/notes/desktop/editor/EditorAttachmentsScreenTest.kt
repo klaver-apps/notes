@@ -1,6 +1,8 @@
 package com.klaver.notes.desktop.editor
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -17,9 +19,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.klaver.notes.desktop.ardoise.FocusRingShownKey
 import com.klaver.notes.desktop.attachments.AudioDevices
 import com.klaver.notes.desktop.attachments.audio.AudioCapture
 import com.klaver.notes.desktop.attachments.audio.AudioUnavailableException
@@ -264,6 +268,30 @@ class EditorAttachmentsScreenTest {
             onNode(hasTestTag(EDITOR_AUDIO_PLAY_TAG), useUnmergedTree = true).performClick()
             awaitTag(EDITOR_PLAYER_TAG)
             awaitText("0:02 / 0:02")
+        }
+
+    /**
+     * The row of a recording has the focus ring of Ardoise as the other elements: shown with the
+     * keyboard, never after a click (11, rapport de revue, remarque 7).
+     */
+    @Test
+    fun theRowOfARecordingHasTheFocusRingOnlyWithTheKeyboard() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val memo = MainTestData.id("Mémo vocal")
+            open(memo, TestAudioDevices(speed = 4.0))
+            fun ring() =
+                onNodeWithTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO)
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(FocusRingShownKey)
+            // The keyboard is in use (Tab), then the row gets the focus: the ring
+            onNodeWithTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO).performKeyInput {
+                pressKey(Key.Tab)
+            }
+            onNodeWithTag(EDITOR_AUDIO_TAG + SampleData.AUDIO_MEMO)
+                .performSemanticsAction(SemanticsActions.RequestFocus)
+            waitForIdle()
+            assertEquals(true, ring())
         }
 
     @Test
