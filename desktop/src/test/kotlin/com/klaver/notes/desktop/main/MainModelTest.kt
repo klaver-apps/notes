@@ -461,18 +461,23 @@ class MainModelTest {
     fun aNewNoteIsSavedOnlyOnceItHasContentAndInALabelItHasTheLabel() {
         model.showRoot(Screen.LabelNotes(SampleData.LABEL_IDEAS))
         model.newNote(NoteType.LIST)
-        val editor = model.screen.value as Screen.Editor
-        assertNull(editor.id)
-        assertEquals(NoteType.LIST, editor.draft.type)
-        assertEquals(listOf(SampleData.LABEL_IDEAS), editor.draft.labels)
+        // In a tab of the editor, over the screen of the label
+        val editor = model.editors.active.value!!
+        val draft = editor.note
+        assertNull(editor.noteId)
+        assertEquals(NoteType.LIST, draft.type)
+        assertEquals(listOf(SampleData.LABEL_IDEAS), draft.labels)
+        assertEquals(Screen.LabelNotes(SampleData.LABEL_IDEAS), model.screen.value)
         runBlocking {
-            assertNull(model.saveNote(null, editor.draft))
-            val id = model.saveNote(null, editor.draft.copy(title = "Idée"))!!
-            assertEquals(id, model.saveNote(id, editor.draft.copy(title = "Idée !")))
+            assertNull(model.saveNote(null, draft))
+            val id = model.saveNote(null, draft.copy(title = "Idée"))!!
+            assertEquals(id, model.saveNote(id, draft.copy(title = "Idée !")))
             assertEquals("Idée !", data.database.note(id)!!.note.title)
         }
         assertEquals(13, runBlocking { data.database.read { notes(NoteQuery()).size } })
+        // "Back" closes the tab: the screen of the label again
         assertTrue(model.back())
+        assertNull(model.editors.active.value)
         assertEquals(Screen.LabelNotes(SampleData.LABEL_IDEAS), model.screen.value)
     }
 

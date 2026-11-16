@@ -100,7 +100,9 @@ class RemindersScreenTest {
             }
             assertEquals(ReminderFilter.ELAPSED, model.reminderFilter.value)
             onNodeWithTag(REMINDER_NOTE_ROW_TAG + ids.getValue("Rendre les livres")).performClick()
-            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value is Screen.Editor }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                model.editors.active.value?.noteId == ids.getValue("Rendre les livres")
+            }
             awaitTag(REMINDER_CHIP_TAG)
         }
 

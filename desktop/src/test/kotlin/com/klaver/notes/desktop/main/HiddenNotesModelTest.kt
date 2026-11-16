@@ -189,11 +189,13 @@ class HiddenNotesModelTest {
         unlockAndOpen()
         val codes = await(model.notes) { !it.isNullOrEmpty() }!!.first()
         model.openNote(codes)
-        assertTrue(model.screen.value is Screen.Editor)
+        assertEquals(codes.id, model.editors.active.value?.noteId)
         // Two minutes without use, or the app locked
         lock.lockHiddenNotes()
         await(model.screen) { it == Screen.Archived }
         assertEquals(listOf(Screen.Overview, Screen.Archived), model.backStack.value)
+        // The tab of the hidden note closed with their screens
+        await(model.editors.tabs) { it.isEmpty() }
     }
 
     @Test
@@ -271,13 +273,14 @@ class HiddenNotesModelTest {
         unlockAndOpen()
         model.selectType(NoteType.LIST)
         model.newNote(model.fabType())
-        val editor = model.screen.value as Screen.Editor
-        assertTrue(editor.draft.hidden)
-        assertEquals(NoteType.LIST, editor.draft.type)
+        val draft = model.editors.active.value!!.note
+        assertTrue(draft.hidden)
+        assertEquals(NoteType.LIST, draft.type)
+        // Its tab closed, then the hidden notes left
         model.back()
         model.back()
         model.newNote(NoteType.NOTE)
-        assertFalse((model.screen.value as Screen.Editor).draft.hidden)
+        assertFalse(model.editors.active.value!!.note.hidden)
     }
 
     @Test

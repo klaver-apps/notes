@@ -10,7 +10,10 @@ import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.data.TestDataDir
 import com.klaver.notes.desktop.data.containsPlainText
 import com.klaver.notes.desktop.editor.EditorStore
+import com.klaver.notes.desktop.editor.EditorTab
 import com.klaver.notes.desktop.editor.NoteEditorState
+import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
@@ -477,6 +480,131 @@ class SyncSynchronisationTest {
         assertEquals("Zéro\nUn\nDeux\nTrois", phone.notes()[id]?.body)
         close(editor)
         session.settle()
+        assertEquals(computer.notes(), phone.notes())
+    }
+
+    /** The main window of the computer with its tabs, on the thread of its interface. */
+    private val writes = PendingWrites()
+
+    private fun mainModel(): MainModel = onUi {
+        MainModel(computer.database, uiScope, writes = writes)
+    }
+
+    /** Opens the notes [ids] in tabs of [model], the last one shown; returns their tabs. */
+    private fun openTabs(model: MainModel, vararg ids: String): List<EditorTab> = onUi {
+        val stored = computer.database.read { allNotes() }.associateBy { it.id }
+        ids.map { id ->
+            model.openNote(stored.getValue(id))
+            model.editors.tabOf(id)!!
+        }
+    }
+
+    /** Closes the tabs of [model] and waits for their last saves, as the app quit does. */
+    private fun closeTabs(model: MainModel) {
+        onUi { model.closeEditors() }
+        assertTrue(writes.awaitAll(10_000))
+        onUi {}
+    }
+
+    /**
+     * Nouveau design, sous-étape 03: several notes open at once, one a tab. A note in a tab that is
+     * not shown, without a change of its own, shows what the phone changed at once, as the note of
+     * the tab shown (before: only the editor on screen followed its note).
+     */
+    @Test
+    fun aNoteInATabNotShownShowsAChangeOfThePhoneAtOnce() {
+        val paired = pair()
+        val (first, second) =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Un", body = "Un\nDeux", modifiedTimestamp = 10)).id to
+                    createNote(Note(title = "Deux", body = "Rien", modifiedTimestamp = 10)).id
+            }
+        val session = connect(paired)
+        session.settle()
+        val model = mainModel()
+        val (hiddenTab, shownTab) = openTabs(model, first, second)
+        assertEquals(second, model.editors.activeNoteId.value)
+
+        phone.database.writeBlocking {
+            updateNote(first) { it.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 20) }
+            updateNote(second) { it.copy(title = "Deux !", modifiedTimestamp = 20) }
+        }
+        session.runner.localChanged()
+        waitUntil { onUi { hiddenTab.state.body.text } == "Un\nDeux\nTrois" }
+        waitUntil { onUi { shownTab.note.title } == "Deux !" }
+        session.settle()
+        assertEquals(computer.notes(), phone.notes())
+        // Nothing to save: closed, the tabs write nothing
+        val revision = computer.database.readBlocking { revision() }
+        closeTabs(model)
+        assertEquals(revision, computer.database.readBlocking { revision() })
+    }
+
+    /**
+     * Nouveau design, sous-étape 03: a note changed on both sides while it is in a tab that is not
+     * shown, the change of the computer not saved yet (typed just as the tab was left): held, it is
+     * saved a moment later, then what the phone sent is merged into it. Nothing is lost.
+     */
+    @Test
+    fun aNoteInATabNotShownChangedOnBothSidesLosesNothing() {
+        val paired = pair()
+        val (first, second) =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Liste", body = "Un\nDeux", modifiedTimestamp = 10)).id to
+                    createNote(Note(title = "Autre", body = "Rien", modifiedTimestamp = 10)).id
+            }
+        val session = connect(paired)
+        session.settle()
+        val model = mainModel()
+        val (tab) = openTabs(model, first, second)
+
+        onUi { tab.state.onBodyChange(TextFieldValue("Zéro\nUn\nDeux", TextRange(5))) }
+        assertTrue(first in computer.database.editing)
+        phone.database.writeBlocking {
+            updateNote(first) { it.copy(body = "Un\nDeux\nTrois", modifiedTimestamp = 20) }
+        }
+        session.runner.localChanged()
+        waitUntil { onUi { tab.state.body.text } == "Zéro\nUn\nDeux\nTrois" }
+        session.settle()
+        waitUntil { computer.notes()[first]?.body == "Zéro\nUn\nDeux\nTrois" }
+        session.settle()
+        assertEquals("Zéro\nUn\nDeux\nTrois", phone.notes()[first]?.body)
+        // The tab is still open, on the note both devices have
+        assertEquals(listOf(first, second), onUi { model.editors.tabs.value.map { it.noteId } })
+        closeTabs(model)
+        session.settle()
+        assertEquals(computer.notes(), phone.notes())
+        assertFalse(first in computer.database.editing)
+    }
+
+    /**
+     * Nouveau design, sous-étape 03: a note deleted for good on the phone closes its tab on the
+     * computer, shown or not, and is never written again by it.
+     */
+    @Test
+    fun aNoteDeletedOnThePhoneClosesItsTab() {
+        val paired = pair()
+        val (first, second) =
+            computer.database.writeBlocking {
+                createNote(Note(title = "Un", body = "Un", modifiedTimestamp = 10)).id to
+                    createNote(Note(title = "Deux", body = "Deux", modifiedTimestamp = 10)).id
+            }
+        val session = connect(paired)
+        session.settle()
+        val model = mainModel()
+        openTabs(model, first, second)
+
+        phone.database.writeBlocking { deleteNote(first) }
+        session.runner.localChanged()
+        waitUntil { onUi { model.editors.tabs.value.map { it.noteId } } == listOf(second) }
+        phone.database.writeBlocking { deleteNote(second) }
+        session.runner.localChanged()
+        waitUntil { onUi { model.editors.tabs.value.isEmpty() } }
+        assertNull(onUi { model.editors.active.value })
+        session.settle()
+        closeTabs(model)
+        session.settle()
+        assertTrue(computer.notes().isEmpty())
         assertEquals(computer.notes(), phone.notes())
     }
 

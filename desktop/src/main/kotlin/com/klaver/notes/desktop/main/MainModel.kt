@@ -10,6 +10,7 @@ import com.klaver.notes.desktop.data.StoredLabel
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.EditorEvent
 import com.klaver.notes.desktop.editor.EditorStore
+import com.klaver.notes.desktop.editor.EditorTabs
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -50,6 +52,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * bar and the filter chips, as the root screens of Notes Android; the others are secondary screens
  * with a bar and "Back". No screen of the notes without label: Android has no way to it any more
  * (no drawer, start view fixed since its preferences schema 4).
+ *
+ * The editor is not a screen: the notes open in it are the tabs of [MainModel.editors] (nouveau
+ * design, sous-étape 03), whatever the screen displayed.
  */
 sealed interface Screen {
     /** The notes overview: the notes or the lists ([MainModel.overviewType]). */
@@ -67,18 +72,6 @@ sealed interface Screen {
 
     /** The paired devices (sous-étape 05). */
     data object Devices : Screen
-
-    /**
-     * A note in the editor (sous-étape 10), [id] `null` for a new note that is not saved yet
-     * ([draft] is then the new note, else the note as it was when it was opened). [session] keeps
-     * the identity of a new note once it is created, for when the editor is shown again (back from
-     * a note opened by a link).
-     */
-    data class Editor(
-        val id: String?,
-        val draft: Note,
-        val session: EditorSession = EditorSession(id),
-    ) : Screen
 
     /**
      * The notes with reminders (sous-étape 17, chip "Reminders"), upcoming, elapsed or all
@@ -235,16 +228,8 @@ enum class FeedbackKind {
 }
 
 /**
- * What the window keeps of an editor while it is in the back stack: the identity of its note once a
- * new note is created.
- */
-class EditorSession(id: String?) {
-    @Volatile var id: String? = id
-}
-
-/**
- * Writes that end even when the window closes (the last save of an editor, which is made as the
- * editor goes away): the app waits for them ([awaitAll]) before it closes its data.
+ * Writes that end even when the window closes (the last save of each tab of the editor, which is
+ * made as the tab closes): the app waits for them ([awaitAll]) before it closes its data.
  */
 class PendingWrites {
     private val job = SupervisorJob()
@@ -328,10 +313,11 @@ class MainModel(
     }
 
     /**
-     * The hidden notes locked while shown (time without use, app locked): their screens, and the
-     * notes opened from them, are left. The editors save as they close.
+     * The hidden notes locked again (their screens left, time without use, window minimised, app
+     * locked): the tabs of the hidden notes close, each one saved, and their screens are left.
      */
     private fun leaveHiddenNotes() {
+        editors.closeHidden()
         val stack = _backStack.value
         val first = stack.indexOfFirst { it is Screen.HiddenNotes }
         if (first < 0) return
@@ -524,8 +510,13 @@ class MainModel(
         )
     }
 
-    /** Goes back to the previous screen; `false` if the displayed one is the overview. */
+    /**
+     * Goes back to the previous screen; `false` if the displayed one is the overview. While the
+     * editor covers the screen (until it has its own panel, sous-étapes 04 and 06), "Back" closes
+     * the tab shown first: the tab shown before it comes back, or the screen.
+     */
     fun back(): Boolean {
+        if (editors.closeActive()) return true
         val stack = _backStack.value
         if (stack.size <= 1) return false
         clearSelection()
@@ -958,8 +949,8 @@ class MainModel(
     // --- Notes ---
 
     /**
-     * Opens a new note of [type] in the editor: in a label, it has the label; nothing is saved
-     * before it has some content.
+     * Opens a new note of [type] in a tab of the editor: in a label, it has the label; nothing is
+     * saved before it has some content.
      */
     fun newNote(type: NoteType) {
         val now = clock()
@@ -973,13 +964,18 @@ class MainModel(
                 // A note created among the hidden notes is hidden
                 hidden = screen.value is Screen.HiddenNotes,
             )
-        open(Screen.Editor(null, draft))
+        clearSelection()
+        editors.openNew(draft)
     }
 
-    fun openNote(note: StoredNote) = open(Screen.Editor(note.id, note.note))
+    /** Opens [note] in a tab of the editor, or shows its tab if it is open already. */
+    fun openNote(note: StoredNote) {
+        clearSelection()
+        editors.open(note.id, note.note)
+    }
 
     /**
-     * Opens the note [id] in the editor, above the displayed screen (a link to a note); `false` if
+     * Opens the note [id] in a tab of the editor, or shows its tab (a link to a note); `false` if
      * there is no such note (or it is hidden and the hidden notes are locked: it is not even said
      * to exist).
      */
@@ -1037,6 +1033,40 @@ class MainModel(
 
     /** What the editor reads and writes of the database. */
     val editorStore = EditorStore(database)
+
+    /**
+     * The notes open in the editor, one a tab (nouveau design, sous-étape 03): their editors live
+     * there, out of the composition. The tabs of the hidden notes close when these are locked
+     * again; the app locked, every tab is saved at once and stays (the window then shows only the
+     * lock screen).
+     */
+    val editors =
+        EditorTabs(
+            store = editorStore,
+            scope = scope,
+            writes = writes::launch,
+            clock = clock,
+            hiddenNotesLocked = { lock.hiddenNotesLocked.value },
+            awaitUnlisted = ::awaitUnlisted,
+            onEvent = ::onEditorEvent,
+        )
+
+    /**
+     * Waits until the displayed list doesn't show the note [id] as a note that is not hidden (it
+     * was hidden by something else while it was open in a tab), a short moment at most: the tab
+     * closes then, see [EditorTabs].
+     */
+    private suspend fun awaitUnlisted(id: String) {
+        withTimeoutOrNull(UNLISTED_TIMEOUT_MILLIS) {
+            notes.first { list -> list.orEmpty().none { it.id == id && !it.note.hidden } }
+        }
+    }
+
+    /**
+     * The window goes away (closed, app quit): every tab closes and saves its note a last time, in
+     * [writes] (waited by `Main.kt` before the data is closed).
+     */
+    fun closeEditors() = editors.closeAll()
 
     /**
      * The notes a link of the editor can open ("Link note"): the notes and the archived notes,
@@ -1146,11 +1176,18 @@ class MainModel(
         scope.launch {
             lock.hiddenNotesRelocks.filter { it != relocks }.collect { leaveHiddenNotes() }
         }
+        // The app locked: what the tabs have not saved yet is written at once (nobody is typing)
+        scope.launch { lock.appLocked.filter { it }.collect { editors.saveAll() } }
         followSettings()
     }
 
     private companion object {
         const val FEEDBACK_BUFFER = 8
+
+        /**
+         * How long a tab waits for the lists before it closes on a note hidden by something else.
+         */
+        const val UNLISTED_TIMEOUT_MILLIS = 2_000L
     }
 }
 

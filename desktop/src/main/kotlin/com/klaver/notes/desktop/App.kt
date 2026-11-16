@@ -217,6 +217,9 @@ fun NotesWindow(
     // Les textes et les dates suivent la langue choisie : tout est recomposé quand elle change
     val locale = remember(language) { AppLanguage.apply(language) }
     val dark = darkTheme ?: themeMode.isDark(isSystemInDarkTheme())
+    // La fenêtre s'en va (fermée, app quittée) : ses onglets se ferment, chacun enregistre sa note
+    // une dernière fois (PendingWrites, attendu par Main.kt avant de fermer les données)
+    DisposableEffect(model) { onDispose { model.closeEditors() } }
     key(locale) {
         WindowContent(dark, accent, model, thumbnails, sync, shortcuts, attachments, dataDir)
     }
@@ -235,6 +238,9 @@ private fun WindowContent(
 ) {
     ArdoiseTheme(darkTheme = darkTheme, accent = accent) {
         val screen by model.screen.collectAsState()
+        // L'onglet affiché : tant que l'éditeur n'a pas son panneau (sous-étapes 04 et 06), il
+        // couvre l'écran
+        val tab by model.editors.active.collectAsState()
         val lock = model.lock
         val appLocked by lock.appLocked.collectAsState()
         WatchUse(lock)
@@ -259,7 +265,7 @@ private fun WindowContent(
             onDispose { shortcuts?.handler = { false } }
         }
         // Le contenu reçoit le clavier sans clic préalable ; chaque écran peut ensuite le prendre
-        LaunchedEffect(screen) {
+        LaunchedEffect(screen, tab?.key) {
             try {
                 rootFocus.requestFocus()
             } catch (_: IllegalStateException) {
@@ -300,15 +306,17 @@ private fun WindowContent(
             contentColor = ArdoiseTheme.colors.ink,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                val shown = tab
                 // Verrouillée : rien des notes, seulement l'écran de verrouillage (sous-étape 13)
                 if (appLocked) LockScreen(lock)
+                // Un onglet affiché : son éditeur à la place de l'écran
+                else if (shown != null) key(shown.key) { NoteEditor(model, shown, attachments) }
                 else
                     key(screen) {
                         when (val current = screen) {
                             Screen.Labels -> LabelsScreen(model)
                             Screen.Devices ->
                                 if (sync != null) DevicesOf(sync, onBack = { model.back() })
-                            is Screen.Editor -> NoteEditor(model, current, attachments)
                             Screen.Settings ->
                                 SettingsScreen(
                                     SettingsContext(model.settings, model, sync, dataDir),
@@ -335,7 +343,7 @@ private fun WindowContent(
                             .padding(
                                 // Above the bottom bar of the editor, as Android anchors it
                                 bottom =
-                                    if (screen is Screen.Editor) {
+                                    if (tab != null) {
                                         EDITOR_BOTTOM_BAR_HEIGHT + ArdoiseDimens.space2
                                     } else ArdoiseDimens.space4
                             ),
@@ -430,15 +438,19 @@ private fun handleShortcut(
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     val screen = model.screen.value
+    // The editor covers the screen while a tab is shown (until the sous-étapes 04 and 06): the
+    // shortcuts of the screen under it wait
+    val editing = model.editors.active.value != null
     val notesScreen =
-        screen.isRoot ||
-            screen == Screen.Archived ||
-            screen == Screen.Deleted ||
-            screen is Screen.HiddenNotes
+        !editing &&
+            (screen.isRoot ||
+                screen == Screen.Archived ||
+                screen == Screen.Deleted ||
+                screen is Screen.HiddenNotes)
     val hasSelection = model.selection.value.isNotEmpty()
     return when {
         // In the editor, Ctrl+F searches the note (the editor handles it)
-        event.isCtrlPressed && event.key == Key.F && screen !is Screen.Editor -> {
+        event.isCtrlPressed && event.key == Key.F && !editing -> {
             model.startSearch(
                 when (screen) {
                     Screen.Archived -> NoteFolder.ARCHIVED
@@ -449,9 +461,10 @@ private fun handleShortcut(
             onSearch()
             true
         }
-        event.isCtrlPressed && event.key == Key.N && (notesScreen || screen is Screen.Editor) -> {
-            // From the archived notes, the bin or the editor: a new note of the screen below
-            if (!model.hasNewNote(screen)) model.back()
+        event.isCtrlPressed && event.key == Key.N && (notesScreen || editing) -> {
+            // From the archived notes or the bin: a new note of the screen below. From the editor:
+            // a new tab, the note of the tab shown stays open
+            if (!editing && !model.hasNewNote(screen)) model.back()
             val type = if (model.hasNewNote(model.screen.value)) model.fabType() else NoteType.NOTE
             val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
             model.newNote(if (event.isShiftPressed) other else type)
@@ -468,11 +481,11 @@ private fun handleShortcut(
                 true
             } else false
         }
-        event.isCtrlPressed && event.key == Key.One && screen.hasTabs -> {
+        event.isCtrlPressed && event.key == Key.One && !editing && screen.hasTabs -> {
             model.selectType(NoteType.NOTE)
             true
         }
-        event.isCtrlPressed && event.key == Key.Two && screen.hasTabs -> {
+        event.isCtrlPressed && event.key == Key.Two && !editing && screen.hasTabs -> {
             model.selectType(NoteType.LIST)
             true
         }
@@ -483,6 +496,8 @@ private fun handleShortcut(
         }
         event.key == Key.Escape -> {
             when {
+                // Closes the tab shown
+                editing -> return model.back()
                 hasSelection -> model.clearSelection()
                 screen.hasSearch && model.keyword.value.isNotEmpty() -> model.setKeyword("")
                 else -> return model.back()

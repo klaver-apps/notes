@@ -221,12 +221,13 @@ class NoteEditorScreenTest {
             onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(8))
             awaitTag(EDITOR_LINK_BUBBLE_TAG)
             onNodeWithContentDescription("Ouvrir la note").performClick()
-            waitUntil(timeoutMillis = TIMEOUT) {
-                (model.screen.value as? Screen.Editor)?.id == readings
-            }
-            // Back: the first note again
+            // In a tab of its own, shown; the first note stays open
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == readings }
+            assertEquals(listOf(id, readings), model.editors.tabs.value.map { it.noteId })
+            // Back closes it: the first note again
             onNodeWithContentDescription("Retour").performClick()
-            waitUntil(timeoutMillis = TIMEOUT) { (model.screen.value as? Screen.Editor)?.id == id }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == id }
+            assertEquals(listOf(id), model.editors.tabs.value.map { it.noteId })
         }
 
     @Test
@@ -331,7 +332,8 @@ class NoteEditorScreenTest {
             val model = open(meeting)
             onNodeWithContentDescription("Plus d’options").performClick()
             onNodeWithText("Archiver").performClick()
-            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
+            assertEquals(Screen.Overview, model.screen.value)
             waitForIdle()
             assertTrue(model.writes.awaitAll(TIMEOUT))
             awaitNoCard(meeting)
@@ -353,7 +355,7 @@ class NoteEditorScreenTest {
             onNodeWithText("Supprimer définitivement…").performClick()
             onNodeWithText("Supprimer la note définitivement ?").assertIsDisplayed()
             onNodeWithText("Supprimer").performClick()
-            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value !is Screen.Editor }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
             waitForIdle()
             assertTrue(model.writes.awaitAll(TIMEOUT))
             assertNull(note(binned))
@@ -404,9 +406,10 @@ class NoteEditorScreenTest {
             waitUntil(timeoutMillis = TIMEOUT) {
                 onAllNodesWithTag(EDITOR_FORMAT_PANEL_TAG).fetchSemanticsNodes().isEmpty()
             }
-            assertTrue(model.screen.value is Screen.Editor)
+            assertEquals(meeting, model.editors.active.value?.noteId)
             onNodeWithTag(EDITOR_BODY_TAG).performKeyInput { pressKey(Key.Escape) }
-            waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
+            assertEquals(Screen.Overview, model.screen.value)
         }
 
     @Test
