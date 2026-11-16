@@ -33,7 +33,7 @@ deux apps, `shared/`) et `:desktop` (app Linux, Compose Desktop, dépend de `:sh
 - **Téléphones** : essais et tests instrumentés sur le **Pixel 7 seulement** (`ANDROID_SERIAL=$PIXEL7_SERIAL`, toujours vérifier
   `adb devices -l`, `adb -s`) ; jamais le Pixel 9a (`installDebug` sans série installe sur tous les téléphones branchés).
 - **Documentation utilisateur** : site Docusaurus dans `documentation/` (page [documentation-site](docs/agent/documentation-site.md)).
-- **Nouveau design de l'app PC** (menu à gauche, colonne, éditeur à onglets) : historique du chantier dans `design/app-linux/`
+- **Nouveau design de l'app PC** (menu à gauche, colonne, éditeur à onglets, chantier clos le 17/11/2026) : historique dans `archive/design/app-linux/`
   (`implementation.md`, une page par sous-étape avec ses notes et choix, `maquette.html`).
 
 ## Règles impératives (toujours valables)
@@ -87,7 +87,7 @@ fenêtre, les captures, Ardoise : [desktop-commandes](docs/agent/desktop-command
 ## Où lire quoi
 
 Pages dans `docs/agent/` (en français, chemins relatifs à la racine du dépôt). Les titres reprennent les anciennes sections de ce
-fichier : une référence « `CLAUDE.md`, section X » des documents de `design/` ou `archive/` se retrouve ici.
+fichier : une référence « `CLAUDE.md`, section X » des documents de `archive/` se retrouve ici.
 
 | Si tu touches à…                                                                                   | Lire                                                                                             |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |

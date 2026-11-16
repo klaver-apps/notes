@@ -4,7 +4,7 @@
 
 ## En-tête
 
-- **Commit vérifié** : `6a0f91da` (Notes, branche `design/app-linux-maquette`) ; Commons : `574228a87` et `0cb40d680` (branche
+- **Commit vérifié** : `6a0f91da` (Notes, branche `archive/design/app-linux-maquette`) ; Commons : `574228a87` et `0cb40d680` (branche
   `klaver`, à jour, arbre propre).
 - **Chantier** : `1bc9bc97` (exclu) à `6a0f91da` : 15 commits, 178 fichiers (dont 91 images), +8 916 / −2 214 lignes.
 - **Date** : 16/11/2026.

@@ -11,9 +11,9 @@ sous-étape ajoutée par l'orchestrateur après la revue avec l'utilisateur.
 ## À lire avant de commencer
 
 1. `CLAUDE.md`, `AGENTS.md`.
-2. Ce fichier, `design/app-linux/implementation.md`, puis chaque fichier de `design/app-linux/implementation/` (consignes, notes, choix à
+2. Ce fichier, `archive/design/app-linux/implementation.md`, puis chaque fichier de `archive/design/app-linux/implementation/` (consignes, notes, choix à
    vérifier), `correspondance-jetons.md`.
-3. `design/app-linux/maquette.html`.
+3. `archive/design/app-linux/maquette.html`.
 4. Le diff du chantier : `git log --oneline` depuis le commit du découpage, `git diff <commit du découpage>..HEAD`, et dans `../commons`
    le ou les commits de 01.
 
@@ -34,7 +34,7 @@ sous-étape ajoutée par l'orchestrateur après la revue avec l'utilisateur.
    (échantillon).
 5. La documentation (`CLAUDE.md`, site) contre le code.
 6. Les « Choix à vérifier » de chaque sous-étape : correspondent-ils au code ? Avis : garder, changer, à discuter.
-7. Écrire `design/app-linux/implementation/10-rapport-revue.md` : en-tête (commit vérifié, date, méthode), synthèse, tableau des
+7. Écrire `archive/design/app-linux/implementation/10-rapport-revue.md` : en-tête (commit vérifié, date, méthode), synthèse, tableau des
    vérifications relancées (commande, résultat), anomalies (`fichier:ligne`, constat, règle violée, gravité `bloquant` / `à corriger` /
    `remarque`, correctif proposé), avis sur les choix.
 
@@ -52,7 +52,7 @@ Aucune (la revue du rapport avec l'utilisateur est faite par l'orchestrateur).
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - Committer seulement le rapport et la ligne du tableau (`docs: rapport de revue du nouveau design de l'app PC`), lignes
   d'attribution demandées par l'environnement. Ne jamais pousser.

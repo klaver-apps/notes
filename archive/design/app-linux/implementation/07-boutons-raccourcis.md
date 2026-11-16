@@ -11,7 +11,7 @@ la fenêtre l'ouvre dans un onglet.
 
 1. `CLAUDE.md` : « Écran principal (desktop) » (raccourcis, souris), « Éditeur (desktop) » (raccourcis), « Bureau et paquet » (barre
    système, second lancement, `AppRequest`), « Rappels » (clic sur une notification) ; `AGENTS.md`.
-2. Ce fichier, `design/app-linux/implementation.md`, notes de 03 à 06.
+2. Ce fichier, `archive/design/app-linux/implementation.md`, notes de 03 à 06.
 3. Code : `desktop/…/desktop/App.kt` (`handleShortcut`), `Main.kt` (`AppRequest`, `--new-note`, `--open-note`), `integration/AppWindows.kt`,
    `integration/DesktopTray.kt`, `reminders/ReminderService.kt`, `main/LabelsScreen.kt` (créer, renommer, supprimer une étiquette),
    `main/MainModel.kt`, `settings/AppSettings.kt`, `LaunchOptions.kt`.
@@ -60,7 +60,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part

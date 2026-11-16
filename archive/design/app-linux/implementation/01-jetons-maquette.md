@@ -12,8 +12,8 @@ table de correspondance écrite ici sert à toutes les sous-étapes d'interface.
 
 1. `CLAUDE.md` (section « App Linux (desktop) », « Ardoise sur le PC »), `AGENTS.md` (Commons, Ardoise, règle « jamais de valeur
    recopiée »).
-2. Ce fichier, puis `design/app-linux/implementation.md`.
-3. `design/app-linux/maquette.html` (le `<style>` en tête : variables `--…` des thèmes clair et sombre, des accents, classes).
+2. Ce fichier, puis `archive/design/app-linux/implementation.md`.
+3. `archive/design/app-linux/maquette.html` (le `<style>` en tête : variables `--…` des thèmes clair et sombre, des accents, classes).
 4. `archive/app-linux-synchro/08-ardoise-compose.md` (comment Ardoise est généré pour le PC).
 5. Les sources des jetons : `../commons/commons/src/main/res/values*/` (couleurs et dimensions `ardoise_*`),
    `../commons/commons/src/main/kotlin/com/klaver/commons/compose/theme/ardoise/ArdoiseColors.kt`, le générateur
@@ -45,7 +45,7 @@ table de correspondance écrite ici sert à toutes les sous-étapes d'interface.
 2. Ajouter dans Commons (`../commons`, branche `klaver`) les jetons qui manquent, pour les quatre palettes, avec des noms dans le style
    d'Ardoise (par rôle : par exemple fond de navigation, barre d'onglets, survol), et les icônes manquantes. Les brancher dans le
    générateur du PC si besoin (`desktop/src/ardoiseGenerator/`) pour qu'ils sortent dans `ArdoiseColors` / `ArdoiseDimens`.
-3. Écrire la table de correspondance dans `design/app-linux/implementation/correspondance-jetons.md` : variable ou valeur de la maquette →
+3. Écrire la table de correspondance dans `archive/design/app-linux/implementation/correspondance-jetons.md` : variable ou valeur de la maquette →
    jeton Ardoise (nom Kotlin sur le PC), avec les écarts acceptés.
 4. Ne rien changer à l'interface du PC (les composants viennent en 02).
 
@@ -66,7 +66,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part
@@ -79,7 +79,7 @@ Aucune.
 
 - **Statut** : `done`. Deux commits : Commons `574228a87` (branche `klaver`, ressources XML seulement) et Notes (table de
   correspondance, ce fichier, ligne du tableau). Non poussés. Aucun téléphone utilisé, aucune capture, `desktop/` non modifié.
-- **Inventaire** : tout le `<style>` et les variables de `design/app-linux/maquette.html` sont dans
+- **Inventaire** : tout le `<style>` et les variables de `archive/design/app-linux/maquette.html` sont dans
   [correspondance-jetons.md](correspondance-jetons.md) (variables, textes, dimensions, couleurs d'usage, 33 icônes). Vérifié par script :
   les couleurs neutres, les cinq accents (clair et sombre) et les 11 couleurs de notes (clair et sombre) de la maquette sont identiques
   à Commons et à `NoteColor` (`:shared`) ; le tracé des 32 icônes de Commons est identique à celui de la maquette.

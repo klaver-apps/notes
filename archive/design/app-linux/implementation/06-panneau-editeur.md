@@ -12,8 +12,8 @@ fonctions de l'éditeur actuel restent atteignables.
 
 1. `CLAUDE.md` : « Éditeur (desktop) », « Éditeur de listes (desktop) », « Pièces jointes (desktop) », « Rappels (desktop) » ;
    `AGENTS.md`.
-2. Ce fichier, `design/app-linux/implementation.md`, `implementation/correspondance-jetons.md`, notes de 02, 03 et 04.
-3. `design/app-linux/maquette.html` (`.pane`, `.tabs`, `.tab`, `.edbar`, `.doc`, `.chip`, `.edbody`).
+2. Ce fichier, `archive/design/app-linux/implementation.md`, `implementation/correspondance-jetons.md`, notes de 02, 03 et 04.
+3. `archive/design/app-linux/maquette.html` (`.pane`, `.tabs`, `.tab`, `.edbar`, `.doc`, `.chip`, `.edbody`).
 4. Code : `desktop/…/desktop/editor/NoteEditor.kt` (`NoteEditorScreen`, `editorMenu`, `EditorTopBar`, `EditorBottomBar`, `EditorPanel`
    `FORMATTING` et `COLORS`, `EditorSearchBar`, `TitleField`), `EditorContent.kt`, `EditorPanels.kt`, `EditorDialogs.kt`,
    `EditorAttachments.kt`, `ImageViewer.kt`, `RecordAudioDialog.kt`, `list/ListEditor.kt`, `RichText.kt`, `App.kt` (place du snackbar
@@ -66,7 +66,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part

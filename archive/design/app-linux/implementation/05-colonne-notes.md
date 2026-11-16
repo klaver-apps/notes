@@ -11,8 +11,8 @@ sélection multiple.
 ## À lire avant de commencer
 
 1. `CLAUDE.md` (« Écran principal (desktop) »), `AGENTS.md`.
-2. Ce fichier, `design/app-linux/implementation.md`, `implementation/correspondance-jetons.md`, notes de 03 et de 04.
-3. `design/app-linux/maquette.html` (`.list`, en-tête de la colonne, `.search`, `.seg`, `.cards.grid`, `.solo .cards.grid`, `.cards.list`,
+2. Ce fichier, `archive/design/app-linux/implementation.md`, `implementation/correspondance-jetons.md`, notes de 03 et de 04.
+3. `archive/design/app-linux/maquette.html` (`.list`, en-tête de la colonne, `.search`, `.seg`, `.cards.grid`, `.solo .cards.grid`, `.cards.list`,
    `.card`, `.card.sel`, `.thumbs`, `.pill`, `.tags`, `.item`, sections `.cap`).
 4. Code : `desktop/…/desktop/main/MainScreen.kt` (`NotesList`, `SearchBar`, `ViewMenu`, `SectionHeader`, `EmptyNotes`), `NoteCard.kt`,
    `NoteSections.kt`, `SelectionBar.kt`, `Thumbnails.kt`.
@@ -59,7 +59,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part

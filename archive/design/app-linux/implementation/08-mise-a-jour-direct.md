@@ -11,7 +11,7 @@ Tout ce que le nouveau cadre affiche suit la base et la synchro sans action de l
 
 1. `CLAUDE.md` : « Données (desktop) » (accès par `Flow`), « Synchronisation » (points sous-étapes 27 et 28), « Appairage et transport »,
    « Écran principal » ; `AGENTS.md`.
-2. Ce fichier, `design/app-linux/implementation.md`, notes de 03 à 07.
+2. Ce fichier, `archive/design/app-linux/implementation.md`, notes de 03 à 07.
 3. Code : `desktop/…/desktop/main/MainModel.kt` (`OverviewSummary`), `sync/SyncService.kt` et `sync/DevicesScreen.kt` (état des
    appareils, `SyncProgress`), `integration/DesktopTray.kt` (état de la synchro par appareil dans le menu de la barre système : même
    source), le modèle des onglets de 03, `editor/NoteEditorState.kt` (`onStored`).
@@ -57,7 +57,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part

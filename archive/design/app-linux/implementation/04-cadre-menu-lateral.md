@@ -13,9 +13,9 @@ Listes, de puces d'étiquettes ni de menu ⋮ principal. Les écrans secondaires
 
 1. `CLAUDE.md` : « Écran principal (desktop) » (navigation, puces de l'accueil comme Android, options d'affichage, raccourcis), « Notes
    masquées et verrouillage », « Réglages », « Rappels » ; `AGENTS.md`.
-2. Ce fichier, `design/app-linux/implementation.md`, `implementation/correspondance-jetons.md`, notes de 02 et de 03 (interface du modèle
+2. Ce fichier, `archive/design/app-linux/implementation.md`, `implementation/correspondance-jetons.md`, notes de 02 et de 03 (interface du modèle
    des onglets).
-3. `design/app-linux/maquette.html` (`.side`, `.content`, `.solo`, `.list`, `.pane`, la règle `@media (max-width:900px)`).
+3. `archive/design/app-linux/maquette.html` (`.side`, `.content`, `.solo`, `.list`, `.pane`, la règle `@media (max-width:900px)`).
 4. Code : `desktop/…/desktop/App.kt` (`WindowContent`, `handleShortcut`, `hasTabs`), `main/MainModel.kt` (`Screen`, `backStack`,
    `OverviewSummary`, `overviewType`, `hiddenType`, `DesktopFeatures`), `main/MainScreen.kt` (`NotesScreen`, `mainMenu`, `Filters`,
    `SecondaryBar`, `HiddenNotesBar`, `CollapsingTitle`), `main/LabelsScreen.kt`, `sync/DevicesScreen.kt`, `settings/SettingsScreen.kt`,
@@ -75,7 +75,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part

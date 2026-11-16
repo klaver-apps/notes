@@ -10,8 +10,8 @@ Les composants `Ardoise*` dont la maquette a besoin existent sur le PC, construi
 ## À lire avant de commencer
 
 1. `CLAUDE.md` (« App Linux (desktop) », « Ardoise sur le PC »), `AGENTS.md` (« Linux app UI »).
-2. Ce fichier, `design/app-linux/implementation.md`, `design/app-linux/implementation/correspondance-jetons.md` (écrit par 01).
-3. `design/app-linux/maquette.html` (classes `.nav`, `.lblhead`, `.mini`, `.nav.dev`, `.seg`, `.btn.filled`, `.ibtn`, `.ibtn.on`,
+2. Ce fichier, `archive/design/app-linux/implementation.md`, `archive/design/app-linux/implementation/correspondance-jetons.md` (écrit par 01).
+3. `archive/design/app-linux/maquette.html` (classes `.nav`, `.lblhead`, `.mini`, `.nav.dev`, `.seg`, `.btn.filled`, `.ibtn`, `.ibtn.on`,
    `.ibtn.fmt`, `.tab`, `.x`, `.edbar`, `.vsep`, `.chip`, `.chip.add`, `.tag`, `.pill`, `.cap`, `.search`, `.kbd`).
 4. `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` (composants existants : `ArdoiseButtons.kt`, `ArdoiseBars.kt`,
    `ArdoiseControls.kt`, `ArdoiseLists.kt`, `ArdoiseFields.kt`, `ArdoiseGallery.kt`) et
@@ -57,7 +57,7 @@ Aucune.
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part

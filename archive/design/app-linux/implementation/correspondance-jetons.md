@@ -1,7 +1,7 @@
 # Correspondance maquette → Ardoise (PC)
 
 > Produite par la sous-étape [01](01-jetons-maquette.md). Sert à toutes les sous-étapes d'interface (02 à 08) : pour une valeur de
-> `design/app-linux/maquette.html`, chercher ici le jeton à utiliser dans `desktop/`. Jamais de valeur recopiée : `ArdoiseTheme.colors.x`,
+> `archive/design/app-linux/maquette.html`, chercher ici le jeton à utiliser dans `desktop/`. Jamais de valeur recopiée : `ArdoiseTheme.colors.x`,
 > `ArdoiseDimens.x`, `ArdoiseIntegers.x`, `ArdoiseTheme.textStyles.x`, `ArdoiseIcons.X`, `NotesIcons.X`.
 
 ## Règles de lecture

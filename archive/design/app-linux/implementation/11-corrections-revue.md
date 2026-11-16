@@ -9,7 +9,7 @@ Appliquer les corrections et changements de choix décidés par l'utilisateur ap
 
 ## À lire avant de commencer
 
-1. `design/app-linux/implementation/10-rapport-revue.md` (anomalies avec fichier:ligne et correctif proposé, avis sur les choix).
+1. `archive/design/app-linux/implementation/10-rapport-revue.md` (anomalies avec fichier:ligne et correctif proposé, avis sur les choix).
 2. Les « Notes du sous-agent » de 03 (onglets, choix 7 : note archivée ou mise à la corbeille), 01 et 06 (titre du document,
    choix 01-3 et 06-15), 07 (Ctrl+W, fenêtre étroite), 09b (anneau de focus `FocusRingNode`, `ardoiseFocusRing`, `AudioRow`).
 3. `docs/agent/desktop-editeur.md`, `docs/agent/desktop-ecran-principal.md`, `docs/agent/desktop-regles.md`.
@@ -56,7 +56,7 @@ corbeille depuis la colonne, Ctrl+W en fenêtre étroite, anneau au clavier sur 
 
 ## Fin de la sous-étape
 
-- Mettre à jour : sa ligne du tableau de la spec (`design/app-linux/implementation.md` : statut, commentaire bref), les sections
+- Mettre à jour : sa ligne du tableau de la spec (`archive/design/app-linux/implementation.md` : statut, commentaire bref), les sections
   ci-dessous.
 - `./gradlew ktfmtFormat`, puis committer seulement ses fichiers : message en français au format du dépôt (`feat: …`, `fix: …`,
   `refactor: …`, `test: …`, `docs: …`), lignes d'attribution demandées par l'environnement ; un changement de Commons se committe à part
@@ -67,7 +67,7 @@ corbeille depuis la colonne, Ctrl+W en fenêtre étroite, anneau au clavier sur 
 
 ## Notes du sous-agent
 
-Commits (Notes, branche `design/app-linux-maquette`) : `8abf2763` (translations.xlsx) puis le commit « fix: Ctrl+W sans effet… (sous-étape 11) » (corrections, tests, images, documentation ; ce
+Commits (Notes, branche `archive/design/app-linux-maquette`) : `8abf2763` (translations.xlsx) puis le commit « fix: Ctrl+W sans effet… (sous-étape 11) » (corrections, tests, images, documentation ; ce
 fichier y est inclus) ; Commons : `362f3acad` (style `DocumentTitle`, branche `klaver`, non poussé).
 
 1. **`translations.xlsx`** : seule différence avec `HEAD`, vérifiée en comparant les chaînes partagées des deux classeurs : 20 entrées

@@ -74,4 +74,4 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 - **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
   session ni le navigateur.
 - Détails (choix, limites) : `archive/app-linux-synchro/10-desktop-editeur-texte.md` ; onglets :
-  `design/app-linux/implementation/03-modele-onglets.md` ; panneau : `design/app-linux/implementation/06-panneau-editeur.md`.
+  `archive/design/app-linux/implementation/03-modele-onglets.md` ; panneau : `archive/design/app-linux/implementation/06-panneau-editeur.md`.
