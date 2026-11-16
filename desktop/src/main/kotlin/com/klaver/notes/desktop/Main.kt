@@ -50,7 +50,6 @@ import com.klaver.notes.desktop.sync.AppCommands
 import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
-import com.klaver.notes.shared.model.NoteType
 import java.awt.AWTError
 import java.awt.Dimension
 import java.awt.Toolkit
@@ -806,22 +805,22 @@ private fun MainWindow(
             withContext(Dispatchers.Default) { AppIcon.WINDOW_SIZES.map(AppIcon::image) }
     }
     LaunchedEffect(Unit) {
-        if (newNote) actions.trySend(::openNewNote)
-        if (openNote != null) actions.trySend { openReminderNote(it, openNote) }
+        if (newNote) actions.trySend(MainModel::newNoteFromOutside)
+        if (openNote != null) actions.trySend { it.openReminderNote(openNote) }
         while (true) {
             when (val request = windows.receive()) {
                 AppRequest.SHOW -> raise(window, state)
                 AppRequest.SHOW_UNFOCUSED -> state.isMinimized = false
                 AppRequest.NEW_NOTE -> {
                     raise(window, state)
-                    actions.trySend(::openNewNote)
+                    actions.trySend(MainModel::newNoteFromOutside)
                 }
                 AppRequest.CLOSE_WINDOW -> close()
                 AppRequest.QUIT -> onEnd(WindowEnd.QUIT)
                 is AppRequest.OpenNote -> {
                     if (request.raise) raise(window, state) else state.isMinimized = false
                     val id = request.id
-                    actions.trySend { openReminderNote(it, id) }
+                    actions.trySend { it.openReminderNote(id) }
                 }
             }
         }
@@ -848,29 +847,6 @@ private fun MainWindow(
             )
         }
     }
-}
-
-/**
- * Une nouvelle note, comme Ctrl+N depuis la vue d'ensemble, dans un onglet : on revient d'abord à
- * un écran racine (sur un écran secondaire, « Retour » ferme d'abord les onglets, chacun enregistre
- * sa note ; sur un écran racine, les onglets ouverts le restent).
- */
-private fun openNewNote(model: MainModel) {
-    while (!model.screen.value.isRoot) {
-        if (!model.back()) break
-    }
-    model.newNote(NoteType.NOTE)
-}
-
-/**
- * La note d'une notification de rappel (sous-étape 17), comme une nouvelle note : dans un onglet,
- * au-dessus d'un écran racine.
- */
-private fun openReminderNote(model: MainModel, id: String) {
-    while (!model.screen.value.isRoot) {
-        if (!model.back()) break
-    }
-    model.openReminderNote(id)
 }
 
 /** Montre la fenêtre au premier plan (réduite : rétablie). */

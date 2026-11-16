@@ -623,6 +623,8 @@
     <string name="desktop_move_up">Monter</string>
     <string name="desktop_move_down">Descendre</string>
     <string name="desktop_view_mode">Affichage</string>
+    <string name="desktop_fold_labels">Replier les libellés</string>
+    <string name="desktop_unfold_labels">Déplier les libellés</string>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modifié à %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>

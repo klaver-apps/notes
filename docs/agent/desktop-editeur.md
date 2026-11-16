@@ -11,7 +11,7 @@ forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des
 images, dates (« Modifié … · Créé … »), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
 étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. Tout le panneau a la couleur de la note (`surface` sans
 couleur). Les boutons de mise en forme agissent sur la sélection, ou sans sélection sur le mot du curseur ; plus de « Aa », de
-barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Échap). La recherche dans la note (Ctrl+F) prend la place de
+barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Ctrl+W, ou son clic du milieu). La recherche dans la note (Ctrl+F) prend la place de
 la barre d'outils. L'état et les règles sont dans `NoteEditorState` (testé sans interface), la
 mise en forme dans `RichText.kt` (une `StyleRun` par style, comme les spans d'Android), l'accès à la base dans `EditorStore`. Les
 listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](desktop-editeur-listes.md)).
@@ -21,7 +21,7 @@ listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](d
 l'onglet est ouvert : affiché ou non, il enregistre et suit sa note en base. `tabs`, `active`, `activeNoteId` (`StateFlow`) ; `open`
 (une note n'est ouverte qu'une fois : son onglet est activé), `openNew`, `activate`, `activateNext` / `activatePrevious`, `close`
 (l'onglet affiché juste avant revient), `closeAll`, `closeHidden`, `saveAll`. L'éditeur de l'onglet actif est à droite de la liste des notes (sous-étape 04 du nouveau
-design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; le « × » de son onglet et Échap le ferment, `MainModel.back`
+design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; le « × » de son onglet, son clic du milieu et Ctrl+W le ferment, `MainModel.back`
 (Alt+←) ne touche plus aux onglets ; un écran à la place de la liste et de l'éditeur (réglages, appareils, étiquettes)
 enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 `NoteEditorState` dans un composable (`remember`) : il se fermerait au changement d'onglet.
@@ -43,7 +43,7 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
 
 - **Enregistrement** : 1 s après le dernier changement, par Ctrl+S, **en quittant un onglet** (autre onglet activé,
   `NoteEditorState.saveNow` ; app verrouillée ou autre écran à la place de l'éditeur : `EditorTabs.saveAll`) et à la fermeture de
-  l'onglet (« × », Échap ; fenêtre fermée ou app quittée : `MainModel.closeEditors`, appelé par `NotesWindow` quand elle
+  l'onglet (« × », Ctrl+W ; fenêtre fermée ou app quittée : `MainModel.closeEditors`, appelé par `NotesWindow` quand elle
   s'en va ; dernier enregistrement dans `PendingWrites`, attendu par `Main.kt` avant de fermer les données). Aucun indicateur
   « non enregistré ». Dates : `Note.datedForSave` de `:shared` (une modification date la note, un simple déplacement garde sa
   date, la corbeille la date de la suppression, un repli de tâches la garde). Une note neuve n'est créée qu'une fois non vide
@@ -57,8 +57,15 @@ enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
   son onglet ; archivée ou mise à la corbeille ailleurs, l'onglet reste et la suit ; masquée ailleurs pendant que les notes
   masquées sont verrouillées, l'onglet se ferme (une fois que la liste affichée ne la montre plus : `MainModel.awaitUnlisted`).
 - **Raccourcis** (dans l'éditeur) : Ctrl+B, Ctrl+I, Ctrl+E (chasse fixe), Ctrl+Maj+X (barré), Ctrl+K (lien), Ctrl+M (effacer la
-  mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Échap (ferme la recherche ou la
-  rangée des couleurs, puis l'onglet), Ctrl+N (nouvelle note). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle
+  mise en forme), Ctrl+Z, Ctrl+Maj+Z ou Ctrl+Y, Ctrl+F (rechercher dans la note), Ctrl+S, Ctrl+N (nouvelle note), et ceux de la
+  fenêtre qui passent par l'éditeur : Ctrl+W (ferme l'onglet), Ctrl+Tab / Ctrl+Maj+Tab, Ctrl+Pg.Suiv / Ctrl+Pg.Préc (autre
+  onglet : voir [desktop-ecran-principal.md](desktop-ecran-principal.md)). **Échap ne ferme jamais l'onglet** : il ferme la
+  recherche ou la rangée des couleurs, sinon sort le clavier du champ (titre, texte, élément : le focus passe à l'éditeur
+  lui-même, ce qui est tapé n'entre plus dans la note), sinon le laisse à la fenêtre (sélection, recherche de la colonne).
+- **Focus** : une note neuve commence au **titre** (une liste : son premier élément) ; un onglet **choisi** (clic sur l'onglet,
+  Ctrl+Tab, note déjà ouverte rouverte : `EditorTab.takeTextFocusRequest`) donne le focus au **texte** de la note (une liste :
+  l'éditeur lui-même) ; une note ouverte depuis une carte ou un lien n'a pas de curseur (l'éditeur a le focus pour ses
+  raccourcis). Ctrl+clic sur un lien l'ouvre ; le curseur dans un lien montre sa bulle
   (ouvrir, copier, modifier, supprimer). Liens vers une note : `note://<identité>/<NOTE|LIST>`.
 - **Tests** : `LocalClipboard` et `LocalLinkOpener` remplacés par des faux (`EditorTesting.kt`) : jamais le presse-papiers de la
   session ni le navigateur.

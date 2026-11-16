@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -67,7 +68,8 @@ object ArdoiseProgressDefaults {
  * Le bouton Ardoise, en pilule (Button) : [text] est un verbe à l'infinitif (« Créer la liste »).
  * [loading] remplace l'icône par un indicateur et désactive le bouton. [compact] : marges de
  * space-4 au lieu de space-5, pour un bouton de colonne ou de barre (« Nouvelle note » de la
- * maquette).
+ * maquette). [tooltip] : son infobulle et son nom accessible, avec le raccourci (« Nouvelle note
+ * (Ctrl+N) »).
  */
 @Composable
 fun ArdoiseButton(
@@ -81,7 +83,27 @@ fun ArdoiseButton(
     loading: Boolean = false,
     block: Boolean = false,
     compact: Boolean = false,
+    tooltip: String? = null,
 ) {
+    if (tooltip != null) {
+        // Name and tooltip with the shortcut of the button ("Nouvelle note (Ctrl+N)")
+        ArdoiseTooltip(tooltip) {
+            ArdoiseButton(
+                text,
+                onClick,
+                modifier.semantics { contentDescription = tooltip },
+                variant,
+                size,
+                icon,
+                enabled,
+                loading,
+                block,
+                compact,
+                tooltip = null,
+            )
+        }
+        return
+    }
     val colors = ArdoiseTheme.colors
     val height =
         if (size == ArdoiseButtonSize.Large) ArdoiseDimens.controlLg else ArdoiseDimens.controlMd

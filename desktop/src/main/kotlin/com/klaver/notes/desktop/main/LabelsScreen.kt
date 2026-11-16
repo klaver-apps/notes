@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -89,9 +90,7 @@ fun LabelsScreen(model: MainModel) {
     val labels by model.labels.collectAsState()
     val summary by model.overview.collectAsState()
     val hiddenLabels by model.hiddenLabels.collectAsState()
-    var editing by remember { mutableStateOf<LabelEdit?>(null) }
-    var deleting by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    val dialogs = remember { LabelDialogs() }
 
     // The order while a label is dragged; the one of the database otherwise
     val values = labels.map { it.value }
@@ -136,8 +135,8 @@ fun LabelsScreen(model: MainModel) {
                             },
                             first = index == 0,
                             last = index == order.lastIndex,
-                            onRename = { editing = LabelEdit(value) },
-                            onDelete = { deleting = value },
+                            onRename = { dialogs.rename(value) },
+                            onDelete = { dialogs.delete(value) },
                             onMove = { model.moveLabel(value, it) },
                             modifier =
                                 Modifier.zIndex(if (isDragged) 1f else 0f)
@@ -185,7 +184,7 @@ fun LabelsScreen(model: MainModel) {
         ArdoiseFab(
             icon = ArdoiseIcons.Add,
             label = stringResource(Res.string.new_label),
-            onClick = { editing = LabelEdit(null) },
+            onClick = { dialogs.create() },
             extended = true,
             modifier =
                 Modifier.align(Alignment.BottomEnd)
@@ -194,44 +193,81 @@ fun LabelsScreen(model: MainModel) {
         )
     }
 
-    editing?.let { edit ->
-        LabelDialog(
-            initial = edit.value.orEmpty(),
-            title =
-                stringResource(
-                    if (edit.value == null) Res.string.add_label else Res.string.edit_label
-                ),
-            onDismiss = { editing = null },
-            onSave = { text ->
-                scope.launch {
-                    val done =
-                        if (edit.value == null) model.addLabel(text)
-                        else model.renameLabel(edit.value, text)
-                    if (done) editing = null
-                }
-            },
-        )
-    }
-    deleting?.let { value ->
-        val count = summary.labelCounts[value] ?: 0
-        ArdoiseConfirmationDialog(
-            title = stringResource(Res.string.delete_label_named, value),
-            message =
-                if (count > 0) pluralStringResource(Res.plurals.delete_label_impact, count, count)
-                else stringResource(Res.string.your_notes_associated),
-            confirmLabel = stringResource(Res.string.delete),
-            onConfirm = {
-                deleting = null
-                model.deleteLabel(value)
-            },
-            onCancel = { deleting = null },
-            destructive = true,
-        )
-    }
+    LabelDialogsHost(model, dialogs)
 }
 
 /** A label being created (`null`) or renamed. */
 private data class LabelEdit(val value: String?)
+
+/**
+ * The dialogs that create, rename and delete a label, asked by the management screen and by the
+ * menu on the left (its "+" and the menu of a label): one state, shown by [LabelDialogsHost].
+ */
+@Stable
+internal class LabelDialogs {
+    private var editing by mutableStateOf<LabelEdit?>(null)
+    private var deleting by mutableStateOf<String?>(null)
+
+    /** The dialog of a new label. */
+    fun create() {
+        editing = LabelEdit(null)
+    }
+
+    /** The dialog that renames [value]. */
+    fun rename(value: String) {
+        editing = LabelEdit(value)
+    }
+
+    /** The confirmation that deletes [value]. */
+    fun delete(value: String) {
+        deleting = value
+    }
+
+    @Composable
+    fun Host(model: MainModel) {
+        val summary by model.overview.collectAsState()
+        val scope = rememberCoroutineScope()
+        editing?.let { edit ->
+            LabelDialog(
+                initial = edit.value.orEmpty(),
+                title =
+                    stringResource(
+                        if (edit.value == null) Res.string.add_label else Res.string.edit_label
+                    ),
+                onDismiss = { editing = null },
+                onSave = { text ->
+                    scope.launch {
+                        val done =
+                            if (edit.value == null) model.addLabel(text)
+                            else model.renameLabel(edit.value, text)
+                        if (done) editing = null
+                    }
+                },
+            )
+        }
+        deleting?.let { value ->
+            val count = summary.labelCounts[value] ?: 0
+            ArdoiseConfirmationDialog(
+                title = stringResource(Res.string.delete_label_named, value),
+                message =
+                    if (count > 0)
+                        pluralStringResource(Res.plurals.delete_label_impact, count, count)
+                    else stringResource(Res.string.your_notes_associated),
+                confirmLabel = stringResource(Res.string.delete),
+                onConfirm = {
+                    deleting = null
+                    model.deleteLabel(value)
+                },
+                onCancel = { deleting = null },
+                destructive = true,
+            )
+        }
+    }
+}
+
+/** Shows the dialogs asked of [dialogs]. */
+@Composable
+internal fun LabelDialogsHost(model: MainModel, dialogs: LabelDialogs) = dialogs.Host(model)
 
 private fun List<String>.moved(from: Int, to: Int) =
     toMutableList().apply { add(to, removeAt(from)) }

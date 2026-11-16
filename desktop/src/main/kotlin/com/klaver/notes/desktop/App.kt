@@ -258,9 +258,8 @@ private fun WindowContent(
         val rootFocus = remember { FocusRequester() }
         val searchFocus = remember { FocusRequester() }
         var searchRequest by remember { mutableIntStateOf(0) }
-        // Whether the editor of the tab and the list are on screen: the frame decides, from the
-        // room it has
-        var editorShown by remember { mutableStateOf(false) }
+        // Whether the list is on screen (not in a narrow window where the editor takes its place):
+        // the frame decides, from the room it has
         var listShown by remember { mutableStateOf(true) }
         FeedbackSnackbars(model, snackbar)
         // Une note masquée depuis (ici, dans l'éditeur ou par la synchro) : ses miniatures, lues
@@ -276,7 +275,6 @@ private fun WindowContent(
                     event,
                     model,
                     snackbar,
-                    editorShown = { editorShown },
                     listShown = { listShown },
                     onSearch = { searchRequest++ },
                 )
@@ -341,10 +339,7 @@ private fun WindowContent(
                         val withEditor =
                             notesShown && shown != null && (frame.sideBySide || !listInFront)
                         val withList = !withEditor || frame.sideBySide
-                        SideEffect {
-                            editorShown = withEditor
-                            listShown = notesShown && withList
-                        }
+                        SideEffect { listShown = notesShown && withList }
                         Row(modifier = Modifier.fillMaxSize()) {
                             NavigationMenu(model, devices, compact = frame.compactMenu)
                             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -536,13 +531,13 @@ private suspend fun Feedback.message(): String =
 
 /**
  * Les raccourcis de la fenêtre (patterns Ardoise du clavier physique) : Ctrl+F rechercher, Ctrl+N
- * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+A tout sélectionner, Suppr supprimer la sélection,
- * Ctrl+Z annuler la dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap fermer la sélection,
- * l'onglet affiché, vider la recherche ou revenir, Alt+← revenir. Ils viennent ici quand l'élément
- * qui a le focus ne les a pas pris : l'éditeur et un champ de texte gardent les touches qu'ils
- * utilisent (Échap, Ctrl+F dans l'éditeur).
+ * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+W fermer l'onglet affiché, Ctrl+Tab / Ctrl+Maj+Tab
+ * (ou Ctrl+Pg.Suiv / Ctrl+Pg.Préc) onglet suivant / précédent, Ctrl+A tout sélectionner, Suppr
+ * supprimer la sélection, Ctrl+Z annuler la dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap
+ * fermer la sélection, vider la recherche ou revenir (il ne ferme jamais un onglet), Alt+← revenir.
+ * Ils viennent ici quand l'élément qui a le focus ne les a pas pris : l'éditeur et un champ de
+ * texte gardent les touches qu'ils utilisent (Échap, Ctrl+F dans l'éditeur).
  *
- * @param editorShown whether the editor of the tab is on screen (beside the list or in its place)
  * @param listShown whether the list of the notes is on screen (not in a narrow window where the
  *   editor takes its place)
  */
@@ -550,7 +545,6 @@ private fun handleShortcut(
     event: KeyEvent,
     model: MainModel,
     snackbar: SnackbarHostState,
-    editorShown: () -> Boolean,
     listShown: () -> Boolean,
     onSearch: () -> Unit,
 ): Boolean {
@@ -558,6 +552,7 @@ private fun handleShortcut(
     val screen = model.screen.value
     val notesScreen = screen.hasNoteList
     val hasSelection = model.selection.value.isNotEmpty()
+    val hasTab = model.editors.active.value != null
     return when {
         event.isCtrlPressed && event.key == Key.F -> {
             model.startSearch(
@@ -571,11 +566,26 @@ private fun handleShortcut(
             true
         }
         event.isCtrlPressed && event.key == Key.N && notesScreen -> {
-            // From the archived notes or the bin: a new note of the overview. The tabs open stay
-            if (!model.hasNewNote(screen)) model.back()
-            val type = if (model.hasNewNote(model.screen.value)) model.fabType() else NoteType.NOTE
-            val other = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
-            model.newNote(if (event.isShiftPressed) other else type)
+            model.newNoteFromShortcut(other = event.isShiftPressed)
+            true
+        }
+        // The tabs of the editor (as a browser or an editor of code): close, next, previous
+        event.isCtrlPressed && event.key == Key.W && notesScreen && hasTab -> {
+            model.editors.closeActive()
+            true
+        }
+        event.isCtrlPressed &&
+            (event.key == Key.Tab && !event.isShiftPressed || event.key == Key.PageDown) &&
+            notesScreen &&
+            hasTab -> {
+            model.showTab(1)
+            true
+        }
+        event.isCtrlPressed &&
+            (event.key == Key.Tab && event.isShiftPressed || event.key == Key.PageUp) &&
+            notesScreen &&
+            hasTab -> {
+            model.showTab(-1)
             true
         }
         event.isCtrlPressed && event.key == Key.A && listShown() -> {
@@ -603,8 +613,6 @@ private fun handleShortcut(
         event.key == Key.Escape -> {
             when {
                 hasSelection -> model.clearSelection()
-                // Closes the tab shown (the editor gives Escape here when it has not the focus)
-                notesScreen && editorShown() -> model.editors.closeActive()
                 screen.hasSearch && model.keyword.value.isNotEmpty() -> model.setKeyword("")
                 else -> return model.back()
             }

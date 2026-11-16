@@ -30,7 +30,7 @@ scripts/sync-e2e.sh --usb --window
   `data/` (portefeuille) reste à part. Les tests lancent leur propre `dbus-daemon` (`TestBus`, sans les dossiers de services du
   système) : jamais d'icône de test sur le bureau.
 - **Fenêtre** : `Main.kt` (`runDesktop`) ouvre une fenêtre par `application {}` et la rouvre à chaque demande (`AppWindows`,
-  `AppRequest` : barre système, second lancement, `--new-note`, clic sur la notification d'un rappel) ; le verrou est gardé d'une
+  `AppRequest` : barre système, second lancement, `--new-note`, clic sur la notification d'un rappel) ; la note neuve ou celle du rappel s'ouvre dans un onglet directement (`MainModel.newNoteFromOutside`, `openReminderNote`), sans revenir en arrière dans les écrans ; le verrou est gardé d'une
   fenêtre à l'autre, une fenêtre fermée compte comme réduite (`lock.onWindowMinimized(true)`). Classe X11 des fenêtres
   `com.klaver.notes` (`--add-opens java.desktop/sun.awt.X11`, dans `run`, `launcher`, `captureWindow` et le paquet) : la barre des
   tâches de Plasma la relie à l'entrée du menu.

@@ -3,9 +3,12 @@ package com.klaver.notes.desktop.main
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.shared.model.NoteType
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
@@ -129,6 +132,33 @@ class MainScreenScreenshotTest {
     @Test
     fun labelsDark() =
         capture("Main_labels_dark", dark = true, waitFor = null) { it.open(Screen.Labels) }
+
+    /** The labels of the menu folded to their header (the one of the screen shown stays). */
+    @Test
+    fun labelsFoldedLight() =
+        capture(
+            "Main_labels_folded_light",
+            dark = false,
+            waitFor = MainTestData.id("Week-end à la mer"),
+            setUp = {
+                it.settings.set(AppSettings.LabelsFolded, true)
+                it.navigate(Screen.LabelNotes(SampleData.LABEL_TRAVEL))
+            },
+        )
+
+    /** The menu of a label of the menu (right click). */
+    @Test
+    fun labelMenuDark() =
+        capture(
+            "Main_label_menu_dark",
+            dark = true,
+            waitFor = meeting,
+            then = {
+                onNodeWithTag(NavigationTags.LABEL_PREFIX + SampleData.LABEL_IDEAS)
+                    .performMouseInput { rightClick() }
+                awaitText("Renommer")
+            },
+        )
 
     private fun capture(
         name: String,

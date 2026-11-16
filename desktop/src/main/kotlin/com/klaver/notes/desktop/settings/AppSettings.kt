@@ -95,6 +95,12 @@ object AppSettings {
     val LabelsHiddenInNavigation = stringSetSetting("labelsHiddenInNavigation")
 
     /**
+     * The labels of the menu on the left folded to their header (proper to the PC, nouveau design,
+     * sous-étape 07). Not exported: a state of the window, not a choice that Android has.
+     */
+    val LabelsFolded = booleanSetting("desktopLabelsFolded", false)
+
+    /**
      * The settings that "Export settings…", "Import settings…" and "Reset settings…" handle,
      * besides those of the sections ([SettingsSection.keys]).
      */
