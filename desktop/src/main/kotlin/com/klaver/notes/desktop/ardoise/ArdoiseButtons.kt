@@ -65,7 +65,9 @@ object ArdoiseProgressDefaults {
 
 /**
  * Le bouton Ardoise, en pilule (Button) : [text] est un verbe à l'infinitif (« Créer la liste »).
- * [loading] remplace l'icône par un indicateur et désactive le bouton.
+ * [loading] remplace l'icône par un indicateur et désactive le bouton. [compact] : marges de
+ * space-4 au lieu de space-5, pour un bouton de colonne ou de barre (« Nouvelle note » de la
+ * maquette).
  */
 @Composable
 fun ArdoiseButton(
@@ -78,6 +80,7 @@ fun ArdoiseButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     block: Boolean = false,
+    compact: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val height =
@@ -89,7 +92,8 @@ fun ArdoiseButton(
             .then(if (block) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = height)
             .then(if (loading) Modifier.semantics { stateDescription = loadingLabel } else Modifier)
-    val padding = PaddingValues(horizontal = ArdoiseDimens.space5)
+    val padding =
+        PaddingValues(horizontal = if (compact) ArdoiseDimens.space4 else ArdoiseDimens.space5)
     val isEnabled = enabled && !loading
     val content: @Composable () -> Unit = { ButtonContent(text, icon, loading) }
     when (variant) {
