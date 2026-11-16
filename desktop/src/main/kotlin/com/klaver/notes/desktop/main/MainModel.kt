@@ -970,6 +970,7 @@ class MainModel(
      * saved before it has some content.
      */
     fun newNote(type: NoteType) {
+        showNotes()
         val now = clock()
         val label = (screen.value as? Screen.LabelNotes)?.label
         val draft =
@@ -986,8 +987,49 @@ class MainModel(
         editors.openNew(draft)
     }
 
+    /**
+     * What an opening of the editor needs: a screen of notes, where the tabs are shown beside the
+     * list (a screen of the settings, of the devices or of the labels takes the place of both).
+     */
+    private fun showNotes() {
+        if (!screen.value.hasNoteList) navigate(Screen.Overview)
+    }
+
+    /**
+     * A new note asked from outside the window (the system tray, a second launch with
+     * `--new-note`), as Ctrl+N from the overview: in a tab, above a root screen (any other screen
+     * is left for the overview; the tabs open stay).
+     */
+    fun newNoteFromOutside() {
+        if (!screen.value.isRoot) navigate(Screen.Overview)
+        newNote(NoteType.NOTE)
+    }
+
+    /**
+     * Ctrl+N: a new note of the type of the button of the screen shown ([other]: the other type,
+     * Ctrl+Shift+N). From the archived notes or the bin, which have no such button, it is a new
+     * note of the overview. The tabs open stay.
+     */
+    fun newNoteFromShortcut(other: Boolean) {
+        if (!hasNewNote(screen.value)) back()
+        val type = if (hasNewNote(screen.value)) fabType() else NoteType.NOTE
+        val another = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
+        newNote(if (other) another else type)
+    }
+
+    /**
+     * Shows the tab [step] places after the one shown (-1: before it), around the ends (Ctrl+Tab,
+     * Ctrl+Page down); in a narrow window, the editor comes in front of the list.
+     */
+    fun showTab(step: Int) {
+        if (editors.tabs.value.isEmpty()) return
+        _listInFront.value = false
+        editors.activateNext(step)
+    }
+
     /** Opens [note] in a tab of the editor, or shows its tab if it is open already. */
     fun openNote(note: StoredNote) {
+        showNotes()
         clearSelection()
         _listInFront.value = false
         editors.open(note.id, note.note)
@@ -1009,9 +1051,10 @@ class MainModel(
     }
 
     /**
-     * Opens the note of the notification of a reminder (sous-étape 17), above a root screen; a
-     * hidden note once the hidden notes are unlocked, above them (Android: the notification of a
-     * hidden note asks for the lock of the screen).
+     * Opens the note of the notification of a reminder (sous-étape 17), in a tab, on a screen of
+     * notes (the overview if the screen shown has none); a hidden note once the hidden notes are
+     * unlocked, on their screen (Android: the notification of a hidden note asks for the lock of
+     * the screen).
      */
     fun openReminderNote(id: String) {
         scope.launch {
@@ -1022,7 +1065,8 @@ class MainModel(
             }
             if (stored.note.hidden) {
                 if (!lock.unlockHiddenNotes()) return@launch
-                open(Screen.HiddenNotes())
+                // Their screen shows the tab, as the entry of the menu does
+                if (screen.value !is Screen.HiddenNotes) navigate(Screen.HiddenNotes())
             }
             openNote(stored)
         }

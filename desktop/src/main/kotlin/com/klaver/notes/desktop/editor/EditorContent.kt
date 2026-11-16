@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -57,13 +60,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.klaver.notes.desktop.ardoise.ArdoiseAddChip
+import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseLabelChip
+import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseTooltip
+import com.klaver.notes.desktop.ardoise.LocalArdoiseColors
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseSurfaceEdge
 import com.klaver.notes.desktop.resources.Res
@@ -80,6 +87,7 @@ import com.klaver.notes.desktop.resources.note
 import com.klaver.notes.desktop.resources.note_dates
 import com.klaver.notes.desktop.resources.open_link
 import com.klaver.notes.desktop.resources.open_note
+import com.klaver.notes.desktop.resources.remove_label
 import com.klaver.notes.desktop.resources.remove_link
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -375,7 +383,7 @@ private fun LinkBubble(
  * reminder of the note (sous-étape 17), comes first. Not editable in the bin. On a colour
  * ([tonal]), the labels are a wash of the [ink] of the note.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 internal fun LabelTags(
     labels: List<String>,
@@ -384,6 +392,10 @@ internal fun LabelTags(
     editable: Boolean,
     onOpen: () -> Unit,
     reminder: (@Composable () -> Unit)? = null,
+    /** Takes a label away (the menu of its chip, a right click), with "Undo". */
+    onRemove: (String) -> Unit = {},
+    /** The colours of the window, for the menu of a chip (the chips have those of the note). */
+    menuColors: ArdoiseColors = ArdoiseTheme.colors,
 ) {
     if (labels.isEmpty() && !editable && reminder == null) return
     FlowRow(
@@ -399,20 +411,44 @@ internal fun LabelTags(
     ) {
         reminder?.invoke()
         labels.forEach { label ->
-            if (tonal) {
-                ArdoiseLabelChip(
-                    label,
-                    onClick = if (editable) onOpen else null,
-                    containerColor = ink.copy(alpha = TAG_ALPHA),
-                    contentColor = ink,
-                    modifier = Modifier.testTag(EDITOR_LABEL_TAG + label),
-                )
-            } else {
-                ArdoiseLabelChip(
-                    label,
-                    onClick = if (editable) onOpen else null,
-                    modifier = Modifier.testTag(EDITOR_LABEL_TAG + label),
-                )
+            var menu by remember { mutableStateOf(false) }
+            Box(
+                modifier =
+                    Modifier.onPointerEvent(PointerEventType.Press) { event ->
+                        if (editable && event.buttons.isSecondaryPressed) menu = true
+                    }
+            ) {
+                if (tonal) {
+                    ArdoiseLabelChip(
+                        label,
+                        onClick = if (editable) onOpen else null,
+                        containerColor = ink.copy(alpha = TAG_ALPHA),
+                        contentColor = ink,
+                        modifier = Modifier.testTag(EDITOR_LABEL_TAG + label),
+                    )
+                } else {
+                    ArdoiseLabelChip(
+                        label,
+                        onClick = if (editable) onOpen else null,
+                        modifier = Modifier.testTag(EDITOR_LABEL_TAG + label),
+                    )
+                }
+                CompositionLocalProvider(LocalArdoiseColors provides menuColors) {
+                    ArdoiseDropdownMenu(
+                        expanded = menu,
+                        onDismissRequest = { menu = false },
+                        groups =
+                            listOf(
+                                listOf(
+                                    ArdoiseMenuItem(
+                                        stringResource(Res.string.remove_label),
+                                        { onRemove(label) },
+                                        ArdoiseIcons.Close,
+                                    )
+                                )
+                            ),
+                    )
+                }
             }
         }
         if (editable) {

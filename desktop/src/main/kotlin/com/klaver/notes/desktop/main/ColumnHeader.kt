@@ -45,6 +45,8 @@ import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SortDirection
+import com.klaver.notes.desktop.editor.shortcut
+import com.klaver.notes.desktop.editor.withShortcut
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.archived_chip
 import com.klaver.notes.desktop.resources.color
@@ -205,11 +207,11 @@ private fun ScreenButton(model: MainModel, screen: Screen, onEmptyBin: () -> Uni
                 Screen.HiddenNotes() -> hiddenType
                 else -> NoteType.NOTE
             }
+        val label =
+            stringResource(if (type == NoteType.LIST) Res.string.new_list else Res.string.new_note)
         ArdoiseButton(
-            text =
-                stringResource(
-                    if (type == NoteType.LIST) Res.string.new_list else Res.string.new_note
-                ),
+            text = label,
+            tooltip = withShortcut(label, shortcut("N")),
             onClick = { model.newNote(type) },
             icon = if (type == NoteType.LIST) NotesIcons.Checkbox else NotesIcons.Edit,
             compact = true,

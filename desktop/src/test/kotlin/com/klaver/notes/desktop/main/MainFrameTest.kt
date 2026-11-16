@@ -170,9 +170,9 @@ class MainFrameTest {
             assertEquals(tab, model.editors.active.value)
         }
 
-    /** Escape closes the tab shown; "Back" (Alt+←) changes the screen only. */
+    /** Ctrl+W closes the tab shown; "Back" (Alt+←) changes the screen only; Escape leaves it. */
     @Test
-    fun escapeClosesTheTabShownAndBackLeavesItOpen() =
+    fun ctrlWClosesTheTabShownAndBackAndEscapeLeaveItOpen() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = showMainWindow(data)
             awaitCard(meeting)
@@ -188,7 +188,11 @@ class MainFrameTest {
             waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.Overview }
             assertNotNull(model.editors.active.value)
             onNodeWithTag(EDITOR_TITLE_TAG).assertIsDisplayed()
+            // Escape: nothing to close, the tab stays
             root.performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+            assertNotNull(model.editors.active.value)
+            root.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.W) } }
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
             onAllNodesWithTag(EDITOR_TITLE_TAG).assertCountEquals(0)
             assertEquals(Screen.Overview, model.screen.value)
@@ -240,10 +244,14 @@ class MainFrameTest {
             awaitNoCard(suitcase)
             assertEquals(2, model.editors.tabs.value.size)
             // Its tab closed: the one before it (in front); closed too, the list
-            onNodeWithTag(APP_ROOT_TAG).performKeyInput { pressKey(Key.Escape) }
+            onNodeWithTag(APP_ROOT_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.W) }
+            }
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.tabs.value.size == 1 }
             awaitTag(EDITOR_TITLE_TAG)
-            onNodeWithTag(APP_ROOT_TAG).performKeyInput { pressKey(Key.Escape) }
+            onNodeWithTag(APP_ROOT_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.W) }
+            }
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
             awaitCard(suitcase)
             assertNull(model.editors.active.value)

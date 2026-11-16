@@ -24,8 +24,11 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   (`MainModel.listInFront` : une entrée du menu, « Retour » ou une recherche remettent la liste devant, une note ouverte
   l'éditeur). Fenêtre de 1 280 × 680 dp à l'ouverture (`Main.kt`, et `WINDOW_WIDTH` des tests).
 - **Menu** (`NavigationMenu`, composants `ArdoiseNavRow` / `ArdoiseDeviceRow` / `ArdoiseNavSectionHeader`, tags
-  `NavigationTags`) : Notes, Listes (compteurs `OverviewSummary.counts`), Rappels (`reminderCount`) ; « Libellés » avec le bouton
-  « Modifier les libellés » (`Screen.Labels`) puis une ligne par étiquette (compteur `labelCounts`) ; en bas Archivées,
+  `NavigationTags`) : Notes, Listes (compteurs `OverviewSummary.counts`), Rappels (`reminderCount`) ; « Libellés » avec trois
+  boutons (« Nouveau libellé » : dialogue de `LabelDialogs`, partagé avec `LabelsScreen` ; « Modifier les libellés » :
+  `Screen.Labels` ; replier / déplier : `AppSettings.LabelsFolded`, clé `desktopLabelsFolded` propre au PC, non exportée, la
+  ligne de l'écran affiché reste visible) puis une ligne par étiquette (compteur `labelCounts` ; clic droit ou Maj+F10 / touche
+  Menu : menu « Renommer », « Masquer de l'accueil », « Modifier les libellés », « Supprimer » avec confirmation) ; en bas Archivées,
   Corbeille, Notes masquées (mot de passe), Paramètres, puis une ligne par appareil appairé (état court, ouvre
   `Screen.Devices` ; « Appareils » tant qu'aucun ne l'est ; aucune sans synchro). La ligne de l'écran affiché est
   sélectionnée.
@@ -63,10 +66,18 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 - **Options d'affichage** (`DisplayOptions` : grille ou liste, tri ; onglets) : gardées dans les réglages (`AppSettings`), aux
   valeurs par défaut d'Android (grille sur le PC) ; `CardOptions` des cartes fixes, comme sur Android.
 - **Raccourcis** (`App.kt`, `handleShortcut` ; l'éditeur et les champs gardent ceux qu'ils utilisent) : Ctrl+F, Ctrl+N
-  (Ctrl+Maj+N : l'autre type), Ctrl+A, Suppr, Ctrl+Z (« Annuler » du snackbar), Ctrl+1 / Ctrl+2 (Notes / Listes, depuis tout
-  écran ; dans les notes masquées, les leurs), Échap (sélection, puis onglet affiché, puis recherche, puis `back()`), Alt+←,
-  Ctrl+Q (quitter, `Main.kt`). Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic
-  sélectionne une plage.
+  (Ctrl+Maj+N : l'autre type ; `MainModel.newNoteFromShortcut`), **Ctrl+W** (ferme l'onglet affiché), **Ctrl+Tab / Ctrl+Maj+Tab**
+  ou **Ctrl+Pg.Suiv / Ctrl+Pg.Préc** (onglet suivant / précédent, en faisant le tour : `MainModel.showTab`) sur un écran de
+  notes qui a un onglet, Ctrl+A, Suppr, Ctrl+Z (« Annuler » du snackbar), Ctrl+1 / Ctrl+2 (Notes / Listes, depuis tout écran ;
+  dans les notes masquées, les leurs), Échap (sélection, puis recherche, puis `back()` ; **jamais un onglet**), Alt+←,
+  Ctrl+Q (quitter, `Main.kt`). Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic sélectionne une plage, clic du milieu sur
+  un onglet le ferme. Les infobulles disent le raccourci (« Nouvelle note (Ctrl+N) », « Fermer « titre » (Ctrl+W) » sur
+  l'onglet affiché).
+- **Ouvertures depuis l'extérieur** (`Main.kt` : barre système, second lancement `--new-note`, `--open-note`, clic sur la
+  notification d'un rappel) : sans `back()`, directement sur le modèle (`MainModel.newNoteFromOutside`, `openReminderNote`) ;
+  un écran sans liste de notes (réglages, appareils, étiquettes) cède la place à la vue d'ensemble (`showNotes`, les onglets
+  ouverts restent), un écran racine (une étiquette) est gardé ; la note d'un rappel masquée demande le mot de passe puis
+  s'ouvre sur l'écran des notes masquées.
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
   l'interface (`Thumbnails`) ; celles d'une note masquée ne sont jamais gardées en mémoire (oubliées dès que la note est masquée,
   `NotesDatabase.hiddenImages`). Détails : `archive/app-linux-synchro/09-desktop-ecran-principal.md`.

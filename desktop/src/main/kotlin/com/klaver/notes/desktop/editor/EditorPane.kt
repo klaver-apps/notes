@@ -59,6 +59,7 @@ private fun EditorTabBar(model: MainModel, shown: EditorTab) {
             val note = tab.note
             val title = tabTitle(note, isNew = tab.noteId == null)
             val selected = tab.key == shown.key
+            val closeLabel = stringResource(Res.string.desktop_close_tab, title)
             ArdoiseTab(
                 title = title,
                 icon =
@@ -66,7 +67,9 @@ private fun EditorTabBar(model: MainModel, shown: EditorTab) {
                 selected = selected,
                 onSelect = { model.editors.activate(tab) },
                 onClose = { model.editors.close(tab) },
-                closeLabel = stringResource(Res.string.desktop_close_tab, title),
+                closeLabel = closeLabel,
+                closeTooltip =
+                    if (selected) withShortcut(closeLabel, shortcut("W")) else closeLabel,
                 containerColor = noteColor(note.color, colors.isDark, colors.surface),
                 first = index == 0,
                 modifier =

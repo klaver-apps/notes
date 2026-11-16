@@ -271,7 +271,7 @@ class MainScreenTest {
                 withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.N) } }
             }
             assertEquals(NoteType.NOTE, model.editors.active.value!!.note.type)
-            root.performKeyInput { pressKey(Key.Escape) }
+            root.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.W) } }
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
             assertEquals(Screen.Overview, model.screen.value)
             // Ctrl+A selects every list, Escape ends the selection

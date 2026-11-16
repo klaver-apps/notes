@@ -25,7 +25,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "remi
   arrêtée est notifiée au lancement si elle a moins d'un jour (« Rappel manqué ») ; un rappel déjà passé quand le PC l'apprend
   n'est jamais notifié ; seules les notes du dossier Notes notifient ; une notification que le bureau ne peut pas montrer est
   retentée. `reminders.properties` du dossier de données garde jusqu'où l'app a regardé.
-- **Note masquée** : notification sans rien d'elle ; le clic demande le mot de passe puis ouvre la note. Écrire des rappels ne date
+- **Note masquée** : notification sans rien d'elle ; le clic demande le mot de passe puis ouvre la note dans un onglet de l'écran des notes masquées (une note non masquée : dans un onglet, sur l'écran de notes affiché, ou sur la vue d'ensemble si l'écran n'a pas de liste). Écrire des rappels ne date
   jamais la note (`MainModel.setReminders`, comme `updateReminders` d'Android).
 - **Jamais de vraie notification dans un test** : faux notifieur ou `dbus-daemon` privé avec un faux serveur (`TestBus`,
   `scripts/e2e-desktop/fake_notifications.py`). L'APK installé par adb n'a ni l'autorisation des notifications ni celle de l'alarme

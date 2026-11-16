@@ -35,6 +35,19 @@ internal constructor(
     /** The note as the tab has it now. */
     val note: Note
         get() = state.note
+
+    private var textFocusRequested = false
+
+    /** Asks the editor, when it is shown, to give the focus to the text of the note. */
+    internal fun requestTextFocus(requested: Boolean = true) {
+        textFocusRequested = requested
+    }
+
+    /**
+     * Whether the tab was shown again since the editor last read this (a tab chosen, not a note
+     * just opened): its text takes the focus, to be typed in at once. Read once.
+     */
+    fun takeTextFocusRequest(): Boolean = textFocusRequested.also { textFocusRequested = false }
 }
 
 /**
@@ -140,6 +153,7 @@ class EditorTabs(
             if (left === tab) return
             // Leaving a tab saves it, without waiting for the moment after its last change
             left?.state?.saveNow()
+            tab.requestTextFocus()
             recent.remove(tab)
             recent.add(tab)
             show(tab)
@@ -223,6 +237,8 @@ class EditorTabs(
     private fun add(tab: EditorTab) {
         _tabs.value += tab
         activate(tab)
+        // A note just opened is not "chosen": the editor decides what takes the focus
+        tab.requestTextFocus(false)
     }
 
     private fun show(tab: EditorTab?) {

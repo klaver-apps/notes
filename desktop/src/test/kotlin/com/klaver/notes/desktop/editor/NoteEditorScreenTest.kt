@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -439,7 +440,7 @@ class NoteEditorScreenTest {
         }
 
     @Test
-    fun escapeClosesTheColoursThenTheEditor() =
+    fun escapeClosesTheColoursThenTakesTheKeyboardOutOfTheTextAndNeverClosesTheTab() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = open(meeting)
             onNodeWithContentDescription("Modifier la couleur").performClick()
@@ -451,7 +452,13 @@ class NoteEditorScreenTest {
                 onAllNodesWithTag(EDITOR_COLOR_ROW_TAG).fetchSemanticsNodes().isEmpty()
             }
             assertEquals(meeting, model.editors.active.value?.noteId)
+            // The text lets go of the keyboard; the tab is still there, its "×" closes it
             onNodeWithTag(EDITOR_BODY_TAG).performKeyInput { pressKey(Key.Escape) }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                runCatching { onNodeWithTag(EDITOR_BODY_TAG).assertIsNotFocused() }.isSuccess
+            }
+            assertEquals(meeting, model.editors.active.value?.noteId)
+            closeShownTab()
             waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value == null }
             assertEquals(Screen.Overview, model.screen.value)
         }
@@ -463,8 +470,11 @@ class NoteEditorScreenTest {
             awaitCard(meeting)
             onNodeWithTag(NEW_NOTE_TAG).performClick()
             awaitTag(EDITOR_BODY_TAG)
-            // Ready to be written: the text has the focus
-            onNodeWithTag(EDITOR_BODY_TAG).assertIsFocused()
+            // Ready to be written, from its title
+            waitUntil(timeoutMillis = TIMEOUT) {
+                runCatching { onNodeWithTag(EDITOR_TITLE_TAG).assertIsFocused() }.isSuccess
+            }
+            onNodeWithTag(EDITOR_BODY_TAG).assertIsNotFocused()
             onNodeWithTag(EDITOR_BODY_TAG).performTextInput("a")
             onNodeWithTag(EDITOR_TITLE_TAG).performTextReplacement("Idée  ")
             leave(model)

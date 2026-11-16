@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -41,6 +42,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -60,8 +63,10 @@ import androidx.compose.ui.unit.dp
  * son panneau), titre en semibold ; l'inactif est plus bas d'un trait, fond hover, et surface-high
  * au survol. Bord line en haut et sur les côtés, coins hauts radius-sm. [first] : l'onglet touche
  * le bord gauche de la barre, sans bord ni coin à gauche. L'onglet actif se fait voir dans une
- * barre qui défile.
+ * barre qui défile. Un clic du milieu sur l'onglet le ferme ; [closeTooltip] : l'infobulle du
+ * bouton de fermeture (avec son raccourci), [closeLabel] reste son nom accessible.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ArdoiseTab(
     title: String,
@@ -73,6 +78,7 @@ fun ArdoiseTab(
     modifier: Modifier = Modifier,
     containerColor: Color = ArdoiseTheme.colors.surface,
     first: Boolean = false,
+    closeTooltip: String = closeLabel,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -111,7 +117,10 @@ fun ArdoiseTab(
                 .clip(shape)
                 .background(container)
                 .tabBorder(colors.line, radius, first)
-                .hoverable(source),
+                .hoverable(source)
+                .onPointerEvent(PointerEventType.Press) { event ->
+                    if (event.buttons.isTertiaryPressed) onClose()
+                },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -147,6 +156,7 @@ fun ArdoiseTab(
         ArdoiseMiniButton(
             icon = ArdoiseIcons.Close,
             label = closeLabel,
+            tooltip = closeTooltip,
             onClick = onClose,
             modifier = Modifier.padding(end = ArdoiseDimens.space2),
             tint = colors.inkSecondary,

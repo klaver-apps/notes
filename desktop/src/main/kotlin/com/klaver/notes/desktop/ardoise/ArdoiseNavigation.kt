@@ -278,9 +278,9 @@ fun ArdoiseSectionCaption(text: String, modifier: Modifier = Modifier, icon: Ima
 
 /**
  * Petit bouton icône carré de control-xs (`.mini`, et `.x` pour fermer un onglet) : [label] est son
- * nom accessible et son infobulle. Sans fond au repos ; au survol, fond hover et icône en
- * [hoverTint]. [tint] : l'icône au repos (ink-tertiary pour un `.mini`, ink-secondary pour un
- * `.x`).
+ * nom accessible et son infobulle ([tooltip] : une autre infobulle, avec le raccourci du bouton).
+ * Sans fond au repos ; au survol, fond hover et icône en [hoverTint]. [tint] : l'icône au repos
+ * (ink-tertiary pour un `.mini`, ink-secondary pour un `.x`).
  */
 @Composable
 fun ArdoiseMiniButton(
@@ -291,12 +291,13 @@ fun ArdoiseMiniButton(
     enabled: Boolean = true,
     tint: Color = ArdoiseTheme.colors.inkTertiary,
     hoverTint: Color = ArdoiseTheme.colors.inkSecondary,
+    tooltip: String = label,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val shape = ArdoiseShapes.small
-    ArdoiseTooltip(label) {
+    ArdoiseTooltip(tooltip) {
         Row(
             modifier =
                 modifier

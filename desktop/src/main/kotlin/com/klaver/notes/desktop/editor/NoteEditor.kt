@@ -158,7 +158,7 @@ private data class NotePick(val link: StyleRun?)
  * the items of a list ([ListEditor], sous-étape 11), and the attachments (images above the dates,
  * files under the title, recordings at the end). The whole panel has the colour of the note.
  *
- * The note is saved as it changes and when its tab is left or closed (its "×", Escape); see
+ * The note is saved as it changes and when its tab is left or closed (its "×", Ctrl+W); see
  * [NoteEditorState]. The editor of the note lives in its [tab] ([EditorTabs]), not here: it goes on
  * (saves, changes of the database merged) while another tab is shown.
  */
@@ -168,10 +168,13 @@ fun NoteEditor(model: MainModel, tab: EditorTab, attachments: NoteAttachments? =
     val state = tab.state
     // A note not created yet when its tab is shown is ready to be written
     val newNote = remember(tab) { state.id == null }
+    // A tab chosen again (clicked, Ctrl+Tab): its text is ready to be typed in
+    val focusText = remember(tab) { tab.takeTextFocusRequest() }
     NoteEditorScreen(
         state,
         model,
         newNote,
+        focusText,
         scope,
         attachments,
         onClose = { model.editors.close(tab) },
@@ -183,9 +186,10 @@ private fun NoteEditorScreen(
     state: NoteEditorState,
     model: MainModel,
     newNote: Boolean,
+    focusText: Boolean,
     scope: CoroutineScope,
     attachments: NoteAttachments?,
-    /** Closes the tab of the note (Escape, a note moved, hidden or deleted for good). */
+    /** Closes the tab of the note (a note moved, hidden or deleted for good). */
     onClose: () -> Unit,
 ) {
     val colors = ArdoiseTheme.colors
@@ -219,6 +223,8 @@ private fun NoteEditorScreen(
     val bodyFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
     var bodyFocused by remember { mutableStateOf(false) }
+    // The focus is in a field of the note (title, text, an item), not on the editor itself
+    var inField by remember { mutableStateOf(false) }
     var colorsOpen by remember { mutableStateOf(false) }
     var linkRequest by remember { mutableStateOf<LinkRequest?>(null) }
     var notePick by remember { mutableStateOf<NotePick?>(null) }
@@ -340,15 +346,26 @@ private fun NoteEditorScreen(
         val shift = event.isShiftPressed
         return when {
             event.key == Key.Escape -> {
+                // Escape does not close the tab (its "×" or Ctrl+W does): it closes the search or
+                // the
+                // colours, then takes the keyboard out of the text, back to the window (a second
+                // Escape clears the selection or the search of the list)
                 when {
                     state.searchQuery != null -> {
                         state.closeSearch()
                         focus(EditorField.BODY)
+                        true
                     }
-                    colorsOpen -> colorsOpen = false
-                    else -> leave()
+                    colorsOpen -> {
+                        colorsOpen = false
+                        true
+                    }
+                    inField -> {
+                        focus(null)
+                        true
+                    }
+                    else -> false
                 }
-                true
             }
             ctrl && event.key == Key.Z && !shift -> {
                 state.undo()?.let(::focus)
@@ -401,14 +418,16 @@ private fun NoteEditorScreen(
     }
 
     LaunchedEffect(Unit) {
-        // After the window gave the focus to its content: a new note is ready to be written (a
-        // list: its first item, which takes the focus itself), as Android; a note opened is read
-        // (no cursor), the editor has the focus for its shortcuts
+        // After the window gave the focus to its content: a new note is ready to be written, from
+        // its title (a list: its first item, which takes the focus itself); a tab chosen again
+        // gives its text the focus (a list: the editor itself); a note opened is read (no
+        // cursor), the editor has the focus for its shortcuts
         withFrameNanos {}
         when {
             state.list?.focusRequest != null || state.list?.focusedId != null -> Unit
-            !newNote -> focus(null)
-            note.type == NoteType.NOTE -> focus(EditorField.BODY)
+            newNote -> if (note.type == NoteType.NOTE) focus(EditorField.TITLE)
+            focusText && note.type == NoteType.NOTE -> focus(EditorField.BODY)
+            else -> focus(null)
         }
     }
 
@@ -469,6 +488,7 @@ private fun NoteEditorScreen(
                         .background(background)
                         .onPreviewKeyEvent(::onKey)
                         .focusRequester(editorFocus)
+                        .onFocusChanged { inField = it.hasFocus && !it.isFocused }
                         .focusable()
                         .fileDropTarget(
                             enabled = controller != null && editable,
@@ -620,6 +640,8 @@ private fun NoteEditorScreen(
                                     tonal = !isDefaultColor,
                                     editable = editable,
                                     onOpen = { labelsDialog = true },
+                                    onRemove = state::removeLabel,
+                                    menuColors = colors,
                                     reminder =
                                         if (note.reminders.isNotEmpty()) {
                                             {
