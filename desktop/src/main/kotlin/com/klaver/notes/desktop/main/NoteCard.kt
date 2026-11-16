@@ -1,25 +1,30 @@
 package com.klaver.notes.desktop.main
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -34,6 +39,9 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -43,25 +51,28 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.klaver.notes.desktop.ardoise.ArdoiseCard
 import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoisePill
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
+import com.klaver.notes.desktop.ardoise.ArdoiseTag
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
+import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.StoredNote
+import com.klaver.notes.desktop.editor.formatElapsed
 import com.klaver.notes.desktop.editor.richText
 import com.klaver.notes.desktop.editor.toStyleRuns
 import com.klaver.notes.desktop.reminders.formatReminderDate
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.attachments_count
+import com.klaver.notes.desktop.resources.audio_recordings
 import com.klaver.notes.desktop.resources.cant_load_image
 import com.klaver.notes.desktop.resources.checked_items_progress
 import com.klaver.notes.desktop.resources.creation_date
@@ -88,14 +99,21 @@ import org.jetbrains.compose.resources.stringResource
 /** Tag of the card of a note, followed by its identity, for the tests. */
 const val NOTE_CARD_TAG = "note-card-"
 
+/** Semantics of a card: `true` when its note is the one of the tab shown (tests). */
+internal val OpenNoteKey = SemanticsPropertyKey<Boolean>("OpenNote")
+private var SemanticsPropertyReceiver.openNote by OpenNoteKey
+
 /**
- * The card of a note, as `BaseNoteVH` of Notes Android: its first image, its title, the beginning
- * of its text or of its list (with the progress of the list), its labels, its files and, if the
- * cards show it, the date of the sort. In the colour of the note; selected: accent outline and
- * check mark, the other cards dimmed while selecting.
+ * The card of a note (maquette, `.card`): its thumbnails at the top, its title, the beginning of
+ * its text or of its list (with the progress of the list), its pills (reminder, recordings, files),
+ * its labels and, if the cards show it, the date of the sort. In the colour of the note, with a
+ * [ArdoiseDimens.lineWidth] outline of `lineStrong` under the mouse; selected, or [open] in the tab
+ * shown: an accent outline (selected: and a check mark, the other cards dimmed while selecting).
  *
  * @param keyword the searched text: the card shows the part of the note that has it, highlighted
  * @param onSecondaryClick right click (selects, as the long press on Android)
+ * @param open the note is the one of the tab of the editor that is shown
+ * @param maxThumbs thumbnails side by side at the top of the card (two in a grid, three in a list)
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -108,8 +126,10 @@ fun NoteCard(
     modifier: Modifier = Modifier,
     keyword: String = "",
     selected: Boolean = false,
+    open: Boolean = false,
     selectionActive: Boolean = false,
     thumbnails: Thumbnails? = null,
+    maxThumbs: Int = GRID_THUMBS,
     /** The time the reminder of the card is seen at (sous-étape 17): past, it is struck through. */
     now: Long = System.currentTimeMillis(),
 ) {
@@ -118,7 +138,18 @@ fun NoteCard(
     val background = noteColor(note.color, colors.isDark, colors.surface)
     val ink = remember(background, colors) { noteInk(background, note.color, colors) }
     val selectedText = stringResource(Res.string.selected)
-    ArdoiseCard(
+    val shape = ArdoiseShapes.large
+    val source = remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
+    val outline =
+        when {
+            selected || open -> BorderStroke(ArdoiseDimens.controlBorder, colors.accent)
+            hovered -> BorderStroke(ArdoiseDimens.lineWidth, colors.lineStrong)
+            colors.isHighContrast -> BorderStroke(ArdoiseDimens.lineWidth, colors.surfaceEdge)
+            else -> null
+        }
+    val withImages = note.images.isNotEmpty() && !options.hideImages && thumbnails != null
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
@@ -126,36 +157,50 @@ fun NoteCard(
                 .testTag(NOTE_CARD_TAG + stored.id)
                 .semantics {
                     this.selected = selected
+                    openNote = open
                     if (selected) stateDescription = selectedText
                 }
                 .onPointerEvent(PointerEventType.Press) { event ->
                     if (event.buttons.isSecondaryPressed) onSecondaryClick()
-                },
-        containerColor = background,
-        contentColor = ink,
-        selected = selected,
-        onClick = onClick,
-        contentPadding = PaddingValues(bottom = CARD_BOTTOM_PADDING),
-    ) {
-        Box {
-            Column {
-                if (note.images.isNotEmpty() && !options.hideImages && thumbnails != null) {
-                    CardImage(note, thumbnails, ink)
                 }
+                .ardoiseFocusRing(colors, shape)
+                .clip(shape)
+                .background(background)
+                .hoverable(source)
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+    ) {
+        Column {
+            if (withImages && thumbnails != null) CardThumbs(note, thumbnails, ink, maxThumbs)
+            Column(
+                modifier =
+                    Modifier.padding(horizontal = ArdoiseDimens.space4)
+                        .padding(
+                            top = if (withImages) ArdoiseDimens.space2 else ArdoiseDimens.space3,
+                            bottom = ArdoiseDimens.space3,
+                        ),
+                verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+            ) {
                 CardContent(note, options, sortBy, keyword, ink, now)
             }
-            if (selected) {
-                Icon(
-                    ArdoiseIcons.CheckCircle,
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier =
-                        Modifier.align(Alignment.TopEnd)
-                            .padding(ArdoiseDimens.space2)
-                            .size(ArdoiseDimens.iconSmall)
-                            .background(background, ArdoiseShapes.extraLarge),
-                )
-            }
+        }
+        // Over the thumbnails: the outline is not covered by them
+        if (outline != null) Box(Modifier.matchParentSize().border(outline, shape))
+        if (selected) {
+            Icon(
+                ArdoiseIcons.CheckCircle,
+                contentDescription = null,
+                tint = colors.accent,
+                modifier =
+                    Modifier.align(Alignment.TopEnd)
+                        .padding(ArdoiseDimens.space2)
+                        .size(ArdoiseDimens.iconSmall)
+                        .background(background, ArdoiseShapes.extraLarge),
+            )
         }
     }
 }
@@ -172,30 +217,43 @@ internal fun noteInk(background: Color, color: String, colors: ArdoiseColors): C
 /** The image shown on a card (tests). */
 const val CARD_IMAGE_TAG = "card-image"
 
+/**
+ * The thumbnails at the top of a card (`.thumbs`): the first [maxThumbs] images side by side, as
+ * high as `cardImageHeight`, to the edges of the card; "N" on the last one when there are more.
+ */
 @Composable
-private fun CardImage(note: Note, thumbnails: Thumbnails, ink: Color) {
-    val first = note.images.first()
-    val count = note.images.size
+private fun CardThumbs(note: Note, thumbnails: Thumbnails, ink: Color, maxThumbs: Int) {
+    val shown = note.images.take(maxThumbs)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(ArdoiseDimens.cardImageHeight),
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+    ) {
+        shown.forEachIndexed { index, image ->
+            val last = index == shown.lastIndex
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                CardThumb(thumbnails, image.localName, hidden = note.hidden, ink)
+                if (last && note.images.size > shown.size) {
+                    ImageCount(note.images.size, Modifier.align(Alignment.BottomEnd))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardThumb(thumbnails: Thumbnails, name: String, hidden: Boolean, ink: Color) {
     // The image of a hidden note is never kept by the cache: nothing of it stays in memory once
     // its card is gone (they are locked again)
-    when (val result = rememberThumbnail(thumbnails, first.localName, keep = !note.hidden)) {
+    when (val result = rememberThumbnail(thumbnails, name, keep = !hidden)) {
         is Thumbnails.Result.Loaded ->
-            Box(
-                modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_RATIO).testTag(CARD_IMAGE_TAG)
-            ) {
-                Image(
-                    bitmap = result.image,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (count > 1) ImageCount(count, Modifier.align(Alignment.BottomStart))
-            }
+            Image(
+                bitmap = result.image,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().testTag(CARD_IMAGE_TAG),
+            )
         Thumbnails.Result.Missing ->
-            Box(
-                modifier = Modifier.fillMaxWidth().height(BROKEN_IMAGE_HEIGHT),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
                     ArdoiseIcons.BrokenImage,
                     contentDescription = stringResource(Res.string.cant_load_image),
@@ -203,11 +261,11 @@ private fun CardImage(note: Note, thumbnails: Thumbnails, ink: Color) {
                 )
             }
         // Read: the place of the image is kept, the card does not jump
-        null -> Box(modifier = Modifier.fillMaxWidth().aspectRatio(IMAGE_RATIO))
+        null -> Box(modifier = Modifier.fillMaxSize())
     }
 }
 
-/** "3" on the image, always light on a dark background, as Android. */
+/** "3" on the last thumbnail, always light on a dark background, as Android. */
 @Composable
 private fun ImageCount(count: Int, modifier: Modifier) {
     val description = pluralStringResource(Res.plurals.images_count, count, count)
@@ -231,6 +289,7 @@ private fun ImageCount(count: Int, modifier: Modifier) {
     }
 }
 
+/** The blocks of a card, one under the other (the column that holds them spaces them). */
 @Composable
 private fun CardContent(
     note: Note,
@@ -262,15 +321,8 @@ private fun CardContent(
             color = ink,
             maxLines = options.maxTitleLines,
             overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier.padding(
-                    start = ArdoiseDimens.space4,
-                    end = ArdoiseDimens.space4,
-                    top = ArdoiseDimens.space3,
-                ),
         )
     }
-    val contentTop = if (hasTitle) ArdoiseDimens.space1 else ArdoiseDimens.space3
     when (note.type) {
         NoteType.NOTE ->
             if (note.body.isNotEmpty() && (options.maxLines > 0 || !hasTitle)) {
@@ -288,12 +340,6 @@ private fun CardContent(
                     color = ink,
                     maxLines = if (options.maxLines < 1) 1 else options.maxLines,
                     overflow = TextOverflow.Ellipsis,
-                    modifier =
-                        Modifier.padding(
-                            start = ArdoiseDimens.space4,
-                            end = ArdoiseDimens.space4,
-                            top = contentTop,
-                        ),
                 )
             }
         NoteType.LIST ->
@@ -301,112 +347,101 @@ private fun CardContent(
                 CardList(note, options, keyword, hasTitle, bodySize.value, metaSize.value, ink)
             }
     }
-    if (!options.hideLabels && note.labels.isNotEmpty()) {
-        CardLabels(note.labels, metaSize.value, ink)
-    }
+    CardPills(note, ink, now)
     val date =
         when (sortBy) {
             NoteSortBy.CREATION_DATE -> Res.string.creation_date to note.timestamp
             NoteSortBy.MODIFIED_DATE -> Res.string.modified_date to note.modifiedTimestamp
             else -> null
         }
-    val showDate = options.showDate && date != null
-    val showReminder = note.reminders.isNotEmpty()
-    if (note.files.isNotEmpty() || showDate || showReminder) {
-        Row(
-            modifier =
-                Modifier.padding(
-                    start = ArdoiseDimens.space4,
-                    end = ArdoiseDimens.space4,
-                    top = ArdoiseDimens.space2,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (note.files.isNotEmpty()) {
-                val description =
-                    pluralStringResource(
-                        Res.plurals.attachments_count,
-                        note.files.size,
-                        note.files.size,
-                    )
-                Row(
-                    modifier =
-                        Modifier.heightIn(min = ArdoiseDimens.icon).semantics(
-                            mergeDescendants = true
-                        ) {
-                            contentDescription = description
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
-                ) {
-                    Icon(
-                        ArdoiseIcons.AttachFile,
-                        contentDescription = null,
-                        tint = secondary,
-                        modifier = Modifier.size(META_ICON),
-                    )
-                    Text(
-                        text = note.files.size.toString(),
-                        style = styles.caption.copy(fontSize = metaSize),
-                        color = secondary,
-                    )
-                }
-            }
-            if (showReminder) CardReminder(note, metaSize, secondary, now)
-            if (showDate && date != null) {
-                val prefix = stringResource(date.first)
-                Text(
-                    text = "$prefix ${formatDate(date.second)}",
-                    style = styles.caption.copy(fontSize = metaSize),
-                    color = secondary,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-/**
- * The reminder of a card (Android: `setupReminderMeta`): its next notification, or the last one
- * struck through once none is to come, with an icon when it repeats.
- */
-@Composable
-private fun CardReminder(note: Note, metaSize: TextUnit, color: Color, now: Long) {
-    val next = ReminderTimes.nextOf(note.reminders, now)
-    val date = next ?: note.reminders.maxOf { it.dateTime }
-    val text = formatReminderDate(date)
-    val description = stringResource(Res.string.reminder_on, text)
-    Row(
-        modifier =
-            Modifier.heightIn(min = ArdoiseDimens.icon).semantics(mergeDescendants = true) {
-                contentDescription = description
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
-    ) {
-        Icon(
-            NotesIcons.Notifications,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(META_ICON),
-        )
+    if (options.showDate && date != null) {
+        val prefix = stringResource(date.first)
         Text(
-            text = text,
-            style =
-                ArdoiseTheme.textStyles.caption.copy(
-                    fontSize = metaSize,
-                    textDecoration = if (next == null) TextDecoration.LineThrough else null,
-                ),
-            color = color,
+            text = "$prefix ${formatDate(date.second)}",
+            style = styles.caption.copy(fontSize = metaSize),
+            color = secondary,
             maxLines = 1,
         )
-        if (note.reminders.any { it.repetition != null }) {
-            Icon(
-                NotesIcons.Repetition,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(META_ICON),
+    }
+    if (!options.hideLabels && note.labels.isNotEmpty()) CardLabels(note, ink)
+}
+
+/** The background and the text of the pills and labels of a note of a colour of its own. */
+private data class TagColors(val container: Color, val content: Color)
+
+private fun tagColors(note: Note, ink: Color, secondary: Boolean): TagColors? =
+    if (note.color == Note.COLOR_DEFAULT) null
+    else
+        TagColors(
+            ink.copy(alpha = TAG_ALPHA),
+            ink.copy(alpha = if (secondary) SECONDARY_ALPHA else 1f),
+        )
+
+/**
+ * The pills of a card (`.pill`): the reminder (Android: `setupReminderMeta`: its next notification,
+ * or the last one struck through once none is to come, with an icon when it repeats), the
+ * recordings with their length, and the files.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardPills(note: Note, ink: Color, now: Long) {
+    if (note.reminders.isEmpty() && note.audios.isEmpty() && note.files.isEmpty()) return
+    val colors = tagColors(note, ink, secondary = false)
+    val container = colors?.container ?: ArdoiseTheme.colors.hover
+    val content = colors?.content ?: ArdoiseTheme.colors.ink
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+        verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+    ) {
+        if (note.reminders.isNotEmpty()) {
+            val next = ReminderTimes.nextOf(note.reminders, now)
+            val text = formatReminderDate(next ?: note.reminders.maxOf { it.dateTime })
+            val description = stringResource(Res.string.reminder_on, text)
+            ArdoisePill(
+                text = text,
+                icon = NotesIcons.Notifications,
+                trailingIcon =
+                    if (note.reminders.any { it.repetition != null }) NotesIcons.Repetition
+                    else null,
+                strikethrough = next == null,
+                containerColor = container,
+                contentColor = content,
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = description
+                    },
+            )
+        }
+        val recordings = stringResource(Res.string.audio_recordings)
+        note.audios.take(MAX_AUDIO_PILLS).forEach { audio ->
+            val length = formatElapsed(audio.duration ?: 0L)
+            ArdoisePill(
+                text = length,
+                icon = ArdoiseIcons.PlayArrowFill,
+                containerColor = container,
+                contentColor = content,
+                modifier =
+                    Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "$recordings $length"
+                    },
+            )
+        }
+        val moreAudios = note.audios.size - MAX_AUDIO_PILLS
+        if (moreAudios > 0) {
+            ArdoisePill("+$moreAudios", containerColor = container, contentColor = content)
+        }
+        if (note.files.isNotEmpty()) {
+            val text =
+                pluralStringResource(
+                    Res.plurals.attachments_count,
+                    note.files.size,
+                    note.files.size,
+                )
+            ArdoisePill(
+                text = text,
+                icon = ArdoiseIcons.AttachFile,
+                containerColor = container,
+                contentColor = content,
             )
         }
     }
@@ -438,14 +473,7 @@ private fun CardList(
         }
     val styles = ArdoiseTheme.textStyles
     val secondary = ink.copy(alpha = SECONDARY_ALPHA)
-    Column(
-        modifier =
-            Modifier.padding(
-                start = ArdoiseDimens.space4,
-                end = ArdoiseDimens.space4,
-                top = if (hasTitle) LIST_TOP_WITH_TITLE else LIST_TOP,
-            )
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1)) {
         shown.forEach { item -> CardListItem(item, keyword, bodySize, ink) }
         if (shown.isNotEmpty() && items.size > shown.size) {
             Text(
@@ -457,7 +485,7 @@ private fun CardList(
                     ),
                 style = styles.caption.copy(fontSize = metaSize.sp),
                 color = secondary,
-                modifier = Modifier.padding(start = ArdoiseDimens.space6, top = 2.dp),
+                modifier = Modifier.padding(start = ArdoiseDimens.space6),
             )
         }
         CardListProgress(note, metaSize, ink)
@@ -475,7 +503,6 @@ private fun CardListItem(item: NoteItem, keyword: String, bodySize: Float, ink: 
     Row(
         modifier =
             Modifier.padding(start = if (item.isChild) CHILD_INDENT else 0.dp)
-                .padding(bottom = ArdoiseDimens.space1)
                 .alpha(if (item.checked) CHECKED_ALPHA else 1f)
                 .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
@@ -485,7 +512,7 @@ private fun CardListItem(item: NoteItem, keyword: String, bodySize: Float, ink: 
             if (item.checked) ArdoiseIcons.CheckBox else ArdoiseIcons.CheckBoxOutlineBlank,
             contentDescription = null,
             tint = ink,
-            modifier = Modifier.size(ArdoiseDimens.iconSmall),
+            modifier = Modifier.size(ArdoiseDimens.iconXs),
         )
         Text(
             text = highlighted(item.body, keyword),
@@ -540,64 +567,33 @@ private fun CardListProgress(note: Note, metaSize: Float, ink: Color) {
     }
 }
 
-/** The labels of the card: [MAX_LABELS] of them, then "+2". */
+/** The labels of the card (`.tag`): [MAX_LABELS] of them, then "+2". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardLabels(labels: List<String>, metaSize: Float, ink: Color) {
+private fun CardLabels(note: Note, ink: Color) {
+    val labels = note.labels
     val shown = labels.take(MAX_LABELS)
     val more = labels.size - shown.size
     val moreDescription =
         if (more > 0) pluralStringResource(Res.plurals.more_labels, more, more) else ""
+    val own = tagColors(note, ink, secondary = true)
+    val container = own?.container ?: ArdoiseTheme.colors.hover
+    val content = own?.content ?: ArdoiseTheme.colors.inkSecondary
     FlowRow(
-        modifier =
-            Modifier.padding(
-                start = ArdoiseDimens.space4,
-                end = ArdoiseDimens.space4,
-                top = ArdoiseDimens.space2,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(LABEL_SPACING),
-        verticalArrangement = Arrangement.spacedBy(LABEL_SPACING),
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+        verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
     ) {
-        shown.forEach { label -> LabelTag(label, metaSize, ink) }
+        shown.forEach { label ->
+            ArdoiseTag(label, containerColor = container, contentColor = content)
+        }
         if (more > 0) {
-            LabelTag(
+            ArdoiseTag(
                 "+$more",
-                metaSize,
-                ink,
-                Modifier.alpha(SECONDARY_ALPHA).semantics { contentDescription = moreDescription },
-                background = false,
+                modifier = Modifier.semantics { contentDescription = moreDescription },
+                containerColor = container,
+                contentColor = content,
             )
         }
-    }
-}
-
-@Composable
-private fun LabelTag(
-    text: String,
-    metaSize: Float,
-    ink: Color,
-    modifier: Modifier = Modifier,
-    background: Boolean = true,
-) {
-    Box(
-        modifier =
-            modifier
-                .heightIn(min = LABEL_MIN_HEIGHT)
-                .then(
-                    if (background)
-                        Modifier.background(ink.copy(alpha = TAG_ALPHA), ArdoiseShapes.small)
-                    else Modifier
-                )
-                .padding(horizontal = ArdoiseDimens.space2, vertical = LABEL_PADDING_V),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = ArdoiseTheme.textStyles.caption.copy(fontSize = metaSize.sp),
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -640,24 +636,19 @@ private const val PROGRESS_ALPHA = 0.75f
 private const val TRACK_ALPHA = 0.14f
 private const val TAG_ALPHA = 0.1f
 private const val MAX_LABELS = 2
-private const val IMAGE_RATIO = 16f / 9f
+/** Thumbnails side by side at the top of a card: two in a grid, three in a list. */
+const val GRID_THUMBS = 2
+const val LIST_THUMBS = 3
+private const val MAX_AUDIO_PILLS = 3
 private const val BODY_SIZE_OFFSET = 2f
 private const val META_SIZE_OFFSET = 4f
 private const val MIN_META_SIZE = 10f
 private const val BODY_LINE_SPACING = 1.1f
 
-// Dimensions of the card of Notes Android (recycler_base_note.xml) that Ardoise does not name
-private val CARD_BOTTOM_PADDING = 14.dp
-private val BROKEN_IMAGE_HEIGHT = 48.dp
-private val LIST_TOP = 12.dp
-private val LIST_TOP_WITH_TITLE = 6.dp
+// Dimensions of the card that Ardoise does not name
 private val CHILD_INDENT = 20.dp
 private val PROGRESS_TOP = 10.dp
 private val PROGRESS_THICKNESS = 4.dp
-private val LABEL_SPACING = 4.dp
-private val LABEL_MIN_HEIGHT = 24.dp
-private val LABEL_PADDING_V = 3.dp
-private val META_ICON = 16.dp
 private val BADGE_ICON = 14.dp
 private val BADGE_GAP = 3.dp
 private val BADGE_PADDING_H = 6.dp

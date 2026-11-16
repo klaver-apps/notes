@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,15 +43,15 @@ import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
 import com.klaver.notes.desktop.ardoise.ArdoiseChip
 import com.klaver.notes.desktop.ardoise.ArdoiseDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
-import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
+import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
-import com.klaver.notes.desktop.ardoise.ArdoiseOverflowMenu
+import com.klaver.notes.desktop.ardoise.ArdoisePillShape
 import com.klaver.notes.desktop.ardoise.ArdoiseSearchField
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
-import com.klaver.notes.desktop.ardoise.ardoiseSurfaceEdge
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.action_export
 import com.klaver.notes.desktop.resources.archive
@@ -65,6 +64,7 @@ import com.klaver.notes.desktop.resources.hide_note
 import com.klaver.notes.desktop.resources.label_partial
 import com.klaver.notes.desktop.resources.labels
 import com.klaver.notes.desktop.resources.labels_sheet_empty
+import com.klaver.notes.desktop.resources.more_options
 import com.klaver.notes.desktop.resources.note_color_default
 import com.klaver.notes.desktop.resources.notes_selected
 import com.klaver.notes.desktop.resources.pin_note
@@ -199,32 +199,42 @@ fun SelectionBar(
                 ) to listOfNotNull(selectAll, color.toMenuItem(), export)
         }
     val countDescription = pluralStringResource(Res.plurals.notes_selected, count, count)
-    Surface(
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
         modifier =
             Modifier.fillMaxWidth()
-                .height(ArdoiseDimens.topBar)
-                .ardoiseSurfaceEdge()
+                .height(ArdoiseDimens.controlMd)
+                .clip(ArdoisePillShape)
+                .background(colors.surfaceHigh)
+                .padding(horizontal = ArdoiseDimens.space1)
                 .testTag(SELECTION_BAR_TAG),
-        color = colors.surface,
-        contentColor = colors.ink,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = ArdoiseDimens.space1),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ArdoiseIconButton(ArdoiseIcons.Close, stringResource(Res.string.close), actions.onClose)
-            Text(
-                text = count.toString(),
-                style = ArdoiseTheme.textStyles.title,
-                modifier =
-                    Modifier.padding(start = ArdoiseDimens.space3).semantics {
-                        contentDescription = countDescription
-                        liveRegion = LiveRegionMode.Polite
-                    },
+        ArdoiseToolButton(ArdoiseIcons.Close, stringResource(Res.string.close), actions.onClose)
+        Text(
+            text = count.toString(),
+            style = ArdoiseTheme.textStyles.label,
+            color = colors.ink,
+            modifier =
+                Modifier.padding(horizontal = ArdoiseDimens.space2).semantics {
+                    contentDescription = countDescription
+                    liveRegion = LiveRegionMode.Polite
+                },
+        )
+        Spacer(Modifier.weight(1f))
+        shown.forEach { action -> ArdoiseToolButton(action.icon, action.label, action.onClick) }
+        Box {
+            ArdoiseToolButton(
+                ArdoiseIcons.MoreVert,
+                stringResource(Res.string.more_options),
+                { menuOpen = true },
             )
-            Spacer(Modifier.weight(1f))
-            shown.forEach { action -> ArdoiseIconButton(action.icon, action.label, action.onClick) }
-            ArdoiseOverflowMenu(listOf(menu))
+            ArdoiseDropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                groups = listOf(menu),
+            )
         }
     }
 }

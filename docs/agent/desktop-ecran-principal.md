@@ -32,11 +32,29 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 - **Navigation** (`Screen`, pile dans `MainModel.backStack`) : `navigate(screen)` (une entrée du menu : pile `[Overview,
   écran]`), `showType(type)` (Notes / Listes), `open(screen)` (au-dessus de l'écran affiché : appareils et pages ouverts depuis
   les réglages), `back()` (Alt+←, Échap en dernier recours ; ne touche jamais aux onglets). Écrans de notes
-  (`Screen.hasNoteList`) : racines (vue d'ensemble Notes / Listes, une étiquette, rappels `Screen.Reminders`) avec grand titre
-  (le nom de l'entrée) et barre de recherche ; archives, corbeille, notes masquées (`Screen.HiddenNotes`) avec leur barre. Pas
+  (`Screen.hasNoteList`) : racines (vue d'ensemble Notes / Listes, une étiquette, rappels `Screen.Reminders`), archives, corbeille,
+  notes masquées (`Screen.HiddenNotes`), toutes avec le même en-tête de colonne (voir « Colonne des notes »). Pas
   de « Retour » sur les écrans qui ont leur ligne dans le menu ; il reste sur la gestion des étiquettes, les appareils et les
   pages des réglages. L'éditeur n'est pas un écran : les notes ouvertes sont les onglets de `MainModel.editors` (`EditorTabs`,
   voir [desktop-editeur.md](desktop-editeur.md)) ; `openNote` et `newNote` ouvrent ou activent un onglet.
+- **Colonne des notes** (nouveau design, sous-étape 05 ; `MainScreen.kt` `NotesScreen` / `NotesList`, `ColumnHeader.kt`,
+  `NoteCard.kt`, `SelectionBar.kt`). **En-tête fixe** (`ColumnHeader`, plus de grand titre repliable) : ligne 1 = nom de
+  l'écran (`screenTitle` : Notes, Listes, l'étiquette, Rappels, Archivées, Corbeille, Notes masquées) et le bouton de l'écran
+  (`NEW_NOTE_TAG` : « Nouvelle note » / « Nouvelle liste » selon `MainModel.fabType()`, donc une note qui a l'étiquette sur un
+  écran d'étiquette, et « Vider la corbeille… » `EMPTY_BIN_TAG` dans la corbeille, aucun dans les archives) ; ligne 2 = champ de
+  recherche (`ArdoiseSearchBox`, `SEARCH_FIELD_TAG`), bascule grille / liste (`ArdoiseIconSegmented`, `VIEW_SWITCH_TAG`, écrit
+  `DisplayOptions.view`) et tri (`VIEW_MENU_TAG`, menu de tri seul : critère puis sens). Archivées et Corbeille n'ont pas de
+  recherche propre : taper dans leur champ lance la recherche de leur dossier dans la vue d'ensemble (`startSearch`, focus
+  rendu au champ). La barre de sélection (`SelectionBar`, boutons de 32 dp, mêmes actions) prend la place de la ligne 2 ; le
+  bouton de la ligne 1 disparaît pendant la sélection. **Cartes** (`NoteCard`, `.card` de la maquette) : rayon 20, fond de la
+  couleur de la note, contour `lineStrong` au survol, contour d'accent de 2 dp pour la carte sélectionnée et pour celle de la
+  note de l'onglet affiché (`open`, `editors.activeNoteId`, sémantique `OpenNoteKey`) ; miniatures en haut sur toute la largeur
+  (2 en grille, 3 en liste, `cardImageHeight`, « N » sur la dernière s'il y en a plus), titre, texte ou éléments de liste
+  (cases de 16 dp, « +N éléments », progression), pastilles `ArdoisePill` (rappel avec sa date, barré une fois passé, répétition ;
+  enregistrements avec leur durée ; fichiers), date du tri, étiquettes `ArdoiseTag` (2 puis « +N »). **Colonnes** (`gridColumns`) :
+  une en liste (640 dp au plus, centrée), deux quand l'éditeur est à côté (`beside`), sinon autant que `cardColumnMinWidth`
+  (200 dp) en laisse place, jusqu'à 4 ; placement en maçonnerie (`LazyVerticalStaggeredGrid`). Titres de section `.cap`
+  (`ArdoiseSectionCaption`, capitales : « ÉPINGLÉ », « AUTRES · PAR DATE DE CRÉATION »), aussi pour les périodes des rappels.
 - **Entrées du menu, comme Android** (`MainActivity.rootFilters`) : « Rappels » seulement quand une note du dossier Notes (non
   masquée) a un rappel, ou que l'écran des rappels est affiché (`OverviewSummary.hasReminders`) ; les étiquettes masquées de
   l'accueil (`labelsHiddenInNavigation`) n'y sont pas. Pas d'entrée ni d'écran « Sans libellé » : Android n'y mène plus (tiroir
