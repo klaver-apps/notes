@@ -11,7 +11,7 @@ dans une nouvelle session ; un sous-agent à la fois (seul parallélisme sûr : 
 
 | Sous-étape                                                          | Description                                                                                              | Statut | Commentaire | Modèle            |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------ | ----------- | ----------------- |
-| [01 Jetons de la maquette](implementation/01-jetons-maquette.md)    | inventaire maquette → Ardoise, jetons et icônes manquants ajoutés dans Commons, table de correspondance  | `todo` |             | `sonnet` / `high` |
+| [01 Jetons de la maquette](implementation/01-jetons-maquette.md)    | inventaire maquette → Ardoise, jetons et icônes manquants ajoutés dans Commons, table de correspondance  | `done` | 3 couleurs et 11 mesures ajoutées dans Commons (`574228a87`), table `correspondance-jetons.md` | `sonnet` / `high` |
 | [02 Composants du PC](implementation/02-composants-ardoise.md)      | ligne de menu, sélecteur grille/liste, onglet, bouton plein à icône, barre d'outils, puces ; galerie     | `todo` |             | `sonnet` / `high` |
 | [03 Onglets d'éditeurs](implementation/03-modele-onglets.md)        | plusieurs notes ouvertes : modèle hors composition, enregistrement, note tenue, synchro, verrous         | `todo` |             | `fable` / `high`  |
 | [04 Cadre et menu latéral](implementation/04-cadre-menu-lateral.md) | trois zones, menu à gauche, nouvelle navigation, écrans secondaires dans la zone de contenu              | `todo` |             | `opus` / `high`   |

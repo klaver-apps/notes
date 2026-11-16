@@ -77,12 +77,56 @@ Aucune.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+- **Statut** : `done`. Deux commits : Commons `574228a87` (branche `klaver`, ressources XML seulement) et Notes (table de
+  correspondance, ce fichier, ligne du tableau). Non poussés. Aucun téléphone utilisé, aucune capture, `desktop/` non modifié.
+- **Inventaire** : tout le `<style>` et les variables de `design/app-linux/maquette.html` sont dans
+  [correspondance-jetons.md](correspondance-jetons.md) (variables, textes, dimensions, couleurs d'usage, 33 icônes). Vérifié par script :
+  les couleurs neutres, les cinq accents (clair et sombre) et les 11 couleurs de notes (clair et sombre) de la maquette sont identiques
+  à Commons et à `NoteColor` (`:shared`) ; le tracé des 32 icônes de Commons est identique à celui de la maquette.
+- **Ajouté dans Commons** (`../commons/commons/src/main/res/`) : couleurs `ardoise_surface_nav` (`--side`), `ardoise_surface_tabs`
+  (`--tabs`), `ardoise_hover` (`--hover`), chacune en clair, sombre et `_hc` ; dimensions `ardoise_control_xs` (24), `ardoise_icon_xs`
+  (16), `ardoise_side_width` (232), `ardoise_list_pane_width` (420), `ardoise_nav_row_height` (36), `ardoise_tab_bar_height` (42),
+  `ardoise_tab_height` (36), `ardoise_tab_max_width` (240), `ardoise_toolbar_height` (50), `ardoise_card_column_min_width` (200),
+  `ardoise_card_image_height` (80). Le générateur du PC n'a pas eu besoin de changement (il lit les `ardoise_*` génériquement) : ils sortent
+  dans `ArdoiseColors.surfaceNav / surfaceTabs / hover` et `ArdoiseDimens.*`. Les fichiers Kotlin de Commons (`ArdoiseColor`, `ArdoiseColors.kt`,
+  `ArdoiseTokens.kt`) ne sont pas modifiés : les nouveaux jetons n'existent que pour le PC (comme `ardoise_blur`, `ardoise_menu_*` avant
+  eux, sans entrée dans `tokens.json`), `checkArdoiseSources` reste vert sans `updateArdoiseSources`.
+- **Pas ajoutés** : `--well` (= `--bg` dans les deux thèmes), `--title` et `--shadow` (déclarées, jamais lues par la maquette), l'icône
+  `sticky_note_2` (déjà dans Notes : `android/src/main/res/drawable/ardoise_ic_sticky_note_2.xml`, tracé identique, générée en
+  `ArdoiseIcons.StickyNote2` ; l'ajouter à Commons faisait échouer le générateur « icônes de Notes qui masquent celles de Commons »).
+- **Écart de format** : Android écrit `#AARRGGBB`, la maquette `#RRGGBBAA` : `--hover` clair `#1111140f` devient `#0F111114`, sombre
+  `#f5f5f714` devient `#14F5F5F7`. (Une première version avec l'ordre CSS donnait un survol presque opaque ; corrigée avant le commit.)
+- **Vérifications** (`export JAVA_HOME=~/android-studio/jbr`) : `:desktop:generateArdoise` ok (nouveaux jetons présents dans
+  `desktop/build/generated/ardoise/…`) ; `assembleDebug` ok ; `:desktop:test` ok au premier passage ; `:desktop:check` et `ktfmtCheck` ok
+  **sauf** `:desktop:ktfmtCheckScripts` qui échoue sur `desktop/build.gradle.kts` (fichier non modifié par cette sous-étape, déjà mal
+  formaté au départ ; à corriger par `./gradlew ktfmtFormat` par qui touche à ce fichier, ou en 09) ;
+  `:desktop:verifyRoborazziJvm` : toutes les images de la galerie passent, mais le passage a ensuite échoué sur `SyncHeadlessTest` et
+  `SyncSynchronisationTest` (`NoClassDefFoundError: NoteEditorState$2`) parce que la sous-étape 03 modifiait `NoteEditorState.kt` au même moment
+  (compilation concurrente), et un second essai a buté sur son travail en cours. À relancer une fois 03 terminée.
+- **Pour la suite** : lire [correspondance-jetons.md](correspondance-jetons.md). Règle d'arrondi (hors grille de 4 dp et écart d'au plus 2 dp →
+  jeton le plus proche, vers le haut à égalité) : les marges du PC seront de 2 dp plus larges que la maquette par endroits (cartes,
+  gouttières). Le comportement en fenêtre étroite (`@media (max-width: 900px)`, bases flex 460 / 560) et les largeurs minimales sont laissés à 04.
+  Le pointillé du bouton « + Étiquette » et le survol du bouton plein sont à tracer dans les composants de 02, sans jeton.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune question bloquante.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+- **Arrondi des valeurs hors jeton** (espacements et rayons de la maquette en demi-pas : 2, 6, 10, 14, 18, 26, 36 ; rayons 6 et 10 ;
+  hauteurs 34, 38, 30, 26, 22) vers le jeton le plus proche, vers le haut à égalité, plutôt que d'ajouter des demi-pas à Commons. Raison :
+  garder le design system sur sa grille de 4 dp ; coût : cartes et gouttières 2 dp plus larges que la maquette. Pour coller à la
+  maquette, ajouter `ardoise_space_half`, `_1_5`, `_2_5`, `_3_5` dans `ardoise_dimens.xml` et corriger les lignes concernées de
+  `correspondance-jetons.md`.
+- **Variantes contraste élevé inventées** pour les trois couleurs ajoutées (la maquette n'en montre pas) : menu et barre des onglets
+  `#F2F2F5` en clair, `#000000` en sombre ; survol `#1A000000` / `#1AFFFFFF`. À changer dans `ardoise_colors.xml` de Commons (`values/` et
+  `values-night/`).
+- **Titre du document** (30 / 36 / 700 dans la maquette) : pas de style de 30 sp dans Ardoise ; le PC garde le titre actuel (`title` ×
+  1,25 par rapport au corps, `titleStyle()` de `NoteEditor.kt`). Alternative : ajouter un style `TextAppearance.Ardoise.DocumentTitle` dans Commons.
+- **Jetons de mesure propres au bureau dans Commons** (11 dimensions) plutôt que des constantes dans `desktop/` : règle « jamais de valeur
+  recopiée », décision de l'utilisateur du 14/11. Ils ne figurent pas dans `design-system/tokens.json` (hors dépôt Notes) : à y reporter si
+  on le tient à jour.
+- **`--hover` en jeton couleur** (6 % / 8 % d'ink, valeurs de la maquette) plutôt que `ink.copy(alpha = ArdoiseDimens.stateHover)` (8 %
+  partout) : il sert aussi de fond fixe (étiquettes, onglets inactifs, pastilles).
+- **Chasse fixe** : `FontFamily.Monospace` du système (comme l'éditeur actuel), pas JetBrains Mono ni DejaVu Sans Mono de la maquette.
