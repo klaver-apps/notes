@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,6 +53,7 @@ import com.klaver.notes.desktop.sync.ControlSocket
 import com.klaver.notes.desktop.sync.SyncOptions
 import com.klaver.notes.desktop.sync.SyncService
 import java.awt.AWTError
+import java.awt.Color as AwtColor
 import java.awt.Dimension
 import java.awt.Toolkit
 import java.awt.Window as AwtWindow
@@ -58,6 +61,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.RootPaneContainer
 import javax.swing.SwingUtilities
 import kotlin.math.roundToInt
 import kotlin.system.exitProcess
@@ -619,6 +623,9 @@ private fun openWindow(
         CompositionLocalProvider(
             LocalDesktopIntegration provides desktop,
             LocalBackups provides backups,
+            // Ce que Compose n'a pas encore dessiné (premier affichage, fenêtre agrandie ou
+            // étirée) prend le fond du thème au lieu du blanc
+            LocalWindowBackground provides window::fillWith,
         ) {
             MainWindow(
                 window,
@@ -880,6 +887,16 @@ private fun MainWindow(
             )
         }
     }
+}
+
+/**
+ * La couleur dont X11 remplit la fenêtre où Compose n'a pas encore dessiné (`XSetWindowBackground`
+ * d'AWT) : celle de la fenêtre et de son contenu Swing, blanche par défaut.
+ */
+private fun AwtWindow.fillWith(color: Color) {
+    val awt = AwtColor(color.toArgb())
+    background = awt
+    (this as? RootPaneContainer)?.contentPane?.background = awt
 }
 
 /** Montre la fenêtre au premier plan (réduite : rétablie). */
