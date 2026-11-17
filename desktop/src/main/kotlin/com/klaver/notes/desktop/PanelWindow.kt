@@ -8,6 +8,8 @@ import androidx.compose.ui.awt.ComposePanel
 import androidx.compose.ui.awt.RenderSettings
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import java.awt.AlphaComposite
 import java.awt.BorderLayout
@@ -16,6 +18,8 @@ import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.KeyEventDispatcher
 import java.awt.KeyboardFocusManager
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.event.KeyEvent as AwtKeyEvent
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
@@ -39,6 +43,7 @@ import javax.swing.WindowConstants
 class PanelWindow(
     title: String,
     size: DpSize,
+    private val geometry: WindowGeometry,
     focusable: Boolean,
     private val onCloseRequest: () -> Unit,
     private val onPreviewKeyEvent: (KeyEvent) -> Boolean,
@@ -46,7 +51,10 @@ class PanelWindow(
     private val onQuitKey: () -> Unit,
 ) {
     val frame = JFrame(title)
-    val state = WindowState(size = size)
+    val state = WindowState(size = geometry.newState(size).size)
+
+    /** La taille de la fenêtre quand elle n'est ni agrandie ni réduite. */
+    private var normalSize: DpSize? = null
     private val panel = ComposePanel(renderSettings = RenderSettings.SwingGraphics())
 
     /** Repli si Compose change : Ctrl+Q seulement, lu sur l'événement d'AWT. */
@@ -81,8 +89,22 @@ class PanelWindow(
         // 16 → 23 images par seconde en plein écran, 90 → 110 à la taille par défaut)
         RepaintManager.currentManager(frame).isDoubleBufferingEnabled = false
         // Une unité AWT vaut un dp, comme dans la fenêtre de Compose
-        frame.setSize(size.width.value.toInt(), size.height.value.toInt())
+        val initial = geometry.newState(size)
+        frame.setSize(initial.size.width.value.toInt(), initial.size.height.value.toInt())
         frame.setLocationRelativeTo(null)
+        if (initial.placement == WindowPlacement.Maximized) {
+            frame.extendedState = Frame.MAXIMIZED_BOTH
+        }
+        // Le compositeur place la fenêtre : seule la taille de la fenêtre normale est retenue
+        frame.addComponentListener(
+            object : ComponentAdapter() {
+                override fun componentResized(e: ComponentEvent) {
+                    if (frame.extendedState and (Frame.MAXIMIZED_BOTH or Frame.ICONIFIED) == 0) {
+                        normalSize = DpSize(frame.width.dp, frame.height.dp)
+                    }
+                }
+            }
+        )
     }
 
     /** Montre la fenêtre avec son contenu. */
@@ -115,6 +137,10 @@ class PanelWindow(
 
     /** Ferme la fenêtre et rend ce qu'elle tient (composition, mémoire de Skia). */
     fun dispose() {
+        geometry.record(
+            normalSize,
+            maximized = frame.extendedState and Frame.MAXIMIZED_BOTH == Frame.MAXIMIZED_BOTH,
+        )
         KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(quitFallback)
         frame.dispose()
     }

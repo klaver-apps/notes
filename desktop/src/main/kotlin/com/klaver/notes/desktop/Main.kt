@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberWindowState
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.data.DataDirectoryInUseException
@@ -522,6 +521,8 @@ private fun runDesktop(
     backups: BackupService,
     onWindow: () -> Unit,
 ): Boolean {
+    // Taille et place de la dernière fenêtre, pour la suivante
+    val geometry = WindowGeometry()
     var next: AppRequest? =
         when {
             options.background -> null
@@ -554,6 +555,7 @@ private fun runDesktop(
                     windows,
                     desktop,
                     backups,
+                    geometry,
                     newNote = request == AppRequest.NEW_NOTE,
                     openNote = (request as? AppRequest.OpenNote)?.id,
                     takeFocus =
@@ -587,6 +589,7 @@ private fun openWindow(
     windows: AppWindows,
     desktop: DesktopIntegration,
     backups: BackupService,
+    geometry: WindowGeometry,
     newNote: Boolean,
     openNote: String?,
     takeFocus: Boolean,
@@ -600,6 +603,7 @@ private fun openWindow(
         WindowFrame(
             // Agrandie avec le contenu
             size = DpSize(WINDOW_WIDTH * uiScale, WINDOW_HEIGHT * uiScale),
+            geometry = geometry,
             // Une capture, ou une fenêtre ouverte par un script d'essai, ne prend pas le clavier :
             // elle s'ouvre pendant que l'utilisateur travaille ailleurs
             focusable = options.captureFile == null && takeFocus,
@@ -643,6 +647,7 @@ private fun openWindow(
 /** Ce que la fenêtre principale demande à ce qui la porte (fenêtre de Compose ou de Swing). */
 private class WindowFrame(
     val size: DpSize,
+    val geometry: WindowGeometry,
     val focusable: Boolean,
     val canStayInBackground: () -> Boolean,
 ) {
@@ -664,11 +669,17 @@ private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): Wi
     // Sans arrêt du processus par Compose : la fonction rend la main, l'app s'arrête elle-même
     // (synchro fermée, code de sortie) ou garde la synchro et la barre système
     application(exitProcessOnExit = false) {
-        val state = rememberWindowState(size = frame.size)
+        // La taille et la place de la fenêtre fermée avant celle-ci, sinon celles par défaut
+        val state = remember { frame.geometry.newState(frame.size) }
         val shortcuts = remember { AppShortcuts() }
         val onEnd: (WindowEnd) -> Unit = {
             end = it
+            frame.geometry.record(state)
             exitApplication()
+        }
+        LaunchedEffect(state) {
+            snapshotFlow { Triple(state.size, state.position, state.placement) }
+                .collect { frame.geometry.record(state) }
         }
         Window(
             onCloseRequest = { onEnd(frame.closing()) },
@@ -701,6 +712,7 @@ private fun runPanelWindow(frame: WindowFrame, content: MainWindowContent): Wind
             PanelWindow(
                     APP_NAME,
                     frame.size,
+                    frame.geometry,
                     frame.focusable,
                     onCloseRequest = { onEnd(frame.closing()) },
                     onPreviewKeyEvent = { event ->
