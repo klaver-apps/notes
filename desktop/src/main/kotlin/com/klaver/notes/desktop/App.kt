@@ -24,11 +24,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -203,6 +205,12 @@ fun NotesApp(
 }
 
 /**
+ * Ce qui reçoit la couleur de fond du thème (Main.kt : la fenêtre AWT, qui en remplit ce que
+ * Compose n'a pas encore dessiné) ; rien par défaut (tests, captures).
+ */
+val LocalWindowBackground = staticCompositionLocalOf<((Color) -> Unit)?> { null }
+
+/**
  * La fenêtre principale autour d'un [MainModel] donné (tests). Thème, accent et langue : ceux des
  * réglages du modèle ([MainModel.settings]), [darkTheme] forçant le thème.
  *
@@ -247,6 +255,13 @@ private fun WindowContent(
     dataDir: File?,
 ) {
     ArdoiseTheme(darkTheme = darkTheme, accent = accent) {
+        // Le fond de la fenêtre AWT suit le thème, dès la première composition (avant l'affichage)
+        val setWindowBackground = LocalWindowBackground.current
+        val background = ArdoiseTheme.colors.bg
+        DisposableEffect(setWindowBackground, background) {
+            setWindowBackground?.invoke(background)
+            onDispose {}
+        }
         val screen by model.screen.collectAsState()
         // L'onglet affiché à côté de la liste, ou à sa place dans une fenêtre étroite
         val tab by model.editors.active.collectAsState()
