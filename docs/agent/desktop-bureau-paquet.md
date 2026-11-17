@@ -36,7 +36,8 @@ scripts/sync-e2e.sh --usb --window
   agrandie (KWin la montre à la taille demandée avant de l'agrandir : partie blanche), et reprend sa taille normale au premier
   rétablissement ; une fenêtre agrandie est rendue transparente juste avant
   sa fermeture (`X11Close`, `_NET_WM_WINDOW_OPACITY`) : AWT la retire avant de la détruire et KWin lui rend alors sa taille normale
-  pendant l'animation de fermeture, ce qui clignotait ; le verrou est gardé d'une
+  pendant l'animation de fermeture, ce qui clignotait ; le fond de la fenêtre et de sa fenêtre X (`X11Background`, jamais sur le canevas de Skia :
+  fenêtre noire) suit le thème (`LocalWindowBackground`) : ce que Compose n'a pas encore dessiné (premier affichage, fenêtre étirée) n'est plus blanc ; le verrou est gardé d'une
   fenêtre à l'autre, une fenêtre fermée compte comme réduite (`lock.onWindowMinimized(true)`). Classe X11 des fenêtres
   `com.klaver.notes` (`--add-opens java.desktop/sun.awt.X11`, dans `run`, `launcher`, `captureWindow` et le paquet) : la barre des
   tâches de Plasma la relie à l'entrée du menu.
