@@ -1,8 +1,10 @@
 package com.klaver.notes.desktop.ardoise
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,10 +40,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.close
@@ -308,11 +319,14 @@ fun ArdoiseDropdownMenu(
     groups: List<List<ArdoiseMenuItem>>,
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
+    /** The scroll of a long menu (to show its checked item). */
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val colors = ArdoiseTheme.colors
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
+        scrollState = scrollState,
         modifier =
             modifier
                 .widthIn(min = ArdoiseDimens.menuMinWidth, max = ArdoiseDimens.menuMaxWidth)
@@ -332,6 +346,63 @@ fun ArdoiseDropdownMenu(
             }
         }
         ArdoiseMenuItems(groups, onDismissRequest)
+    }
+}
+
+/**
+ * Popover : un contenu libre (calendrier…) ouvert sous son ancre (au-dessus faute de place), avec
+ * la surface, le bord et l'ombre d'un menu ; Échap ou un clic au dehors le ferme. Un `Popup` et non
+ * un `DropdownMenu` : celui-ci mesure son contenu par intrinsèques, que les listes lazy refusent.
+ */
+@Composable
+fun ArdoisePopover(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!expanded) return
+    val gap = with(LocalDensity.current) { ArdoiseDimens.space1.roundToPx() }
+    Popup(
+        popupPositionProvider = remember(gap) { BelowAnchor(gap) },
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+    ) {
+        Surface(
+            modifier = modifier.ardoiseSurfaceEdge(ArdoiseShapes.medium),
+            shape = ArdoiseShapes.medium,
+            color = ArdoiseTheme.colors.surfaceRaised,
+            tonalElevation = ArdoiseDimens.elevationNone,
+            shadowElevation = ArdoiseTheme.floatElevation,
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+/**
+ * Sous l'ancre, alignée sur son début ; au-dessus si la place manque ; toujours dans la fenêtre.
+ */
+private class BelowAnchor(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val x =
+            (if (layoutDirection == LayoutDirection.Ltr) anchorBounds.left
+                else anchorBounds.right - popupContentSize.width)
+                .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val below = anchorBounds.bottom + gap
+        val y =
+            if (below + popupContentSize.height <= windowSize.height) below
+            else
+                (anchorBounds.top - gap - popupContentSize.height).coerceIn(
+                    0,
+                    (windowSize.height - popupContentSize.height).coerceAtLeast(0),
+                )
+        return IntOffset(x, y)
     }
 }
 

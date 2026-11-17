@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.shared.transport.DeviceKind
 import com.klaver.notes.shared.transport.PairingSession
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -126,7 +127,13 @@ class DevicesScreenTest {
             onNodeWithText("Connected · Synchronising… file: 40%").assertIsDisplayed()
             state.value = base.copy(devices = listOf(pixel))
             onNodeWithText("Connected · Up to date").assertIsDisplayed()
-            assertEquals("40\u00a0%", formatPercent(40, Locale.FRANCE).replace('\u202f', '\u00a0'))
+            // The numbers of the session (French) in an English app
+            SystemFormats.numberLocale = Locale.FRANCE
+            try {
+                assertEquals("40\u00a0%", formatPercent(40).replace('\u202f', '\u00a0'))
+            } finally {
+                SystemFormats.reset()
+            }
         }
 
     @Test

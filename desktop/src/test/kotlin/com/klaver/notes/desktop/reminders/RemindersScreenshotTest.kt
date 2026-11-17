@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.reminders
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +20,7 @@ import com.klaver.notes.desktop.main.WINDOW_WIDTH
 import com.klaver.notes.desktop.main.showMainWindow
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.add_reminder
+import com.klaver.notes.desktop.resources.desktop_choose_date
 import com.klaver.notes.desktop.resources.desktop_repetition_custom_choice
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
@@ -85,6 +87,26 @@ class RemindersScreenshotTest {
             onNodeWithTag(REMINDER_CHIP_TAG).performClick()
             onNodeWithText(runBlocking { getString(Res.string.add_reminder) }).performClick()
             awaitTag(REMINDER_REPETITION_TAG)
+        }
+
+    /**
+     * The calendar of the date field, in its popover (captured alone: it is a popup), on a month
+     * far from the real today (the calendar marks it).
+     */
+    @Test
+    fun calendarDark() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            showEditorWindow(data, darkTheme = true) {
+                it.openNote(runBlocking { data.database.note(dentist) }!!)
+            }
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithTag(REMINDER_CHIP_TAG).performClick()
+            onNodeWithText(runBlocking { getString(Res.string.add_reminder) }).performClick()
+            onNodeWithTag(REMINDER_DATE_TAG).performTextReplacement("15/05/2030")
+            onNodeWithContentDescription(runBlocking { getString(Res.string.desktop_choose_date) })
+                .performClick()
+            awaitTag(REMINDER_CALENDAR_TAG)
+            onNodeWithTag(REMINDER_CALENDAR_TAG).captureRoboImage("Reminders_calendar_dark.png")
         }
 
     /** A custom repetition: every 2 weeks. */

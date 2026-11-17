@@ -69,6 +69,7 @@ import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.formatElapsed
 import com.klaver.notes.desktop.editor.richText
 import com.klaver.notes.desktop.editor.toStyleRuns
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.reminders.formatReminderDate
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.attachments_count
@@ -627,7 +628,7 @@ private fun highlighted(text: String, keyword: String): AnnotatedString {
 }
 
 private fun formatDate(timestamp: Long): String =
-    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timestamp))
+    SystemFormats.dateFormat(DateFormat.MEDIUM).format(Date(timestamp))
 
 private const val ALPHA_NOT_SELECTED = 0.6f
 private const val CHECKED_ALPHA = 0.6f
