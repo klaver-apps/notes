@@ -32,7 +32,11 @@ scripts/sync-e2e.sh --usb --window
 - **Fenêtre** : `Main.kt` (`runDesktop`) ouvre une fenêtre par `application {}` et la rouvre à chaque demande (`AppWindows`,
   `AppRequest` : barre système, second lancement, `--new-note`, clic sur la notification d'un rappel) ; la note neuve ou celle du rappel s'ouvre dans un onglet directement (`MainModel.newNoteFromOutside`, `openReminderNote`), sans revenir en arrière dans les écrans ; la taille, la position et l'état agrandi de la
   fenêtre fermée sont gardés en mémoire (`WindowGeometry`) et reprises par la suivante (sous Wayland natif, le compositeur place la
-  fenêtre : taille et état agrandi seulement) ; le verrou est gardé d'une
+  fenêtre : taille et état agrandi seulement) ; une fenêtre rouverte agrandie est créée à la taille de la dernière fenêtre
+  agrandie (KWin la montre à la taille demandée avant de l'agrandir : partie blanche), et reprend sa taille normale au premier
+  rétablissement ; une fenêtre agrandie est rendue transparente juste avant
+  sa fermeture (`X11Close`, `_NET_WM_WINDOW_OPACITY`) : AWT la retire avant de la détruire et KWin lui rend alors sa taille normale
+  pendant l'animation de fermeture, ce qui clignotait ; le verrou est gardé d'une
   fenêtre à l'autre, une fenêtre fermée compte comme réduite (`lock.onWindowMinimized(true)`). Classe X11 des fenêtres
   `com.klaver.notes` (`--add-opens java.desktop/sun.awt.X11`, dans `run`, `launcher`, `captureWindow` et le paquet) : la barre des
   tâches de Plasma la relie à l'entrée du menu.
