@@ -9,7 +9,7 @@ To contribute:
     - You can filter by key or any language column values
     - Non-Translatable strings are hidden and marked in gray, do not add translations for them
     - For plurals, some languages need/have more quantity strings than others, if a quantity string in the default language (english) is not needed the row is highlighted in yellow. If your language does not need that quantity string either, ignore them.
-3. Give the updated file to the maintainer of this fork (it has no public issue tracker; the translation issues of NotallyX are for NotallyX)
+3. Send the updated file in an issue or a pull request on this repository (the translation issues of NotallyX are for NotallyX)
 
 See [Android Translations Converter](https://github.com/Crustack/android-translations-converter-plugin) for more details
 

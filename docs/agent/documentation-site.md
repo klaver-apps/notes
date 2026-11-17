@@ -6,6 +6,13 @@ Site Docusaurus dans `documentation/` (en anglais) : guide de l'app Android, et 
 (installation, appairage et synchro, utilisation, notes masquées, sauvegardes, rappels, dépannage). `README.md` et
 `Privacy-Policy.md` à la racine. Node par nvm (`~/.nvm`).
 
+`README.md` (en anglais) présente le produit sans technique ; téléchargement par les Releases du dépôt (liens relatifs
+`../../releases/latest`), pas de store ni de F-Droid. Ses images sont des références Roborazzi sur des notes d'exemple en
+anglais : `ReadmeScreenshotTests` (Android, `android/src/screenshots/ReadmeScreenshotTests/`) et `ReadmeScreenshotTest` (PC,
+`desktop/src/screenshots/Readme_*.png`) ; `recordRoborazziDebug` / `:desktop:recordRoborazziJvm` les mettent à jour. Les
+images du PC du README sont ces références mises dans un cadre de fenêtre (barre de titre façon Breeze sombre, fond) par
+`python3 -I scripts/readme-desktop-frames.py`, dans `docs/readme/` : relancer le script après les avoir réenregistrées.
+
 ```bash
 # Vérifier le site : un lien cassé fait échouer le build ; un lien Markdown ou une ancre cassés ne donnent qu'un
 # avertissement (à lire dans la sortie). Build seulement : pas de serveur (npm start, serve)
