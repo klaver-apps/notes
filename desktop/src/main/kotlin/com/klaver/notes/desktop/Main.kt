@@ -877,6 +877,13 @@ private fun MainWindow(
         windows.setWindowOpen(true)
         AppLog.info(describeWindow(window))
     }
+    LaunchedEffect(Unit) {
+        // Le fond de la fenêtre X (X11Background) : le thème l'a donné avant qu'elle existe
+        while (!window.isShowing) delay(WINDOW_POLL_MILLIS)
+        if (X11Background.apply(window, window.background)) {
+            AppLog.info("Fond X11 de la fenêtre : celui du thème")
+        }
+    }
     val captureFile = options.captureFile
     if (captureFile != null) {
         LaunchedEffect(captureFile) {
@@ -890,13 +897,14 @@ private fun MainWindow(
 }
 
 /**
- * La couleur dont X11 remplit la fenêtre où Compose n'a pas encore dessiné (`XSetWindowBackground`
- * d'AWT) : celle de la fenêtre et de son contenu Swing, blanche par défaut.
+ * La couleur dont la fenêtre est remplie où Compose n'a pas encore dessiné : celle de la fenêtre et
+ * de son contenu Swing (blanche par défaut), et le fond de sa fenêtre X ([X11Background]).
  */
 private fun AwtWindow.fillWith(color: Color) {
     val awt = AwtColor(color.toArgb())
     background = awt
     (this as? RootPaneContainer)?.contentPane?.background = awt
+    X11Background.apply(this, awt)
 }
 
 /** Montre la fenêtre au premier plan (réduite : rétablie). */
