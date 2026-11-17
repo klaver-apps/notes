@@ -103,6 +103,11 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   deux versions (`TextMerge.appendUnion`), ce qui retire une partie des cas ; le reste demande que la session garde un ancêtre
   commun par note. Mesure et témoin : `SyncOnceSimulationTest` (ignoré ; chaque ligne écrite doit être là une seule fois),
   `archive/app-linux-synchro/28-relecture.md`.
+- **Réseau local du téléphone** (`isOnLocalNetwork`, `android/…/data/sync/LocalNetwork.kt`) : sans réseau local, le téléphone
+  ne cherche pas le PC, en silence (« Introuvable sur ce réseau »). Le téléphone qui **fait** le partage de connexion du laptop
+  utilise le réseau mobile mais compte comme sur un réseau local : une de ses interfaces (`wlan1`, point d'accès) est active,
+  a une adresse IPv4 privée, n'est pas un lien vers un seul pair et n'appartient pas au réseau mobile. Sa tâche de fond ne
+  tourne pas pour autant (réseau mesuré). Témoin : `LocalNetworkTest`.
 - **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 3 (`desktop/schemas/3.sql`).
 - **Synchro lente ou figée** : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
   entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),

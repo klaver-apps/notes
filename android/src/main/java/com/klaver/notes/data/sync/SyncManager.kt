@@ -3,7 +3,6 @@ package com.klaver.notes.data.sync
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -809,17 +808,10 @@ class SyncManager(
          */
         fun isOnLocalNetwork(context: Context): Boolean =
             try {
-                val connectivity = context.getSystemService(ConnectivityManager::class.java)
-                val network = connectivity?.activeNetwork
-                val capabilities = network?.let { connectivity.getNetworkCapabilities(it) }
-                when {
-                    connectivity == null -> true
-                    capabilities == null -> false
-                    else ->
-                        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                            !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-                }
+                isOnLocalNetwork(
+                    context.getSystemService(ConnectivityManager::class.java),
+                    ::localInterfaces,
+                )
             } catch (_: SecurityException) {
                 true
             }
