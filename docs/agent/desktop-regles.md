@@ -31,6 +31,18 @@
   KWin agrandit l'app (un peu floue), l'app reste à l'échelle 1. `--ui-scale <f>` force l'échelle (`1` : jamais). `--window-system
   wayland` (`NOTES_WINDOW_SYSTEM`) : `WLToolkit` du JBR, Compose dans une fenêtre Swing (`PanelWindow`), net sans le réglage mais
   dessiné ×2 par le processeur (23 im/s en plein écran, contre 180) : option seulement. Comparer les rendus : `scripts/essai-rendu-net.sh`.
+- **Formats de la session** : toute date, heure ou nombre affiché suit les préférences de l'utilisateur, pas la langue de l'app
+  (qui ne donne que les mots : noms des mois et des jours, AM/PM). Tout passe par `integration/SystemFormats` : `dateFormat`,
+  `timeFormat`, `dateTimeFormat`, `percent`, `calendarLocale` (calendriers : premier jour), `clockIs24Hours` ; jamais
+  `DateFormat.get*Instance`, `DateTimeFormatter.ofLocalized*` ni `NumberFormat.get*Instance` ailleurs (`SystemFormatsUsageTest`
+  échoue). Un format fixe qui n'est pas une date affichée (nom de fichier, journal, import) reste un `SimpleDateFormat` à motif.
+  Lecture au lancement (`SystemFormats.detect()` dans `Main.kt`, pas pour une capture) : sur KDE, l'horloge de Plasma
+  (`use24hFormat`, `firstDayOfWeek` de `plasma-org.kde.plasma.desktop-appletsrc`) puis la région (`LC_TIME`, `LC_NUMERIC`, `LANG`
+  de `plasma-localerc`, qui passent avant l'environnement : chez l'utilisateur, `LC_ALL=en_US.UTF-8` masque sa région `fr_FR`) ;
+  sur GNOME, `clock-format` (`gsettings`) ; sinon `LC_ALL`, `LC_TIME`/`LC_NUMERIC`, `LANG`. Les motifs viennent de la locale des
+  dates de la session, les mots de celle de l'app (`DateFormatSymbols`). Dans les tests, tout reste `null` (la langue décide,
+  images stables) ; un test qui règle `SystemFormats` appelle `SystemFormats.reset()` à la fin. Tests : `SystemFormatsTest`.
+  Limite : un motif qui cite un mot de sa langue (`'de'` en espagnol, FULL) le garde tel quel.
 - **Hook pre-commit** (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules (`:<module>:ktfmtPrecommit`).
 - **Ardoise sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/`.
   Thème `ArdoiseTheme` et composants `Ardoise*` dans `desktop/src/main/kotlin/com/klaver/notes/desktop/ardoise/` ; jetons

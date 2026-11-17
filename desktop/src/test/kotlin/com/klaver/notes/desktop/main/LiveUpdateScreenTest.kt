@@ -274,7 +274,7 @@ class LiveUpdateScreenTest {
             row().assertTextEquals("Pixel 7", "Synchronisation…")
             devices.value = listOf(pixel.copy(connected = true, filePercent = 40))
             waitForIdle()
-            row().assertTextEquals("Pixel 7", formatPercent(40, Locale.FRANCE))
+            row().assertTextEquals("Pixel 7", formatPercent(40))
             devices.value = listOf(pixel.copy(connected = true, upToDate = true))
             waitForIdle()
             row().assertTextEquals("Pixel 7", "À jour")

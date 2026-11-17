@@ -4,14 +4,21 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
 import com.klaver.notes.desktop.editor.awaitTag
 import com.klaver.notes.desktop.editor.showEditorWindow
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.ReminderFilter
@@ -26,6 +33,9 @@ import com.klaver.notes.desktop.resources.action_reminder
 import com.klaver.notes.desktop.resources.add_reminder
 import com.klaver.notes.desktop.resources.daily
 import com.klaver.notes.desktop.resources.delete
+import com.klaver.notes.desktop.resources.desktop_choose_date
+import com.klaver.notes.desktop.resources.desktop_choose_time
+import com.klaver.notes.desktop.resources.desktop_date_invalid
 import com.klaver.notes.desktop.resources.elapsed
 import com.klaver.notes.desktop.resources.reminders
 import com.klaver.notes.desktop.resources.save
@@ -70,6 +80,7 @@ class RemindersScreenTest {
     fun tearDown() {
         Locale.setDefault(defaultLocale)
         TimeZone.setDefault(defaultZone)
+        SystemFormats.reset()
         data.close()
     }
 
@@ -121,14 +132,14 @@ class RemindersScreenTest {
             awaitTag(REMINDER_ROW_TAG + 0)
             awaitTag(REMINDER_ROW_TAG + 1)
             onNodeWithText(text(Res.string.add_reminder)).performClick()
-            // The next hour, daily
+            // The current hour, daily
             onNodeWithTag(REMINDER_REPETITION_TAG).performClick()
             onNodeWithText(text(Res.string.daily)).performClick()
             onNodeWithText(text(Res.string.save)).performClick()
             waitUntil(timeoutMillis = TIMEOUT) { note(dentist).reminders.size == 3 }
             val added = note(dentist).reminders.last()
             assertEquals(2L, added.id)
-            assertEquals(data.at(0, 11), added.dateTime)
+            assertEquals(data.at(0, 10), added.dateTime)
             assertEquals(NoteRepetition(1, RepetitionUnit.DAYS), added.repetition)
             // Back to the list: the first one deleted, after a question
             awaitTag(REMINDER_ROW_TAG + 2)
@@ -165,12 +176,57 @@ class RemindersScreenTest {
             awaitText(text(Res.string.add_reminder))
             onNodeWithText(text(Res.string.save)).performClick()
             waitUntil(timeoutMillis = TIMEOUT) { note(meeting).reminders.isNotEmpty() }
-            assertEquals(data.at(0, 11), note(meeting).reminders.single().dateTime)
+            assertEquals(data.at(0, 10), note(meeting).reminders.single().dateTime)
             // Saved, the dialog closes and the chip shows the reminder
             awaitTag(REMINDER_CHIP_TAG)
             waitUntil(timeoutMillis = TIMEOUT) {
                 onAllNodes(hasTagPrefix(REMINDER_ROW_TAG)).fetchSemanticsNodes().isEmpty()
             }
+        }
+
+    @Test
+    fun theDateAndTheTimeAreTypedOrChosen() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            SystemFormats.uses24Hours = true
+            // 10:37: the current hour is proposed, at 00 minutes
+            data.now += 37 * 60_000L
+            val meeting = MainTestData.id("Réunion d'équipe")
+            showEditorWindow(data) { open(it, meeting) }
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithContentDescription(text(Res.string.action_reminder)).performClick()
+            awaitTag(REMINDER_DATE_TAG)
+            // Proposed: the current hour of "now" at 00 minutes, in the formats of the fields
+            onNodeWithTag(REMINDER_DATE_TAG).assertTextEquals("10/11/2026")
+            onNodeWithTag(REMINDER_TIME_TAG).assertTextEquals("10:00")
+            // A wrong date: its error once the field is left, no saving
+            onNodeWithTag(REMINDER_DATE_TAG).performTextReplacement("31/11/2026")
+            onNodeWithTag(REMINDER_TIME_TAG).performClick()
+            awaitText(text(Res.string.desktop_date_invalid))
+            onNodeWithText(text(Res.string.save)).assertIsNotEnabled()
+            // Typed: a date and a time
+            onNodeWithTag(REMINDER_DATE_TAG).performTextReplacement("12/11/2026")
+            onNodeWithTag(REMINDER_TIME_TAG).performTextReplacement("8h30")
+            // Chosen: a day in the calendar, a quarter in the menu of the hours
+            onNodeWithContentDescription(text(Res.string.desktop_choose_date)).performClick()
+            awaitTag(REMINDER_CALENDAR_TAG)
+            onNode(hasText("20 novembre", substring = true) and hasClickAction()).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithTag(REMINDER_CALENDAR_TAG).fetchSemanticsNodes().isEmpty()
+            }
+            onNodeWithTag(REMINDER_DATE_TAG).assertTextEquals("20/11/2026")
+            onNodeWithTag(REMINDER_TIME_TAG).assertTextEquals("8h30")
+            onNodeWithContentDescription(text(Res.string.desktop_choose_time)).performClick()
+            onNodeWithText("08:45").performClick()
+            onNodeWithTag(REMINDER_TIME_TAG).assertTextEquals("08:45")
+            onNodeWithText(text(Res.string.save)).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { note(meeting).reminders.isNotEmpty() }
+            val expected =
+                java.util.Calendar.getInstance(PARIS).run {
+                    clear()
+                    set(2026, java.util.Calendar.NOVEMBER, 20, 8, 45)
+                    timeInMillis
+                }
+            assertEquals(expected, note(meeting).reminders.single().dateTime)
         }
 
     private fun hasTagPrefix(prefix: String) =

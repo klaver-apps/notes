@@ -18,24 +18,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
@@ -48,18 +50,25 @@ import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
+import com.klaver.notes.desktop.ardoise.ArdoisePopover
+import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTextField
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.add_reminder
 import com.klaver.notes.desktop.resources.close
 import com.klaver.notes.desktop.resources.daily
+import com.klaver.notes.desktop.resources.date
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_reminder_question
+import com.klaver.notes.desktop.resources.desktop_choose_date
+import com.klaver.notes.desktop.resources.desktop_choose_time
 import com.klaver.notes.desktop.resources.desktop_date_invalid
 import com.klaver.notes.desktop.resources.desktop_edit_reminder
 import com.klaver.notes.desktop.resources.desktop_repetition_custom_choice
+import com.klaver.notes.desktop.resources.desktop_time_invalid
 import com.klaver.notes.desktop.resources.edit
 import com.klaver.notes.desktop.resources.every
 import com.klaver.notes.desktop.resources.reminder_no_repetition
@@ -76,8 +85,14 @@ import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteRepetition
 import com.klaver.notes.shared.model.RepetitionUnit
 import com.klaver.notes.shared.reminder.ReminderTimes
+import java.text.DateFormat
+import java.text.DateFormatSymbols
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.TimeZone
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags for the tests. */
@@ -87,6 +102,9 @@ const val REMINDER_ADD_TAG = "reminder-add"
 const val REMINDER_REPETITION_TAG = "reminder-repetition"
 const val REMINDER_VALUE_TAG = "reminder-repetition-value"
 const val REMINDER_UNIT_TAG = "reminder-repetition-unit"
+const val REMINDER_DATE_TAG = "reminder-date"
+const val REMINDER_TIME_TAG = "reminder-time"
+const val REMINDER_CALENDAR_TAG = "reminder-calendar"
 
 /**
  * The reminders of a note (Android: `RemindersActivity`): their list, with "Add Reminder", and for
@@ -216,19 +234,12 @@ fun ReminderEditDialog(
     onDismiss: () -> Unit,
 ) {
     val start = remember {
-        Calendar.getInstance().apply { timeInMillis = initial?.dateTime ?: nextHour(now) }
+        Calendar.getInstance().apply { timeInMillis = initial?.dateTime ?: currentHour(now) }
     }
-    val dateState =
-        rememberDatePickerState(
-            initialSelectedDateMillis = utcMidnight(start),
-            initialDisplayMode = DisplayMode.Input,
-        )
-    val timeState =
-        rememberTimePickerState(
-            initialHour = start.get(Calendar.HOUR_OF_DAY),
-            initialMinute = start.get(Calendar.MINUTE),
-            is24Hour = uses24Hours(),
-        )
+    var dateText by remember { mutableStateOf(formatDateField(start.timeInMillis)) }
+    var timeText by remember {
+        mutableStateOf(formatTimeField(start.get(Calendar.HOUR_OF_DAY), start.get(Calendar.MINUTE)))
+    }
     var choice by remember { mutableStateOf(RepetitionChoice.of(initial?.repetition)) }
     var customValue by remember {
         mutableStateOf(
@@ -242,8 +253,9 @@ fun ReminderEditDialog(
                 ?: RepetitionUnit.DAYS
         )
     }
-    val selectedDate = dateState.selectedDateMillis
-    val dateTime = selectedDate?.let { localDateTime(it, timeState.hour, timeState.minute) }
+    val day = parseDateField(dateText)
+    val time = parseTimeField(timeText)
+    val dateTime = if (day != null && time != null) day.at(time.first, time.second) else null
     val value = customValue.trim().toIntOrNull()?.takeIf { it > 0 }
     val valid = dateTime != null && (choice != RepetitionChoice.CUSTOM || value != null)
 
@@ -268,22 +280,20 @@ fun ReminderEditDialog(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space4),
         ) {
-            DatePicker(
-                state = dateState,
-                title = null,
-                headline = null,
-                showModeToggle = true,
-                colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
-            )
-            if (selectedDate == null) {
-                Text(
-                    text = stringResource(Res.string.desktop_date_invalid),
-                    style = ArdoiseTheme.textStyles.subtext,
-                    color = ArdoiseTheme.colors.danger,
+            Row(horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3)) {
+                DateField(
+                    text = dateText,
+                    day = day,
+                    onTextChange = { dateText = it },
+                    modifier = Modifier.weight(DATE_WEIGHT),
+                )
+                TimeField(
+                    text = timeText,
+                    time = time,
+                    onTextChange = { timeText = it },
+                    modifier = Modifier.weight(1f),
                 )
             }
-            FieldLabel(stringResource(Res.string.time))
-            TimeInput(state = timeState, colors = TimePickerDefaults.colors())
             val reference = dateTime ?: start.timeInMillis
             ChoiceField(
                 label = stringResource(Res.string.repetition),
@@ -351,14 +361,14 @@ private fun ChoiceField(
 ) {
     val colors = ArdoiseTheme.colors
     var expanded by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(ArdoiseDimens.radiusSm)
+    val shape = ArdoiseShapes.medium
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1)) {
         if (label.isNotEmpty()) FieldLabel(label)
         Box {
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .heightIn(min = ArdoiseDimens.controlLg)
+                        .heightIn(min = OutlinedTextFieldDefaults.MinHeight)
                         .clip(shape)
                         .border(ArdoiseDimens.lineWidth, colors.lineStrong, shape)
                         .clickable(role = Role.DropdownList) { expanded = true }
@@ -523,15 +533,224 @@ fun ReminderChip(reminders: List<NoteReminder>, now: Long, ink: Color, onClick: 
     }
 }
 
-/** The start of the next hour after [now]: the time a new reminder proposes. */
-private fun nextHour(now: Long): Long =
+/** The start of the hour of [now] (its minutes at 00): the time a new reminder proposes. */
+private fun currentHour(now: Long): Long =
     Calendar.getInstance()
         .apply {
             timeInMillis = now
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            add(Calendar.HOUR_OF_DAY, 1)
+        }
+        .timeInMillis
+
+/**
+ * The date field (TextField with its label above): the date typed in the short format of the
+ * language of the app, four digits for the year ("17/11/2026", "11/17/2026"), or chosen in a
+ * calendar that its button opens in a popover. The error shows once the field is left.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateField(
+    text: String,
+    day: Calendar?,
+    onTextChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        ArdoiseTextField(
+            value = text,
+            onValueChange = onTextChange,
+            label = stringResource(Res.string.date),
+            placeholder = datePattern().lowercase(),
+            error =
+                if (day == null && !focused) stringResource(Res.string.desktop_date_invalid)
+                else null,
+            fieldModifier =
+                Modifier.onFocusChanged { focused = it.isFocused }.testTag(REMINDER_DATE_TAG),
+            trailing = {
+                ArdoiseIconButton(
+                    icon = NotesIcons.Event,
+                    label = stringResource(Res.string.desktop_choose_date),
+                    onClick = { open = true },
+                    tint = ArdoiseTheme.colors.inkSecondary,
+                )
+            },
+        )
+        if (open) {
+            // The weeks start on the first day of the session
+            val state = remember {
+                DatePickerState(
+                    locale = SystemFormats.calendarLocale(),
+                    initialSelectedDateMillis = day?.let(::utcMidnight),
+                    initialDisplayMode = DisplayMode.Picker,
+                )
+            }
+            LaunchedEffect(state) {
+                snapshotFlow { state.selectedDateMillis }
+                    .drop(1)
+                    .collect { picked ->
+                        if (picked != null) onTextChange(formatDateField(fromUtcMidnight(picked)))
+                        open = false
+                    }
+            }
+            ArdoisePopover(expanded = true, onDismissRequest = { open = false }) {
+                DatePicker(
+                    state = state,
+                    title = null,
+                    headline = null,
+                    showModeToggle = false,
+                    colors =
+                        DatePickerDefaults.colors(
+                            containerColor = ArdoiseTheme.colors.surfaceRaised
+                        ),
+                    modifier =
+                        Modifier.width(CALENDAR_WIDTH)
+                            .padding(bottom = ArdoiseDimens.space2)
+                            .testTag(REMINDER_CALENDAR_TAG),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The time field: the time typed as the clock of the session ("16:00" or "4:00 PM", [uses24Hours])
+ * or chosen in a menu of quarter hours that opens on the current one.
+ */
+@Composable
+private fun TimeField(
+    text: String,
+    time: Pair<Int, Int>?,
+    onTextChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val itemHeight = with(LocalDensity.current) { ArdoiseDimens.touchMin.roundToPx() }
+    val current = time?.let { (it.first * 60 + it.second) / SLOT_MINUTES } ?: 0
+    LaunchedEffect(open) {
+        // The current quarter in the middle of the menu
+        if (open) scroll.scrollTo((current - 2).coerceAtLeast(0) * itemHeight)
+    }
+    Box(modifier = modifier) {
+        ArdoiseTextField(
+            value = text,
+            onValueChange = onTextChange,
+            label = stringResource(Res.string.time),
+            placeholder = formatTimeField(SLOT_EXAMPLE_HOUR, 0),
+            error =
+                if (time == null && !focused) stringResource(Res.string.desktop_time_invalid)
+                else null,
+            fieldModifier =
+                Modifier.onFocusChanged { focused = it.isFocused }.testTag(REMINDER_TIME_TAG),
+            trailing = {
+                ArdoiseIconButton(
+                    icon = ArdoiseIcons.ArrowDropDown,
+                    label = stringResource(Res.string.desktop_choose_time),
+                    onClick = { open = true },
+                    tint = ArdoiseTheme.colors.inkSecondary,
+                )
+            },
+        )
+        ArdoiseDropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            scrollState = scroll,
+            modifier = Modifier.heightIn(max = TIME_MENU_HEIGHT),
+            groups =
+                listOf(
+                    (0 until MINUTES_PER_DAY / SLOT_MINUTES).map { slot ->
+                        val label =
+                            formatTimeField(slot * SLOT_MINUTES / 60, slot * SLOT_MINUTES % 60)
+                        ArdoiseMenuItem(
+                            label,
+                            onClick = { onTextChange(label) },
+                            checked =
+                                time != null && slot == current && time.second % SLOT_MINUTES == 0,
+                        )
+                    }
+                ),
+        )
+    }
+}
+
+/** The pattern of the date field: the short date of the session, years on 4 digits. */
+internal fun datePattern(): String {
+    val pattern =
+        (SystemFormats.dateFormat(DateFormat.SHORT) as? SimpleDateFormat)?.toPattern()
+            ?: "yyyy-MM-dd"
+    return pattern.replace(Regex("y+"), "yyyy")
+}
+
+/** [millis] as the date field writes it. */
+internal fun formatDateField(millis: Long): String =
+    SimpleDateFormat(datePattern()).format(Date(millis))
+
+/** The day typed in the date field, at midnight here; `null` when it is not a date. */
+internal fun parseDateField(text: String): Calendar? {
+    val trimmed = text.trim()
+    val position = ParsePosition(0)
+    val date =
+        SimpleDateFormat(datePattern()).apply { isLenient = false }.parse(trimmed, position)
+            ?: return null
+    if (position.index != trimmed.length) return null
+    return Calendar.getInstance().apply {
+        time = date
+        if (get(Calendar.YEAR) < MIN_YEAR) return null
+    }
+}
+
+/** [hour]:[minute] as the time field writes it, on the clock of the session. */
+internal fun formatTimeField(hour: Int, minute: Int): String {
+    val pattern = if (uses24Hours()) "HH:mm" else "h:mm a"
+    val calendar =
+        Calendar.getInstance().apply {
+            clear()
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+        }
+    return SimpleDateFormat(pattern).format(calendar.time)
+}
+
+/**
+ * The hour and the minute typed in the time field: "16:00", "16h", "1600" or "4:00 PM" (the marks
+ * AM/PM of the language, or "am"/"pm"), whatever the clock; `null` when it is not a time.
+ */
+internal fun parseTimeField(text: String): Pair<Int, Int>? {
+    val match = TIME_REGEX.matchEntire(text.trim().lowercase()) ?: return null
+    val (hourText, minuteText, compactMinuteText, markText) = match.destructured
+    var hour = hourText.toInt()
+    val minute = minuteText.ifEmpty { compactMinuteText }.ifEmpty { "0" }.toInt()
+    if (minute > 59) return null
+    val mark = markText.replace(".", "").trim()
+    if (mark.isEmpty()) return if (hour <= 23) hour to minute else null
+    val marks = DateFormatSymbols.getInstance().amPmStrings.map { it.lowercase().replace(".", "") }
+    val pm =
+        when {
+            mark == marks[0] || mark == "am" || mark == "a" -> false
+            mark == marks[1] || mark == "pm" || mark == "p" -> true
+            else -> return null
+        }
+    if (hour !in 1..12) return null
+    hour %= 12
+    if (pm) hour += 12
+    return hour to minute
+}
+
+private val TIME_REGEX = Regex("""(\d{1,2})(?:\s*[:h.]\s*(\d{2})?|(\d{2}))?\s*(\D*)""")
+
+/** The day of [this] at [hour]:[minute]. */
+private fun Calendar.at(hour: Int, minute: Int): Long =
+    (clone() as Calendar)
+        .apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
         .timeInMillis
 
@@ -548,23 +767,24 @@ private fun utcMidnight(local: Calendar): Long =
         }
         .timeInMillis
 
-/** The day [utcDate] of the date picker at [hour]:[minute], here. */
-private fun localDateTime(utcDate: Long, hour: Int, minute: Int): Long {
+/** The day [utcDate] of the date picker, at midnight here. */
+private fun fromUtcMidnight(utcDate: Long): Long {
     val day = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcDate }
     return Calendar.getInstance()
         .apply {
             clear()
-            set(
-                day.get(Calendar.YEAR),
-                day.get(Calendar.MONTH),
-                day.get(Calendar.DAY_OF_MONTH),
-                hour,
-                minute,
-            )
+            set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH))
         }
         .timeInMillis
 }
 
+private const val DATE_WEIGHT = 1.4f
+private const val SLOT_MINUTES = 15
+private const val MINUTES_PER_DAY = 24 * 60
+private const val SLOT_EXAMPLE_HOUR = 16
+private const val MIN_YEAR = 1000
+private val CALENDAR_WIDTH = 360.dp
+private val TIME_MENU_HEIGHT = 320.dp
 private const val MAX_DIGITS = 6
 private const val ELAPSED_ALPHA = 0.5f
 private const val CHIP_ALPHA = 0.1f

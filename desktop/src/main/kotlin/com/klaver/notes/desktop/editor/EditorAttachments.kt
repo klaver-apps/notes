@@ -77,6 +77,7 @@ import com.klaver.notes.desktop.attachments.AttachmentAvailability
 import com.klaver.notes.desktop.attachments.ImportErrorReason
 import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.attachments.audio.PlayerStatus
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.main.Thumbnails
 import com.klaver.notes.desktop.main.rememberThumbnail
 import com.klaver.notes.desktop.resources.Res
@@ -766,7 +767,7 @@ internal fun recordingFileName(audio: NoteAudio): String {
 
 /** The date of a recording, as `AudioAdapter` of Android (`DateFormat` FULL, SHORT). */
 internal fun formatRecordingDate(timestamp: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT).format(Date(timestamp))
+    SystemFormats.dateTimeFormat(DateFormat.FULL, DateFormat.SHORT).format(Date(timestamp))
 
 /** A length as `DateUtils.formatElapsedTime` of Android: "0:42", "12:05", "1:02:03". */
 internal fun formatElapsed(millis: Long): String {

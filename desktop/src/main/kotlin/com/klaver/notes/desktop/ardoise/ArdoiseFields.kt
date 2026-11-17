@@ -68,6 +68,8 @@ fun ArdoiseTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: (() -> Unit)? = null,
+    /** An icon button at the end of the field (not with [password]). */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = ArdoiseTheme.colors
     val styles = ArdoiseTheme.textStyles
@@ -125,7 +127,7 @@ fun ArdoiseTextField(
                             tint = colors.inkSecondary,
                         )
                     }
-                } else null,
+                } else trailing,
             colors =
                 OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = colors.surface,

@@ -35,6 +35,7 @@ import com.klaver.notes.desktop.integration.AppRequest
 import com.klaver.notes.desktop.integration.AppWindows
 import com.klaver.notes.desktop.integration.Autostart
 import com.klaver.notes.desktop.integration.DesktopTray
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.lock.FileLockSettingsStore
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.lock.PolkitAuthenticator
@@ -137,6 +138,9 @@ fun main(args: Array<String>) {
     // avant la fenêtre
     val settings = SettingsStore.inDataDir(dataDir)
     AppLanguage.apply(settings[AppSettings.Language])
+    // Dates, heures, premier jour de la semaine et nombres suivent les préférences de la session,
+    // pas la langue de l'app (qui ne donne que les mots) ; une capture garde ceux de sa langue
+    if (options.captureFile == null) SystemFormats.detect()
     // La fenêtre va et vient, l'app reste (sous-étape 16) : barre système, demandes d'un second
     // lancement
     val windows = AppWindows()

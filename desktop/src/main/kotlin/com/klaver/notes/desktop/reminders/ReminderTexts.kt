@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.reminders
 
 import androidx.compose.runtime.Composable
 import com.klaver.notes.desktop.integration.DesktopNotification
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.daily
 import com.klaver.notes.desktop.resources.days_unit
@@ -123,28 +124,23 @@ fun weekdayName(dayOfWeek: Int): String =
     SimpleDateFormat("EEEE", Locale.getDefault())
         .format(Calendar.getInstance().apply { set(Calendar.DAY_OF_WEEK, dayOfWeek) }.time)
 
-/** "May 3, 2030, 4:00 PM": the date and the time of a reminder, in the language of the app. */
+/** "May 3, 2030, 4:00 PM": the date and the time of a reminder, as the session writes them. */
 fun formatReminderDate(millis: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
+    SystemFormats.dateTimeFormat(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
 
-/** "4:00 PM": the time of a reminder. */
-fun formatReminderTime(millis: Long): String =
-    DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
+/** "4:00 PM": the time of a reminder, on the clock of the session. */
+fun formatReminderTime(millis: Long): String = SystemFormats.timeFormat().format(Date(millis))
 
 /** "May 3, 2030": the day of a reminder. */
 fun formatReminderDay(millis: Long): String =
-    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
+    SystemFormats.dateFormat(DateFormat.MEDIUM).format(Date(millis))
 
 /** "Fri": the day of the week of a reminder, for the days of this week. */
 fun formatReminderWeekday(millis: Long): String =
     SimpleDateFormat("EEE", Locale.getDefault()).format(Date(millis))
 
-/** Whether the times of the language of the app are written on 24 hours. */
-fun uses24Hours(): Boolean =
-    (DateFormat.getTimeInstance(DateFormat.SHORT) as? SimpleDateFormat)
-        ?.toPattern()
-        ?.contains('a')
-        ?.not() ?: true
+/** Whether the times are written on 24 hours, as the session writes them. */
+fun uses24Hours(): Boolean = SystemFormats.clockIs24Hours()
 
 /**
  * The notification of a reminder that is due, as Android writes it (`createNotification`): the

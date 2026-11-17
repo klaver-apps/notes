@@ -31,6 +31,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseListRow
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseTopAppBar
 import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.cancel
 import com.klaver.notes.desktop.resources.sync_computer_footer
@@ -66,12 +67,10 @@ import com.klaver.notes.desktop.resources.sync_update_this_device
 import com.klaver.notes.desktop.resources.sync_visible_as
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
-import java.text.NumberFormat
-import java.time.Instant
+import java.text.DateFormat
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
+import java.util.Date
+import java.util.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -327,20 +326,13 @@ fun deviceStatusParts(device: DeviceRow): List<StatusPart> {
 }
 
 /** The date and the time of a synchronisation, as the session of the user writes them. */
-fun formatSyncTime(
-    millis: Long,
-    zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
-): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withLocale(locale)
-        .format(Instant.ofEpochMilli(millis).atZone(zone))
+fun formatSyncTime(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+    SystemFormats.dateTimeFormat(DateFormat.MEDIUM, DateFormat.SHORT)
+        .apply { timeZone = TimeZone.getTimeZone(zone) }
+        .format(Date(millis))
 
-/** "40 %" as the language of the session writes it. */
-fun formatPercent(percent: Int, locale: Locale = Locale.getDefault()): String =
-    NumberFormat.getPercentInstance(locale).format(percent / PERCENT)
-
-private const val PERCENT = 100.0
+/** "40 %" as the numbers of the session write it. */
+fun formatPercent(percent: Int): String = SystemFormats.percent(percent)
 
 /** "123 456": two groups are easier to compare than six digits in a row. */
 fun formatPairingCode(code: String): String = code.chunked(PAIRING_CODE_GROUP).joinToString(" ")

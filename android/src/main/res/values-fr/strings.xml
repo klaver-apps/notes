@@ -701,4 +701,7 @@
     <string name="desktop_edit_reminder">Modifier le rappel</string>
     <string name="desktop_repetition_custom_choice">Personnalisée…</string>
     <string name="desktop_date_invalid">Saisissez une date valide</string>
+    <string name="desktop_time_invalid">Saisissez une heure valide</string>
+    <string name="desktop_choose_date">Choisir une date</string>
+    <string name="desktop_choose_time">Choisir une heure</string>
 </resources>

@@ -25,6 +25,15 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "remi
   arrêtée est notifiée au lancement si elle a moins d'un jour (« Rappel manqué ») ; un rappel déjà passé quand le PC l'apprend
   n'est jamais notifié ; seules les notes du dossier Notes notifient ; une notification que le bureau ne peut pas montrer est
   retentée. `reminders.properties` du dossier de données garde jusqu'où l'app a regardé.
+- **Heures et semaines** : comme toute l'app, selon les préférences de la session (`SystemFormats`, voir
+  [desktop-regles](desktop-regles.md), « Formats de la session ») : 12 ou 24 h, premier jour de la semaine du calendrier (passé
+  au `DatePickerState` par l'extension `fw` de `SystemFormats.calendarLocale()`), ordre des dates.
+- **Dialogue d'un rappel** (`ReminderEditDialog`) : champs Ardoise compacts selon `../design` (TextField, pickers). La date est
+  saisie au format court de la session, avec l'année sur 4 chiffres, ou choisie dans un calendrier ouvert en popover
+  (`ArdoisePopover` : un `Popup`, pas un `DropdownMenu`, dont la mesure intrinsèque plante sur le `DatePicker`). L'heure est
+  saisie selon l'horloge de la session (« 16h30 », « 4pm »… acceptés), ou choisie dans un menu de quarts d'heure. Une erreur
+  ne s'affiche qu'à la sortie du champ. Heure proposée pour un nouveau rappel : l'heure en cours à 00 min. Tests : `ReminderFieldsTest`, `RemindersScreenTest`, image `Reminders_calendar_dark`
+  (le calendrier montre une date de 2030, loin du vrai « aujourd'hui » qu'il entoure).
 - **Note masquée** : notification sans rien d'elle ; le clic demande le mot de passe puis ouvre la note dans un onglet de l'écran des notes masquées (une note non masquée : dans un onglet, sur l'écran de notes affiché, ou sur la vue d'ensemble si l'écran n'a pas de liste). Écrire des rappels ne date
   jamais la note (`MainModel.setReminders`, comme `updateReminders` d'Android).
 - **Jamais de vraie notification dans un test** : faux notifieur ou `dbus-daemon` privé avec un faux serveur (`TestBus`,

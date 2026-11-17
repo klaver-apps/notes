@@ -52,6 +52,11 @@ deux apps, `shared/`) et `:desktop` (app Linux, Compose Desktop, dépend de `:sh
   système (`spectacle`, `grim`, `import`…).
 - **Ardoise sur le PC** : jamais de valeur de token, d'icône, de chaîne ou de police recopiée dans `desktop/` ; un texte propre au
   PC va aussi dans `android/src/main/res/values*/strings.xml` (clés `desktop_*`). Détail : [desktop-regles](docs/agent/desktop-regles.md).
+- **Préférences de la session sur le PC** : l'app PC suit les préférences de l'utilisateur (dates, heures 12/24 h, premier jour de
+  la semaine, nombres), pas la langue de l'app, qui ne donne que les mots. Toute date, heure ou nombre affiché passe par
+  `integration/SystemFormats` (`dateFormat`, `timeFormat`, `dateTimeFormat`, `percent`, `calendarLocale`), jamais par
+  `DateFormat.get*Instance` / `DateTimeFormatter.ofLocalized*` / `NumberFormat.get*Instance` (`SystemFormatsUsageTest`). Une
+  nouvelle préférence du système (tri, unités…) se lit au même endroit. Détail : [desktop-regles](docs/agent/desktop-regles.md).
 - **Base et écritures du PC** : jamais de SQL hors de `NotesWriter` ; ne jamais répondre `UNPAIRED` sans avoir pu lire
   `devices.json` ; deux notes ne partagent jamais une révision. Détail : [desktop-donnees](docs/agent/desktop-donnees.md),
   [synchronisation](docs/agent/synchronisation.md).
@@ -93,7 +98,7 @@ fichier : une référence « `CLAUDE.md`, section X » des documents de `archive
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Tests instrumentés Android (`android/src/androidTest`, `connectedDebugAndroidTest`, Pixel 7)        | [android-tests-instrumentes](docs/agent/android-tests-instrumentes.md)                           |
 | Lancer, compiler, capturer l'app PC ; Ardoise générée ; options de lancement                       | [desktop-commandes](docs/agent/desktop-commandes.md)                                             |
-| Règles et repères du PC : dossier d'essai, clé, codes de sortie, journal, Wayland, échelle, Ardoise | [desktop-regles](docs/agent/desktop-regles.md)                                                   |
+| Règles et repères du PC : dossier d'essai, clé, codes de sortie, journal, Wayland, échelle, Ardoise, formats de la session (dates, heures, nombres) | [desktop-regles](docs/agent/desktop-regles.md) |
 | Base du PC (`NotesStorage`, `NotesWriter`), fichiers du dossier de données, clé, schéma            | [desktop-donnees](docs/agent/desktop-donnees.md)                                                 |
 | Appairage, transport, mDNS, pare-feu, `SyncDebugReceiver`, permissions réseau                      | [appairage-transport](docs/agent/appairage-transport.md)                                         |
 | Moteur de synchro, `SyncSession`, révisions, fusion, appareil oublié, limites connues, `sync-e2e.sh` | [synchronisation](docs/agent/synchronisation.md)                                              |

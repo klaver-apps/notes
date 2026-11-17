@@ -42,6 +42,7 @@ import com.klaver.notes.desktop.backup.InvalidBackupException
 import com.klaver.notes.desktop.backup.InvalidImportException
 import com.klaver.notes.desktop.backup.NotesImportResult
 import com.klaver.notes.desktop.backup.WrongBackupPasswordException
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.auto_backup
@@ -483,7 +484,7 @@ object BackupSettingsSection : SettingsSection {
         }
 
     private fun formatDateTime(millis: Long): String =
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
+        SystemFormats.dateTimeFormat(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
 
     // --- Actions ---
 

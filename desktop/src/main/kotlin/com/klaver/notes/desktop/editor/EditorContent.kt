@@ -74,6 +74,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTooltip
 import com.klaver.notes.desktop.ardoise.LocalArdoiseColors
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseSurfaceEdge
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.add_label
 import com.klaver.notes.desktop.resources.add_label_short
@@ -486,7 +487,7 @@ internal fun NoteDates(
             modifiedDay == today ->
                 stringResource(
                     Res.string.desktop_modified_at,
-                    DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(modified)),
+                    SystemFormats.timeFormat().format(Date(modified)),
                 )
             modifiedDay == today.minusDays(1) -> stringResource(Res.string.modified_yesterday)
             else -> stringResource(Res.string.modified_on, shortDate(modified))
@@ -537,7 +538,7 @@ internal fun millisBeforeDatesChange(
 }
 
 private fun shortDate(timestamp: Long): String =
-    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timestamp))
+    SystemFormats.dateFormat(DateFormat.MEDIUM).format(Date(timestamp))
 
 /**
  * Keeps in view the occurrence of the search shown, and the cursor of the text while it is typed

@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.backup
 
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
@@ -110,7 +111,7 @@ object NoteExport {
 
     /** A page with the title, the date of creation, the text or the items, then the images. */
     fun toHtml(note: Note, image: (String) -> ByteArray? = { null }): String = buildString {
-        val date = DateFormat.getDateInstance(DateFormat.FULL).format(Date(note.timestamp))
+        val date = SystemFormats.dateFormat(DateFormat.FULL).format(Date(note.timestamp))
         val title = escape(note.title)
         append("<!DOCTYPE html>")
         append("<html><head>")
