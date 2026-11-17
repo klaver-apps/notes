@@ -1,3 +1,9 @@
+# Contributors
+
+Notes builds on the work of the people who made [NotallyX](https://github.com/Crustack/NotallyX) by
+[Crustack](https://github.com/Crustack) and the original [Notally](https://github.com/OmGodse/Notally) by
+[OmGodse](https://github.com/OmGodse), and of everyone who contributed code and translations to them. Thank you!
+
 ### Translations
 1. 🇬🇧 English
 2. 🇭🇺 Hungarian

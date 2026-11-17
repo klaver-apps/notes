@@ -30,6 +30,6 @@ By using the Application, you are consenting to this Privacy Policy now and as a
 
 ### Contact Us
 
-If you have any questions regarding privacy while using the Application, or have questions about the practices, please contact us via email at philkeyplaystore@gmail.com.
+If you have any questions regarding privacy while using the Application, or have questions about the practices, please open an issue on the GitHub repository of Notes.
 
-This privacy policy is effective as of 2024-10-30, updated on 2026-11-13 (synchronisation on the local network and Linux app)
+This privacy policy is effective as of 2024-10-30, updated on 2026-11-17 (synchronisation on the local network and Linux app; contact)

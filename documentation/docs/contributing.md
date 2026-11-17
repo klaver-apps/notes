@@ -5,18 +5,18 @@ sidebar_position: 10
 
 # Contributing
 
-NotallyX is an open-source project, and contributions from the community are welcome and appreciated. This guide explains how you can contribute to the project, whether you're a developer, translator, or user.
+Notes is an open-source project, and contributions from the community are welcome and appreciated. This guide explains how you can contribute to the project, whether you're a developer, translator, or user.
 
 ## Ways to Contribute
 
-There are many ways to contribute to NotallyX, regardless of your technical skills:
+There are many ways to contribute to Notes, regardless of your technical skills:
 
 ### For Everyone
 
-- **Report bugs** and **suggest features**: Notes is a personal fork of NotallyX, it has no public issue tracker. Don't report its bugs to NotallyX, which doesn't have the Linux app nor the synchronisation
+- **Report bugs** and **suggest features**: open an issue on the GitHub repository of Notes. Don't report its bugs to NotallyX, which doesn't have the Linux app nor the synchronisation
 - **Improve documentation**: Help improve this documentation by suggesting changes or additions
-- **Spread the word**: Share NotallyX with others who might find it useful
-- **Translate the app**: Help make NotallyX available in more languages, see `Contributing Translations` below
+- **Spread the word**: Share Notes with others who might find it useful
+- **Translate the app**: Help make Notes available in more languages, see `Contributing Translations` below
 
 ### For Developers
 
@@ -27,11 +27,11 @@ There are many ways to contribute to NotallyX, regardless of your technical skil
 
 ## Getting Started with Development
 
-If you want to contribute code to NotallyX, follow these steps:
+If you want to contribute code to Notes, follow these steps:
 
 ### Setting Up the Development Environment
 
-1. **Get the repository**: this fork has no public repository; work in a copy of it (the upstream NotallyX repository doesn't have the Linux app nor the synchronisation)
+1. **Get the repository**: fork and clone the GitHub repository of Notes (the upstream NotallyX repository doesn't have the Linux app nor the synchronisation)
 2. **Commons**: check out the Commons library next to it (`../commons`), the build includes it
 3. **Set up Android Studio**:
    - Download and install [Android Studio](https://developer.android.com/studio)
@@ -116,7 +116,7 @@ To contribute translations:
    - You can filter by key or any language column values
    - Non-translatable strings are hidden and marked in gray, do not add translations for them
    - For plurals, some languages need/have more quantity strings than others
-3. Give the updated file to the maintainer of this fork (it has no public issue tracker; the translation issues of NotallyX are for NotallyX)
+3. Send the updated file in an issue or a pull request on the GitHub repository of Notes (the translation issues of NotallyX are for NotallyX)
 
 ## Bug Reports and Feature Requests
 

@@ -1,5 +1,12 @@
 # Changelog
 
+Notes is a fork of [NotallyX](https://github.com/Crustack/NotallyX). The changes of Notes itself (the Linux app, the
+synchronisation between your phone and your computer, the new design…) are described in the notes of each release, on the
+Releases page of this repository.
+
+The entries below are the history of NotallyX up to the version Notes was forked from, kept for reference. The issue and pull
+request numbers they mention are those of NotallyX.
+
 ## [v7.11.4](https://github.com/Crustack/NotallyX/tree/v7.11.4) (2026-10-28)
 
 [Full Changelog](https://github.com/Crustack/NotallyX/compare/v7.11.3...v7.11.4)

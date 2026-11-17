@@ -25,7 +25,7 @@ The package installs `ffmpeg` (audio recordings) and `polkitd` (hidden notes) as
 
 ## Install the package
 
-The Linux app is distributed as a Debian package, `notes-desktop_<version>_amd64.deb`. Install it with `apt`, which also installs its dependencies:
+The Linux app is distributed as a Debian package, `notes-desktop_<version>_amd64.deb`, on the **Releases** page of the GitHub repository of Notes. Download it, then install it with `apt`, which also installs its dependencies:
 
 ```bash
 sudo apt install ./notes-desktop_<version>_amd64.deb
@@ -43,7 +43,7 @@ The package installs:
 
 ### Build the package yourself
 
-There is no published package yet: build it from the repository. You need what the project needs to build (see [Contributing](../contributing.md)) and, for the package, a full JDK 21 with `jlink`, its `jmods` and `jpackage`, for example the JetBrains Runtime 21 SDK installed with [mise](https://mise.jdx.dev/):
+You can also build the package from the repository. You need what the project needs to build (see [Contributing](../contributing.md)) and, for the package, a full JDK 21 with `jlink`, its `jmods` and `jpackage`, for example the JetBrains Runtime 21 SDK installed with [mise](https://mise.jdx.dev/):
 
 ```bash
 mise install java@jetbrains-21.0.11-b1163.125

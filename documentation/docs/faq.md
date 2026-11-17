@@ -5,18 +5,17 @@ sidebar_position: 9
 
 # FAQ - Frequently Asked Questions
 
-This page answers common questions about Notes. Notes is a personal fork: it has no public repository nor issue tracker, and its bugs are not to be reported to NotallyX (see [I found a bug](#i-found-a-bug-how-do-i-report-it)).
+This page answers common questions about Notes. Notes is a fork of NotallyX: please report its bugs on the GitHub repository of Notes, not to NotallyX (see [I found a bug](#i-found-a-bug-how-do-i-report-it)).
 
 ## General Questions
 
 ### What is Notes?
 
-Notes is a minimalistic yet powerful note-taking app for Android. It is a fork of [NotallyX](https://github.com/Crustack/NotallyX), itself an extended version of the original Notally app, with additional features and improvements. The app focuses on providing a clean, intuitive interface while offering rich functionality.
+Notes is a minimalistic yet powerful note-taking app for Android and Linux. It is a fork of [NotallyX](https://github.com/Crustack/NotallyX), itself an extended version of the original Notally app, with additional features and improvements. The app focuses on providing a clean, intuitive interface while offering rich functionality.
 
 ### Is Notes free?
 
-Yes, Notes is completely free and open-source. There are no in-app purchases, subscriptions, or advertisements.
-If you still want to donate to support me as a developer, feel free to donate via my [ko-fi link](https://ko-fi.com/crustack), it is greatly appreciated 🙂.
+Yes, Notes is completely free and open-source (GPL 3.0). There are no in-app purchases, subscriptions, or advertisements.
 
 ### What devices does Notes support?
 
@@ -24,11 +23,11 @@ Notes supports Android devices running Android 16 (API level 36) and above. A co
 
 ### Where can I download Notes?
 
-Notes is a personal fork of NotallyX and is not published in app stores. The original NotallyX app can be downloaded from:
-- [Google Play Store](https://play.google.com/store/apps/details?id=com.philkes.notallyx)
-- [F-Droid](https://f-droid.org/en/packages/com.philkes.notallyx)
-- [IzzyOnDroid](https://apt.izzysoft.de/fdroid/index/apk/com.philkes.notallyx)
-- GitHub Releases of NotallyX
+From the **Releases** page of the GitHub repository of Notes:
+- **Android**: the `.apk` file, to open on your phone (Android 16 or later)
+- **Linux**: the `.deb` package (64-bit, Debian-based distributions), see [Install the Linux App](linux-app/installation.mdx)
+
+Notes is not published on Google Play nor F-Droid. The NotallyX apps found there are a different app, without the Linux app nor the synchronisation.
 
 ## Data and Privacy
 
@@ -92,17 +91,9 @@ Currently, Notes uses the system font and doesn't support changing to different 
 
 ### The app crashed. What should I do?
 
-If Notes crashes, you'll see a crash screen that allows you to report the issue directly via `Report bug with crash log`.
-If the app crashed and you did not see a crash screen:
-1. Re-open the app (if possible)
-2. From the Overview, tap the sidebar menu icon
-3. Tap "Settings" > In "About" section > "Send Feedback" > "Report Bug"
-4. This will open a browser to the Github create Issue site
-5. If not already logged in, please login or create a new Github account
-6. A bug report template will be pre filled with useful information for the developers
-7. Please fill in the missing fields and provide a detailed description of how the bug/crash occurred
+If Notes crashes, you'll see a crash screen that lets you copy the error, view the logs and export a backup of your notes. Nothing is sent anywhere: the app has no crash reporting.
 
-Please use this feature to help improve the app.
+To report the crash, open an issue on the GitHub repository of Notes with the copied error and the steps that led to it (see [I found a bug](#i-found-a-bug-how-do-i-report-it)).
 
 ### My notes disappeared. How can I recover them?
 
@@ -145,6 +136,6 @@ See our [Contribution Guidelines](contributing.md) for information on how to con
 
 ### I found a bug. How do I report it?
 
-Notes is a personal fork: it has no public issue tracker, and the app sends no crash report. Please don't report its bugs to NotallyX, which doesn't have the Linux app nor the synchronisation.
+Open an issue on the GitHub repository of Notes, with the steps that lead to the bug. The app sends no crash report by itself. Please don't report its bugs to NotallyX, which doesn't have the Linux app nor the synchronisation.
 
 When the app crashes, its crash screen lets you copy the error and view the logs, to keep them with the steps that led to the crash.
