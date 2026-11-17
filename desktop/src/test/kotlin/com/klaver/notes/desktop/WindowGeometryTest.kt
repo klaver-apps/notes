@@ -45,10 +45,11 @@ class WindowGeometryTest {
         closed.position = WindowPosition(0.dp, 0.dp)
         geometry.record(closed)
 
-        val next = geometry.newState(default)
-        assertEquals(WindowPlacement.Maximized, next.placement)
-        assertEquals(DpSize(900.dp, 500.dp), next.size)
-        assertEquals(WindowPosition(120.dp, 80.dp), next.position)
+        geometry.newState(default).let { assertEquals(WindowPlacement.Maximized, it.placement) }
+        assertEquals(
+            WindowGeometry.Normal(DpSize(900.dp, 500.dp), WindowPosition(120.dp, 80.dp)),
+            geometry.normal(),
+        )
     }
 
     @Test
@@ -71,5 +72,51 @@ class WindowGeometryTest {
         val next = geometry.newState(default)
         assertEquals(DpSize(900.dp, 500.dp), next.size)
         assertEquals(WindowPlacement.Maximized, next.placement)
+    }
+
+    @Test
+    fun aWindowReopenedMaximizedStartsAtTheMaximizedSizeAndPlace() {
+        // KWin montre la fenêtre à la taille demandée avant de l'agrandir : partie blanche visible
+        val geometry = WindowGeometry()
+        val closed = geometry.newState(default)
+        closed.size = DpSize(900.dp, 500.dp)
+        closed.position = WindowPosition(120.dp, 80.dp)
+        geometry.record(closed)
+        closed.placement = WindowPlacement.Maximized
+        closed.size = DpSize(1440.dp, 900.dp)
+        closed.position = WindowPosition(0.dp, 32.dp)
+        geometry.record(closed)
+
+        val next = geometry.newState(default)
+        assertEquals(WindowPlacement.Maximized, next.placement)
+        assertEquals(DpSize(1440.dp, 900.dp), next.size)
+        assertEquals(WindowPosition(0.dp, 32.dp), next.position)
+    }
+
+    @Test
+    fun theNormalSizeAndPlaceAreKeptForTheFirstRestore() {
+        val geometry = WindowGeometry()
+        val closed = geometry.newState(default)
+        closed.size = DpSize(900.dp, 500.dp)
+        closed.position = WindowPosition(120.dp, 80.dp)
+        geometry.record(closed)
+        closed.placement = WindowPlacement.Maximized
+        closed.size = DpSize(1440.dp, 900.dp)
+        geometry.record(closed)
+
+        val next = geometry.newState(default)
+        val normal = geometry.normal()
+        // Rétablie par KWin à la taille de son ouverture (celle de l'écran) : la taille normale
+        // n'est pas remplacée par celle-ci
+        next.placement = WindowPlacement.Floating
+        geometry.record(next)
+        assertEquals(
+            WindowGeometry.Normal(DpSize(900.dp, 500.dp), WindowPosition(120.dp, 80.dp)),
+            normal,
+        )
+        normal!!.applyTo(next)
+        geometry.record(next)
+        assertEquals(DpSize(900.dp, 500.dp), next.size)
+        assertEquals(WindowPosition(120.dp, 80.dp), next.position)
     }
 }

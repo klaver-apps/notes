@@ -15,6 +15,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import com.klaver.notes.desktop.attachments.PrivateTemp
@@ -64,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -672,14 +674,32 @@ private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): Wi
         // La taille et la place de la fenêtre fermée avant celle-ci, sinon celles par défaut
         val state = remember { frame.geometry.newState(frame.size) }
         val shortcuts = remember { AppShortcuts() }
+        // La fenêtre AWT, connue une fois la fenêtre composée (gardée d'une recomposition à
+        // l'autre)
+        val shown = remember { arrayOfNulls<AwtWindow>(1) }
         val onEnd: (WindowEnd) -> Unit = {
             end = it
             frame.geometry.record(state)
+            // Agrandie, elle clignoterait pendant l'animation de fermeture de KWin
+            if (state.placement == WindowPlacement.Maximized && !state.isMinimized) {
+                shown[0]?.let(X11Close::makeTransparent)
+            }
             exitApplication()
         }
         LaunchedEffect(state) {
             snapshotFlow { Triple(state.size, state.position, state.placement) }
                 .collect { frame.geometry.record(state) }
+        }
+        // Ouverte agrandie, à la taille de la dernière fenêtre agrandie : KWin la rétablit à cette
+        // taille-là, la taille normale se remet à son premier rétablissement
+        val normal = remember {
+            frame.geometry.normal().takeIf { state.placement == WindowPlacement.Maximized }
+        }
+        if (normal != null) {
+            LaunchedEffect(state) {
+                snapshotFlow { state.placement }.first { it == WindowPlacement.Floating }
+                normal.applyTo(state)
+            }
         }
         Window(
             onCloseRequest = { onEnd(frame.closing()) },
@@ -692,6 +712,7 @@ private fun runComposeWindow(frame: WindowFrame, content: MainWindowContent): Wi
             // Raccourcis quand rien dans le contenu n'a le focus (après un dialogue)
             onKeyEvent = shortcuts::handle,
         ) {
+            shown[0] = window
             content(window, state, shortcuts, onEnd)
         }
     }
