@@ -57,6 +57,7 @@ import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.editor.EditorPane
 import com.klaver.notes.desktop.editor.EditorTab
+import com.klaver.notes.desktop.editor.tabTitle
 import com.klaver.notes.desktop.lock.LockProblemDialog
 import com.klaver.notes.desktop.lock.LockScreen
 import com.klaver.notes.desktop.lock.NotesLock
@@ -66,6 +67,7 @@ import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsScreen
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.NavigationMenu
+import com.klaver.notes.desktop.main.NotesListScroll
 import com.klaver.notes.desktop.main.NotesScreen
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.Screen
@@ -211,6 +213,13 @@ fun NotesApp(
 val LocalWindowBackground = staticCompositionLocalOf<((Color) -> Unit)?> { null }
 
 /**
+ * Ce qui reçoit le titre de la fenêtre (Main.kt : la fenêtre AWT, dont la barre des tâches et
+ * Alt+Tab montrent le titre) : la note de l'éditeur affiché, sinon le nom de l'app ; rien par
+ * défaut (tests, captures).
+ */
+val LocalWindowTitle = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/**
  * La fenêtre principale autour d'un [MainModel] donné (tests). Thème, accent et langue : ceux des
  * réglages du modèle ([MainModel.settings]), [darkTheme] forçant le thème.
  *
@@ -279,6 +288,9 @@ private fun WindowContent(
         // Whether the editor is on screen (a tab open, and in a narrow window not hidden behind the
         // list): the shortcuts of the tab shown (Ctrl+W) leave a tab that is not seen alone
         var editorShown by remember { mutableStateOf(false) }
+        // Where the list is scrolled, kept while the editor takes its place (narrow window)
+        val listScroll = remember { NotesListScroll() }
+        WindowTitle(tab?.takeIf { editorShown && !appLocked })
         FeedbackSnackbars(model, snackbar)
         // Une note masquée depuis (ici, dans l'éditeur ou par la synchro) : ses miniatures, lues
         // quand elle était parmi les autres, ne restent pas en mémoire
@@ -379,6 +391,7 @@ private fun WindowContent(
                                         thumbnails,
                                         attachments,
                                         searchFocus,
+                                        listScroll,
                                         onSearch = { searchRequest++ },
                                     )
                                 } else {
@@ -431,6 +444,7 @@ private fun NotesAndEditor(
     thumbnails: Thumbnails?,
     attachments: NoteAttachments?,
     searchFocus: FocusRequester,
+    listScroll: NotesListScroll,
     onSearch: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
@@ -448,6 +462,7 @@ private fun NotesAndEditor(
                         searchFocus = searchFocus,
                         onSearch = onSearch,
                         beside = shown != null,
+                        scroll = listScroll,
                     )
                 }
             }
@@ -490,6 +505,21 @@ private fun OtherScreen(screen: Screen, model: MainModel, sync: SyncService?, da
  * seconde, pour qu'il verrouille ce qui est resté sans usage. Hors de l'horloge des tests : un fil
  * à part, au temps réel.
  */
+/**
+ * Gives the window ([LocalWindowTitle]) the name of the note of the editor [shown] (the name of its
+ * tab, then the app's: "Courses — Notes"), the name of the app alone without one. A hidden note is
+ * not named: the task bar and Alt+Tab are seen by everyone.
+ */
+@Composable
+private fun WindowTitle(shown: EditorTab?) {
+    val setTitle = LocalWindowTitle.current ?: return
+    val note = shown?.note?.takeIf { !it.hidden }
+    val title =
+        if (note != null) "${tabTitle(note, isNew = shown.noteId == null)} — $APP_NAME"
+        else APP_NAME
+    LaunchedEffect(setTitle, title) { setTitle(title) }
+}
+
 @Composable
 private fun WatchUse(lock: NotesLock) {
     val focused = LocalWindowInfo.current.isWindowFocused

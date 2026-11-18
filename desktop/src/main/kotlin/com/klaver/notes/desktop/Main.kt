@@ -56,6 +56,7 @@ import com.klaver.notes.desktop.sync.SyncService
 import java.awt.AWTError
 import java.awt.Color as AwtColor
 import java.awt.Dimension
+import java.awt.Frame
 import java.awt.Toolkit
 import java.awt.Window as AwtWindow
 import java.io.File
@@ -630,6 +631,9 @@ private fun openWindow(
             // Ce que Compose n'a pas encore dessiné (premier affichage, fenêtre agrandie ou
             // étirée) prend le fond du thème au lieu du blanc
             LocalWindowBackground provides window::fillWith,
+            // La note affichée dans le titre de la fenêtre (barre des tâches, Alt+Tab). La fenêtre
+            // de Compose ne remet son titre que quand le sien change (jamais : APP_NAME)
+            LocalWindowTitle provides { title -> (window as? Frame)?.title = title },
         ) {
             MainWindow(
                 window,

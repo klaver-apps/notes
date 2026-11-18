@@ -51,15 +51,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.klaver.notes.desktop.ardoise.ArdoiseAddChip
 import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
@@ -563,14 +568,59 @@ internal fun KeepInView(
             text.getBoundingBox(range.first.coerceIn(0, maxOf(0, text.layoutInput.text.length - 1)))
         scroll.show(top + box.top, top + box.bottom, centered = true)
     }
+    // The cursor followed when it moves or the text changes, not when the text only takes the
+    // focus again: a tab shown again stays where it was scrolled, its cursor out of view
     val cursor = state.body.selection.end
+    val seen = remember { SeenCursor(cursor) }
     LaunchedEffect(cursor, layout, bodyFocused) {
-        if (!bodyFocused) return@LaunchedEffect
         val text = layout ?: return@LaunchedEffect
+        val typed = text.layoutInput.text.text
+        val moved = cursor != seen.cursor || seen.text != null && typed != seen.text
+        seen.cursor = cursor
+        seen.text = typed
+        if (!bodyFocused || !moved) return@LaunchedEffect
         val top = fieldTop() ?: return@LaunchedEffect
         val rect = text.getCursorRect(cursor.coerceIn(0, text.layoutInput.text.length))
         scroll.show(top + rect.top, top + rect.bottom, centered = false)
     }
+}
+
+/**
+ * Holds back, while [held], what the content of the note asks to be brought into view (a text field
+ * that takes the focus brings its cursor into view): a tab shown again gives the focus to its text
+ * and stays where it was scrolled. Put inside the scroll (after `verticalScroll`).
+ */
+internal fun Modifier.holdInView(held: () -> Boolean): Modifier = this then HoldInViewElement(held)
+
+private data class HoldInViewElement(val held: () -> Boolean) :
+    ModifierNodeElement<HoldInViewNode>() {
+    override fun create() = HoldInViewNode(held)
+
+    override fun update(node: HoldInViewNode) {
+        node.held = held
+    }
+}
+
+private class HoldInViewNode(var held: () -> Boolean) : Modifier.Node(), BringIntoViewModifierNode {
+    override suspend fun bringIntoView(
+        childCoordinates: LayoutCoordinates,
+        boundsProvider: () -> Rect?,
+    ) {
+        if (held()) return
+        // Passed on to the scroll, in the coordinates of this content
+        val own = requireLayoutCoordinates()
+        bringIntoView {
+            if (!own.isAttached || !childCoordinates.isAttached) return@bringIntoView null
+            val local = boundsProvider() ?: Rect(Offset.Zero, childCoordinates.size.toSize())
+            Rect(own.localPositionOf(childCoordinates, local.topLeft), local.size)
+        }
+    }
+}
+
+/** Where the cursor of the text was, and its text, the last time [KeepInView] saw them. */
+private class SeenCursor(var cursor: Int) {
+    /** `null` before the text is laid out. */
+    var text: String? = null
 }
 
 /** Scrolls so that [top] to [bottom] of the content are in view (in its middle if [centered]). */

@@ -753,12 +753,11 @@ private fun Toolbar() {
             shape = ArdoiseToolButtonShape.Format,
         )
         Spacer(Modifier.weight(1f))
+        // As the editor: two icons (pin, unpin), as on Android
         ArdoiseToolButton(
-            ArdoiseIcons.Keep,
+            if (pinned) NotesIcons.Unpin else NotesIcons.Pin,
             stringResource(if (pinned) Res.string.unpin else Res.string.pin_note),
             { pinned = !pinned },
-            selected = pinned,
-            selectedIcon = ArdoiseIcons.KeepFill,
         )
         ArdoiseToolButton(ArdoiseIcons.Notifications, stringResource(Res.string.reminders), {})
         ArdoiseToolButton(ArdoiseIcons.Palette, stringResource(Res.string.color), {})

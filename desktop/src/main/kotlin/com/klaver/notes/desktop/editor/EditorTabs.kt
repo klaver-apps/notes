@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.editor
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Stable
 import com.klaver.notes.desktop.main.isEmpty
 import com.klaver.notes.shared.model.Note
@@ -35,6 +36,12 @@ internal constructor(
     /** The note as the tab has it now. */
     val note: Note
         get() = state.note
+
+    /**
+     * Where the note of the tab is scrolled: kept while another tab is shown (or the list in its
+     * place, in a narrow window), the tab shown again where it was left.
+     */
+    val scroll = ScrollState(0)
 
     private var textFocusRequested = false
 

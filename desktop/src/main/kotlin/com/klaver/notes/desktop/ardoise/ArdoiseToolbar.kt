@@ -29,8 +29,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -59,8 +61,9 @@ enum class ArdoiseToolButtonShape {
 /**
  * Bouton icône de la barre d'outils, carré de control-sm. [label] est son nom accessible et son
  * infobulle. [selected] : `null` pour une action simple ; `true` / `false` pour un bouton à deux
- * états (épingle, gras), actif en accent-soft avec l'icône [selectedIcon] et annoncé comme
- * sélectionné. Survol : fond hover.
+ * états (gras, italique), actif en accent-soft avec l'icône [selectedIcon] et annoncé comme
+ * sélectionné. [open] : le popup du bouton (menu, rangée, dialogue) est ouvert, fond discret
+ * [openColor] (hover sans couleur donnée), sans l'accent d'un bouton allumé. Survol : fond hover.
  */
 @Composable
 fun ArdoiseToolButton(
@@ -72,6 +75,8 @@ fun ArdoiseToolButton(
     selected: Boolean? = null,
     selectedIcon: ImageVector = icon,
     enabled: Boolean = true,
+    open: Boolean = false,
+    openColor: Color = Color.Unspecified,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -82,6 +87,7 @@ fun ArdoiseToolButton(
     val container =
         when {
             active -> colors.accentSoft
+            open -> openColor.takeOrElse { colors.hover }
             hovered && enabled -> colors.hover
             else -> Color.Transparent
         }
@@ -111,6 +117,7 @@ fun ArdoiseToolButton(
                         if (selected != null) Modifier.semantics { this.selected = active }
                         else Modifier
                     )
+                    .semantics { this[ToolButtonOpenKey] = open }
                     .alpha(if (enabled) 1f else ArdoiseDimens.stateDisabled),
             contentAlignment = Alignment.Center,
         ) {
@@ -123,6 +130,9 @@ fun ArdoiseToolButton(
         }
     }
 }
+
+/** Pour les tests : le popup d'un [ArdoiseToolButton] (menu, rangée, dialogue) est-il ouvert ? */
+val ToolButtonOpenKey = SemanticsPropertyKey<Boolean>("ToolButtonOpen")
 
 /** Séparateur vertical d'une barre d'outils (`.vsep`) : trait line de la hauteur d'une icône. */
 @Composable

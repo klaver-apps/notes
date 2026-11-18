@@ -3,8 +3,11 @@ package com.klaver.notes.desktop.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -38,6 +41,7 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.ardoise.ToolButtonOpenKey
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
@@ -371,9 +375,11 @@ class NoteEditorScreenTest {
     fun pinAndLabelsFromTheirChips() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = open(meeting)
-            // Pinned: "Unpin", on
-            onNodeWithContentDescription("Désépingler").assertIsSelected().performClick()
-            onNodeWithContentDescription("Épingler").assertIsDisplayed().assertIsNotSelected()
+            // Pinned: "Unpin", with its own icon as on Android (unpin, then pin), not a button on
+            // and off
+            val notAToggle = SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected)
+            onNodeWithContentDescription("Désépingler").assert(notAToggle).performClick()
+            onNodeWithContentDescription("Épingler").assertIsDisplayed().assert(notAToggle)
             // "+ Label": the labels dialog, a label given
             onNodeWithTag(EDITOR_ADD_LABEL_TAG).performClick()
             // In the dialog (the menu of the window has a row of this label too)
@@ -484,13 +490,43 @@ class NoteEditorScreenTest {
             assertEquals(before, onNodeWithTag(EDITOR_BODY_TAG).fetchSemanticsNode().positionInRoot)
         }
 
+    /**
+     * A button of the toolbar whose popup is open (colours, attach, ⋮) shows it with a discreet
+     * background (the colour of the note, lighter), not the accent of a style on; closed, it goes.
+     */
+    @Test
+    fun aButtonOfTheToolbarShowsItsPopupOpen() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            open(meeting)
+            fun assertOpen(label: String, open: Boolean) =
+                onNodeWithContentDescription(label)
+                    .assert(SemanticsMatcher.expectValue(ToolButtonOpenKey, open))
+            val buttons = listOf("Modifier la couleur", "Joindre…", "Plus d’options")
+            buttons.forEach { assertOpen(it, false) }
+            // The colours: their row open under the bar, closed by the same button
+            onNodeWithContentDescription("Modifier la couleur").performClick()
+            awaitTag(EDITOR_COLOR_ROW_TAG)
+            assertOpen("Modifier la couleur", true)
+            onNodeWithContentDescription("Modifier la couleur").performClick()
+            waitForIdle()
+            assertOpen("Modifier la couleur", false)
+            // A menu open: its button only
+            onNodeWithContentDescription("Plus d’options").performClick()
+            waitForIdle()
+            assertOpen("Plus d’options", true)
+            assertOpen("Joindre…", false)
+        }
+
     @Test
     fun escapeClosesTheColoursThenTakesTheKeyboardOutOfTheTextAndNeverClosesTheTab() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = open(meeting)
             onNodeWithContentDescription("Modifier la couleur").performClick()
             awaitTag(EDITOR_COLOR_ROW_TAG)
-            onNodeWithContentDescription("Modifier la couleur").assertIsSelected()
+            // Open, the button keeps its colours (no accent: the row of the colours under it is
+            // enough)
+            onNodeWithContentDescription("Modifier la couleur")
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
             onNodeWithTag(EDITOR_BODY_TAG).performTextInputSelection(TextRange(0))
             onNodeWithTag(EDITOR_BODY_TAG).performKeyInput { pressKey(Key.Escape) }
             waitUntil(timeoutMillis = TIMEOUT) {
