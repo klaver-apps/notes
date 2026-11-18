@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +44,9 @@ import com.klaver.notes.desktop.ardoise.ArdoiseEmptyState
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseSectionCaption
 import com.klaver.notes.desktop.ardoise.ArdoiseSegmentedControl
+import com.klaver.notes.desktop.ardoise.ArdoiseVerticalScrollbar
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.ardoise.rememberArdoiseScrollbarAdapter
 import com.klaver.notes.desktop.backup.ExportNotesDialog
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.reminders.reminderEntries
@@ -93,6 +95,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Tags for the tests. */
 const val SEARCH_FIELD_TAG = "search-field"
 const val NOTES_LIST_TAG = "notes-list"
+
+/** The scrollbar of the column of the notes (only while it is longer than the window). */
+const val NOTES_SCROLLBAR_TAG = "notes-scrollbar"
 const val SELECTION_BAR_TAG = "selection-bar"
 const val NEW_NOTE_TAG = "new-note"
 const val VIEW_MENU_TAG = "view-menu"
@@ -100,6 +105,26 @@ const val FOLDER_CHIP_TAG = "folder-chip-"
 const val HIDDEN_FOLDER_CHIP_TAG = "hidden-folder-chip-"
 const val HIDDEN_NOTES_BAR_TAG = "hidden-notes-bar"
 const val REMINDER_FILTER_TAG = "reminder-filter"
+
+/**
+ * Where the column of the notes is scrolled, kept by the window (`App.kt`) while the column is not
+ * composed: in a narrow window, the editor takes its place, and the list comes back where it was
+ * left. Another screen, tab of the overview or search gets a new state (at the top).
+ */
+@Stable
+class NotesListScroll {
+    private var shownFor: Any? = null
+    private var state = LazyStaggeredGridState()
+
+    /** The state of the grid for [what] (screen, tab, search): a new one when it changed. */
+    fun stateFor(what: Any): LazyStaggeredGridState {
+        if (what != shownFor) {
+            shownFor = what
+            state = LazyStaggeredGridState()
+        }
+        return state
+    }
+}
 
 /** How often the screen of the reminders looks at the time again (what is due, what is past). */
 private const val REMINDERS_REFRESH_MILLIS = 30_000L
@@ -120,6 +145,8 @@ fun NotesScreen(
     onSearch: () -> Unit = {},
     /** The editor is beside the column: two columns of cards in its width. */
     beside: Boolean = false,
+    /** Where the column is scrolled, kept by the window while the editor is in its place. */
+    scroll: NotesListScroll = remember { NotesListScroll() },
 ) {
     val screen by model.screen.collectAsState()
     val notes by model.notes.collectAsState()
@@ -181,6 +208,7 @@ fun NotesScreen(
             searching = searching,
             thumbnails = thumbnails,
             beside = beside,
+            scroll = scroll,
         )
     }
 
@@ -289,6 +317,7 @@ private fun NotesList(
     searching: Boolean,
     thumbnails: Thumbnails?,
     beside: Boolean,
+    scroll: NotesListScroll,
 ) {
     val entries = remember(notes) { sectioned(notes.orEmpty()) }
     // The screen of the reminders (sous-étape 17): rows by period, seen at a time that goes on
@@ -306,14 +335,14 @@ private fun NotesList(
                 reminderEntries(notes.orEmpty(), reminderFilter, now)
             }
         } else null
-    val gridState = rememberLazyStaggeredGridState()
     val selectionActive = selection.isNotEmpty()
     val keyboard = LocalWindowInfo.current
-    // A new screen, tab or search starts at the top
+    // A new screen, tab or search starts at the top; the same one again (the list back in front of
+    // the editor, its row of the menu clicked) where it was left
     val overviewType by model.overviewType.collectAsState()
     val hiddenType by model.hiddenType.collectAsState()
     val type = if (screen is Screen.HiddenNotes) hiddenType else overviewType
-    LaunchedEffect(screen, type, searching) { gridState.scrollToItem(0) }
+    val gridState = scroll.stateFor(Triple(screen, type, searching))
     val othersInfo =
         if (screen == Screen.Overview && !searching) stringResource(display.sort.by.info())
         else null
@@ -419,6 +448,11 @@ private fun NotesList(
                 }
             }
         }
+        // On the edge of the column, not of the cards (centred in a list view)
+        ArdoiseVerticalScrollbar(
+            rememberArdoiseScrollbarAdapter(gridState),
+            Modifier.align(Alignment.TopEnd).testTag(NOTES_SCROLLBAR_TAG),
+        )
     }
 }
 

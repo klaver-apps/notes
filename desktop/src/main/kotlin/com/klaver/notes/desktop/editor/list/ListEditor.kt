@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +82,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
@@ -924,15 +927,46 @@ internal fun ListProgress(
     }
 }
 
-/** The progress of a list in the top bar, once the one under the title scrolled away: "3/8". */
+/**
+ * The progress of a list in the top bar, once the one under the title scrolled away: its [title]
+ * (when it has one, cut short to leave the bar half the room at least), the bar, "3/8".
+ */
 @Composable
 internal fun CompactProgress(
     progress: Pair<Int, Int>,
     colors: ListColors,
     modifier: Modifier = Modifier,
+    title: String = "",
 ) {
     val (checked, total) = progress
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    BoxWithConstraints(modifier = modifier) {
+        val titleMaxWidth = maxWidth / 2
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (title.isNotEmpty()) {
+                Text(
+                    text = title,
+                    style = ArdoiseTheme.textStyles.label,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier.widthIn(max = titleMaxWidth).padding(end = ArdoiseDimens.space3),
+                )
+            }
+            // The rest of the room
+            CompactBar(checked, total, colors, Modifier.weight(1f))
+        }
+    }
+}
+
+/** The bar and "3/8", read as the progress under the title (as CompactProgressText of Android). */
+@Composable
+private fun CompactBar(checked: Int, total: Int, colors: ListColors, modifier: Modifier) {
+    val description = stringResource(Res.string.checked_items_progress, checked, total)
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         ProgressBar(checked, total, colors, Modifier.weight(1f))
         Text(
             text = "$checked/$total",

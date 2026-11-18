@@ -5,11 +5,18 @@
 `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. **Panneau** (nouveau design, sous-étape 06) : `EditorPane` (barre des
 onglets `ArdoiseTabBar` : un onglet par note ouverte, icône du type, titre ou première ligne, « × » qui le ferme, l'onglet affiché à
 la couleur de sa note), puis `NoteEditor(model, tab)` (l'onglet affiché, `MainModel.editors`) : barre d'outils en haut (annuler,
-rétablir | gras, italique, barré, chasse fixe, lien pour une note — puis épingler, « Rappel… », « Modifier la couleur » (rangée des
+rétablir | gras, italique, barré, chasse fixe, lien pour une note — puis épingler (deux icônes comme Android : `NotesIcons.Pin`, puis
+`NotesIcons.Unpin` une fois épinglée, pas un bouton à deux états), « Rappel… », « Modifier la couleur » (rangée des
 couleurs sous la barre), « Joindre… » (images, fichier, enregistrement, « Lier une note »), menu ⋮ (rechercher, effacer la mise en
 forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des listes)) ; puis le document centré (640 dp au plus) :
 images, dates (« Modifié … · Créé … » : relue après une minute puis à chaque minuit, `rememberNow`, pour que « à l'instant » ne reste pas), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
-étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. Tout le panneau a la couleur de la note (`surface` sans
+étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. **Progression d'une liste** : une fois celle du document sortie de la vue par le haut, elle passe
+dans la barre d'outils après annuler / rétablir : nom de la liste (la moitié de la place au plus), barre, « 3/8 »
+(`CompactProgress`, fondu, comme `updateCompactHeader` d'Android ; `EditorPositions.isAbove`). Les boutons qui ouvrent un popup
+(« Modifier la couleur », « Joindre… », ⋮, « Rappel… », lien) n'ont pas l'accent d'un style allumé : popup ouvert, fond discret
+de la couleur de la note éclaircie (`openButtonColor` ; teinte du survol sur une note presque blanche), `ArdoiseToolButton(open,
+openColor)`, clé de test `ToolButtonOpenKey`. **Barre de défilement** à droite du panneau (`ArdoiseVerticalScrollbar`, tag `EDITOR_SCROLLBAR_TAG`, à
+la couleur de la note), seulement quand la note dépasse. Tout le panneau a la couleur de la note (`surface` sans
 couleur). Les boutons de mise en forme agissent sur la sélection, ou sans sélection sur le mot du curseur ; plus de « Aa », de
 barre du bas ni de « Retour » : fermer, c'est le « × » de l'onglet (ou Ctrl+W, ou son clic du milieu). Le titre du document a le style
 Ardoise `documentTitle` (30 sp, interligne 36, graisse 700, de la maquette ; `TextAppearance.Ardoise.DocumentTitle` de Commons), pour une note
@@ -26,7 +33,11 @@ l'onglet est ouvert : affiché ou non, il enregistre et suit sa note en base. `t
 design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; le « × » de son onglet, son clic du milieu et Ctrl+W le ferment, `MainModel.back`
 (Alt+←) ne touche plus aux onglets ; un écran à la place de la liste et de l'éditeur (réglages, appareils, étiquettes)
 enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
-`NoteEditorState` dans un composable (`remember`) : il se fermerait au changement d'onglet.
+`NoteEditorState` dans un composable (`remember`) : il se fermerait au changement d'onglet. Le **défilement** de la note vit aussi dans
+l'onglet (`EditorTab.scroll`) : un onglet ré-affiché (clic, Ctrl+Tab, liste remise devant dans une fenêtre étroite) revient où il
+était. Le focus rendu à son texte ne ramène pas le curseur à l'écran : `KeepInView` ne suit le curseur que s'il bouge ou que le
+texte change, et `Modifier.holdInView` retient les demandes « bring into view » (champ qui prend le focus) jusqu'à la prochaine
+touche ou au prochain clic dans l'éditeur (`EditorScrollTest`).
 
 ```bash
 # Fenêtre ouverte sur une note du jeu d'essai (la première : 5a3b1e00000000000000000000000001)

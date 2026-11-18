@@ -1,5 +1,10 @@
 package com.klaver.notes.desktop.editor
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -42,6 +47,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -50,6 +57,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboard
@@ -63,21 +73,25 @@ import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoiseIntegers
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
 import com.klaver.notes.desktop.ardoise.ArdoiseToolButtonShape
 import com.klaver.notes.desktop.ardoise.ArdoiseToolbar
 import com.klaver.notes.desktop.ardoise.ArdoiseToolbarSeparator
+import com.klaver.notes.desktop.ardoise.ArdoiseVerticalScrollbar
 import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.LocalArdoiseColors
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
+import com.klaver.notes.desktop.ardoise.rememberArdoiseScrollbarAdapter
 import com.klaver.notes.desktop.attachments.LocalAudioDevices
 import com.klaver.notes.desktop.attachments.LocalFileOpener
 import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.NoteAttachments
 import com.klaver.notes.desktop.backup.ExportNotesDialog
+import com.klaver.notes.desktop.editor.list.CompactProgress
 import com.klaver.notes.desktop.editor.list.ListColors
 import com.klaver.notes.desktop.editor.list.ListEditor
 import com.klaver.notes.desktop.editor.list.ListProgress
@@ -176,6 +190,7 @@ fun NoteEditor(model: MainModel, tab: EditorTab, attachments: NoteAttachments? =
         focusText,
         scope,
         attachments,
+        scroll = tab.scroll,
         onClose = { model.editors.close(tab) },
     )
 }
@@ -188,6 +203,8 @@ private fun NoteEditorScreen(
     focusText: Boolean,
     scope: CoroutineScope,
     attachments: NoteAttachments?,
+    /** Where the note is scrolled, kept by its tab ([EditorTab.scroll]). */
+    scroll: ScrollState,
     /** Closes the tab of the note (a note moved, hidden or deleted for good). */
     onClose: () -> Unit,
 ) {
@@ -232,8 +249,13 @@ private fun NoteEditorScreen(
     var confirmDeleteForever by remember { mutableStateOf(false) }
     var exportDialog by remember { mutableStateOf(false) }
     var confirmDeleteChecked by remember { mutableStateOf(false) }
-    val scroll = rememberScrollState()
     val positions = remember { EditorPositions() }
+    // The progress of a list under its title scrolled out of view: it goes in the toolbar (as
+    // updateCompactHeader of Android)
+    var progressAway by remember { mutableStateOf(false) }
+    // A tab shown again stays where it was scrolled while its text (or an item) takes the focus
+    // back: what asks to be brought into view (a cursor) is held until the next key or click
+    var holdView by remember { mutableStateOf(focusText) }
     var bodyLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     // Attachments (sous-étape 12): absent without their files (some tests)
@@ -485,7 +507,19 @@ private fun NoteEditorScreen(
                 modifier =
                     Modifier.fillMaxSize()
                         .background(background)
-                        .onPreviewKeyEvent(::onKey)
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.type == PointerEventType.Press) holdView = false
+                                }
+                            }
+                        }
+                        .onPreviewKeyEvent { event ->
+                            // Not the release of the keys that showed the tab (Ctrl+Tab)
+                            if (event.type == KeyEventType.KeyDown) holdView = false
+                            onKey(event)
+                        }
                         .focusRequester(editorFocus)
                         .onFocusChanged { inField = it.hasFocus && !it.isFocused }
                         .focusable()
@@ -518,8 +552,16 @@ private fun NoteEditorScreen(
                                         }
                                     }
                                 } else null,
-                            colorsOpen = colorsOpen,
                             onColors = { colorsOpen = !colorsOpen },
+                            open =
+                                OpenPopups(
+                                    color = openButtonColor(background, ink),
+                                    colors = colorsOpen,
+                                    reminders = remindersDialog,
+                                    link = linkRequest != null,
+                                ),
+                            progress = list?.progress?.takeIf { progressAway && it.second > 0 },
+                            listColors = listColors,
                             attachments =
                                 if (editable && (controller != null || note.type == NoteType.NOTE))
                                     AttachActions(
@@ -542,11 +584,17 @@ private fun NoteEditorScreen(
                     )
                 }
                 ImportProgress(controller?.importing, ink)
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Box(
+                    modifier =
+                        Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
+                            positions.viewport = it
+                        }
+                ) {
                     Column(
                         modifier =
                             Modifier.fillMaxSize()
                                 .verticalScroll(scroll)
+                                .holdInView { holdView }
                                 .testTag(EDITOR_CONTENT_TAG),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -629,7 +677,10 @@ private fun NoteEditorScreen(
                                 ListProgress(
                                     list.progress,
                                     listColors,
-                                    Modifier.padding(bottom = ArdoiseDimens.space4),
+                                    Modifier.padding(bottom = ArdoiseDimens.space4)
+                                        .onGloballyPositioned {
+                                            progressAway = positions.isAbove(it)
+                                        },
                                 )
                             }
                             CompositionLocalProvider(LocalArdoiseColors provides noteColors) {
@@ -749,6 +800,13 @@ private fun NoteEditorScreen(
                                         }
                             )
                         }
+                    }
+                    // On the colour of the note
+                    CompositionLocalProvider(LocalArdoiseColors provides noteColors) {
+                        ArdoiseVerticalScrollbar(
+                            rememberArdoiseScrollbarAdapter(scroll),
+                            Modifier.align(Alignment.CenterEnd).testTag(EDITOR_SCROLLBAR_TAG),
+                        )
                     }
                     DropOverlay(controller?.dropping == true, noteColors.accent)
                 }
@@ -1080,8 +1138,15 @@ private fun EditorToolbar(
     onLink: () -> Unit,
     /** The reminders of the note, `null` in the bin. */
     onReminders: (() -> Unit)?,
-    colorsOpen: Boolean,
     onColors: () -> Unit,
+    /** Which of its buttons have their popup open, and how they show it. */
+    open: OpenPopups,
+    /**
+     * The progress of a list (checked, total) once the one under its title scrolled away, `null`
+     * otherwise.
+     */
+    progress: Pair<Int, Int>?,
+    listColors: ListColors,
     /** "Attach…", `null` where nothing can be attached (the bin). */
     attachments: AttachActions?,
 ) {
@@ -1089,7 +1154,15 @@ private fun EditorToolbar(
     val noFocus = Modifier.focusProperties { canFocus = false }
     ArdoiseToolbar(modifier = Modifier.testTag(EDITOR_TOOLBAR_TAG)) {
         Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            // The styles of a note scroll in a narrow panel; a list has none, its progress takes
+            // the room left
+            modifier =
+                Modifier.weight(1f)
+                    .then(
+                        if (note.type == NoteType.NOTE) {
+                            Modifier.horizontalScroll(rememberScrollState())
+                        } else Modifier
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
         ) {
@@ -1117,16 +1190,37 @@ private fun EditorToolbar(
                         shape = ArdoiseToolButtonShape.Format,
                         selected = if (format == TextFormat.LINK) null else state.hasFormat(format),
                         modifier = noFocus,
+                        open = format == TextFormat.LINK && open.link,
+                        openColor = open.color,
+                    )
+                }
+            }
+            // The last progress shown, drawn while it fades out
+            val last = remember { LastProgress() }
+            if (progress != null) last.value = progress
+            AnimatedVisibility(
+                visible = progress != null,
+                modifier = Modifier.weight(1f),
+                enter = fadeIn(tween(ArdoiseIntegers.durationState)),
+                exit = fadeOut(tween(ArdoiseIntegers.durationState)),
+            ) {
+                last.value?.let { shown ->
+                    // The name of the list on its left, as the top bar of Android
+                    CompactProgress(
+                        shown,
+                        listColors,
+                        title = note.title.trim(),
+                        modifier = Modifier.padding(horizontal = ArdoiseDimens.space4),
                     )
                 }
             }
         }
+        // Two icons, as the bar of Android (EditAction.PIN: pin, then unpin), not a button on and
+        // off
         ArdoiseToolButton(
-            ArdoiseIcons.Keep,
+            if (note.pinned) NotesIcons.Unpin else NotesIcons.Pin,
             stringResource(if (note.pinned) Res.string.unpin else Res.string.pin_note),
             { state.setPinned(!note.pinned) },
-            selected = note.pinned,
-            selectedIcon = ArdoiseIcons.KeepFill,
         )
         if (onReminders != null) {
             ArdoiseToolButton(
@@ -1135,18 +1229,54 @@ private fun EditorToolbar(
                 onReminders,
                 // A new note has some content first, as on Android
                 enabled = state.id != null || !note.isEmpty(),
+                open = open.reminders,
+                openColor = open.color,
             )
         }
         ArdoiseToolButton(
             ArdoiseIcons.Palette,
             stringResource(Res.string.change_color),
             onColors,
-            selected = colorsOpen,
             modifier = noFocus,
+            open = open.colors,
+            openColor = open.color,
         )
-        if (attachments != null) AttachButton(attachments, windowColors)
-        ToolbarMenu(menu, windowColors)
+        if (attachments != null) AttachButton(attachments, windowColors, open.color)
+        ToolbarMenu(menu, windowColors, open.color)
     }
+}
+
+/**
+ * The popups of the toolbar open now (the menus of "Attach…" and ⋮ know theirs), and the discreet
+ * background of their buttons ([color]).
+ */
+private class OpenPopups(
+    val color: Color,
+    val colors: Boolean,
+    val reminders: Boolean,
+    val link: Boolean,
+)
+
+/**
+ * The background of a button of the toolbar whose popup is open: the colour of the note, lighter (a
+ * little on a dark one). A note already near white can't be lighter: a light shade of its ink, the
+ * one of the hover.
+ */
+private fun openButtonColor(background: Color, ink: Color): Color =
+    when {
+        background.luminance() > NEAR_WHITE ->
+            ink.copy(alpha = ArdoiseDimens.stateHover).compositeOver(background)
+        needsLightInk(background) -> lerp(background, Color.White, LIGHTER_ON_DARK)
+        else -> lerp(background, Color.White, LIGHTER_ON_LIGHT)
+    }
+
+private const val NEAR_WHITE = 0.85f
+private const val LIGHTER_ON_LIGHT = 0.45f
+private const val LIGHTER_ON_DARK = 0.12f
+
+/** The progress of a list last shown in the toolbar (checked, total). */
+private class LastProgress {
+    var value: Pair<Int, Int>? = null
 }
 
 /** The styles of the toolbar, in the order of the maquette. */
@@ -1161,7 +1291,7 @@ private val TOOLBAR_FORMATS =
 
 /** "Attach…" (`attach_file`): images, a file, a recording, and "Link note" for a note. */
 @Composable
-private fun AttachButton(actions: AttachActions, windowColors: ArdoiseColors) {
+private fun AttachButton(actions: AttachActions, windowColors: ArdoiseColors, openColor: Color) {
     var expanded by remember { mutableStateOf(false) }
     val controller = actions.controller
     Box {
@@ -1170,6 +1300,8 @@ private fun AttachButton(actions: AttachActions, windowColors: ArdoiseColors) {
             stringResource(Res.string.desktop_attach),
             { expanded = true },
             modifier = Modifier.testTag(EDITOR_ADD_TAG),
+            open = expanded,
+            openColor = openColor,
         )
         CompositionLocalProvider(LocalArdoiseColors provides windowColors) {
             ArdoiseDropdownMenu(
@@ -1195,13 +1327,19 @@ private fun AttachButton(actions: AttachActions, windowColors: ArdoiseColors) {
 
 /** The menu of the editor (⋮), with the colours of the window. */
 @Composable
-private fun ToolbarMenu(groups: List<List<ArdoiseMenuItem>>, windowColors: ArdoiseColors) {
+private fun ToolbarMenu(
+    groups: List<List<ArdoiseMenuItem>>,
+    windowColors: ArdoiseColors,
+    openColor: Color,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         ArdoiseToolButton(
             ArdoiseIcons.MoreVert,
             stringResource(Res.string.more_options),
             { expanded = true },
+            open = expanded,
+            openColor = openColor,
         )
         CompositionLocalProvider(LocalArdoiseColors provides windowColors) {
             ArdoiseDropdownMenu(
@@ -1350,6 +1488,16 @@ private class EditorPositions {
     var field: LayoutCoordinates? = null
     var list: LayoutCoordinates? = null
 
+    /** The part of the panel where the note scrolls. */
+    var viewport: LayoutCoordinates? = null
+
+    /** Whether [element] of the note scrolled out of view, above the top of the panel. */
+    fun isAbove(element: LayoutCoordinates): Boolean {
+        val viewport = viewport ?: return false
+        if (!viewport.isAttached || !element.isAttached) return false
+        return viewport.localPositionOf(element, Offset.Zero).y + element.size.height <= 0f
+    }
+
     /** Where the items of a list are in the content of the editor that scrolls. */
     fun listTop(): Float? {
         val content = content ?: return null
@@ -1382,6 +1530,9 @@ private fun Modifier.clickableWithoutIndication(onClick: () -> Unit): Modifier =
 
 /** Name of the search field, for the tests. */
 const val EDITOR_SEARCH_FIELD_TAG = "editor-search"
+
+/** The scrollbar of the note, for the tests (only while the note is longer than the panel). */
+const val EDITOR_SCROLLBAR_TAG = "editor-scrollbar"
 
 /**
  * The margins of the document (`.doc`, 36 of the maquette, space-10): the edge of the document,

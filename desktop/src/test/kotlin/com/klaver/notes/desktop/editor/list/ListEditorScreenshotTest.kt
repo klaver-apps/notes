@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.editor.list
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,11 +10,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.editor.EDITOR_CONTENT_TAG
 import com.klaver.notes.desktop.editor.EDITOR_SEARCH_FIELD_TAG
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
@@ -124,6 +127,18 @@ class ListEditorScreenshotTest {
                 withKeyDown(Key.CtrlLeft) { pressKey(Key.F) }
             }
             onNodeWithTag(EDITOR_SEARCH_FIELD_TAG).performTextInput("ai")
+        }
+
+    /**
+     * Scrolled down: the progress under the title out of view, in the toolbar (as the top bar of
+     * Android), and the scrollbar of the note.
+     */
+    @Test
+    fun scrolledLight() =
+        capture("List_scrolled_light", dark = false) {
+            onNodeWithTag(EDITOR_CONTENT_TAG).performSemanticsAction(SemanticsActions.ScrollBy) {
+                it(0f, 300f)
+            }
         }
 
     /** The narrowest window. */

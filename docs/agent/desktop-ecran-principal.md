@@ -66,8 +66,16 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   (cases de 16 dp, « +N éléments », progression), pastilles `ArdoisePill` (rappel avec sa date, barré une fois passé, répétition ;
   enregistrements avec leur durée ; fichiers), date du tri, étiquettes `ArdoiseTag` (2 puis « +N »). **Colonnes** (`gridColumns`) :
   une en liste (640 dp au plus, centrée), deux quand l'éditeur est à côté (`beside`), sinon autant que `cardColumnMinWidth`
-  (200 dp) en laisse place, jusqu'à 4 ; placement en maçonnerie (`LazyVerticalStaggeredGrid`). Titres de section `.cap`
+  (200 dp) en laisse place, jusqu'à 4 ; placement en maçonnerie (`LazyVerticalStaggeredGrid`). **Défilement** : l'état de la
+  grille est gardé par la fenêtre (`NotesListScroll`, par écran, onglet Notes / Listes et recherche) ; dans une fenêtre étroite,
+  la liste remise devant l'éditeur revient où elle était, un autre écran, onglet ou recherche part du haut. **Barre de
+  défilement** au bord droit de la colonne (`ArdoiseVerticalScrollbar`, tag `NOTES_SCROLLBAR_TAG`) quand elle dépasse ;
+  Compose n'en a pas pour la maçonnerie : `rememberArdoiseScrollbarAdapter(LazyStaggeredGridState)` estime la hauteur des
+  éléments non composés par la moyenne de ceux affichés (`NotesListScrollTest`). Titres de section `.cap`
   (`ArdoiseSectionCaption`, capitales : « ÉPINGLÉ », « AUTRES · PAR DATE DE CRÉATION »), aussi pour les périodes des rappels.
+- **Titre de la fenêtre** (barre des tâches, Alt+Tab) : « titre de la note — Notes » pour la note de l'éditeur affiché (nom de
+  son onglet, `tabTitle`), « Notes » sans éditeur à l'écran, app verrouillée ou note masquée (`WindowTitle` dans `App.kt`,
+  `LocalWindowTitle` fourni par `Main.kt` à la fenêtre AWT ; `NotesListScrollTest`).
 - **Entrées du menu, comme Android** (`MainActivity.rootFilters`) : « Rappels » seulement quand une note du dossier Notes (non
   masquée) a un rappel, ou que l'écran des rappels est affiché (`OverviewSummary.hasReminders`) ; les étiquettes masquées de
   l'accueil (`labelsHiddenInNavigation`) n'y sont pas. Pas d'entrée ni d'écran « Sans libellé » : Android n'y mène plus (tiroir
