@@ -110,7 +110,9 @@ Always run the app on a separate data folder (`--data-dir`) while developing, so
 
 To contribute translations:
 
-1. Use the `translations.xlsx` of this repository (`android/translations.xlsx`), not the one of NotallyX: the texts of this fork differ
+1. Generate the `translations.xlsx` of this repository with `./gradlew :android:exportTranslationsToExcel` (written to
+   `android/translations.xlsx`; it is not committed, every build regenerates it). Do not use the one of NotallyX: the texts of
+   this fork differ
 2. Open it in Excel/LibreOffice and add missing translations
    - Missing translations are marked in red
    - You can filter by key or any language column values

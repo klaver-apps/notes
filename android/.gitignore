@@ -1,2 +1,4 @@
 /build
 /release
+# Généré par chaque build (exportTranslationsToExcel) : jamais committé
+translations.xlsx
