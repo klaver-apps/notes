@@ -7,7 +7,8 @@ onglets `ArdoiseTabBar` : un onglet par note ouverte, icône du type, titre ou p
 la couleur de sa note), puis `NoteEditor(model, tab)` (l'onglet affiché, `MainModel.editors`) : barre d'outils en haut (annuler,
 rétablir | gras, italique, barré, chasse fixe, lien pour une note — puis épingler (deux icônes comme Android : `NotesIcons.Pin`, puis
 `NotesIcons.Unpin` une fois épinglée, pas un bouton à deux états), « Rappel… », « Modifier la couleur » (rangée des
-couleurs sous la barre), « Joindre… » (images, fichier, enregistrement, « Lier une note »), menu ⋮ (rechercher, effacer la mise en
+couleurs sous la barre, `ColorRow` : un `FlowRow` qui passe à la ligne dans un panneau étroit, pas de défilement horizontal, que la
+souris ne sait pas faire défiler), « Joindre… » (images, fichier, enregistrement, « Lier une note »), menu ⋮ (rechercher, effacer la mise en
 forme, libellés, convertir, exporter, archiver, masquer, supprimer, actions des listes)) ; puis le document centré (640 dp au plus) :
 images, dates (« Modifié … · Créé … » : relue après une minute puis à chaque minuit, `rememberNow`, pour que « à l'instant » ne reste pas), titre, fichiers, progression d'une liste, rappel et étiquettes (clic : dialogue des
 étiquettes ; « + Libellé » en pointillés), texte ou liste, enregistrements. **Progression d'une liste** : une fois celle du document sortie de la vue par le haut, elle passe

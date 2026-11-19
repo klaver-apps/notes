@@ -18,7 +18,9 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -54,6 +56,7 @@ import com.klaver.notes.desktop.main.awaitCard
 import com.klaver.notes.desktop.main.awaitNoCard
 import com.klaver.notes.desktop.main.awaitText
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteColor
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteSpan
@@ -160,6 +163,32 @@ class NoteEditorScreenTest {
             }
         }
     }
+
+    /**
+     * In the narrowest window, the row of the colours shows every colour of the palette: they wrap
+     * to a second line instead of going out of the panel, where nothing scrolled to them (no
+     * scrollbar, the wheel scrolls vertically).
+     */
+    @Test
+    fun theRowOfTheColoursShowsEveryColourInANarrowWindow() =
+        runDesktopComposeUiTest(NARROW_WIDTH, WINDOW_HEIGHT) {
+            open(meeting)
+            onNodeWithContentDescription("Modifier la couleur").performClick()
+            awaitTag(EDITOR_COLOR_ROW_TAG)
+            val row = onNodeWithTag(EDITOR_COLOR_ROW_TAG).getBoundsInRoot()
+            NoteColor.entries.forEach { color ->
+                val label = if (color == NoteColor.DEFAULT) "Couleur par défaut" else color.light
+                val swatch =
+                    onNode(
+                        hasContentDescription(label) and
+                            hasAnyAncestor(hasTestTag(EDITOR_COLOR_ROW_TAG))
+                    )
+                swatch.assertIsDisplayed()
+                val bounds = swatch.getBoundsInRoot()
+                assertTrue("$label: $bounds outside $row", bounds.right <= row.right)
+                assertTrue("$label: $bounds outside $row", bounds.bottom <= row.bottom)
+            }
+        }
 
     @Test
     fun theShortcutsFormatTheSelectionAndUndoTakesItBack() =

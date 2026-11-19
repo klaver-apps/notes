@@ -113,6 +113,13 @@ class EditorScreenshotTest {
             onNodeWithContentDescription("Modifier la couleur").performClick()
         }
 
+    /** The row of the colours in the narrowest window: on two lines, every colour shown. */
+    @Test
+    fun colorsNarrowLight() =
+        capture("Editor_colors_narrow_light", dark = false, open = meeting, width = NARROW_WIDTH) {
+            onNodeWithContentDescription("Modifier la couleur").performClick()
+        }
+
     /** The search in the note, its occurrences shown. */
     @Test
     fun searchLight() =
