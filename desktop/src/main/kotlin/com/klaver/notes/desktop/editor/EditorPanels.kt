@@ -1,13 +1,12 @@
 package com.klaver.notes.desktop.editor
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -80,8 +79,9 @@ internal fun TextFormat.icon(): ImageVector =
 /**
  * The row of the colours of the editor, under its toolbar ("Change color", `ColorPalette` of
  * Android): the colour by default and those of the palette, the colour of the note checked. A
- * colour applies at once.
+ * colour applies at once. The colours wrap to a new line when the panel is too narrow.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColorRow(
     current: String,
@@ -93,12 +93,14 @@ internal fun ColorRow(
     Column(
         modifier = modifier.fillMaxWidth().background(background).testTag(EDITOR_COLOR_ROW_TAG)
     ) {
-        Row(
+        // On several lines in a narrow panel: a row that scrolled had nothing to scroll it with
+        // the mouse (no scrollbar, the wheel scrolls vertically)
+        FlowRow(
             modifier =
                 Modifier.fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = ArdoiseDimens.space4, vertical = ArdoiseDimens.space3),
             horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
         ) {
             NoteColor.entries.forEach { color ->
                 ColorSwatch(
