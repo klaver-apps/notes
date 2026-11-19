@@ -51,6 +51,9 @@
   Commons quand Notes ou le PC s'en servent). Un texte propre au PC va aussi dans `android/src/main/res/values*/strings.xml`
   (blocs commentés « app PC », clés `desktop_*`, inutilisés sur le téléphone ; exemple : écran « Appareils »,
   `sync/DevicesScreen.kt`). Galerie : `ArdoiseGallery` (images `desktop/src/screenshots/ArdoiseGallery_*`).
+  Menu du clic droit dans un texte (couper, copier, coller, tout sélectionner) : `ArdoiseTheme` remplace celui de Compose (gris,
+  en anglais) par `ArdoiseContextMenuRepresentation` (`LocalContextMenuRepresentation`) et ses mots par ceux de l'app
+  (`LocalLocalization`). Test et images : `ArdoiseContextMenuTest`.
   Mode d'emploi : `archive/app-linux-synchro/08-ardoise-compose.md`.
 - **Anneau de focus** (09b) : `Modifier.ardoiseFocusRing` (`ArdoiseTheme.kt`) ne dessine l'anneau que si l'élément a le focus **et** que
   le dernier geste est au clavier (`LocalInputModeManager`, comme `:focus-visible` du web) : Tab et flèches l'affichent, un clic de

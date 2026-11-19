@@ -430,7 +430,7 @@ fun ArdoiseMenuPanel(groups: List<List<ArdoiseMenuItem>>, modifier: Modifier = M
 }
 
 @Composable
-private fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissRequest: () -> Unit) {
+internal fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissRequest: () -> Unit) {
     val colors = ArdoiseTheme.colors
     groups.forEachIndexed { index, group ->
         if (index > 0) HorizontalDivider(thickness = ArdoiseDimens.lineWidth, color = colors.line)

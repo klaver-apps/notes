@@ -631,6 +631,8 @@
     <string name="desktop_key_shift">Maj</string>
     <string name="desktop_close_tab">Fermer « %1$s »</string>
     <string name="desktop_attach">Joindre…</string>
+    <string name="desktop_cut">Couper</string>
+    <string name="desktop_paste">Coller</string>
     <!-- Pièces jointes de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_open_file">Ouvrir</string>
     <string name="desktop_file_saved">Enregistré : %1$s</string>
