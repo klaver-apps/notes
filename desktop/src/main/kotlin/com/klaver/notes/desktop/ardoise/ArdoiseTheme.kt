@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.ardoise
 
+import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +42,7 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidateSemantics
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLocalization
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.unit.Dp
@@ -165,6 +167,9 @@ fun ArdoiseTheme(
             CompositionLocalProvider(
                 LocalRippleConfiguration provides
                     RippleConfiguration(rippleAlpha = ArdoiseRippleAlpha),
+                // The menu of a right click in a text: the one of Ardoise, in the app's language
+                LocalContextMenuRepresentation provides ArdoiseContextMenuRepresentation,
+                LocalLocalization provides ardoiseTextMenuLocalization(),
                 content = content,
             )
         }
