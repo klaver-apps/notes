@@ -19,6 +19,15 @@ seulement vient la correction, et le même test doit alors passer.
 - Si le bug touche l'affichage, ajouter une image Roborazzi. Si la logique des listes est concernée, corriger et tester des deux
   côtés, Android et PC, puisque l'éditeur de listes du PC est un portage de celui d'Android.
 
+## Après une modification : donner la commande de test
+
+À la fin de toute modification, le rapport donne à l'utilisateur les commandes prêtes à copier, sans qu'il ait à les demander :
+
+- **pour essayer à la main** : app PC lancée sur un dossier d'essai neuf (`export JAVA_HOME=…` compris, par exemple
+  `./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-<sujet> --trial --sample-data"`), ou installation sur le Pixel 7
+  (`ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug`), avec la commande pour effacer le dossier d'essai ensuite ;
+- **pour relancer les tests** ajoutés ou touchés (`--tests '*NomDuTest*'`, et la vérification des images Roborazzi s'il y en a).
+
 ## Dépôt
 
 Trois modules Gradle : `:android` (app Android, `android/`), `:shared` (Kotlin Multiplatform, cibles Android et JVM, code commun aux
