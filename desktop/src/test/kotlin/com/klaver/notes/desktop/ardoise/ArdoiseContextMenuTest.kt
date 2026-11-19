@@ -74,13 +74,15 @@ class ArdoiseContextMenuTest {
 
     @Test fun dark() = capture(darkTheme = true)
 
-    /** The four items: a selected word, something to paste. */
+    /** The four items (a selected word, something to paste), the mouse over "Copier". */
     private fun capture(darkTheme: Boolean) =
         runDesktopComposeUiTest(width = 360, height = 300) {
             val clipboard = AwtFakeClipboard("collé")
             val state = TextFieldState("Bonjour", initialSelection = TextRange(0, 7))
             setContent { Field(state, clipboard, darkTheme) }
             onNodeWithTag(FIELD).performMouseInput { rightClick(Offset(20f, centerY)) }
+            waitForIdle()
+            onNodeWithText("Copier").performMouseInput { moveTo(center) }
             waitForIdle()
             val theme = if (darkTheme) "dark" else "light"
             onNodeWithTag(ROOT).captureRoboImage("ArdoiseContextMenu_$theme.png")
