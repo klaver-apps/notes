@@ -10,6 +10,7 @@ import com.klaver.notes.desktop.data.StoredLabel
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.EditorEvent
 import com.klaver.notes.desktop.editor.EditorStore
+import com.klaver.notes.desktop.editor.EditorTab
 import com.klaver.notes.desktop.editor.EditorTabs
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.settings.AppSettings
@@ -1147,9 +1148,55 @@ class MainModel(
 
     /**
      * The window goes away (closed, app quit): every tab closes and saves its note a last time, in
-     * [writes] (waited by `Main.kt` before the data is closed).
+     * [writes] (waited by `Main.kt` before the data is closed). The tabs are kept in the settings:
+     * the window opened again opens them again ([reopenTabs]).
      */
-    fun closeEditors() = editors.closeAll()
+    fun closeEditors() {
+        val closed = editors.tabs.value to editors.active.value
+        closedTabs = closed
+        rememberTabs(closed.first, closed.second)
+        editors.closeAll()
+    }
+
+    /**
+     * The tabs and the tab shown when the window closed: a new note among them is created by its
+     * last save, after ([EditorEvent.Created]), and kept then. `null` while the window is open.
+     */
+    @Volatile private var closedTabs: Pair<List<EditorTab>, EditorTab?>? = null
+
+    /**
+     * Keeps the notes of [tabs] in the settings ([AppSettings.OpenTabs]), and the one of [shown]:
+     * not a new note not created yet (empty, or before its first save), never a hidden note.
+     */
+    private fun rememberTabs(tabs: List<EditorTab>, shown: EditorTab?) {
+        fun EditorTab.keptId() = noteId?.takeIf { !note.hidden }
+        val ids = tabs.mapNotNull { it.keptId() }
+        val shownId = shown?.keptId().orEmpty()
+        if (settings[AppSettings.OpenTabs] == ids && settings[AppSettings.ActiveTab] == shownId) {
+            return
+        }
+        settings.edit {
+            put(AppSettings.OpenTabs, ids)
+            put(AppSettings.ActiveTab, shownId)
+        }
+    }
+
+    /**
+     * Opens again the notes [ids] that were open in tabs when the window last closed (from the
+     * system tray, or the app quit), and shows the tab of [shown]. A note deleted since, or hidden
+     * while the hidden notes are locked, is left out. A note opened before them (`--open-note`, the
+     * notification of a reminder) stays shown.
+     */
+    private suspend fun reopenTabs(ids: List<String>, shown: String) {
+        if (ids.isEmpty()) return
+        val notes = ids.mapNotNull { database.note(it) }
+        val shownBefore = editors.active.value
+        notes.forEach { editors.open(it.id, it.note) }
+        val toShow = shownBefore ?: editors.tabOf(shown)
+        if (toShow != null) editors.activate(toShow)
+        // Opened again, not chosen: the editor decides what takes the focus
+        editors.active.value?.requestTextFocus(false)
+    }
 
     /**
      * The notes a link of the editor can open ("Link note"): the notes and the archived notes,
@@ -1188,6 +1235,11 @@ class MainModel(
                 EditorEvent.NoteGone -> null
             }
         feedback?.let { _feedback.tryEmit(it) }
+        // A new note created (by its last save, the window closed), hidden or shown: kept or not
+        if (event is EditorEvent.Created || event is EditorEvent.HiddenChanged) {
+            val (tabs, shown) = closedTabs ?: (editors.tabs.value to editors.active.value)
+            rememberTabs(tabs, shown)
+        }
     }
 
     /** A message of the editor without action (a link copied, a link that can't be opened…). */
@@ -1262,6 +1314,15 @@ class MainModel(
         // The app locked: what the tabs have not saved yet is written at once (nobody is typing)
         scope.launch { lock.appLocked.filter { it }.collect { editors.saveAll() } }
         followSettings()
+        // The tabs open when the window last closed (read before anything is written over them)
+        val reopened = settings[AppSettings.OpenTabs]
+        val shownBefore = settings[AppSettings.ActiveTab]
+        scope.launch {
+            reopenTabs(reopened, shownBefore)
+            // From then on, the settings follow the tabs (the app may be killed without closing)
+            combine(editors.tabs, editors.activeNoteId) { tabs, _ -> tabs }
+                .collect { if (closedTabs == null) rememberTabs(it, editors.active.value) }
+        }
     }
 
     /**

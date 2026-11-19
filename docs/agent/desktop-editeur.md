@@ -32,7 +32,13 @@ l'onglet est ouvert : affiché ou non, il enregistre et suit sa note en base. `t
 (l'onglet affiché juste avant revient), `closeAll`, `closeHidden`, `saveAll`. L'éditeur de l'onglet actif est à droite de la liste des notes (sous-étape 04 du nouveau
 design, cadre dans `App.kt`), ou à sa place dans une fenêtre étroite ; le « × » de son onglet, son clic du milieu et Ctrl+W le ferment, `MainModel.back`
 (Alt+←) ne touche plus aux onglets ; un écran à la place de la liste et de l'éditeur (réglages, appareils, étiquettes)
-enregistre l'onglet aussitôt (`saveAll`) et le garde. Ne jamais recréer un
+enregistre l'onglet aussitôt (`saveAll`) et le garde. **Onglets rouverts** : les notes
+des onglets (dans l'ordre) et celle de l'onglet affiché sont gardées dans les réglages (`AppSettings.OpenTabs` / `ActiveTab`,
+à chaque changement et à la fermeture de la fenêtre, `MainModel.rememberTabs`) ; la fenêtre rouverte (barre système, app
+relancée) les rouvre (`MainModel.reopenTabs`), sans donner le focus au texte. Jamais une note masquée (le fichier des réglages
+n'est pas chiffré), ni une note neuve vide ; une note neuve créée par le dernier enregistrement de son onglet
+(`EditorEvent.Created` de `finalSave`) est gardée ; une note supprimée depuis est laissée de côté ; une note ouverte avant
+(`--open-note`, rappel) reste affichée. Ne jamais recréer un
 `NoteEditorState` dans un composable (`remember`) : il se fermerait au changement d'onglet. Le **défilement** de la note vit aussi dans
 l'onglet (`EditorTab.scroll`) : un onglet ré-affiché (clic, Ctrl+Tab, liste remise devant dans une fenêtre étroite) revient où il
 était. Le focus rendu à son texte ne ramène pas le curseur à l'écran : `KeepInView` ne suit le curseur que s'il bouge ou que le

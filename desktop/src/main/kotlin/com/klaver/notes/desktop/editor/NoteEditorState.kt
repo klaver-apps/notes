@@ -839,7 +839,11 @@ class NoteEditorState(
                 deleteOnClose && id != null -> store.deleteForever(id)
                 id == null || base == null -> {
                     if (!snapshot.isEmpty()) {
-                        store.create(snapshot.copy(modifiedTimestamp = clock()).canonical())
+                        val newId =
+                            store.create(snapshot.copy(modifiedTimestamp = clock()).canonical())
+                        // Told as the other creations: the window keeps the tabs it closed
+                        this.id = newId
+                        onEvent(EditorEvent.Created(newId))
                     }
                 }
                 snapshot.isEmpty() -> store.deleteEmptied(id, base, snapshot)

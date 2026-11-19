@@ -14,6 +14,8 @@ import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.Screen
+import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
 import java.util.concurrent.CopyOnWriteArrayList
@@ -55,6 +57,7 @@ class EditorTabsTest {
     private val auth = FakeAuthenticator()
     private lateinit var lock: NotesLock
     private lateinit var model: MainModel
+    private val appSettings = SettingsStore.inMemory()
 
     private val tabs
         get() = model.editors
@@ -73,7 +76,15 @@ class EditorTabsTest {
 
     private fun model(settings: LockSettings) {
         lock = NotesLock(auth, LockSettingsStore.inMemory(settings))
-        model = MainModel(data.database, scope, clock = { data.now }, writes = writes, lock = lock)
+        model =
+            MainModel(
+                data.database,
+                scope,
+                clock = { data.now },
+                writes = writes,
+                lock = lock,
+                settings = appSettings,
+            )
     }
 
     @After
@@ -127,6 +138,16 @@ class EditorTabsTest {
     }
 
     private fun ids() = tabs.tabs.value.map { it.noteId }
+
+    /**
+     * The window closes (its tabs with it, their last saves waited for, as `Main.kt` does) and
+     * opens again, on the same database and settings (the app stays, or is launched again).
+     */
+    private fun reopenWindow() {
+        model.closeEditors()
+        awaitWrites()
+        model(LockSettings())
+    }
 
     private fun unlockHiddenNotes() {
         model.openHiddenNotes()
@@ -588,6 +609,71 @@ class EditorTabsTest {
         } finally {
             collector.cancel()
         }
+    }
+
+    @Test
+    fun theTabsOpenWhenTheWindowClosesAreOpenAgainWhenItReopens() {
+        open(meeting)
+        val second = open(readings)
+        open(garden)
+        tabs.activate(second)
+        // Kept as they change (the app may be killed without closing its window)
+        scheduler.runCurrent()
+        assertEquals(listOf(meeting, readings, garden), appSettings[AppSettings.OpenTabs])
+        assertEquals(readings, appSettings[AppSettings.ActiveTab])
+        reopenWindow()
+        await { ids() == listOf(meeting, readings, garden) }
+        assertEquals(readings, tabs.activeNoteId.value)
+        // Opened again, not chosen: the editor decides what takes the focus
+        assertFalse(tabs.active.value!!.takeTextFocusRequest())
+        // Each one follows its note again
+        val tab = tabs.tabOf(garden)!!
+        runBlocking { data.database.updateNotes(listOf(garden)) { it.copy(pinned = true) } }
+        await { tab.note.pinned }
+        // Closed one by one, then the window closed again: nothing to open the next time
+        tabs.tabs.value.forEach(tabs::close)
+        reopenWindow()
+        scheduler.runCurrent()
+        assertTrue(tabs.tabs.value.isEmpty())
+    }
+
+    @Test
+    fun aNewNoteTypedJustBeforeTheWindowClosesIsOpenAgain() {
+        open(meeting)
+        model.newNote(NoteType.NOTE)
+        tabs.active.value!!.type("Idée de dernière minute")
+        // Closed before its save "a moment after": created by the last save of its tab
+        reopenWindow()
+        await { tabs.tabs.value.size == 2 }
+        assertEquals(meeting, ids()[0])
+        assertEquals("Idée de dernière minute", tabs.tabs.value[1].note.body)
+        assertSame(tabs.tabs.value[1], tabs.active.value)
+        // An empty new note is not kept
+        model.newNote(NoteType.NOTE)
+        reopenWindow()
+        await { tabs.tabs.value.size == 2 }
+        scheduler.runCurrent()
+        assertEquals(2, tabs.tabs.value.size)
+        assertTrue(tabs.tabs.value.all { it.noteId != null })
+    }
+
+    @Test
+    fun theTabsOfHiddenNotesAndOfNotesDeletedMeanwhileAreNotOpenAgain() {
+        unlockHiddenNotes()
+        open(codes)
+        open(meeting)
+        open(readings)
+        reopenWindow()
+        // Not even written in the settings (the file is not encrypted)
+        assertFalse(codes in appSettings[AppSettings.OpenTabs])
+        await { ids() == listOf(meeting, readings) }
+        // Deleted for good while the window is closed: left out
+        model.closeEditors()
+        awaitWrites()
+        runBlocking { data.database.deleteNotes(listOf(meeting)) }
+        model(LockSettings())
+        await { ids() == listOf(readings) }
+        assertEquals(readings, tabs.activeNoteId.value)
     }
 
     private companion object {
