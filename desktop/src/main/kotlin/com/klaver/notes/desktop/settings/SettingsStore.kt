@@ -120,6 +120,20 @@ fun stringSetSetting(name: String, default: Set<String> = emptySet()) =
         { value -> JsonArray(value.sorted().map(::JsonPrimitive)) },
     )
 
+/** A list of texts in their order, a JSON array (proper to the PC). */
+fun stringListSetting(name: String, default: List<String> = emptyList()) =
+    SettingKey(
+        name,
+        default,
+        { element ->
+            (element as? JsonArray)?.map {
+                (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content
+                    ?: throw IllegalArgumentException("Pas un texte : $it")
+            }
+        },
+        { value -> JsonArray(value.map(::JsonPrimitive)) },
+    )
+
 /** A choice among [values], written as the text each one is given (the one of Android). */
 fun <T> choiceSetting(name: String, default: T, values: Map<T, String>) =
     SettingKey(

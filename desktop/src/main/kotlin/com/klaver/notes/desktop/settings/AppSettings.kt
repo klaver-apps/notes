@@ -101,6 +101,16 @@ object AppSettings {
     val LabelsFolded = booleanSetting("desktopLabelsFolded", false)
 
     /**
+     * The notes open in the tabs of the editor, in the order of the tab bar (proper to the PC): the
+     * window opened again (from the system tray, or the app launched again) opens them again. Never
+     * a hidden note (the file is not encrypted). Not exported, as [LabelsFolded].
+     */
+    val OpenTabs = stringListSetting("desktopOpenTabs")
+
+    /** The note of the tab shown among [OpenTabs]; empty if none. */
+    val ActiveTab = stringSetting("desktopActiveTab", "")
+
+    /**
      * The settings that "Export settings…", "Import settings…" and "Reset settings…" handle,
      * besides those of the sections ([SettingsSection.keys]).
      */
