@@ -28,6 +28,13 @@ seulement vient la correction, et le même test doit alors passer.
   (`ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug`), avec la commande pour effacer le dossier d'essai ensuite ;
 - **pour relancer les tests** ajoutés ou touchés (`--tests '*NomDuTest*'`, et la vérification des images Roborazzi s'il y en a).
 
+Une fois que l'utilisateur a validé ou demandé le commit, et si le build est stable (compilation et tests du ou des modules touchés
+au vert), lui **proposer d'installer la dernière version** de l'app concernée :
+
+- app PC : `scripts/install-desktop-deb.sh` (construit le `.deb`, ferme l'app, l'installe avec `sudo apt`, puis la relance comme
+  elle était) ; à lancer **par l'utilisateur** (`! scripts/install-desktop-deb.sh`), jamais par l'agent ;
+- app Android : `installDebug` sur le téléphone choisi, avec son accord pour le Pixel 9a (`adb -s`, jamais sans série).
+
 ## Dépôt
 
 Trois modules Gradle : `:android` (app Android, `android/`), `:shared` (Kotlin Multiplatform, cibles Android et JVM, code commun aux
