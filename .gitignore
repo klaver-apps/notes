@@ -14,3 +14,6 @@ Gemfile*
 !generate-changelogs.sh
 temp
 .kotlin
+# Dumps of a crashed JVM (test runs)
+hs_err_pid*.log
+replay_pid*.log

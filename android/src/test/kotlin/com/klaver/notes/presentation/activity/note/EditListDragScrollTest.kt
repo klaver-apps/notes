@@ -328,6 +328,152 @@ class EditListDragScrollTest {
         }
     }
 
+    /**
+     * Dragged down while the end of its task is not on screen yet: never shown past the last
+     * subtask, over or under "Subtask" below it, also while the list scrolls by itself (it could
+     * be, until the dragged item reached the last subtask).
+     */
+    @Test
+    fun `a subtask dragged down never goes past the last subtask of its task, onto Subtask`() {
+        val editor = open(insertList(LONG_TASK))
+        try {
+            editor.scrollRowTo("Article 20", 0.4f)
+            val dragged = editor.pickUp("Article 20")
+            val last = "Article $SUBTASKS"
+            val positions = mutableListOf<String>()
+            /**
+             * The dragged item, as drawn, below the place of the last subtask: the bottom of its
+             * text, before it slid up to make room ("Subtask" under it, hidden while dragging,
+             * keeps its room).
+             */
+            fun pastTheLast(): Boolean {
+                val lastHolder = editor.holderOrNull(last) ?: return false
+                if (lastHolder.itemView.height == 0) return false
+                val limit =
+                    editor.listTop + lastHolder.itemView.top + lastHolder.binding.SwipeLayout.bottom
+                val bottom = editor.rowTop(dragged) + dragged.binding.SwipeLayout.height
+                if (bottom > limit) positions += "bottom $bottom > $limit"
+                return bottom > limit
+            }
+            editor.moveBy(editor.listBottom - dragged.itemView.height / 4f - editor.fingerY)
+            // Held at the bottom edge until the end of the task is on screen, then a little longer
+            editor.hold(seconds = 20) {
+                pastTheLast()
+                editor.onScreen(last)
+            }
+            editor.hold(seconds = 1) {
+                pastTheLast()
+                false
+            }
+            assertEquals("frames where it is past the last subtask", emptyList<String>(), positions)
+            editor.release()
+            editor.settle()
+        } finally {
+            editor.close()
+        }
+    }
+
+    /**
+     * Dragged up far enough for the list to scroll up, then, without letting go, down to the bottom
+     * edge: the list scrolls down again, to the last subtask of its task.
+     */
+    @Test
+    fun `a subtask dragged up then back down scrolls down to the last subtask`() {
+        val editor = open(insertList(LONG_TASK))
+        try {
+            editor.scrollRowTo("Article 40", 0.6f)
+            val dragged = editor.pickUp("Article 40")
+            // Up to the top edge, held until the first subtask is on screen
+            editor.moveBy(editor.listTop + dragged.itemView.height / 4f - editor.fingerY)
+            editor.hold(seconds = 20) { editor.onScreen("Article 1") }
+            assertTrue(
+                "scrolled up to Article 1, scrolled by ${editor.scrolled}, rows laid out: " +
+                    editor.list.itemRows().joinToString {
+                        "${it.binding.EditText.text}@${editor.rowTop(it)}"
+                    } +
+                    ", list ${editor.listTop}..${editor.listBottom}",
+                editor.onScreen("Article 1"),
+            )
+            // Then down to the bottom edge, held until the last subtask is on screen
+            val last = "Article $SUBTASKS"
+            editor.moveBy(editor.listBottom - dragged.itemView.height / 4f - editor.fingerY)
+            val scrolledBefore = editor.scrolled
+            editor.hold(seconds = 20) { editor.onScreen(last) }
+            assertTrue(
+                "$last reached, the list scrolled by ${editor.scrolled - scrolledBefore} since the " +
+                    "finger went down, rows laid out: " +
+                    editor.list.itemRows().joinToString { it.binding.EditText.text.toString() },
+                editor.onScreen(last),
+            )
+            editor.release()
+            editor.settle()
+            val expected = LONG_TASK.toMutableList()
+            expected.remove(">Article 40")
+            expected.add(expected.indexOf(">Article $SUBTASKS") + 1, ">Article 40")
+            assertEquals(expected, editor.items())
+        } finally {
+            editor.close()
+        }
+    }
+
+    /** The other way: dragged down far, then, without letting go, up to the top edge. */
+    @Test
+    fun `a subtask dragged down then back up scrolls up to the first subtask`() {
+        val editor = open(insertList(LONG_TASK))
+        try {
+            editor.scrollRowTo("Article 30", 0.4f)
+            val dragged = editor.pickUp("Article 30")
+            val last = "Article $SUBTASKS"
+            editor.moveBy(editor.listBottom - dragged.itemView.height / 4f - editor.fingerY)
+            editor.hold(seconds = 20) { editor.onScreen(last) }
+            assertTrue("scrolled down to $last", editor.onScreen(last))
+            editor.moveBy(editor.listTop + dragged.itemView.height / 4f - editor.fingerY)
+            val scrolledBefore = editor.scrolled
+            editor.hold(seconds = 20) { editor.onScreen("Article 1") }
+            assertTrue(
+                "Article 1 reached, the list scrolled by ${editor.scrolled - scrolledBefore} since " +
+                    "the finger went up",
+                editor.onScreen("Article 1"),
+            )
+            editor.release()
+            editor.settle()
+            val expected = LONG_TASK.toMutableList()
+            expected.remove(">Article 30")
+            expected.add(expected.indexOf("Courses") + 1, ">Article 30")
+            assertEquals(expected, editor.items())
+        } finally {
+            editor.close()
+        }
+    }
+
+    /**
+     * The last subtask, which has "Subtask" under it, picked up and moved down: it stays where it
+     * is (the last place), it doesn't jump up by the height of "Subtask".
+     */
+    @Test
+    fun `the last subtask moved down stays in its place`() {
+        val editor = open(insertList(LONG_TASK))
+        try {
+            val last = "Article $SUBTASKS"
+            editor.scrollRowTo(last, 0.5f)
+            val dragged = editor.pickUp(last)
+            val before = editor.rowTop(dragged) - dragged.binding.SwipeLayout.translationY.toInt()
+            val pickedTop = editor.rowTop(dragged)
+            editor.moveBy(60f)
+            editor.draw()
+
+            assertTrue(
+                "shown at ${editor.rowTop(dragged)}, picked up at $pickedTop (row at $before)",
+                editor.rowTop(dragged) >= pickedTop,
+            )
+            editor.release()
+            editor.settle()
+            assertEquals(LONG_TASK, editor.items())
+        } finally {
+            editor.close()
+        }
+    }
+
     @Test
     fun `a subtask among checked subtasks kept at the bottom, dragged up, scrolls up to the first subtask`() {
         // Auto-sort (the default): the checked subtasks closing the task, folded
