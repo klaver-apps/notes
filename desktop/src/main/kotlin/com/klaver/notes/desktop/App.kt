@@ -379,6 +379,9 @@ private fun WindowContent(
                                 model,
                                 devices,
                                 compact = frame.compactMenu,
+                                // The list and the editor in turn: a row of the menu for the tabs
+                                tabsRow = !frame.sideBySide,
+                                editorInFront = withEditor && !frame.sideBySide,
                                 devicesUnreadable = syncState?.devicesUnreadable == true,
                             )
                             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {

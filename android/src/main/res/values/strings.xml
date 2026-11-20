@@ -627,6 +627,10 @@
     <string name="desktop_view_mode">View</string>
     <string name="desktop_fold_labels">Collapse labels</string>
     <string name="desktop_unfold_labels">Expand labels</string>
+    <plurals name="desktop_open_tabs">
+        <item quantity="one">%1$d open tab</item>
+        <item quantity="other">%1$d open tabs</item>
+    </plurals>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>

@@ -258,6 +258,76 @@ class MainFrameTest {
         }
 
     /**
+     * In a narrow window, the folded menu has a row for the open tabs, above Notes: it gives the
+     * editor back on the tab shown before, and is the row selected while the editor is in front
+     * (the menu says what is on screen, the list or the editor). None without a tab.
+     */
+    @Test
+    fun aNarrowWindowHasARowOfTheMenuForTheTabs() =
+        runDesktopComposeUiTest(NARROW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            onAllNodesWithTag(NavigationTags.TABS).assertCountEquals(0)
+            onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            // The editor in front: its row selected, not the one of the notes
+            onNodeWithTag(NavigationTags.TABS).assertIsSelected()
+            onNodeWithTag(NavigationTags.NOTES).assertIsNotSelected()
+            // Back to the home screen: the list in front, the tab behind it
+            onNodeWithTag(NavigationTags.NOTES).performClick()
+            awaitCard(meeting)
+            onAllNodesWithTag(EDITOR_TITLE_TAG).assertCountEquals(0)
+            onNodeWithTag(NavigationTags.TABS).assertIsNotSelected()
+            onNodeWithTag(NavigationTags.NOTES).assertIsSelected()
+            onNodeWithTag(NavigationTags.TABS).performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            awaitNoCard(meeting)
+            onNodeWithTag(NavigationTags.TABS).assertIsSelected()
+            assertEquals(listOf(meeting), model.editors.tabs.value.map { it.noteId })
+            // Its tab closed: no tab left, no row
+            onNodeWithTag(APP_ROOT_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.W) }
+            }
+            awaitCard(meeting)
+            onAllNodesWithTag(NavigationTags.TABS).assertCountEquals(0)
+        }
+
+    /** From a screen without a list (the settings), the row of the tabs leads to them too. */
+    @Test
+    fun theRowOfTheTabsLeadsToThemFromTheSettings() =
+        runDesktopComposeUiTest(NARROW_WIDTH, WINDOW_HEIGHT) {
+            val model = showMainWindow(data)
+            awaitCard(meeting)
+            onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            onNodeWithTag(NavigationTags.SETTINGS).performClick()
+            awaitTag(SETTINGS_SCREEN_TAG)
+            onNodeWithTag(NavigationTags.TABS).assertIsNotSelected().performClick()
+            awaitTag(EDITOR_TITLE_TAG)
+            assertEquals(Screen.Overview, model.screen.value)
+            onNodeWithTag(NavigationTags.TABS).assertIsSelected()
+        }
+
+    /**
+     * The list and the editor side by side, the menu folded or not: the tabs are on screen, no row
+     * for them.
+     */
+    @Test
+    fun noRowOfTheTabsWhileTheListAndTheEditorAreSideBySide() {
+        for (width in listOf(WINDOW_WIDTH, FOLDED_WIDTH)) {
+            runDesktopComposeUiTest(width, WINDOW_HEIGHT) {
+                showMainWindow(data)
+                awaitCard(meeting)
+                onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+                awaitTag(EDITOR_TITLE_TAG)
+                onNodeWithTag(NavigationTags.NOTES).performClick()
+                awaitCard(meeting)
+                onAllNodesWithTag(NavigationTags.TABS).assertCountEquals(0)
+            }
+        }
+    }
+
+    /**
      * Ctrl+W closes the tab that is on screen: in a narrow window with the list in front of the
      * editor, the tab behind it is not seen, so it stays open (11, rapport de revue, remarque 5).
      */

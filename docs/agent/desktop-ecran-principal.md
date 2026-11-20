@@ -22,7 +22,12 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   `sideWidth + 2 × listPaneWidth` (1 072 dp), le menu se replie en icônes (`COMPACT_MENU_WIDTH`, noms en infobulle) ; quand il ne
   reste pas `2 × listPaneWidth` pour la colonne et l'éditeur, l'éditeur prend la place de la colonne
   (`MainModel.listInFront` : une entrée du menu, « Retour » ou une recherche remettent la liste devant, une note ouverte
-  l'éditeur). Fenêtre de 1 280 × 680 dp à l'ouverture (`Main.kt`, et `WINDOW_WIDTH` des tests).
+  l'éditeur). Dans ce cas, tant que des onglets sont ouverts, le menu replié a en tête une ligne « N onglets ouverts »
+  (`NavigationTags.TABS`, pastille du nombre : `badge` d'`ArdoiseNavRow`) : `MainModel.showEditor` remet l'éditeur devant sur
+  l'onglet affiché avant, depuis tout écran (un écran sans liste cède la place à la vue d'ensemble) ; c'est la ligne
+  sélectionnée tant que l'éditeur est devant (`editorInFront`), aucune autre ne l'est alors. Pas de ligne quand liste et
+  éditeur tiennent côte à côte (`tabsRow`). Tests : `MainFrameTest`, images `Main_narrow_tabs_light`,
+  `Main_narrow_tabs_editor_dark`. Fenêtre de 1 280 × 680 dp à l'ouverture (`Main.kt`, et `WINDOW_WIDTH` des tests).
 - **Menu** (`NavigationMenu`, composants `ArdoiseNavRow` / `ArdoiseDeviceRow` / `ArdoiseNavSectionHeader`, tags
   `NavigationTags`) : Notes, Listes (compteurs `OverviewSummary.counts`), Rappels (`reminderCount`) ; « Libellés » avec trois
   boutons (« Nouveau libellé » : dialogue de `LabelDialogs`, partagé avec `LabelsScreen` ; « Modifier les libellés » :

@@ -48,6 +48,7 @@ import com.klaver.notes.desktop.resources.archived_chip
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.deleted_chip
 import com.klaver.notes.desktop.resources.desktop_fold_labels
+import com.klaver.notes.desktop.resources.desktop_open_tabs
 import com.klaver.notes.desktop.resources.desktop_sync_status_check
 import com.klaver.notes.desktop.resources.desktop_sync_status_unavailable
 import com.klaver.notes.desktop.resources.desktop_unfold_labels
@@ -69,11 +70,15 @@ import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.sync.DeviceRow
 import com.klaver.notes.desktop.sync.formatPercent
 import com.klaver.notes.shared.model.NoteType
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the menu on the left, for the tests: one a row. */
 object NavigationTags {
     const val MENU = "nav-menu"
+
+    /** The open tabs, in a narrow window (the folded menu). */
+    const val TABS = "nav-tabs"
     const val NOTES = "nav-notes"
     const val LISTS = "nav-lists"
     const val REMINDERS = "nav-reminders"
@@ -108,6 +113,10 @@ val COMPACT_MENU_WIDTH: Dp = ArdoiseDimens.navIndicatorWidth + ArdoiseDimens.spa
  * @param devicesUnreadable the list of the paired devices can't be read now (it is empty then,
  *   which does not mean that none is paired)
  * @param compact folded to its icons (a narrow window), their names as tooltips
+ * @param tabsRow the list and the editor take turns (a narrow window): while tabs are open, a row
+ *   above Notes gives the editor back, with their number
+ * @param editorInFront the editor is in place of the list: the row of the tabs is the one selected,
+ *   not the one of the screen behind it
  */
 @Composable
 fun NavigationMenu(
@@ -115,9 +124,14 @@ fun NavigationMenu(
     devices: List<DeviceRow>?,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    tabsRow: Boolean = false,
+    editorInFront: Boolean = false,
     devicesUnreadable: Boolean = false,
 ) {
     val screen by model.screen.collectAsState()
+    val tabs by model.editors.tabs.collectAsState()
+    // The row selected is the one of what is on screen: the editor, or the screen
+    val selectedScreen = screen.takeUnless { tabsRow && editorInFront && tabs.isNotEmpty() }
     val type by model.overviewType.collectAsState()
     val summary by model.overview.collectAsState()
     val labels by model.labels.collectAsState()
@@ -143,8 +157,26 @@ fun NavigationMenu(
                     ),
             verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space5),
         ) {
+            if (tabsRow && tabs.isNotEmpty()) {
+                NavGroup {
+                    ArdoiseNavRow(
+                        text =
+                            pluralStringResource(
+                                Res.plurals.desktop_open_tabs,
+                                tabs.size,
+                                tabs.size,
+                            ),
+                        icon = ArdoiseIcons.NoteStack,
+                        onClick = model::showEditor,
+                        selected = selectedScreen == null,
+                        compact = compact,
+                        badge = tabs.size.toString(),
+                        modifier = Modifier.testTag(NavigationTags.TABS),
+                    )
+                }
+            }
             NavGroup {
-                val overview = screen == Screen.Overview
+                val overview = selectedScreen == Screen.Overview
                 ArdoiseNavRow(
                     text = stringResource(Res.string.notes),
                     icon = NotesIcons.Notebook,
@@ -170,7 +202,7 @@ fun NavigationMenu(
                         text = stringResource(Res.string.reminders),
                         icon = ArdoiseIcons.Notifications,
                         onClick = { model.navigate(Screen.Reminders) },
-                        selected = screen == Screen.Reminders,
+                        selected = selectedScreen == Screen.Reminders,
                         count = countText(summary.reminderCount),
                         compact = compact,
                         modifier = Modifier.testTag(NavigationTags.REMINDERS),
@@ -230,7 +262,7 @@ fun NavigationMenu(
                         val shown = Screen.LabelNotes(label)
                         LabelRow(
                             label = label,
-                            selected = screen == shown,
+                            selected = selectedScreen == shown,
                             count = countText(summary.labelCounts[label]),
                             compact = compact,
                             model = model,
@@ -243,7 +275,7 @@ fun NavigationMenu(
                     text = stringResource(Res.string.archived_chip),
                     icon = ArdoiseIcons.Archive,
                     onClick = { model.navigate(Screen.Archived) },
-                    selected = screen == Screen.Archived,
+                    selected = selectedScreen == Screen.Archived,
                     compact = compact,
                     modifier = Modifier.testTag(NavigationTags.ARCHIVED),
                 )
@@ -251,7 +283,7 @@ fun NavigationMenu(
                     text = stringResource(Res.string.deleted_chip),
                     icon = ArdoiseIcons.Delete,
                     onClick = { model.navigate(Screen.Deleted) },
-                    selected = screen == Screen.Deleted,
+                    selected = selectedScreen == Screen.Deleted,
                     compact = compact,
                     modifier = Modifier.testTag(NavigationTags.DELETED),
                 )
@@ -262,7 +294,7 @@ fun NavigationMenu(
                     // password
                     // first
                     onClick = { model.openHiddenNotes() },
-                    selected = screen is Screen.HiddenNotes,
+                    selected = selectedScreen is Screen.HiddenNotes,
                     compact = compact,
                     modifier = Modifier.testTag(NavigationTags.HIDDEN_NOTES),
                 )
@@ -270,7 +302,8 @@ fun NavigationMenu(
                     text = stringResource(Res.string.settings),
                     icon = ArdoiseIcons.Settings,
                     onClick = { model.navigate(Screen.Settings) },
-                    selected = screen == Screen.Settings || screen is Screen.SettingsPage,
+                    selected =
+                        selectedScreen == Screen.Settings || selectedScreen is Screen.SettingsPage,
                     compact = compact,
                     modifier = Modifier.testTag(NavigationTags.SETTINGS),
                 )
