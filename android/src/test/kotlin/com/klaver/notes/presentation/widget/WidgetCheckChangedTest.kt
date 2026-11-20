@@ -149,4 +149,68 @@ class WidgetCheckChangedTest {
             runBlocking { database.getBaseNoteDao().get(id)!! }.items.map { it.checked },
         )
     }
+
+    // The state "in progress" (design/listes-en-cours-plan.md)
+
+    private fun item(
+        body: String,
+        order: Int,
+        isChild: Boolean = false,
+        checked: Boolean = true,
+        started: Long? = null,
+    ) =
+        ListItem(
+            body,
+            checked,
+            isChild,
+            order,
+            mutableListOf(),
+            order,
+            if (checked) 900L else null,
+            startedTimestamp = started,
+        )
+
+    private fun insert(vararg items: ListItem) = runBlocking {
+        database.getBaseNoteDao().insert(list().copy(items = items.toList()))
+    }
+
+    private fun items(id: Long) = runBlocking { database.getBaseNoteDao().get(id)!! }.items
+
+    @Test
+    fun `unchecking a task in the widget puts it in progress, its subtasks not started`() {
+        val id = insert(item("Market", 0, started = 500), item("Milk", 1, true, started = 600))
+
+        runBlocking { WidgetProvider.checkItem(database, id, 0, false) }
+
+        val (market, milk) = items(id)
+        assertEquals(false, market.checked)
+        assertEquals(500L, market.startedTimestamp)
+        assertEquals(false, milk.checked)
+        assertEquals(null, milk.startedTimestamp)
+    }
+
+    @Test
+    fun `unchecking a subtask in the widget puts it in progress, its task keeps its start`() {
+        val id = insert(item("Market", 0, started = 500), item("Milk", 1, true))
+        val before = System.currentTimeMillis()
+
+        runBlocking { WidgetProvider.checkItem(database, id, 1, false) }
+
+        val (market, milk) = items(id)
+        assertEquals(false, market.checked)
+        assertEquals(500L, market.startedTimestamp)
+        assertEquals(true, milk.inProgress)
+        assert(milk.startedTimestamp!! >= before)
+    }
+
+    @Test
+    fun `checking an item in progress in the widget keeps its start`() {
+        val id = insert(item("Market", 0, checked = false, started = 500))
+
+        checkInWidget(id, 0)
+
+        val market = items(id).single()
+        assertEquals(true, market.checked)
+        assertEquals(500L, market.startedTimestamp)
+    }
 }

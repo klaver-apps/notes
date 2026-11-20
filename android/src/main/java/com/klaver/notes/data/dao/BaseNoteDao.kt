@@ -311,18 +311,35 @@ interface BaseNoteDao {
      * The list is read, then written: to call in a transaction (`WidgetProvider.checkItem`), else a
      * version received from another device in between is written over (sous-étape 25).
      */
-    suspend fun updateChecked(id: Long, position: Int, checked: Boolean) {
-        val items =
-            requireNotNull(get(id), { "updateChecked: Note with id '$id' does not exist" }).items
-        items[position].checked = checked
-        updateItems(id, items)
-    }
+    suspend fun updateChecked(id: Long, position: Int, checked: Boolean) =
+        updateChecked(id, listOf(position), checked, touched = position)
 
-    /** see [updateChecked] */
-    suspend fun updateChecked(id: Long, positions: List<Int>, checked: Boolean) {
+    /**
+     * see [updateChecked]. Unchecked, the item at [touched] (its box touched) is in progress, since
+     * it was started or else since now; the item at [keepStarted] (the task unchecked because of
+     * it) keeps when it was started; the others are not started (`design/listes-en-cours-plan.md`).
+     */
+    suspend fun updateChecked(
+        id: Long,
+        positions: List<Int>,
+        checked: Boolean,
+        touched: Int? = null,
+        keepStarted: Int? = null,
+    ) {
         val items =
             requireNotNull(get(id), { "updateChecked: Note with id '$id' does not exist" }).items
-        positions.forEach { position -> items[position].checked = checked }
+        positions.forEach { position ->
+            val item = items[position]
+            item.checked = checked
+            if (!checked) {
+                item.startedTimestamp =
+                    when (position) {
+                        touched -> item.startedTimestamp ?: System.currentTimeMillis()
+                        keepStarted -> item.startedTimestamp
+                        else -> null
+                    }
+            }
+        }
         updateItems(id, items)
     }
 

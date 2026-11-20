@@ -25,6 +25,26 @@ Notes provides task list functionality to help you manage your to-dos, shopping 
 - Tap again to uncheck it
 - By default, checked items are automatically moved to the bottom of the list
 
+### Items in progress
+
+An item can also be **in progress**: started, not done yet. Its box is half filled, its text is in bold, and "In progress since 9:40" shows under it (the time today, "yesterday", or the date).
+
+- **Long press** the box of an item to mark it in progress; long press it again to set it back to to do
+- Tap the box of an item in progress to check it
+- Unchecking an item with its box puts it back in progress, since the time it was first started
+- Long press the box of a checked item to set it back to to do at once
+- A task whose subtask is in progress is shown in progress too
+- A subtask in progress moves up to the top of its task, above the ones still to do
+- Several items can be in progress at once; the state is synchronised with the Linux app
+
+| The item is | Tap the box | Long press the box |
+| --- | --- | --- |
+| To do | Checked | In progress |
+| In progress | Checked | To do |
+| Checked | In progress | To do |
+
+"Uncheck all" sets the items back to to do. In the text exports, an item in progress is written `[/]`, as in Obsidian; importing a text reads `[/]` and `[~]` as in progress.
+
 ### Deleting Tasks
 
 Click the trash icon on the right of the item you want to delete

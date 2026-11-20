@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.editor.list
 
+import com.klaver.notes.shared.model.shownInProgressSince as shownSince
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -40,7 +41,29 @@ class ListItem(
     var checkedTimestamp: Long? = null,
     /** Whether the subtasks of this task are folded under it, kept with the note. */
     var collapsed: Boolean = false,
+    /**
+     * When it was started (milliseconds), `null` if it was not, `0` at an unknown time: see
+     * [com.klaver.notes.shared.model.NoteItem.startedTimestamp]. Kept once checked.
+     */
+    var startedTimestamp: Long? = null,
 ) {
+    /** Started and not checked. */
+    val inProgress: Boolean
+        get() = startedTimestamp != null && !checked
+
+    /**
+     * Since when it is shown in progress, `null` if it is not: a task not checked also while one of
+     * its subtasks is in progress, see [com.klaver.notes.shared.model.shownInProgressSince].
+     */
+    val shownInProgressSince: Long?
+        get() =
+            shownSince(
+                checked,
+                startedTimestamp,
+                if (isChild) emptyList()
+                else children.filter { it.inProgress }.map { it.startedTimestamp!! },
+            )
+
     /** A deep copy: its children copied too (see [cloneList] to keep them shared). */
     fun clone(): ListItem =
         ListItem(
@@ -52,6 +75,7 @@ class ListItem(
             id,
             checkedTimestamp,
             collapsed,
+            startedTimestamp,
         )
 
     /** As Android: the same content, whatever the identity and the children. */
@@ -63,7 +87,8 @@ class ListItem(
             checked == other.checked &&
             isChild == other.isChild &&
             checkedTimestamp == other.checkedTimestamp &&
-            collapsed == other.collapsed
+            collapsed == other.collapsed &&
+            startedTimestamp == other.startedTimestamp
     }
 
     override fun hashCode(): Int = body.hashCode() * 31 + (order ?: 0)
@@ -74,7 +99,7 @@ class ListItem(
     fun isChildOf(other: ListItem): Boolean = !other.isChild && other.children.any { it.id == id }
 
     override fun toString(): String =
-        "${if (isChild) " >" else ""}${if (checked) "x" else ""} $body" +
+        "${if (isChild) " >" else ""}${if (checked) "x" else if (inProgress) "~" else ""} $body" +
             if (children.isNotEmpty()) "(${children.joinToString(",") { it.body }})" else ""
 }
 
@@ -82,16 +107,58 @@ operator fun ListItem.plus(list: List<ListItem>): List<ListItem> = listOf(this) 
 
 fun ListItem.findChild(childId: Int): ListItem? = children.find { it.id == childId }
 
-/** Checks or unchecks this item, and its subtasks with [checkChildren], at [time]. */
-fun ListItem.check(checked: Boolean, time: Long?, checkChildren: Boolean = true) {
-    this.checked = checked
-    val checkedTimestamp = if (checked) time else null
-    this.checkedTimestamp = checkedTimestamp
+/**
+ * Checks or unchecks this item, and its subtasks with [checkChildren], at [time] (as `check` of
+ * Android).
+ *
+ * Checking keeps when the item was started ([ListItem.startedTimestamp]). Unchecked with its box
+ * ([inProgress]), the item is in progress again, since then, or since [time] if it was not started.
+ * Unchecked otherwise ("Uncheck all", a task unchecked because of one of its subtasks), it is not
+ * started; the subtasks unchecked with it never are.
+ */
+fun ListItem.check(
+    checked: Boolean,
+    time: Long?,
+    checkChildren: Boolean = true,
+    inProgress: Boolean = false,
+) {
+    if (checked) {
+        this.checked = true
+        checkedTimestamp = time
+    } else {
+        uncheck(inProgress, time)
+    }
     if (checkChildren) {
         children.forEach { child ->
-            child.checked = checked
-            child.checkedTimestamp = checkedTimestamp
+            if (checked) {
+                child.checked = true
+                child.checkedTimestamp = checkedTimestamp
+            } else {
+                child.uncheck(inProgress = false, time)
+            }
         }
+    }
+}
+
+/**
+ * Unchecks this item alone: in progress with [inProgress] (unchecked with its box, since when it
+ * was started or else since [time]), else not started.
+ */
+fun ListItem.uncheck(inProgress: Boolean, time: Long?) {
+    checked = false
+    checkedTimestamp = null
+    startedTimestamp = if (inProgress) startedTimestamp ?: time ?: 0L else null
+}
+
+/**
+ * The gesture "in progress" (right click on the box): not started → in progress since [time], in
+ * progress → not started, checked → not started (unchecked, its subtasks too, see [check]).
+ */
+fun ListItem.cycleInProgress(time: Long) {
+    when {
+        checked -> check(false, time, checkChildren = true, inProgress = false)
+        startedTimestamp == null -> startedTimestamp = time
+        else -> startedTimestamp = null
     }
 }
 
@@ -286,7 +353,12 @@ fun Collection<ListItem>.init(resetIds: Boolean = true): List<ListItem> {
     }
     initChildren(list)
     list.filter { it.children.isNotEmpty() }.forEach { it.sortGroupOrders() }
-    list.forEach { if (it.shouldParentBeUnchecked()) it.checked = false }
+    list.forEach {
+        if (it.shouldParentBeUnchecked()) {
+            it.checked = false
+            it.startedTimestamp = null
+        }
+    }
     return list
 }
 
@@ -409,14 +481,16 @@ fun MutableList<ListItem>.removeChildrenBelowPositionFromParent(
 }
 
 /**
- * Moves the checked children of this parent after the unchecked ones, the checked ones from the
- * most recently checked to the oldest: the last one checked comes right after the unchecked ones.
+ * Sorts the children of this parent by their state (`sortChildrenByState` of Android): those in
+ * progress first (in their order), then the others not checked, then the checked ones from the most
+ * recently checked to the oldest: the last one checked comes right after the unchecked ones.
  *
  * @return true if the order of the children changed
  */
-fun ListItem.sortCheckedChildrenLast(): Boolean {
+fun ListItem.sortChildrenByState(): Boolean {
     val sorted =
-        children.filter { !it.checked } +
+        children.filter { it.inProgress } +
+            children.filter { !it.checked && !it.inProgress } +
             children.filter { it.checked }.sortedByDescending { it.checkedTimestamp ?: 0L }
     if (sorted.indices.all { sorted[it] === children[it] }) return false
     val orders = children.map { it.order!! }.sorted()

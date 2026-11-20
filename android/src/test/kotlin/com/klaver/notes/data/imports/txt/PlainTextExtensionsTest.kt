@@ -54,6 +54,28 @@ class PlainTextExtensionsTest {
     }
 
     @Test
+    fun `extractListItems in progress, as Obsidian writes it`() {
+        val text =
+            """
+            - [/] Paint the fence
+            - [~] Fix the bike
+            - [ ] Water the plants
+            - [x] Call the bank
+            """
+                .trimIndent()
+
+        val items = text.extractListItems(text.findListSyntaxRegex()!!)
+        assertThat(items)
+            .extracting("body", "checked", "startedTimestamp", "inProgress")
+            .containsExactly(
+                Tuple("Paint the fence", false, 0L, true),
+                Tuple("Fix the bike", false, 0L, true),
+                Tuple("Water the plants", false, null, false),
+                Tuple("Call the bank", true, null, false),
+            )
+    }
+
+    @Test
     fun `extractListItems isChild indentation`() {
         val text =
             """

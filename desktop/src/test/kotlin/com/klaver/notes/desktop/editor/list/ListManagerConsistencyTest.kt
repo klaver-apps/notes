@@ -101,7 +101,7 @@ class ListManagerConsistencyTest : ListManagerTestBase() {
 
     private fun randomStep(random: Random): String {
         val size = items.size
-        when (random.nextInt(5)) {
+        when (random.nextInt(6)) {
             0 ->
                 random
                     .nextInt(size + 1)
@@ -130,11 +130,17 @@ class ListManagerConsistencyTest : ListManagerTestBase() {
                     drag(from, to)
                     return "drag($from, $to)"
                 }
-            else ->
+            4 ->
                 if (size > 1) {
                     val position = random.nextInt(size)
                     listManager.delete(position)
                     return "delete($position)"
+                }
+            else ->
+                if (size > 0) {
+                    val position = random.nextInt(size)
+                    listManager.cycleInProgress(position)
+                    return "inProgress($position)"
                 }
         }
         return "none"

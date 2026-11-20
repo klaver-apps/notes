@@ -191,6 +191,7 @@ object Converters {
                 mutableListOf(),
                 checkedTimestamp = checkedTimestamp,
                 collapsed = jsonObject.getSafeBoolean("collapsed"),
+                startedTimestamp = jsonObject.getSafeLong("startedTimestamp"),
             )
         }
     }
@@ -216,6 +217,7 @@ object Converters {
             jsonObject.put("checkedTimestamp", item.checkedTimestamp)
             // Only when folded: the items of the other notes stay as they were
             if (item.collapsed) jsonObject.put("collapsed", true)
+            item.startedTimestamp?.let { jsonObject.put("startedTimestamp", it) }
             jsonObject
         }
         return JSONArray(objects)

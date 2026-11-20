@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Checkbox
@@ -46,6 +47,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -67,7 +69,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -75,11 +80,16 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,9 +100,11 @@ import com.klaver.notes.desktop.ardoise.ArdoiseIconButton
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseIntegers
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.ArdoiseTooltip
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.editor.RichTextTransformation
 import com.klaver.notes.desktop.editor.SearchHighlights
+import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.add_item
 import com.klaver.notes.desktop.resources.add_subtask
@@ -102,12 +114,21 @@ import com.klaver.notes.desktop.resources.checked_subtasks_count
 import com.klaver.notes.desktop.resources.collapsed
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_ellipsis
+import com.klaver.notes.desktop.resources.desktop_list_item_in_progress_tooltip
 import com.klaver.notes.desktop.resources.drag_handle
 import com.klaver.notes.desktop.resources.expanded
 import com.klaver.notes.desktop.resources.item
+import com.klaver.notes.desktop.resources.list_item_in_progress
+import com.klaver.notes.desktop.resources.list_item_in_progress_since
+import com.klaver.notes.desktop.resources.list_item_in_progress_since_yesterday
 import com.klaver.notes.desktop.resources.list_progress
+import com.klaver.notes.desktop.resources.mark_in_progress
+import com.klaver.notes.desktop.resources.mark_not_started
 import com.klaver.notes.desktop.resources.subtasks_count
 import com.klaver.notes.desktop.resources.uncheck_all
+import java.text.DateFormat
+import java.util.Calendar
+import java.util.Date
 import kotlin.math.abs
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -115,6 +136,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Tags for the tests. */
 const val LIST_ITEM_TAG = "list-item-"
 const val LIST_CHECKBOX_TAG = "list-checkbox-"
+/** The box of an item, around its check box: a right click there puts it in progress. */
+const val LIST_BOX_TAG = "list-box-"
+const val LIST_IN_PROGRESS_SINCE_TAG = "list-in-progress-since-"
 const val LIST_ROW_TAG = "list-row-"
 const val LIST_HANDLE_TAG = "list-handle-"
 const val LIST_FOLD_TAG = "list-fold-"
@@ -617,30 +641,15 @@ private fun ItemLine(
                 }
             }
         }
-        Box(
-            modifier = Modifier.width(ListDimens.checkboxWidth).height(ArdoiseDimens.touchMin),
-            contentAlignment = Alignment.Center,
-        ) {
-            Checkbox(
-                checked = row.checked,
-                onCheckedChange = { state.check(row, it) },
-                colors =
-                    CheckboxDefaults.colors(
-                        checkedColor = colors.accent,
-                        uncheckedColor = colors.controls,
-                        checkmarkColor = colors.onAccent,
-                    ),
-                modifier =
-                    Modifier.focusProperties { canFocus = false }
-                        .testTag(LIST_CHECKBOX_TAG + row.id),
-            )
-        }
+        ItemBox(state, row, colors)
+        val inProgress = row.inProgressSince != null
         val style =
             ArdoiseTheme.textStyles.body.copy(
                 color = colors.ink,
                 textDecoration = if (row.checked) TextDecoration.LineThrough else null,
+                fontWeight = if (inProgress) IN_PROGRESS_WEIGHT else null,
             )
-        Box(
+        Column(
             modifier =
                 Modifier.weight(1f)
                     .padding(top = ListDimens.textPaddingTop, bottom = ArdoiseDimens.space2)
@@ -686,6 +695,30 @@ private fun ItemLine(
                     }
                 },
             )
+            // "In progress since 9:40" (not when the time is unknown)
+            val since =
+                row.inProgressSince
+                    ?.let { inProgressSince(it, state.now()) }
+                    ?.let { since ->
+                        when (since) {
+                            is InProgressSince.At ->
+                                stringResource(Res.string.list_item_in_progress_since, since.text)
+                            InProgressSince.Yesterday ->
+                                stringResource(Res.string.list_item_in_progress_since_yesterday)
+                        }
+                    }
+            if (since != null) {
+                Text(
+                    text = since,
+                    style = ArdoiseTheme.textStyles.subtext,
+                    color = colors.accent,
+                    // Said by the state of the box: only found by the tests
+                    modifier =
+                        Modifier.clearAndSetSemantics {
+                            testTag = LIST_IN_PROGRESS_SINCE_TAG + row.id
+                        },
+                )
+            }
         }
         // Badge: the subtasks folded under a task (by the user, or while a task is dragged)
         val badge =
@@ -1366,6 +1399,12 @@ internal object ListDimens {
     val handleWidth = 28.dp
     val foldWidth = 24.dp
     val checkboxWidth = 40.dp
+
+    /**
+     * The half box of an item in progress: its box (18 of its 24 units) as large as the 20 dp box
+     * of the check box of Material.
+     */
+    val inProgressBox = 20.dp * 24 / 18
     val textPaddingTop = 12.dp
 
     /** The drag zone of an item: from its start to a bit past its handle. */
@@ -1390,3 +1429,116 @@ private const val SCROLL_SPEED = 0.25f
 
 /** The text of a checked item, as Android. */
 private const val CHECKED_ALPHA = 0.6f
+
+/** The text of an item in progress, as Android. */
+private val IN_PROGRESS_WEIGHT = FontWeight(600)
+
+/**
+ * The check box of an item, as Android: a click checks or unchecks it, a right click (the long
+ * press of Android) puts it in progress or back to not started, also when checked
+ * ([ListEditorState.cycleInProgress]); no keyboard shortcut. In progress (a task also while one of
+ * its subtasks is), the half box in place of the box of Material, which has no such drawing; a
+ * click checks it. The screen readers get its state and the action of the right click.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun ItemBox(state: ListEditorState, row: ListRow, colors: ListColors) {
+    val inProgress = row.inProgressSince != null
+    val inProgressText = stringResource(Res.string.list_item_in_progress)
+    val actionLabel =
+        stringResource(
+            if (row.started || row.checked) Res.string.mark_not_started
+            else Res.string.mark_in_progress
+        )
+    ArdoiseTooltip(stringResource(Res.string.desktop_list_item_in_progress_tooltip)) {
+        Box(
+            modifier =
+                Modifier.width(ListDimens.checkboxWidth)
+                    .height(ArdoiseDimens.touchMin)
+                    // Before the box: the right click is not a click, nor the menu of the text
+                    .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
+                        if (event.buttons.isSecondaryPressed) {
+                            event.changes.forEach { it.consume() }
+                            state.cycleInProgress(row)
+                        }
+                    }
+                    .semantics {
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(actionLabel) {
+                                    state.cycleInProgress(row)
+                                    true
+                                }
+                            )
+                    }
+                    .testTag(LIST_BOX_TAG + row.id),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (inProgress) {
+                Box(
+                    modifier =
+                        Modifier.size(ArdoiseDimens.touchMin)
+                            .clip(RoundedCornerShape(ArdoiseDimens.radiusFull))
+                            .toggleable(
+                                value = false,
+                                role = Role.Checkbox,
+                                onValueChange = { state.check(row, true) },
+                            )
+                            .focusProperties { canFocus = false }
+                            .semantics { stateDescription = inProgressText }
+                            .testTag(LIST_CHECKBOX_TAG + row.id),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        ArdoiseIcons.CheckBoxInProgress,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(ListDimens.inProgressBox),
+                    )
+                }
+            } else {
+                Checkbox(
+                    checked = row.checked,
+                    onCheckedChange = { state.check(row, it) },
+                    colors =
+                        CheckboxDefaults.colors(
+                            checkedColor = colors.accent,
+                            uncheckedColor = colors.controls,
+                            checkmarkColor = colors.onAccent,
+                        ),
+                    modifier =
+                        Modifier.focusProperties { canFocus = false }
+                            .testTag(LIST_CHECKBOX_TAG + row.id),
+                )
+            }
+        }
+    }
+}
+
+/** What "In progress since …" says of a time. */
+internal sealed interface InProgressSince {
+    /** The time today, else the short date. */
+    data class At(val text: String) : InProgressSince
+
+    data object Yesterday : InProgressSince
+}
+
+/**
+ * "In progress since 9:40" for an item started at [since]: the time if it is today, "yesterday",
+ * otherwise the short date, in the formats of the session ([SystemFormats]). `null` when the time
+ * is unknown (`0`, an imported item).
+ */
+internal fun inProgressSince(since: Long, now: Long): InProgressSince? {
+    if (since <= 0) return null
+    val day = Calendar.getInstance().apply { timeInMillis = since }
+    val today = Calendar.getInstance().apply { timeInMillis = now }
+    val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    fun Calendar.sameDayAs(other: Calendar) =
+        get(Calendar.YEAR) == other.get(Calendar.YEAR) &&
+            get(Calendar.DAY_OF_YEAR) == other.get(Calendar.DAY_OF_YEAR)
+    return when {
+        day.sameDayAs(today) -> InProgressSince.At(SystemFormats.timeFormat().format(Date(since)))
+        day.sameDayAs(yesterday) -> InProgressSince.Yesterday
+        else -> InProgressSince.At(SystemFormats.dateFormat(DateFormat.SHORT).format(Date(since)))
+    }
+}

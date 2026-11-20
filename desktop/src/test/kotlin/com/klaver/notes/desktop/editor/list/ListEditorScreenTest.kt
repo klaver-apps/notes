@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.data.NoteQuery
@@ -41,6 +42,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -141,6 +143,61 @@ class ListEditorScreenTest {
             leave(model)
             val expected = saved.toMutableList().apply { this[8] = "x>Comté" }
             awaitItems(data, id, *expected.toTypedArray())
+        }
+
+    /** The state "in progress" (`design/listes-en-cours-plan.md`): the right click on a box. */
+    @Test
+    fun aRightClickOnTheBoxPutsInProgressAClickChecksIt() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val (model, id) = openList(data)
+            fun started(body: String) = data.items(id).first { it.body == body }.startedTimestamp
+            fun stateOf(tag: String) =
+                onNodeWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsProperties.StateDescription)
+
+            // Right click: in progress, its box the half box
+            onNodeWithTag(LIST_BOX_TAG + ListIds.BANK).performMouseInput { rightClick() }
+            waitForIdle()
+            assertEquals("En cours", stateOf(LIST_CHECKBOX_TAG + ListIds.BANK))
+            assertTrue(isShown(LIST_IN_PROGRESS_SINCE_TAG + ListIds.BANK))
+            waitUntil(timeoutMillis = TIMEOUT) { started("Appeler la banque") != null }
+            // Again: not started
+            onNodeWithTag(LIST_BOX_TAG + ListIds.BANK).performMouseInput { rightClick() }
+            waitForIdle()
+            assertFalse(isShown(LIST_IN_PROGRESS_SINCE_TAG + ListIds.BANK))
+            waitUntil(timeoutMillis = TIMEOUT) { started("Appeler la banque") == null }
+
+            // A subtask in progress: its task shown in progress, nothing saved on it
+            onNodeWithTag(LIST_BOX_TAG + ListIds.MILK).performMouseInput { rightClick() }
+            waitForIdle()
+            assertEquals("En cours", stateOf(LIST_CHECKBOX_TAG + ListIds.MARKET))
+            // A click on an item in progress checks it
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.MILK).performClick()
+            waitForIdle()
+            waitUntil(timeoutMillis = TIMEOUT) {
+                data.items(id).first { it.body == "Lait" }.checked
+            }
+            assertEquals(null, stateOf(LIST_CHECKBOX_TAG + ListIds.MARKET))
+
+            // A click on a checked item: in progress; a right click on a checked item: to do
+            onNodeWithText("3 éléments cochés").performScrollTo().performClick()
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.TOMATOES).performScrollTo().performClick()
+            waitForIdle()
+            assertEquals("En cours", stateOf(LIST_CHECKBOX_TAG + ListIds.TOMATOES))
+            onNodeWithTag(LIST_CHECKBOX_TAG + ListIds.COFFEE).performScrollTo()
+            onNodeWithTag(LIST_BOX_TAG + ListIds.COFFEE).performMouseInput { rightClick() }
+            waitForIdle()
+            leave(model)
+            val items = data.items(id)
+            assertTrue(items.first { it.body == "Tomates" }.inProgress)
+            assertTrue(items.first { it.body == "Lait" }.checked)
+            assertNull(items.first { it.body == "Marché" }.startedTimestamp)
+            val coffee = items.first { it.body == "Café" }
+            assertFalse(coffee.checked)
+            assertNull(coffee.startedTimestamp)
+            assertFalse(items.first { it.body == "Grains" }.checked)
         }
 
     @Test

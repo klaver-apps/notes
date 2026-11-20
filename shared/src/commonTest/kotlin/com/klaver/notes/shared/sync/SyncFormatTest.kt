@@ -59,7 +59,8 @@ class SyncFormatTest {
                 listOf(
                     NoteItem("Dairy", collapsed = true),
                     NoteItem("Milk", checked = true, isChild = true, checkedTimestamp = 42),
-                    NoteItem("Bread"),
+                    NoteItem("Bread", startedTimestamp = 40),
+                    NoteItem("Eggs", startedTimestamp = 0),
                 ),
         )
 
@@ -201,5 +202,22 @@ class SyncFormatTest {
                 """{"title":"T","folder":"SOMEWHERE","viewMode":"FANCY","type":"LIST"}"""
             )
         assertEquals(Note(title = "T", type = NoteType.LIST), decoded)
+    }
+
+    @Test
+    fun itemStartedTimeIsWrittenOnlyWhenThereIsOne() {
+        val text = SyncFormat.encodeNote(Note(items = listOf(NoteItem("Milk"))))
+        assertFalse("startedTimestamp" in text, text)
+        val started =
+            SyncFormat.encodeNote(Note(items = listOf(NoteItem("Milk", startedTimestamp = 7))))
+        assertTrue("\"startedTimestamp\":7" in started, started)
+    }
+
+    @Test
+    fun itemWithoutStartedTimeIsNotStarted() {
+        // As an older version writes it
+        val decoded = SyncFormat.decodeNote("""{"type":"LIST","items":[{"body":"Milk"}]}""")
+        assertEquals(listOf(NoteItem("Milk")), decoded.items)
+        assertFalse(decoded.items[0].inProgress)
     }
 }

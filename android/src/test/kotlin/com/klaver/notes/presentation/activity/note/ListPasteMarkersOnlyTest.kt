@@ -8,12 +8,12 @@ import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemsAdapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -90,13 +90,12 @@ class ListPasteMarkersOnlyTest {
                 val list = controller.get().findViewById<RecyclerView>(R.id.MainListView)
                 list.measure(0, 0)
                 list.layout(0, 0, 1080, 4000)
-                val editText =
-                    (list.findViewHolderForAdapterPosition(0) as ListItemVH).binding.EditText
+                val editText = list.itemRow(0)!!.binding.EditText
                 editText.requestFocus()
                 editText.setSelection(4)
                 editText.text!!.insert(4, pasted)
                 idle()
-                val shown = (list.adapter as ListItemAdapter).items.map { it.body }
+                val shown = list.itemsAdapter.items.map { it.body }
                 assertEquals(listOf(editText.text.toString()), shown)
                 controller.get().finish()
                 idle()

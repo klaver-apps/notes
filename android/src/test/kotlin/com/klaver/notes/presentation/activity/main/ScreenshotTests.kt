@@ -50,7 +50,6 @@ import com.klaver.notes.presentation.activity.main.fragment.LabelsFragment
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
@@ -60,6 +59,7 @@ import com.klaver.notes.test.byText
 import com.klaver.notes.test.context
 import com.klaver.notes.test.database
 import com.klaver.notes.test.generateNotes
+import com.klaver.notes.test.itemRow
 import com.klaver.notes.test.onPositionView
 import com.klaver.notes.test.preferences
 import com.klaver.notes.test.toMillis
@@ -653,8 +653,9 @@ class ScreenshotTests {
             it.onActivity { activity ->
                 activity
                     .findViewById<RecyclerView>(R.id.MainListView)
-                    .getChildAt(1)
-                    .findViewById<EditText>(R.id.EditText)
+                    .itemRow(1)!!
+                    .binding
+                    .EditText
                     .requestFocus()
             }
             ShadowLooper.idleMainLooper()
@@ -662,13 +663,13 @@ class ScreenshotTests {
             // A parent being dragged: lifted, its subtask folded under it and counted on a badge
             it.onActivity { activity ->
                 val list = activity.findViewById<RecyclerView>(R.id.MainListView)
-                (list.findViewHolderForAdapterPosition(3) as ListItemVH).apply {
+                list.itemRow(3)!!.apply {
                     itemView.elevation =
                         activity.resources.getDimension(CommonsR.dimen.ardoise_elevation_float)
                     onDragStarted()
                     showSubtaskBadge(true)
                 }
-                (list.findViewHolderForAdapterPosition(4) as ListItemVH).setCollapsed(true)
+                list.itemRow(4)!!.setCollapsed(true)
             }
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$folder/11_editor_list_dragging.png")

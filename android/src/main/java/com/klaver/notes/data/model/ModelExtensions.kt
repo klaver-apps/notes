@@ -273,7 +273,8 @@ fun BaseNote.toHtml(showDateCreated: Boolean, imagesRootFolder: File?) = buildSt
                 val body = Html.escapeHtml(item.body)
                 val checked = if (item.checked) "checked" else ""
                 val child = if (item.isChild) "style=\"margin-left: 20px\"" else ""
-                append("<li><input type=\"checkbox\" $child $checked>$body</li>")
+                val inProgress = if (item.inProgress) " (in progress)" else ""
+                append("<li><input type=\"checkbox\" $child $checked>$body$inProgress</li>")
             }
             append("</ol>")
         }
@@ -311,7 +312,12 @@ fun BaseNote.toMarkdown(): String = buildString {
 
 private fun List<ListItem>.toMarkdownChecklist(): String = buildString {
     for (item in this@toMarkdownChecklist) {
-        val check = if (item.checked) "[x]" else "[ ]"
+        val check =
+            when {
+                item.checked -> "[x]"
+                item.inProgress -> "[/]"
+                else -> "[ ]"
+            }
         val indent = if (item.isChild) "    " else ""
         appendLine("$indent- $check ${item.body}")
     }
@@ -667,7 +673,12 @@ fun Date.toCalendar() = Calendar.getInstance().apply { timeInMillis = this@toCal
 
 fun List<ListItem>.toText() = buildString {
     for (item in this@toText) {
-        val check = if (item.checked) "[✓]" else "[ ]"
+        val check =
+            when {
+                item.checked -> "[✓]"
+                item.inProgress -> "[/]"
+                else -> "[ ]"
+            }
         val childIndentation = if (item.isChild) "    " else ""
         appendLine("$childIndentation$check ${item.body}")
     }

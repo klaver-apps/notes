@@ -62,7 +62,12 @@ object NoteExport {
             NoteType.LIST ->
                 buildString {
                     for (item in note.items) {
-                        val check = if (item.checked) "[✓]" else "[ ]"
+                        val check =
+                            when {
+                                item.checked -> "[✓]"
+                                item.inProgress -> "[/]"
+                                else -> "[ ]"
+                            }
                         val indent = if (item.isChild) "    " else ""
                         appendLine("$indent$check ${item.body}")
                     }
@@ -75,7 +80,12 @@ object NoteExport {
             NoteType.LIST ->
                 buildString {
                     for (item in note.items) {
-                        val check = if (item.checked) "[x]" else "[ ]"
+                        val check =
+                            when {
+                                item.checked -> "[x]"
+                                item.inProgress -> "[/]"
+                                else -> "[ ]"
+                            }
                         val indent = if (item.isChild) "    " else ""
                         appendLine("$indent- $check ${item.body}")
                     }
@@ -127,7 +137,10 @@ object NoteExport {
                 for (item in note.items) {
                     val checked = if (item.checked) "checked" else ""
                     val child = if (item.isChild) "style=\"margin-left: 20px\"" else ""
-                    append("<li><input type=\"checkbox\" $child $checked>${escape(item.body)}</li>")
+                    val inProgress = if (item.inProgress) " (in progress)" else ""
+                    append(
+                        "<li><input type=\"checkbox\" $child $checked>${escape(item.body)}$inProgress</li>"
+                    )
                 }
                 append("</ol>")
             }

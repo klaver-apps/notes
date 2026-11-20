@@ -6,9 +6,11 @@ import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.RecyclerView
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.check
+import com.klaver.notes.data.model.cycleInProgress
 import com.klaver.notes.data.model.findChild
 import com.klaver.notes.data.model.plus
 import com.klaver.notes.data.model.shouldParentBeUnchecked
+import com.klaver.notes.data.model.uncheck
 import com.klaver.notes.presentation.view.note.listitem.adapter.CheckedListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.adapter.INDENT_CHANGED
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
@@ -16,6 +18,7 @@ import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.presentation.view.note.listitem.sorting.SortedItemsList
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.autoSortByCheckedEnabled
+import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.changehistory.ChangeCheckedForAllChange
 import com.klaver.notes.utils.changehistory.ChangeHistory
 import com.klaver.notes.utils.changehistory.DeleteCheckedChange
@@ -25,6 +28,7 @@ import com.klaver.notes.utils.changehistory.ListBatchChange
 import com.klaver.notes.utils.changehistory.ListCheckedChange
 import com.klaver.notes.utils.changehistory.ListDeleteChange
 import com.klaver.notes.utils.changehistory.ListEditTextChange
+import com.klaver.notes.utils.changehistory.ListInProgressChange
 import com.klaver.notes.utils.changehistory.ListIsChildChange
 import com.klaver.notes.utils.changehistory.ListMoveChange
 import com.klaver.notes.utils.lastIndex
@@ -65,6 +69,9 @@ class ListManager(
      */
     var onItemMovedAway: ((itemId: Int) -> Unit)? = null
     var checkedAdapter: CheckedListItemAdapter? = null
+
+    /** Called when the user checks an item (the hint about the state "in progress"). */
+    var onItemChecked: (() -> Unit)? = null
     private var nextItemId: Int = 0
 
     /**
@@ -119,7 +126,7 @@ class ListManager(
     }
 
     internal fun getState(selectedPos: Int? = null): ListState {
-        val (pos, cursorPos) = recyclerView.getFocusedPositionAndCursor()
+        val (pos, cursorPos) = getFocusedPositionAndCursor()
         return ListState(
                 items.cloneList(),
                 itemsChecked?.toMutableList()?.cloneList(),
@@ -158,7 +165,7 @@ class ListManager(
     /** The structure of both lists, without any text: safe to log. */
     fun describeStructure(): String {
         fun ListItem.describe() =
-            "${if (isChild) ">" else ""}$id:o$order${if (checked) "x" else ""}" +
+            "${if (isChild) ">" else ""}$id:o$order${if (checked) "x" else if (inProgress) "~" else ""}" +
                 if (children.isEmpty()) "" else "[${children.joinToString(",") { "${it.id}" }}]"
         val unchecked =
             try {
@@ -196,7 +203,7 @@ class ListManager(
         // Undone or redone while an item is being written: the focus goes back where it was, and
         // the keyboard stays as it is, open or not. Otherwise, no item gets the focus: the keyboard
         // would open (e.g. a drag undone), it only opens when the user touches an item to write it
-        val writing = recyclerView.focusedChild != null
+        val writing = focusedRow() != null
         if (writing) givingFocusBack = true
         // Copies: the items shown are changed in place (indented, checked...), which would change
         // the state kept by the history, given again by the next undo or redo
@@ -225,7 +232,7 @@ class ListManager(
      */
     internal fun load(items: List<ListItem>) {
         val before = this.items + (itemsChecked?.toMutableList() ?: listOf())
-        val (focusedPos, cursorPos) = recyclerView.getFocusedPositionAndCursor()
+        val (focusedPos, cursorPos) = getFocusedPositionAndCursor()
         val focusedItem = focusedPos?.let { this.items.getOrNull(it) }
         val focusedId = focusedItem?.id
         val writingEmpty =
@@ -247,7 +254,7 @@ class ListManager(
         val loaded = copies.init(resetIds = false)
         val (checked, unchecked) =
             if (itemsChecked != null) loaded.splitByChecked() else Pair(listOf(), loaded)
-        val writing = recyclerView.focusedChild != null
+        val writing = focusedRow() != null
         val target = unchecked.indexOfFirst { it.id == focusedId }
         if (writing) givingFocusBack = true
         submitList(unchecked.toMutableList()) {
@@ -297,9 +304,7 @@ class ListManager(
         // Focus item's EditText and set cursor position
         recyclerView.post {
             if (itemPos in 0..items.size) {
-                recyclerView.smoothScrollToPosition(itemPos)
-                (recyclerView.findViewHolderForAdapterPosition(itemPos) as? ListItemVH?)?.let {
-                    viewHolder ->
+                withRow(itemPos) { viewHolder ->
                     inputMethodManager?.let { inputManager ->
                         val maxCursorPos = viewHolder.binding.EditText.length()
                         viewHolder.focusEditText(
@@ -312,11 +317,39 @@ class ListManager(
         }
     }
 
+    /** The row of the item at [position], if laid out (the list only lays out those on screen). */
+    private fun rowOf(position: Int): ListItemVH? = recyclerView.rowOf(adapter, position)
+
+    /**
+     * Runs [action] with the row of the item at [position]: at once if it is laid out, otherwise
+     * once the list has scrolled to it (if it can be shown, not folded away).
+     */
+    internal fun withRow(position: Int, action: (ListItemVH) -> Unit) {
+        rowOf(position)?.let {
+            action(it)
+            return
+        }
+        val inList = recyclerView.positionInList(adapter, position)
+        if (inList == RecyclerView.NO_POSITION) return
+        recyclerView.scrollToPosition(inList)
+        // Run once laid out: the layout asked for comes first
+        recyclerView.post { rowOf(position)?.let(action) }
+    }
+
+    /** The row of the item being written, if any (not the title, nor a checked item). */
+    internal fun focusedRow(): ListItemVH? {
+        val view = recyclerView.focusedChild ?: return null
+        return (recyclerView.getChildViewHolder(view) as? ListItemVH)?.takeIf {
+            it.bindingAdapter === adapter
+        }
+    }
+
     fun add(
         position: Int = items.size,
         item: ListItem = defaultNewItem(position.coerceAtMost(items.size)),
         pushChange: Boolean = true,
     ) {
+        Probe.log("ListManager.add")
         val stateBefore = getState()
         // A new subtask goes before the checked subtasks, which stay at the bottom of their task
         val at = beforeCheckedSubtasks(position.coerceIn(0, items.size), item)
@@ -359,9 +392,10 @@ class ListManager(
         }
 
         recyclerView.post {
-            val viewHolder = recyclerView.findViewHolderForAdapterPosition(insertPos) as ListItemVH?
-            if (!item.checked && viewHolder != null) {
-                inputMethodManager?.let { viewHolder.focusEditText(inputMethodManager = it) }
+            if (!item.checked) {
+                withRow(insertPos) { viewHolder ->
+                    inputMethodManager?.let { viewHolder.focusEditText(inputMethodManager = it) }
+                }
             }
         }
         onItemSizeChanged?.invoke(items.size + (itemsChecked?.size() ?: 0))
@@ -411,6 +445,7 @@ class ListManager(
         pushChange: Boolean = true,
         allowFocusChange: Boolean = true,
     ): Boolean {
+        Probe.log("ListManager.delete($position, inChecked=$inCheckedList)")
         // TODO
         //        endSearch?.invoke()
         val stateBefore = getState()
@@ -455,6 +490,7 @@ class ListManager(
      * @return position of the moved item afterwards and the moved item count.
      */
     fun move(positionFrom: Int, positionTo: Int, onCommitted: Runnable? = null): Pair<Int, Int> {
+        Probe.log("ListManager.move($positionFrom -> $positionTo)")
         val list = items.toMutableList()
         val movedItem = list[positionFrom]
         // Do not allow to move parent into its own children
@@ -489,6 +525,7 @@ class ListManager(
         pushChange: Boolean,
         indented: Boolean? = null,
     ) {
+        Probe.log("ListManager.finishMove")
         val item = items[positionTo]
         val itemBelow = items.getOrNull(positionTo + count)
         val forceIsChild = itemBelow?.isChild == true && !item.isChild
@@ -527,8 +564,8 @@ class ListManager(
             rebindRowOf(item)
         }
         // Dropped among checked subtasks, or checked among unchecked ones: back in its place
-        sortCheckedSubtasksOf(item)
-        parentBefore?.let { sortCheckedChildrenLast(it) }
+        sortSubtasksOf(item)
+        parentBefore?.let { sortSubtasks(it) }
         // A checked subtask dragged out of its task: a checked task, in the checked section
         moveIfCheckedTask(item)
         if (pushChange) {
@@ -556,22 +593,62 @@ class ListManager(
         inCheckedList: Boolean = false,
         pushChange: Boolean = true,
     ) {
+        Probe.log("ListManager.changeChecked($position, $checked, inChecked=$inCheckedList)")
         val beforeState = getState()
         val item = getItem(position, inCheckedList)
         if (item.checked == checked) {
             return
         }
+        val wasInProgress = item.inProgress
+        // Unchecked with its box: in progress (its subtasks unchecked with it are not started)
         if (item.isChild) {
-            changeCheckedChild(position, item, checked, inCheckedList)
+            changeCheckedChild(position, item, checked, inCheckedList, inProgress = true)
         } else {
-            changeCheckedParent(item, checked, changeChildren = true)
+            changeCheckedParent(item, checked, changeChildren = true, inProgress = true)
         }
+        stopTaskOf(item, wasInProgress)
         if (pushChange) {
             changeHistory.push(ListCheckedChange(beforeState, getState(), this))
+        }
+        if (checked) onItemChecked?.invoke()
+    }
+
+    /**
+     * The gesture "in progress" on the box of the item at [position] (a long press): not started →
+     * in progress since now, in progress → not started, checked → not started, unchecked with its
+     * subtasks (and its task, which can't stay checked). Only this item otherwise, task or subtask.
+     * A change of the history, as checking.
+     */
+    fun cycleInProgress(position: Int, inCheckedList: Boolean = false, pushChange: Boolean = true) {
+        Probe.log("ListManager.cycleInProgress($position, inChecked=$inCheckedList)")
+        val beforeState = getState()
+        val item = getItem(position, inCheckedList)
+        if (item.checked) {
+            if (item.isChild) {
+                changeCheckedChild(position, item, false, inCheckedList, inProgress = false)
+            } else {
+                changeCheckedParent(item, false, changeChildren = true, inProgress = false)
+            }
+        } else {
+            val wasInProgress = item.inProgress
+            item.cycleInProgress()
+            stopTaskOf(item, wasInProgress)
+            if (inCheckedList) {
+                checkedAdapter?.notifyItemChanged(position)
+            } else {
+                adapter.notifyItemChanged(position)
+                notifyTaskOf(item)
+                // A subtask in progress goes up to the top of its task
+                if (item.isChild) sortSubtasksOf(item)
+            }
+        }
+        if (pushChange) {
+            changeHistory.push(ListInProgressChange(beforeState, getState(), this))
         }
     }
 
     fun changeCheckedForAll(checked: Boolean, pushChange: Boolean = true) {
+        Probe.log("ListManager.changeCheckedForAll($checked)")
         val stateBefore = getState()
         val parents =
             items.findParentsByChecked(!checked) +
@@ -585,6 +662,7 @@ class ListManager(
     }
 
     fun changeIsChild(position: Int, isChild: Boolean, pushChange: Boolean = true) {
+        Probe.log("ListManager.changeIsChild($position, $isChild)")
         if (items.getOrNull(position)?.isChild == isChild) {
             // Already indented or not, e.g. a swipe started and let go: nothing to change
             return
@@ -604,7 +682,7 @@ class ListManager(
             item.updateParentChecked()
             nearestParent.updateParentChecked()
             unfoldParentOf(item)
-            sortCheckedSubtasksOf(item)
+            sortSubtasksOf(item)
             // A checked subtask unindented: a checked task, in the checked section
             moveIfCheckedTask(item)
             rebindRowOf(item) { if (movedAway) onItemMovedAway?.invoke(item.id) }
@@ -669,15 +747,20 @@ class ListManager(
     }
 
     fun moveFocusToNext(position: Int) {
-        val viewHolder = recyclerView.findViewHolderForAdapterPosition(position + 1) as ListItemVH?
-        if (viewHolder != null) {
-            if (viewHolder.binding.CheckBox.isChecked) {
-                moveFocusToNext(position + 1)
-            } else viewHolder.binding.EditText.apply { focusAndSelect(getTextClone().length, -1) }
-        } else add(pushChange = false)
+        // From the items, not their rows: the next one may not be laid out
+        val next = items.getOrNull(position + 1)
+        when {
+            next == null -> add(pushChange = false)
+            next.checked -> moveFocusToNext(position + 1)
+            else ->
+                withRow(position + 1) { viewHolder ->
+                    viewHolder.binding.EditText.apply { focusAndSelect(getTextClone().length, -1) }
+                }
+        }
     }
 
     fun deleteCheckedItems(pushChange: Boolean = true) {
+        Probe.log("ListManager.deleteCheckedItems")
         endSearch?.invoke()
         val stateBefore = getState()
         val itemsUpdated = items.cloneList()
@@ -711,16 +794,13 @@ class ListManager(
         return if (fromCheckedList) itemsChecked!![position] else items[position]
     }
 
-    private fun RecyclerView.getFocusedPositionAndCursor(): Pair<Int?, Int?> {
-        return focusedChild?.let { view ->
-            val position = getChildAdapterPosition(view)
-            if (position == RecyclerView.NO_POSITION) {
-                return Pair(null, null)
-            }
-            val viewHolder = recyclerView.findViewHolderForAdapterPosition(position)
-            val cursorPos = (viewHolder as? ListItemVH)?.binding?.EditText?.selectionStart
-            return Pair(position, cursorPos)
-        } ?: Pair(null, null)
+    private fun getFocusedPositionAndCursor(): Pair<Int?, Int?> {
+        val viewHolder = focusedRow() ?: return Pair(null, null)
+        val position = viewHolder.bindingAdapterPosition
+        if (position == RecyclerView.NO_POSITION) {
+            return Pair(null, null)
+        }
+        return Pair(position, viewHolder.binding.EditText.selectionStart)
     }
 
     internal fun defaultNewItem(position: Int) =
@@ -735,11 +815,13 @@ class ListManager(
             nextItemId++,
         )
 
+    /** @param inProgress unchecked, the task is in progress (see [check]), else not started */
     private fun changeCheckedParent(
         parent: ListItem,
         checked: Boolean,
         changeChildren: Boolean,
         items: MutableList<ListItem> = this@ListManager.items,
+        inProgress: Boolean = false,
     ) {
         if (checked) {
             // A parent from unchecked is checked
@@ -753,9 +835,13 @@ class ListManager(
             }
         } else {
             if (preferences.autoSortByCheckedEnabled) {
-                uncheckWithAutoSort(parent, uncheckChildren = changeChildren)
+                uncheckWithAutoSort(
+                    parent,
+                    uncheckChildren = changeChildren,
+                    inProgress = inProgress,
+                )
             } else {
-                parent.check(false, checkChildren = changeChildren)
+                parent.check(false, checkChildren = changeChildren, inProgress = inProgress)
                 if (items == this@ListManager.items) {
                     adapter.notifyListItemChanged(parent.id)
                 }
@@ -768,24 +854,26 @@ class ListManager(
         child: ListItem,
         checked: Boolean,
         inCheckedList: Boolean,
+        inProgress: Boolean,
     ) {
         if (checked) {
             child.checked = true
             child.checkedTimestamp = uniqueCurrentMillis()
             adapter.notifyItemChanged(position)
+            notifyTaskOf(child)
             val (_, parent) = items.findParent(child)!!
-            sortCheckedChildrenLast(parent)
+            sortSubtasks(parent)
             parent.updateParentChecked()
         } else {
             if (inCheckedList) {
-                uncheckWithAutoSort(child)
+                uncheckWithAutoSort(child, inProgress = inProgress)
             } else {
-                child.checked = false
-                child.checkedTimestamp = null
+                child.uncheck(inProgress)
                 adapter.notifyItemChanged(position)
-                checkParent(child, false)
+                notifyTaskOf(child)
+                checkParent(child, false, inProgress)
             }
-            items.findParent(child)?.let { (_, parent) -> sortCheckedChildrenLast(parent) }
+            items.findParent(child)?.let { (_, parent) -> sortSubtasks(parent) }
         }
     }
 
@@ -809,20 +897,24 @@ class ListManager(
     }
 
     /**
-     * Keeps the checked subtasks of the task of [item] at its bottom, see
-     * [sortCheckedChildrenLast].
+     * Keeps the subtasks in progress of the task of [item] at its top, the checked ones at its
+     * bottom, see [sortSubtasks].
      */
-    private fun sortCheckedSubtasksOf(item: ListItem) {
+    private fun sortSubtasksOf(item: ListItem) {
         val parent = if (item.isChild) items.findParent(item)?.second else item
-        parent?.let { sortCheckedChildrenLast(it) }
+        parent?.let { sortSubtasks(it) }
     }
 
-    private fun sortCheckedChildrenLast(parent: ListItem) {
+    /**
+     * With auto-sort, sorts the subtasks of [parent] by their state ([sortChildrenByState]): in
+     * progress first, checked last.
+     */
+    private fun sortSubtasks(parent: ListItem) {
         if (!preferences.autoSortByCheckedEnabled) {
             return
         }
         val parentPos = items.indexOfFirst { it.id == parent.id }
-        if (parentPos < 0 || !parent.sortCheckedChildrenLast()) {
+        if (parentPos < 0 || !parent.sortChildrenByState()) {
             return
         }
         val list = items.toMutableList()
@@ -873,10 +965,15 @@ class ListManager(
         itemsChecked!!.addWithChildren(parent)
     }
 
+    /**
+     * @param inProgress the item is in progress (unchecked with its box), else not started; its
+     *   subtasks unchecked with it and its task unchecked because of it are not started
+     */
     private fun uncheckWithAutoSort(
         item: ListItem,
         uncheckChildren: Boolean = true,
         items: MutableList<ListItem> = this@ListManager.items,
+        inProgress: Boolean = false,
     ) {
         val inCheckedSection = itemsChecked!!.toMutableList().any { it === item }
         if (!inCheckedSection) {
@@ -884,10 +981,12 @@ class ListManager(
             // moving it would add it twice
             val parent = if (item.isChild) items.findParent(item)?.second else null
             if (parent == null) {
-                item.check(false, uncheckChildren)
+                item.check(false, uncheckChildren, inProgress)
             } else {
-                item.checked = false
-                item.checkedTimestamp = null
+                item.uncheck(inProgress)
+                // Unchecked because of its subtask: shown in progress by it if it is, else not
+                // started
+                if (parent.checked && !inProgress) parent.startedTimestamp = null
                 parent.checked = false
             }
             if (items == this@ListManager.items) {
@@ -901,11 +1000,9 @@ class ListManager(
         if (item.isChild) {
             val (_, parent) = itemsChecked!!.findParent(item)!!
             itemsChecked!!.removeWithChildren(parent)
-            parent.findChild(item.id)!!.apply {
-                checked = false
-                checkedTimestamp = null
-            }
+            parent.findChild(item.id)!!.uncheck(inProgress)
             parent.checked = false
+            if (!inProgress) parent.startedTimestamp = null
             val (insertPos, count) = addUncheckedGroup(parent, items)
             if (items == this@ListManager.items) {
                 adapter.notifyItemRangeInserted(insertPos, count)
@@ -913,7 +1010,7 @@ class ListManager(
             }
         } else {
             itemsChecked!!.removeWithChildren(item)
-            item.check(false, uncheckChildren)
+            item.check(false, uncheckChildren, inProgress)
             val (insertPos, count) = addUncheckedGroup(item, items)
             if (items == this@ListManager.items) {
                 adapter.notifyItemRangeInserted(insertPos, count)
@@ -965,11 +1062,40 @@ class ListManager(
         }
     }
 
-    private fun checkParent(item: ListItem, checked: Boolean) {
+    /**
+     * @param inProgress unchecked because [item] was unchecked with its box: the task keeps when it
+     *   was started (shown in progress by [item]), else it is not started
+     */
+    /**
+     * The task of the subtask [item], which was in progress ([wasInProgress]) and no longer is
+     * (checked, or back to to do), goes back to to do if none of its subtasks is in progress any
+     * more: it was in progress with them.
+     */
+    private fun stopTaskOf(item: ListItem, wasInProgress: Boolean) {
+        if (!item.isChild || !wasInProgress || item.inProgress) return
+        val (position, task) = items.findParent(item) ?: return
+        if (task.checked || task.startedTimestamp == null || task.children.any { it.inProgress }) {
+            return
+        }
+        task.startedTimestamp = null
+        adapter.notifyItemChanged(position)
+    }
+
+    /**
+     * Binds again the row of the task of the subtask [item] among the unchecked items: it is shown
+     * in progress while one of its subtasks is ([ListItem.shownInProgressSince]).
+     */
+    private fun notifyTaskOf(item: ListItem) {
+        if (!item.isChild) return
+        items.findParent(item)?.let { (position, _) -> adapter.notifyItemChanged(position) }
+    }
+
+    private fun checkParent(item: ListItem, checked: Boolean, inProgress: Boolean = false) {
         val (parentPos, parent) = items.findParent(item)!!
         if (parent.checked != checked) {
             parent.checked = checked
             parent.checkedTimestamp = if (checked) uniqueCurrentMillis() else null
+            if (!checked && !inProgress) parent.startedTimestamp = null
             adapter.notifyItemChanged(parentPos)
         }
     }

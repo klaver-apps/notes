@@ -9,7 +9,6 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
-import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
@@ -19,12 +18,13 @@ import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRows
+import com.klaver.notes.test.itemsAdapter
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -92,7 +92,7 @@ class EditListUnindentSubtaskTest {
     private fun Editor.followed(body: String): Boolean {
         var highlighted = false
         val check = ViewTreeObserver.OnPreDrawListener {
-            highlighted = highlighted || holder(body).highlighted
+            highlighted = highlighted || holderOrNull(body)?.highlighted == true
             true
         }
         list.viewTreeObserver.addOnPreDrawListener(check)
@@ -139,23 +139,52 @@ class EditListUnindentSubtaskTest {
         val activity: EditListActivity = controller.get()
         val list: RecyclerView = activity.findViewById(R.id.MainListView)
 
-        fun holder(position: Int) = list.findViewHolderForAdapterPosition(position) as ListItemVH
+        /** The row of [body], if laid out: the list leaves out the rows of the items folded. */
+        fun holderOrNull(body: String): ListItemVH? =
+            list.itemRows().firstOrNull { it.binding.EditText.text.toString() == body }
 
         fun holder(body: String): ListItemVH =
-            (0 until list.adapter!!.itemCount)
-                .map { holder(it) }
-                .first { it.binding.EditText.text.toString() == body }
+            holderOrNull(body) ?: throw AssertionError("$body not laid out")
+
+        /**
+         * Whether the item [body] is folded away: its row left out of the list, or without height.
+         */
+        fun isFolded(body: String): Boolean =
+            holderOrNull(body)?.let { it.collapsed || it.itemView.height == 0 } ?: true
 
         /** The items of the list, a subtask with ">". */
         fun items(): List<String> =
-            (list.adapter as ListItemAdapter).items.map { (if (it.isChild) ">" else "") + it.body }
+            list.itemsAdapter.items.map { (if (it.isChild) ">" else "") + it.body }
 
-        /** The items as shown by their views, a subtask with ">". */
+        /** The items as shown by the rows laid out, a subtask with ">". */
         fun shown(): List<String> =
-            (0 until list.adapter!!.itemCount).map { position ->
-                val holder = holder(position)
+            list.itemRows().map { holder ->
                 (if (holder.boundIsChild) ">" else "") + holder.binding.EditText.text
             }
+
+        /** The rows laid out show the items at their positions. */
+        fun assertRowsShowItems() {
+            val items = items()
+            val rows = list.itemRows()
+            assertTrue(rows.isNotEmpty())
+            rows.forEach { holder ->
+                val shown = (if (holder.boundIsChild) ">" else "") + holder.binding.EditText.text
+                assertEquals(items[holder.bindingAdapterPosition], shown)
+            }
+        }
+
+        /** All the items laid out (a short list), none folded away. */
+        fun assertNothingFolded() {
+            assertEquals(list.itemsAdapter.itemCount, list.itemRows().size)
+            list.itemRows().forEach { holder ->
+                assertFalse("item ${holder.bindingAdapterPosition} folded", holder.collapsed)
+                assertTrue(holder.itemView.height > 0)
+            }
+        }
+
+        /** How far the list is scrolled from its top. */
+        val scrolled: Int
+            get() = list.computeVerticalScrollOffset()
 
         /**
          * Draws the note as the screen does. A software canvas skips the views without height,
@@ -181,8 +210,6 @@ class EditListUnindentSubtaskTest {
             list.dispatchTouchEvent(event)
             event.recycle()
         }
-
-        val scrollView: NestedScrollView = activity.findViewById(R.id.ScrollView)
 
         /** Whether the row of [holder] is entirely in sight. */
         fun inSight(holder: ListItemVH): Boolean {
@@ -302,7 +329,7 @@ class EditListUnindentSubtaskTest {
                 assertTrue(bread.itemView.height > 0)
                 // A task, even without subtasks: the subtasks of the others fold (17d)
                 listOf("Milk", "Eggs", "Butter").forEach {
-                    assertTrue("$it folded", editor.holder(it).collapsed)
+                    assertTrue("$it folded", editor.isFolded(it))
                 }
                 assertFalse(editor.holder("Market").collapsed)
                 assertFalse(editor.holder("Call the bank").collapsed)
@@ -319,9 +346,7 @@ class EditListUnindentSubtaskTest {
             editor.release()
             frames()
             editor.draw()
-            (0 until editor.list.adapter!!.itemCount).forEach { position ->
-                assertFalse("item $position folded", editor.holder(position).collapsed)
-            }
+            editor.assertNothingFolded()
         } finally {
             editor.close()
         }
@@ -374,7 +399,7 @@ class EditListUnindentSubtaskTest {
             frames()
             editor.draw()
 
-            assertTrue("Milk folded", editor.holder("Milk").collapsed)
+            assertTrue("Milk folded", editor.isFolded("Milk"))
             assertFalse("Butter, a task, folded away", editor.holder("Butter").collapsed)
             assertTrue(editor.holder("Butter").itemView.height > 0)
             assertFalse(editor.holder("Market").collapsed)
@@ -423,8 +448,11 @@ class EditListUnindentSubtaskTest {
     fun `a subtask swiped left out of sight is followed and highlighted`() {
         val editor = open(insertList(manySubtasks))
         try {
-            assertEquals(0, editor.scrollView.scrollY)
-            assertFalse("already in sight", editor.inSight(editor.holder("Item 20")))
+            assertEquals(0, editor.scrolled)
+            assertFalse(
+                "already in sight",
+                editor.holderOrNull("Item 20")?.let { editor.inSight(it) } ?: false,
+            )
 
             editor.swipeLeft(editor.holder("Item 2"))
             val highlighted = editor.followed("Item 2")
@@ -438,7 +466,7 @@ class EditListUnindentSubtaskTest {
             // The note scrolled to its new place, after "Item 20", and it is highlighted as a
             // dropped task
             val moved = editor.holder("Item 2")
-            assertTrue("scrolled", editor.scrollView.scrollY > 0)
+            assertTrue("scrolled", editor.scrolled > 0)
             assertTrue("in sight", editor.inSight(moved))
             assertTrue("highlighted", highlighted)
             editor.activity.window.decorView.captureRoboImage("$FOLDER/02_unindented_followed.png")
@@ -465,9 +493,9 @@ class EditListUnindentSubtaskTest {
                     listOf("Item 2", "Call the bank"),
                 editor.items(),
             )
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
             val moved = editor.holder("Item 2")
-            assertTrue("scrolled", editor.scrollView.scrollY > 0)
+            assertTrue("scrolled", editor.scrolled > 0)
             assertTrue("in sight", editor.inSight(moved))
             assertTrue("highlighted", highlighted)
             // No longer lifted: settled, then highlighted
@@ -505,7 +533,7 @@ class EditListUnindentSubtaskTest {
 
             // As for a task with subtasks: all of them fold, never the dragged task
             listOf("Milk", "Bread", "Eggs", "Butter").forEach {
-                assertTrue("$it folded", editor.holder(it).collapsed)
+                assertTrue("$it folded", editor.isFolded(it))
             }
             assertFalse(editor.holder("Market").collapsed)
             assertFalse(bank.collapsed)
@@ -517,10 +545,7 @@ class EditListUnindentSubtaskTest {
             editor.release()
             frames()
             editor.draw()
-            (0 until editor.list.adapter!!.itemCount).forEach { position ->
-                assertFalse("item $position folded", editor.holder(position).collapsed)
-                assertTrue(editor.holder(position).itemView.height > 0)
-            }
+            editor.assertNothingFolded()
             val expected = listOf("Market", ">Milk", ">Bread", ">Eggs", ">Butter", "Call the bank")
             assertEquals(expected, editor.items())
             assertEquals(expected, editor.shown())
@@ -597,7 +622,7 @@ class EditListUnindentSubtaskTest {
         val editor = open(id)
         try {
             listOf("Milk", "Bread", "Eggs", "Butter").forEach {
-                assertTrue("$it folded", editor.holder(it).collapsed)
+                assertTrue("$it folded", editor.isFolded(it))
             }
             val bank = editor.holder("Call the bank")
             editor.pickUp(bank)
@@ -609,7 +634,7 @@ class EditListUnindentSubtaskTest {
             editor.draw()
 
             listOf("Milk", "Bread", "Eggs", "Butter").forEach {
-                assertTrue("$it still folded", editor.holder(it).collapsed)
+                assertTrue("$it still folded", editor.isFolded(it))
             }
             assertFalse(editor.holder("Market").collapsed)
             assertFalse(editor.holder("Call the bank").collapsed)

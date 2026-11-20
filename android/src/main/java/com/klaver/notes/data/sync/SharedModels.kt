@@ -101,7 +101,16 @@ private fun List<ListItem>.inListOrder(): List<NoteItem> {
         }
     return ordered
         .flatten()
-        .map { NoteItem(it.body, it.checked, it.isChild, it.checkedTimestamp, it.collapsed) }
+        .map {
+            NoteItem(
+                it.body,
+                it.checked,
+                it.isChild,
+                it.checkedTimestamp,
+                it.collapsed,
+                it.startedTimestamp,
+            )
+        }
         .normalized()
 }
 
@@ -145,6 +154,7 @@ fun Note.toBaseNote(
                         children = mutableListOf(),
                         checkedTimestamp = item.checkedTimestamp,
                         collapsed = item.collapsed,
+                        startedTimestamp = item.startedTimestamp,
                     )
                 },
         images = images.map { FileAttachment(it.localName, it.originalName, it.mimeType) },

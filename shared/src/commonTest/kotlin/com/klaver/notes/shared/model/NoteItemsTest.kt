@@ -32,6 +32,50 @@ class NoteItemsTest {
     }
 
     @Test
+    fun inProgressIsStartedAndNotChecked() {
+        assertEquals(false, NoteItem("Milk").inProgress)
+        assertEquals(true, NoteItem("Milk", startedTimestamp = 5).inProgress)
+        assertEquals(true, NoteItem("Milk", startedTimestamp = 0).inProgress)
+        assertEquals(
+            false,
+            NoteItem("Milk", checked = true, checkedTimestamp = 9, startedTimestamp = 5).inProgress,
+        )
+    }
+
+    @Test
+    fun inProgressItemsAreStoredAsTheOthers() {
+        val started = items.map { if (it.body == "Garage") it.copy(startedTimestamp = 5) else it }
+        assertEquals(
+            items.storedLayout(checkedLast = true, byCheckedTime = true).map { it.item.body },
+            started.storedLayout(checkedLast = true, byCheckedTime = true).map { it.item.body },
+        )
+    }
+
+    @Test
+    fun taskShownInProgressWhileOneOfItsSubtasksIs() {
+        val list =
+            listOf(
+                NoteItem("Kitchen"),
+                NoteItem("Sink", isChild = true, startedTimestamp = 50),
+                NoteItem("Oven", isChild = true, startedTimestamp = 30),
+                NoteItem("Floor", isChild = true, checked = true, startedTimestamp = 10),
+                NoteItem("Garden", startedTimestamp = 0),
+                NoteItem("Lawn", isChild = true, startedTimestamp = 70),
+                NoteItem("Garage", checked = true),
+                NoteItem("Car", isChild = true, startedTimestamp = 0),
+                NoteItem("Attic"),
+                NoteItem("Box", isChild = true),
+            )
+        assertEquals(
+            listOf(30L, 50L, 30L, null, 70L, 70L, null, 0L, null, null),
+            list.shownInProgressSince(),
+        )
+        assertEquals(0L, shownInProgressSince(false, 0, emptyList()))
+        assertEquals(null, shownInProgressSince(false, null, emptyList()))
+        assertEquals(null, shownInProgressSince(true, 5, listOf(3)))
+    }
+
+    @Test
     fun subtaskWithoutTaskBecomesATask() {
         val orphan = listOf(NoteItem("Sink", isChild = true), NoteItem("Oven", isChild = true))
         assertEquals(

@@ -12,6 +12,7 @@ import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.presentation.view.note.listitem.shownInProgressSince
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.displayBodySize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
@@ -50,10 +51,14 @@ class WidgetFactory(
         } else 0
     }
 
+    /** Since when each item of the list is shown in progress, see [shownInProgressSince]. */
+    private var shownInProgress: List<Long?> = emptyList()
+
     override fun onDataSetChanged() {
         database = NotesDatabase.getDatabase(app).value
         // A hidden note never shows its content (the widget is locked, see WidgetProvider)
         baseNote = database?.getBaseNoteDao()?.get(id)?.takeUnless { it.hidden }
+        shownInProgress = baseNote?.items?.shownInProgressSince() ?: emptyList()
     }
 
     override fun getViewAt(position: Int): RemoteViews {
@@ -114,6 +119,9 @@ class WidgetFactory(
 
     private fun getListItemView(index: Int, list: BaseNote): RemoteViews {
         val item = list.items[index]
+        // A task is shown in progress while one of its subtasks is
+        val inProgress = shownInProgress.getOrNull(index) != null
+        if (inProgress) return getInProgressItemView(index, item, list)
         val view =
             if (item.isChild) {
                 RemoteViews(app.packageName, R.layout.widget_list_child_item)
@@ -136,6 +144,30 @@ class WidgetFactory(
                 ColorStateList.valueOf(controlsColor),
             )
             setTextViewsTextColor(listOf(R.id.Title), controlsColor)
+        }
+    }
+
+    /**
+     * An item in progress: the check box of a RemoteViews can't show the half box, an image does. A
+     * touch checks it, as a touch on the box of the editor; no long press from the widget.
+     */
+    private fun getInProgressItemView(index: Int, item: ListItem, list: BaseNote): RemoteViews {
+        val layout =
+            if (item.isChild) R.layout.widget_list_child_item_in_progress
+            else R.layout.widget_list_item_in_progress
+        return RemoteViews(app.packageName, layout).apply {
+            val (_, controlsColor) = app.extractWidgetColors(list.color, preferences)
+            setListItemTextView(item, R.id.CheckBox, controlsColor)
+            setImageViewColor(R.id.InProgressBox, controlsColor)
+            setContentDescription(
+                R.id.LinearLayout,
+                app.getString(R.string.item_in_progress_description, item.body),
+            )
+            setOnClickFillInIntent(
+                R.id.LinearLayout,
+                getWidgetCheckedChangeIntent(list.id, index)
+                    .putExtra(RemoteViews.EXTRA_CHECKED, true),
+            )
         }
     }
 
@@ -166,7 +198,8 @@ class WidgetFactory(
         setInt(viewId, "setColorFilter", color)
     }
 
-    override fun getViewTypeCount() = 3
+    /** Header, item, subtask, item and subtask in progress. */
+    override fun getViewTypeCount() = 5
 
     override fun hasStableIds(): Boolean {
         return false

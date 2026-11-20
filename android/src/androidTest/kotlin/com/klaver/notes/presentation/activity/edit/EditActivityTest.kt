@@ -6,6 +6,7 @@ import android.app.Instrumentation
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.test.core.app.ActivityScenario
@@ -205,6 +206,8 @@ class EditActivityTest : UiTestBase() {
 
     @Test
     fun listItems() {
+        // The list of the editor shows the header of the note (title, labels...) before the items
+        val header = 1
         val scenario = ActivityScenario.launch(MainActivity::class.java)
 
         // The FAB creates a list when the "Lists" tab is selected
@@ -213,27 +216,27 @@ class EditActivityTest : UiTestBase() {
 
         // 1. Create list items (Parent and 2 Children)
         R.id.MainListView.byId()
-            .onPositionView(0, withId(R.id.EditText))
+            .onPositionView(0 + header, withId(R.id.EditText))
             .perform(click(), typeText("Parent Item"), closeSoftKeyboard())
 
         R.id.AddItem.byId().perform(click())
         R.id.MainListView.byId()
-            .onPositionView(1, withId(R.id.EditText))
+            .onPositionView(1 + header, withId(R.id.EditText))
             .perform(click(), typeText("Child Item 1"), closeSoftKeyboard())
 
         R.id.AddItem.byId().perform(click())
         R.id.MainListView.byId()
-            .onPositionView(2, withId(R.id.EditText))
+            .onPositionView(2 + header, withId(R.id.EditText))
             .perform(click(), typeText("Child Item 2"), closeSoftKeyboard())
 
         R.id.MainListView.byId()
-            .onPositionView(0, withId(R.id.EditText))
+            .onPositionView(0 + header, withId(R.id.EditText))
             .check(matches(withText("Parent Item")))
         R.id.MainListView.byId()
-            .onPositionView(1, withId(R.id.EditText))
+            .onPositionView(1 + header, withId(R.id.EditText))
             .check(matches(withText("Child Item 1")))
         R.id.MainListView.byId()
-            .onPositionView(2, withId(R.id.EditText))
+            .onPositionView(2 + header, withId(R.id.EditText))
             .check(matches(withText("Child Item 2")))
 
         // 2. Swipe Child Item 1 and Child Item 2 right to make them child items
@@ -247,7 +250,11 @@ class EditActivityTest : UiTestBase() {
                     .getActivitiesInStage(Stage.RESUMED)
                     .firstOrNull() as EditListActivity
             val recyclerView = currentActivity.findViewById<RecyclerView>(R.id.MainListView)
-            val adapter = recyclerView.adapter as ListItemAdapter
+            val adapter =
+                (recyclerView.adapter as ConcatAdapter)
+                    .adapters
+                    .filterIsInstance<ListItemAdapter>()
+                    .single()
             val items = adapter.currentList
             assertEquals(3, items.size)
             assertFalse("Parent Item should not be a child", items[0].isChild)
@@ -256,21 +263,21 @@ class EditActivityTest : UiTestBase() {
         }
 
         // 4. Check "Child Item 1"
-        R.id.MainListView.byId().onPositionView(1, withId(R.id.CheckBox)).perform(click())
+        R.id.MainListView.byId().onPositionView(1 + header, withId(R.id.CheckBox)).perform(click())
 
         // A checked subtask goes below the unchecked ones of its parent
         waitUntilSucceeds {
             R.id.MainListView.byId()
-                .onPositionView(0, withId(R.id.EditText))
+                .onPositionView(0 + header, withId(R.id.EditText))
                 .check(matches(withText("Parent Item")))
             R.id.MainListView.byId()
-                .onPositionView(1, withId(R.id.EditText))
+                .onPositionView(1 + header, withId(R.id.EditText))
                 .check(matches(withText("Child Item 2")))
         }
 
         // 5. Delete "Child Item 2" and assert it is gone
-        R.id.MainListView.byId().onPositionView(1, withId(R.id.EditText)).perform(click())
-        R.id.MainListView.byId().onPositionView(1, withId(R.id.Delete)).perform(click())
+        R.id.MainListView.byId().onPositionView(1 + header, withId(R.id.EditText)).perform(click())
+        R.id.MainListView.byId().onPositionView(1 + header, withId(R.id.Delete)).perform(click())
 
         waitUntilSucceeds { "Child Item 2".byText(checkDisplayed = false).check(doesNotExist()) }
 
@@ -278,20 +285,20 @@ class EditActivityTest : UiTestBase() {
         // still be added to it): Parent Item stays first, unchecked
         waitUntilSucceeds {
             R.id.MainListView.byId()
-                .onPositionView(0, withId(R.id.EditText))
+                .onPositionView(0 + header, withId(R.id.EditText))
                 .check(matches(withText("Parent Item")))
         }
         R.id.MainListView.byId()
-            .onPositionView(0, withId(R.id.CheckBox))
+            .onPositionView(0 + header, withId(R.id.CheckBox))
             .check(matches(isNotChecked()))
 
         // 6. Change "Parent Item" text and assert correct text change
         R.id.MainListView.byId()
-            .onPositionView(0, withId(R.id.EditText))
+            .onPositionView(0 + header, withId(R.id.EditText))
             .perform(click(), replaceText("Updated Parent Item"), closeSoftKeyboard())
 
         R.id.MainListView.byId()
-            .onPositionView(0, withId(R.id.EditText))
+            .onPositionView(0 + header, withId(R.id.EditText))
             .check(matches(withText("Updated Parent Item")))
 
         scenario.close()

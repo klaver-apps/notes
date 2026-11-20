@@ -41,6 +41,10 @@ import com.klaver.notes.shared.model.NoteItem
  * @property addSubtaskAfter "Subtask" under it: the last subtask of a task
  * @property draggable whether it can be dragged (not a checked item with auto-sort)
  * @property canIndent whether it can be indented or unindented (not the first item, not checked)
+ * @property inProgressSince since when it is shown in progress, `null` if it is not: a task also
+ *   while one of its subtasks is (`0`: an unknown time)
+ * @property started whether the item itself is started (its own state, checked or not): the action
+ *   of the right click is then "Set back to to do"
  */
 @Immutable
 data class ListRow(
@@ -58,6 +62,8 @@ data class ListRow(
     val addSubtaskAfter: Boolean,
     val draggable: Boolean,
     val canIndent: Boolean,
+    val inProgressSince: Long? = null,
+    val started: Boolean = false,
 )
 
 /** Where the search found its text: in the item [id], at [range] of its text. */
@@ -309,6 +315,8 @@ class ListEditorState(
                 !inChecked && closing == null && item.isChild && next?.isChild != true,
             draggable = !(item.checked && sorting.isAutoSortChecked),
             canIndent = !inChecked && position != 0 && !item.checked,
+            inProgressSince = item.shownInProgressSince,
+            started = item.startedTimestamp != null,
         )
     }
 
@@ -450,9 +458,21 @@ class ListEditorState(
         return true
     }
 
+    /** Now, on the clock of the editor ("In progress since …"). */
+    fun now(): Long = clock()
+
     /** Checks or unchecks [row] (its check box). */
     fun check(row: ListRow, checked: Boolean) {
         manager.changeChecked(row.position, checked, inCheckedList = row.inChecked)
+        refresh()
+    }
+
+    /**
+     * The gesture "in progress" on the box of [row] (a right click): not started ⇄ in progress,
+     * checked → not started ([ListManager.cycleInProgress]).
+     */
+    fun cycleInProgress(row: ListRow) {
+        manager.cycleInProgress(row.position, inCheckedList = row.inChecked)
         refresh()
     }
 

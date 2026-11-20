@@ -293,6 +293,89 @@ class ItemsMergeTest {
         assertEquals("Attic", merged.last().body)
     }
 
+    private fun List<NoteItem>.with(index: Int, change: NoteItem.() -> NoteItem) =
+        toMutableList().also { it[index] = it[index].change() }
+
+    @Test
+    fun startedOnOneSideCheckedOnTheOther() {
+        val started = base.with(0) { copy(startedTimestamp = 5) }
+        val checked = base.with(0) { copy(checked = true, checkedTimestamp = 7) }
+        val expected = NoteItem("Milk", checked = true, checkedTimestamp = 7, startedTimestamp = 5)
+        assertEquals(expected, merge(base, started, checked).items[0])
+        assertEquals(expected, merge(base, checked, started).items[0])
+        assertTrue(!expected.inProgress)
+    }
+
+    @Test
+    fun startedOnBothSidesKeepsTheEarliestTime() {
+        val first = base.with(0) { copy(startedTimestamp = 9) }
+        val second = base.with(0) { copy(startedTimestamp = 5) }
+        assertEquals(5L, merge(base, first, second).items[0].startedTimestamp)
+        assertEquals(5L, merge(base, second, first).items[0].startedTimestamp)
+        // Without a base too
+        assertEquals(5L, merge(null, first, second).items[0].startedTimestamp)
+    }
+
+    @Test
+    fun startedAtAnUnknownTimeIsTheEarliest() {
+        val first = base.with(0) { copy(startedTimestamp = 0) }
+        val second = base.with(0) { copy(startedTimestamp = 5) }
+        assertEquals(0L, merge(base, first, second).items[0].startedTimestamp)
+    }
+
+    @Test
+    fun setBackToNotStartedOnOneSide() {
+        val started = base.with(0) { copy(startedTimestamp = 5) }
+        val reset = started.with(0) { copy(startedTimestamp = null) }
+        val added = started + NoteItem("Jam")
+        val merged = merge(started, reset, added).items
+        assertEquals(null, merged[0].startedTimestamp)
+        assertEquals("Jam", merged.last().body)
+        assertEquals(null, merge(started, added, reset).items[0].startedTimestamp)
+    }
+
+    @Test
+    fun checkedItemSetBackToNotStartedOnOneSideUncheckedWithItsBoxOnTheOther() {
+        val checked =
+            base.with(0) { copy(checked = true, checkedTimestamp = 7, startedTimestamp = 5) }
+        val reset = base
+        val inProgress = base.with(0) { copy(startedTimestamp = 5) }
+        for ((first, second) in listOf(reset to inProgress, inProgress to reset)) {
+            val merged = merge(checked, first, second).items[0]
+            assertEquals(NoteItem("Milk"), merged)
+        }
+    }
+
+    @Test
+    fun startedOnOneSideWhileTheOtherSideDoesNotKnowTheField() {
+        // An older version writes the item without the field: it is as it was in the base
+        val started = base.with(0) { copy(startedTimestamp = 5) }
+        assertEquals(5L, merge(base, started, base).items[0].startedTimestamp)
+        // It rewrote a note where the item was started: the other side's change wins, the item is
+        // no longer started (known limit of older versions)
+        val rewritten = started.with(1) { copy(body = "Bread and butter") }
+        val olderVersion = rewritten.map { it.copy(startedTimestamp = null) }
+        val merged = merge(started, olderVersion, started).items
+        assertEquals("Bread and butter", merged[1].body)
+        assertEquals(null, merged[0].startedTimestamp)
+    }
+
+    @Test
+    fun taskUncheckedByTheMergeIsNotStarted() {
+        val checked =
+            items("Kitchen", "-x Sink", "Garage").with(0) {
+                copy(checked = true, checkedTimestamp = 1000, startedTimestamp = 500)
+            }
+        val withSubtask =
+            items("Kitchen", "- Sink", "Garage").with(0) { copy(startedTimestamp = 500) }
+        val base = items("Kitchen", "- Sink", "Garage").with(0) { copy(startedTimestamp = 500) }
+        val added =
+            withSubtask.toMutableList().also { it.add(2, NoteItem("Floor", isChild = true)) }
+        val merged = merge(base, checked, added).items
+        assertEquals(listOf("Kitchen", "-x Sink", "- Floor", "Garage"), merged.show())
+        assertEquals(NoteItem("Kitchen"), merged[0])
+    }
+
     @Test
     fun withoutBaseTheItemsOfBothAreKeptOnce() {
         assertMerge(

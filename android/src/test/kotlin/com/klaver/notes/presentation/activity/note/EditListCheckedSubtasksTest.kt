@@ -18,6 +18,8 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemsAdapter
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -106,8 +108,9 @@ class EditListCheckedSubtasksTest {
         try {
             val activity = controller.get()
             val list = activity.findViewById<RecyclerView>(R.id.MainListView)
-            fun holder(position: Int) =
-                list.findViewHolderForAdapterPosition(position) as ListItemVH
+            fun holder(position: Int) = list.itemRow(position)!!
+            // Folded away: not laid out
+            fun height(position: Int) = list.itemRow(position)?.itemView?.height ?: 0
             fun ListItemVH.header() = itemView.findViewById<View>(R.id.CheckedSubtasks)
 
             fun ListItemVH.isAddSubtaskShown() =
@@ -122,7 +125,7 @@ class EditListCheckedSubtasksTest {
                 first.itemView.findViewById<TextView>(R.id.CheckedSubtasksText).text.toString(),
             )
             assertEquals(View.GONE, first.binding.SwipeLayout.visibility)
-            assertEquals(0, holder(4).itemView.height)
+            assertEquals(0, height(4))
             // "Subtask" in the header, above them, no longer under the last unchecked subtask
             assertFalse(holder(2).isAddSubtaskShown())
             assertEquals(
@@ -135,7 +138,7 @@ class EditListCheckedSubtasksTest {
             first.itemView.findViewById<View>(R.id.CheckedSubtasksToggle).performClick()
             frames()
             assertEquals(View.VISIBLE, holder(3).binding.SwipeLayout.visibility)
-            assertTrue(holder(4).itemView.height > 0)
+            assertTrue(height(4) > 0)
             assertEquals(View.VISIBLE, holder(3).header().visibility)
             activity.window.decorView.captureRoboImage("$FOLDER/01_unfolded.png")
 
@@ -143,18 +146,18 @@ class EditListCheckedSubtasksTest {
             holder(3).itemView.findViewById<View>(R.id.CheckedSubtasksToggle).performClick()
             frames()
             assertEquals(View.GONE, holder(3).binding.SwipeLayout.visibility)
-            assertEquals(0, holder(4).itemView.height)
+            assertEquals(0, height(4))
 
             // "Subtask" adds an unchecked subtask before the checked ones, which keep the header
             holder(3).itemView.findViewById<View>(R.id.CheckedSubtasksAdd).performClick()
             frames()
-            assertEquals(7, list.adapter!!.itemCount)
+            assertEquals(7, list.itemsAdapter.itemCount)
             assertEquals(View.VISIBLE, holder(3).binding.SwipeLayout.visibility)
             assertFalse(holder(3).binding.CheckBox.isChecked)
             assertTrue(holder(3).boundIsChild)
             assertEquals(View.GONE, holder(3).header()?.visibility ?: View.GONE)
             assertEquals(View.VISIBLE, holder(4).header().visibility)
-            assertEquals(0, holder(5).itemView.height)
+            assertEquals(0, height(5))
         } finally {
             controller.pause().stop().destroy()
         }
@@ -172,7 +175,9 @@ class EditListCheckedSubtasksTest {
                 .setup()
         val activity = controller.get()
         val list = activity.findViewById<RecyclerView>(R.id.MainListView)
-        fun holder(position: Int) = list.findViewHolderForAdapterPosition(position) as ListItemVH
+        fun holder(position: Int) = list.itemRow(position)!!
+        // Folded away: not laid out
+        fun height(position: Int) = list.itemRow(position)?.itemView?.height ?: 0
         fun badge() = holder(0).itemView.findViewById<TextView>(R.id.DragBadge)
         frames()
 
@@ -185,7 +190,7 @@ class EditListCheckedSubtasksTest {
         // Folded: its subtasks take no room, it shows how many it has
         holder(0).binding.FoldSubtasks.performClick()
         frames()
-        (1..4).forEach { assertEquals("subtask $it", 0, holder(it).itemView.height) }
+        (1..4).forEach { assertEquals("subtask $it", 0, height(it)) }
         assertEquals(0f, holder(0).binding.FoldSubtasks.rotation)
         assertEquals(View.VISIBLE, badge().visibility)
         assertEquals("4 subtasks", badge().text.toString())
@@ -194,11 +199,11 @@ class EditListCheckedSubtasksTest {
         // "Next" on it: a task after its subtasks, it stays folded
         holder(0).binding.EditText.onEditorAction(EditorInfo.IME_ACTION_NEXT)
         frames()
-        assertEquals(7, list.adapter!!.itemCount)
+        assertEquals(7, list.itemsAdapter.itemCount)
         assertFalse(holder(5).boundIsChild)
         assertEquals(View.VISIBLE, holder(5).binding.SwipeLayout.visibility)
-        assertTrue(holder(5).itemView.height > 0)
-        assertEquals(0, holder(1).itemView.height)
+        assertTrue(height(5) > 0)
+        assertEquals(0, height(1))
 
         // Saved folded: in the background once the editor is closed, which can take more than a
         // few frames under load (a full run of the tests)
@@ -226,13 +231,13 @@ class EditListCheckedSubtasksTest {
                 .setup()
         try {
             val list2 = reopened.get().findViewById<RecyclerView>(R.id.MainListView)
-            fun holder2(position: Int) =
-                list2.findViewHolderForAdapterPosition(position) as ListItemVH
+            fun holder2(position: Int) = list2.itemRow(position)!!
+            fun height2(position: Int) = list2.itemRow(position)?.itemView?.height ?: 0
             frames()
-            assertEquals(0, holder2(1).itemView.height)
+            assertEquals(0, height2(1))
             holder2(0).binding.FoldSubtasks.performClick()
             frames()
-            assertTrue(holder2(1).itemView.height > 0)
+            assertTrue(height2(1) > 0)
             assertEquals(90f, holder2(0).binding.FoldSubtasks.rotation)
         } finally {
             reopened.pause().stop().destroy()

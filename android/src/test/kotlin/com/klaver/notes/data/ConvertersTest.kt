@@ -90,6 +90,38 @@ class ConvertersTest {
     }
 
     @Test
+    fun `an item started is saved with its start, the other items without the field`() {
+        val items =
+            listOf(
+                ListItem("Task", false, false, 0, mutableListOf(), startedTimestamp = 500),
+                ListItem("Done", true, false, 1, mutableListOf(), 900, startedTimestamp = 400),
+                ListItem("Imported", false, false, 2, mutableListOf(), startedTimestamp = 0),
+                ListItem("Subtask", false, true, 3, mutableListOf()),
+            )
+
+        val json = Converters.itemsToJSONArray(items)
+        val read = Converters.jsonToItems(json)
+
+        assertEquals(500L, json.getJSONObject(0).getLong("startedTimestamp"))
+        assertFalse(json.getJSONObject(3).has("startedTimestamp"))
+        assertEquals(listOf(500L, 400L, 0L, null), read.map { it.startedTimestamp })
+        assertEquals(listOf(true, false, true, false), read.map { it.inProgress })
+        assertEquals(items, read)
+    }
+
+    @Test
+    fun `a list never started is saved as before`() {
+        val text =
+            "[{\"body\":\"Task\",\"checked\":false,\"isChild\":false,\"order\":0}," +
+                "{\"body\":\"Done\",\"checked\":true,\"isChild\":true,\"order\":1," +
+                "\"checkedTimestamp\":5}]"
+        val read = Converters.jsonToItems(org.json.JSONArray(text))
+
+        assertEquals(listOf(null, null), read.map { it.startedTimestamp })
+        assertFalse("startedTimestamp" in Converters.itemsToJson(read))
+    }
+
+    @Test
     fun `items saved before folding existed are unfolded`() {
         val read =
             Converters.jsonToItems(

@@ -22,12 +22,12 @@ import org.json.JSONObject
  * the restore of a backup and of every import, shared by both (BUG-10-02).
  *
  * A note duplicates a note of the app only if all of its contents are the same: type, title, text,
- * spans, items (text, checked, child, place in the list), labels, color, folder, pin, reminders,
- * and attachments (images, files and recordings, compared by the contents of their files: their
- * names change at each restore). Only the date of creation and of change, the view mode and the ids
- * are left out, as is the id of the note a link points to (it changes at each restore, see
- * [contentKey]). When in doubt (a file missing or unreadable), the note is not a duplicate: a
- * duplicate kept costs a note to delete, a note taken for a duplicate is lost.
+ * spans, items (text, checked, started, child, place in the list), labels, color, folder, pin,
+ * reminders, and attachments (images, files and recordings, compared by the contents of their
+ * files: their names change at each restore). Only the date of creation and of change, the view
+ * mode and the ids are left out, as is the id of the note a link points to (it changes at each
+ * restore, see [contentKey]). When in doubt (a file missing or unreadable), the note is not a
+ * duplicate: a duplicate kept costs a note to delete, a note taken for a duplicate is lost.
  *
  * The notes are compared to the notes of the app as they were before the import ([load]), never to
  * the notes the import has just added: two notes the same in the backup are both restored. Each
@@ -132,6 +132,7 @@ class DuplicateNotes(
                                 .put(item.isChild)
                                 .put(ranks[index] ?: JSONObject.NULL)
                                 .put(item.checkedTimestamp ?: JSONObject.NULL)
+                                .put(item.startedTimestamp ?: JSONObject.NULL)
                         )
                     }
                 }

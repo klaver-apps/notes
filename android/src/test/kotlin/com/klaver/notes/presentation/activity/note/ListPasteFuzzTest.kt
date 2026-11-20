@@ -9,11 +9,12 @@ import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemsAdapter
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -95,8 +96,7 @@ class ListPasteFuzzTest {
         val (id, controller) =
             open(items.mapIndexed { index, body -> createListItem(body, order = index) })
         val list = controller.get().findViewById<RecyclerView>(R.id.MainListView)
-        val editText =
-            (list.findViewHolderForAdapterPosition(position) as ListItemVH).binding.EditText
+        val editText = list.itemRow(position)!!.binding.EditText
         editText.requestFocus()
         editText.setSelection(start, end)
         editText.text!!.replace(start, end, text)
@@ -129,8 +129,8 @@ class ListPasteFuzzTest {
     private fun RecyclerView.shown(): List<String> {
         measure(0, 0)
         layout(0, 0, 1080, 2000)
-        return (0 until adapter!!.itemCount).map {
-            (findViewHolderForAdapterPosition(it) as ListItemVH).binding.EditText.text.toString()
+        return (0 until itemsAdapter.itemCount).map {
+            itemRow(it)!!.binding.EditText.text.toString()
         }
     }
 
@@ -144,7 +144,7 @@ class ListPasteFuzzTest {
                 }
             )
         val list = controller.get().findViewById<RecyclerView>(R.id.MainListView)
-        val editText = (list.findViewHolderForAdapterPosition(0) as ListItemVH).binding.EditText
+        val editText = list.itemRow(0)!!.binding.EditText
         editText.requestFocus()
         editText.setSelection(5)
         editText.text!!.replace(5, 5, "frais\nbeurre ")

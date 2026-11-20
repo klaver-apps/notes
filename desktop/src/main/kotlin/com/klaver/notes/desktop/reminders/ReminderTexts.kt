@@ -171,7 +171,13 @@ internal suspend fun reminderNotification(
     }
     val content =
         if (note.type == NoteType.LIST) {
-            note.items.joinToString("\n") { (if (it.checked) "✅ " else "🔳 ") + it.body }
+            note.items.joinToString("\n") {
+                when {
+                    it.checked -> "✅ "
+                    it.inProgress -> "▶️ "
+                    else -> "🔳 "
+                } + it.body
+            }
         } else note.body
     val body = listOfNotNull(lateLine, content.take(MAX_BODY).ifEmpty { null }).joinToString("\n")
     return DesktopNotification(

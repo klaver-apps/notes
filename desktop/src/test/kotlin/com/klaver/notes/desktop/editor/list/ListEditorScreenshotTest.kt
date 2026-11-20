@@ -77,6 +77,44 @@ class ListEditorScreenshotTest {
             onNodeWithTag(LIST_ROW_TAG + ListIds.GRAINS).performScrollTo()
         }
 
+    /**
+     * Items in progress (`design/listes-en-cours-plan.md`): "Lait" since 9:40 (its task "Marché"
+     * shown in progress by it), "Appeler la banque" since yesterday, "Comté" at an unknown time (no
+     * "since"); "Tomates" checked, started before. Compare with
+     * android/src/screenshots/EditListInProgressTest/.
+     */
+    @Test
+    fun inProgressLight() = capture("List_in_progress_light", dark = false, note = inProgress())
+
+    @Test fun inProgressDark() = capture("List_in_progress_dark", dark = true, note = inProgress())
+
+    private fun inProgress(): com.klaver.notes.shared.model.Note {
+        // On the clock of the editor (the "now" of the tests), whatever the day of the run
+        val now = data.now
+        val today940 =
+            java.util.Calendar.getInstance()
+                .apply {
+                    timeInMillis = now
+                    set(java.util.Calendar.HOUR_OF_DAY, 9)
+                    set(java.util.Calendar.MINUTE, 40)
+                }
+                .timeInMillis
+        val yesterday = now - 24 * 60 * 60 * 1000L
+        val note = listNote()
+        return note.copy(
+            items =
+                note.items.map {
+                    when (it.body) {
+                        "Lait" -> it.copy(startedTimestamp = today940)
+                        "Appeler la banque" -> it.copy(startedTimestamp = yesterday)
+                        "Comté" -> it.copy(startedTimestamp = 0)
+                        "Tomates" -> it.copy(startedTimestamp = 10)
+                        else -> it
+                    }
+                }
+        )
+    }
+
     /** A task folded over its subtasks: their number on a badge. */
     @Test
     fun taskFoldedLight() =
@@ -149,10 +187,11 @@ class ListEditorScreenshotTest {
         dark: Boolean,
         color: String = com.klaver.notes.shared.model.Note.COLOR_DEFAULT,
         width: Int = WINDOW_WIDTH,
+        note: com.klaver.notes.shared.model.Note = listNote(color),
         then: ComposeUiTest.() -> Unit = {},
     ) =
         runDesktopComposeUiTest(width, WINDOW_HEIGHT) {
-            openList(data, listNote(color), darkTheme = dark)
+            openList(data, note, darkTheme = dark)
             then()
             waitForIdle()
             onNodeWithTag(APP_ROOT_TAG).captureRoboImage("$name.png")

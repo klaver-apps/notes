@@ -1,0 +1,570 @@
+<title>Listes : état « en cours »</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : une colonne de lecture ; chaque proposition = maquette interactive à gauche, texte à droite (empilés sur téléphone).
+   Couleurs : jetons Ardoise (ardoise_colors.xml), accent = exemple de couleur dynamique du téléphone. */
+:root {
+  --bg: #F2F2F5;
+  --surface: #FFFFFF;
+  --surface-high: #E8E8ED;
+  --line: #DCDCE2;
+  --line-strong: #85858F;
+  --ink: #111114;
+  --ink-2: #4F4F59;
+  --ink-3: #8A8A94;
+  --accent: #3D5F91;
+  --on-accent: #FFFFFF;
+  --accent-soft: #D9E3F8;
+  --on-accent-soft: #112038;
+  --success: #1D7A36;
+  --warning: #8A5300;
+  --warning-soft: #FFF0D0;
+  --on-warning-soft: #6B4000;
+  --font: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111113; --surface: #1B1B1F; --surface-high: #2E2E34; --line: #323238; --line-strong: #7A7A84;
+    --ink: #F5F5F7; --ink-2: #B4B4BD; --ink-3: #787882;
+    --accent: #A9C7FF; --on-accent: #0B2A55; --accent-soft: #2A3A55; --on-accent-soft: #D9E3F8;
+    --success: #7BD88F; --warning: #FFC552; --warning-soft: #3A2A0A; --on-warning-soft: #FFE0A3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111113; --surface: #1B1B1F; --surface-high: #2E2E34; --line: #323238; --line-strong: #7A7A84;
+  --ink: #F5F5F7; --ink-2: #B4B4BD; --ink-3: #787882;
+  --accent: #A9C7FF; --on-accent: #0B2A55; --accent-soft: #2A3A55; --on-accent-soft: #D9E3F8;
+  --success: #7BD88F; --warning: #FFC552; --warning-soft: #3A2A0A; --on-warning-soft: #FFE0A3;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 15px; font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--surface-high); padding: 1px 5px; border-radius: 4px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.lede { color: var(--ink-2); font-size: 16px; }
+
+header { display: flex; flex-direction: column; gap: 12px; }
+
+/* Légende des trois états */
+.states { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 8px; }
+.state { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+.state b { color: var(--ink); font-weight: 600; }
+
+/* Une proposition */
+.prop { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.prop + .prop { border-top: 1px solid var(--line); padding-top: 48px; }
+@media (max-width: 760px) { .prop { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.prop-text { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.prop-head { display: flex; flex-direction: column; gap: 4px; }
+.tag { display: inline-flex; align-self: flex-start; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--on-accent-soft); }
+.tag.warn { background: var(--warning-soft); color: var(--on-warning-soft); }
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+dt { font-weight: 600; color: var(--ink-2); }
+dd { margin: 0; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 520px) { .pc { grid-template-columns: 1fr; } }
+.pc ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }
+.pc h3 { font-size: 13px; }
+.pro h3 { color: var(--success); }
+.con h3 { color: var(--warning); }
+
+/* Maquette de l'éditeur de liste */
+.phone { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+.phone-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 6px; }
+.phone-bar .ttl { font-size: 20px; font-weight: 700; }
+.reset { font: inherit; font-size: 12px; color: var(--ink-3); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.reset:hover { color: var(--ink); border-color: var(--line-strong); }
+.list { padding: 4px 0 10px; user-select: none; -webkit-user-select: none; }
+.hint { font-size: 12.5px; color: var(--ink-3); padding: 8px 16px 12px; border-top: 1px solid var(--line); min-height: 40px; }
+.hint .flash { color: var(--accent); font-weight: 600; }
+
+
+.row-wrap { position: relative; overflow: hidden; }
+.swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 600; gap: 6px; }
+.row { position: relative; display: flex; align-items: flex-start; min-height: 44px; padding-right: 12px; background: var(--surface); transition: background-color .2s; touch-action: pan-y; }
+.row.dragging { transition: none; }
+.row.child { padding-left: 34px; }
+.row.child::before { content: ""; position: absolute; left: 27px; top: 8px; bottom: 8px; width: 1px; background: var(--line-strong); opacity: .35; }
+.row.tint { background: var(--accent-soft); }
+.handle { width: 22px; flex: none; display: flex; justify-content: center; padding-top: 12px; color: var(--ink-3); }
+.chev { width: 16px; flex: none; display: flex; justify-content: center; padding-top: 13px; color: var(--ink-3); }
+.box { flex: none; width: 40px; height: 44px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; border-radius: 8px; -webkit-touch-callout: none; touch-action: manipulation; }
+.box:focus-visible, .reset:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.txt { flex: 1; min-width: 0; padding: 11px 0 9px; display: flex; flex-direction: column; gap: 1px; }
+.body { overflow-wrap: anywhere; }
+.row.done .body { text-decoration: line-through; opacity: .6; }
+.row.doing .body { font-weight: 600; }
+.meta { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.meta.acc { color: var(--accent); font-weight: 500; }
+.count { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; padding-top: 12px; padding-left: 8px; flex: none; }
+.pill { display: inline-flex; align-self: flex-start; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--on-accent-soft); letter-spacing: .02em; }
+
+/* Aperçu sur la carte de l'écran principal */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.card .ct { font-weight: 700; }
+.card .li { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--ink-2); }
+.card .li.d { text-decoration: line-through; opacity: .6; }
+.card .cap { font-size: 12px; color: var(--ink-3); }
+
+/* Tableau comparatif */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 600; }
+td:first-child { font-weight: 600; }
+.ok { color: var(--success); font-weight: 600; }
+.mid { color: var(--warning); font-weight: 600; }
+
+section { display: flex; flex-direction: column; gap: 20px; }
+.reco { background: var(--accent-soft); color: var(--on-accent-soft); border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+.reco p { max-width: 72ch; }
+.reco ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px 32px; }
+.cols > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cols ul, .qs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); }
+.cols ul b, .qs b { color: var(--ink); font-weight: 600; }
+pre { margin: 0; font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) { .row, .reset { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Notes · listes · maquette</span>
+    <h1>Un troisième état pour les items : « en cours »</h1>
+    <p class="lede">Aujourd'hui un item est soit à faire, soit coché. Six façons de marquer un item ou un sous-item comme commencé, avant de le cocher. Chaque maquette se manipule : touchez les cases, essayez les gestes.</p>
+    <div class="states" id="legend"></div>
+  </header>
+
+  <div id="props"></div>
+
+  <section>
+    <span class="eyebrow">Sur l'écran principal</span>
+    <h2>Aperçu dans la carte de la note</h2>
+    <p class="lede">La carte montre les premiers items. Un item en cours doit s'y distinguer, sinon l'état ne sert que dans l'éditeur.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Comparaison</span>
+    <h2>Les six propositions côte à côte</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Proposition</th><th>Cocher</th><th>Passer en cours</th><th>Se découvre</th><th>Visible de loin</th><th>Coût</th></tr></thead>
+        <tbody>
+          <tr><td>1 · Case à trois temps</td><td class="mid">2 touchers</td><td class="ok">1 toucher</td><td class="ok">Oui, tout de suite</td><td>Moyen</td><td class="ok">Faible</td></tr>
+          <tr><td>2 · Appui long sur la case</td><td class="ok">1 toucher</td><td>Appui long</td><td class="mid">À apprendre</td><td class="ok">Bon (gras + depuis)</td><td class="ok">Faible</td></tr>
+          <tr><td>3 · Balayage vers la gauche</td><td class="ok">1 toucher</td><td>Balayage</td><td class="mid">À apprendre</td><td class="ok">Très bon (fond)</td><td class="mid">Moyen, conflit avec le retrait</td></tr>
+          <tr><td>5 · Parent calculé</td><td class="ok">1 toucher</td><td>Appui long (feuilles)</td><td class="mid">À apprendre</td><td class="ok">Bon (anneau 2/5)</td><td class="mid">Moyen</td></tr>
+          <tr><td>6 · Appui long, demi-case</td><td class="ok">1 toucher</td><td>Appui long</td><td class="mid">À apprendre</td><td class="ok">Bon (demi-case + gras)</td><td class="ok">Faible</td></tr>
+          <tr><td>7 · Demi-case et parent calculé</td><td class="ok">1 toucher</td><td>Appui long (feuilles)</td><td class="mid">À apprendre</td><td class="ok">Très bon (demi-case + anneau)</td><td class="mid">Moyen</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="reco">
+      <span class="eyebrow" style="color:inherit;opacity:.75">Recommandation</span>
+      <h2>7 : appui long, demi-case, et le parent qui suit ses sous-items</h2>
+      <p>Cocher reste un seul toucher : c'est le geste de 95 % des usages (listes de courses), il ne doit rien perdre. L'état « en cours » est plus rare et peut demander un geste un peu plus long.</p>
+      <ol>
+        <li><b>Appui long sur la case</b> (Android) ou <b>clic droit sur la case / Ctrl+Espace</b> (PC) : bascule à faire ↔ en cours. Un retour haptique et une ligne d'aide la première fois.</li>
+        <li><b>Case en cours</b> : la demi-case de la 1, texte en graisse 600, et « depuis 9:40 » en petit sous le texte.</li>
+        <li><b>Parent</b> : sans état propre quand il a des sous-items ; il montre un anneau de progression et passe en cours dès qu'un sous-item est commencé ou coché.</li>
+        <li>Éventuellement, un tri optionnel « en cours d'abord », dans le même réglage que « cochés à la fin ».</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Ce que ça implique</span>
+    <h2>Données, synchro et PC</h2>
+    <div class="cols">
+      <div>
+        <h3>Modèle</h3>
+        <ul>
+          <li>Ajouter <code>startedTimestamp: Long?</code> à <code>ListItem</code>, à côté de <code>checkedTimestamp</code>. Non nul et non coché = en cours. Un seul champ donne l'état et le « depuis ».</li>
+          <li>Garder <code>checked: Boolean</code> tel quel : les anciennes versions et les sauvegardes restent lisibles.</li>
+          <li>Migration Room, schéma régénéré (<code>kspDebugKotlin</code>).</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Synchro et sauvegardes</h3>
+        <ul>
+          <li>Le champ passe dans <code>SharedModels</code> et le format de sauvegarde ; un champ absent vaut <code>null</code>.</li>
+          <li>Une version plus ancienne qui réécrit la note perd l'état en cours (sans casser le reste). À annoncer, ou à protéger par la version du protocole.</li>
+          <li>Fusion : l'état suit la même règle que <code>checked</code> pour un item modifié des deux côtés.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>App PC et export</h3>
+        <ul>
+          <li>Portage dans <code>editor/list/</code>, test compris, des deux côtés (règle des listes).</li>
+          <li>« depuis 9:40 » passe par <code>SystemFormats.timeFormat</code>.</li>
+          <li>Export texte : une marque lisible ailleurs.</li>
+        </ul>
+        <pre>[ ] Nettoyer le four
+[~] Résilier la box
+[x] Réserver la camionnette</pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">À trancher</span>
+    <h2>Questions ouvertes</h2>
+    <ul class="qs">
+      <li><b>Décocher un item qui avait été en cours</b> : retour à « à faire », ou à « en cours » ?</li>
+      <li><b>Plusieurs items en cours</b> à la fois, ou un seul par liste (le précédent repasse à faire) ?</li>
+      <li><b>Cocher un parent</b> : coche aussi tous ses sous-items, comme aujourd'hui, y compris ceux en cours ?</li>
+      <li><b>« Depuis 9:40 »</b> : utile, ou bruit ? Au-delà d'un jour, afficher la date (« depuis mar. 17 ») ?</li>
+      <li><b>Tri</b> : faut-il un réglage « en cours d'abord », ou l'ordre manuel suffit-il ?</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Données d'exemple ----------
+  // états : 0 à faire, 1 en cours, 2 coché
+  function sample() {
+    return [
+      { id: "a", t: "Cartons de la cuisine", s: 0, since: null, k: [
+        { id: "a1", t: "Vaisselle", s: 1, since: "9:40" },
+        { id: "a2", t: "Épices et bocaux", s: 2 },
+        { id: "a3", t: "Robot et petit électroménager", s: 0 },
+      ]},
+      { id: "b", t: "Résilier la box internet", s: 1, since: "hier" },
+      { id: "c", t: "Réserver la camionnette", s: 2 },
+      { id: "d", t: "Changer d'adresse", s: 0, k: [
+        { id: "d1", t: "Banque", s: 0 },
+        { id: "d2", t: "Impôts", s: 0 },
+        { id: "d3", t: "Assurance habitation", s: 0 },
+      ]},
+      { id: "e", t: "Nettoyer le four", s: 0 },
+    ];
+  }
+
+  // ---------- Glyphes ----------
+  const CHECK = '<path d="M5.2 10.4l3 3 6.6-6.8" fill="none" stroke="var(--on-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  function glyph(state, style) {
+    const box = (stroke, fill, extra, dash) =>
+      `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="2"${dash ? ' stroke-dasharray="3 2.4"' : ""}/>${extra || ""}</svg>`;
+    if (state === 2) return box("var(--accent)", "var(--accent)", CHECK);
+    if (state === 0) return box("var(--line-strong)", "none");
+    switch (style) {
+      case "half": return box("var(--accent)", "none", '<path d="M3 17V3L17 17Z" fill="var(--accent)" opacity=".9"/>' );
+      case "dot":  return box("var(--accent)", "none", '<circle cx="10" cy="10" r="3.6" fill="var(--accent)"/>');
+      default: return box("var(--accent)", "none", '<circle cx="10" cy="10" r="3.6" fill="var(--accent)"/>');
+    }
+  }
+  function ring(done, doing, total) {
+    const r = 7.5, c = 2 * Math.PI * r;
+    const f = total ? done / total : 0;
+    const g = total ? (done + doing) / total : 0;
+    if (done === total && total) return glyph(2);
+    return `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="${r}" fill="none" stroke="var(--line)" stroke-width="3"/>
+      <circle cx="10" cy="10" r="${r}" fill="none" stroke="var(--accent)" stroke-opacity=".35" stroke-width="3" stroke-dasharray="${g * c} ${c}" transform="rotate(-90 10 10)"/>
+      <circle cx="10" cy="10" r="${r}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="${f * c} ${c}" transform="rotate(-90 10 10)"/>
+    </svg>`;
+  }
+  const HANDLE = '<svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.4"/><circle cx="9" cy="4" r="1.4"/><circle cx="3" cy="9" r="1.4"/><circle cx="9" cy="9" r="1.4"/><circle cx="3" cy="14" r="1.4"/><circle cx="9" cy="14" r="1.4"/></g></svg>';
+  const CHEV = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 5.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function now() {
+    try { return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return "à l'instant"; }
+  }
+  function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  // ---------- Légende ----------
+  document.getElementById("legend").innerHTML = [
+    [glyph(0), "À faire", "comme aujourd'hui"],
+    [glyph(1, "half"), "En cours", "le nouvel état (ou case pointée)"],
+    [glyph(2), "Coché", "barré, atténué"],
+  ].map(([g, b, s]) => `<span class="state">${g}<span><b>${b}</b> · ${s}</span></span>`).join("");
+
+  // ---------- Propositions ----------
+  const PROPS = [
+    {
+      id: "p1", n: 1, title: "Case à trois temps", glyph: "half", mode: "cycle",
+      tag: "Le plus simple",
+      hint: "Toucher une case : à faire → en cours → coché → à faire.",
+      what: "La case passe par trois états à chaque toucher. L'état en cours est une case à moitié remplie, en diagonale.",
+      dl: [["Geste", "Toucher la case, comme aujourd'hui"], ["Affichage", "Case à moitié pleine, texte inchangé"], ["Sous-items", "Même règle à chaque niveau"]],
+      pros: ["Rien à apprendre : le geste existe déjà", "Aucun nouveau bouton", "Facile à porter sur le PC (Espace fait tourner les trois états)"],
+      cons: ["Cocher demande deux touchers : pénible pour une liste de courses", "Un réglage pour couper l'état en cours deviendrait vite nécessaire", "Demi-case peu lisible en petit, sur la carte"],
+    },
+    {
+      id: "p2", n: 2, title: "Appui long sur la case", glyph: "dot", mode: "long", since: true,
+      tag: "Cocher inchangé",
+      hint: "Toucher : cocher. Appui long (ou clic droit) sur la case : en cours.",
+      what: "Toucher la case coche toujours en un geste. Un appui long sur la case met l'item en cours, ou le remet à faire. Le texte passe en gras et l'heure de début s'affiche dessous.",
+      dl: [["Geste", "Appui long sur la case ; PC : clic droit ou Ctrl+Espace"], ["Affichage", "Case pointée, texte en gras, « depuis 9:40 »"], ["Sous-items", "Même règle à chaque niveau"]],
+      pros: ["Cocher ne change pas", "L'heure de début donne une information en plus", "L'appui long sur la case est libre aujourd'hui"],
+      cons: ["Geste caché : une ligne d'aide la première fois", "Sur le PC, le clic droit d'une case doit rester distinct du menu du texte"],
+    },
+    {
+      id: "p3", n: 3, title: "Balayage vers la gauche", glyph: "dot", mode: "swipe", tint: true,
+      tag: "Le plus visible",
+      hint: "Toucher : cocher. Glisser la ligne vers la gauche : en cours.",
+      what: "Glisser une ligne vers la gauche découvre « En cours ». La ligne entière prend la teinte douce de l'accent : on repère l'item de loin.",
+      dl: [["Geste", "Balayer vers la gauche ; PC : bouton au survol"], ["Affichage", "Fond teinté sur toute la ligne"], ["Sous-items", "Même règle, la teinte suit le retrait"]],
+      pros: ["Très lisible, même en faisant défiler vite", "Cocher ne change pas", "Geste courant dans d'autres apps de tâches"],
+      cons: ["Glisser vers la droite sert déjà au retrait : deux balayages proches à ne pas confondre", "Risque de conflit avec le défilement horizontal du texte", "Le fond teinté s'ajoute à la sélection et au focus"],
+    },
+    {
+      id: "p5", n: 5, title: "Parent calculé", glyph: "dot", mode: "long", rollup: true,
+      tag: "Pour les sous-items",
+      hint: "Appui long (ou clic droit) sur un sous-item : en cours. Le parent suit.",
+      what: "Seuls les items sans sous-items ont un état. Un parent remplace sa case par un anneau qui se remplit à mesure que ses sous-items avancent : plein pour les cochés, pâle pour ceux en cours. Le parent passe en cours dès qu'un sous-item bouge.",
+      dl: [["Geste", "Celui de la 2 pour les sous-items"], ["Affichage", "Anneau de progression et compte 1/3"], ["Parent", "Toucher l'anneau coche tous les sous-items"]],
+      pros: ["Pas de double saisie : le parent ne ment jamais", "Avancement visible d'un coup d'œil", "Se combine avec 1, 2, 3 ou 6"],
+      cons: ["Un parent ne peut plus être mis en cours seul", "Change le sens de la case du parent, à expliquer"],
+    },
+    {
+      id: "p6", n: 6, title: "Appui long, demi-case", glyph: "half", mode: "long", since: true,
+      tag: "La 2 avec le look de la 1",
+      hint: "Toucher : cocher. Appui long (ou clic droit) sur la case : en cours.",
+      what: "Les gestes de la 2 : toucher la case coche en un geste, un appui long met l'item en cours ou le remet à faire. L'item en cours prend la case à moitié remplie de la 1, avec le texte en gras et l'heure de début dessous.",
+      dl: [["Geste", "Appui long sur la case ; PC : clic droit ou Ctrl+Espace"], ["Affichage", "Demi-case, texte en gras, « depuis 9:40 »"], ["Sous-items", "Même règle à chaque niveau"]],
+      pros: ["Cocher ne change pas", "La demi-case dit « à moitié fait » sans légende", "Se distingue de la case pleine par la forme, pas seulement par la couleur"],
+      cons: ["Geste caché : une ligne d'aide la première fois", "Demi-case petite sur la carte : à vérifier en 18 dp et en contraste élevé"],
+    },
+    {
+      id: "p7", n: 7, title: "Demi-case et parent calculé", glyph: "half", mode: "long", since: true, rollup: true,
+      tag: "Recommandée",
+      hint: "Appui long (ou clic droit) sur un item : en cours. Un parent suit ses sous-items.",
+      what: "La 6 pour les items sans sous-items, l'anneau de la 5 pour les parents. L'anneau se remplit à mesure que les sous-items sont cochés (plein) ou commencés (pâle), et le parent passe en cours dès que l'un d'eux bouge.",
+      dl: [["Geste", "Appui long sur la case ; PC : clic droit ou Ctrl+Espace"], ["Affichage", "Demi-case pour un item, anneau et compte 1/3 pour un parent"], ["Parent", "Toucher l'anneau coche tous les sous-items"]],
+      pros: ["Cocher ne change pas", "Avancement d'un parent visible d'un coup d'œil", "Deux formes distinctes : demi-case pour un item commencé, anneau pour un groupe qui avance"],
+      cons: ["Un parent ne peut plus être mis en cours seul", "Deux nouveaux visuels à apprendre au lieu d'un"],
+    },
+  ];
+
+  const host = document.getElementById("props");
+  host.innerHTML = PROPS.map(p => `
+    <article class="prop" id="${p.id}">
+      <div class="phone">
+        <div class="phone-bar"><span class="ttl">Déménagement</span><button class="reset" type="button" data-reset="${p.id}">Rétablir</button></div>
+        <div class="list" data-list="${p.id}"></div>
+        <div class="hint" data-hint="${p.id}">${esc(p.hint)}</div>
+      </div>
+      <div class="prop-text">
+        <div class="prop-head">
+          <span class="eyebrow">Proposition ${p.n}</span>
+          <h2>${esc(p.title)}</h2>
+        </div>
+        <span class="tag">${esc(p.tag)}</span>
+        <p>${esc(p.what)}</p>
+        <dl>${p.dl.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+        <div class="pc">
+          <div class="pro"><h3>Pour</h3><ul>${p.pros.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+          <div class="con"><h3>Contre</h3><ul>${p.cons.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        </div>
+      </div>
+    </article>`).join("");
+  host.style.display = "flex"; host.style.flexDirection = "column"; host.style.gap = "48px";
+
+  const state = {};
+  PROPS.forEach(p => { state[p.id] = sample(); });
+
+  function find(list, id) {
+    for (const it of list) {
+      if (it.id === id) return { it, parent: null };
+      for (const k of it.k || []) if (k.id === id) return { it: k, parent: it };
+    }
+    return null;
+  }
+  function setState(it, s) {
+    if (s === 1 && it.s !== 1) it.since = now();
+    if (s === 0) it.since = null;
+    it.s = s;
+    // Cocher ou décocher un parent fait de même pour ses sous-items
+    if (s === 2 || s === 0) (it.k || []).forEach(k => { k.s = s; if (s === 0) k.since = null; });
+  }
+  function rollup(it) {
+    const ks = it.k || [];
+    const done = ks.filter(k => k.s === 2).length;
+    const doing = ks.filter(k => k.s === 1).length;
+    return { done, doing, total: ks.length };
+  }
+
+  function rowHTML(p, it, isChild) {
+    const hasKids = !isChild && it.k && it.k.length;
+    let s = it.s, g, count = "";
+    if (p.rollup && hasKids) {
+      const r = rollup(it);
+      s = r.done === r.total ? 2 : (r.done + r.doing > 0 ? 1 : 0);
+      g = ring(r.done, r.doing, r.total);
+      count = `<span class="count">${r.done}/${r.total}</span>`;
+    } else {
+      g = glyph(s, p.glyph);
+    }
+    const cls = ["row", isChild ? "child" : "", s === 2 ? "done" : "", s === 1 ? "doing" : "", s === 1 && p.tint ? "tint" : ""].join(" ");
+    let meta = "";
+    if (s === 1 && p.since && it.since) meta = `<span class="meta acc">en cours depuis ${esc(it.since)}</span>`;
+    if (s === 1 && p.tint) meta = `<span class="pill">En cours</span>`;
+    if (p.rollup && hasKids && s === 1) meta = `<span class="meta acc">en cours</span>`;
+    const label = s === 2 ? "Décocher" : "Cocher";
+    const row = `<div class="${cls}" data-row="${it.id}">
+      <span class="handle">${HANDLE}</span>
+      <span class="chev">${hasKids ? CHEV : ""}</span>
+      <button class="box" type="button" data-box="${it.id}" aria-label="${label} : ${esc(it.t)}">${g}</button>
+      <span class="txt"><span class="body">${esc(it.t)}</span>${meta}</span>
+      ${count}
+    </div>`;
+    if (p.mode === "swipe") return `<div class="row-wrap"><div class="swipe-bg" aria-hidden="true">${s === 1 ? "À faire" : "En cours"}</div>${row}</div>`;
+    return row;
+  }
+  function blockHTML(p, it) {
+    return rowHTML(p, it, false) + (it.k || []).map(k => rowHTML(p, k, true)).join("");
+  }
+
+  function render(id) {
+    const p = PROPS.find(x => x.id === id);
+    const list = state[id];
+    const el = document.querySelector(`[data-list="${id}"]`);
+    el.innerHTML = list.map(it => blockHTML(p, it)).join("");
+  }
+  PROPS.forEach(p => render(p.id));
+
+  function flash(id, msg) {
+    const h = document.querySelector(`[data-hint="${id}"]`);
+    const p = PROPS.find(x => x.id === id);
+    h.innerHTML = `<span class="flash">${esc(msg)}</span>`;
+    clearTimeout(h._t);
+    h._t = setTimeout(() => { h.textContent = p.hint; }, 1800);
+  }
+
+  // ---------- Interactions ----------
+  function tapBox(pid, id) {
+    const p = PROPS.find(x => x.id === pid);
+    const f = find(state[pid], id); if (!f) return;
+    const it = f.it;
+    if (p.rollup && it.k && it.k.length) {
+      const r = rollup(it);
+      const all = r.done === r.total;
+      it.k.forEach(k => { k.s = all ? 0 : 2; if (all) k.since = null; });
+      flash(pid, all ? "Sous-items décochés" : "Tous les sous-items cochés");
+    } else if (p.mode === "cycle") {
+      const next = (it.s + 1) % 3;
+      setState(it, next);
+      flash(pid, ["À faire", "En cours", "Coché"][next]);
+    } else {
+      const next = it.s === 2 ? 0 : 2;
+      setState(it, next);
+      flash(pid, next === 2 ? "Coché" : "Décoché");
+    }
+    render(pid);
+  }
+  function toggleDoing(pid, id) {
+    const p = PROPS.find(x => x.id === pid);
+    const f = find(state[pid], id); if (!f) return;
+    const it = f.it;
+    if (p.rollup && it.k && it.k.length) { flash(pid, "Le parent suit ses sous-items"); return; }
+    const next = it.s === 1 ? 0 : 1;
+    setState(it, next);
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    flash(pid, next === 1 ? "En cours" : "Remis à faire");
+    render(pid);
+  }
+
+  document.addEventListener("click", e => {
+    const r = e.target.closest("[data-reset]");
+    if (r) { const id = r.dataset.reset; state[id] = sample(); render(id); return; }
+    const b = e.target.closest("[data-box]");
+    if (b) {
+      if (b._long) { b._long = false; return; }
+      const pid = b.closest(".prop").id; tapBox(pid, b.dataset.box);
+    }
+  });
+
+  // Appui long / clic droit / Ctrl+Espace sur la case (propositions 2 et 5)
+  const LONG = new Set(PROPS.filter(p => p.mode === "long").map(p => p.id));
+  let timer = null, pressed = null;
+  document.addEventListener("pointerdown", e => {
+    const b = e.target.closest("[data-box]"); if (!b) return;
+    const pid = b.closest(".prop").id; if (!LONG.has(pid) || e.button !== 0) return;
+    pressed = b; b._long = false;
+    timer = setTimeout(() => { b._long = true; toggleDoing(pid, b.dataset.box); timer = null; }, 450);
+  });
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  document.addEventListener("pointerup", cancel);
+  document.addEventListener("pointercancel", cancel);
+  document.addEventListener("pointerleave", cancel);
+  document.addEventListener("contextmenu", e => {
+    const b = e.target.closest("[data-box]"); if (!b) return;
+    const pid = b.closest(".prop").id; if (!LONG.has(pid)) return;
+    e.preventDefault(); cancel();
+    if (b._long) return; // l'appui long tactile a déjà agi
+    toggleDoing(pid, b.dataset.box);
+  });
+  document.addEventListener("keydown", e => {
+    const b = e.target.closest && e.target.closest("[data-box]"); if (!b) return;
+    const pid = b.closest(".prop").id;
+    if (e.key === " " && e.ctrlKey && LONG.has(pid)) { e.preventDefault(); toggleDoing(pid, b.dataset.box); }
+  });
+
+  // Balayage vers la gauche (proposition 3)
+  let sw = null;
+  document.addEventListener("pointerdown", e => {
+    const row = e.target.closest("#p3 .row"); if (!row || e.target.closest("[data-box]")) return;
+    sw = { row, x: e.clientX, y: e.clientY, dx: 0, id: row.dataset.row, pid: "p3", locked: false };
+    row.classList.add("dragging");
+    try { row.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  document.addEventListener("pointermove", e => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.locked && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { end(false); return; }
+    if (Math.abs(dx) > 6) sw.locked = true;
+    sw.dx = Math.max(-120, Math.min(0, dx));
+    sw.row.style.transform = `translateX(${sw.dx}px)`;
+  });
+  function end(apply) {
+    if (!sw) return;
+    const s = sw; sw = null;
+    s.row.classList.remove("dragging");
+    s.row.style.transition = "transform .18s";
+    s.row.style.transform = "";
+    if (apply && s.dx < -64) setTimeout(() => toggleDoing(s.pid, s.id), 120);
+  }
+  document.addEventListener("pointerup", () => end(true));
+  document.addEventListener("pointercancel", () => end(false));
+
+  // ---------- Cartes de l'écran principal ----------
+  const cardItems = [
+    { t: "Résilier la box internet", s: 1 },
+    { t: "Cartons de la cuisine", s: 1, r: "1/3" },
+    { t: "Changer d'adresse", s: 0, r: "0/3" },
+    { t: "Réserver la camionnette", s: 2 },
+  ];
+  const card = (cap, fn) => `<div class="card"><span class="ct">Déménagement</span>${cardItems.map(fn).join("")}<span class="cap">${cap}</span></div>`;
+  document.getElementById("cards").innerHTML =
+    card("Aujourd'hui : rien ne distingue « en cours ».", it => `<span class="li${it.s === 2 ? " d" : ""}">${glyph(it.s === 2 ? 2 : 0)}${esc(it.t)}</span>`) +
+    card("Demi-case et gras (6), comme dans l'éditeur.", it => `<span class="li${it.s === 2 ? " d" : ""}"${it.s === 1 ? ' style="color:var(--ink);font-weight:600"' : ""}>${glyph(it.s, "half")}${esc(it.t)}</span>`) +
+    card("Avec le parent calculé (7) : la progression en plus.", it => `<span class="li${it.s === 2 ? " d" : ""}"${it.s === 1 ? ' style="color:var(--ink);font-weight:600"' : ""}>${it.r ? ring(+it.r[0], it.s === 1 ? 1 : 0, 3) : glyph(it.s, "half")}${esc(it.t)}${it.r ? `<span class="cap" style="margin-left:auto">${it.r}</span>` : ""}</span>`);
+})();
+</script>

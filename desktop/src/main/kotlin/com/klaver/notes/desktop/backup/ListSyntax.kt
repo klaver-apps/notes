@@ -22,6 +22,8 @@ internal fun CharSequence.extractListItems(regex: Regex): List<NoteItem> =
                 body = match.groupValues[3].trimStart(),
                 checked = match.groupValues[2] in CHECKED_MARKS,
                 isChild = match.groupValues[1] != "",
+                // In progress since an unknown time
+                startedTimestamp = if (match.groupValues[2] in IN_PROGRESS_MARKS) 0 else null,
             )
         }
 
@@ -38,13 +40,16 @@ internal fun CharSequence.findListSyntaxRegex(): Regex? {
 
 private val CHECKED_MARKS = setOf("x", "X", "✓")
 
+/** "[/]" (as Obsidian writes an item in progress) and "[~]". */
+private val IN_PROGRESS_MARKS = setOf("/", "~")
+
 /**
- * A whole marker of a list: a box ("[ ]", "[x]", "[X]", "[✓]", alone or after "- " or "* ")
- * followed by a space or the end of the line, or a bullet ("- ", "* "). The end of the line is the
- * end of the text of the line (`\z`): `$` would also match before a line separator other than a new
- * line (U+2028, U+0085…) ending it, which is part of the text of the item.
+ * A whole marker of a list: a box ("[ ]", "[x]", "[X]", "[✓]", "[/]", "[~]", alone or after "- " or
+ * "* ") followed by a space or the end of the line, or a bullet ("- ", "* "). The end of the line
+ * is the end of the text of the line (`\z`): `$` would also match before a line separator other
+ * than a new line (U+2028, U+0085…) ending it, which is part of the text of the item.
  */
-private const val MARKER = """(?:[-*][ \t]+)?\[([ xX✓])](?=[ \t]|\z)|[-*](?=[ \t]|\z)"""
+private const val MARKER = """(?:[-*][ \t]+)?\[([ xX✓/~])](?=[ \t]|\z)|[-*](?=[ \t]|\z)"""
 
 /** The indentation (spaces and tabs only) of a line, then a whole marker (see [MARKER]). */
 private val LIST_MARKER = Regex("""[ \t]*(?:$MARKER)""")

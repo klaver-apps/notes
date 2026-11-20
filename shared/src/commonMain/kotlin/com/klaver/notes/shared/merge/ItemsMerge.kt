@@ -15,8 +15,9 @@ private const val NONE = -1
  * The items have no identity: those of a version are first recognised among those of the base, by
  * their text (wherever they moved), then by a text that still starts or ends as it did, then by
  * their place for those whose text changed otherwise. Then, for each item:
- * - what one version changed (text, checked, folded, task or subtask, the task it belongs to) is
- *   kept; the text is merged as any text ([mergeText]);
+ * - what one version changed (text, checked, folded, started, task or subtask, the task it belongs
+ *   to) is kept; when both started it at different times, the earliest one is kept; the text is
+ *   merged as any text ([mergeText]);
  * - if both rewrote it in ways that can't be merged, both texts are kept, as two items
  *   ([OnConflict.KEEP_BOTH]), or the first one only and the conflict is counted
  *   ([OnConflict.TAKE_FIRST]);
@@ -185,6 +186,15 @@ internal fun mergeItems(
                 checkedTimestamp = checkedTimestamp,
                 collapsed =
                     threeWay(inBase?.collapsed, inFirst.collapsed, inSecond.collapsed, known),
+                startedTimestamp =
+                    threeWay(
+                        inBase?.startedTimestamp,
+                        inFirst.startedTimestamp,
+                        inSecond.startedTimestamp,
+                        known,
+                    ) { x, y ->
+                        if (x == null || y == null) x ?: y else minOf(x, y)
+                    },
             )
     }
 
@@ -209,9 +219,11 @@ internal fun mergeItems(
         val start = items.size
         items.add(task.copy(isChild = false))
         order(id).forEach { addSubtask(it) }
-        // A checked task has only checked subtasks: one added unchecked to it unchecks it
+        // A checked task has only checked subtasks: one added unchecked to it unchecks it, back
+        // to not started
         if (task.checked && (start + 1 until items.size).any { !items[it].checked }) {
-            items[start] = items[start].copy(checked = false, checkedTimestamp = null)
+            items[start] =
+                items[start].copy(checked = false, checkedTimestamp = null, startedTimestamp = null)
         }
         twins[id]?.let { items.add(it.copy(isChild = false, collapsed = false)) }
     }

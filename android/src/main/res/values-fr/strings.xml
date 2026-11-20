@@ -238,6 +238,13 @@
     <string name="link_note">Lier une note</string>
     <string name="lists">Listes</string>
     <string name="list_item_auto_sort">Tri des éléments des listes</string>
+    <string name="list_item_in_progress">En cours</string>
+    <string name="list_item_in_progress_since">En cours depuis %1$s</string>
+    <string name="list_item_in_progress_since_yesterday">En cours depuis hier</string>
+    <string name="mark_in_progress">Marquer en cours</string>
+    <string name="mark_not_started">Remettre à faire</string>
+    <string name="list_item_in_progress_hint">Appui long sur une case : l\'élément passe en cours, ou revient à faire</string>
+    <string name="desktop_list_item_in_progress_tooltip">Clic droit : en cours / à faire</string>
     <string name="locked">Verrouillé</string>
     <string name="make_default">Définir comme valeur par défaut</string>
     <string name="make_feature_request">Suggérer une amélioration</string>
@@ -400,6 +407,7 @@
     <string name="reminder_on">Rappel : %1$s</string>
     <string name="item_checked_description">%1$s, coché</string>
     <string name="item_unchecked_description">%1$s, non coché</string>
+    <string name="item_in_progress_description">%1$s, en cours</string>
     <plurals name="attachments_count">
         <item quantity="one">%1$d pièce jointe</item>
         <item quantity="other">%1$d pièces jointes</item>

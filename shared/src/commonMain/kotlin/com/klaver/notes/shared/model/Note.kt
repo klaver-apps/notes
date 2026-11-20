@@ -98,6 +98,10 @@ data class NoteSpan(
  *
  * @property checkedTimestamp when it was checked (milliseconds), `null` if it is not
  * @property collapsed whether the subtasks of this task are folded under it
+ * @property startedTimestamp when it was started (milliseconds), `null` if it was not; `0` if it is
+ *   started at an unknown time (imported text). The item is in progress if it is started and not
+ *   [checked]. Checking an item keeps it ([checked] wins), so that unchecking it with its box
+ *   brings it back in progress since the same time.
  */
 @Serializable
 data class NoteItem(
@@ -106,7 +110,12 @@ data class NoteItem(
     val isChild: Boolean = false,
     val checkedTimestamp: Long? = null,
     val collapsed: Boolean = false,
-)
+    val startedTimestamp: Long? = null,
+) {
+    /** Started and not checked. */
+    val inProgress: Boolean
+        get() = startedTimestamp != null && !checked
+}
 
 /**
  * An image or a file attached to a note. Its content is a file named [localName], a random name

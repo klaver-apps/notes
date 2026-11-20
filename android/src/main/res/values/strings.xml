@@ -243,6 +243,13 @@
     <string name="link_note">Link Note</string>
     <string name="lists">Lists</string>
     <string name="list_item_auto_sort">Sort List items</string>
+    <string name="list_item_in_progress">In progress</string>
+    <string name="list_item_in_progress_since">In progress since %1$s</string>
+    <string name="list_item_in_progress_since_yesterday">In progress since yesterday</string>
+    <string name="mark_in_progress">Mark in progress</string>
+    <string name="mark_not_started">Set back to to do</string>
+    <string name="list_item_in_progress_hint">Long press a box to mark the item in progress, or set it back to to do</string>
+    <string name="desktop_list_item_in_progress_tooltip">Right click: in progress / to do</string>
     <string name="locked">Locked</string>
     <string name="make_default">Make default</string>
     <string name="make_feature_request">Make a feature request</string>
@@ -406,6 +413,7 @@
     <string name="reminder_on">Reminder: %1$s</string>
     <string name="item_checked_description">%1$s, checked</string>
     <string name="item_unchecked_description">%1$s, not checked</string>
+    <string name="item_in_progress_description">%1$s, in progress</string>
     <plurals name="attachments_count">
         <item quantity="one">%1$d attachment</item>
         <item quantity="other">%1$d attachments</item>

@@ -62,6 +62,10 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   `SyncKnownLimitsTest` (un test de limite qui échoue = limite fermée, documentation à reprendre) ; ce qui est vu avec le
   téléphone tel qu'il est : `SyncSessionSimulationTest` (`…WithThePhoneAsItIs`). Le site le dit (`pairing-and-sync.mdx`), et
   l'app ne conseille plus de synchroniser le dossier public par un outil tiers.
+- **Items en cours** (`design/listes-en-cours-plan.md`) : `NoteItem.startedTimestamp` passe sans changer `SyncFormat.VERSION`
+  (`encodeDefaults = false`, `ignoreUnknownKeys = true`), fusionné en trois voies comme `collapsed` (les deux côtés l'ont changé :
+  le plus ancien non nul). Limite connue : une **ancienne version** de l'app qui réécrit la note l'envoie sans le champ, et la
+  fusion efface alors l'état en cours (`ItemsMergeTest.startedOnOneSideWhileTheOtherSideDoesNotKnowTheField`). Rien ne casse.
 - **Une révision par note** (sous-étape 26) : la synchro envoie les notes par révision, un message après l'autre, la suite
   étant lue « après la révision de la dernière note envoyée ». Deux notes ne doivent donc jamais partager une révision : les
   triggers d'Android et `NotesWriter` du PC en donnent une à chaque écriture, et `SyncTracking.heal` (migration 13 → 14, et

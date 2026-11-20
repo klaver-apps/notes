@@ -16,7 +16,10 @@ fun CharSequence.extractListItems(regex: Regex): List<ListItem> =
             val isChild = matchResult.groupValues[1] != ""
             val isChecked = matchResult.groupValues[2] in CHECKED_MARKS
             val itemText = matchResult.groupValues[3]
-            ListItem(itemText.trimStart(), isChecked, isChild, idx, mutableListOf())
+            ListItem(itemText.trimStart(), isChecked, isChild, idx, mutableListOf()).apply {
+                // In progress since an unknown time
+                if (matchResult.groupValues[2] in IN_PROGRESS_MARKS) startedTimestamp = 0
+            }
         }
 
 /**
@@ -47,11 +50,14 @@ private fun String.startsWithListMarker() = LIST_MARKER.matchesAt(this, 0)
 
 private val CHECKED_MARKS = setOf("x", "X", "✓")
 
+/** "[/]" (as Obsidian writes an item in progress) and "[~]". */
+private val IN_PROGRESS_MARKS = setOf("/", "~")
+
 /**
- * A whole marker of a list: a box ("[ ]", "[x]", "[X]", "[✓]", alone or after "- " or "* ")
- * followed by a space or the end of the line, or a bullet ("- ", "* ").
+ * A whole marker of a list: a box ("[ ]", "[x]", "[X]", "[✓]", "[/]", "[~]", alone or after "- " or
+ * "* ") followed by a space or the end of the line, or a bullet ("- ", "* ").
  */
-private const val MARKER = """(?:[-*][ \t]+)?\[([ xX✓])](?=[ \t]|\z)|[-*](?=[ \t]|\z)"""
+private const val MARKER = """(?:[-*][ \t]+)?\[([ xX✓/~])](?=[ \t]|\z)|[-*](?=[ \t]|\z)"""
 
 private val LIST_MARKER = Regex("""[ \t]*(?:$MARKER)""")
 
@@ -100,6 +106,7 @@ fun openList(
                     children = mutableListOf(),
                     checkedTimestamp = item.checkedTimestamp,
                     collapsed = item.collapsed,
+                    startedTimestamp = item.startedTimestamp,
                 )
             }
     val initialized = stored.init(true)
@@ -129,7 +136,14 @@ fun List<ListItem>.toNoteItems(): List<NoteItem> {
         else groups.sortedBy { it.first().order }
     val flat =
         ordered.flatten().map {
-            NoteItem(it.body, it.checked, it.isChild, it.checkedTimestamp, it.collapsed)
+            NoteItem(
+                it.body,
+                it.checked,
+                it.isChild,
+                it.checkedTimestamp,
+                it.collapsed,
+                it.startedTimestamp,
+            )
         }
     val first = flat.firstOrNull() ?: return flat
     return if (first.isChild) listOf(first.copy(isChild = false)) + flat.drop(1) else flat
