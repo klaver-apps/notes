@@ -1048,6 +1048,17 @@ class MainModel(
         editors.activateNext(step)
     }
 
+    /**
+     * In a narrow window, gives the editor its place again, on the tab shown before (the row of the
+     * tabs in the menu); from a screen without a list of notes (the settings, the labels, the
+     * devices), on the overview. Nothing without a tab.
+     */
+    fun showEditor() {
+        if (editors.active.value == null) return
+        showNotes()
+        _listInFront.value = false
+    }
+
     /** Opens [note] in a tab of the editor, or shows its tab if it is open already. */
     fun openNote(note: StoredNote) {
         showNotes()

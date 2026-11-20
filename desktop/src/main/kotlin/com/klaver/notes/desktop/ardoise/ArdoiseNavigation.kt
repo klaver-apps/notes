@@ -7,12 +7,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -26,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -48,7 +53,9 @@ internal fun TextStyle.withWeight(weight: Int): TextStyle = copy(fontWeight = Fo
  * Ligne du menu de navigation (`.nav`) : icône, texte, [count] (compteur) à droite. [selected] :
  * fond accent-soft, texte on-accent-soft en semibold, annoncée comme sélectionnée ; survol : fond
  * hover. Hauteur nav-row-height, radius-sm. [compact] (menu replié d'une fenêtre étroite) : l'icône
- * seule, centrée ; [text] est alors son nom accessible et son infobulle.
+ * seule, centrée ; [text] est alors son nom accessible et son infobulle. [badge] : une pastille
+ * pleine (accent) au coin de l'icône repliée, pour un nombre qui doit se voir même replié (les
+ * onglets ouverts) ; sans effet sur la ligne dépliée.
  */
 @Composable
 fun ArdoiseNavRow(
@@ -59,6 +66,7 @@ fun ArdoiseNavRow(
     selected: Boolean = false,
     count: String? = null,
     compact: Boolean = false,
+    badge: String? = null,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -96,6 +104,7 @@ fun ArdoiseNavRow(
                 modifier = Modifier.size(ArdoiseDimens.iconSmall),
                 tint = secondary,
             )
+            if (badge != null) NavBadge(badge, selected)
         }
         return
     }
@@ -205,9 +214,38 @@ fun ArdoiseDeviceRow(
 
 /** Une ligne du menu replié : [icon] centrée, [text] en infobulle. */
 @Composable
-private fun CompactNavRow(text: String, modifier: Modifier, icon: @Composable () -> Unit) {
+private fun CompactNavRow(text: String, modifier: Modifier, icon: @Composable BoxScope.() -> Unit) {
     ArdoiseTooltip(text) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) { icon() }
+    }
+}
+
+/**
+ * La pastille d'une ligne repliée : [text] en caption semibold, fond accent (on-accent-soft sur une
+ * ligne [selected], dont le fond est déjà accent-soft), en haut à droite de l'icône. Le nombre est
+ * déjà dans le nom de la ligne : la pastille n'est pas lue à part.
+ */
+@Composable
+private fun BoxScope.NavBadge(text: String, selected: Boolean) {
+    val colors = ArdoiseTheme.colors
+    Box(
+        modifier =
+            Modifier.align(Alignment.Center)
+                .offset(x = ArdoiseDimens.space3, y = -ArdoiseDimens.space2)
+                .clearAndSetSemantics {}
+                .heightIn(min = ArdoiseDimens.iconXs)
+                .widthIn(min = ArdoiseDimens.iconXs)
+                .clip(ArdoisePillShape)
+                .background(if (selected) colors.onAccentSoft else colors.accent)
+                .padding(horizontal = ArdoiseDimens.space1),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = ArdoiseTheme.textStyles.caption.withWeight(ArdoiseIntegers.weightSemibold),
+            color = if (selected) colors.accentSoft else colors.onAccent,
+            maxLines = 1,
+        )
     }
 }
 

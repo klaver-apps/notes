@@ -3,11 +3,14 @@ package com.klaver.notes.desktop.main
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.editor.EDITOR_TITLE_TAG
+import com.klaver.notes.desktop.editor.awaitTag
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.shared.model.NoteType
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -124,6 +127,39 @@ class MainScreenScreenshotTest {
     @Test
     fun narrowWindowDark() =
         capture("Main_narrow_dark", dark = true, waitFor = meeting, width = NARROW_WIDTH)
+
+    /**
+     * The narrowest window, a note open and the list in front of it: the row of the tabs, at the
+     * top of the folded menu, gives the editor back.
+     */
+    @Test
+    fun narrowWindowWithTabsLight() =
+        capture(
+            "Main_narrow_tabs_light",
+            dark = false,
+            waitFor = meeting,
+            width = NARROW_WIDTH,
+            then = {
+                onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+                awaitTag(EDITOR_TITLE_TAG)
+                onNodeWithTag(NavigationTags.NOTES).performClick()
+                awaitCard(meeting)
+            },
+        )
+
+    /** The same, the editor in front: the row of the tabs is the one selected. */
+    @Test
+    fun narrowWindowWithTheEditorDark() =
+        capture(
+            "Main_narrow_tabs_editor_dark",
+            dark = true,
+            waitFor = meeting,
+            width = NARROW_WIDTH,
+            then = {
+                onNodeWithTag(NOTE_CARD_TAG + meeting).performClick()
+                awaitTag(EDITOR_TITLE_TAG)
+            },
+        )
 
     @Test
     fun labelsLight() =

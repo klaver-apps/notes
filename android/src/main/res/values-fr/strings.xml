@@ -625,6 +625,10 @@
     <string name="desktop_view_mode">Affichage</string>
     <string name="desktop_fold_labels">Replier les libellés</string>
     <string name="desktop_unfold_labels">Déplier les libellés</string>
+    <plurals name="desktop_open_tabs">
+        <item quantity="one">%1$d onglet ouvert</item>
+        <item quantity="other">%1$d onglets ouverts</item>
+    </plurals>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modifié à %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>
