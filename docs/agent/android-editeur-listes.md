@@ -9,7 +9,8 @@ côtés, test compris.
 
 ```bash
 # L'éditeur (ouverture, recyclage, glisser, replis, en cours, collage, synchro), puis la logique de ListManager
-./gradlew :android:testDebugUnitTest --tests '*EditList*' --tests '*ListPaste*' --tests '*EditorFollowsSync*'
+./gradlew :android:testDebugUnitTest --tests '*EditList*' --tests '*ListPaste*' --tests '*EditorFollowsSync*' \
+  --tests '*EditorSearch*'
 ./gradlew :android:testDebugUnitTest --tests '*listmanager*'
 ```
 
@@ -33,7 +34,12 @@ avec un service d'accessibilité ou d'autofill.
   `findViewHolderForAdapterPosition(positionDeL'item)`.
 - **Une ligne peut ne pas être mise en page** (hors de l'écran) : `ListManager.withRow` fait défiler la liste jusqu'à
   l'item puis agit (focus après « Entrée », « Annuler », collage, restauration), `ListItemAdapterBase.follow` de même
-  (item désindenté parti plus bas), la recherche fait `scrollToItem`. Ne pas décider d'après l'absence d'une ligne
+  (item désindenté parti plus bas), la recherche fait `scrollToItem` après `reveal` (déplie la tâche, les sous-tâches
+  cochées ou la section des cochés qui cachent le résultat). La recherche (`EditActivity`, partagée avec les notes texte)
+  va au premier résultat à chaque lettre tapée et à chaque flèche, même à la même position (« 1/1 ») :
+  `goToSearchResult`, jamais d'après `Search.resultPos`, qui n'émet pas deux fois la même valeur. Le clavier s'ouvre
+  une fois la fenêtre revenue au premier plan (`doOnWindowFocus`) : lancée du menu « Plus d'options », la recherche le
+  demandait pendant que la feuille avait encore le focus, et il l'ignorait (`EditorSearchTest`). Ne pas décider d'après l'absence d'une ligne
   (`moveFocusToNext` regarde les items).
 - **Items repliés jamais mis en page** : `androidx/recyclerview/widget/EditorLayoutManager.java` (en Java : `layoutChunk` est
   package-private, avec un type package-private) saute les positions cachées (`ListItemAdapterBase.isHidden` : sous-tâches
@@ -61,7 +67,10 @@ au lâcher (`ListItemDragCallback`). Avec le recyclage :
   (près du début ou de la fin), la place manquante (`roomAbove`, `roomBelow`) est ajoutée par la décoration de l'en-tête ou du
   pied, puis la liste est remise en page avant d'être dessinée.
 - `androidx/recyclerview/widget/ListItemTouchHelper` fait défiler la liste près de ses bords, d'après la place où l'item est
-  montré (une sous-tâche reste parmi celles de sa tâche).
+  montré (une sous-tâche reste parmi celles de sa tâche). Les bornes d'une sous-tâche (`siblingBounds`) ne viennent que de la
+  première et de la dernière sous-tâche de sa tâche **si leur ligne est mise en page** : sinon elles sont hors de l'écran, pas
+  de borne de ce côté (comme `itemsArea` pour une tâche). Bornée par les lignes mises en page, une sous-tâche glissée vers le
+  haut ne dépassait pas la première ligne au-dessus de l'écran, et le défilement s'arrêtait (`EditListDragScrollTest`).
 
 ## Mesurer
 

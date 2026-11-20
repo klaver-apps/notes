@@ -67,6 +67,7 @@ import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.bindLabels
 import com.klaver.notes.presentation.collectIn
 import com.klaver.notes.presentation.displayEditLabelDialog
+import com.klaver.notes.presentation.doOnWindowFocus
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.extractColor
 import com.klaver.notes.presentation.getColorFromAttr
@@ -860,22 +861,40 @@ abstract class EditActivity(private val type: Type) :
 
     private var searchJob: Job? = null
 
-    protected fun updateSearchResults(query: String) {
+    /**
+     * Searches [query] again: a [newQuery] (typed in the search field) goes to its first result,
+     * otherwise (the content changed) the search stays at its result, gone to only if its position
+     * changes.
+     */
+    protected fun updateSearchResults(query: String, newQuery: Boolean = false) {
         val amountBefore = search.results.value
         searchJob?.cancel()
         searchJob = lifecycleScope.launch {
             val amount = highlightSearchResults(query)
             search.setResults(amount)
             if (amount > 0) {
-                search.setResultPos(
+                val before = search.resultPos.value
+                val pos =
                     when {
-                        amountBefore < 1 -> 0
-                        search.resultPos.value >= amount -> amount - 1
-                        else -> search.resultPos.value
+                        newQuery || amountBefore < 1 -> 0
+                        before >= amount -> amount - 1
+                        else -> before
                     }
-                )
+                // A new query at the same position as the last one ("1/1" as a letter is typed)
+                // goes to its result all the same
+                if (newQuery || pos != before) goToSearchResult(pos)
             }
         }
+    }
+
+    /**
+     * Selects the result at [pos], and shows it (unfolded, scrolled to): even if already at [pos],
+     * e.g. the only result, scrolled away or folded again by hand ([Search.resultPos] doesn't emit
+     * the same position twice).
+     */
+    private fun goToSearchResult(pos: Int) {
+        search.setResultPos(pos)
+        selectSearchResult(pos)
     }
 
     /**
@@ -895,22 +914,20 @@ abstract class EditActivity(private val type: Type) :
             search.nextMenuItem =
                 menu
                     .add(CommonsR.string.previous, R.drawable.arrow_upward) {
-                        val pos = search.resultPos.value
-                        if (pos > 0) {
-                            search.setResultPos(pos - 1)
-                        } else {
-                            search.setResultPos(search.results.value - 1)
+                        val amount = search.results.value
+                        if (amount > 0) {
+                            val pos = search.resultPos.value
+                            goToSearchResult(if (pos > 0) pos - 1 else amount - 1)
                         }
                     }
                     .setEnabled(false)
             search.prevMenuItem =
                 menu
                     .add(CommonsR.string.next, R.drawable.arrow_downward) {
-                        val pos = search.resultPos.value
-                        if (pos < search.results.value - 1) {
-                            search.setResultPos(pos + 1)
-                        } else {
-                            search.setResultPos(0)
+                        val amount = search.results.value
+                        if (amount > 0) {
+                            val pos = search.resultPos.value
+                            goToSearchResult(if (pos < amount - 1) pos + 1 else 0)
                         }
                     }
                     .setEnabled(false)
@@ -922,7 +939,10 @@ abstract class EditActivity(private val type: Type) :
         binding.EnterSearchKeyword.apply {
             visibility = VISIBLE
             requestFocus()
-            showKeyboard(this)
+            // Once the window has the focus: started from the "More options" sheet, the search
+            // would otherwise ask for the keyboard while the sheet still has it, and the keyboard
+            // ignores a view of another window
+            doOnWindowFocus { if (isInSearchMode() && hasFocus()) showKeyboard(this) }
         }
         binding.SearchResults.apply {
             text = ""
@@ -1060,14 +1080,12 @@ abstract class EditActivity(private val type: Type) :
                 search.prevMenuItem?.isEnabled = hasResults
             }
 
-        search.resultPos.drop(1).collectIn(this) { pos -> selectSearchResult(pos) }
-
         binding.EnterSearchKeyword.apply {
             doAfterTextChanged { text ->
                 val textStr = text.toString()
                 if (this@EditActivity.search.query != textStr) {
                     this@EditActivity.search.query = textStr
-                    updateSearchResults(this@EditActivity.search.query)
+                    updateSearchResults(this@EditActivity.search.query, newQuery = true)
                 }
             }
         }
