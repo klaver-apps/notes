@@ -61,6 +61,9 @@ class ListManagerFuzzTest : ListManagerTestBase() {
 
         data class CheckAll(val checked: Boolean) : Op()
 
+        /** Long press on the box: in progress, not started ([ListManager.cycleInProgress]). */
+        data class InProgress(val position: Int, val inChecked: Boolean) : Op()
+
         /** Lines pasted in the item at [position]: [count] items added after it, one change. */
         data class Paste(val position: Int, val count: Int, val children: Boolean) : Op()
 
@@ -150,6 +153,7 @@ class ListManagerFuzzTest : ListManagerTestBase() {
 
     private fun ListItem.describe(withId: Boolean) =
         "${if (withId) "$id:" else ""}$body${if (isChild) ">" else ""}${if (checked) "x" else ""}" +
+            (if (startedTimestamp != null) "~$startedTimestamp" else "") +
             if (children.isEmpty()) ""
             else children.joinToString(",", "[", "]") { if (withId) "${it.id}" else it.body }
 
@@ -271,7 +275,12 @@ class ListManagerFuzzTest : ListManagerTestBase() {
                 12 -> if (changeHistory.canUndo.value) return Op.Undo
                 13 -> if (changeHistory.canRedo.value) return Op.Redo
                 14 -> if (reopening) return Op.Reopen
-                else -> {}
+                else ->
+                    if (checkedSize > 0 && random.nextInt(3) == 0) {
+                        return Op.InProgress(random.nextInt(checkedSize), true)
+                    } else if (size > 0) {
+                        return Op.InProgress(random.nextInt(size), false)
+                    }
             }
         }
     }
@@ -351,6 +360,10 @@ class ListManagerFuzzTest : ListManagerTestBase() {
                 drag(op.from, op.to, op.indented)
             }
             is Op.CheckAll -> listManager.changeCheckedForAll(op.checked)
+            is Op.InProgress -> {
+                if (op.position >= (if (op.inChecked) checkedSize else size)) return false
+                listManager.cycleInProgress(op.position, inCheckedList = op.inChecked)
+            }
             is Op.Paste -> {
                 if (op.position >= size) return false
                 // As ListItemVH.checkListPasted, the text of the item itself left as it is

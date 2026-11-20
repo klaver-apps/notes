@@ -113,6 +113,7 @@ fichier : une référence « `CLAUDE.md`, section X » des documents de `archive
 | Si tu touches à…                                                                                   | Lire                                                                                             |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Tests instrumentés Android (`android/src/androidTest`, `connectedDebugAndroidTest`, Pixel 7)        | [android-tests-instrumentes](docs/agent/android-tests-instrumentes.md)                           |
+| Éditeur de listes Android (`EditListActivity`, liste qui recycle ses lignes, glisser, sondes)        | [android-editeur-listes](docs/agent/android-editeur-listes.md)                                   |
 | Lancer, compiler, capturer l'app PC ; Ardoise générée ; options de lancement                       | [desktop-commandes](docs/agent/desktop-commandes.md)                                             |
 | Règles et repères du PC : dossier d'essai, clé, codes de sortie, journal, Wayland, échelle, Ardoise, formats de la session (dates, heures, nombres) | [desktop-regles](docs/agent/desktop-regles.md) |
 | Base du PC (`NotesStorage`, `NotesWriter`), fichiers du dossier de données, clé, schéma            | [desktop-donnees](docs/agent/desktop-donnees.md)                                                 |

@@ -133,7 +133,12 @@ object SampleData {
                     items =
                         listOf(
                             NoteItem("Fruits et légumes"),
-                            NoteItem("Pommes", isChild = true),
+                            // In progress: a subtask (its task shown in progress), a task
+                            NoteItem(
+                                "Pommes",
+                                isChild = true,
+                                startedTimestamp = now - 20 * MINUTE,
+                            ),
                             NoteItem(
                                 "Carottes",
                                 checked = true,
@@ -141,7 +146,7 @@ object SampleData {
                                 checkedTimestamp = now - HOUR,
                             ),
                             NoteItem("Poireaux", isChild = true),
-                            NoteItem("Pain complet"),
+                            NoteItem("Pain complet", startedTimestamp = now - DAY),
                             NoteItem("Lait d'avoine", checked = true, checkedTimestamp = now - DAY),
                             NoteItem("Café en grains"),
                             NoteItem("Épicerie", collapsed = true),

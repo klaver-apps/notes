@@ -509,6 +509,7 @@ internal object AndroidJson {
                         isChild = item.boolean("isChild"),
                         checkedTimestamp = item.long("checkedTimestamp"),
                         collapsed = item.boolean("collapsed"),
+                        startedTimestamp = item.long("startedTimestamp"),
                     )
             } ?: return emptyList()
         val groups = ArrayList<MutableList<Pair<Int?, NoteItem>>>()
@@ -641,6 +642,7 @@ internal object AndroidJson {
                     put("order", order)
                     item.checkedTimestamp?.let { put("checkedTimestamp", it) }
                     if (item.collapsed) put("collapsed", true)
+                    item.startedTimestamp?.let { put("startedTimestamp", it) }
                 }
             )
         }

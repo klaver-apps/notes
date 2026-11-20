@@ -134,151 +134,163 @@
                 android:paddingBottom="?attr/actionBarSize"
                 >
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:id="@+id/ImageLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:layout_constraintTop_toTopOf="parent">
-
-                    <com.klaver.notes.presentation.view.misc.AspectRatioRecyclerView
-                        android:id="@+id/ImagePreview"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        app:layout_constraintTop_toTopOf="parent"
-                        />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/ImagePreviewPosition"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="false"
-                        android:stateListAnimator="@null"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Caption"
-                        android:visibility="visible"
-                        app:chipIcon="@drawable/add_images"
-                        app:chipStartPadding="@dimen/ardoise_space_2"
-                        app:layout_constraintEnd_toEndOf="@id/ImagePreview"
-                        app:layout_constraintTop_toTopOf="@id/ImagePreview"
-                        app:textStartPadding="2dp"
-                        android:layout_marginEnd="@dimen/ardoise_space_2"
-                        android:layout_marginTop="@dimen/ardoise_space_2"
-                        />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
-                    android:id="@+id/EnterTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@null"
-                    android:hint="@string/title"
-                    android:imeOptions="actionNext"
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:paddingStart="@dimen/ardoise_space_6"
-                    android:paddingTop="@dimen/ardoise_space_3"
-                    android:paddingEnd="@dimen/ardoise_space_6"
-                    android:paddingBottom="@dimen/ardoise_space_1"
-                    android:textAppearance="@style/TextAppearance.Ardoise.Title" />
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/ardoise_space_6"
-                    android:paddingEnd="@dimen/ardoise_space_6"
-                    android:paddingVertical="2dp">
-
-                    <androidx.constraintlayout.helper.widget.Flow
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        app:constraint_referenced_ids="Date,EditNoteReminderChip"
-                        app:flow_wrapMode="chain"
-                        app:flow_horizontalStyle="spread_inside"
-                        app:flow_horizontalBias="0"
-                        app:flow_horizontalGap="@dimen/ardoise_space_3"
-                        app:flow_verticalGap="@dimen/ardoise_space_1"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent" />
-
-                    <TextView
-                        android:id="@+id/Date"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/date"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
-                        android:textColor="?android:textColorHint"
-                        android:alpha="@fraction/alpha_secondary"
-                        android:maxLines="1"
-                        android:visibility="gone"
-                        tools:ignore="MissingConstraints" />
-
-                    <com.google.android.material.chip.Chip
-                        style="@style/ReminderChip"
-                        android:id="@+id/EditNoteReminderChip"
-                        tools:visibility="visible"
-                        tools:text="00/00/0000 00:00"
-                        tools:closeIconVisible="true"
-                        android:layout_marginVertical="@dimen/ardoise_space_1"
-                        tools:ignore="MissingConstraints" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/FilesPreview"
-                    android:paddingBottom="@dimen/ardoise_space_2"
-                    android:layout_marginStart="@dimen/ardoise_space_5"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    />
-
-                <!-- Lists only: progress of the checked items -->
-                <LinearLayout
-                    android:id="@+id/ListProgressLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/ardoise_space_6"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="@dimen/ardoise_space_6"
-                    android:visibility="gone">
-
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/ListProgress"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:importantForAccessibility="no"
-                        app:indicatorTrackGapSize="0dp"
-                        app:trackCornerRadius="2dp"
-                        app:trackStopIndicatorSize="0dp"
-                        app:trackThickness="4dp" />
-
-                    <TextView
-                        android:id="@+id/ListProgressText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Caption"
-                        android:textIsSelectable="false"
-                        tools:text="3 of 8" />
-                </LinearLayout>
-
                 <!--
-                    The bottom padding leaves room for the "Remove" button displayed below a
-                    label of the last row (36dp visible, 4dp under the label), see
-                    EditActivity.showRemoveLabelButton()
+                    Above the text of a note, or the items of a list: images, title, reminder, files,
+                    progress of a list, labels. In a list, the first row of its list (see
+                    EditListActivity)
                 -->
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/LabelGroup"
+                <LinearLayout
+                    android:id="@+id/NoteHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/ardoise_space_6"
-                    android:paddingTop="@dimen/ardoise_space_2"
-                    android:paddingEnd="@dimen/ardoise_space_6"
-                    android:paddingBottom="@dimen/ardoise_space_10"
-                    app:chipSpacingHorizontal="6dp"
-                    app:chipSpacingVertical="6dp" />
+                    android:orientation="vertical">
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:id="@+id/ImageLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:layout_constraintTop_toTopOf="parent">
+
+                        <com.klaver.notes.presentation.view.misc.AspectRatioRecyclerView
+                            android:id="@+id/ImagePreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            app:layout_constraintTop_toTopOf="parent"
+                            />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/ImagePreviewPosition"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:stateListAnimator="@null"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+                            android:visibility="visible"
+                            app:chipIcon="@drawable/add_images"
+                            app:chipStartPadding="@dimen/ardoise_space_2"
+                            app:layout_constraintEnd_toEndOf="@id/ImagePreview"
+                            app:layout_constraintTop_toTopOf="@id/ImagePreview"
+                            app:textStartPadding="2dp"
+                            android:layout_marginEnd="@dimen/ardoise_space_2"
+                            android:layout_marginTop="@dimen/ardoise_space_2"
+                            />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
+                        android:id="@+id/EnterTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@null"
+                        android:hint="@string/title"
+                        android:imeOptions="actionNext"
+                        android:inputType="textMultiLine|textCapSentences"
+                        android:paddingStart="@dimen/ardoise_space_6"
+                        android:paddingTop="@dimen/ardoise_space_3"
+                        android:paddingEnd="@dimen/ardoise_space_6"
+                        android:paddingBottom="@dimen/ardoise_space_1"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Title" />
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/ardoise_space_6"
+                        android:paddingEnd="@dimen/ardoise_space_6"
+                        android:paddingVertical="2dp">
+
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="Date,EditNoteReminderChip"
+                            app:flow_wrapMode="chain"
+                            app:flow_horizontalStyle="spread_inside"
+                            app:flow_horizontalBias="0"
+                            app:flow_horizontalGap="@dimen/ardoise_space_3"
+                            app:flow_verticalGap="@dimen/ardoise_space_1"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <TextView
+                            android:id="@+id/Date"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/date"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
+                            android:textColor="?android:textColorHint"
+                            android:alpha="@fraction/alpha_secondary"
+                            android:maxLines="1"
+                            android:visibility="gone"
+                            tools:ignore="MissingConstraints" />
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/ReminderChip"
+                            android:id="@+id/EditNoteReminderChip"
+                            tools:visibility="visible"
+                            tools:text="00/00/0000 00:00"
+                            tools:closeIconVisible="true"
+                            android:layout_marginVertical="@dimen/ardoise_space_1"
+                            tools:ignore="MissingConstraints" />
+
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/FilesPreview"
+                        android:paddingBottom="@dimen/ardoise_space_2"
+                        android:layout_marginStart="@dimen/ardoise_space_5"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        />
+
+                    <!-- Lists only: progress of the checked items -->
+                    <LinearLayout
+                        android:id="@+id/ListProgressLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/ardoise_space_6"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="@dimen/ardoise_space_6"
+                        android:visibility="gone">
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/ListProgress"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:importantForAccessibility="no"
+                            app:indicatorTrackGapSize="0dp"
+                            app:trackCornerRadius="2dp"
+                            app:trackStopIndicatorSize="0dp"
+                            app:trackThickness="4dp" />
+
+                        <TextView
+                            android:id="@+id/ListProgressText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+                            android:textIsSelectable="false"
+                            tools:text="3 of 8" />
+                    </LinearLayout>
+
+                    <!--
+                        The bottom padding leaves room for the "Remove" button displayed below a
+                        label of the last row (36dp visible, 4dp under the label), see
+                        EditActivity.showRemoveLabelButton()
+                    -->
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/LabelGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/ardoise_space_6"
+                        android:paddingTop="@dimen/ardoise_space_2"
+                        android:paddingEnd="@dimen/ardoise_space_6"
+                        android:paddingBottom="@dimen/ardoise_space_10"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
+                </LinearLayout>
 
                 <com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
                     android:id="@+id/EnterBody"
@@ -293,141 +305,144 @@
                     android:paddingEnd="@dimen/ardoise_space_6"
                     android:textAppearance="@style/TextAppearance.Ardoise.Body" />
 
-                <com.klaver.notes.presentation.view.misc.FirstScreenRecyclerView
-                    android:id="@+id/MainListView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clipToPadding="false"
-                    android:overScrollMode="never"
-                    android:paddingTop="@dimen/ardoise_space_1"
-                    android:paddingStart="@dimen/ardoise_space_2"
-                    android:paddingEnd="@dimen/ardoise_space_1"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-                <TextView
-                    android:id="@+id/AddItem"
-                    style="@style/TextView.Clickable"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:drawablePadding="@dimen/ardoise_space_3"
-                    android:gravity="center_vertical"
-                    android:minHeight="48dp"
-                    android:paddingStart="54dp"
-                    android:paddingTop="@dimen/ardoise_space_2"
-                    android:paddingEnd="@dimen/ardoise_space_5"
-                    android:paddingBottom="@dimen/ardoise_space_2"
-                    android:text="@string/add_item"
-                    android:textAppearance="@style/TextAppearance.Ardoise.Body"
-                    android:textColor="?attr/colorPrimary"
-                    android:textIsSelectable="false"
-                    app:drawableStartCompat="@drawable/add"
-                    app:drawableTint="?attr/colorControlNormal"/>
-
-                <!-- Collapsible section header of the checked items, see EditListActivity -->
+                <!-- Lists only: below their items, before the checked items (see EditListActivity) -->
                 <LinearLayout
-                    android:id="@+id/CheckedHeader"
+                    android:id="@+id/ListFooter"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_marginTop="@dimen/ardoise_space_2"
-                    android:layout_marginEnd="14dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="48dp"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/ardoise_space_2"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <ImageView
-                        android:id="@+id/CheckedHeaderChevron"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/chevron_right"
-                        app:tint="?attr/colorControlNormal"/>
+                    android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/CheckedHeaderText"
-                        android:layout_width="0dp"
+                        android:id="@+id/AddItem"
+                        style="@style/TextView.Clickable"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/ardoise_space_2"
-                        android:layout_weight="1"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
+                        android:drawablePadding="@dimen/ardoise_space_3"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:paddingStart="54dp"
+                        android:paddingTop="@dimen/ardoise_space_2"
+                        android:paddingEnd="@dimen/ardoise_space_5"
+                        android:paddingBottom="@dimen/ardoise_space_2"
+                        android:text="@string/add_item"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Body"
+                        android:textColor="?attr/colorPrimary"
                         android:textIsSelectable="false"
-                        tools:text="3 checked items" />
+                        app:drawableStartCompat="@drawable/add"
+                        app:drawableTint="?attr/colorControlNormal"/>
+
+                    <!-- Collapsible section header of the checked items, see EditListActivity -->
+                    <LinearLayout
+                        android:id="@+id/CheckedHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginTop="@dimen/ardoise_space_2"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/ardoise_space_2"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ImageView
+                            android:id="@+id/CheckedHeaderChevron"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/chevron_right"
+                            app:tint="?attr/colorControlNormal"/>
+
+                        <TextView
+                            android:id="@+id/CheckedHeaderText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/ardoise_space_2"
+                            android:layout_weight="1"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
+                            android:textIsSelectable="false"
+                            tools:text="3 checked items" />
+                    </LinearLayout>
+
+                    <!-- Actions on the checked items, visible when the section is expanded -->
+                    <LinearLayout
+                        android:id="@+id/CheckedActions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/ardoise_space_10"
+                        android:paddingEnd="14dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <TextView
+                            android:id="@+id/CheckedUncheckAll"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center"
+                            android:minHeight="40dp"
+                            android:paddingHorizontal="@dimen/ardoise_space_3"
+                            android:text="@string/uncheck_all"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Label"
+                            android:textIsSelectable="false" />
+
+                        <TextView
+                            android:id="@+id/CheckedDelete"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center"
+                            android:minHeight="40dp"
+                            android:paddingHorizontal="@dimen/ardoise_space_3"
+                            android:text="@string/delete_ellipsis"
+                            android:textAppearance="@style/TextAppearance.Ardoise.Label"
+                            android:textIsSelectable="false" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- Actions on the checked items, visible when the section is expanded -->
+                <!-- The recordings, at the end of the note (in a list, its last row) -->
                 <LinearLayout
-                    android:id="@+id/CheckedActions"
+                    android:id="@+id/AudioLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/ardoise_space_10"
-                    android:paddingEnd="14dp"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/CheckedUncheckAll"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/AudioHeader"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:gravity="center"
-                        android:minHeight="40dp"
-                        android:paddingHorizontal="@dimen/ardoise_space_3"
-                        android:text="@string/uncheck_all"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Label"
-                        android:textIsSelectable="false" />
+                        android:paddingStart="@dimen/ardoise_space_6"
+                        android:paddingTop="@dimen/ardoise_space_4"
+                        android:paddingEnd="@dimen/ardoise_space_6"
+                        android:paddingBottom="@dimen/ardoise_space_3"
+                        android:text="@string/audio_recordings"
+                        android:textAppearance="@style/TextAppearance.Ardoise.Label" />
 
-                    <TextView
-                        android:id="@+id/CheckedDelete"
-                        android:layout_width="wrap_content"
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/AudioRecyclerView"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:gravity="center"
-                        android:minHeight="40dp"
-                        android:paddingHorizontal="@dimen/ardoise_space_3"
-                        android:text="@string/delete_ellipsis"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Label"
-                        android:textIsSelectable="false" />
+                        android:overScrollMode="never"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
                 </LinearLayout>
-
-                <com.klaver.notes.presentation.view.misc.FirstScreenRecyclerView
-                    android:id="@+id/CheckedListView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    android:clipToPadding="false"
-                    android:overScrollMode="never"
-                    android:paddingTop="@dimen/ardoise_space_1"
-                    android:paddingStart="@dimen/ardoise_space_2"
-                    android:paddingEnd="@dimen/ardoise_space_1"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-                <TextView
-                    android:id="@+id/AudioHeader"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/ardoise_space_6"
-                    android:paddingTop="@dimen/ardoise_space_4"
-                    android:paddingEnd="@dimen/ardoise_space_6"
-                    android:paddingBottom="@dimen/ardoise_space_3"
-                    android:text="@string/audio_recordings"
-                    android:textAppearance="@style/TextAppearance.Ardoise.Label" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/AudioRecyclerView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:overScrollMode="never"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-
             </LinearLayout>
 
         </com.klaver.notes.presentation.view.misc.EditorScrollView>
+
+        <!--
+            Lists: the items, with the parts of the note around them as rows of their own (header,
+            "Add item" and the checked section, recordings), so that only the rows on screen are
+            created and laid out. See EditListActivity
+        -->
+        <com.klaver.notes.presentation.view.misc.EditorListView
+            android:id="@+id/MainListView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone" />
 
         <!-- Predefined note colors, revealed above the bottom bar by its color button -->
         <LinearLayout

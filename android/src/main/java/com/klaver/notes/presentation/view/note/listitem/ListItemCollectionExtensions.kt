@@ -6,6 +6,8 @@ import com.klaver.notes.data.model.deepCopy
 import com.klaver.notes.data.model.findChild
 import com.klaver.notes.data.model.plus
 import com.klaver.notes.data.model.shouldParentBeUnchecked
+import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.shownInProgressSince as sharedShownInProgressSince
 import com.klaver.notes.utils.filter
 import com.klaver.notes.utils.forEach
 import com.klaver.notes.utils.indices
@@ -163,6 +165,7 @@ private fun checkBrokenList(list: List<ListItem>) {
     list.forEach { listItem ->
         if (listItem.shouldParentBeUnchecked()) {
             listItem.checked = false
+            listItem.startedTimestamp = null
         }
     }
 }
@@ -373,15 +376,16 @@ fun MutableList<ListItem>.removeChildrenBelowPositionFromParent(
 }
 
 /**
- * Moves the checked children of this parent after the unchecked ones, the checked ones from the
- * most recently checked to the oldest ([ListItem.checkedTimestamp]): the last one checked comes
- * right after the unchecked ones.
+ * Sorts the children of this parent by their state: those in progress first (in their order), then
+ * the others not checked, then the checked ones from the most recently checked to the oldest
+ * ([ListItem.checkedTimestamp]): the last one checked comes right after the unchecked ones.
  *
  * @return true if the order of the children changed
  */
-fun ListItem.sortCheckedChildrenLast(): Boolean {
+fun ListItem.sortChildrenByState(): Boolean {
     val sorted =
-        children.filter { !it.checked } +
+        children.filter { it.inProgress } +
+            children.filter { !it.checked && !it.inProgress } +
             children.filter { it.checked }.sortedByDescending { it.checkedTimestamp ?: 0L }
     if (sorted.indices.all { sorted[it] === children[it] }) {
         return false
@@ -424,3 +428,13 @@ fun List<ListItem>.closingCheckedSubtasks(position: Int): IntRange? {
     }
     return first..last
 }
+
+/**
+ * For each item of this list as it is saved (flat, a task followed by its subtasks), since when it
+ * is shown in progress, `null` if it is not: a task also while one of its subtasks is, see
+ * [com.klaver.notes.shared.model.shownInProgressSince].
+ */
+fun List<ListItem>.shownInProgressSince(): List<Long?> = map {
+    NoteItem(it.body, it.checked, it.isChild, startedTimestamp = it.startedTimestamp)
+}
+    .sharedShownInProgressSince()

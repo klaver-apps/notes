@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,6 +82,7 @@ import com.klaver.notes.desktop.resources.empty_list
 import com.klaver.notes.desktop.resources.empty_note
 import com.klaver.notes.desktop.resources.images_count
 import com.klaver.notes.desktop.resources.item_checked_description
+import com.klaver.notes.desktop.resources.item_in_progress_description
 import com.klaver.notes.desktop.resources.item_unchecked_description
 import com.klaver.notes.desktop.resources.modified_date
 import com.klaver.notes.desktop.resources.more_items
@@ -91,6 +93,7 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.shownInProgressSince
 import com.klaver.notes.shared.reminder.ReminderTimes
 import java.text.DateFormat
 import java.util.Date
@@ -459,23 +462,27 @@ private fun CardList(
     ink: Color,
 ) {
     val items = note.cardItems()
+    // A task is shown in progress while one of its subtasks is
+    val inProgress = items.shownInProgressSince().map { it != null }
     val match =
         if (keyword.isEmpty()) -1
         else items.indexOfFirst { it.body.contains(keyword, ignoreCase = true) }
-    val shown: List<NoteItem> =
+    val shownIndexes: List<Int> =
         when {
             match >= 0 ->
-                items.subList(
-                    (match - SEARCH_SNIPPET_ITEMS).coerceAtLeast(0),
-                    (match + SEARCH_SNIPPET_ITEMS + 1).coerceAtMost(items.size),
-                )
-            options.maxItems < 1 && !hasTitle -> items.take(1)
-            else -> items.take(options.maxItems.coerceAtLeast(0))
+                ((match - SEARCH_SNIPPET_ITEMS).coerceAtLeast(0) until
+                        (match + SEARCH_SNIPPET_ITEMS + 1).coerceAtMost(items.size))
+                    .toList()
+            options.maxItems < 1 && !hasTitle -> items.indices.take(1)
+            else -> items.indices.take(options.maxItems.coerceAtLeast(0))
         }
+    val shown: List<NoteItem> = shownIndexes.map { items[it] }
     val styles = ArdoiseTheme.textStyles
     val secondary = ink.copy(alpha = SECONDARY_ALPHA)
     Column(verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1)) {
-        shown.forEach { item -> CardListItem(item, keyword, bodySize, ink) }
+        shownIndexes.forEach { index ->
+            CardListItem(items[index], inProgress[index], keyword, bodySize, ink)
+        }
         if (shown.isNotEmpty() && items.size > shown.size) {
             Text(
                 text =
@@ -494,11 +501,20 @@ private fun CardList(
 }
 
 @Composable
-private fun CardListItem(item: NoteItem, keyword: String, bodySize: Float, ink: Color) {
+private fun CardListItem(
+    item: NoteItem,
+    inProgress: Boolean,
+    keyword: String,
+    bodySize: Float,
+    ink: Color,
+) {
     val description =
         stringResource(
-            if (item.checked) Res.string.item_checked_description
-            else Res.string.item_unchecked_description,
+            when {
+                item.checked -> Res.string.item_checked_description
+                inProgress -> Res.string.item_in_progress_description
+                else -> Res.string.item_unchecked_description
+            },
             item.body,
         )
     Row(
@@ -510,7 +526,11 @@ private fun CardListItem(item: NoteItem, keyword: String, bodySize: Float, ink: 
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
     ) {
         Icon(
-            if (item.checked) ArdoiseIcons.CheckBox else ArdoiseIcons.CheckBoxOutlineBlank,
+            when {
+                item.checked -> ArdoiseIcons.CheckBox
+                inProgress -> ArdoiseIcons.CheckBoxInProgress
+                else -> ArdoiseIcons.CheckBoxOutlineBlank
+            },
             contentDescription = null,
             tint = ink,
             modifier = Modifier.size(ArdoiseDimens.iconXs),
@@ -521,6 +541,7 @@ private fun CardListItem(item: NoteItem, keyword: String, bodySize: Float, ink: 
                 ArdoiseTheme.textStyles.subtext.copy(
                     fontSize = bodySize.sp,
                     textDecoration = if (item.checked) TextDecoration.LineThrough else null,
+                    fontWeight = if (inProgress) FontWeight(IN_PROGRESS_WEIGHT) else null,
                 ),
             color = ink,
             maxLines = 1,
@@ -654,3 +675,6 @@ private val BADGE_ICON = 14.dp
 private val BADGE_GAP = 3.dp
 private val BADGE_PADDING_H = 6.dp
 private val BADGE_PADDING_V = 3.dp
+
+/** The text of an item in progress, as Android. */
+private const val IN_PROGRESS_WEIGHT = 600

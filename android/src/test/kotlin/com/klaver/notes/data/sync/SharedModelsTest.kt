@@ -73,7 +73,19 @@ class SharedModelsTest {
         isChild: Boolean = false,
         checkedTimestamp: Long? = if (checked) 1_000L + (order ?: 0) else null,
         collapsed: Boolean = false,
-    ) = ListItem(body, checked, isChild, order, mutableListOf(), -1, checkedTimestamp, collapsed)
+        startedTimestamp: Long? = null,
+    ) =
+        ListItem(
+            body,
+            checked,
+            isChild,
+            order,
+            mutableListOf(),
+            -1,
+            checkedTimestamp,
+            collapsed,
+            startedTimestamp,
+        )
 
     private val textNote =
         BaseNote(
@@ -120,8 +132,8 @@ class SharedModelsTest {
             items =
                 listOf(
                     item("Kitchen", 0, collapsed = true),
-                    item("Sink", 1, checked = true, isChild = true),
-                    item("Oven", 2, isChild = true),
+                    item("Sink", 1, checked = true, isChild = true, startedTimestamp = 700),
+                    item("Oven", 2, isChild = true, startedTimestamp = 800),
                     item("Garage", 3),
                 ),
         )
@@ -379,6 +391,7 @@ class SharedModelsTest {
                             isChild = index > 0 && nextInt(3) == 0,
                             checkedTimestamp = if (checked) nextLong(1, 5_000) else null,
                             collapsed = nextInt(4) == 0,
+                            startedTimestamp = if (nextInt(3) == 0) nextLong(0, 5_000) else null,
                         )
                     },
             images =

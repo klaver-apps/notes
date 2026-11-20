@@ -8,12 +8,12 @@ import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemsAdapter
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -66,7 +66,7 @@ class ListPasteUndoFuzzTest {
     }
 
     private fun RecyclerView.state(): List<String> {
-        val items = (adapter as ListItemAdapter).items
+        val items = itemsAdapter.items
         return items.map {
             "${if (it.isChild) "  " else ""}${if (it.checked) "[x] " else ""}${it.body}"
         }
@@ -106,8 +106,7 @@ class ListPasteUndoFuzzTest {
                 list.layout(0, 0, 1080, 4000)
                 val before = list.state()
                 val position = random.nextInt(items.size)
-                val editText =
-                    (list.findViewHolderForAdapterPosition(position) as ListItemVH).binding.EditText
+                val editText = list.itemRow(position)!!.binding.EditText
                 val body = editText.text.toString()
                 val start = random.nextInt(body.length + 1)
                 val end =

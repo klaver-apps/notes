@@ -103,6 +103,11 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
         BooleanPreference("showDateOnCards", preferences, false, R.string.show_date_on_cards)
     /** Date des cartes relative (« il y a 2 jours ») ou complète, au format du téléphone. */
     val cardDateRelative = BooleanPreference(CARD_DATE_RELATIVE_KEY, preferences, false)
+    /**
+     * Whether the hint about the state "in progress" of the items of a list (long press on a box)
+     * was shown: once per device, the first time an item is checked.
+     */
+    val listInProgressHintShown = BooleanPreference("listInProgressHintShown", preferences, false)
     val imagesHiddenInOverview =
         BooleanPreference(
             "imagesHiddenInOverview",
@@ -437,6 +442,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 labelTagsHiddenInOverview,
                 showDateOnCards,
                 cardDateRelative,
+                listInProgressHintShown,
                 imagesHiddenInOverview,
                 maxLabels,
                 backupsFolder,

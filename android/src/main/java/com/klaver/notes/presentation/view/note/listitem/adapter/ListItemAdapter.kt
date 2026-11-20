@@ -2,13 +2,13 @@ package com.klaver.notes.presentation.view.note.listitem.adapter
 
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
-import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.presentation.view.note.listitem.HighlightText
+import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
 import com.klaver.notes.presentation.view.note.listitem.ListManager
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.TextSizeSp
@@ -20,7 +20,6 @@ class ListItemAdapter(
     private val preferences: NotesPreferences,
     private val listManager: ListManager,
     private val isCheckedListAdapter: Boolean,
-    scrollView: NestedScrollView,
 ) : ListAdapter<ListItem, ListItemVH>(DIFF_CALLBACK), HighlightText {
 
     private val itemAdapterBase =
@@ -33,7 +32,6 @@ class ListItemAdapter(
                 preferences,
                 listManager,
                 isCheckedListAdapter,
-                scrollView,
             ) {
             override fun getItem(position: Int): ListItem = this@ListItemAdapter.getItem(position)
         }
@@ -82,6 +80,17 @@ class ListItemAdapter(
 
     override fun onViewAttachedToWindow(holder: ListItemVH) =
         itemAdapterBase.onViewAttachedToWindow(holder)
+
+    override fun onViewRecycled(holder: ListItemVH) = itemAdapterBase.onViewRecycled(holder)
+
+    /** Whether the row of the item at [position] is folded away: the list doesn't lay it out. */
+    internal fun isHidden(position: Int) = itemAdapterBase.isHidden(position)
+
+    /**
+     * The drag of the items: the room it adds around them, see [ListItemDragCallback.roomAbove].
+     */
+    internal val dragCallback: ListItemDragCallback
+        get() = itemAdapterBase.callback
 
     internal fun setBackgroundColor(@ColorInt color: Int) =
         itemAdapterBase.setBackgroundColor(color)

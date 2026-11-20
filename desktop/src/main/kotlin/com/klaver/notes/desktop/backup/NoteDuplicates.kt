@@ -91,6 +91,7 @@ class NoteDuplicates(private val storage: NotesStorage) {
                     add(item.checked)
                     add(item.isChild)
                     add(item.checkedTimestamp?.let { JsonPrimitive(it) } ?: JsonNull)
+                    add(item.startedTimestamp?.let { JsonPrimitive(it) } ?: JsonNull)
                 }
             }
         }

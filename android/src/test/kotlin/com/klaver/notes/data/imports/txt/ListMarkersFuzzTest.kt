@@ -11,17 +11,19 @@ import org.junit.Test
  * text file. Random texts, with and without markers, compared line by line with what the syntax
  * says: each line with text is one item, its marker ("- [ ]", "- [x]", "* [X]", "[ ]", "[✓]", "- ",
  * "* "), whole or not at all, is the only thing taken off it, only spaces and tabs make a subtask,
- * and only a box marked x, X or ✓ is checked. Unicode, CRLF, CR alone and mixed tabs included.
+ * only a box marked x, X or ✓ is checked, and a box marked / or ~ is in progress. Unicode, CRLF, CR
+ * alone and mixed tabs included.
  */
 class ListMarkersFuzzTest {
 
     /** What a line is, by the syntax, without the regex: `null` for a line without text. */
-    private fun expectedItem(line: String): Triple<String, Boolean, Boolean>? {
+    private fun expectedItem(line: String): Triple<String, Char, Boolean>? {
         val indent = line.takeWhile { it == ' ' || it == '\t' }
         val rest = line.drop(indent.length)
         fun endsMarker(index: Int) =
             index >= rest.length || rest[index] == ' ' || rest[index] == '\t'
-        var checked = false
+        // 'x' checked, '/' in progress, ' ' neither
+        var state = ' '
         var text = rest
         // A bullet before a box: "- [x] text", "*\t[ ] text"
         var boxStart = 0
@@ -34,18 +36,23 @@ class ListMarkersFuzzTest {
             listOf(boxStart, 0).distinct().firstOrNull { start ->
                 rest.length >= start + 3 &&
                     rest[start] == '[' &&
-                    rest[start + 1] in " xX✓" &&
+                    rest[start + 1] in " xX✓/~" &&
                     rest[start + 2] == ']' &&
                     endsMarker(start + 3)
             }
         if (box != null) {
-            checked = rest[box + 1] in "xX✓"
+            state =
+                when (rest[box + 1]) {
+                    in "xX✓" -> 'x'
+                    in "/~" -> '/'
+                    else -> ' '
+                }
             text = rest.drop(box + 3)
         } else if (rest.isNotEmpty() && rest[0] in "-*" && endsMarker(1)) {
             text = rest.drop(1)
         }
         if (text.isBlank()) return null
-        return Triple(text.trimStart(), checked, indent.isNotEmpty())
+        return Triple(text.trimStart(), state, indent.isNotEmpty())
     }
 
     private val pieces =
@@ -56,6 +63,10 @@ class ListMarkersFuzzTest {
             "* [x] ",
             "[ ] ",
             "[✓] ",
+            "[/] ",
+            "- [~] ",
+            "/",
+            "~",
             "[x]",
             "[x]y",
             "- ",
@@ -103,7 +114,9 @@ class ListMarkersFuzzTest {
     }
 
     private fun ListItem.describe() =
-        (if (isChild) "> " else "") + (if (checked) "[x] " else "[ ] ") + body
+        (if (isChild) "> " else "") +
+            (if (checked) "[x] " else if (inProgress) "[/] " else "[ ] ") +
+            body
 
     @Test
     fun `random texts give one item per line with text, only its marker taken off`() {
@@ -120,9 +133,7 @@ class ListMarkersFuzzTest {
                 text
                     .split("\r\n", "\n", "\r")
                     .mapNotNull { expectedItem(it) }
-                    .map { (body, checked, child) ->
-                        (if (child) "> " else "") + (if (checked) "[x] " else "[ ] ") + body
-                    }
+                    .map { (body, state, child) -> (if (child) "> " else "") + "[$state] " + body }
             val items = text.extractListItems(regex)
             val actual = items.map { it.describe() }
             if (actual != expected || items.map { it.order } != items.indices.toList()) {

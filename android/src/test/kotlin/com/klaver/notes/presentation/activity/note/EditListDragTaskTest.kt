@@ -10,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import androidx.core.view.children
-import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
@@ -22,12 +21,14 @@ import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
+import com.klaver.notes.presentation.view.note.listitem.positionInList
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRows
+import com.klaver.notes.test.itemsAdapter
 import java.time.Duration
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -111,33 +112,51 @@ class EditListDragTaskTest {
     private class Editor(val controller: ActivityController<EditListActivity>) {
         val activity: EditListActivity = controller.get()
         val list: RecyclerView = activity.findViewById(R.id.MainListView)
-        val scrollView: NestedScrollView = activity.findViewById(R.id.ScrollView)
         private val root: View = activity.window.decorView
-
-        fun holder(position: Int) = list.findViewHolderForAdapterPosition(position) as ListItemVH
 
         fun holder(body: String): ListItemVH =
             holderOrNull(body) ?: throw AssertionError("$body not laid out")
 
-        /** The row of [body], if laid out: a folded subtask after the last item shown isn't. */
+        /**
+         * The row of [body], if laid out: the list only lays out the rows on screen, never those of
+         * the items folded away.
+         */
         fun holderOrNull(body: String): ListItemVH? =
-            (0 until list.childCount)
-                .map { list.getChildViewHolder(list.getChildAt(it)) as ListItemVH }
-                .firstOrNull { it.binding.EditText.text.toString() == body }
+            list.itemRows().firstOrNull { it.binding.EditText.text.toString() == body }
 
-        fun item(body: String): ListItem =
-            (list.adapter as ListItemAdapter).items.first { it.body == body }
+        fun item(body: String): ListItem = list.itemsAdapter.items.first { it.body == body }
 
         /** The items of the list, a subtask with ">". */
         fun items(): List<String> =
-            (list.adapter as ListItemAdapter).items.map { (if (it.isChild) ">" else "") + it.body }
+            list.itemsAdapter.items.map { (if (it.isChild) ">" else "") + it.body }
 
-        /** The items as shown by their views, a subtask with ">". */
-        fun shown(): List<String> =
-            (0 until list.adapter!!.itemCount).map { position ->
-                val holder = holder(position)
-                (if (holder.boundIsChild) ">" else "") + holder.binding.EditText.text
+        /** The rows laid out show the items at their positions, a screen of them at least. */
+        fun assertRowsShowItems() {
+            val items = items()
+            val rows = list.itemRows()
+            assertTrue("rows laid out: ${rows.size}", rows.size >= minOf(items.size, 5))
+            rows.forEach { holder ->
+                val shown = (if (holder.boundIsChild) ">" else "") + holder.binding.EditText.text
+                assertEquals(items[holder.bindingAdapterPosition], shown)
             }
+        }
+
+        /** The room the drag adds above and below the items, see ListItemDragCallback. */
+        val roomAbove: Int
+            get() = list.itemsAdapter.dragCallback.roomAbove
+
+        val roomBelow: Int
+            get() = list.itemsAdapter.dragCallback.roomBelow
+
+        /** How far the list is scrolled from its top. */
+        val scrolled: Int
+            get() = list.computeVerticalScrollOffset()
+
+        /** Scrolls the list to its end. */
+        fun scrollToEnd() {
+            list.scrollToPosition(list.adapter!!.itemCount - 1)
+            frames()
+        }
 
         /** Draws the note as the screen does, each item too (see `EditListUnindentSubtaskTest`). */
         fun draw() {
@@ -161,10 +180,16 @@ class EditListDragTaskTest {
          * Scrolls the note so that the row of [body] is at [fraction] of the height of the view.
          */
         fun scrollRowTo(body: String, fraction: Float) {
+            if (holderOrNull(body) == null) {
+                val position = list.itemsAdapter.items.indexOfFirst { it.body == body }
+                list.scrollToPosition(list.positionInList(list.itemsAdapter, position))
+                frames()
+            }
             val location = IntArray(2)
-            scrollView.getLocationInWindow(location)
-            val target = location[1] + scrollView.height * fraction
-            scrollView.scrollBy(0, (rowTop(holder(body)) - target).toInt())
+            list.getLocationInWindow(location)
+            val target = location[1] + list.height * fraction
+            list.scrollBy(0, (rowTop(holder(body)) - target).toInt())
+            frames()
         }
 
         private var downTime = 0L
@@ -295,9 +320,14 @@ class EditListDragTaskTest {
     }
 
     private fun Editor.assertNothingFolded() {
-        (0 until list.adapter!!.itemCount).forEach { position ->
-            assertFalse("item $position folded", holder(position).collapsed)
-            assertTrue("item $position without height", holder(position).itemView.height > 0)
+        val adapter = list.itemsAdapter
+        (0 until adapter.itemCount).forEach { position ->
+            assertFalse("item $position folded away", adapter.isHidden(position))
+        }
+        list.itemRows().forEach { holder ->
+            val position = holder.bindingAdapterPosition
+            assertFalse("item $position folded", holder.collapsed)
+            assertTrue("item $position without height", holder.itemView.height > 0)
         }
     }
 
@@ -308,14 +338,12 @@ class EditListDragTaskTest {
             // As the user did: "Banque" low on the screen, "Marché" and its 18 subtasks above it,
             // more than the note can scroll back
             editor.scrollRowTo("Banque", 0.7f)
-            val paddingTop = editor.list.paddingTop
             val banque = editor.pickUp("Banque")
-            assertTrue("Article 1 folded", editor.holder("Article 1").collapsed)
+            assertTrue("Article 1 folded", editor.holderOrNull("Article 1")?.collapsed != false)
             editor.assertUnderFinger(banque, "picked up")
             editor.activity.window.decorView.captureRoboImage("$FOLDER/00_picked_up.png")
             // Room above the items, the note scrolled to its top
-            val roomAbove = editor.list.paddingTop - paddingTop
-            assertTrue(roomAbove > 0)
+            assertTrue(editor.roomAbove > 0)
 
             // It follows the finger, down then up
             editor.moveBy(banque.itemView.height / 3f)
@@ -326,16 +354,20 @@ class EditListDragTaskTest {
             // Over "Marché" (its subtasks folded under it), at the top of the list
             editor.moveBy(-banque.itemView.height.toFloat())
             editor.assertUnderFinger(banque, "moved up over Marché")
-            // Not in the room above the items
+            // Not in the room above the items: below the header of the note and the room
             editor.moveBy(-banque.itemView.height * 2f)
             val location = IntArray(2)
-            editor.list.getLocationInWindow(location)
-            assertTrue("in the room", editor.rowTop(banque) >= location[1] + roomAbove - 1)
+            editor.activity.findViewById<View>(R.id.NoteHeader).getLocationInWindow(location)
+            val header = editor.activity.findViewById<View>(R.id.NoteHeader)
+            assertTrue(
+                "in the room",
+                editor.rowTop(banque) >= location[1] + header.height + editor.roomAbove - 1,
+            )
             editor.release()
             editor.settle()
 
             assertEquals(listOf("Banque") + (ESSAI - "Banque"), editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
         } finally {
             editor.close()
@@ -347,8 +379,6 @@ class EditListDragTaskTest {
         val editor = open(insertList())
         try {
             editor.scrollRowTo("Banque", 0.7f)
-            val paddingTop = editor.list.paddingTop
-            val paddingBottom = editor.list.paddingBottom
             val place = editor.rowTop(editor.holder("Banque"))
             val banque = editor.pickUp("Banque")
             editor.moveBy(6f)
@@ -357,11 +387,11 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(ESSAI, editor.items())
-            assertEquals(ESSAI, editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
             // The list is as it was, the item back in its place on screen
-            assertEquals(paddingTop, editor.list.paddingTop)
-            assertEquals(paddingBottom, editor.list.paddingBottom)
+            assertEquals(0, editor.roomAbove)
+            assertEquals(0, editor.roomBelow)
             assertTrue(abs(editor.rowTop(banque) - place) <= 1)
         } finally {
             editor.close()
@@ -376,32 +406,32 @@ class EditListDragTaskTest {
             editor.scrollRowTo("Banque", 0.7f)
             val banque = editor.pickUp("Banque")
             val location = IntArray(2)
-            editor.scrollView.getLocationInWindow(location)
+            editor.list.getLocationInWindow(location)
             val top = location[1].toFloat()
-            val bottom = top + editor.scrollView.height
+            val bottom = top + editor.list.height
 
             // Down to the bottom of the view: the note scrolls
-            val scrollY = editor.scrollView.scrollY
+            val scrollY = editor.scrolled
             editor.moveBy(bottom - 20f - editor.fingerY)
             frames()
             editor.draw()
 
-            assertTrue("scrolled down", editor.scrollView.scrollY > scrollY)
+            assertTrue("scrolled down", editor.scrolled > scrollY)
 
             // Back to the middle of the view: it no longer does
-            editor.moveBy(top + editor.scrollView.height / 2f - editor.fingerY)
+            editor.moveBy(top + editor.list.height / 2f - editor.fingerY)
             editor.assertUnderFinger(banque, "in the middle")
-            val scrolled = editor.scrollView.scrollY
+            val scrolled = editor.scrolled
             frames()
             editor.moveBy(-2f)
             frames()
             editor.draw()
-            assertEquals("scrolled by itself", scrolled, editor.scrollView.scrollY)
+            assertEquals("scrolled by itself", scrolled, editor.scrolled)
             editor.assertUnderFinger(banque, "still in the middle")
             editor.release()
             editor.settle()
             editor.assertNothingFolded()
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
         } finally {
             editor.close()
         }
@@ -416,9 +446,8 @@ class EditListDragTaskTest {
         try {
             // At the bottom of the note: folded, the subtasks below "Banque" would make it shorter
             // than where it is scrolled to
-            editor.scrollView.fullScroll(View.FOCUS_DOWN)
-            frames()
-            assertTrue(editor.scrollView.scrollY > 0)
+            editor.scrollToEnd()
+            assertTrue(editor.scrolled > 0)
             val banque = editor.pickUp("Banque")
             assertTrue("Article 1 folded", editor.holderOrNull("Article 1")?.collapsed != false)
             editor.assertUnderFinger(banque, "picked up")
@@ -432,7 +461,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(tasks - "F" + listOf("Banque", "F", "Marché") + subtasks, editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
         } finally {
             editor.close()
@@ -478,7 +507,7 @@ class EditListDragTaskTest {
 
             val expected = listOf("Banque", "Poste", "Fromagerie", ">Comté", ">Brie")
             assertEquals(expected, editor.items())
-            assertEquals(expected, editor.shown())
+            editor.assertRowsShowItems()
             editor.assertFromagerie(folded = false)
             editor.assertFromagerieFoldsWithOneTap()
         } finally {
@@ -494,8 +523,7 @@ class EditListDragTaskTest {
             // The note scrolls back by all the height the subtasks free above "Poste": the list
             // gets shorter, the subtasks after the last item shown are left out of it once "Poste"
             // is dropped above them
-            editor.scrollView.fullScroll(View.FOCUS_DOWN)
-            frames()
+            editor.scrollToEnd()
             val poste = editor.pickUp("Poste")
             editor.assertUnderFinger(poste, "picked up")
             editor.moveBy(-poste.itemView.height * 0.9f)
@@ -504,7 +532,7 @@ class EditListDragTaskTest {
 
             val expected = tasks + listOf("Poste", "Fromagerie", ">Comté", ">Brie")
             assertEquals(expected, editor.items())
-            assertEquals(expected, editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
             editor.assertFromagerie(folded = false)
             editor.assertFromagerieFoldsWithOneTap()
@@ -530,7 +558,7 @@ class EditListDragTaskTest {
                 ESSAI - "Poste" - "Fromagerie" - ">Comté" - ">Brie" +
                     listOf("Poste", "Fromagerie", ">Comté", ">Brie")
             assertEquals(expected, editor.items())
-            assertEquals(expected, editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
             editor.assertFromagerie(folded = false)
             editor.assertFromagerieFoldsWithOneTap()
@@ -560,7 +588,7 @@ class EditListDragTaskTest {
 
             // After "Fromagerie" and its subtasks, a task, not the last subtask of "Fromagerie"
             assertEquals(banqueAfterFromagerie, editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
         } finally {
             editor.close()
@@ -587,7 +615,7 @@ class EditListDragTaskTest {
                 ESSAI - "Poste" - "Fromagerie" - ">Comté" - ">Brie" +
                     listOf("Poste", "Fromagerie", ">Comté", ">Brie")
             assertEquals(expected, editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
         } finally {
             editor.close()
@@ -611,7 +639,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(ESSAI, editor.items())
-            assertEquals(ESSAI, editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
         } finally {
             editor.close()
@@ -638,7 +666,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(banqueAfterFromagerie, editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
         } finally {
             editor.close()
         }
@@ -681,7 +709,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(mixed, editor.items())
-            assertEquals(mixed, editor.shown())
+            editor.assertRowsShowItems()
         } finally {
             editor.close()
         }
@@ -710,7 +738,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(mixed, editor.items())
-            assertEquals(mixed, editor.shown())
+            editor.assertRowsShowItems()
         } finally {
             editor.close()
         }
@@ -731,7 +759,7 @@ class EditListDragTaskTest {
 
             val expected = listOf("Marché", "Banque", "Poste", long)
             assertEquals(expected, editor.items())
-            assertEquals(expected, editor.shown())
+            editor.assertRowsShowItems()
         } finally {
             editor.close()
         }
@@ -758,7 +786,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(banqueInMarche, editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
             editor.assertNothingFolded()
         } finally {
             editor.close()
@@ -774,7 +802,7 @@ class EditListDragTaskTest {
             editor.settle()
 
             assertEquals(banqueInMarche, editor.items())
-            assertEquals(editor.items(), editor.shown())
+            editor.assertRowsShowItems()
         } finally {
             editor.close()
         }

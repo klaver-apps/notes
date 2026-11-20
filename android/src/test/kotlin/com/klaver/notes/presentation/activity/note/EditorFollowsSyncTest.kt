@@ -14,8 +14,6 @@ import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.sync.AndroidSyncStore
 import com.klaver.notes.data.sync.NotesBeingEdited
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
@@ -23,6 +21,8 @@ import com.klaver.notes.shared.sync.engine.Outgoing
 import com.klaver.notes.shared.sync.engine.SyncSession
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
+import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemsAdapter
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -211,8 +211,7 @@ class EditorFollowsSyncTest {
 
     private fun EditListActivity.items(): List<String> {
         val adapter =
-            findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView).adapter
-                as ListItemAdapter
+            findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView).itemsAdapter
         return adapter.items.map { (if (it.checked) "x " else "") + it.body }
     }
 
@@ -369,11 +368,7 @@ class EditorFollowsSyncTest {
         // Written then: saved with the rest, on both devices
         val list =
             activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView)
-        (list.findViewHolderForAdapterPosition(3) as ListItemVH)
-            .binding
-            .EditText
-            .text!!
-            .append("Sel")
+        list.itemRow(3)!!.binding.EditText.text!!.append("Sel")
         idle()
         later(6_000)
         synchronise()
@@ -559,7 +554,7 @@ class EditorFollowsSyncTest {
         // "Lait" checked on the phone, not saved yet: what the computer sends waits
         val list =
             activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.MainListView)
-        (list.findViewHolderForAdapterPosition(0) as ListItemVH).binding.CheckBox.performClick()
+        list.itemRow(0)!!.binding.CheckBox.performClick()
         idle()
         assertTrue("changed: held until saved", id in NotesBeingEdited)
         onComputer(identity) {

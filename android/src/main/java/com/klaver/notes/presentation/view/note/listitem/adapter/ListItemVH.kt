@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
 import android.view.HapticFeedbackConstants
@@ -22,8 +23,10 @@ import android.widget.TextView
 import android.widget.TextView.INVISIBLE
 import android.widget.TextView.VISIBLE
 import androidx.annotation.ColorInt
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -33,6 +36,7 @@ import cn.leaqi.drawer.SwipeDrawer.DIRECTION_LEFT
 import cn.leaqi.drawer.SwipeDrawer.STATE_CLOSE
 import cn.leaqi.drawer.SwipeDrawer.STATE_OPEN
 import com.google.android.material.R as MaterialR
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.shape.AbsoluteCornerSize
 import com.google.android.material.shape.CornerSize
 import com.google.android.material.shape.MaterialShapeDrawable
@@ -59,10 +63,12 @@ import com.klaver.notes.presentation.view.misc.EditTextAutoClearFocus
 import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
 import com.klaver.notes.presentation.view.note.listitem.ListManager
 import com.klaver.notes.presentation.view.note.listitem.firstBodyOrEmptyString
+import com.klaver.notes.presentation.view.note.listitem.inProgressSinceText
 import com.klaver.notes.presentation.viewmodel.preference.ListItemSort
 import com.klaver.notes.presentation.viewmodel.preference.editBodySize
 import com.klaver.notes.presentation.viewmodel.preference.isAutoSortChecked
 import com.klaver.notes.presentation.withAlpha
+import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.changehistory.EditTextState
 import com.klaver.notes.utils.copyToClipBoard
 import com.klaver.notes.utils.textMaxLengthFilter
@@ -104,15 +110,16 @@ class ListItemVH(
         // Dragged from the zone around the handle, by the list: see isInDragZone
 
         binding.FoldSubtasks.setOnClickListener {
-            if (absoluteAdapterPosition != NO_POSITION) {
-                onToggleSubtasks(absoluteAdapterPosition)
+            Probe.log("UI: fold subtasks of $bindingAdapterPosition")
+            if (bindingAdapterPosition != NO_POSITION) {
+                onToggleSubtasks(bindingAdapterPosition)
             }
         }
 
         binding.SwipeLayout.setOnDrawerChange { view, state, progress ->
             when (state) {
-                STATE_OPEN -> listManager.changeIsChild(absoluteAdapterPosition, true)
-                STATE_CLOSE -> listManager.changeIsChild(absoluteAdapterPosition, false)
+                STATE_OPEN -> listManager.changeIsChild(bindingAdapterPosition, true)
+                STATE_CLOSE -> listManager.changeIsChild(bindingAdapterPosition, false)
             }
         }
     }
@@ -229,9 +236,15 @@ class ListItemVH(
             } else controlsColor
         binding.CheckBox.buttonTintList =
             ColorStateList(
-                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(checkedColor, controlsColor.withAlpha(0.72f)),
+                arrayOf(
+                    intArrayOf(android.R.attr.state_checked),
+                    // In progress: the half box, see showInProgressBox
+                    intArrayOf(MaterialR.attr.state_indeterminate),
+                    intArrayOf(),
+                ),
+                intArrayOf(checkedColor, checkedColor, controlsColor.withAlpha(0.72f)),
             )
+        binding.InProgressSince.setTextColor(checkedColor)
         binding.Delete.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         binding.DragHandle.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
         binding.FoldSubtasks.imageTintList = ColorStateList.valueOf(controlsColor.withAlpha(0.72f))
@@ -267,9 +280,10 @@ class ListItemVH(
             ?: (binding.AddSubtaskStub.inflate() as TextView).also { view ->
                 addSubtask = view
                 view.setOnClickListener {
-                    if (absoluteAdapterPosition != NO_POSITION) {
+                    Probe.log("UI: add subtask after $bindingAdapterPosition")
+                    if (bindingAdapterPosition != NO_POSITION) {
                         // After this last subtask: the new item is a subtask of the same task
-                        listManager.add(absoluteAdapterPosition + 1)
+                        listManager.add(bindingAdapterPosition + 1)
                     }
                 }
                 // Not bound yet: bind() colors it
@@ -304,14 +318,16 @@ class ListItemVH(
                 ->
                 checkedSubtasks = header
                 header.CheckedSubtasksAdd.root.setOnClickListener {
-                    if (absoluteAdapterPosition != NO_POSITION) {
+                    Probe.log("UI: add subtask before the checked ones at $bindingAdapterPosition")
+                    if (bindingAdapterPosition != NO_POSITION) {
                         // Before this first checked subtask: an unchecked subtask of the same task
-                        listManager.add(absoluteAdapterPosition)
+                        listManager.add(bindingAdapterPosition)
                     }
                 }
                 header.CheckedSubtasksToggle.setOnClickListener {
-                    if (absoluteAdapterPosition != NO_POSITION) {
-                        onToggleCheckedSubtasks(absoluteAdapterPosition)
+                    Probe.log("UI: fold checked subtasks at $bindingAdapterPosition")
+                    if (bindingAdapterPosition != NO_POSITION) {
+                        onToggleCheckedSubtasks(bindingAdapterPosition)
                     }
                 }
                 // Not bound yet: bind() colors it
@@ -702,7 +718,8 @@ class ListItemVH(
     /**
      * Folds the item away (no height, transparent) while its parent is dragged, or unfolds it once
      * dropped, fading in when [fadeIn]. The height changes at once: animating it would lay out the
-     * whole list on every frame, the views below slide instead (see [ListItemDragCallback]).
+     * list on every frame, the views below slide instead (see [ListItemDragCallback]). Folded away,
+     * the list leaves its row out at its next layout (see `EditorLayoutManager`).
      */
     fun setCollapsed(collapsed: Boolean, fadeIn: Boolean = false) {
         this.collapsed = collapsed
@@ -749,14 +766,28 @@ class ListItemVH(
                     else -> INVISIBLE
                 }
             setOnClickListener {
-                listManager.delete(absoluteAdapterPosition, inCheckedList = inCheckedList)
+                Probe.log("UI: delete $bindingAdapterPosition (checked list $inCheckedList)")
+                listManager.delete(bindingAdapterPosition, inCheckedList = inCheckedList)
             }
             contentDescription = "Delete$position"
         }
     }
 
+    /** The typeface of the text of the items, and the one of an item in progress (weight 600). */
+    private val normalTypeface by lazy { binding.EditText.typeface }
+    private val inProgressTypeface by lazy {
+        Typeface.create(normalTypeface, IN_PROGRESS_WEIGHT, false)
+    }
+
     private fun updateEditText(item: ListItem, position: Int, viewMode: NoteViewMode) {
+        val since = item.shownInProgressSince
+        binding.InProgressSince.apply {
+            val text = since?.let { context.inProgressSinceText(it) }
+            this.text = text
+            visibility = if (text != null) VISIBLE else GONE
+        }
         binding.EditText.apply {
+            typeface = if (since != null) inProgressTypeface else normalTypeface
             setText(item.body)
             paintFlags =
                 if (item.checked) {
@@ -782,9 +813,9 @@ class ListItemVH(
                 }
                 NoteViewMode.READ_ONLY -> {
                     setOnClickListener {
-                        if (absoluteAdapterPosition != NO_POSITION) {
+                        if (bindingAdapterPosition != NO_POSITION) {
                             listManager.changeChecked(
-                                absoluteAdapterPosition,
+                                bindingAdapterPosition,
                                 !item.checked,
                                 inCheckedList,
                             )
@@ -812,7 +843,7 @@ class ListItemVH(
                     // last
                     // unchecked item but always re-adds a new item
                     listManager.delete(
-                        absoluteAdapterPosition,
+                        bindingAdapterPosition,
                         inCheckedList = inCheckedList,
                         force = false,
                     )
@@ -828,19 +859,92 @@ class ListItemVH(
     private fun updateCheckBox(item: ListItem, position: Int) {
         if (checkBoxListener == null) {
             checkBoxListener = OnCheckedChangeListener { _, isChecked ->
+                Probe.log(
+                    "UI: box of $bindingAdapterPosition -> $isChecked (checked list $inCheckedList)"
+                )
                 binding.CheckBox.setOnCheckedChangeListener(null)
-                if (absoluteAdapterPosition != NO_POSITION) {
-                    listManager.changeChecked(absoluteAdapterPosition, isChecked, inCheckedList)
+                if (bindingAdapterPosition != NO_POSITION) {
+                    listManager.changeChecked(bindingAdapterPosition, isChecked, inCheckedList)
                 }
                 binding.CheckBox.setOnCheckedChangeListener(checkBoxListener)
             }
         }
+        val inProgress = item.shownInProgressSince != null
         binding.CheckBox.apply {
             setOnCheckedChangeListener(null)
-            isChecked = item.checked
+            // In progress: indeterminate, a touch checks it
+            checkedState =
+                when {
+                    item.checked -> MaterialCheckBox.STATE_CHECKED
+                    inProgress -> MaterialCheckBox.STATE_INDETERMINATE
+                    else -> MaterialCheckBox.STATE_UNCHECKED
+                }
+            showInProgressBox(inProgress)
+            stateDescription =
+                if (inProgress) context.getString(R.string.list_item_in_progress) else null
             setOnCheckedChangeListener(checkBoxListener)
             contentDescription = "CheckBox$position"
+            // Not started ⇄ in progress, checked → not started (the long press vibrates)
+            setOnLongClickListener {
+                Probe.log("UI: long press on the box of $bindingAdapterPosition")
+                if (bindingAdapterPosition != NO_POSITION) {
+                    Probe.time("cycleInProgress (${listManager.adapter.itemCount} items)") {
+                        listManager.cycleInProgress(bindingAdapterPosition, inCheckedList)
+                    }
+                }
+                true
+            }
         }
+        updateInProgressAction(item)
+    }
+
+    /** The defaults of the check box, given back once it no longer shows the half box. */
+    private var defaultButton: Drawable? = null
+    private var defaultButtonIcon: Drawable? = null
+    private var showingInProgressBox = false
+
+    /**
+     * The half box of an item in progress in place of the box of Material, whose indeterminate
+     * state shows a dash: tinted as checked (state indeterminate, see [updateColors]).
+     */
+    private fun showInProgressBox(show: Boolean) {
+        val box = binding.CheckBox
+        if (show == showingInProgressBox) return
+        if (show) {
+            defaultButton = box.buttonDrawable
+            defaultButtonIcon = box.buttonIconDrawable
+            box.buttonDrawable =
+                AppCompatResources.getDrawable(
+                    box.context,
+                    R.drawable.ardoise_ic_check_box_in_progress,
+                )
+            box.buttonIconDrawable = null
+        } else {
+            box.buttonDrawable = defaultButton
+            box.buttonIconDrawable = defaultButtonIcon
+        }
+        showingInProgressBox = show
+    }
+
+    private var inProgressActionId: Int? = null
+
+    /**
+     * The action of the long press for the screen readers: "Mark in progress" on an item not
+     * started, "Set back to to do" on an item in progress or checked.
+     */
+    private fun updateInProgressAction(item: ListItem) {
+        val box = binding.CheckBox
+        inProgressActionId?.let { ViewCompat.removeAccessibilityAction(box, it) }
+        val label =
+            if (item.checked || item.startedTimestamp != null) R.string.mark_not_started
+            else R.string.mark_in_progress
+        inProgressActionId =
+            ViewCompat.addAccessibilityAction(box, box.context.getString(label)) { _, _ ->
+                if (bindingAdapterPosition != NO_POSITION) {
+                    listManager.cycleInProgress(bindingAdapterPosition, inCheckedList)
+                }
+                true
+            }
     }
 
     /** Whether the item is indented (child), i.e. its left drawer is open. */
@@ -890,7 +994,7 @@ class ListItemVH(
                     if (items.isNotEmpty()) {
                         pasted = true
                         listManager.startBatchChange(start)
-                        val position = absoluteAdapterPosition
+                        val position = bindingAdapterPosition
                         // What the item had before and after the place of the paste is kept, as
                         // in a text editor: the first line pasted follows the text before, the
                         // text after follows the last line pasted
@@ -940,6 +1044,9 @@ class ListItemVH(
     }
 
     companion object {
+        /** Weight of the text of an item in progress. */
+        private const val IN_PROGRESS_WEIGHT = 600
+
         /** Ardoise: an item restored or moved is highlighted for 1 s in all. */
         private const val DROP_HIGHLIGHT_HOLD = 700L
         private const val DROP_HIGHLIGHT_FADE = 300L

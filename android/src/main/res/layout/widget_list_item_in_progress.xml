@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An item in progress in the widget: a check box of a RemoteViews can't show the half box, an
+     image does (WidgetFactory). Laid out as the check box of widget_list_item. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/LinearLayout"
+  android:layout_height="wrap_content"
+  android:layout_width="match_parent"
+  android:orientation="horizontal"
+  android:layout_marginStart="@dimen/ardoise_space_3"
+  android:layout_marginEnd="@dimen/ardoise_space_4"
+  android:paddingStart="@dimen/ardoise_space_1"
+  android:paddingTop="@dimen/ardoise_space_2"
+  android:paddingEnd="0dp"
+  android:paddingBottom="@dimen/ardoise_space_2"
+  android:background="?android:attr/selectableItemBackground"
+  android:theme="@style/AppTheme">
+<ImageView
+    android:id="@+id/InProgressBox"
+    android:layout_width="32dp"
+    android:layout_height="24dp"
+    android:layout_gravity="center_vertical"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/ardoise_ic_check_box_in_progress" />
+<TextView
+    android:id="@+id/CheckBox"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:paddingStart="4dp"
+    android:textAlignment="textStart"
+    android:textAppearance="@style/TextAppearance.Ardoise.Subtext"
+    android:textFontWeight="600" />
+</LinearLayout>

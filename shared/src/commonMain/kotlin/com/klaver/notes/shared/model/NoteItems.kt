@@ -65,3 +65,36 @@ fun List<NoteItem>.storedLayout(
         }
     return (unchecked + sortedChecked).flatten()
 }
+
+/**
+ * Since when an item is shown in progress, `null` if it is not shown so. A checked item is not;
+ * otherwise an item is in progress if it is started ([started], its own
+ * [NoteItem.startedTimestamp]), and a task also while one of its subtasks is ([startedSubtasks],
+ * the times of its subtasks in progress; nothing is saved on the task for them). The time is the
+ * earliest known one, `0` if none is known (imported text).
+ */
+fun shownInProgressSince(checked: Boolean, started: Long?, startedSubtasks: List<Long>): Long? {
+    if (checked) return null
+    val starts = listOfNotNull(started) + startedSubtasks
+    if (starts.isEmpty()) return null
+    return starts.filter { it > 0 }.minOrNull() ?: 0
+}
+
+/**
+ * For each item of this list, since when it is shown in progress, `null` if it is not: see
+ * [shownInProgressSince]. A task is shown in progress while one of its subtasks is.
+ */
+fun List<NoteItem>.shownInProgressSince(): List<Long?> {
+    val items = normalized()
+    return items.mapIndexed { index, item ->
+        val subtasks = ArrayList<Long>()
+        if (!item.isChild) {
+            var next = index + 1
+            while (next < items.size && items[next].isChild) {
+                val subtask = items[next++]
+                if (subtask.inProgress) subtasks.add(subtask.startedTimestamp!!)
+            }
+        }
+        shownInProgressSince(item.checked, item.startedTimestamp, subtasks)
+    }
+}

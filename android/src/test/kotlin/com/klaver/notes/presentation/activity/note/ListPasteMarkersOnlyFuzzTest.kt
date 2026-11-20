@@ -8,12 +8,12 @@ import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemAdapter
-import com.klaver.notes.presentation.view.note.listitem.adapter.ListItemVH
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
+import com.klaver.notes.test.itemRow
+import com.klaver.notes.test.itemsAdapter
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -117,9 +117,9 @@ class ListPasteMarkersOnlyFuzzTest {
                 repeat(random.nextInt(1, 3)) {
                     list.measure(0, 0)
                     list.layout(0, 0, 1080, 4000)
-                    val adapter = list.adapter as ListItemAdapter
+                    val adapter = list.itemsAdapter
                     val position = random.nextInt(adapter.items.size)
-                    val holder = list.findViewHolderForAdapterPosition(position) as ListItemVH
+                    val holder = list.itemRow(position)!!
                     val editText = holder.binding.EditText
                     val text = editText.text!!
                     val a = random.nextInt(text.length + 1)
@@ -134,15 +134,11 @@ class ListPasteMarkersOnlyFuzzTest {
                 }
                 list.measure(0, 0)
                 list.layout(0, 0, 1080, 4000)
-                val adapter = list.adapter as ListItemAdapter
+                val adapter = list.itemsAdapter
                 val shown = adapter.items.map { it.body }
                 val inViews =
                     adapter.items.indices.mapNotNull { position ->
-                        (list.findViewHolderForAdapterPosition(position) as? ListItemVH)
-                            ?.binding
-                            ?.EditText
-                            ?.text
-                            ?.toString()
+                        list.itemRow(position)?.binding?.EditText?.text?.toString()
                     }
                 val case = "seed $seed ${bodies}: ${pastes.joinToString(" ; ")}"
                 if (inViews.size == shown.size && inViews != shown) {

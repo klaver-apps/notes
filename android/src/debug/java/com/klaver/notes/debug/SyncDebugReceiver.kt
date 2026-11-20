@@ -78,21 +78,22 @@ import org.koin.core.component.inject
  * file (type `mime`), `synth-audio` = seconds of a tone of `hz` Hz (440 by default) recorded by the
  * encoder of the phone (AAC in MPEG-4, as `MediaRecorder`), `hidden` = true, `pinned` = true,
  * `folder` = NOTES, ARCHIVED or DELETED, `list` = true for a list whose items are the lines of
- * `body` (">" before a line: a subtask, then "[x] ": checked), `reminder-at` = a reminder at this
- * date in milliseconds, its alarm set as the editor sets it), `probe-audio` (`id`: each recording
- * of the note read by `MediaMetadataRetriever` and prepared by `MediaPlayer`, as the player of the
- * app does: its length, or the error), `update` (`id` = identity of the note, then what changes:
- * `title`, `body`, `items` = the lines of a list as `body` of `create`, `folder`, `hidden`,
- * `pinned`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good, with its files),
- * `label` (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` / `edit-end`
- * (`id`: the note is held, as by an editor with changes not saved yet), `open` (`id`: opens the
- * note in its editor, as a touch on its card; Notes must be on screen), `sync` (synchronises once,
- * as the periodic job does), `job` (has WorkManager run the job of the synchronisation now), `dump`
- * (everything, as JSON), `status`, `pair` (`host`, optional `port`: pairs with the computer there,
- * accepted on this side), `unpair` (forgets every paired device, or only the device `id`),
- * `backup-export` (`file`: "Back up now" to this file of `files/sync-debug/`, optional `password`)
- * and `backup-restore` (`file`: "Restore a backup" from this file of `files/sync-debug/`, optional
- * `password`, `duplicates` = false to restore the notes the phone has already).
+ * `body` (">" before a line: a subtask, then "[x] ": checked or "[/] ": in progress), `reminder-at`
+ * = a reminder at this date in milliseconds, its alarm set as the editor sets it), `probe-audio`
+ * (`id`: each recording of the note read by `MediaMetadataRetriever` and prepared by `MediaPlayer`,
+ * as the player of the app does: its length, or the error), `update` (`id` = identity of the note,
+ * then what changes: `title`, `body`, `items` = the lines of a list as `body` of `create`,
+ * `folder`, `hidden`, `pinned`), `append` (`id`, `body`: a line added), `bin`, `delete` (for good,
+ * with its files), `label` (adds the label `label`), `rename-label` (`label`, `to`), `edit-begin` /
+ * `edit-end` (`id`: the note is held, as by an editor with changes not saved yet), `open` (`id`:
+ * opens the note in its editor, as a touch on its card; Notes must be on screen), `sync`
+ * (synchronises once, as the periodic job does), `job` (has WorkManager run the job of the
+ * synchronisation now), `dump` (everything, as JSON), `status`, `pair` (`host`, optional `port`:
+ * pairs with the computer there, accepted on this side), `unpair` (forgets every paired device, or
+ * only the device `id`), `backup-export` (`file`: "Back up now" to this file of
+ * `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a backup" from
+ * this file of `files/sync-debug/`, optional `password`, `duplicates` = false to restore the notes
+ * the phone has already).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -514,21 +515,24 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         SyncDebugFiles.resolve(File(app.filesDir, DIRECTORY).apply { mkdirs() }, name)
 
     /**
-     * The items of a list from lines: ">" before a line makes it a subtask, then "[x] " checks it,
-     * in the order of the lines (the order the list is stored in).
+     * The items of a list from lines: ">" before a line makes it a subtask, then "[x] " checks it
+     * and "[/] " starts it (in progress since [now]), in the order of the lines (the order the list
+     * is stored in).
      */
     private fun listItems(lines: String, now: Long): List<ListItem> =
         lines.split("\n").mapIndexed { index, line ->
             val isChild = line.startsWith(">")
             val rest = line.removePrefix(">")
             val checked = rest.startsWith("[x] ")
+            val started = rest.startsWith("[/] ")
             ListItem(
-                rest.removePrefix("[x] "),
+                rest.removePrefix("[x] ").removePrefix("[/] "),
                 checked,
                 isChild,
                 index,
                 mutableListOf(),
                 checkedTimestamp = if (checked) now else null,
+                startedTimestamp = if (started) now else null,
             )
         }
 

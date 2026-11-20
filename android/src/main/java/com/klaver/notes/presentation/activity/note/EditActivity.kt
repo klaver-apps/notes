@@ -102,12 +102,12 @@ import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.presentation.viewmodel.preference.displaySmallerSize
 import com.klaver.notes.presentation.viewmodel.preference.editBodySize
 import com.klaver.notes.presentation.viewmodel.preference.editTitleSize
-import com.klaver.notes.presentation.viewmodel.preference.isAutoSortChecked
 import com.klaver.notes.presentation.viewmodel.preference.systemTimeFormat
 import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.presentation.withAlpha
 import com.klaver.notes.presentation.withAlphaOver
 import com.klaver.notes.utils.FileError
+import com.klaver.notes.utils.Probe
 import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.changeStatusAndNavigationBarColor
 import com.klaver.notes.utils.changehistory.ChangeHistory
@@ -274,6 +274,8 @@ abstract class EditActivity(private val type: Type) :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Debug builds: what blocks the screen of the editor (logcat NotesProbe)
+        Probe.install(this)
         actionHandler.setupActivityResultLaunchers()
         inputMethodManager =
             ContextCompat.getSystemService(baseContext, InputMethodManager::class.java)
@@ -390,7 +392,7 @@ abstract class EditActivity(private val type: Type) :
         if (initListeners) setupListeners()
         setStateFromModel(savedInstanceState)
         if (initListeners) configureUI()
-        binding.ScrollView.visibility = VISIBLE
+        contentScroller.visibility = VISIBLE
         setupEditNoteReminderChip()
         isNoteLoaded = true
         if (unreadable) {
@@ -644,8 +646,26 @@ abstract class EditActivity(private val type: Type) :
      * the cursor is visible instead of hidden behind the keyboard.
      */
     private fun scrollToCursorAfterLayout() {
-        binding.ScrollView.doOnNextLayout { scrollToCursor() }
+        contentScroller.doOnNextLayout { scrollToCursor() }
     }
+
+    /**
+     * The view that scrolls the content of the note: the scroll view of a note, the list of a list
+     * (see [EditListActivity]).
+     */
+    protected open val contentScroller: View
+        get() = binding.ScrollView
+
+    /** The views of the content whose controls take the colors of the note, see [setColor]. */
+    protected open val contentParts: List<View>
+        get() = listOf(binding.ScrollView)
+
+    /**
+     * Top of [ActivityEditBinding.NoteHeader] (title, progress of a list...) from the top of the
+     * visible area of the content: negative once scrolled up out of view. Null while not laid out.
+     */
+    protected open fun noteHeaderTop(): Int? =
+        binding.ContentLayout.top + binding.NoteHeader.top - binding.ScrollView.scrollY
 
     /** Scrolls the cursor into view, or the start of the selected text. */
     private fun scrollToCursor() {
@@ -824,7 +844,10 @@ abstract class EditActivity(private val type: Type) :
             ChangeHistory().apply {
                 canUndo.collectIn(this@EditActivity) { canUndo -> undo?.isEnabled = canUndo }
                 canRedo.collectIn(this@EditActivity) { canRedo -> redo?.isEnabled = canRedo }
-                stackPointer.collectIn(this@EditActivity) { _ -> resetIdleTimer() }
+                // A change of the history, not its state given again each time the editor starts:
+                // the note, loaded before, would be held for nothing (a version received then
+                // waited until the next save)
+                stackPointer.drop(1).collectIn(this@EditActivity) { _ -> resetIdleTimer() }
             }
     }
 
@@ -1054,15 +1077,15 @@ abstract class EditActivity(private val type: Type) :
     protected open fun setupAdditionalListeners() {
         initEditor()
         // A thin line separates the toolbar from the content only while content scrolls below it
-        binding.ScrollView.setOnScrollChangeListener { _, _, _, _, _ -> updateBarDividers() }
-        binding.ScrollView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        contentScroller.setOnScrollChangeListener { _, _, _, _, _ -> updateBarDividers() }
+        contentScroller.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBarDividers()
         }
         binding.EnterTitle.doAfterTextChanged { updateCompactHeader() }
     }
 
     private fun updateBarDividers() {
-        binding.ToolbarDivider.isInvisible = !binding.ScrollView.canScrollVertically(-1)
+        binding.ToolbarDivider.isInvisible = !contentScroller.canScrollVertically(-1)
         updateCompactHeader()
     }
 
@@ -1090,9 +1113,9 @@ abstract class EditActivity(private val type: Type) :
         val lastBottom =
             if (hasProgress) binding.ListProgressLayout.bottom
             else binding.EnterTitle.bottom - binding.EnterTitle.paddingBottom
+        val headerTop = noteHeaderTop()
         val show =
-            (title.isNotEmpty() || hasProgress) &&
-                binding.ContentLayout.top + lastBottom - binding.ScrollView.scrollY <= 0
+            (title.isNotEmpty() || hasProgress) && headerTop != null && headerTop + lastBottom <= 0
         if (show == compactHeaderShown) {
             if (header.visibility == GONE) header.visibility = if (show) VISIBLE else INVISIBLE
             return
@@ -1393,7 +1416,16 @@ abstract class EditActivity(private val type: Type) :
                 actionHandler.playAudioActivityResultLauncher.launch(intent)
             }
         }
-        binding.AudioRecyclerView.adapter = audioAdapter
+        binding.AudioRecyclerView.apply {
+            adapter = audioAdapter
+            // As tall as its recordings: never scrolled itself, the content scrolls when dragged
+            // over it (in a list, its rows are rows of the list, which doesn't take part in nested
+            // scrolling)
+            layoutManager =
+                object : LinearLayoutManager(this@EditActivity) {
+                    override fun canScrollVertically() = false
+                }
+        }
 
         repeatOnLifecycleScope {
             launch {
@@ -1411,13 +1443,10 @@ abstract class EditActivity(private val type: Type) :
         changeStatusAndNavigationBarColor(colorInt)
         window.setLightStatusAndNavBar(colorInt.isLightColor())
         binding.apply {
-            ScrollView.apply {
-                setBackgroundColor(colorInt)
-                setControlsContrastColorForAllViews(colorInt)
-            }
+            ScrollView.setBackgroundColor(colorInt)
+            contentParts.forEach { it.setControlsContrastColorForAllViews(colorInt) }
             root.setBackgroundColor(colorInt)
             MainListView.setBackgroundColor(colorInt)
-            CheckedListView.setBackgroundColor(colorInt)
             EditNoteReminderChip.setControlsContrastColorForAllViews(colorInt)
         }
         setTopActionBarColor(barColor)
@@ -1461,16 +1490,8 @@ abstract class EditActivity(private val type: Type) :
     private fun initialiseBinding() {
         binding = ActivityEditBinding.inflate(layoutInflater)
         when (type) {
-            Type.NOTE -> {
-                binding.AddItem.visibility = GONE
-                binding.MainListView.visibility = GONE
-                binding.CheckedListView.visibility = GONE
-            }
-            Type.LIST -> {
-                binding.EnterBody.visibility = GONE
-                binding.CheckedListView.visibility =
-                    if (preferences.listItemSorting.value.isAutoSortChecked) VISIBLE else GONE
-            }
+            Type.NOTE -> binding.ListFooter.visibility = GONE
+            Type.LIST -> binding.EnterBody.visibility = GONE
         }
 
         binding.EnterTitle.setTextSizeSp(noteModel.textSize.editTitleSize)

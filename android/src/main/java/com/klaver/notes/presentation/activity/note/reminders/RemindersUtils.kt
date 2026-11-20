@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver.Companion.EXTRA_NOTE_ID
 import com.klaver.notes.presentation.activity.note.reminders.ReminderReceiver.Companion.EXTRA_REMINDER_ID
 import com.klaver.notes.utils.getOpenNotePendingIntent
@@ -25,14 +26,14 @@ fun Context.createNotification(
 ): Pair<Notification, Notification> {
     val contentText =
         if (note.type == com.klaver.notes.data.model.Type.LIST) {
-            note.items.joinToString("\n") { (if (it.checked) "✅ " else "🔳 ") + it.body }
+            note.items.joinToString("\n") { it.reminderMark() + it.body }
         } else {
             note.body
         }
 
     val bigText =
         if (note.type == com.klaver.notes.data.model.Type.LIST) {
-            note.items.joinToString("\n") { (if (it.checked) "✅ " else "🔳 ") + it.body }
+            note.items.joinToString("\n") { it.reminderMark() + it.body }
         } else {
             note.body
         }
@@ -109,3 +110,11 @@ fun Context.createDeleteReminderIntent(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }
+
+/** The mark of an item in the text of a notification: checked, in progress or not. */
+private fun ListItem.reminderMark() =
+    when {
+        checked -> "✅ "
+        inProgress -> "▶️ "
+        else -> "🔳 "
+    }

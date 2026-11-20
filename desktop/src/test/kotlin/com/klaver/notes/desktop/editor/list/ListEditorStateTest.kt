@@ -268,4 +268,59 @@ class ListEditorStateTest {
         assertEquals(ListChangeKind.DELETE_CHECKED, steps.last().kind)
         assertNull(state.focusRequest)
     }
+
+    @Test
+    fun rightClickPutsInProgressAndBackAStepOfTheHistory() {
+        val state = state(groceries)
+        steps.clear()
+
+        state.cycleInProgress(state.row("Lait"))
+
+        val lait = state.noteItems().first { it.body == "Lait" }
+        assertTrue(lait.inProgress)
+        assertEquals(ListChangeKind.IN_PROGRESS, steps.single().kind)
+        // Its task is shown in progress by it, nothing saved on it
+        assertEquals(lait.startedTimestamp, state.row("Marché").inProgressSince)
+        assertNull(state.noteItems().first { it.body == "Marché" }.startedTimestamp)
+        assertFalse(state.row("Marché").started)
+        assertTrue(state.row("Lait").started)
+
+        state.cycleInProgress(state.row("Lait"))
+        assertNull(state.noteItems().first { it.body == "Lait" }.startedTimestamp)
+        assertNull(state.row("Marché").inProgressSince)
+    }
+
+    @Test
+    fun aCheckedItemUncheckedWithItsBoxIsInProgressSinceTheSameTime() {
+        val state =
+            state(groceries.map { if (it.body == "Tomates") it.copy(startedTimestamp = 7) else it })
+        assertNull(state.row("Tomates").inProgressSince)
+
+        state.check(state.row("Tomates"), false)
+        assertEquals(7L, state.row("Tomates").inProgressSince)
+
+        state.check(state.row("Tomates"), true)
+        state.cycleInProgress(state.row("Tomates"))
+        val tomates = state.noteItems().first { it.body == "Tomates" }
+        assertFalse(tomates.checked)
+        assertNull(tomates.startedTimestamp)
+    }
+
+    @Test
+    fun inProgressSinceTheTimeTodayYesterdayOrTheDate() {
+        val now = java.util.Calendar.getInstance().apply { set(2026, 10, 20, 15, 0) }.timeInMillis
+        fun at(daysAgo: Int, hour: Int) =
+            java.util.Calendar.getInstance()
+                .apply {
+                    timeInMillis = now
+                    add(java.util.Calendar.DAY_OF_YEAR, -daysAgo)
+                    set(java.util.Calendar.HOUR_OF_DAY, hour)
+                }
+                .timeInMillis
+        assertTrue(inProgressSince(at(0, 9), now) is InProgressSince.At)
+        assertEquals(InProgressSince.Yesterday, inProgressSince(at(1, 23), now))
+        assertEquals(InProgressSince.Yesterday, inProgressSince(at(1, 0), now))
+        assertTrue(inProgressSince(at(2, 9), now) is InProgressSince.At)
+        assertNull(inProgressSince(0, now))
+    }
 }

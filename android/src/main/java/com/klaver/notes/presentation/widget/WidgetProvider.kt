@@ -161,7 +161,7 @@ class WidgetProvider : AppWidgetProvider() {
                 changeChildChecked(note, position, checked, dao, noteId)
             } else {
                 val childrenPositions = note.items.findChildrenPositions(position)
-                dao.updateChecked(noteId, childrenPositions + position, checked)
+                dao.updateChecked(noteId, childrenPositions + position, checked, touched = position)
             }
             true
         }
@@ -192,11 +192,14 @@ class WidgetProvider : AppWidgetProvider() {
                     }
                 } else {
                     if (parent.checked) {
-                        // If any child is unchecked the parent is unchecked too
+                        // If any child is unchecked the parent is unchecked too, keeping when it
+                        // was started (shown in progress by its subtask)
                         baseNoteDao.updateChecked(
                             noteId,
                             listOf(childPosition, parentPosition),
                             false,
+                            touched = childPosition,
+                            keepStarted = parentPosition,
                         )
                     } else {
                         baseNoteDao.updateChecked(noteId, childPosition, false)

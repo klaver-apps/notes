@@ -140,6 +140,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.zhanghai.android.fastscroll.FastScrollNestedScrollView
+import me.zhanghai.android.fastscroll.FastScroller
 import me.zhanghai.android.fastscroll.FastScrollerBuilder
 import me.zhanghai.android.fastscroll.PopupStyles
 
@@ -1232,10 +1233,15 @@ fun Context.extractColor(color: String, darkMode: Boolean = isSystemInDarkMode()
 
 /**
  * Adds the discreet fast scroller (same thumb as the notes list, see [ScrollThumbDrawable]) in
- * [colorInt]. Called again when the color changes: the existing thumb is recolored instead of
+ * [colorInt], following this view with [viewHelper] (the helper of the library for its type by
+ * default). Called again when the color changes: the existing thumb is recolored instead of
  * stacking a new scroller.
  */
-fun ViewGroup.addFastScroll(context: Context, @ColorInt colorInt: Int) {
+fun ViewGroup.addFastScroll(
+    context: Context,
+    @ColorInt colorInt: Int,
+    viewHelper: FastScroller.ViewHelper? = null,
+) {
     (getTag(R.id.fast_scroll_thumb) as? ScrollThumbDrawable)?.let {
         it.color = colorInt
         return
@@ -1243,6 +1249,7 @@ fun ViewGroup.addFastScroll(context: Context, @ColorInt colorInt: Int) {
     val thumb = ScrollThumbDrawable(context, colorInt)
     setTag(R.id.fast_scroll_thumb, thumb)
     FastScrollerBuilder(this)
+        .apply { viewHelper?.let { setViewHelper(it) } }
         .setThumbDrawable(thumb)
         .apply {
             ContextCompat.getDrawable(context, R.drawable.scroll_track)?.let {

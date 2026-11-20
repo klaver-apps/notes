@@ -25,29 +25,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     override fun getTopFadingEdgeStrength() = 0f
 
-    private val scrollListeners = ArrayList<() -> Unit>()
-
-    /**
-     * Calls [listener] as soon as the content scrolls, before it is drawn again (unlike
-     * `ViewTreeObserver.OnScrollChangedListener`): e.g. when a scroll capture scrolls it and draws
-     * it right away.
-     */
-    fun addScrollListener(listener: () -> Unit) {
-        scrollListeners.add(listener)
-    }
-
-    fun removeScrollListener(listener: () -> Unit) {
-        scrollListeners.remove(listener)
-    }
-
-    override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
-        super.onScrollChanged(l, t, oldl, oldt)
-        for (i in scrollListeners.indices.reversed()) scrollListeners[i]()
-    }
-
     override fun getBottomFadingEdgeStrength() = 0f
 
     companion object {
-        private const val CURSOR_MARGIN_DP = 40
+        /** Margin kept between the cursor and the edges of the visible area. */
+        internal const val CURSOR_MARGIN_DP = 40
     }
 }

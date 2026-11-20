@@ -2,7 +2,6 @@ package com.klaver.notes.presentation.view.note.listitem.adapter
 
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
-import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SortedList
 import com.klaver.notes.data.model.ListItem
@@ -19,7 +18,6 @@ class CheckedListItemAdapter(
     private val preferences: NotesPreferences,
     private val listManager: ListManager,
     private val isCheckedListAdapter: Boolean,
-    scrollView: NestedScrollView,
 ) : RecyclerView.Adapter<ListItemVH>(), HighlightText {
 
     private lateinit var list: SortedList<ListItem>
@@ -34,7 +32,6 @@ class CheckedListItemAdapter(
                 preferences,
                 listManager,
                 isCheckedListAdapter,
-                scrollView,
             ) {
             override fun getItem(position: Int): ListItem = list[position]
         }
@@ -75,6 +72,11 @@ class CheckedListItemAdapter(
 
     override fun onViewAttachedToWindow(holder: ListItemVH) =
         itemAdapterBase.onViewAttachedToWindow(holder)
+
+    override fun onViewRecycled(holder: ListItemVH) = itemAdapterBase.onViewRecycled(holder)
+
+    /** Whether the row of the item at [position] is folded away: the list doesn't lay it out. */
+    internal fun isHidden(position: Int) = itemAdapterBase.isHidden(position)
 
     internal fun setBackgroundColor(@ColorInt color: Int) =
         itemAdapterBase.setBackgroundColor(color)

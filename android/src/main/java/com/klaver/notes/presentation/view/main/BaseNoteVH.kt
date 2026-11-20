@@ -3,6 +3,7 @@ package com.klaver.notes.presentation.view.main
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.view.View.GONE
 import android.view.View.VISIBLE
@@ -302,7 +303,7 @@ class BaseNoteVH(
                 if (itemIdx == keywordItemIdx) {
                     highlight(keyword)
                 }
-                handleChecked(this, item.checked)
+                handleChecked(this, item)
                 visibility = VISIBLE
                 updateLayoutParams<LinearLayout.LayoutParams> {
                     marginStart = if (item.isChild) 20.dp else 0
@@ -373,7 +374,7 @@ class BaseNoteVH(
                             val item = filteredList[index]
                             view.apply {
                                 text = item.body
-                                handleChecked(this, item.checked)
+                                handleChecked(this, item)
                                 visibility = VISIBLE
                                 updateLayoutParams<LinearLayout.LayoutParams> {
                                     marginStart = if (item.isChild) 20.dp else 0
@@ -521,12 +522,18 @@ class BaseNoteVH(
             Type.LIST -> R.string.empty_list
         }
 
-    private fun handleChecked(textView: TextView, checked: Boolean) {
+    private fun handleChecked(textView: TextView, item: ListItem) {
+        val checked = item.checked
+        // A task is shown in progress while one of its subtasks is
+        val inProgress = item.shownInProgressSince != null
         textView.apply {
             setCompoundDrawablesRelative(
                 context.smallIcon(
-                    if (checked) CommonsR.drawable.ardoise_ic_check_box
-                    else CommonsR.drawable.ardoise_ic_check_box_outline_blank
+                    when {
+                        checked -> CommonsR.drawable.ardoise_ic_check_box
+                        inProgress -> R.drawable.ardoise_ic_check_box_in_progress
+                        else -> CommonsR.drawable.ardoise_ic_check_box_outline_blank
+                    }
                 ),
                 null,
                 null,
@@ -537,16 +544,29 @@ class BaseNoteVH(
                 if (checked) paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 else paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
             alpha = if (checked) CHECKED_ITEM_ALPHA else 1f
+            typeface =
+                Typeface.create(
+                    typeface,
+                    if (inProgress) IN_PROGRESS_WEIGHT else NORMAL_WEIGHT,
+                    false,
+                )
             contentDescription =
                 context.getString(
-                    if (checked) R.string.item_checked_description
-                    else R.string.item_unchecked_description,
+                    when {
+                        checked -> R.string.item_checked_description
+                        inProgress -> R.string.item_in_progress_description
+                        else -> R.string.item_unchecked_description
+                    },
                     text,
                 )
         }
     }
 
     companion object {
+        /** Weights of the text of an item, in progress or not. */
+        private const val IN_PROGRESS_WEIGHT = 600
+        private const val NORMAL_WEIGHT = 400
+
         private const val MAX_LABELS_IN_CARD = 2
         private const val ALPHA_NOT_SELECTED = 0.6f
         private const val CHECKED_ITEM_ALPHA = 0.6f
