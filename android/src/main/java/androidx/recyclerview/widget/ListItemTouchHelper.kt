@@ -43,10 +43,14 @@ class ListItemTouchHelper(callback: Callback) : ItemTouchHelper(callback) {
             lm.calculateItemDecorationsForChild(view, tmpRect)
             val topDiff = (top - tmpRect.top - mRecyclerView.paddingTop).toInt()
             val bottomDiff = (top + view.height + 10 - mRecyclerView.height).toInt()
-            if (shown < 0 && topDiff < 0) {
+            // By where the finger went since the item was picked up (as ItemTouchHelper), not by
+            // where the item is from its place in the list: dragged up far, the list scrolled up
+            // and its place went far below the screen; moved back down to the bottom edge, the
+            // item was still above its place, and the list didn't scroll down
+            if (mDy < 0 && topDiff < 0) {
                 // Dragged out of the top edge
                 scrollY = topDiff
-            } else if (shown > 0 && bottomDiff >= 0) {
+            } else if (mDy > 0 && bottomDiff >= 0) {
                 // Dragged out of the bottom edge
                 scrollY = bottomDiff
             }

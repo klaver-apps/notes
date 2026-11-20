@@ -250,10 +250,16 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
      * them), and a subtask among the subtasks of its task.
      */
     internal fun dragTranslationY(recyclerView: RecyclerView, itemView: View, dY: Float): Float {
-        val (top, bottom) =
-            (if (confined) siblingBounds(recyclerView) else null) ?: itemsArea(recyclerView)
-        val min = top - itemView.top
-        val max = bottom - itemView.bottom
+        val confinedBounds = if (confined) siblingBounds(recyclerView) else null
+        val (top, bottom) = confinedBounds ?: itemsArea(recyclerView)
+        // Among its sibling subtasks: by its own item, as they are (not its "Subtask" or header)
+        val item = itemView.findViewById<View>(R.id.SwipeLayout)
+        val (itemTop, itemBottom) =
+            if (confinedBounds != null && item != null) {
+                Pair(itemView.top + item.top, itemView.top + item.bottom)
+            } else Pair(itemView.top, itemView.bottom)
+        val min = top - itemTop
+        val max = bottom - itemBottom
         return dY.coerceIn(min, max.coerceAtLeast(min))
     }
 
@@ -331,15 +337,21 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
     private fun siblingBounds(recyclerView: RecyclerView): Pair<Float, Float>? {
         val siblings = siblings ?: return null
         fun row(position: Int) =
-            recyclerView.rowOf(listManager.adapter, position)?.itemView?.takeIf { it.height != 0 }
-        val views = siblings.mapNotNull { row(it) }
-        if (views.isEmpty()) return null
+            recyclerView.rowOf(listManager.adapter, position)?.takeIf { it.itemView.height != 0 }
+        val rows = siblings.mapNotNull { row(it) }
+        if (rows.isEmpty()) return null
+        // The item itself in each row, not what comes with it: "Subtask" under the last subtask
+        // (hidden while dragging, its room kept), the header of the checked subtasks above the
+        // first of them. Bounded by the whole row, the dragged subtask went one room too far down,
+        // under the last one, until let go
         val top =
-            if (row(siblings.first) != null) views.minOf { it.top }.toFloat()
-            else Float.NEGATIVE_INFINITY
+            if (row(siblings.first) != null) {
+                rows.minOf { it.itemView.top + it.binding.SwipeLayout.top }.toFloat()
+            } else Float.NEGATIVE_INFINITY
         val bottom =
-            if (row(siblings.last) != null) views.maxOf { it.bottom }.toFloat()
-            else Float.POSITIVE_INFINITY
+            if (row(siblings.last) != null) {
+                rows.maxOf { it.itemView.top + it.binding.SwipeLayout.bottom }.toFloat()
+            } else Float.POSITIVE_INFINITY
         return Pair(top, bottom)
     }
 
