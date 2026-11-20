@@ -250,9 +250,8 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
      * them), and a subtask among the subtasks of its task.
      */
     internal fun dragTranslationY(recyclerView: RecyclerView, itemView: View, dY: Float): Float {
-        val bounds = if (confined) siblingBounds(recyclerView) else null
         val (top, bottom) =
-            bounds?.let { Pair(it.first.toFloat(), it.last.toFloat()) } ?: itemsArea(recyclerView)
+            (if (confined) siblingBounds(recyclerView) else null) ?: itemsArea(recyclerView)
         val min = top - itemView.top
         val max = bottom - itemView.bottom
         return dY.coerceIn(min, max.coerceAtLeast(min))
@@ -322,14 +321,26 @@ class ListItemDragCallback(private val elevation: Float, internal val listManage
         }
     }
 
-    /** Top of the first subtask of the task of the dragged one, and bottom of the last. */
-    private fun siblingBounds(recyclerView: RecyclerView): IntRange? {
-        val views =
-            siblings
-                ?.mapNotNull { recyclerView.rowOf(listManager.adapter, it)?.itemView }
-                ?.filter { it.height != 0 }
-        if (views.isNullOrEmpty()) return null
-        return views.minOf { it.top }..views.maxOf { it.bottom }
+    /**
+     * Top of the first subtask of the task of the dragged one, and bottom of the last, when laid
+     * out: otherwise the subtasks go on out of sight, unbounded (as [itemsArea]). Bounded by the
+     * rows laid out, the dragged subtask couldn't be shown past the first row above the screen: the
+     * list then stopped scrolling up once that row reached the top of the screen, the next one not
+     * laid out yet.
+     */
+    private fun siblingBounds(recyclerView: RecyclerView): Pair<Float, Float>? {
+        val siblings = siblings ?: return null
+        fun row(position: Int) =
+            recyclerView.rowOf(listManager.adapter, position)?.itemView?.takeIf { it.height != 0 }
+        val views = siblings.mapNotNull { row(it) }
+        if (views.isEmpty()) return null
+        val top =
+            if (row(siblings.first) != null) views.minOf { it.top }.toFloat()
+            else Float.NEGATIVE_INFINITY
+        val bottom =
+            if (row(siblings.last) != null) views.maxOf { it.bottom }.toFloat()
+            else Float.POSITIVE_INFINITY
+        return Pair(top, bottom)
     }
 
     /** Slides aside the items the dragged one has passed over, to show where it would land. */
