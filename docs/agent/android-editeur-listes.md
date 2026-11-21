@@ -10,7 +10,7 @@ côtés, test compris.
 ```bash
 # L'éditeur (ouverture, recyclage, glisser, replis, en cours, collage, synchro), puis la logique de ListManager
 ./gradlew :android:testDebugUnitTest --tests '*EditList*' --tests '*ListPaste*' --tests '*EditorFollowsSync*' \
-  --tests '*EditorSearch*'
+  --tests '*EditorSearch*'   # EditListScrollbarTest : barre de défilement
 ./gradlew :android:testDebugUnitTest --tests '*listmanager*'
 ```
 
@@ -50,10 +50,37 @@ avec un service d'accessibilité ou d'autofill.
   ajoute autour des items.
 - **Taille fixe** : la liste remplit l'espace entre les barres (`setHasFixedSize`) ; un changement de ses lignes ne remet
   pas en page le reste de la fenêtre. Le curseur garde 40 dp de marge (`requestChildRectangleOnScreen`, comme
-  `EditorScrollView`). Le défilement rapide suit la liste par `EditorListScrollHelper` (estimation de la liste, saut par
-  position).
+  `EditorScrollView`). Barre de défilement : section suivante.
 - **`EditActivity`** passe par `contentScroller` (la vue défilante ou la liste), `contentParts` (vues teintes à la couleur de
   la note) et `noteHeaderTop` (titre et progression dans la barre du haut une fois sortis de l'écran).
+
+## Barre de défilement
+
+La liste ne met en page que les lignes à l'écran : la hauteur de la note n'est pas connue d'avance. Les estimations de
+`LinearLayoutManager` (lignes à l'écran supposées aussi hautes que leur moyenne, items repliés comptés comme des lignes)
+changeaient avec les lignes à l'écran : le pouce sautait en arrière quand l'en-tête de la note ou une ligne longue entrait ou
+sortait, n'arrivait pas en bas avec une tâche repliée, et tiré, emmenait la liste par sauts de position.
+
+- **Hauteur de la note** (`view/misc/EditorScrollMetrics`, appelé par `computeVerticalScrollOffset/Range/Extent` d'
+  `EditorLayoutManager`) : chaque ligne mise en page garde sa hauteur, par identité (`EditListActivity.rowKey` : sorte de
+  ligne et `id` de l'item ; elle suit l'item déplacé, coché, replié) ; une ligne jamais vue vaut la moyenne des lignes vues de
+  sa sorte (items, cochés, en-tête...) ; un item replié vaut 0. Juste en haut, en bas, et partout une fois toutes les lignes
+  vues ; mémoire perdue si la largeur change. `canScrollVertically` en dépend aussi.
+- **Pouce** (`view/misc/EditorListScrollHelper`, `FastScroller.ViewHelper` de `me.zhanghai.android.fastscroll`) : quand la
+  liste défile (`EditorLayoutManager.getScrolled`), le pouce avance de sa part du chemin restant jusqu'au bout (ou jusqu'en
+  haut) selon l'estimation du moment : il avance toujours dans le sens du défilement, sans saut, et arrive au bout avec la note,
+  même quand l'estimation se corrige en route. Sans défilement (repli, item coché, ajout), il bouge d'autant que l'estimation.
+  Sa taille est fixe (48 dp, `ScrollThumbDrawable`).
+- **Pouce tiré** (`scrollTo`) : à moins de deux écrans, la liste défile de la part du chemin restant que le doigt a parcourue
+  (`scrollBy` : lignes intermédiaires mises en page, mouvement continu) ; plus loin, saut à la ligne que l'estimation place là
+  (`EditorLayoutManager.scrollToOffset`). Le pouce reste sous le doigt (`jumpedAtLayout` après un saut).
+- **Limite connue** : tant que des lignes n'ont pas été vues, la position du pouce est une estimation (le saut lointain peut
+  tomber à quelques pour cent de la place réelle, la hauteur estimée se corrige en début de défilement d'une liste aux lignes
+  très inégales) ; le pouce reste continu.
+
+```bash
+./gradlew :android:testDebugUnitTest --tests '*EditListScrollbarTest*'
+```
 
 ## Glisser
 
