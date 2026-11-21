@@ -30,6 +30,7 @@ import com.klaver.notes.presentation.setCompoundDrawableTint
 import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.showKeyboardOnFocusedItem
 import com.klaver.notes.presentation.view.misc.EditorListScrollHelper
+import com.klaver.notes.presentation.view.misc.EditorScrollMetrics
 import com.klaver.notes.presentation.view.misc.ViewRowAdapter
 import com.klaver.notes.presentation.view.note.action.MoreListBottomSheet
 import com.klaver.notes.presentation.view.note.listitem.HighlightText
@@ -279,6 +280,28 @@ class EditListActivity : EditActivity(Type.LIST) {
         }
     }
 
+    /**
+     * Identity of the row at [position] of the list, by which it keeps its height as it moves (an
+     * item checked, folded, dragged...), see [EditorScrollMetrics]: its kind, and the id of its
+     * item.
+     */
+    private fun rowKey(position: Int): Long {
+        val rows = rows ?: return EditorScrollMetrics.key(ROW_HEADER, position)
+        if (position < 0 || position >= rows.itemCount) {
+            return EditorScrollMetrics.key(ROW_HEADER, position)
+        }
+        val part = rows.getWrappedAdapterAndPosition(position)
+        return when {
+            part.first === adapter ->
+                EditorScrollMetrics.key(ROW_ITEM, adapter!!.currentList[part.second].id)
+            part.first === adapterChecked ->
+                EditorScrollMetrics.key(ROW_CHECKED_ITEM, itemsChecked!![part.second].id)
+            part.first === footerRow -> EditorScrollMetrics.key(ROW_FOOTER, 0)
+            part.first === audioRow -> EditorScrollMetrics.key(ROW_AUDIO, 0)
+            else -> EditorScrollMetrics.key(ROW_HEADER, 0)
+        }
+    }
+
     /** Shows the items, the parts of the note around them, see [rows]. */
     private fun showRows() {
         val list = binding.MainListView
@@ -286,7 +309,10 @@ class EditListActivity : EditActivity(Type.LIST) {
             ConcatAdapter(listOfNotNull(headerRow, adapter, footerRow, audioRow)).also {
                 list.adapter = it
             }
-        (list.layoutManager as EditorLayoutManager).setHidden { isHiddenRow(it) }
+        (list.layoutManager as EditorLayoutManager).apply {
+            setHidden { isHiddenRow(it) }
+            setRows { rowKey(it) }
+        }
         if (
             (0 until list.itemDecorationCount).none {
                 list.getItemDecorationAt(it) === rowsDecoration
@@ -597,17 +623,16 @@ class EditListActivity : EditActivity(Type.LIST) {
         }
     }
 
+    /** How the fast scroller follows and scrolls the list, see [EditorListScrollHelper]. */
+    internal val scrollHelper by lazy { EditorListScrollHelper(binding.MainListView) }
+
     override fun setColor() {
         super.setColor()
         adapter?.setBackgroundColor(colorInt)
         adapterChecked?.setBackgroundColor(colorInt)
         val controlsColor = getContrastFontColor(colorInt)
         // As the scroll view of a note, the list has the discreet fast scroller
-        binding.MainListView.addFastScroll(
-            this,
-            controlsColor,
-            EditorListScrollHelper(binding.MainListView),
-        )
+        binding.MainListView.addFastScroll(this, controlsColor, scrollHelper)
         val isDefaultColor = noteModel.color == BaseNote.COLOR_DEFAULT
         // "Add item" and the progress use the primary color on notes without color
         val accentColor =
@@ -637,5 +662,12 @@ class EditListActivity : EditActivity(Type.LIST) {
 
         /** Notes whose checked items section has been expanded (collapsed by default). */
         private val expandedCheckedSections = mutableSetOf<Long>()
+
+        /** Kinds of the rows of the list, see [rowKey]. */
+        private const val ROW_HEADER = 0
+        private const val ROW_ITEM = 1
+        private const val ROW_FOOTER = 2
+        private const val ROW_CHECKED_ITEM = 3
+        private const val ROW_AUDIO = 4
     }
 }
