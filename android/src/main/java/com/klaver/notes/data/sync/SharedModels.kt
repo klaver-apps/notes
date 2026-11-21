@@ -77,6 +77,7 @@ fun BaseNote.toNote(): Note =
             },
         viewMode = com.klaver.notes.shared.model.NoteViewMode.valueOf(viewMode.name),
         hidden = hidden,
+        pages = pages,
     )
 
 /**
@@ -185,6 +186,7 @@ fun Note.toBaseNote(
         viewMode = NoteViewMode.valueOf(viewMode.name),
         isPinnedToStatus = existing?.isPinnedToStatus ?: false,
         hidden = hidden,
+        pages = pages,
     )
 
 /** This formatting as the module shared knows it. */

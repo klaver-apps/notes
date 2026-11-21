@@ -113,6 +113,11 @@ data class AttachmentHash(
  *   never
  * @property labelsBase the labels both devices held after the last merge of their labels (JSON,
  *   `List<SyncLabel>`), the base of the next one; `null` if none
+ * @property sentRevision the revision of this phone up to which its changes were sent to the device
+ *   (`SyncPeerState.sentRevision`, version 16); `null` if not kept yet (a row of the version 15,
+ *   until the next synchronisation: nothing is told from it then)
+ * @property seenRevision the highest revision of the device of which something was written here
+ *   (`SyncPeerState.seenRevision`, version 16); `null` if not kept yet
  */
 @Entity
 data class SyncDevice(
@@ -122,6 +127,8 @@ data class SyncDevice(
     val acknowledgedRevision: Long,
     val lastSyncTimestamp: Long?,
     val labelsBase: String?,
+    val sentRevision: Long? = null,
+    val seenRevision: Long? = null,
 )
 
 /**
@@ -131,6 +138,19 @@ data class SyncDevice(
  */
 @Entity(primaryKeys = ["device", "syncId"])
 data class SyncNoteBase(val device: String, val syncId: String, val content: String)
+
+/**
+ * The text of a page of a document, for the search (table added by the version 16): a line of what
+ * the file of a text holds (`PageTextFile`, an attachment of the note among its files), kept by
+ * [com.klaver.notes.data.document.PageTexts]. Derived from the files, never exchanged: a row is
+ * never wrong (the file of a text never changes), it is only missing or left over.
+ *
+ * @property name the name of the file of the text (`PageTextRef.file`)
+ * @property page the page in the file: 0 for an image page, 0 to n-1 for the pages of a PDF
+ * @property text its plain text
+ */
+@Entity(primaryKeys = ["name", "page"])
+data class PageTextIndex(val name: String, val page: Int, val text: String)
 
 /**
  * A file that a note received names and that this phone doesn't hold yet, with the fingerprint it

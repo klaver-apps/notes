@@ -95,7 +95,7 @@ class Migration15Test {
         }
         database.close()
         raw { db ->
-            assertEquals(15, db.version)
+            assertEquals(16, db.version)
             tracked.forEach { assertEquals(it, before[it], db.rows(it)) }
             // Run again: what is there is kept
             db.execSQL("PRAGMA user_version = 14")

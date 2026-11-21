@@ -4,6 +4,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import androidx.room.withTransaction
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Converters
 import com.klaver.notes.data.model.Folder
@@ -20,6 +21,8 @@ import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.shared.merge.LabelMerge
 import com.klaver.notes.shared.merge.LabelSet
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.textFiles
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncAttachmentName
 import com.klaver.notes.shared.sync.SyncAttachmentRef
@@ -100,6 +103,8 @@ class AndroidSyncStore(
                 it.receivedRevision,
                 it.acknowledgedRevision,
                 it.lastSyncTimestamp,
+                it.sentRevision,
+                it.seenRevision,
             )
         }
     }
@@ -116,6 +121,8 @@ class AndroidSyncStore(
                         receivedRevision = state.receivedRevision,
                         acknowledgedRevision = state.acknowledgedRevision,
                         lastSyncTimestamp = state.lastSyncTimestamp,
+                        sentRevision = state.sentRevision,
+                        seenRevision = state.seenRevision,
                     )
             )
         }
@@ -266,7 +273,7 @@ class AndroidSyncStore(
 
     private suspend fun local(sync: NoteSync, baseNote: BaseNote): LocalNote {
         val note = baseNote.toNote().withSharedLinks()
-        val attachments = note.attachmentFiles().mapNotNull { (kind, name) -> refOf(kind, name) }
+        val attachments = note.attachmentKeys().mapNotNull { (kind, name) -> refOf(kind, name) }
         return LocalNote(sync.syncId, sync.revision, note, attachments)
     }
 
@@ -359,6 +366,16 @@ class AndroidSyncStore(
                     dao.putDevice(state.copy(receivedRevision = upTo))
                 }
             }
+            // How far something of the other device was written here, a message applied in part
+            // included: what tells an older copy of its data put back (SyncPeerState.seenRevision)
+            val seen = maxOf(plan.seenUpTo ?: 0, plan.receivedUpTo ?: 0)
+            if (seen > 0) {
+                val state = device(peer)
+                val before = state.seenRevision ?: state.receivedRevision
+                if (state.seenRevision == null || seen > before) {
+                    dao.putDevice(state.copy(seenRevision = maxOf(before, seen)))
+                }
+            }
             true
         }
         if (applied) afterWrites(written)
@@ -439,18 +456,18 @@ class AndroidSyncStore(
         }
 
     /**
-     * Not kept on the phone (`SyncPeerState.sentRevision` stays `null`, nothing is told from it;
-     * `seenRevision` neither): its database is never put back from an older copy by the app (a
-     * restored backup only adds notes, a phone set up again has another identity, the backups of
-     * Android leave the database out), and keeping it would take a new version of the Room
-     * database. The computer keeps it, which tells an older copy of its own data.
-     *
-     * A known limit, by decision (sous-étape 25, no version 16): the file of the database replaced
-     * by an older copy of it (by hand, or by a tool that synchronises files when the data is in the
-     * public folder) is not always seen, and a change can then be lost. The cases and their
-     * witnesses: `SyncKnownLimitsTest` of `:shared`.
+     * Kept before the changes are sent ([SyncDevice.sentRevision], version 16 of the database), as
+     * the computer does: the other device can't hold a revision of this database beyond it. If it
+     * says it does, the file of this database was replaced by an older copy and written since: both
+     * devices then compare everything again, nothing is written over (`SyncSession`,
+     * `SyncKnownLimitsTest` of `:shared`, whose two cases were limits of the phone until then).
      */
-    override fun sent(peer: String, upTo: Long) = Unit
+    override fun sent(peer: String, upTo: Long) = blocking {
+        database.withTransaction {
+            val state = device(peer)
+            if (upTo > (state.sentRevision ?: -1)) dao.putDevice(state.copy(sentRevision = upTo))
+        }
+    }
 
     override fun markSynced(peer: String, timestamp: Long) = blocking {
         database.withTransaction { dao.putDevice(device(peer).copy(lastSyncTimestamp = timestamp)) }
@@ -555,6 +572,10 @@ class AndroidSyncStore(
         true
     }
 
+    /** The files of the texts the pages of the documents name. */
+    private fun textFiles(): Set<String> =
+        notes.getAllPages().flatMapTo(HashSet()) { Converters.jsonToPages(it).textFiles() }
+
     /** The files the notes name: kind and name. */
     private fun named(): Set<Pair<AttachmentKind, String>> {
         val result = LinkedHashSet<Pair<AttachmentKind, String>>()
@@ -566,6 +587,9 @@ class AndroidSyncStore(
         }
         notes.getAllAudios().forEach { json ->
             Converters.jsonToAudios(json).mapTo(result) { AttachmentKind.AUDIO to it.name }
+        }
+        notes.getAllPages().forEach { json ->
+            result += Converters.jsonToPages(json).attachmentKeys()
         }
         return result
     }
@@ -650,6 +674,10 @@ class AndroidSyncStore(
                         // Its fingerprint is known from now on
                         AttachmentHashes.of(context, target.kind.subfolder, target.name)
                     }
+                    // The file of the text of a page: the search knows it from now on
+                    if (usable.any { it.kind == AttachmentKind.FILE && it.name in textFiles() }) {
+                        PageTexts.refresh(context)
+                    }
                 }
                 return true
             }
@@ -710,9 +738,3 @@ class AndroidSyncStore(
         private val LABELS = ListSerializer(SyncLabel.serializer())
     }
 }
-
-/** The files this note names: kind and name. */
-private fun Note.attachmentFiles(): List<Pair<AttachmentKind, String>> =
-    images.map { AttachmentKind.IMAGE to it.localName } +
-        files.map { AttachmentKind.FILE to it.localName } +
-        audios.map { AttachmentKind.AUDIO to it.name }

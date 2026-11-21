@@ -97,7 +97,9 @@ class NoteModelConcurrentSaveFuzzTest {
     private fun NoteModel.edit(random: Random, marker: String, step: Int) {
         title = "$marker ${random.nextInt(1000)}"
         when (type) {
-            Type.NOTE -> body = SpannableStringBuilder("Texte $step\n- ligne ${random.nextInt(99)}")
+            Type.NOTE,
+            Type.DOCUMENT ->
+                body = SpannableStringBuilder("Texte $step\n- ligne ${random.nextInt(99)}")
             Type.LIST ->
                 setItems(
                     List(random.nextInt(1, 5)) {

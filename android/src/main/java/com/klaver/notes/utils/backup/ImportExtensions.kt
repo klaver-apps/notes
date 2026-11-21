@@ -46,6 +46,7 @@ import com.klaver.notes.utils.clearDirectory
 import com.klaver.notes.utils.copyToFile
 import com.klaver.notes.utils.determineMimeTypeAndExtension
 import com.klaver.notes.utils.extractEntryNoLinks
+import com.klaver.notes.utils.getAllPageFileNames
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
@@ -230,6 +231,8 @@ data class BaseNotesImport(
     val corruptedNotes: Int,
     val syncIds: List<String?> = emptyList(),
     val labelSyncIds: Map<String, String> = emptyMap(),
+    /** The documents of the backup, left out for now (see [readBaseNotes]). */
+    val documentsLeftOut: Int = 0,
 )
 
 fun ContextWrapper.readBaseNotes(
@@ -260,13 +263,21 @@ fun ContextWrapper.readBaseNotes(
             }
         val noteSyncIds = database.readSyncIds("NoteSync", "noteId") { it.getLong(0) }
         val labelSyncIds = database.readSyncIds("LabelSync", "value") { it.getString(0) }
+        // Until the backups hold the documents whole, with the files of their pages (sous-étape 07
+        // of feat/document-scanning): a document is left out, counted, rather than restored
+        // without its pages. The backup itself is not changed
+        val kept = baseNotes.indices.filter { baseNotes[it].type != Type.DOCUMENT }
+        val documents = baseNotes.size - kept.size
+        if (documents > 0) Log.w(TAG, "$documents document(s) of the backup left out")
+        val keptIds = kept.map { originalIds[it] }
         return BaseNotesImport(
-            baseNotes,
-            originalIds,
+            kept.map { baseNotes[it] },
+            keptIds,
             labels,
             corrupted,
-            syncIds = originalIds.map { noteSyncIds[it] },
+            syncIds = keptIds.map { noteSyncIds[it] },
             labelSyncIds = labelSyncIds,
+            documentsLeftOut = documents,
         )
     } finally {
         database.close()
@@ -1031,6 +1042,7 @@ suspend fun ContextWrapper.deleteUnreferencedAttachments(
             dao.getAllAudios().forEach { json ->
                 Converters.jsonToAudios(json).mapTo(referenced) { it.name }
             }
+            referenced += dao.getAllPageFileNames()
             files
                 .filter { it.name !in referenced }
                 .forEach { file ->

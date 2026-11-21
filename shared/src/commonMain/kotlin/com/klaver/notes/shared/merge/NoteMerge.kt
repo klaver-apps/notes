@@ -4,6 +4,8 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteAudio
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.normalized
@@ -219,6 +221,7 @@ private class NoteMerger(
                 viewMode = scalar({ it.viewMode }),
                 // Without a base, a note hidden on one device is hidden
                 hidden = scalar({ it.hidden }) { x, y -> x || y },
+                pages = pages(),
             )
         note = content(note)
         val copies = if (copySecond) listOf(copyOf(second)) else emptyList()
@@ -267,7 +270,8 @@ private class NoteMerger(
                 note.title != base.title ||
                 note.images != base.images ||
                 note.files != base.files ||
-                note.audios != base.audios)
+                note.audios != base.audios ||
+                note.pages != base.pages)
 
     /** The type of a note and what goes with it: the text of a note, the items of a list. */
     private fun Note.contentBlock() = listOf(type, body, spans, items)
@@ -294,7 +298,8 @@ private class NoteMerger(
         var body = scalar({ it.body })
         var spans = scalar({ it.spans })
         var items = scalar({ it.items })
-        if (first.type == NoteType.NOTE) {
+        // (a document has a text as a note has, and no items)
+        if (first.type != NoteType.LIST) {
             val firstUnchanged = hasBase && first.body == base!!.body && first.spans == base.spans
             val secondUnchanged =
                 hasBase && second.body == base!!.body && second.spans == base.spans
@@ -361,6 +366,26 @@ private class NoteMerger(
         return (kept + added).distinctBy(key)
     }
 
+    /**
+     * The pages of a document, as a set of entries named by their id ([set]): what one version
+     * added is added, what one removed is removed, in the order of the version changed last. An
+     * entry both versions hold differently is the one of the version that changed it since the
+     * base, and the one of the version changed last when both did: whole, never half of each.
+     * Nothing is lost by it (an original is never dropped while its entry stays); the merge field
+     * by field and of the order is for the synchronisation of the documents (sous-étape 06).
+     */
+    private fun pages(): List<NotePage> {
+        val merged = set({ it.pages }) { it.id }
+        if (!hasBase) return merged
+        val inBase = base!!.pages.associateBy { it.id }
+        val inSecond = second.pages.associateBy { it.id }
+        return merged.map { page ->
+            val before = inBase[page.id]
+            val other = inSecond[page.id]
+            if (before != null && other != null && page == before) other else page
+        }
+    }
+
     /** The reminders, each one named by its date and its repetition, with a number of its own. */
     private fun reminders(): List<NoteReminder> {
         val merged = set({ it.reminders }) { it.dateTime to it.repetition }
@@ -386,12 +411,35 @@ private class NoteMerger(
         }
         fun NoteFile.copied(kind: AttachmentKind) = copy(localName = name(kind, localName))
         fun NoteAudio.copied() = copy(name = name(AttachmentKind.AUDIO, name))
+        // The pages of the copy are entries of its own, with their own files; a text stays the
+        // text of its page (its source is the new name of the file it was read from)
+        fun NotePage.copied(): NotePage {
+            val before = fingerprint
+            val originalKind =
+                if (kind == NotePageKind.PDF) AttachmentKind.FILE else AttachmentKind.IMAGE
+            val page =
+                copy(
+                    id = hash128("$copyId\n$id"),
+                    original = original?.copied(originalKind),
+                    processed = processed?.let { name(AttachmentKind.IMAGE, it) },
+                )
+            val text = text ?: return page
+            return page.copy(
+                text =
+                    text.copy(
+                        file =
+                            if (text.file.isEmpty()) "" else name(AttachmentKind.FILE, text.file),
+                        source = if (text.source == before) page.fingerprint else "",
+                    )
+            )
+        }
         val copy =
             note.copy(
                 images = note.images.map { it.copied(AttachmentKind.IMAGE) },
                 files = note.files.map { it.copied(AttachmentKind.FILE) },
                 audios = note.audios.map { it.copied() },
                 reminders = emptyList(),
+                pages = note.pages.map { it.copied() },
             )
         return NoteCopy(copyId, copy, files)
     }

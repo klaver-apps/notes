@@ -3,6 +3,7 @@ package com.klaver.notes.data.sync
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.model.Converters
+import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
@@ -118,6 +119,12 @@ object AttachmentHashes {
         }
         dao.getAllAudios().forEach { json ->
             Converters.jsonToAudios(json).mapTo(result) { SUBFOLDER_AUDIOS to it.name }
+        }
+        // The files of the pages of the documents are attachments like the others
+        dao.getAllPages().forEach { json ->
+            Converters.jsonToPages(json).attachmentKeys().mapTo(result) { (kind, name) ->
+                kind.subfolder to name
+            }
         }
         return result
     }

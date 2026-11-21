@@ -20,6 +20,7 @@ import com.klaver.commons.KlaverApp
 import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.sync.AttachmentHashes
 import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.tellForgottenBy
@@ -111,6 +112,13 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
                     AttachmentHashes.refresh(this@NotesApplication)
                 } catch (e: Exception) {
                     Log.w(TAG, "Computing the fingerprints of the attachments failed", e)
+                }
+                // The text of the pages of the documents the search doesn't know yet (files of
+                // texts put in place while the app was stopped), without those of pages deleted
+                try {
+                    PageTexts.refresh(this@NotesApplication)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Indexing the text of the pages failed", e)
                 }
             }
             // The synchronisation between devices follows the app: live while it is on screen,

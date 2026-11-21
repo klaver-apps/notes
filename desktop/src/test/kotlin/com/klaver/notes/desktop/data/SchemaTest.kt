@@ -1,6 +1,11 @@
 package com.klaver.notes.desktop.data
 
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteAudio
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.File
 import java.nio.file.Files
 import org.junit.After
@@ -102,6 +107,87 @@ class SchemaTest {
         NotesDatabase.open(backup, TEST_KEY).use { database ->
             assertEquals(1, database.readBlocking { noteCount() })
         }
+    }
+
+    /**
+     * The version 4 (the documents): a database of version 3 with notes, a list, attachments and a
+     * paired device gets the index of the text of the pages, empty, and nothing else changes: no
+     * note is written again, none takes a revision.
+     */
+    @Test
+    fun theVersion4AddsTheIndexOfTheTextOfThePagesAndKeepsEverything() {
+        val version3 = Schema.MIGRATIONS.filter { it.version <= 3 }
+        val list =
+            Note(
+                type = NoteType.LIST,
+                title = "Courses",
+                items = listOf(NoteItem("Lait", checked = true), NoteItem("Pain")),
+            )
+        val attached =
+            Note(
+                title = "Pièces jointes",
+                images = listOf(NoteFile("photo.jpg", "IMG.jpg", "image/jpeg")),
+                files = listOf(NoteFile("facture.pdf", "Facture.pdf", "application/pdf")),
+                audios = listOf(NoteAudio("memo.m4a", 1200, 3000)),
+                hidden = true,
+            )
+        val ids =
+            NotesDatabase.open(file, TEST_KEY, clock, version3).use { database ->
+                database.writeBlocking {
+                    addLabel("Travail")
+                    putAttachment(StoredAttachment(AttachmentKind.IMAGE, "photo.jpg", "ab", 10))
+                    putPendingAttachment(StoredAttachment(AttachmentKind.FILE, "x.pdf", "cd", 20))
+                    putDevice(
+                        DeviceSync("device", "base", 3, 4, 5, sentRevision = 6, seenRevision = 7)
+                    )
+                    listOf(
+                            Note(title = "Réunion 🍐", body = "Texte", labels = listOf("Travail")),
+                            list,
+                            attached,
+                        )
+                        .map { createNote(it).id }
+                        .also { setNoteBase("device", it[0], Note(title = "Réunion")) }
+                }
+            }
+        val sql3 = Sql.open(file, TEST_KEY)
+        assertEquals(3, Schema.version(sql3))
+        val tables =
+            listOf(
+                "Note",
+                "Label",
+                "SyncState",
+                "Attachment",
+                "PendingAttachment",
+                "Device",
+                "NoteBase",
+            )
+        fun Sql.dump() = tables.associateWith { table ->
+            query("SELECT * FROM $table ORDER BY 1") { row ->
+                (1..row.metaData.columnCount).joinToString("|") { row.getString(it) ?: "NULL" }
+            }
+        }
+        val before = sql3.dump()
+        sql3.close()
+
+        NotesDatabase.open(file, TEST_KEY).use { database ->
+            val notes = database.readBlocking { allNotes() }.associateBy { it.id }
+            assertEquals("Réunion 🍐", notes.getValue(ids[0]).note.title)
+            assertEquals(list, notes.getValue(ids[1]).note)
+            assertEquals(attached, notes.getValue(ids[2]).note)
+            assertTrue(notes.values.all { it.note.pages.isEmpty() })
+            assertEquals(emptySet<String>(), database.readBlocking { pageTextNames() })
+            assertEquals(4L, database.readBlocking { revision() })
+            assertEquals(7L, database.readBlocking { device("device") }!!.seenRevision)
+        }
+        val sql4 = Sql.open(file, TEST_KEY)
+        assertEquals(4, Schema.version(sql4))
+        assertEquals(before, sql4.dump())
+        assertEquals(0L, sql4.long("SELECT count(*) FROM PageTextIndex"))
+        sql4.close()
+        // The file as it was before, encrypted the same
+        val backup = File(dir, "notes.db.v3.bak")
+        assertTrue(backup.isFile)
+        assertFalse(containsPlainText(dir, "Réunion"))
     }
 
     @Test

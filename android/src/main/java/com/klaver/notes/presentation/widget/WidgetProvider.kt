@@ -355,7 +355,8 @@ class WidgetProvider : AppWidgetProvider() {
             action =
                 when (noteType) {
                     Type.LIST -> ACTION_OPEN_LIST
-                    Type.NOTE -> ACTION_OPEN_NOTE
+                    Type.NOTE,
+                    Type.DOCUMENT -> ACTION_OPEN_NOTE
                 }
             putExtra(EXTRA_SELECTED_BASE_NOTE, noteId)
             data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))

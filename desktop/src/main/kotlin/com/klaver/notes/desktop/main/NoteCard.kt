@@ -328,7 +328,9 @@ private fun CardContent(
         )
     }
     when (note.type) {
-        NoteType.NOTE ->
+        // (the card of a document, with its first page, comes with their screen)
+        NoteType.NOTE,
+        NoteType.DOCUMENT ->
             if (note.body.isNotEmpty() && (options.maxLines > 0 || !hasTitle)) {
                 val snippet = searchSnippet(note.body, keyword)
                 val text =

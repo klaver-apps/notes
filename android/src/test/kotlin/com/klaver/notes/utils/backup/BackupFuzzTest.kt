@@ -81,7 +81,9 @@ class BackupFuzzTest {
     }
 
     private fun randomNote(random: Random): BaseNote {
-        val type = Type.entries.random(random)
+        // (not a document: a restore leaves the documents out until the backups hold their
+        // files, sous-étape 07 of feat/document-scanning)
+        val type = listOf(Type.NOTE, Type.LIST).random(random)
         val body = if (type == Type.NOTE) randomString(random, 300) else ""
         return BaseNote(
             id = 0,

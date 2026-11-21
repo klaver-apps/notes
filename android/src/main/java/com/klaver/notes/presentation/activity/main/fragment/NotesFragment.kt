@@ -264,7 +264,9 @@ abstract class NotesFragment : Fragment(), ItemListener {
                         handleNoteSelection(item.id, position, item)
                     } else {
                         when (item.type) {
-                            Type.NOTE -> goToActivity(EditNoteActivity::class.java, item)
+                            // (a document: see Activity.openNote)
+                            Type.NOTE,
+                            Type.DOCUMENT -> goToActivity(EditNoteActivity::class.java, item)
                             Type.LIST -> goToActivity(EditListActivity::class.java, item)
                         }
                     }

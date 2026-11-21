@@ -23,10 +23,12 @@ import kotlinx.serialization.Serializable
  *   only moved (archived, deleted, restored), pinned or coloured keeps it: never used to know
  *   whether a note changed
  * @property labels the texts of its labels ([NoteLabel.value])
- * @property body the text of a [NoteType.NOTE]
+ * @property body the text of a [NoteType.NOTE] or of a [NoteType.DOCUMENT]
  * @property spans the formatting of [body]
  * @property items the items of a [NoteType.LIST], in the order the user gave them (see [NoteItem])
  * @property hidden hidden note: only shown among the hidden notes, once unlocked
+ * @property pages the pages of a [NoteType.DOCUMENT], in their order (see [NotePage]); a document
+ *   also has a [body] and its [spans], as a [NoteType.NOTE]
  */
 @Serializable
 data class Note(
@@ -47,6 +49,7 @@ data class Note(
     val reminders: List<NoteReminder> = emptyList(),
     val viewMode: NoteViewMode = NoteViewMode.EDIT,
     val hidden: Boolean = false,
+    val pages: List<NotePage> = emptyList(),
 ) {
     companion object {
         const val COLOR_DEFAULT = "DEFAULT"
@@ -57,6 +60,8 @@ data class Note(
 enum class NoteType {
     NOTE,
     LIST,
+    /** A document: a text as a [NOTE], and pages ([Note.pages]). */
+    DOCUMENT,
 }
 
 @Serializable

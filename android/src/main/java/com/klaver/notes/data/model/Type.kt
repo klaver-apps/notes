@@ -2,7 +2,9 @@ package com.klaver.notes.data.model
 
 enum class Type {
     NOTE,
-    LIST;
+    LIST,
+    /** A document: a text as a [NOTE], and pages ([BaseNote.pages]). */
+    DOCUMENT;
 
     companion object {
         fun valueOfOrDefault(value: String) =

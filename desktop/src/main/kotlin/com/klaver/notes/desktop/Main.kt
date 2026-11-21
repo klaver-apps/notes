@@ -439,6 +439,9 @@ private fun cleanAttachments(storage: NotesStorage) {
                 try {
                     val deleted = storage.attachments.deleteUnused()
                     if (deleted > 0) AppLog.info("Pièces jointes inutilisées supprimées : $deleted")
+                    // Le texte des pages des documents que la recherche ne connaît pas encore
+                    // (fichiers arrivés pendant l'arrêt), sans celui des pages supprimées
+                    storage.pageTexts.refresh()
                 } catch (e: IOException) {
                     AppLog.warning("Nettoyage des pièces jointes interrompu", e)
                 } catch (_: IllegalStateException) {

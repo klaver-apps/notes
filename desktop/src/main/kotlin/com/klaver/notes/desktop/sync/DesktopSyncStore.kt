@@ -38,6 +38,7 @@ import java.io.InputStream
 class DesktopSyncStore(storage: NotesStorage) : SyncStore {
     private val database = storage.database
     private val attachments = storage.attachments
+    private val pageTexts = storage.pageTexts
 
     override fun databaseId(): String = database.readBlocking { databaseId() }
 
@@ -342,6 +343,8 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
                 database.writeBlocking {
                     usable.forEach { removePendingAttachment(it.kind, it.name) }
                 }
+                // The file of the text of a page: the search knows it from now on
+                if (usable.any { it.kind == AttachmentKind.FILE }) pageTexts.refresh()
                 return true
             }
 

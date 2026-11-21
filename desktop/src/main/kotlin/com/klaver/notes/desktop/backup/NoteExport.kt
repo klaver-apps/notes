@@ -58,7 +58,9 @@ object NoteExport {
     /** The text alone: the text of a note, the items of a list with their boxes. */
     fun toTxt(note: Note): String =
         when (note.type) {
-            NoteType.NOTE -> note.body
+            // (the text of its pages is added by the exports of the documents)
+            NoteType.NOTE,
+            NoteType.DOCUMENT -> note.body
             NoteType.LIST ->
                 buildString {
                     for (item in note.items) {
@@ -76,7 +78,8 @@ object NoteExport {
 
     fun toMarkdown(note: Note): String =
         when (note.type) {
-            NoteType.NOTE -> createMarkdownFromBodyAndSpans(note.body, note.spans)
+            NoteType.NOTE,
+            NoteType.DOCUMENT -> createMarkdownFromBodyAndSpans(note.body, note.spans)
             NoteType.LIST ->
                 buildString {
                     for (item in note.items) {
@@ -103,7 +106,8 @@ object NoteExport {
             put("modifiedTimestamp", note.modifiedTimestamp)
             put("labels", buildJsonArray { note.labels.forEach { add(it) } })
             when (note.type) {
-                NoteType.NOTE -> {
+                NoteType.NOTE,
+                NoteType.DOCUMENT -> {
                     put("body", note.body)
                     put("spans", parsed(AndroidJson.spansToJson(note.spans)))
                 }
@@ -131,7 +135,8 @@ object NoteExport {
         append("<h2>$title</h2>")
         append("<p>$date</p>")
         when (note.type) {
-            NoteType.NOTE -> append(bodyToHtml(note.body, note.spans))
+            NoteType.NOTE,
+            NoteType.DOCUMENT -> append(bodyToHtml(note.body, note.spans))
             NoteType.LIST -> {
                 append("<ol style=\"list-style: none; padding: 0;\">")
                 for (item in note.items) {

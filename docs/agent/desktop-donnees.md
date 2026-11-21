@@ -23,8 +23,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "data
   (`identity.p12`, clé de l'appareil, lisible par l'utilisateur seul et fermée par la clé des données ; `devices.json`, appareils
   appairés), `settings.json` (réglages), `lock.properties` (verrouillage), `backup-password.bin` (mot de passe des sauvegardes,
   chiffré), `reminders.properties` (jusqu'où les rappels ont été regardés), `logs/`, `control.sock` (canal des commandes, dans
-  `$XDG_RUNTIME_DIR` si le chemin est trop long), `.notes-trial` (marque d'un dossier d'essai). Schéma actuel de la base : 3
-  (`desktop/schemas/3.sql`). Le dossier est créé en `rwx------`, avec `attachments/`, `sync/` et `logs/` ; seul le dossier par
+  `$XDG_RUNTIME_DIR` si le chemin est trop long), `.notes-trial` (marque d'un dossier d'essai). Schéma actuel de la base : 4
+  (`desktop/schemas/4.sql` ; la version 4 ajoute l'index du texte des pages des documents, [documents-scan](documents-scan.md)). Le dossier est créé en `rwx------`, avec `attachments/`, `sync/` et `logs/` ; seul le dossier par
   défaut est remis en `rwx------` s'il était plus ouvert : l'app ne change jamais les droits d'un dossier existant donné par
   `--data-dir`, seulement ceux de ses sous-dossiers à elle (`prepareDataDirectory`, sous-étapes 21 et 23).
 - **Clé** : option `--key-store auto|wallet|file` (ou `NOTES_KEY_STORE`). Par défaut (`auto`), KDE Wallet pour le vrai dossier de

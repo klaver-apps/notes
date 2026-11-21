@@ -30,7 +30,8 @@ class OverviewPageFragment : NotesFragment() {
 
     override fun getBackground() =
         when (type) {
-            Type.NOTE -> R.drawable.notebook
+            Type.NOTE,
+            Type.DOCUMENT -> R.drawable.notebook
             Type.LIST -> R.drawable.checkbox
         }
 

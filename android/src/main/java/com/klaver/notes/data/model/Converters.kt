@@ -1,8 +1,12 @@
 package com.klaver.notes.data.model
 
 import androidx.room.TypeConverter
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.sync.SyncFormat
 import java.util.Calendar
 import java.util.Date
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -222,6 +226,58 @@ object Converters {
         }
         return JSONArray(objects)
     }
+
+    /**
+     * The pages of a document, as the module shared writes them ([SyncFormat.json]): the same JSON
+     * on the computer, in the notes it keeps and in the backups it writes.
+     */
+    @TypeConverter
+    fun pagesToJson(pages: List<NotePage>): String =
+        try {
+            if (pages.isEmpty()) "[]"
+            else SyncFormat.json.encodeToString(PAGES, pages).escapeLoneSurrogates()
+        } catch (e: Exception) {
+            ConverterErrorReporter.reportError(
+                ConverterException("Failed to convert Pages to JSON", e)
+            )
+            "[]"
+        }
+
+    /** A page that can't be read is skipped and reported: it doesn't make the others lost. */
+    @TypeConverter
+    fun jsonToPages(json: String): List<NotePage> {
+        if (json == "[]" || json.isEmpty()) return emptyList()
+        return try {
+            val elements = SyncFormat.json.parseToJsonElement(json) as JsonArray
+            var unreadable: Exception? = null
+            val pages = elements.mapNotNull { element ->
+                try {
+                    SyncFormat.json.decodeFromJsonElement(NotePage.serializer(), element).takeIf {
+                        it.id.isNotEmpty()
+                    }
+                } catch (e: IllegalArgumentException) {
+                    unreadable = e
+                    null
+                }
+            }
+            if (pages.size != elements.size) {
+                ConverterErrorReporter.reportError(
+                    ConverterException(
+                        "Skipped ${elements.size - pages.size} unreadable element(s) of Pages",
+                        unreadable ?: JSONException("Not a valid element"),
+                    )
+                )
+            }
+            pages
+        } catch (e: Exception) {
+            ConverterErrorReporter.reportError(
+                ConverterException("Failed to convert JSON to Pages", e)
+            )
+            emptyList()
+        }
+    }
+
+    private val PAGES = ListSerializer(NotePage.serializer())
 
     @TypeConverter
     fun remindersToJson(reminders: List<Reminder>) =

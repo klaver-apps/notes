@@ -144,10 +144,11 @@ class SyncSessionSimulationTest {
      * @param copies whether a device may be put back as it was earlier (an older copy of its data:
      *   a backup of the system, a snapshot). What it wrote since the copy is gone, unless the other
      *   device got it; nothing else is lost
-     * @param realPhone the phone as Notes Android is: it keeps neither how far it sent nor how far
-     *   it saw of the computer (`SyncPeerState.sentRevision`, `seenRevision`), the computer does.
-     *   With [copies], what is then not seen is left out ([SyncKnownLimitsTest]): only the computer
-     *   is put back, and no note is open in an editor of the phone
+     * @param realPhone a phone without marks, as Notes Android was before its database 16: it keeps
+     *   neither how far it sent nor how far it saw of the computer (`SyncPeerState.sentRevision`,
+     *   `seenRevision`), the computer does. With [copies], what is then not seen is left out
+     *   ([SyncKnownLimitsTest]): only the computer is put back, and no note is open in an editor of
+     *   the phone
      */
     private fun simulate(
         seed: Int,
@@ -340,20 +341,25 @@ class SyncSessionSimulationTest {
         repeat(2_000) { simulate(it, deletions = true, copies = true) }
     }
 
-    /** The phone as Notes Android is, which keeps less than the computer of what they exchanged. */
+    /**
+     * A phone that keeps neither mark (`SyncPeerState.sentRevision`, `seenRevision`), as Notes
+     * Android before its database 16, or with a row just migrated: less than the computer of what
+     * they exchanged.
+     */
     @Test
-    fun changesInAnyOrderWithThePhoneAsItIs() {
+    fun changesInAnyOrderWithAPhoneWithoutMarks() {
         repeat(2_000) { simulate(it, deletions = false, realPhone = true) }
         repeat(2_000) { simulate(it, deletions = true, realPhone = true) }
     }
 
     /**
-     * Older copies of the data of the computer, with the phone as Notes Android is: seen whatever
-     * the order, but for the two cases of [SyncKnownLimitsTest], left out here (120 000 scenarios
-     * were run once without a failure, sous-étape 25).
+     * Older copies of the data of the computer, with a phone without marks: seen whatever the
+     * order, but for the two cases of [SyncKnownLimitsTest], left out here (120 000 scenarios were
+     * run once without a failure, sous-étape 25). With its marks, as Notes Android keeps them since
+     * its database 16, the phone is the device of [olderCopiesOfTheDataPutBackInAnyOrder].
      */
     @Test
-    fun olderCopiesOfTheComputerPutBackWithThePhoneAsItIs() {
+    fun olderCopiesOfTheComputerPutBackWithAPhoneWithoutMarks() {
         repeat(4_000) { simulate(it, deletions = false, copies = true, realPhone = true) }
         repeat(2_000) { simulate(it, deletions = true, copies = true, realPhone = true) }
     }

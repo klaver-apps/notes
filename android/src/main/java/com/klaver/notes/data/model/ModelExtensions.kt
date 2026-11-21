@@ -36,6 +36,7 @@ import org.json.JSONObject
 private const val NOTE_URL_PREFIX = "note://"
 private val NOTE_URL_POSTFIX_NOTE = "/${Type.NOTE.name}"
 private val NOTE_URL_POSTFIX_LIST = "/${Type.LIST.name}"
+private val NOTE_URL_POSTFIX_DOCUMENT = "/${Type.DOCUMENT.name}"
 
 fun CharSequence?.isNoteUrl(): Boolean {
     return this?.let { startsWith(NOTE_URL_PREFIX) } ?: false
@@ -46,6 +47,7 @@ fun Long.createNoteUrl(type: Type): String {
         when (type) {
             Type.LIST -> NOTE_URL_POSTFIX_LIST
             Type.NOTE -> NOTE_URL_POSTFIX_NOTE
+            Type.DOCUMENT -> NOTE_URL_POSTFIX_DOCUMENT
         }
     return "$NOTE_URL_PREFIX$this$postfix"
 }
@@ -70,6 +72,7 @@ fun String.createNoteUrl(type: Type): String {
         when (type) {
             Type.LIST -> NOTE_URL_POSTFIX_LIST
             Type.NOTE -> NOTE_URL_POSTFIX_NOTE
+            Type.DOCUMENT -> NOTE_URL_POSTFIX_DOCUMENT
         }
     return "$NOTE_URL_PREFIX$this$postfix"
 }
@@ -96,7 +99,9 @@ fun BaseNote.toTxt(includeTitle: Boolean = true, includeCreationDate: Boolean = 
         val date = DateFormat.getDateInstance(DateFormat.FULL).format(timestamp)
         val body =
             when (type) {
-                Type.NOTE -> body
+                // (the text of its pages is added by the exports of the documents)
+                Type.NOTE,
+                Type.DOCUMENT -> body
                 Type.LIST -> items.toText()
             }
 
@@ -122,7 +127,8 @@ fun BaseNote.toJson(): String {
             .put("labels", JSONArray(labels))
 
     when (type) {
-        Type.NOTE -> {
+        Type.NOTE,
+        Type.DOCUMENT -> {
             jsonObject.put("body", body)
             jsonObject.put("spans", Converters.spansToJSONArray(spans))
         }
@@ -262,7 +268,8 @@ fun BaseNote.toHtml(showDateCreated: Boolean, imagesRootFolder: File?) = buildSt
     }
 
     when (type) {
-        Type.NOTE -> {
+        Type.NOTE,
+        Type.DOCUMENT -> {
             val body = body.applySpans(spans).toHtml()
             append(body)
         }
@@ -301,7 +308,8 @@ fun List<BaseNote>.toNoteIdReminders() = map { NoteIdReminder(it.id, it.reminder
 
 fun BaseNote.toMarkdown(): String = buildString {
     when (type) {
-        Type.NOTE -> {
+        Type.NOTE,
+        Type.DOCUMENT -> {
             append(createMarkdownFromBodyAndSpans(body, spans))
         }
         Type.LIST -> {

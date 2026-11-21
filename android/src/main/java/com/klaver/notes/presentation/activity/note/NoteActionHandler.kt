@@ -401,6 +401,8 @@ class NoteActionHandler(
     }
 
     private fun convertTo() {
+        // A document is never converted, in any direction
+        if (noteModel.type == Type.DOCUMENT) return
         activity.updateModel()
         activity.lifecycleScope.launch {
             val type = if (noteModel.type == Type.LIST) Type.NOTE else Type.LIST
@@ -409,7 +411,8 @@ class NoteActionHandler(
                 Intent(
                     activity,
                     when (type) {
-                        Type.NOTE -> EditNoteActivity::class.java
+                        Type.NOTE,
+                        Type.DOCUMENT -> EditNoteActivity::class.java
                         Type.LIST -> EditListActivity::class.java
                     },
                 )
