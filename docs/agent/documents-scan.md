@@ -426,9 +426,10 @@ fait, de la même façon sur les deux appareils). Les entrées sont nommées par
 Scénario `document-20-pages` de `scripts/sync-e2e.sh` : 20 pages faites par le récepteur de debug (photo de 3,5 Mo,
 page traitée de 0,9 Mo, texte : 88 Mo en tout), du téléphone vers le PC, puis 20 pages du PC vers le téléphone.
 
-**Mesure à faire** (2026-11-21) : l'essai Pixel 7 ↔ PC n'a pas pu tourner pendant la sous-étape 06, l'app PC
-installée de l'utilisateur tenant le port 47231 (voir les notes de la sous-étape). Le temps est à noter ici dès que
-l'essai a tourné.
+**Mesure à faire** (2026-11-21) : l'essai Pixel 7 ↔ PC n'a pas encore pu échanger quoi que ce soit pendant la
+sous-étape 06 : d'abord l'app PC installée de l'utilisateur tenait le port 47231, puis le Pixel 7 n'était connecté à
+aucun Wi-Fi (« Connexion automatique » désactivée pour le réseau du laptop ; voir les notes et la question Q2 de la
+sous-étape). Le temps est à noter ici dès que l'essai a tourné.
 
 ## Comportements par type (sous-étape 05)
 
