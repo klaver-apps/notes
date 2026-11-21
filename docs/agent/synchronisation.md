@@ -25,6 +25,7 @@ scripts/sync-e2e.sh creation conflit   # seulement ces scénarios (l'appairage s
 scripts/sync-e2e.sh appairage documents document-20-pages   # documents : pages, fichiers, « OCR à refaire », fusion ;
                                        # et le temps de synchro d'un document de 20 pages dans chaque sens
 scripts/sync-e2e.sh --usb              # par le câble (adb reverse, port 47300) : ne dépend ni du Wi-Fi ni du port 47231
+NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb …   # par le câble sans autre port que 47231 (app PC installée fermée)
 scripts/sync-e2e.sh --usb --window     # suite complète : app PC en fond, fenêtre fermée, sur un bus D-Bus privé
                                        # (faux Plasma, faux serveur de notifications : scripts/e2e-desktop/), ~15 min
 # Le téléphone garde ses notes et ses appairages d'avant ; les notes faites par le script sont supprimées à la fin.
