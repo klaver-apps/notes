@@ -189,7 +189,8 @@ internal fun NotePickerDialog(
 /** The first line of the text (or the first item) of a note. */
 private fun com.klaver.notes.shared.model.Note.preview(): String =
     when (type) {
-        NoteType.NOTE -> body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        NoteType.NOTE,
+        NoteType.DOCUMENT -> body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
         NoteType.LIST -> items.firstOrNull { it.body.isNotBlank() }?.body.orEmpty().trim()
     }
 

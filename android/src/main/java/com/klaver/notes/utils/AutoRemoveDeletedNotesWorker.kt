@@ -59,9 +59,11 @@ suspend fun ContextWrapper.removeOldDeletedNotes(
             val images = imageStrings.flatMap { json -> Converters.jsonToFiles(json) }
             val files = fileStrings.flatMap { json -> Converters.jsonToFiles(json) }
             val audios = audioStrings.flatMap { json -> Converters.jsonToAudios(json) }
+            // The files of the pages of the documents go with them
+            val pages = baseNoteDao.getPages(ids).pagesAsAttachments()
 
             baseNoteDao.delete(ids)
-            deleteAttachments(images + files + audios, ids)
+            deleteAttachments(images + files + audios + pages, ids)
             log(
                 AutoRemoveDeletedNotesWorker.TAG,
                 msg = "Auto removed ${ids.size} deleted notes after $days days",

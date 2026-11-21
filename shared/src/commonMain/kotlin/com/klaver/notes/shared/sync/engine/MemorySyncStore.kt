@@ -4,6 +4,7 @@ import com.klaver.notes.shared.merge.LabelMerge
 import com.klaver.notes.shared.merge.LabelSet
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.shared.model.withLabelsRenamed
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncAttachmentName
@@ -28,7 +29,8 @@ class MemorySyncStore(
     private val fingerprint: (ByteArray) -> String,
     /**
      * Whether the device keeps how far it sent and how far it saw (`SyncPeerState.sentRevision`,
-     * `seenRevision`); `false` stands for a device that doesn't (the phone).
+     * `seenRevision`); `false` stands for a device that doesn't (Notes Android before its database
+     * 16).
      */
     private val keepsSent: Boolean = true,
 ) : SyncStore {

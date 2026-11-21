@@ -47,6 +47,7 @@ import com.klaver.notes.presentation.viewmodel.progress.AddFilesProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
+import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.isSameAs
 import com.klaver.notes.utils.DatabaseNotConnectedException
 import com.klaver.notes.utils.Event
@@ -213,6 +214,14 @@ open class NoteModel(
     var isPinnedToStatus = false
     /** Hidden note, see [BaseNote.hidden]. A new note created among the hidden notes is hidden. */
     var hidden = false
+
+    /**
+     * The pages of a document ([BaseNote.pages]), as the database holds them: the editor saves the
+     * note whole, they are saved with it. Changed through
+     * [com.klaver.notes.data.document.DocumentPages] only, and followed here when the editor shows
+     * a version written in the database ([takeMerged]).
+     */
+    var pages: List<NotePage> = emptyList()
     var timestamp = System.currentTimeMillis()
     var modifiedTimestamp = System.currentTimeMillis()
 
@@ -462,6 +471,10 @@ open class NoteModel(
                 setViewMode(baseNote.viewMode)
                 isPinnedToStatus = baseNote.isPinnedToStatus
                 hidden = baseNote.hidden
+                pages = baseNote.pages
+                // A document stays one whatever editor opened it: saved with the type of the
+                // editor of the notes, it would become a note that hides its pages
+                if (baseNote.type == Type.DOCUMENT) type = Type.DOCUMENT
             } else {
                 setBase(createBaseNote(createInDb))
                 app.showToast(R.string.cant_find_note)
@@ -791,6 +804,7 @@ open class NoteModel(
         audios.value = merged.audios
         reminders.value = merged.reminders
         hidden = merged.hidden
+        pages = merged.pages
     }
 
     suspend fun checkBackupOnSave(
@@ -810,7 +824,8 @@ open class NoteModel(
             items.none { item -> item.body.isNotEmpty() } &&
             files.value.isEmpty() &&
             images.value.isEmpty() &&
-            audios.value.isEmpty()
+            audios.value.isEmpty() &&
+            pages.isEmpty()
     }
 
     fun isModified(): Boolean {
@@ -907,6 +922,7 @@ open class NoteModel(
             viewMode.value,
             isPinnedToStatus,
             hidden,
+            pages,
         )
     }
 
@@ -1025,7 +1041,10 @@ open class NoteModel(
         }
 
     suspend fun convertTo(noteType: Type) {
+        // A document is never converted, in any direction
+        if (type == Type.DOCUMENT) return
         when (noteType) {
+            Type.DOCUMENT -> return
             Type.NOTE -> {
                 body = SpannableStringBuilder(items.joinToString(separator = "\n") { it.body })
                 type = Type.NOTE

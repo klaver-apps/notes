@@ -609,6 +609,8 @@ class NoteEditorState(
      * items the lines of the text. The history starts again, as in the editor Android opens then.
      */
     fun convert() {
+        // A document is never converted, in any direction
+        if (note.type == NoteType.DOCUMENT) return
         val list = list
         if (list != null) {
             val text = list.shownBodies().joinToString("\n")

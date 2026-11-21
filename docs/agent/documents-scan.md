@@ -13,7 +13,7 @@ cette page à jour.
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | 02 Build   | Compose et thème Ardoise de Commons dans `:android`, dépendances de FairScan au catalogue, modèle TFLite et langues `fra` / `eng` téléchargés au build, APK `arm64-v8a` seulement. Rien de visible pour l'utilisateur. |
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
-| 04 Modèle  | **Modèle conçu, pas encore dans le code** (section « Modèle des documents ») : arrêt D33, en attente de la décision de l'utilisateur sur la version 16 de la base Room. Aucun type `DOCUMENT`, aucune migration pour l'instant. |
+| 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
 
 ## Build Android (sous-étape 02)
 
@@ -171,6 +171,13 @@ Les fondations (02, 03) se font dans le worktree `../Notes-fondations` (D37). La
 
 ```bash
 export JAVA_HOME=~/android-studio/jbr
+# Modèle des documents (04) : règles communes, fusion, session ; Android ; PC
+./gradlew :shared:jvmTest --tests '*NotePagesTest*' --tests '*PagesMergeTest*' --tests '*SyncDocumentsNotExchangedTest*' \
+  --tests '*SyncKnownLimitsTest*'
+./gradlew testDebugUnitTest --tests '*DocumentPagesTest*' --tests '*Migration16Test*' --tests '*SyncPhoneMarksTest*'
+./gradlew :desktop:test --tests '*.data.DocumentPagesTest*' --tests '*SchemaTest*' --tests '*AndroidDatabaseTest*'
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.data.Migration16EncryptedTest
 ./gradlew :android:downloadScanAssets                       # télécharger ou reprendre du cache les fichiers embarqués
 ./gradlew :android:checkDebugAarMetadata                    # les dépendances tiennent-elles en compileSdk 36 ?
 ./gradlew testDebugUnitTest --tests '*ComposeDemoScreenTest*'
@@ -185,9 +192,10 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 
 ## Modèle des documents (sous-étape 04)
 
-> **État : conçu le 2026-11-21, pas encore dans le code.** Rien n'est écrit en base tant que l'utilisateur n'a pas répondu à D33
-> (version 16 de la base Room : `feat/document-scanning/document-scanning/04-modele-bases.md`, « Questions pour l'utilisateur »).
-> Les noms de classes et de tables ci-dessous sont ceux prévus ; cette section sera corrigée par le commit qui les crée.
+> Dans le code depuis la sous-étape 04. D33 : l'utilisateur a choisi une version 16 de la base Room qui porte les documents **et**
+> les deux repères de synchro du téléphone (`SyncDevice.sentRevision`, `seenRevision` : [synchronisation](synchronisation.md)).
+> Code : `shared/…/model/NotePages.kt` ; Android `data/document/` (`DocumentPages`, `PageTexts`) ; PC `desktop/…/data/`
+> (`DocumentPages`, `PageTexts`, par `NotesStorage.documents` et `pageTexts`).
 
 ### En bref
 
@@ -271,7 +279,7 @@ plusieurs centaines de pages atteint encore la limite, il faudrait un plafond au
 
 ### Stockage
 
-| Quoi                         | Android (Room, version 16 si D33 l'accorde)                                         | PC (schéma 4)                                                    |
+| Quoi                         | Android (Room, version 16)                                                          | PC (schéma 4)                                                    |
 | ---------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Liste des pages              | colonne `BaseNote.pages` (`TEXT NOT NULL DEFAULT '[]'`, JSON de `List<NotePage>`), ajoutée par `ALTER TABLE` si elle manque | dans le JSON de la note (`Note.content`), rien à migrer : `pages` vide n'est pas écrit, le contenu des notes existantes ne change pas |
 | Fichiers                     | `Images/` et `Files/` des pièces jointes (`filesDir/attachments` ou dossier public), empreintes dans `AttachmentHash` | `AttachmentStore`, chiffrés, `AttachmentKind.IMAGE` et `FILE`, empreintes dans `Attachment` |
@@ -292,9 +300,11 @@ plusieurs centaines de pages atteint encore la limite, il faudrait un plafond au
   notes masquées : la requête des notes filtre d'abord, l'index ne liste jamais rien lui-même.
 - **Corbeille** : supprimer un document pour de bon supprime les fichiers de ses pages par le chemin des pièces jointes
   (`deleteAttachments`, `AttachmentStore.delete`), qui garde tout fichier encore nommé par une autre note ou une autre page.
-- **Migrations** : Android 15 → 16 n'ajoute qu'une colonne avec un défaut et une table vide (et deux colonnes vides à
-  `SyncDevice` si D33 retient de lever les limites connues de la synchro) ; elle ne réécrit aucune ligne. PC 3 → 4 ajoute une
-  table vide (copie `notes.db.v3.bak` faite par `Schema.migrate`). `AndroidDatabase` du PC suit le schéma 16.
+- **Migrations** : Android 15 → 16 (`Migration16`) n'ajoute qu'une colonne avec un défaut, une table vide et deux colonnes vides
+  à `SyncDevice` ; elle ne réécrit aucune ligne et aucune note ne prend de révision (`Migration16Test`, sur une base 15 faite
+  d'après `android/schemas/…/15.json` ; base chiffrée : `Migration16EncryptedTest`, instrumenté). Une colonne n'est ajoutée que
+  si elle manque. PC 3 → 4 ajoute une table vide (copie `notes.db.v3.bak` faite par `Schema.migrate`,
+  `SchemaTest.theVersion4…`). `AndroidDatabase` du PC écrit le schéma 16 (`AndroidDatabaseTest`).
 
 ### API des pages
 
@@ -304,10 +314,10 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 
 | Opération                                                        | Android                                                                 | PC                                              |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
-| créer un document, ajouter, retirer, déplacer des entrées        | `DocumentPages` sur `BaseNoteDao` (`withTransaction`, écriture de la seule colonne `pages` et de la date) | `DocumentPages` sur `database.write { }` (`NotesWriter.updateNote`) |
-| remplacer `processed` et `settings` d'une page                   | idem ; l'ancien fichier est supprimé après l'écriture                    | idem                                            |
-| écrire le texte d'une page (`writeText(note, page, source, …)`)  | rend `WRITTEN`, `CHANGED` (l'empreinte n'est plus `source` : résultat jeté), `HELD` (un éditeur tient la note : réessayer quand il la rend, `NotesBeingEdited.addListener`) ou `MISSING` | idem avec `database.editing` (le PC n'a pas d'OCR : sert à l'import et aux essais) |
-| poser ou retirer « à refaire », lire les pages                   | `markTextStale`, `pages(note)`, `BaseNoteDao.observe`                    | idem, `observeNotes`                            |
+| créer un document, ajouter, retirer, déplacer des entrées (`create`, `add`, `remove`, `move`) | `DocumentPages(context, database)` sur `BaseNoteDao` (`withTransaction`, écriture de la seule colonne `pages` et de la date : `updatePages`), fonctions `suspend` | `storage.documents` sur `database.writeBlocking { }` (`NotesWriter.putNote`), fonctions bloquantes |
+| remplacer `processed` et `settings` d'une page (`replaceProcessed`) | idem ; l'ancien fichier est supprimé après l'écriture                    | idem                                            |
+| écrire le texte d'une page (`writeText(note, page, source, PageTextFile, partial, byEditor)`) | écrit le fichier de texte sous un nouveau nom, puis rend `PageTextWrite.WRITTEN`, `CHANGED` (l'empreinte n'est plus `source`, ou la page n'est plus là : résultat jeté, fichier supprimé), `HELD` (un éditeur tient la note : réessayer quand il la rend, `NotesBeingEdited.addListener`) ou `MISSING` (plus de document) ; `byEditor = true` pour l'éditeur qui tient lui-même la note | idem avec `database.editing` (le PC n'a pas d'OCR : sert à l'import d'un PDF et aux essais) |
+| poser ou retirer « à refaire », lire les pages et leur texte     | `markTextStale`, `pages(note)`, `BaseNoteDao.observe`, `PageTexts.of(context, pages)`, `PageTexts.read` (le fichier, avec les positions) | `markTextStale`, `pages`, `observeNote`, `storage.pageTexts.of(pages)`, `read` |
 | ce qui est reçu d'un autre appareil                              | `AndroidSyncStore` et `SyncDao` seulement                                | `DesktopSyncStore` et `NotesWriter`             |
 
 - Un écrivain en fond (l'OCR) **n'écrit jamais dans une note tenue par un éditeur** : il garde son résultat et réessaie. Les
@@ -330,6 +340,17 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   (D15, 06), `SyncSession` n'envoie aucune note de type `DOCUMENT`. Les notes et les listes se synchronisent comme avant
   (`SyncSessionSimulationTest` vert). Limite de cet état, sans effet réel puisque aucun écran ne crée de document avant 08 : un
   document fait par un essai et déjà dépassé par une session ne partira, après 06, qu'à son prochain changement.
-- **Sauvegardes jusqu'à 07** : la base d'une sauvegarde est en version 16 et contient `pages`. Les fichiers des pages dans
-  l'archive et la restauration des documents sont pour 07 ; d'ici là, une restauration (Android et PC) laisse de côté les notes
-  de type `DOCUMENT`, comptées, plutôt que de créer un document sans ses fichiers.
+- **Sauvegardes jusqu'à 07** : la base d'une sauvegarde est en version 16 et contient `pages` (une sauvegarde d'Android est une
+  copie de sa base ; `AndroidDatabase` du PC écrit la colonne). Une sauvegarde du PC emporte déjà les fichiers des pages (ils sont
+  dans `Note.attachmentKeys()`), une sauvegarde d'Android pas encore (`ExportExtensions`). La restauration des documents est pour
+  07 : d'ici là, une restauration laisse de côté les notes de type `DOCUMENT`, comptées (`readBaseNotes` sur Android,
+  `AndroidDatabase.read` sur le PC : `documentsLeftOut`), plutôt que de créer un document sans ses fichiers.
+- **Écrans jusqu'à 08, 09, 17 et 18** : un document n'a ni onglet, ni carte, ni éditeur à lui. Là où les types sont mêlés
+  (étiquettes, archives, corbeille, recherche), sa carte est celle d'une note (titre et texte). L'ouvrir ouvre l'éditeur des
+  notes sur son titre et son texte ; l'enregistrement garde son type et ses pages (Android : `NoteModel.setState` reprend le type
+  `DOCUMENT` de la base et `NoteModel.pages` ; PC : `NoteEditorState` copie la note). Jamais de conversion (D27 :
+  `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document ; le menu
+  lui-même est pour 05).
+- **Exports, partage, widgets jusqu'à 05** : TXT, Markdown, HTML, JSON et « Partager » donnent le titre et le texte d'un document,
+  sans le texte reconnu ni le PDF (D29) ; un widget qui nommerait un document montre son texte comme celui d'une note (D28 :
+  empêcher de le choisir est pour 05).

@@ -706,7 +706,9 @@ private fun NoteEditorScreen(
                                 )
                             }
                             when (note.type) {
-                                NoteType.NOTE ->
+                                // (a document: its text, until its viewer shows its pages)
+                                NoteType.NOTE,
+                                NoteType.DOCUMENT ->
                                     BodyField(
                                         state = state,
                                         ink = ink,

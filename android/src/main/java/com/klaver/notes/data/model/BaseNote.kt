@@ -1,8 +1,10 @@
 package com.klaver.notes.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.klaver.notes.shared.model.NotePage
 
 /** Format: `#RRGGBB` or `#AARRGGBB` or [BaseNote.COLOR_DEFAULT] */
 typealias ColorString = String
@@ -32,6 +34,12 @@ data class BaseNote(
      * them it appears nowhere (lists, search, labels, reminders, widgets, notifications).
      */
     val hidden: Boolean = false,
+    /**
+     * The pages of a [Type.DOCUMENT], in their order: the class of the module shared, the same on
+     * the computer ([NotePage]). Their files are attachments of the note
+     * ([com.klaver.notes.utils.pageFiles]).
+     */
+    @ColumnInfo(defaultValue = "[]") val pages: List<NotePage> = emptyList(),
 ) : Item {
 
     companion object {
@@ -63,6 +71,7 @@ data class BaseNote(
         if (viewMode != other.viewMode) return false
         if (isPinnedToStatus != other.isPinnedToStatus) return false
         if (hidden != other.hidden) return false
+        if (pages != other.pages) return false
 
         return true
     }
@@ -73,7 +82,8 @@ data class BaseNote(
             title == other.title &&
             body == other.body &&
             spans == other.spans &&
-            items == other.items
+            items == other.items &&
+            pages == other.pages
     }
 
     override fun hashCode(): Int {
@@ -95,6 +105,7 @@ data class BaseNote(
         result = 31 * result + viewMode.hashCode()
         result = 31 * result + isPinnedToStatus.hashCode()
         result = 31 * result + hidden.hashCode()
+        result = 31 * result + pages.hashCode()
         return result
     }
 }
@@ -108,5 +119,7 @@ fun BaseNote.deepCopy(): BaseNote {
         files = files.map { it.copy() }.toMutableList(),
         audios = audios.map { it.copy() }.toMutableList(),
         reminders = reminders.map { it.copy() }.toMutableList(),
+        // (immutable values)
+        pages = pages.toList(),
     )
 }

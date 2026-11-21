@@ -179,6 +179,8 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         when (type) {
             Type.NOTE -> tabs?.OverviewTabNotes
             Type.LIST -> tabs?.OverviewTabLists
+            // (no tab of the documents yet)
+            Type.DOCUMENT -> null
         }
 
     private fun typeOf(segmentId: Int) =
@@ -219,7 +221,8 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
     private fun Type.tabTitle() =
         when (this) {
-            Type.NOTE -> CommonsR.string.notes
+            Type.NOTE,
+            Type.DOCUMENT -> CommonsR.string.notes
             Type.LIST -> R.string.lists
         }
 

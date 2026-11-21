@@ -812,7 +812,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         updateFilterChips()
         binding.TakeNote.apply {
             when (type) {
-                Type.NOTE -> {
+                // (the documents have no tab yet)
+                Type.NOTE,
+                Type.DOCUMENT -> {
                     setText(R.string.new_note)
                     setIconResource(R.drawable.edit)
                 }
@@ -855,7 +857,8 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private fun startNewNote(type: Type) {
         val activity =
             when (type) {
-                Type.NOTE -> EditNoteActivity::class.java
+                Type.NOTE,
+                Type.DOCUMENT -> EditNoteActivity::class.java
                 Type.LIST -> EditListActivity::class.java
             }
         val intent = prepareNewNoteIntent(Intent(this, activity))

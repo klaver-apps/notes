@@ -229,6 +229,72 @@ index, recherche, corbeille, `DocumentPages` ; PC : schéma 4, `NotesWriter`, re
 
 **Problèmes** : aucun. **Écart** : aucun par rapport à la sous-étape ; le modèle est décrit avant la question, comme demandé.
 
+### Deuxième passage (2026-11-21) : réponse B, tâches 3 à 11
+
+Réponse de l'utilisateur à D33 : **B, branchement en 04** (voir « Questions pour l'utilisateur »). Le modèle écrit au premier
+passage est appliqué tel quel ; `docs/agent/documents-scan.md`, « Modèle des documents », est la référence à jour.
+
+**Ce qui est fait, par module** :
+
+- **`:shared`** : `NoteType.DOCUMENT` ; `model/NotePages.kt` (`NotePage`, `NotePageKind`, `PageSettings`, `PageTextRef`,
+  `PageTextFile` et ses pages et mots, `PageTextWrite`, `fingerprint`, `needsText`, `Note.pageCount`, `Note.attachmentKeys()`
+  pages comprises, `withPagesAdded` / `Removed` / `withPageMoved` / `withProcessed` / `withText` / `withTextStale`) ;
+  `Note.pages` ; `mergeNote` (corps d'un document fusionné comme celui d'une note, pages par `id`, copie de conflit avec ses
+  propres pages et fichiers) ; `SyncFormat.DOCUMENTS_EXCHANGED = false` et `SyncSession` qui n'envoie aucun document
+  (`nextChanges`, `acknowledgeLost`). Tests : `NotePagesTest`, `PagesMergeTest`, `SyncDocumentsNotExchangedTest` (rouge sans
+  la garde : vérifié en la retirant), `SyncKnownLimitsTest` refait en test de non-régression.
+- **Android** : `Type.DOCUMENT` ; `BaseNote.pages` (`List<NotePage>`, convertisseur `Converters.pagesToJson` / `jsonToPages`
+  qui saute une page illisible sans perdre les autres) ; base **16** : `Migration16` (colonne `pages` avec défaut `'[]'`, table
+  `PageTextIndex`, colonnes `SyncDevice.sentRevision` et `seenRevision`, chacune seulement si elle manque), schéma exporté
+  `android/schemas/…/16.json` ; `AndroidSyncStore` garde les deux repères (`peerState`, `putPeerState`, `sent`,
+  `applyIncoming`) ; `data/document/DocumentPages` et `PageTexts` ; recherche (`BaseNoteDao.getByKeyword` avec l'index) ;
+  fichiers des pages dans toutes les listes de fichiers (`AttachmentHashes.referenced`, `AndroidSyncStore.named` et `local`,
+  `referencedAttachments`, `deleteAttachments`, `withCopiedAttachmentFiles`, `deleteUnreferencedAttachments`,
+  `AutoRemoveDeletedNotesWorker`, `DeletedViewModel`) ; `NoteModel` qui garde les pages et le type d'un document ;
+  `readBaseNotes` qui laisse les documents de côté ; `PageTexts.refresh` au démarrage et à la réception d'un fichier.
+  Tests : `Migration16Test` (base 15 faite d'après `15.json`, notes, liste, pièces jointes, suivi, appareil), `DocumentPagesTest`
+  (14), `SyncPhoneMarksTest` (les deux anciennes limites sur la vraie base Room, avec leurs témoins sans repères),
+  `Migration16EncryptedTest` (instrumenté, base chiffrée).
+- **PC** : schéma **4** (`PageTextIndex`, `desktop/schemas/4.sql`) ; `NotesReader.notes(query)` cherche aussi dans l'index ;
+  `NotesWriter.putPageTexts` / `removePageTexts` ; `Note.attachmentNames()` renvoie `attachmentKeys()` (pages comprises :
+  `referencedAttachments`, `deleteUnused`, `DesktopSyncStore`, `BackupArchive`…) ; images des pages d'un document masqué dans
+  `hiddenImages` ; `data/DocumentPages` et `PageTexts` (`NotesStorage.documents`, `pageTexts`) ; `AndroidDatabase` en version
+  16 (colonne `pages` lue et écrite, `SyncDevice`, `PageTextIndex`, nouvelle empreinte Room) et restauration qui laisse les
+  documents de côté. Tests : `SchemaTest.theVersion4…`, `data.DocumentPagesTest` (8), `AndroidDatabaseTest`.
+
+**Chaque `when` sur le type, comportement sûr retenu** (liste pour 05, 08, 09, 17 et 18) :
+
+| Où | Document traité comme | Reste à faire |
+| --- | --- | --- |
+| `openNote`, `getOpenNoteIntent`, `NotesFragment`, `MainActivity.startNewNote`, `WidgetProvider.setOpenNoteIntent`, `SyncDebugReceiver` | ouvre l'éditeur des notes (titre et texte) ; `NoteModel.setState` reprend le type `DOCUMENT` et les pages, donc l'enregistrement ne change ni l'un ni les autres | éditeur de document (09) |
+| `createNoteUrl` | lien `note://<id>/DOCUMENT` | — |
+| `toTxt`, `toJson`, `toHtml`, `toMarkdown`, `shareNote` (Android) ; `NoteExport` (PC) | une note : titre et texte | texte reconnu et PDF à côté (05, D29) |
+| `BaseNoteVH` (carte, vide, « titre seul »), `NoteCard` et `EditorDialogs.preview` (PC) | une note : titre et texte ; une carte de document n'est « vide » que sans pages | carte avec la page 1 (08, 17) |
+| `MainActivity.setFabType`, `NotesOverviewFragment` (segment, titre), `OverviewPageFragment.getBackground` | une note ; pas de segment | onglet Documents (08) |
+| `EditActivity` (boutons de saut, pied de liste), `NoteEditor` (PC) | une note : champ de texte | éditeur (09), visionneuse (18) |
+| `NoteActionHandler.convertTo`, `NoteModel.convertTo`, `NoteEditorState.convert` | ne font rien (D27) | retirer « Convertir » du menu d'un document (05) |
+| `WidgetFactory` | une note (son texte) | empêcher de choisir un document (05, D28) |
+
+**À 05 aussi** : doublons (`DuplicateNotes`, `NoteDuplicates` : les pages ne sont pas comparées), rappels et notes masquées côté
+interface, `CleanupMissingAttachmentsWorker` (ne touche pas aux pages : rien n'y est retiré), import JSON
+(`ModelExtensions` lit `type` : un `DOCUMENT` exporté en JSON revient sans pages).
+
+**À 06** : retirer `SyncFormat.DOCUMENTS_EXCHANGED` avec la montée de `READABLE_SINCE` ; fusion des pages champ par champ et de
+l'ordre (aujourd'hui : entrée entière de la version changée en dernier) ; un document créé avant 06 et déjà dépassé par une
+session ne repart qu'à son prochain changement (essais seulement) ; `AndroidSyncStore.receiveAttachment` et
+`DesktopSyncStore` indexent déjà un fichier de texte reçu (`PageTexts.refresh`).
+
+**À 07** : fichiers des pages dans l'archive d'Android (`ExportExtensions`, trois listes : pas touchées), restauration des
+documents des deux côtés (retirer `documentsLeftOut`), `PageTexts.refresh` après une restauration, les deux sauvegardes de
+référence (refaites ici pour le schéma 16, sans document).
+
+**À 09 à 13, 17 à 19** : l'API est `DocumentPages` (Android : `DocumentPages(context, database)`, fonctions `suspend` ; PC :
+`storage.documents`, fonctions bloquantes, jamais sur le fil de l'interface). Les fichiers d'une page sont mis par l'appelant
+dans `Images/` ou `Files/` sous un nouveau nom **avant** d'appeler `add` ou `replaceProcessed`. L'OCR prend
+`page.fingerprint` au départ et le rend à `writeText` ; sur `HELD`, il garde son résultat et réessaie quand la note est
+rendue. Types de `:shared` à convertir vers ceux de `:scan-core` : `PageQuad` ↔ `Quad`, `PageColorMode` ↔ `ColorMode`,
+`PageSettings.rotation` = rotation totale (base + manuelle de FairScan).
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
@@ -291,6 +357,11 @@ deuxième migration plus tard.
 
 **Réponse attendue** : A, B (branchement en 04 ou en 06) ou C.
 
+**Réponse de l'utilisateur (2026-11-21, transmise par l'orchestrateur) : B, branchement en 04.** La version 16 contient les
+documents (colonne `pages`, index de recherche) et lève les deux limites connues de la synchro : colonnes `sentRevision` et
+`seenRevision` de `SyncDevice`, branchées dans `AndroidSyncStore` dès cette sous-étape ; `SyncKnownLimitsTest` devient un test de
+non-régression ; le site, `AGENTS.md` et `synchronisation.md` sont repris.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
@@ -318,3 +389,22 @@ sous-agent » et `docs/agent/documents-scan.md`, « Modèle des documents ».
 8. **Jusqu'à 06, les documents ne sont pas échangés par la synchro** (les notes et les listes le sont comme avant) ; **jusqu'à
    07, une restauration laisse les documents de côté**. Aucun écran ne crée de document avant 08 : ces états ne concernent que
    les essais.
+
+Deuxième passage (dans le code) :
+
+9. **Jusqu'à 09 (et 18 sur le PC), un document s'ouvre dans l'éditeur des notes**, sur son titre et son texte ; il reste un
+   document et garde ses pages à l'enregistrement. Raison : c'est le seul comportement qui ne perd rien et ne demande aucun
+   écran. Où le changer : `openNote` et `getOpenNoteIntent` (`AndroidExtensions.kt`), `NoteEditor.kt` sur le PC.
+10. **La colonne `pages` a le défaut `'[]'` aussi dans une base neuve** (`@ColumnInfo(defaultValue)`) : une base migrée et une
+    base créée par cette version ont exactement les mêmes tables, et une écriture qui ne connaît pas la colonne (l'app PC d'avant
+    dans une sauvegarde, un test) ne casse pas.
+11. **Le test `SyncKnownLimitsTest` garde son nom** bien qu'il soit maintenant un test de non-régression (il est cité dans
+    l'historique) ; les simulations `…WithThePhoneAsItIs` deviennent `…WithAPhoneWithoutMarks`. Le pendant sur la vraie base du
+    téléphone est `SyncPhoneMarksTest`.
+12. **Site** (`pairing-and-sync.mdx`) : l'encadré « Known limits » est remplacé par une phrase (les deux appareils voient une
+    copie ancienne, du PC comme du téléphone) et un conseil (restaurer une sauvegarde plutôt que remplacer la base). Texte à
+    relire.
+13. **Les repères d'une ligne `SyncDevice` migrée restent vides jusqu'à la première synchro** : rien n'est déduit d'un repère
+    vide (comme le PC avec ses lignes du schéma 2). La protection vaut donc à partir de la première synchro après la mise à jour.
+14. **Une sauvegarde faite par le PC emporte déjà les fichiers des pages** (ils font partie des fichiers de la note), une
+    sauvegarde d'Android pas encore ; les deux restaurations laissent les documents de côté jusqu'à 07.

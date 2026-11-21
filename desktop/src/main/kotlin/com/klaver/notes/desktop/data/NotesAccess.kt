@@ -4,6 +4,8 @@ import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.textFiles
 import com.klaver.notes.shared.model.withLabelsRenamed
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncFormat
@@ -69,6 +71,10 @@ open class NotesReader internal constructor(internal val sql: Sql) {
                 )
                 .decoded()
         val keyword = query.keyword
+        // A document is also found by the text read from its pages, up to date or to read again.
+        // The notes are narrowed first: the text of the pages of a hidden document never brings
+        // it out of the hidden notes
+        val found: Set<String> by lazy { pageTextsWith(keyword) }
         return rows
             .filter { stored ->
                 val note = stored.note
@@ -78,7 +84,8 @@ open class NotesReader internal constructor(internal val sql: Sql) {
                     is LabelFilter.Label -> labels.value in note.labels
                 } &&
                     (keyword.isEmpty() ||
-                        note.matches(keyword, searchLabels = query.labels == LabelFilter.Any))
+                        note.matches(keyword, searchLabels = query.labels == LabelFilter.Any) ||
+                        note.pages.textFiles().any { it in found })
             }
             .sortedWith(
                 compareBy<StoredNote> { FOLDER_ORDER.indexOf(it.note.folder) }
@@ -278,12 +285,37 @@ open class NotesReader internal constructor(internal val sql: Sql) {
             row = ::storedAttachment,
         )
 
-    /** The attachments the notes name, whatever their folder: kind and name of file. */
+    /**
+     * The attachments the notes name, whatever their folder: kind and name of file. The files of
+     * the pages of the documents are among them (`Note.attachmentKeys`).
+     */
     fun referencedAttachments(): Set<Pair<AttachmentKind, String>> {
         val referenced = LinkedHashSet<Pair<AttachmentKind, String>>()
         for (stored in allNotes()) referenced += stored.note.attachmentNames()
         return referenced
     }
+
+    // --- Text of the pages of the documents, for the search (version 4) ---
+
+    /** The files of texts in the index. */
+    fun pageTextNames(): Set<String> =
+        sql.query("SELECT DISTINCT name FROM PageTextIndex") { it.getString(1) }.toSet()
+
+    /** The text of each page of the file of a text [name], in their order; empty if not indexed. */
+    fun pageTexts(name: String): List<String> =
+        sql.query("SELECT text FROM PageTextIndex WHERE name = ? ORDER BY page", name) {
+            it.getString(1)
+        }
+
+    /** The files of texts whose text contains [keyword], whatever the case. */
+    fun pageTextsWith(keyword: String): Set<String> =
+        sql.query("SELECT name, text FROM PageTextIndex") { it.getString(1) to it.getString(2) }
+            .filter { (_, text) -> text.contains(keyword, ignoreCase = true) }
+            .mapTo(HashSet()) { it.first }
+
+    /** The files of texts the pages of the documents name. */
+    fun referencedPageTexts(): Set<String> =
+        allNotes().flatMapTo(LinkedHashSet()) { it.note.pages.textFiles() }
 
     // --- Rows ---
 
@@ -374,11 +406,8 @@ internal fun Note.matches(keyword: String, searchLabels: Boolean): Boolean =
         (searchLabels && labels.any { it.contains(keyword, ignoreCase = true) }) ||
         items.any { it.body.contains(keyword, ignoreCase = true) }
 
-/** The files this note names: kind and name. */
-fun Note.attachmentNames(): List<Pair<AttachmentKind, String>> =
-    images.map { AttachmentKind.IMAGE to it.localName } +
-        files.map { AttachmentKind.FILE to it.localName } +
-        audios.map { AttachmentKind.AUDIO to it.name }
+/** The files this note names, those of its pages included: kind and name. */
+fun Note.attachmentNames(): List<Pair<AttachmentKind, String>> = attachmentKeys()
 
 /**
  * What can be written, inside [NotesDatabase.write] (or its blocking form): the whole block is one
@@ -413,6 +442,9 @@ class NotesWriter internal constructor(sql: Sql, origin: String?, private val no
             origin = received
         }
     }
+
+    /** The time of the clock of the database, milliseconds: what dates a change made here. */
+    internal fun currentTime(): Long = now()
 
     /** Whether this block wrote anything: those who observe the database are then told. */
     internal var changed = false
@@ -474,7 +506,14 @@ class NotesWriter internal constructor(sql: Sql, origin: String?, private val no
                 id,
             )
         }
-        if (canonical.hidden) canonical.images.mapTo(hiddenImages) { it.localName }
+        if (canonical.hidden) {
+            canonical.images.mapTo(hiddenImages) { it.localName }
+            // The pages of a hidden document are hidden images too
+            canonical.pages
+                .attachmentKeys()
+                .filter { it.first == AttachmentKind.IMAGE }
+                .mapTo(hiddenImages) { it.second }
+        }
         return true
     }
 
@@ -835,6 +874,29 @@ class NotesWriter internal constructor(sql: Sql, origin: String?, private val no
 
     internal fun removeAttachment(kind: AttachmentKind, name: String) {
         sql.execute("DELETE FROM Attachment WHERE kind = ? AND name = ?", kind, name).also(::wrote)
+    }
+
+    /**
+     * Keeps the text of each page of the file of a text [name] for the search (at least one row, so
+     * that an empty text is known as read). Written by [PageTexts] only.
+     */
+    internal fun putPageTexts(name: String, texts: List<String>) {
+        sql.execute("DELETE FROM PageTextIndex WHERE name = ?", name)
+        texts
+            .ifEmpty { listOf("") }
+            .forEachIndexed { page, text ->
+                sql.execute(
+                    "INSERT INTO PageTextIndex (name, page, text) VALUES (?, ?, ?)",
+                    name,
+                    page,
+                    text,
+                )
+            }
+        changed = true
+    }
+
+    internal fun removePageTexts(name: String) {
+        sql.execute("DELETE FROM PageTextIndex WHERE name = ?", name).also(::wrote)
     }
 
     /** Keeps a file to get from another device, with the fingerprint it was announced with. */

@@ -296,10 +296,14 @@ class Migration14Test {
                     }
                 }
             }
-        val select = columns.joinToString { "typeof(`$it`) || ':' || hex(`$it`)" }
+        // (but the column of the pages of the documents, added since by the version 16)
+        val select =
+            columns
+                .filter { table != "BaseNote" || it != "pages" }
+                .joinToString { "typeof(`$it`) || ':' || hex(`$it`)" }
         db.rawQuery("SELECT $select FROM `$table` ORDER BY $orderBy", null).use { cursor ->
             buildList {
-                while (cursor.moveToNext()) add(List(columns.size) { cursor.getString(it) })
+                while (cursor.moveToNext()) add(List(cursor.columnCount) { cursor.getString(it) })
             }
         }
     }
@@ -379,7 +383,7 @@ class Migration14Test {
             long("SELECT seq FROM sqlite_sequence WHERE name = 'BaseNote'"),
         )
         // Opened by the app, the database goes on to its last version (15: Migration15Test)
-        assertEquals(15L, long("PRAGMA user_version"))
+        assertEquals(16L, long("PRAGMA user_version"))
         assertEquals(allTriggers, triggers())
     }
 
@@ -491,7 +495,7 @@ class Migration14Test {
         raw(write = true) { db ->
             allTriggers.forEach { db.execSQL("DROP TRIGGER $it") }
             db.execSQL(
-                "INSERT INTO BaseNote SELECT NULL, type, folder, color, 'Sans suivi', pinned, timestamp, modifiedTimestamp, labels, body, spans, items, images, files, audios, reminders, viewMode, isPinnedToStatus, hidden FROM BaseNote WHERE id = 1"
+                "INSERT INTO BaseNote SELECT NULL, type, folder, color, 'Sans suivi', pinned, timestamp, modifiedTimestamp, labels, body, spans, items, images, files, audios, reminders, viewMode, isPinnedToStatus, hidden, pages FROM BaseNote WHERE id = 1"
             )
             db.execSQL("DELETE FROM BaseNote WHERE id = 2")
             db.execSQL("INSERT INTO Label VALUES ('Sans suivi', 9)")

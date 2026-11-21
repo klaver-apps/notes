@@ -325,7 +325,7 @@ class SyncTrackingTest {
         val before = noteSync(id)!!
 
         database.openHelper.writableDatabase.execSQL(
-            "INSERT OR REPLACE INTO BaseNote SELECT id, type, folder, color, 'Replaced', pinned, timestamp, modifiedTimestamp, labels, body, spans, items, images, files, audios, reminders, viewMode, isPinnedToStatus, hidden FROM BaseNote WHERE id = $id"
+            "INSERT OR REPLACE INTO BaseNote SELECT id, type, folder, color, 'Replaced', pinned, timestamp, modifiedTimestamp, labels, body, spans, items, images, files, audios, reminders, viewMode, isPinnedToStatus, hidden, pages FROM BaseNote WHERE id = $id"
         )
 
         assertEquals("Replaced", notes.get(id)!!.title)

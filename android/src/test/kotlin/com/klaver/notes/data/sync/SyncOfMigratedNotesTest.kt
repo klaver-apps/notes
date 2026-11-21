@@ -205,7 +205,7 @@ class SyncOfMigratedNotesTest {
     fun `the notes of a database of before the tracking all reach the other device`() {
         createVersion13(NOTES)
         launch()
-        assertEquals(15L, long("PRAGMA user_version"))
+        assertEquals(16L, long("PRAGMA user_version"))
 
         connect()
         synchronise()

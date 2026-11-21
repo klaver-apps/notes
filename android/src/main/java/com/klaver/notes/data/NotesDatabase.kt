@@ -30,6 +30,7 @@ import com.klaver.notes.data.sync.DeletedLabel
 import com.klaver.notes.data.sync.DeletedNote
 import com.klaver.notes.data.sync.LabelSync
 import com.klaver.notes.data.sync.NoteSync
+import com.klaver.notes.data.sync.PageTextIndex
 import com.klaver.notes.data.sync.PendingAttachment
 import com.klaver.notes.data.sync.SyncDao
 import com.klaver.notes.data.sync.SyncDevice
@@ -62,8 +63,9 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
             SyncDevice::class,
             SyncNoteBase::class,
             PendingAttachment::class,
+            PageTextIndex::class,
         ],
-    version = 15,
+    version = 16,
 )
 abstract class NotesDatabase : RoomDatabase() {
 
@@ -374,6 +376,7 @@ abstract class NotesDatabase : RoomDatabase() {
                     Migration13,
                     Migration14,
                     Migration15,
+                    Migration16,
                 )
 
         @VisibleForTesting
@@ -633,6 +636,40 @@ abstract class NotesDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 SyncTracking.DEVICE_TABLES.forEach { db.execSQL(it) }
             }
+        }
+
+        /**
+         * The documents ([BaseNote.pages], none before; [PageTextIndex], empty), and how far this
+         * phone sent to each paired device and saw of it ([SyncDevice.sentRevision],
+         * [SyncDevice.seenRevision], unknown until the next synchronisation). It only adds: no row
+         * of the notes, of the labels or of the devices is written again. A column is only added if
+         * missing: run again (the version set back), it keeps what is there. The triggers of the
+         * tracking are made again when the database is opened, with the new column of the notes.
+         */
+        object Migration16 : Migration(15, 16) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.addColumnIfMissing("BaseNote", "pages", "TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `PageTextIndex` (`name` TEXT NOT NULL, `page` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`name`, `page`))"
+                )
+                db.addColumnIfMissing("SyncDevice", "sentRevision", "INTEGER")
+                db.addColumnIfMissing("SyncDevice", "seenRevision", "INTEGER")
+            }
+        }
+
+        private fun SupportSQLiteDatabase.addColumnIfMissing(
+            table: String,
+            column: String,
+            definition: String,
+        ) {
+            val hasColumn =
+                query("PRAGMA table_info(`$table`)").use { cursor ->
+                    val nameIndex = cursor.getColumnIndexOrThrow("name")
+                    generateSequence { if (cursor.moveToNext()) cursor else null }
+                        .any { it.getString(nameIndex) == column }
+                }
+            if (!hasColumn) execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
         }
     }
 }

@@ -327,7 +327,8 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                     val stored = note()
                     val editor =
                         when (stored.type) {
-                            Type.NOTE -> EditNoteActivity::class.java
+                            Type.NOTE,
+                            Type.DOCUMENT -> EditNoteActivity::class.java
                             Type.LIST -> EditListActivity::class.java
                         }
                     app.startActivity(

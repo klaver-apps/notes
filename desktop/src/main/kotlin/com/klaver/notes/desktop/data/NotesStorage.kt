@@ -51,6 +51,12 @@ private constructor(
     private val lock: FileLock,
 ) : AutoCloseable {
 
+    /** The text of the pages of the documents, for the search. */
+    val pageTexts = PageTexts(database, attachments)
+
+    /** What is written of the pages of the documents. */
+    val documents = DocumentPages(database, attachments, pageTexts)
+
     /**
      * Where the private key of this computer for the synchronisation is kept (`sync/identity.p12`):
      * the file of the sous-étape 05, now closed by a password derived from the key of the data. An

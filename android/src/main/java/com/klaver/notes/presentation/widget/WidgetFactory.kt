@@ -45,7 +45,8 @@ class WidgetFactory(
         val copy = baseNote
         return if (copy != null) {
             when (copy.type) {
-                Type.NOTE -> 1
+                Type.NOTE,
+                Type.DOCUMENT -> 1
                 Type.LIST -> 1 + copy.items.size
             }
         } else 0
@@ -66,7 +67,9 @@ class WidgetFactory(
         requireNotNull(copy, { "baseNote is null" })
 
         return when (copy.type) {
-            Type.NOTE -> getNoteView(copy)
+            // (no widget is made for a document; one that would name it shows its text)
+            Type.NOTE,
+            Type.DOCUMENT -> getNoteView(copy)
             Type.LIST -> {
                 if (position > 0) {
                     getListItemView(position - 1, copy)

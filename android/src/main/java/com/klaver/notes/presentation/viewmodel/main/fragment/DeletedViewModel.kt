@@ -13,6 +13,7 @@ import com.klaver.notes.presentation.createItemsFromNotes
 import com.klaver.notes.presentation.viewmodel.BaseViewModel
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.utils.deleteAttachments
+import com.klaver.notes.utils.pagesAsAttachments
 import com.klaver.notes.utils.security.HiddenNotes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,6 +64,8 @@ class DeletedViewModel(
                 imageStrings.flatMapTo(images) { json -> Converters.jsonToFiles(json) }
                 fileStrings.flatMapTo(files) { json -> Converters.jsonToFiles(json) }
                 audioStrings.flatMapTo(audios) { json -> Converters.jsonToAudios(json) }
+                // The files of the pages of the documents go with them
+                files += dao.getDeletedNotePages(hidden).pagesAsAttachments()
                 dao.deleteFrom(Folder.DELETED, hidden)
             }
             val attachments = ArrayList<Attachment>(images.size + files.size + audios.size)

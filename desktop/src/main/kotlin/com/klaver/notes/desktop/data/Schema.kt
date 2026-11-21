@@ -37,9 +37,13 @@ internal class Migration(val version: Int, val migrate: (Sql) -> Unit)
  *   this computer were sent to the device, and the highest revision of the device of which
  *   something was written here: they tell an older copy of a database put back and written since
  *   (sous-étape 23); `NULL` in a row made by an older version, until the next synchronisation
+ * - `PageTextIndex` (version 4): the text of the pages of the documents, for the search: a row per
+ *   page of each file of a text that a page names (`PageTextFile`, an attachment among the files),
+ *   as on Android. Derived from the files ([PageTexts]), never exchanged. The pages themselves are
+ *   in the content of their note (`Note.pages`): nothing to migrate for them
  */
 internal object Schema {
-    const val VERSION = 3
+    const val VERSION = 4
 
     private val V1 =
         listOf(
@@ -140,11 +144,24 @@ internal object Schema {
             "ALTER TABLE Device ADD COLUMN seenRevision INTEGER",
         )
 
+    private val V4 =
+        listOf(
+            """
+            CREATE TABLE PageTextIndex (
+                name TEXT NOT NULL,
+                page INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                PRIMARY KEY (name, page)
+            )
+            """
+        )
+
     val MIGRATIONS: List<Migration> =
         listOf(
             Migration(1) { sql -> V1.forEach { sql.execute(it.trimIndent()) } },
             Migration(2) { sql -> V2.forEach { sql.execute(it.trimIndent()) } },
             Migration(3) { sql -> V3.forEach { sql.execute(it.trimIndent()) } },
+            Migration(4) { sql -> V4.forEach { sql.execute(it.trimIndent()) } },
         )
 
     fun version(sql: Sql): Int = sql.long("PRAGMA user_version").toInt()

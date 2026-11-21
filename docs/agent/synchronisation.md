@@ -9,7 +9,8 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 # Tests du moteur (dont les simulations : deux appareils, n'importe quel ordre, coupures) et des deux branchements
 ./gradlew :shared:jvmTest --tests '*engine*' :shared:testAndroidHostTest --tests '*engine*'   # allTests ne prend pas --tests
 ./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*SyncHeadlessTest*'
-./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration15Test*'
+./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration1?Test*' \
+  --tests '*SyncPhoneMarksTest*'
 # Base 13 de 120 notes migrée puis synchronisée, et réparation d'une base migrée par une version d'avant (sous-étape 26)
 ./gradlew testDebugUnitTest --tests '*SyncOfMigratedNotesTest*'
 ./gradlew :shared:jvmTest --tests '*SyncSharedRevisionTest*'
@@ -54,14 +55,20 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   au point que ses révisions ont dépassé celles d'avant) et recomparent tout, sans base : rien n'est écrasé. Format d'échange 2.
   Une seule session à la fois par appareil, des deux côtés (`sessionLocks`) : ne jamais en lancer deux pour le même appareil.
   Chaque appareil juge avec la révision qu'il a dite dans son `hello` (`SyncSession.toldRevision`, sous-étape 25).
-- **Limites connues** (sous-étape 25, décision de l'utilisateur : pas de migration Room 16, le téléphone ne garde ni
-  `sentRevision` ni `seenRevision`) : (a) le fichier de la base **du téléphone** remplacé par une copie plus ancienne (à la main,
-  ou par un outil de synchronisation de fichiers avec les données dans le dossier public) puis réécrit au-delà de ses anciennes
-  révisions avant la synchro suivante ; (b) les données du PC remises en arrière alors que le téléphone tenait un message
-  appliqué en partie (une note du message était ouverte). Un changement peut alors être perdu. Les deux cas et leurs témoins :
-  `SyncKnownLimitsTest` (un test de limite qui échoue = limite fermée, documentation à reprendre) ; ce qui est vu avec le
-  téléphone tel qu'il est : `SyncSessionSimulationTest` (`…WithThePhoneAsItIs`). Le site le dit (`pairing-and-sync.mdx`), et
-  l'app ne conseille plus de synchroniser le dossier public par un outil tiers.
+- **Anciennes limites, fermées par la base 16 d'Android** (décision D33 de `feat/document-scanning`, 2026-11-21) : jusque-là le
+  téléphone ne gardait ni `sentRevision` ni `seenRevision` (sous-étape 25 : pas de migration Room 16), et un changement pouvait se
+  perdre quand (a) le fichier de la base **du téléphone** était remplacé par une copie plus ancienne puis réécrit au-delà de ses
+  anciennes révisions avant la synchro suivante, ou (b) les données du PC étaient remises en arrière alors que le téléphone tenait
+  un message appliqué en partie (une note du message était ouverte). Le téléphone garde maintenant les deux repères
+  (`SyncDevice.sentRevision`, `seenRevision`, `AndroidSyncStore.sent`, `applyIncoming`), comme le PC : les deux appareils voient
+  la copie ancienne et recomparent tout. Tests de non-régression : `SyncKnownLimitsTest` (`:shared`, les deux enchaînements, avec
+  et sans repères) et `SyncPhoneMarksTest` (Android, sur la vraie base Room ; ses deux témoins montrent la perte d'un téléphone
+  sans repères). Une ligne `SyncDevice` migrée de la base 15 n'a pas encore de repères (`NULL`) : rien n'en est déduit jusqu'à la
+  première synchro, qui les pose. Ce que voit un appareil sans repères reste simulé : `SyncSessionSimulationTest`
+  (`…WithAPhoneWithoutMarks`). Le site ne parle plus de limites (`pairing-and-sync.mdx`).
+- **Documents** (`feat/document-scanning`) : tant que le format d'échange n'est pas monté pour eux (sous-étape 06),
+  `SyncSession` n'envoie aucune note de type `DOCUMENT` (`SyncFormat.DOCUMENTS_EXCHANGED`, `SyncDocumentsNotExchangedTest`) : une
+  app d'avant lirait le type comme une note et la renverrait sans ses pages. Détail : [documents-scan](documents-scan.md).
 - **Items en cours** (`design/listes-en-cours-plan.md`) : `NoteItem.startedTimestamp` passe sans changer `SyncFormat.VERSION`
   (`encodeDefaults = false`, `ignoreUnknownKeys = true`), fusionné en trois voies comme `collapsed` (les deux côtés l'ont changé :
   le plus ancien non nul). Limite connue : une **ancienne version** de l'app qui réécrit la note l'envoie sans le champ, et la
@@ -112,7 +119,7 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   utilise le réseau mobile mais compte comme sur un réseau local : une de ses interfaces (`wlan1`, point d'accès) est active,
   a une adresse IPv4 privée, n'est pas un lien vers un seul pair et n'appartient pas au réseau mobile. Sa tâche de fond ne
   tourne pas pour autant (réseau mesuré). Témoin : `LocalNetworkTest`.
-- **Changement de schéma** : Android 15 (`Migration15`, `android/schemas/…/15.json`), PC 3 (`desktop/schemas/3.sql`).
+- **Changement de schéma** : Android 16 (`Migration16`, `android/schemas/…/16.json`), PC 4 (`desktop/schemas/4.sql`).
 - **Synchro lente ou figée** : regarder le réseau avant le code. Un partage de connexion peut relayer très mal
   entre ses clients (pertes, coupures de plusieurs minutes) : `ping` dans les deux sens, débit brut par `nc` (le téléphone écoute),
   `ss -tni` des deux côtés (`cwnd`, `retrans`, `notsent`). Pour écarter le réseau : `scripts/sync-e2e.sh --usb`. L'écran

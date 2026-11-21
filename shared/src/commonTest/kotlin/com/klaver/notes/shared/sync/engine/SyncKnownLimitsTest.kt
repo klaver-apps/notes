@@ -6,22 +6,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * What the synchronisation doesn't see, by choice (sous-étapes 23 to 25, decision of the user: no
- * version 16 of the database of Notes Android). The phone keeps neither how far it sent to the
- * computer nor how far it saw of it (`SyncPeerState.sentRevision`, `seenRevision`); the computer
- * keeps both. Two chains of events then lose a change:
- * - an older copy of the database **of the phone** put back (the file replaced by hand, or by a
+ * The two chains of events that were the known limits of the synchronisation until the version 16
+ * of the database of Notes Android (sous-étapes 23 to 25 of the Linux app): the phone kept neither
+ * how far it sent to the computer nor how far it saw of it (`SyncPeerState.sentRevision`,
+ * `seenRevision`), and a change could be lost when
+ * - an older copy of the database **of the phone** was put back (the file replaced by hand, or by a
  *   tool that synchronises files when the data is in the public folder), then written so much
  *   before the next synchronisation that its revisions passed those of before;
- * - an older copy of the data **of the computer** put back while the phone held a message of notes
- *   applied in part (one of its notes was open in an editor when the channel was cut).
+ * - an older copy of the data **of the computer** was put back while the phone held a message of
+ *   notes applied in part (one of its notes was open in an editor when the channel was cut).
  *
- * Each test shows the loss as it is, and its witness: the same events with a phone that keeps the
- * two marks lose nothing. **A test of a limit that fails means the limit is closed**: the
- * documentation is then to change (`documentation/docs/linux-app/pairing-and-sync.mdx`,
- * `CLAUDE.md`), and the test to turn into a test of non-regression.
+ * The phone keeps both marks since its database 16 (`SyncDevice.sentRevision`, `seenRevision`,
+ * decision D33 of `feat/document-scanning`): **the limits are closed**, and these are tests of
+ * non-regression. Each chain is run with a phone that keeps its marks, which must lose nothing, and
+ * with one that doesn't (a phone of before, or one whose row was just migrated and has no mark
+ * yet), which shows the loss the marks prevent. The same chains over the real database of the
+ * phone: `SyncPhoneMarksTest` of the Android app.
  *
- * What is seen with the phone as it is: `SyncSessionSimulationTest` (`…WithThePhoneAsItIs`).
+ * What a device without marks still sees: `SyncSessionSimulationTest` (`…WithAPhoneWithoutMarks`).
  */
 class SyncKnownLimitsTest {
 
@@ -29,13 +31,13 @@ class SyncKnownLimitsTest {
         Note(title = "Shopping", body = "Milk\nBread\nEggs", timestamp = 5, modifiedTimestamp = 10)
 
     /**
-     * The first limit. "Jam" was written on the phone and received by the computer; the copy of
-     * before is put back on the phone, where "Tea" and a few notes are written. Both devices then
-     * say they are up to date and hold different lists; the next change of the list on the phone
-     * replaces what the computer held.
+     * The first chain, with a phone without marks. "Jam" was written on the phone and received by
+     * the computer; the copy of before is put back on the phone, where "Tea" and a few notes are
+     * written. Both devices then say they are up to date and hold different lists; the next change
+     * of the list on the phone replaces what the computer held.
      */
     @Test
-    fun knownLimitAnOlderCopyOfThePhoneWrittenPastItsRevisionsIsNotSeen() {
+    fun aPhoneWithoutMarksDoesNotSeeAnOlderCopyOfItsDatabaseWrittenPastItsRevisions() {
         val (onPhone, onComputer) = phoneCopy(phoneKeepsMarks = false)
 
         assertEquals("Milk Bread Eggs Tea Butter", onPhone)
@@ -43,7 +45,7 @@ class SyncKnownLimitsTest {
     }
 
     @Test
-    fun witnessAnOlderCopyOfAPhoneThatKeepsItsMarksLosesNothing() {
+    fun anOlderCopyOfThePhoneWrittenPastItsRevisionsLosesNothing() {
         val (onPhone, onComputer) = phoneCopy(phoneKeepsMarks = true)
 
         assertEquals(onPhone, onComputer)
@@ -88,21 +90,21 @@ class SyncKnownLimitsTest {
     }
 
     /**
-     * The second limit. The computer changes two notes; the first one is open in an editor of the
-     * phone, which writes the second one ("Coffee") and waits for the first: the message is applied
-     * in part when the channel is cut. The data of the computer is put back as it was before these
-     * changes, and the second note is changed there ("Tea"): the phone takes that version, and
-     * "Coffee", that it was alone to hold, is lost.
+     * The second chain, with a phone without marks. The computer changes two notes; the first one
+     * is open in an editor of the phone, which writes the second one ("Coffee") and waits for the
+     * first: the message is applied in part when the channel is cut. The data of the computer is
+     * put back as it was before these changes, and the second note is changed there ("Tea"): the
+     * phone takes that version, and "Coffee", that it was alone to hold, is lost.
      */
     @Test
-    fun knownLimitAComputerPutBackWhileThePhoneHeldAMessageInPartIsNotSeen() {
+    fun aPhoneWithoutMarksDoesNotSeeAComputerPutBackWhileItHeldAMessageInPart() {
         val body = computerCopy(phoneKeepsMarks = false)
 
         assertEquals("Milk Tea", body, "what the phone alone still held (Coffee)")
     }
 
     @Test
-    fun witnessAComputerPutBackWithAPhoneThatKeepsItsMarksLosesNothing() {
+    fun aComputerPutBackWhileThePhoneHeldAMessageInPartLosesNothing() {
         val body = computerCopy(phoneKeepsMarks = true)
 
         for (word in listOf("Coffee", "Tea")) assertTrue(word in body, body)

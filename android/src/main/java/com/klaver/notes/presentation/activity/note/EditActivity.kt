@@ -957,7 +957,8 @@ abstract class EditActivity(private val type: Type) :
         jumpToTop?.post {
             val show =
                 when (noteModel.type) {
-                    Type.NOTE ->
+                    Type.NOTE,
+                    Type.DOCUMENT ->
                         (manualSize ?: binding.EnterBody.lineCount) >
                             (if (isInLandscapeMode) 30 else 75)
                     Type.LIST ->
@@ -1508,7 +1509,8 @@ abstract class EditActivity(private val type: Type) :
     private fun initialiseBinding() {
         binding = ActivityEditBinding.inflate(layoutInflater)
         when (type) {
-            Type.NOTE -> binding.ListFooter.visibility = GONE
+            Type.NOTE,
+            Type.DOCUMENT -> binding.ListFooter.visibility = GONE
             Type.LIST -> binding.EnterBody.visibility = GONE
         }
 

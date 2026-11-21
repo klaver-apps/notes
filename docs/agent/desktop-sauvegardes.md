@@ -4,7 +4,7 @@
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/backup/` et `settings/BackupSettingsSection.kt`. Les sauvegardes du PC ont **le
 format de Notes Android dans les deux sens** : un ZIP (zip4j, AES avec un mot de passe) qui contient la base d'Android
-`NotallyDatabase` (SQLite en clair, tables de Room version 15, identités de synchro comprises), `appearance.json` et les fichiers des
+`NotallyDatabase` (SQLite en clair, tables de Room version 16, identités de synchro comprises), `appearance.json` et les fichiers des
 pièces jointes (`Images/`, `Files/`, `Audios/`). Réglages → Sauvegardes : « Sauvegarder maintenant… », dossier, sauvegardes
 automatiques (fréquence, nombre gardé, en quittant une note), mot de passe ; Restaurer : « Restaurer une sauvegarde… » (ZIP d'Android
 ou du PC, XML de Notally, base nue), « Importer des notes depuis une application externe » (Google Keep, Evernote, Quillpad, texte /

@@ -91,8 +91,9 @@ class UnicodeStorageFuzzTest {
             }
         }
 
-        fun randomNote(random: Random): BaseNote {
-            val type = Type.entries.random(random)
+        /** @param types the types a note is drawn from */
+        fun randomNote(random: Random, types: List<Type> = Type.entries): BaseNote {
+            val type = types.random(random)
             val body = if (type == Type.NOTE) randomUnicode(random, 30) else ""
             return BaseNote(
                 0,

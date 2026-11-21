@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.core.net.toUri
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
+import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.imports.NotesImporter
 import com.klaver.notes.data.model.Attachment
 import com.klaver.notes.data.model.Audio
@@ -22,6 +23,9 @@ import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.progress.DeleteAttachmentProgress
 import com.klaver.notes.presentation.widget.WidgetProvider
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.attachmentKeys
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -430,6 +434,27 @@ fun InputStream.copyToLarge(target: OutputStream, bufferSize: Int = BUFFER_SIZE)
     return copyTo(out = target, bufferSize = bufferSize)
 }
 
+/**
+ * The files the pages of documents name (the photo, the processed page, the PDF, the file of the
+ * text), as attachments: what [deleteAttachments] takes. An image and a file are looked for in both
+ * folders, their names are unique in both.
+ */
+fun List<NotePage>.asAttachments(): List<FileAttachment> =
+    attachmentKeys().map { (_, name) -> FileAttachment(name, name, "") }
+
+/** [asAttachments] for the pages of several notes as the database keeps them (JSON). */
+fun List<String>.pagesAsAttachments(): List<FileAttachment> = flatMap {
+    Converters.jsonToPages(it).asAttachments()
+}
+
+/**
+ * The names of the files the pages of the notes of the database name ([BaseNoteDao.getAllPages]).
+ */
+fun BaseNoteDao.getAllPageFileNames(): Set<String> =
+    getAllPages().flatMapTo(HashSet()) { json ->
+        Converters.jsonToPages(json).attachmentKeys().map { it.second }
+    }
+
 fun ContextWrapper.deleteAttachments(
     notes: Collection<BaseNote>,
     progress: StateFlow<Progress?>? = null,
@@ -439,6 +464,7 @@ fun ContextWrapper.deleteAttachments(
         attachments.addAll(note.images)
         attachments.addAll(note.files)
         attachments.addAll(note.audios)
+        attachments.addAll(note.pages.asAttachments())
     }
     deleteAttachments(attachments, notes.map { it.id }.toLongArray(), progress)
 }
@@ -544,6 +570,20 @@ private fun ContextWrapper.referencedAttachments(): AttachmentReferences? {
     val fileNames =
         (dao.getAllImages() + dao.getAllFiles()).readAll(Converters::jsonToFiles) { it.localName }
     val audioNames = dao.getAllAudios().readAll(Converters::jsonToAudios) { it.name }
+    // The files of the pages of the documents: named by a page, a file is never deleted. Pages
+    // that can't be read still keep the files they may name
+    val pages = dao.getAllPages()
+    pages.forEach { json ->
+        val read = Converters.jsonToPages(json)
+        fileNames += read.attachmentKeys().map { it.second }
+        val count =
+            try {
+                JSONArray(json).length()
+            } catch (_: JSONException) {
+                -1
+            }
+        if (count != read.size) unreadable.add(json)
+    }
     return AttachmentReferences(fileNames, audioNames, unreadable)
 }
 
@@ -563,8 +603,37 @@ fun ContextWrapper.withCopiedAttachmentFiles(note: BaseNote): BaseNote {
                 it.copy(localName = copyAttachmentFile(SUBFOLDER_FILES, it.localName))
             },
         audios = note.audios.map { it.copy(name = copyAttachmentFile(SUBFOLDER_AUDIOS, it.name)) },
+        pages = note.pages.map { withCopiedFiles(it) },
     )
 }
+
+/** [page] as an entry of its own (a new id), with copies of its files: see above. */
+private fun ContextWrapper.withCopiedFiles(page: NotePage): NotePage {
+    val before = page.fingerprint
+    val originalFolder = if (page.kind == NotePageKind.PDF) SUBFOLDER_FILES else SUBFOLDER_IMAGES
+    val copy =
+        page.copy(
+            id = newPageId(),
+            original =
+                page.original?.let {
+                    it.copy(localName = copyAttachmentFile(originalFolder, it.localName))
+                },
+            processed = page.processed?.let { copyAttachmentFile(SUBFOLDER_IMAGES, it) },
+        )
+    val text = page.text ?: return copy
+    return copy.copy(
+        text =
+            text.copy(
+                file =
+                    if (text.file.isEmpty()) "" else copyAttachmentFile(SUBFOLDER_FILES, text.file),
+                // Still the text of the page: read from the copy of the same image
+                source = if (text.source == before) copy.fingerprint else "",
+            )
+    )
+}
+
+/** A new identity for a page of a document: 128 random bits, 32 hexadecimal characters. */
+fun newPageId(): String = UUID.randomUUID().toString().replace("-", "")
 
 private fun ContextWrapper.copyAttachmentFile(subfolder: String, name: String): String {
     val source = resolveAttachmentFile(subfolder, name)

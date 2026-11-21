@@ -185,7 +185,9 @@ class BaseNoteVH(
         updateCheck(checked, baseNote.color, selectionActive)
 
         when (baseNote.type) {
-            Type.NOTE -> bindNote(baseNote, searchKeyword)
+            // (the card of a document, with its first page, comes with their tab)
+            Type.NOTE,
+            Type.DOCUMENT -> bindNote(baseNote, searchKeyword)
             Type.LIST -> bindList(baseNote, searchKeyword)
         }
         val (date, datePrefixResId) =
@@ -508,17 +510,20 @@ class BaseNoteVH(
 
     private fun shouldOnlyDisplayTitle(baseNote: BaseNote) =
         when (baseNote.type) {
-            Type.NOTE -> preferences.maxLines < 1
+            Type.NOTE,
+            Type.DOCUMENT -> preferences.maxLines < 1
             Type.LIST -> preferences.maxItems < 1
         }
 
-    private fun BaseNote.isEmpty() = title.isBlank() && hasNoContents() && images.isEmpty()
+    private fun BaseNote.isEmpty() =
+        title.isBlank() && hasNoContents() && images.isEmpty() && pages.isEmpty()
 
     private fun BaseNote.hasNoContents() = body.isEmpty() && items.isEmpty()
 
     private fun BaseNote.getEmptyMessage() =
         when (type) {
-            Type.NOTE -> R.string.empty_note
+            Type.NOTE,
+            Type.DOCUMENT -> R.string.empty_note
             Type.LIST -> R.string.empty_list
         }
 

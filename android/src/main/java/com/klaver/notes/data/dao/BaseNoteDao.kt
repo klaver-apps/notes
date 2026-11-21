@@ -3,6 +3,7 @@ package com.klaver.notes.data.dao
 import android.content.ContextWrapper
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Transaction
@@ -18,11 +19,15 @@ import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.Reminder
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.jsonEscaped
+import com.klaver.notes.data.sync.PageTextIndex
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.showToast
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.textFiles
 import com.klaver.notes.utils.charLimit
 import com.klaver.notes.utils.log
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 data class NoteIdReminder(val id: Long, val reminders: List<Reminder>)
@@ -205,6 +210,42 @@ interface BaseNoteDao {
     @Query("SELECT files FROM BaseNote") fun getAllFiles(): List<String>
 
     @Query("SELECT audios FROM BaseNote") fun getAllAudios(): List<String>
+
+    /** The pages of the documents (JSON, `Converters.jsonToPages`): the notes that have some. */
+    @Query("SELECT pages FROM BaseNote WHERE pages != '[]'") fun getAllPages(): List<String>
+
+    @Query("SELECT pages FROM BaseNote WHERE id IN (:ids) AND pages != '[]'")
+    fun getPages(ids: LongArray): List<String>
+
+    @Query("SELECT pages FROM BaseNote WHERE folder = 'DELETED' AND hidden = :hidden")
+    suspend fun getDeletedNotePages(hidden: Boolean): List<String>
+
+    /**
+     * Writes the pages of the document [id] and nothing else of it: to call in the transaction that
+     * read them (`DocumentPages`), as [updateChecked].
+     */
+    @Query("UPDATE BaseNote SET pages = :pages WHERE id = :id")
+    suspend fun updatePages(id: Long, pages: List<NotePage>)
+
+    /** [updatePages], the document dated of this change. */
+    @Query(
+        "UPDATE BaseNote SET pages = :pages, modifiedTimestamp = :modifiedTimestamp WHERE id = :id"
+    )
+    suspend fun updatePages(id: Long, pages: List<NotePage>, modifiedTimestamp: Long)
+
+    // The text of the pages, for the search (derived from the files of the texts, see PageTexts)
+
+    @Query("SELECT * FROM PageTextIndex") fun observePageTexts(): Flow<List<PageTextIndex>>
+
+    @Query("SELECT DISTINCT name FROM PageTextIndex") suspend fun getPageTextNames(): List<String>
+
+    @Query("SELECT * FROM PageTextIndex WHERE name IN (:names) ORDER BY name, page")
+    suspend fun getPageTexts(names: List<String>): List<PageTextIndex>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPageTexts(texts: List<PageTextIndex>)
+
+    @Query("DELETE FROM PageTextIndex WHERE name = :name") suspend fun deletePageTexts(name: String)
 
     @Query("SELECT id, reminders FROM BaseNote WHERE reminders IS NOT NULL AND reminders != '[]'")
     suspend fun getAllReminders(): List<NoteIdReminder>
@@ -393,6 +434,10 @@ interface BaseNoteDao {
      * The keyword is looked for in Kotlin, ignoring the case of every letter: the SQLite of Android
      * and SQLCipher, built without ICU, ignore in LIKE the case of the ASCII letters only ("école"
      * would not find "École"). Only the label is looked for by the query (exact, see [getByLabel]).
+     *
+     * A document is also found by the text read from its pages, up to date or to read again
+     * ([PageTextIndex], by the files of the texts its pages name). The notes are narrowed first:
+     * the text of the pages of a hidden document never brings it out of the hidden notes.
      */
     fun getByKeyword(
         keyword: String,
@@ -410,10 +455,14 @@ interface BaseNoteDao {
         // LIKE also finds the notes of the labels that contain this one ('Homework', 'work' for
         // 'Work'): only the notes of the label are kept, as in the view of the label. The text of
         // the labels is searched among all the notes only.
-        return result.map { list ->
+        return result.combine(observePageTexts()) { list, texts ->
+            val found: Set<String> by lazy {
+                texts.filter { it.text.contains(keyword, true) }.mapTo(HashSet()) { it.name }
+            }
             list.filter { baseNote ->
                 (hidden || label.isNullOrEmpty() || baseNote.labels.contains(label)) &&
-                    matchesKeyword(baseNote, keyword, searchLabels = hidden || label == "")
+                    (matchesKeyword(baseNote, keyword, searchLabels = hidden || label == "") ||
+                        baseNote.pages.textFiles().any { it in found })
             }
         }
     }

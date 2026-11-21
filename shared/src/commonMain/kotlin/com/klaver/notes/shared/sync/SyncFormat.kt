@@ -41,6 +41,15 @@ object SyncFormat {
     /** The oldest version whose messages this code reads. */
     const val OLDEST_READ = 1
 
+    /**
+     * Whether the notes of type `DOCUMENT` are exchanged. Not yet: an app of before the documents
+     * reads the type as a note (an unknown value is read as the default) and would send the note
+     * back without its pages. They are once [READABLE_SINCE] is raised for them (sous-étape 06 of
+     * `feat/document-scanning`); until then a session sends no document, the notes and the lists as
+     * before.
+     */
+    const val DOCUMENTS_EXCHANGED = false
+
     private const val KEY_TYPE = "type"
     private const val KEY_FORMAT = "format"
     private const val KEY_SINCE = "since"

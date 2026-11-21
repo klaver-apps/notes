@@ -7,7 +7,8 @@ import com.klaver.notes.shared.merge.hash128
 import com.klaver.notes.shared.merge.mergeLabels
 import com.klaver.notes.shared.merge.mergeNote
 import com.klaver.notes.shared.model.Note
-import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.shared.sync.SyncAck
 import com.klaver.notes.shared.sync.SyncAttachmentData
 import com.klaver.notes.shared.sync.SyncAttachmentFiles
@@ -472,12 +473,13 @@ class SyncSession(
 
     private fun nextChanges(): SyncChanges? {
         val local = wholeRevisions(sendSince, weighed = true)
-        val notes = local.notes
         val more = local.moreNotes
-        val upTo = if (more) notes.last().revision else local.revision
+        val upTo = if (more) local.notes.last().revision else local.revision
         val deleted = local.deleted.filter { it.revision <= upTo }
         if (upTo > sendSince) sendSince = upTo
-        if (notes.isEmpty() && deleted.isEmpty()) return null
+        if (local.notes.isEmpty() && deleted.isEmpty()) return null
+        // (a message can hold no note: those read were all documents, others follow)
+        val notes = local.notes.filter { it.note.isExchanged() }
         // Kept before it is sent: the other device never holds a revision beyond it
         store.sent(peer, upTo)
         for (note in notes) {
@@ -718,7 +720,8 @@ class SyncSession(
                 else upTo
             val names = LabelNames(store.labels().labels)
             val bases = ArrayList<Pair<String, Note?>>()
-            notes.mapTo(bases) { it.id to names.tagged(it.note) }
+            // (a document was never sent: the other device holds none of it)
+            notes.filter { it.note.isExchanged() }.mapTo(bases) { it.id to names.tagged(it.note) }
             local.deleted.filter { it.revision <= reached }.mapTo(bases) { it.id to null }
             store.acknowledged(peer, reached, bases)
             if (reached >= upTo) return
@@ -1009,11 +1012,12 @@ class SyncSession(
     }
 }
 
-/** The files this note names: kind and name. */
-internal fun Note.attachmentKeys(): List<Pair<AttachmentKind, String>> =
-    images.map { AttachmentKind.IMAGE to it.localName } +
-        files.map { AttachmentKind.FILE to it.localName } +
-        audios.map { AttachmentKind.AUDIO to it.name }
+/**
+ * Whether this note is sent to the other device: not a document yet
+ * ([SyncFormat.DOCUMENTS_EXCHANGED]).
+ */
+internal fun Note.isExchanged(): Boolean =
+    SyncFormat.DOCUMENTS_EXCHANGED || type != NoteType.DOCUMENT
 
 /**
  * The labels of this device, to give the notes that come and go the texts they have here.

@@ -193,10 +193,16 @@ fun Fragment.showErrorDialog(throwable: Throwable, titleResId: Int, message: Str
         .show()
 }
 
+/**
+ * Opens the editor of the note. A document has no editor of its own yet (sous-étape 09 of
+ * `feat/document-scanning`): until then the editor of the notes opens on its title and its text,
+ * and saves it as the document it is, with its pages (`NoteModel.setState`).
+ */
 fun Activity.openNote(noteId: Long, noteType: Type, clearBackStack: Boolean = false) {
     val activity =
         when (noteType) {
-            Type.NOTE -> EditNoteActivity::class.java
+            Type.NOTE,
+            Type.DOCUMENT -> EditNoteActivity::class.java
             Type.LIST -> EditListActivity::class.java
         }
     val intent = Intent(this, activity)
@@ -328,7 +334,8 @@ fun Context.viewFile(uri: Uri, mimeType: String) {
 fun ContextWrapper.shareNote(note: BaseNote) {
     val body =
         when (note.type) {
-            Type.NOTE -> note.body
+            Type.NOTE,
+            Type.DOCUMENT -> note.body
             Type.LIST -> note.items.toMutableList().toText()
         }
     val filesUris =
@@ -389,7 +396,8 @@ fun Context.getOpenNotePendingIntent(note: BaseNote) = getOpenNotePendingIntent(
 
 fun Context.getOpenNoteIntent(noteId: Long, noteType: Type): Intent {
     return when (noteType) {
-        Type.NOTE -> Intent(this, EditNoteActivity::class.java)
+        Type.NOTE,
+        Type.DOCUMENT -> Intent(this, EditNoteActivity::class.java)
         Type.LIST -> Intent(this, EditListActivity::class.java)
     }.apply {
         putExtra(EXTRA_SELECTED_BASE_NOTE, noteId)

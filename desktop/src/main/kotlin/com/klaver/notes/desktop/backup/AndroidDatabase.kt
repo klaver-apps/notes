@@ -14,6 +14,7 @@ import com.klaver.notes.shared.model.NoteColor
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteRepetition
 import com.klaver.notes.shared.model.NoteSpan
@@ -23,11 +24,13 @@ import com.klaver.notes.shared.model.RepetitionUnit
 import com.klaver.notes.shared.model.normalized
 import com.klaver.notes.shared.model.storedLayout
 import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.SyncFormat
 import java.io.File
 import java.io.IOException
 import java.nio.charset.Charset
 import java.sql.ResultSet
 import java.sql.SQLException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -63,11 +66,14 @@ data class BackupLabel(val value: String, val order: Int, val syncId: String?)
  * What the database of a backup holds.
  *
  * @property corrupted the notes that could not be read (left out, counted)
+ * @property documentsLeftOut the documents of the backup, left out for now (see
+ *   [AndroidDatabase.read])
  */
 data class BackupContent(
     val notes: List<BackupNote>,
     val labels: List<BackupLabel>,
     val corrupted: Int,
+    val documentsLeftOut: Int = 0,
 )
 
 /**
@@ -109,15 +115,15 @@ object AndroidDatabase {
     const val FILE_NAME = "NotallyDatabase"
 
     /** The version of the database of Notes Android that [write] writes. */
-    const val VERSION = 15
+    const val VERSION = 16
 
-    /** What Room checks when it opens a database of [VERSION] (`android/schemas/…/15.json`). */
-    const val IDENTITY_HASH = "202d220bf6feecbfe2cd5190f1aa9da6"
+    /** What Room checks when it opens a database of [VERSION] (`android/schemas/…/16.json`). */
+    const val IDENTITY_HASH = "91a89fd3ac6705f5662f0671bc9d1c64"
 
     /** The tables and indexes of [VERSION], as Room creates them. */
     internal val SCHEMA =
         listOf(
-            "CREATE TABLE IF NOT EXISTS `BaseNote` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `folder` TEXT NOT NULL, `color` TEXT NOT NULL, `title` TEXT NOT NULL, `pinned` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, `modifiedTimestamp` INTEGER NOT NULL, `labels` TEXT NOT NULL, `body` TEXT NOT NULL, `spans` TEXT NOT NULL, `items` TEXT NOT NULL, `images` TEXT NOT NULL, `files` TEXT NOT NULL, `audios` TEXT NOT NULL, `reminders` TEXT NOT NULL, `viewMode` TEXT NOT NULL, `isPinnedToStatus` INTEGER NOT NULL, `hidden` INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS `BaseNote` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `folder` TEXT NOT NULL, `color` TEXT NOT NULL, `title` TEXT NOT NULL, `pinned` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, `modifiedTimestamp` INTEGER NOT NULL, `labels` TEXT NOT NULL, `body` TEXT NOT NULL, `spans` TEXT NOT NULL, `items` TEXT NOT NULL, `images` TEXT NOT NULL, `files` TEXT NOT NULL, `audios` TEXT NOT NULL, `reminders` TEXT NOT NULL, `viewMode` TEXT NOT NULL, `isPinnedToStatus` INTEGER NOT NULL, `hidden` INTEGER NOT NULL, `pages` TEXT NOT NULL DEFAULT '[]')",
             "CREATE INDEX IF NOT EXISTS `index_BaseNote_id_folder_pinned_timestamp_labels` ON `BaseNote` (`id`, `folder`, `pinned`, `timestamp`, `labels`)",
             "CREATE TABLE IF NOT EXISTS `Label` (`value` TEXT NOT NULL, `order` INTEGER NOT NULL, PRIMARY KEY(`value`))",
             "CREATE TABLE IF NOT EXISTS `NoteSync` (`noteId` INTEGER NOT NULL, `syncId` TEXT NOT NULL, `revision` INTEGER NOT NULL, `origin` TEXT, PRIMARY KEY(`noteId`))",
@@ -134,9 +140,10 @@ object AndroidDatabase {
             "CREATE TABLE IF NOT EXISTS `SyncState` (`id` INTEGER NOT NULL, `revision` INTEGER NOT NULL, `remoteOrigin` TEXT, `databaseId` TEXT NOT NULL, PRIMARY KEY(`id`))",
             "CREATE TABLE IF NOT EXISTS `AttachmentHash` (`subfolder` TEXT NOT NULL, `name` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, `lastModified` INTEGER NOT NULL, PRIMARY KEY(`subfolder`, `name`))",
             "CREATE INDEX IF NOT EXISTS `index_AttachmentHash_sha256` ON `AttachmentHash` (`sha256`)",
-            "CREATE TABLE IF NOT EXISTS `SyncDevice` (`device` TEXT NOT NULL, `databaseId` TEXT, `receivedRevision` INTEGER NOT NULL, `acknowledgedRevision` INTEGER NOT NULL, `lastSyncTimestamp` INTEGER, `labelsBase` TEXT, PRIMARY KEY(`device`))",
+            "CREATE TABLE IF NOT EXISTS `SyncDevice` (`device` TEXT NOT NULL, `databaseId` TEXT, `receivedRevision` INTEGER NOT NULL, `acknowledgedRevision` INTEGER NOT NULL, `lastSyncTimestamp` INTEGER, `labelsBase` TEXT, `sentRevision` INTEGER, `seenRevision` INTEGER, PRIMARY KEY(`device`))",
             "CREATE TABLE IF NOT EXISTS `SyncNoteBase` (`device` TEXT NOT NULL, `syncId` TEXT NOT NULL, `content` TEXT NOT NULL, PRIMARY KEY(`device`, `syncId`))",
             "CREATE TABLE IF NOT EXISTS `PendingAttachment` (`subfolder` TEXT NOT NULL, `name` TEXT NOT NULL, `sha256` TEXT NOT NULL, `size` INTEGER NOT NULL, PRIMARY KEY(`subfolder`, `name`))",
+            "CREATE TABLE IF NOT EXISTS `PageTextIndex` (`name` TEXT NOT NULL, `page` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`name`, `page`))",
             "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
         )
 
@@ -199,7 +206,13 @@ object AndroidDatabase {
                     }
                 }
                 .filterNotNull()
-        return BackupContent(notes, labels, corrupted)
+        // Until the backups hold the documents whole, with the files of their pages (sous-étape 07
+        // of feat/document-scanning): a document is left out, counted, rather than restored
+        // without its pages. The backup itself is not changed
+        val restored = notes.filter { it.note.type != NoteType.DOCUMENT }
+        val documents = notes.size - restored.size
+        if (documents > 0) AppLog.warning("Documents de la sauvegarde laissés de côté : $documents")
+        return BackupContent(restored, labels, corrupted, documents)
     }
 
     private fun Sql.columns(table: String): Set<String> =
@@ -278,6 +291,7 @@ object AndroidDatabase {
             viewMode = enumOr(text("viewMode"), NoteViewMode.EDIT),
             // A hidden note stays hidden once restored
             hidden = "hidden" in columns && getInt("hidden") == 1,
+            pages = if ("pages" in columns) AndroidJson.pages(text("pages")) else emptyList(),
         )
     }
 
@@ -372,7 +386,7 @@ object AndroidDatabase {
 
     private fun Sql.insertNote(id: Long, note: Note) {
         execute(
-            "INSERT INTO `BaseNote` (`id`, `type`, `folder`, `color`, `title`, `pinned`, `timestamp`, `modifiedTimestamp`, `labels`, `body`, `spans`, `items`, `images`, `files`, `audios`, `reminders`, `viewMode`, `isPinnedToStatus`, `hidden`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
+            "INSERT INTO `BaseNote` (`id`, `type`, `folder`, `color`, `title`, `pinned`, `timestamp`, `modifiedTimestamp`, `labels`, `body`, `spans`, `items`, `images`, `files`, `audios`, `reminders`, `viewMode`, `isPinnedToStatus`, `hidden`, `pages`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
             id,
             note.type,
             note.folder,
@@ -391,6 +405,7 @@ object AndroidDatabase {
             AndroidJson.remindersToJson(note.reminders),
             note.viewMode,
             note.hidden,
+            AndroidJson.pagesToJson(note.pages),
         )
     }
 
@@ -439,6 +454,25 @@ internal fun Note.withLinks(identity: (Long) -> String?): Note = withLinkTargets
  */
 internal object AndroidJson {
     private val json = Json { isLenient = true }
+
+    /**
+     * The pages of a document, the JSON of the module shared on both apps (`Converters.pagesToJson`
+     * of Android): a page that can't be read is left out, the others are kept.
+     */
+    fun pages(text: String?): List<NotePage> =
+        array(text).orEmpty().mapNotNull { element ->
+            try {
+                SyncFormat.json.decodeFromJsonElement(NotePage.serializer(), element).takeIf {
+                    it.id.isNotEmpty()
+                }
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+
+    fun pagesToJson(pages: List<NotePage>): String =
+        if (pages.isEmpty()) "[]"
+        else SyncFormat.json.encodeToString(ListSerializer(NotePage.serializer()), pages)
 
     private fun array(text: String?): JsonArray? =
         try {
