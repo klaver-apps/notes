@@ -22,7 +22,7 @@ le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `ca
 | [03 Module de traitement d'images](document-scanning/03-module-images.md)           | `imageprocessing` commun aux deux apps, OpenCV sur Android et sur le PC (hors de `/tmp`, dans le `.deb`)            | `done` | worktree, pendant 01 ; fusionné dans main | `opus` / `medium` |
 | [04 Modèle et bases](document-scanning/04-modele-bases.md)                          | type `DOCUMENT`, modèle des pages, Room (arrêt D33), schéma du PC, recherche OCR, API des pages et de l'OCR         | `done` | D33 : B (Room 16 avec les repères de synchro) ; `NotePage` commun, schéma PC 4, `DocumentPages` ; limites de synchro fermées ; `Migration14EncryptedTest` déjà rouge avant (voir fichier) | `fable` / `high`  |
 | [05 Comportements par type](document-scanning/05-comportements-type.md)             | widgets, conversion, exports texte avec l'OCR, doublons, rappels, notes masquées, des deux côtés                    | `done` | exports avec le texte des pages (commun), pas de PDF de note ni de « Convertir » pour un document, widgets sans document, import JSON en note, doublons par les pages | `opus` / `medium` |
-| [06 Synchronisation](document-scanning/06-synchronisation.md)                       | format, refus « mettez à jour », fichiers des pages, fusion des pages, « OCR à refaire », `sync-e2e.sh`             | `todo` |             | `fable` / `high`  |
+| [06 Synchronisation](document-scanning/06-synchronisation.md)                       | format, refus « mettez à jour », fichiers des pages, fusion des pages, « OCR à refaire », `sync-e2e.sh`             | `ongoing` |             | `fable` / `high`  |
 | [07 Sauvegardes](document-scanning/07-sauvegardes.md)                               | documents entiers dans les sauvegardes des deux apps, restauration qui ajoute, `backup-e2e.sh`                      | `todo` |             | `fable` / `high`  |
 | [08 Android : onglet et cartes](document-scanning/08-android-onglet-cartes.md)      | segment « Documents », grille et carte, recherche, notes masquées                                                   | `todo` |             | `opus` / `medium` |
 | [09 Android : éditeur de document](document-scanning/09-android-editeur.md)         | titre, texte, pages, labels, couleur, rappels, archive, corbeille, masquage, enregistrement qui fusionne            | `todo` |             | `opus` / `high`   |
@@ -64,6 +64,10 @@ Notes pour l'orchestration :
     `SyncTracking.spread` ne donne plus (constaté par 04 sur `972746ef`). Non corrigé.
   - Build du site non vérifié en 04 (`yarn` absent) : `documentation/docs/linux-app/pairing-and-sync.mdx` est à relire et à construire.
   - Tests de sauvegarde à données aléatoires limités à `NOTE` et `LIST` par 04 : à remettre à `Type.entries` en 07.
+  - Relevés par 05 : en 07, décider du sort d'un corps trop long (un document n'est jamais découpé) ; en 08 et 17, un document masqué
+    n'est listé nulle part tant que l'onglet Documents n'existe pas ; en 15 et 18, brancher le PDF sur les points d'ajout
+    (`exportDocumentPdfBeside`, `NoteExport.exportToFolder(besideDocument = …)`) et remettre l'export PDF d'un document
+    (`ExportMimeType.offeredFor`).
 
 ## Objectif et critères d'acceptation globaux
 
