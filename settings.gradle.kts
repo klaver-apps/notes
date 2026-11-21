@@ -28,7 +28,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Notes"
-include(":android", ":shared", ":desktop")
+include(":android", ":shared", ":desktop", ":scan-core")
 
 // Version locale de Commons (../commons, branche klaver) : compilée depuis les sources
 includeBuild("../commons") {
