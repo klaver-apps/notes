@@ -158,10 +158,163 @@ Ensuite, s'arrêter avec un rapport « en partie ». L'orchestrateur pose la que
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+### Premier passage (2026-11-21) : modèle conçu, arrêt D33
+
+**Statut proposé** : `ongoing` — commentaire : « modèle conçu ; arrêt D33, question posée ». Aucun code, aucune base touchée :
+seulement de la documentation.
+
+**Fait** :
+
+- Lu : `CLAUDE.md`, `AGENTS.md`, la spec, ce fichier, les notes de 01 à 03, `design/design.md`, `docs/agent/documents-scan.md`,
+  `desktop-donnees.md`, `synchronisation.md`, l'histoire de la décision « pas de version 16 » (`archive/app-linux-synchro.md`,
+  `23-corrections-revue-2.md`, `25-evaluation-revue-3.md`), le code demandé (Android : `Type`, `BaseNote`, `Converters`,
+  `NotesDatabase`, `BaseNoteDao`, `SyncTracking`, `SharedModels`, `AndroidSyncStore`, `SyncDao`, `AttachmentHashes`,
+  `IOExtensions`, `NoteModel.write` ; `:shared` : `Note`, `NoteMerge`, `SyncFormat`, `SyncStore`, `SyncKnownLimitsTest` ; PC :
+  `Schema`, `Models`, `NotesAccess`, `AttachmentStore`, `AndroidDatabase`) et FairScan (`Page.kt`, `DocumentMetadata.kt`,
+  `Ocr.kt`, `OcrService.kt`, `AndroidPdfWriter.kt`).
+- Écrit le modèle dans `docs/agent/documents-scan.md`, section « Modèle des documents (sous-étape 04) » : entrées de `pages`,
+  fichiers, texte reconnu, empreinte, « OCR à refaire », stockage des deux côtés, API, états intermédiaires. C'est la référence :
+  ce qui suit n'en garde que les raisons.
+- Posé la question D33 ci-dessous, avec ce que chaque choix change.
+
+**Choix du modèle, options écartées, risques** :
+
+1. **`pages` : une colonne JSON de `BaseNote`** (et un champ de `Note`), pas une table. Comme `items`, `images`, `reminders` : la
+   note s'écrit en une ligne, les triggers de `SyncTracking` suivent la colonne sans changement (ils sont refaits à l'ouverture
+   à partir des colonnes), `BaseNoteDao.observe` la donne à l'éditeur, et `AndroidDatabase` du PC n'a qu'une colonne de plus.
+   *Écarté* : une table `Page` (il faudrait des triggers de plus pour donner une révision à la note quand une page change, et
+   une note ne serait plus une seule ligne).
+2. **Une seule classe, `NotePage` de `:shared`, des deux côtés** : `BaseNote.pages` est une `List<NotePage>`, écrite avec
+   `SyncFormat.json`. Pas de jumeau Android ni de conversion, et le PC écrit dans une sauvegarde exactement le JSON qu'Android
+   lit. Le convertisseur Room lit élément par élément, pour qu'une entrée illisible ne fasse pas perdre les autres (règle de
+   `Converters`).
+3. **Un PDF importé est une seule entrée** (`kind = PDF`, `pageCount`) : indivisible par construction (Q5). *Écarté* : une entrée
+   par page du PDF (un PDF de 300 pages ferait 300 entrées à fusionner, et rien n'empêcherait de les séparer). Conséquence à
+   retenir pour tous les écrans : le nombre de pages est `Note.pageCount`, pas `pages.size`.
+4. **Le texte reconnu est un fichier par entrée** (texte et positions des mots), nommé dans la page ; un index local
+   (`PageTextIndex`) sert la recherche. Raisons et options écartées : « Pourquoi le texte est dans un fichier » de la page de
+   doc. *Risque* : l'index est une donnée dérivée, il peut manquer une ligne (document introuvable par son texte, jamais une
+   perte) ; `PageTexts.refresh()` le complète, et sa clé est un nom de fichier immuable, donc il ne peut pas être faux.
+5. **L'empreinte d'une page est le nom du fichier montré** (`processed`, sinon `original` ; le PDF pour un PDF), parce qu'un
+   fichier ne change jamais. *Écarté* : le SHA-256 du contenu (à calculer, et inconnu tant que le fichier n'est pas arrivé).
+6. **« OCR à refaire » est calculé** (`text.source` différent de l'empreinte, ou pas de texte, ou `partial`), pas stocké. Une
+   page retravaillée sur le PC est donc à refaire sans que le PC ait rien à poser, et la marque ne peut pas contredire l'image.
+7. **`processed` est exactement ce qui est montré** (rotation comprise) : tout changement de réglage refait un fichier. Le PC et
+   le téléphone montrent la même image sans rien recalculer, et l'empreinte couvre tous les réglages. *Écarté* : la rotation
+   comme simple réglage d'affichage (le texte reconnu d'une page tournée ne vaut plus rien, et chaque écran devrait tourner).
+8. **Fichiers dans les dossiers existants** (`Images/`, `Files/`), pas de nouveau genre de pièce jointe : `AttachmentHash`,
+   `PendingAttachment`, la synchro par empreinte et le format des sauvegardes servent tels quels. *Risque principal de la
+   sous-étape* : chaque endroit qui liste « les fichiers que les notes nomment » doit compter ceux des pages, sinon ils sont
+   pris pour des fichiers sans note. Relevé sur Android : `AttachmentHashes.referenced`, `AndroidSyncStore.named` et
+   `attachmentFiles`, `IOExtensions.referencedAttachments` et `deleteAttachments`, `withCopiedAttachmentFiles`,
+   `ImportExtensions.deleteUnreferencedAttachments`, `ExportExtensions` (trois listes), `CleanupMissingAttachmentsWorker`,
+   `AutoRemoveDeletedNotesWorker`, `DeletedViewModel` ; dans `:shared` : `SyncSession.attachmentKeys`, `NoteMerge.copyOf` ; sur
+   le PC : `NotesAccess.attachmentNames` et `referencedAttachments`, `AttachmentStore.deleteUnused`, `BackupArchive`,
+   `NotesImporter`, `NoteDuplicates`. Une seule fonction commune, et un test par liste.
+9. **Pas de schéma 4 pour les pages elles-mêmes sur le PC** : elles sont dans le JSON de la note, qui ne change pas pour les
+   notes existantes (`encodeDefaults = false`). Le schéma 4 n'ajoute que la table de l'index du texte.
+
+**Ce que la version 16 contiendrait** (rien n'est écrit) : `ALTER TABLE BaseNote ADD COLUMN pages TEXT NOT NULL DEFAULT '[]'`
+(seulement si la colonne manque, comme `Migration13`), `CREATE TABLE IF NOT EXISTS PageTextIndex (name TEXT NOT NULL, page
+INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY(name, page))`, et, selon la réponse, `ALTER TABLE SyncDevice ADD COLUMN
+sentRevision INTEGER` et `seenRevision INTEGER`. Aucune ligne existante n'est réécrite. Le type lui-même ne demande pas de
+schéma (`type` est un texte), mais sans la colonne il n'a nulle part où ranger ses pages.
+
+**Suite prévue après la réponse** (ordre) : `NoteType.DOCUMENT`, `NotePages.kt` et ses tests dans `:shared`, `mergeNote` (corps
+d'un document fusionné comme celui d'une note, pages par `id`), `SyncSession` qui n'envoie pas de document ; Android : `Type`,
+`BaseNote.pages`, convertisseur, `Migration16`, schéma exporté, tests de migration (Robolectric depuis une base 15 avec notes,
+listes et pièces jointes ; base chiffrée en test instrumenté sur le Pixel 7, comme `Migration14EncryptedTest`), fichiers nommés,
+index, recherche, corbeille, `DocumentPages` ; PC : schéma 4, `NotesWriter`, recherche, `deleteUnused`, `DocumentPages`,
+`AndroidDatabase` en 16 et les deux sauvegardes de référence ; les `when` sur le type ; `AGENTS.md`.
+
+**Problèmes** : aucun. **Écart** : aucun par rapport à la sous-étape ; le modèle est décrit avant la question, comme demandé.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
 
+### D33 : faut-il une version 16 de la base de Notes Android, et que doit-elle contenir ? (bloquante)
+
+**Pourquoi la question se pose.** Un document a des pages, et il faut les ranger dans la base du téléphone : une colonne de plus
+dans la table des notes, et une petite table pour chercher dans le texte reconnu. Changer les tables, c'est passer la base de
+la version 15 à la version 16. Or vous aviez décidé le 2026-11-13 de ne pas faire de version 16 : elle ne servait alors qu'à
+fermer deux cas rares où la synchro peut perdre une modification, et une migration pour ces deux cas vous avait paru trop
+coûteuse et trop risquée. Ces deux cas sont restés des « limites connues », écrites sur le site.
+
+**Ce qui est vrai quel que soit le choix A ou B** :
+
+- La migration **ajoute** seulement : aucune note, liste ou pièce jointe existante n'est réécrite. Elle est testée sur une base
+  15 remplie, base chiffrée comprise (sur le Pixel 7).
+- **Pas de retour en arrière** : une fois ouverte par la nouvelle app, la base est en 16, et une ancienne version de Notes ne
+  l'ouvre plus. Avant d'installer sur le Pixel 9a, faire une sauvegarde, comme d'habitude.
+- **Sauvegardes** : les nouvelles sauvegardes contiennent une base 16. Les anciennes se restaurent toujours. Une ancienne
+  version de Notes qui restaurerait une sauvegarde nouvelle retrouverait ses notes et ses listes, mais pas les pages des
+  documents. L'app PC est mise à niveau pour lire et écrire ce format (prévu, sous-étapes 04 et 07).
+- La base du PC passe du schéma 3 au schéma 4 (une table de plus, vide), avec la copie de sécurité habituelle.
+
+**Choix A : une version 16 pour les documents seulement.**
+
+- Contenu : la colonne des pages et la table de recherche. Rien d'autre ne bouge.
+- Synchro : inchangée. Les deux limites connues restent, `SyncKnownLimitsTest` et le texte du site restent tels quels.
+- Si vous vouliez fermer ces limites plus tard, il faudrait une version 17 : une deuxième migration, avec les mêmes
+  précautions à refaire (tests, sauvegardes de référence, app PC).
+
+**Choix B : une version 16 qui lève aussi les deux limites connues de la synchro. (recommandé)**
+
+- Contenu : le choix A, plus deux nombres gardés par appareil appairé (jusqu'où le téléphone a envoyé, ce qu'il a vu du PC).
+  Le PC les garde déjà depuis son schéma 3 ; le téléphone ferait pareil.
+- Ce que cela ferme : (a) le fichier de la base du téléphone remplacé par une copie plus ancienne puis beaucoup modifié avant la
+  synchro suivante ; (b) le PC remis en arrière (sauvegarde du système, instantané) alors que le téléphone avait reçu un message
+  en partie. Dans les deux cas, une modification peut aujourd'hui être perdue sans que rien ne le dise ; avec B, les deux
+  appareils s'en aperçoivent et recomparent tout, sans rien écraser.
+- Travail en plus : une quarantaine de lignes dans la synchro du téléphone, sur le modèle de ce que fait déjà le PC ; les tests
+  des limites deviennent des tests de non-régression ; le site, `AGENTS.md` et `docs/agent/synchronisation.md` sont repris
+  (le site peut de nouveau dire que rien n'est perdu dans ces cas).
+- Risque : on touche à la synchro du téléphone, celle de vos vraies notes. Il est limité : le moteur est déjà testé avec un
+  appareil qui garde ces deux nombres (c'est le cas du PC, et de la simulation à 120 000 scénarios), et `sync-e2e.sh` repasse
+  en 21.
+- Je propose de faire ce branchement dans cette sous-étape, avec la migration. Si vous préférez ne toucher à la synchro qu'en
+  06 (la sous-étape de la synchro), dites-le : la 04 n'ajouterait alors que les deux colonnes, vides et sans effet.
+
+**Choix C : pas de version 16, une autre solution. (déconseillé)**
+
+- Ranger les pages ailleurs que dans une nouvelle colonne : dans une colonne existante détournée, dans un fichier à part par
+  document, ou dans une deuxième base. Dans les trois cas, on perd ce qui protège les notes aujourd'hui : le suivi des
+  changements par les triggers (donc la synchro), l'écriture d'une note en une seule fois, et le chemin unique des sauvegardes
+  et du chiffrement. La recherche dans le texte reconnu n'aurait pas de table non plus.
+- Je ne vois pas de solution sans version 16 qui tienne la règle « aucune note ne se perd ».
+
+**Ma recommandation : B.** La raison de 2026-11-13 était le coût et le risque d'une migration pour deux cas rares. La migration
+est maintenant nécessaire de toute façon : fermer les deux limites ne coûte plus qu'un petit ajout, et évite une version 17.
+Si vous préférez ne rien changer à la synchro pendant ce chantier, A convient aussi et ne ferme aucune porte, sauf le coût d'une
+deuxième migration plus tard.
+
+**Réponse attendue** : A, B (branchement en 04 ou en 06) ou C.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+
+Premier passage : choix de conception, pas encore dans le code. Les plus structurants d'abord. Détail et raisons : « Notes du
+sous-agent » et `docs/agent/documents-scan.md`, « Modèle des documents ».
+
+1. **Le texte reconnu est rangé dans un fichier par page** (avec la position des mots), et non dans la base. La recherche passe
+   par un index local qui se refait à partir de ces fichiers. Raison : la note reste légère même pour un gros document (une ligne
+   trop grosse ne se lit plus sur Android). Effet visible : un document reçu par la synchro n'est trouvé par son texte qu'une
+   fois ses fichiers de texte arrivés.
+2. **Un PDF importé compte pour une seule entrée du document**, quel que soit son nombre de pages : on ne peut ni le couper ni
+   supprimer une seule de ses pages (Q5). Supprimer « une page de PDF » dans les écrans voudra dire retirer le PDF entier : à
+   confirmer en 09 et 18.
+3. **« OCR à refaire » est déduit** (le texte ne vient pas de l'image actuelle), il n'y a pas de marque à poser. Une page blanche
+   garde un texte vide et n'est pas relue sans fin. Un changement de langues de reconnaissance ne fait rien relire tout seul.
+4. **Écrire le texte reconnu ne change pas la date de modification** du document (c'est le téléphone qui lit) ; ajouter,
+   retirer, déplacer ou retravailler une page la change.
+5. **Page retravaillée dont le texte n'est pas encore relu** : dans le PDF exporté, l'ancien texte est mis sans position (le PDF
+   reste cherchable, la sélection du texte n'est pas alignée sur cette page) jusqu'à la relecture par le téléphone. À faire en 14.
+6. **Les fichiers des pages vont dans les dossiers actuels des pièces jointes** (`Images`, `Files`), fichiers de texte compris
+   (`.json` dans `Files`). Avec les données dans le dossier public, ils y sont visibles comme les autres.
+7. **Une seule rotation gardée par page** (le total), pas la rotation de la prise de vue et celle de l'utilisateur à part comme
+   FairScan.
+8. **Jusqu'à 06, les documents ne sont pas échangés par la synchro** (les notes et les listes le sont comme avant) ; **jusqu'à
+   07, une restauration laisse les documents de côté**. Aucun écran ne crée de document avant 08 : ces états ne concernent que
+   les essais.

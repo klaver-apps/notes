@@ -13,6 +13,7 @@ cette page à jour.
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | 02 Build   | Compose et thème Ardoise de Commons dans `:android`, dépendances de FairScan au catalogue, modèle TFLite et langues `fra` / `eng` téléchargés au build, APK `arm64-v8a` seulement. Rien de visible pour l'utilisateur. |
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
+| 04 Modèle  | **Modèle conçu, pas encore dans le code** (section « Modèle des documents ») : arrêt D33, en attente de la décision de l'utilisateur sur la version 16 de la base Room. Aucun type `DOCUMENT`, aucune migration pour l'instant. |
 
 ## Build Android (sous-étape 02)
 
@@ -181,3 +182,154 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.scan.OpenCvLoadTest
 ./gradlew :desktop:packageDebian && dpkg-deb -c desktop/build/package/notes-desktop_*_amd64.deb | grep native/
 ```
+
+## Modèle des documents (sous-étape 04)
+
+> **État : conçu le 2026-11-21, pas encore dans le code.** Rien n'est écrit en base tant que l'utilisateur n'a pas répondu à D33
+> (version 16 de la base Room : `feat/document-scanning/document-scanning/04-modele-bases.md`, « Questions pour l'utilisateur »).
+> Les noms de classes et de tables ci-dessous sont ceux prévus ; cette section sera corrigée par le commit qui les crée.
+
+### En bref
+
+- Un document est une note de type `DOCUMENT` (`Type` sur Android, `NoteType` dans `:shared`) : titre, corps de texte mis en
+  forme, étiquettes, couleur, rappels… comme une note (D1, D2), plus une liste ordonnée **`pages`**.
+- **Une seule classe des deux côtés** : `NotePage` de `:shared` (`shared/…/model/NotePages.kt`). `Note.pages` sur le PC et dans
+  les échanges ; `BaseNote.pages` sur Android (même classe, même JSON : pas de jumeau Android, pas de conversion à tenir).
+- **Tout ce qui est lourd est un fichier**, jamais une colonne : la photo d'origine, la page traitée, le PDF importé **et le texte
+  reconnu** (un petit fichier JSON par page, « fichier de texte »). Ce sont des pièces jointes de Notes (D16) : mêmes dossiers,
+  même synchro par empreinte (D14), mêmes sauvegardes. La liste `pages` ne tient que des noms de fichiers et des réglages :
+  environ 400 octets par page.
+- La recherche lit un **index local** du texte des pages (table `PageTextIndex`, des deux côtés), dérivé des fichiers de texte :
+  il n'est ni échangé ni sauvegardé pour lui-même, et se refait à partir des fichiers.
+
+### Une entrée de `pages`
+
+`pages` est dans l'ordre du document. Une entrée est **une page image** (photo scannée ou image importée) ou **un PDF importé
+entier** : le PDF est une seule entrée de `pageCount` pages, donc un bloc indivisible par construction (Q5) : on le déplace en
+entier, rien ne se glisse entre ses pages, la fusion ne peut pas le couper. Le nombre de pages d'un document est la somme des
+`pageCount` (`Note.pageCount`), **jamais `pages.size`**.
+
+| Champ        | Page image (`kind = IMAGE`)                                                                 | PDF importé (`kind = PDF`)                                  |
+| ------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `id`         | identité stable de l'entrée : 32 caractères hexadécimaux au hasard, donnée à la création, jamais changée (fusion D24, API) | idem |
+| `original`   | `NoteFile` de la photo d'origine (JPEG de la caméra) ou de l'image importée telle quelle (D31), dossier `Images/` | `NoteFile` du PDF, octets d'origine (D4), dossier `Files/` ; `originalName` est le nom montré (M9) |
+| `processed`  | nom du fichier de la page traitée (`Images/`), **exactement ce qui est montré et exporté**, tous les réglages appliqués, rotation comprise ; `null` tant que le traitement n'est pas fait (M10 « traitement… ») ou pour une image gardée telle quelle : on montre alors `original` | — |
+| `settings`   | `PageSettings` : ce qui a produit `processed` à partir d'`original`, pour reprendre le recadrage où il en était | — |
+| `pageCount`  | 1                                                                                           | nombre de pages du PDF, lu à l'import (badge et « pages 1 à 12 » sans ouvrir le fichier) |
+| `text`       | `PageTextRef` : le fichier de texte de la page et l'image dont il a été lu ; `null` si rien n'a encore été lu | idem, un seul fichier de texte pour tout le PDF |
+
+- **`PageSettings`** (repris de `PageV2` de FairScan) : `quad` (quatre points normalisés de 0 à 1 sur l'original, avant
+  rotation ; `null` : image entière), `rotation` (0, 90, 180 ou 270, total : orientation de la prise de vue plus les rotations
+  de l'utilisateur), `colorMode` (choix de l'utilisateur : `COLOR`, `GRAYSCALE`, `BLACK_AND_WHITE` ; `null` : automatique),
+  `autoColorMode` (ce que l'automatique a donné à la prise de vue), `sourceWidth`, `sourceHeight`, et les mesures optiques qui
+  donnent la taille physique de la page dans le PDF (`focalLength`, `sensorWidth`, `subjectDistance`, 14). Des types simples de
+  `:shared`, convertis vers `Quad`, `ColorMode`, `OpticalMeasures` de `:scan-core` dans les apps (`:shared` n'a pas OpenCV).
+- **Un fichier ne change jamais** : écrit une fois sous un nom au hasard (règle des pièces jointes). Retravailler une page
+  (recadrage, rotation, couleur, sur le téléphone ou sur le PC) écrit un **nouveau** fichier `processed` sous un nouveau nom,
+  à partir d'`original` ; l'ancien est supprimé quand plus rien ne le nomme.
+- Classe plate avec `kind`, pas de classe scellée : une valeur inconnue d'une version plus récente se lit comme le défaut au
+  lieu de rendre la note illisible (`coerceInputValues` de `SyncFormat.json`).
+
+### Texte reconnu : empreinte, « OCR à refaire », couche de texte du PDF
+
+- **Empreinte d'une page** (`NotePage.fingerprint`) : le **nom du fichier dont le texte se lit**, soit `processed` (ou
+  `original` sans page traitée) pour une image, le fichier PDF pour un PDF. Les fichiers ne changeant jamais, le nom change si
+  et seulement si l'image change. Pas de SHA-256 à calculer, et l'empreinte se lit dans la note même quand le fichier n'est pas
+  encore arrivé.
+- **Fichier de texte** (`PageTextFile`, JSON, dossier `Files/`, classe `@Serializable` de `:shared`) : `version`, `source`
+  (l'empreinte lue), `engine`, `languages`, `timestamp`, et une liste `pages` (une seule pour une image, une par page pour un
+  PDF). Chaque page : `text` (texte brut, pour la recherche, la copie et les exports D29), `origin` (`OCR`, `PDF` pour le texte
+  extrait du PDF, `NONE` : pas encore lu), `width` et `height` de l'image lue, et `words` : chaque mot avec sa boîte et sa ligne
+  (`OcrTextBox` de FairScan : gauche, haut, droite, bas, hauteur et bas de la ligne), ce qu'il faut à `OcrCoordinateConverter`
+  pour une couche de texte alignée (D11). Environ 25 Ko par page dense, contre 3 Ko pour le texte seul.
+- **`PageTextRef`** (dans la note) : `file` (nom du fichier de texte), `source` (l'empreinte dont il a été lu), `partial`
+  (`true` : des pages du PDF n'ont pas encore de texte).
+- **« OCR à refaire » n'est pas un champ, c'est un calcul** (`NotePage.needsText`) : `text == null`, ou `text.source` différent
+  de l'empreinte, ou `text.partial`. Une marque calculée ne peut pas se désaccorder de l'image. Conséquences :
+  - page retravaillée sur le PC (D25) : `processed` change, `text` reste : l'ancien texte sert toujours à la recherche, et la
+    page est « à refaire » sans que personne ait à poser la marque ;
+  - image ou PDF sans texte importé sur le PC (D36) : `text == null` ou `partial`, donc à lire par le téléphone ;
+  - page sans aucun texte (page blanche, photo) : un fichier de texte vide, de bonne `source` : pas relue sans fin ;
+  - poser la marque à la main (`markTextStale`) : vider `text.source` ; la retirer sans relire : y remettre l'empreinte.
+- **L'OCR écrit sous condition** : il part d'une empreinte, et son résultat n'est gardé que si la page a encore cette
+  empreinte au moment d'écrire, dans la même transaction ; sinon il est jeté et la page reste à refaire (D25).
+- **Couche de texte du PDF (14)** : positionnée mot à mot seulement si `text.source` est l'empreinte de la page exportée.
+  Pour une page retravaillée dont le texte n'est pas encore relu, les positions ne correspondent plus : l'ancien texte est mis
+  sans position (un bloc invisible sur toute la page : le PDF reste cherchable, la sélection n'est pas alignée). Un PDF importé
+  est repris tel quel (D4) : le texte lu par le téléphone pour ses pages sans texte ne sert qu'à la recherche (D36).
+
+### Pourquoi le texte est dans un fichier
+
+Une ligne de plus de 2 Mo environ ne se lit plus sur Android (`SQLiteBlobTooBigException`, déjà rencontrée : `NoteRepairUtils`
+tronque les corps trop longs), et la vue d'ensemble charge toutes les colonnes de toutes les notes à chaque changement. Le texte
+avec ses positions pèse environ 25 Ko par page : dans la ligne de la note, un document de 80 pages la rendrait illisible, et la
+même limite vaut pour la base de fusion gardée par appareil (`SyncNoteBase.content`). En fichier, la note reste légère quelle que
+soit la taille du document, la synchro et les sauvegardes le transportent sans rien de neuf, et un résultat d'OCR est immuable
+comme une image. Écartés : texte et positions dans `pages` (taille) ; texte dans `pages` et positions en fichier (un PDF de
+plusieurs centaines de pages atteint encore la limite, il faudrait un plafond au-delà duquel la recherche se tait) ; une table
+échangée à part (un message de plus dans le protocole).
+
+### Stockage
+
+| Quoi                         | Android (Room, version 16 si D33 l'accorde)                                         | PC (schéma 4)                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Liste des pages              | colonne `BaseNote.pages` (`TEXT NOT NULL DEFAULT '[]'`, JSON de `List<NotePage>`), ajoutée par `ALTER TABLE` si elle manque | dans le JSON de la note (`Note.content`), rien à migrer : `pages` vide n'est pas écrit, le contenu des notes existantes ne change pas |
+| Fichiers                     | `Images/` et `Files/` des pièces jointes (`filesDir/attachments` ou dossier public), empreintes dans `AttachmentHash` | `AttachmentStore`, chiffrés, `AttachmentKind.IMAGE` et `FILE`, empreintes dans `Attachment` |
+| Index du texte               | table `PageTextIndex (name, page, text)`, clé (`name`, `page`) : `name` est le nom du fichier de texte, une ligne par page | même table, dans la base chiffrée, écrite par `NotesWriter` seulement |
+| Suivi des changements        | triggers de `SyncTracking` : refaits à l'ouverture à partir des colonnes, `pages` est suivie sans rien changer | `NotesWriter.putNote`, comme toute note                          |
+
+- **Un seul endroit dit quels fichiers une note nomme** : `Note.attachmentKeys()` de `:shared` (pages comprises : `original`,
+  `processed`, fichier de texte), et son pendant sur `BaseNote`. Tout ce qui liste les fichiers passe par là : empreintes
+  (`AttachmentHashes.referenced`), synchro (`named`, `attachmentFiles`), suppression (`referencedAttachments` des deux côtés,
+  `AttachmentStore.deleteUnused`), sauvegardes. Un fichier de page oublié par une de ces listes serait pris pour un fichier
+  sans note et supprimé : c'est le risque principal de la sous-étape, couvert par un test par liste.
+- **Index du texte** : sa clé est le nom d'un fichier qui ne change jamais, donc une ligne n'est jamais fausse ; elle manque ou
+  elle est en trop. Il est rempli quand un fichier de texte est écrit (OCR, import) ou reçu (synchro, restauration), et
+  `PageTexts.refresh()` (comme `AttachmentHashes.refresh`) ajoute ce qui manque et retire les lignes des fichiers que plus
+  aucune page ne nomme. Une ligne par page : aucune ligne ne grossit avec le document.
+- **Recherche** : un document est trouvé par son titre, son corps, ses étiquettes (comme une note) ou si l'index contient le mot
+  pour un de ses fichiers de texte. Texte à jour ou « à refaire », peu importe (D25). Les documents masqués suivent la règle des
+  notes masquées : la requête des notes filtre d'abord, l'index ne liste jamais rien lui-même.
+- **Corbeille** : supprimer un document pour de bon supprime les fichiers de ses pages par le chemin des pièces jointes
+  (`deleteAttachments`, `AttachmentStore.delete`), qui garde tout fichier encore nommé par une autre note ou une autre page.
+- **Migrations** : Android 15 → 16 n'ajoute qu'une colonne avec un défaut et une table vide (et deux colonnes vides à
+  `SyncDevice` si D33 retient de lever les limites connues de la synchro) ; elle ne réécrit aucune ligne. PC 3 → 4 ajoute une
+  table vide (copie `notes.db.v3.bak` faite par `Schema.migrate`). `AndroidDatabase` du PC suit le schéma 16.
+
+### API des pages
+
+Les règles pures sont dans `:shared` (`NotePages.kt` : ajouter, retirer, déplacer, remplacer la page traitée, écrire le texte
+sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque app les applique dans **une transaction qui lit puis
+écrit** (`DocumentPages`) :
+
+| Opération                                                        | Android                                                                 | PC                                              |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| créer un document, ajouter, retirer, déplacer des entrées        | `DocumentPages` sur `BaseNoteDao` (`withTransaction`, écriture de la seule colonne `pages` et de la date) | `DocumentPages` sur `database.write { }` (`NotesWriter.updateNote`) |
+| remplacer `processed` et `settings` d'une page                   | idem ; l'ancien fichier est supprimé après l'écriture                    | idem                                            |
+| écrire le texte d'une page (`writeText(note, page, source, …)`)  | rend `WRITTEN`, `CHANGED` (l'empreinte n'est plus `source` : résultat jeté), `HELD` (un éditeur tient la note : réessayer quand il la rend, `NotesBeingEdited.addListener`) ou `MISSING` | idem avec `database.editing` (le PC n'a pas d'OCR : sert à l'import et aux essais) |
+| poser ou retirer « à refaire », lire les pages                   | `markTextStale`, `pages(note)`, `BaseNoteDao.observe`                    | idem, `observeNotes`                            |
+| ce qui est reçu d'un autre appareil                              | `AndroidSyncStore` et `SyncDao` seulement                                | `DesktopSyncStore` et `NotesWriter`             |
+
+- Un écrivain en fond (l'OCR) **n'écrit jamais dans une note tenue par un éditeur** : il garde son résultat et réessaie. Les
+  gestes de l'éditeur sur ses propres pages (page ajoutée dès la photo prise, Q1) s'appliquent tout de suite à ce que la base
+  tient, comme ses pièces jointes (`NoteModel.changeInDatabase`).
+- Deuxième protection : l'enregistrement d'un éditeur fusionne (`mergeNote`) avec la version écrite depuis sa lecture, pages
+  comprises ; il n'écrase donc jamais un texte écrit entre-temps.
+- La date de modification suit la règle des notes : ajouter, retirer, déplacer ou retravailler une page est une modification ;
+  écrire le texte reconnu n'en est pas une (c'est le téléphone qui lit, pas l'utilisateur qui change).
+
+### États intermédiaires
+
+- **Fusion des pages jusqu'à 06** : `mergeNote` fusionne le titre, le corps (comme le texte d'une note), les étiquettes, etc. d'un
+  document comme ceux d'une note. `pages` est fusionné comme un ensemble d'entrées nommées par `id` (ce qu'un côté a ajouté est
+  ajouté, ce qu'un côté a retiré est retiré, ordre de la version changée en dernier) ; une entrée changée d'un seul côté prend ce
+  changement, changée des deux côtés elle prend celle de la version changée en dernier, en entier. Aucun original ne se perd.
+  06 affine : ordre fusionné, réglages et texte champ par champ, simulations.
+- **Synchro jusqu'à 06 : les documents ne sont pas échangés.** Une app d'avant ce chantier lit `DOCUMENT` comme une note (valeur
+  inconnue lue comme le défaut) et la renverrait sans ses pages : tant que le format n'est pas monté avec `READABLE_SINCE`
+  (D15, 06), `SyncSession` n'envoie aucune note de type `DOCUMENT`. Les notes et les listes se synchronisent comme avant
+  (`SyncSessionSimulationTest` vert). Limite de cet état, sans effet réel puisque aucun écran ne crée de document avant 08 : un
+  document fait par un essai et déjà dépassé par une session ne partira, après 06, qu'à son prochain changement.
+- **Sauvegardes jusqu'à 07** : la base d'une sauvegarde est en version 16 et contient `pages`. Les fichiers des pages dans
+  l'archive et la restauration des documents sont pour 07 ; d'ici là, une restauration (Android et PC) laisse de côté les notes
+  de type `DOCUMENT`, comptées, plutôt que de créer un document sans ses fichiers.
