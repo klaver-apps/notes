@@ -124,13 +124,100 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
-### État (2026-11-21, deuxième passage) : tout est fait sauf l'essai Pixel 7 ↔ PC, bloqué par le Wi-Fi du Pixel 7
+### État (2026-11-22) : terminé, essai Pixel 7 ↔ PC passé (29 sur 29 en Wi-Fi et par le câble)
 
-**Statut proposé** : `ongoing` — commentaire : « format 3, fusion des pages, refus, simulation et tests verts ; reste
-l'essai `sync-e2e.sh` et la mesure des 20 pages, bloqués : le Pixel 7 n'est connecté à aucun Wi-Fi (question Q2) ».
+**Statut** : `done` — commentaire : « format 3, fusion des pages, refus, simulation et tests verts ; `sync-e2e.sh`
+des documents passé sur Pixel 7 ↔ PC en Wi-Fi et par le câble ; 20 pages : 8 s et 15 s par le câble, 494 s et 665 s
+sur le Wi-Fi de ce soir, en panne sous charge (mesuré hors de l'app) : mesure Wi-Fi à refaire en 21 ».
 Commits sur `main`, non poussés : `5e67fd8e` (moteur et branchements), `c4b7c842` (essais, commandes d'essai,
-suppression croisée, documentation), `2e58b1f0` (notes), puis le commit de ce deuxième passage (script et notes).
+suppression croisée, documentation), `2e58b1f0` (notes), `016a8f51` (script : arrêt sans Wi-Fi ou sans appairage),
+puis le commit de fin (notes, mesure, statut).
 Commons inchangé.
+
+**Troisième passage (2026-11-21 au soir et nuit, après la réponse A à Q2)** : aucun code de l'app touché, aucun
+réglage des scénarios nécessaire, aucun test Gradle relancé (rien n'a changé depuis la suite verte du premier
+passage). Pixel 7 seul visé (`adb -s`), déverrouillé, connecté au Wi-Fi du laptop ; port 47231 libre.
+
+1. **Premier essai en Wi-Fi** (22:22, `scripts/sync-e2e.sh appairage documents document-20-pages`) : 19 réussies,
+   10 en échec, toutes sur des délais dépassés ; 20 pages : PC → téléphone 766,1 s, téléphone → PC pas fini en
+   900 s. Repris à la main (app PC d'essai gardée, mêmes commandes) : le blocage vient et repart d'un essai à
+   l'autre. Pendant un blocage : l'app PC attend, rien à envoyer (`kill -3`) ; le téléphone a envoyé sa demande de
+   fichier (trace `NotesSyncTrace`) ; `ping` laptop → téléphone 100 % de pertes ; `ss -tni` des deux côtés : paquets
+   sans accusé, retransmissions, `backoff:6`. **C'est le réseau, pas le code** (démarche de
+   `archive/app-linux-synchro/07b-depannage-synchro-lente.md`).
+2. **Réseau mesuré hors de l'app** (`nc`, le téléphone écoute ; `ping` en parallèle) : au repos, 0 % de pertes sur
+   60 s. Sous charge, un premier envoi de 88 Mo passe à 20 ou 30 Mo/s, les suivants tombent à 1 ou 2 Mo/s puis à
+   rien (0 Mo en 44 s), avec 75 à 89 % de `ping` perdus et des trous jusqu'à 8,6 s. Même chose après le
+   redémarrage du point d'accès par l'utilisateur (00:15). `ping` de chaque tronçon pendant un envoi : laptop →
+   point d'accès 34 % de pertes, laptop → téléphone 58 %, téléphone → point d'accès 0 % : le tronçon qui perd est
+   celui du laptop. L'utilisateur a constaté le même soir des lenteurs de son navigateur sur ce laptop.
+3. **Essai par le câble, sur le port 47231** (23:43, 2 min 37 s), pour écarter le réseau :
+
+   ```text
+   $ NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb appairage documents document-20-pages
+   == Appairage ==
+     ok    appairés (code …)
+     ok    canal ouvert et à jour des deux côtés (0 s)
+   == Documents (pages et fichiers dans les deux sens, page retravaillée, pages fusionnées) ==
+     ok    document du téléphone sur le PC, avec ses deux pages (0 s)
+     ok    fichiers de ses pages sur le PC, mêmes empreintes (photos, pages, textes) (2 s)
+     ok    mêmes pages des deux côtés (1 s)
+     ok    texte lu par le téléphone trouvé par la recherche du PC (1 s)
+     ok    document du PC sur le téléphone (1 s)
+     ok    fichiers de sa page sur le téléphone, mêmes empreintes (1 s)
+     ok    texte écrit sur le PC trouvé par la recherche du téléphone (1 s)
+     ok    page retravaillée sur le PC arrivée sur le téléphone (1 s)
+     ok    elle est « OCR à refaire » sur le téléphone (1 s)
+     ok    son ancien texte sert toujours à la recherche du téléphone (0 s)
+     ok    texte lu sur l'image d'avant : jeté, la page reste à refaire
+     ok    page relue par le téléphone
+     ok    texte refait revenu sur le PC, lu sur la nouvelle image (0 s)
+     ok    trouvé par la recherche du PC (0 s)
+     ok    fichiers des pages à jour des deux côtés (2 s)
+     ok    appareils séparés (0 s)
+     ok    mêmes quatre pages des deux côtés après la séparation (2 s)
+     ok    page déplacée sur le téléphone en tête, page ajoutée à la fin
+     ok    page retravaillée des deux côtés : les deux images sont gardées, l'une après l'autre
+     ok    fichiers des pages sur les deux appareils, mêmes empreintes (5 s)
+     ok    document supprimé sur le PC supprimé sur le téléphone (0 s)
+     ok    à jour des deux côtés (1 s)
+   == Document de 20 pages (temps de synchro, par le câble) ==
+     ok    à jour des deux côtés avant la mesure (1 s)
+     document fait sur le téléphone en 26.4 s (20 photos de 3500000 octets, 20 pages de 900000 octets, 20 textes)
+     ok    document de 20 pages du téléphone entier sur le PC (8 s)
+     MESURE téléphone → PC : 34.2 s, création comprise
+     ok    ses 60 fichiers sur le PC, mêmes empreintes (27 s)
+     ok    document de 20 pages du PC entier sur le téléphone (15 s)
+     MESURE PC → téléphone : 14.7 s
+     ok    ses 40 fichiers sur le téléphone, mêmes empreintes (19 s)
+   Résultat : 29 vérifications réussies, 0 en échec
+   ```
+
+4. **Deuxième essai en Wi-Fi** (23:46, 22 min, juste après un envoi brut de 88 Mo en 2,6 s sans perte) : même
+   commande que le premier, **29 réussies, 0 en échec**. Les vérifications de `documents` ont les mêmes temps que
+   par le câble (0 à 3 s ; « appareils séparés » 41 s et « mêmes quatre pages » 34 s : le Wi-Fi du téléphone coupé
+   puis rallumé, revenu seul). Les deux lignes de mesure :
+
+   ```text
+     document fait sur le téléphone en 26.6 s (20 photos de 3500000 octets, 20 pages de 900000 octets, 20 textes)
+     ok    document de 20 pages du téléphone entier sur le PC (467 s)
+     MESURE téléphone → PC : 493.7 s, création comprise
+     ok    ses 60 fichiers sur le PC, mêmes empreintes (20 s)
+     ok    document de 20 pages du PC entier sur le téléphone (665 s)
+     MESURE PC → téléphone : 665.1 s
+     ok    ses 40 fichiers sur le téléphone, mêmes empreintes (18 s)
+   ```
+
+   Trois envois bruts de 88 Mo faits juste après (00:09) : 1 Mo/s avec 82 % de `ping` perdus, 20 Mo/s, puis rien
+   en 79 s. Les 494 s et 665 s sont donc le temps de ce réseau, pas celui de l'app : par le câble, les mêmes 88 Mo
+   passent en 8 s et 15 s. Sur ce réseau l'app a fait ce qu'elle doit : canal perdu après 45 s sans octet, rouvert
+   (vu dans le journal du PC et la trace du téléphone à la reprise à la main), fichiers manquants redemandés, tout
+   arrivé avec les mêmes empreintes, aucune vérification en échec.
+5. **Mesure en Wi-Fi sur un réseau sain : pas faite.** Elle n'a pas de sens tant que le laptop perd des paquets sous
+   charge ; à refaire en 21 (deux à trois minutes quand le réseau va bien), en vérifiant d'abord le réseau.
+6. État laissé : dossier d'essai effacé, app PC d'essai arrêtée, port 47231 libre, PC d'essai oublié du téléphone,
+   0 note sur le téléphone, debug de `2e58b1f0` installé sur le Pixel 7, Wi-Fi du téléphone connecté (« Connexion
+   automatique » activée par l'utilisateur). Le Pixel 9a a été branché pendant le passage : jamais visé.
 
 **Deuxième passage (agent de reprise, 2026-11-21 au soir)** : aucun code de l'app touché, aucun test relancé (rien
 n'a changé depuis la suite verte du premier passage).
@@ -154,25 +241,13 @@ n'a changé depuis la suite verte du premier passage).
     connecter le téléphone : 40 s au lieu de 44 min ;
   - un appairage en échec arrête la suite (« Appairage impossible : les scénarios suivants ne sont pas lancés »,
     code 1), essayé avec une copie jetable du script sans la première vérification.
-  Le chemin normal (téléphone connecté) de ces deux ajouts n'a pas encore tourné.
+  Le chemin normal (téléphone connecté, appairage réussi) a tourné au troisième passage.
 - État laissé : dossier d'essai `/tmp/notes-sync-e2e*` effacé, app PC d'essai arrêtée, port 47231 libre, PC d'essai
   oublié du téléphone, notes d'essai supprimées du téléphone (0 note, 30 Kio de fichiers), Wi-Fi du téléphone
   allumé comme avant, debug de `2e58b1f0` installé sur le Pixel 7.
 
-**Ce qui reste, pour l'agent qui reprend** (rien d'autre) :
-
-1. Une fois le Pixel 7 connecté au Wi-Fi du laptop, « Connexion automatique » activée (Q2 ; vérifier sans rien
-   afficher du réseau : `adb -s $PIXEL7_SERIAL shell ip -4 -o addr show wlan0` rend une adresse du même réseau que
-   `ip -4 -o addr show $WIFI_IFACE`), et le port 47231 toujours libre (`ss -ltnp | grep 47231`) :
-   `adb devices -l` puis `scripts/sync-e2e.sh appairage documents document-20-pages` (Wi-Fi, port 47231 ; `--build`
-   inutile tant que le code n'a pas changé depuis `2e58b1f0`).
-   Les deux scénarios sont écrits et `bash -n` passe ; les commandes du téléphone et du PC qu'ils appellent ont été
-   essayées une à une (voir « Vérifications »). Ils n'ont jamais échangé quoi que ce soit ensemble : s'attendre à un
-   ou deux réglages du script (délais, filtres `jq`). Le scénario `documents` coupe puis rallume le Wi-Fi du
-   téléphone : sans « Connexion automatique », il échoue à « mêmes quatre pages » et la mesure ne peut pas suivre.
-2. Noter la commande, la sortie et les deux lignes « MESURE » dans cette section et dans
-   `docs/agent/documents-scan.md`, « Mesure : document de 20 pages » (à la place de « Mesure à faire »).
-3. Passer la sous-étape à `done` dans le tableau de la spec.
+**Ce qui reste** : rien pour 06. Pour 21 : la mesure des 20 pages en Wi-Fi sur un réseau sain (voir « Ce que la
+suite doit savoir »).
 
 **Vérifications** (`export JAVA_HOME=~/android-studio/jbr`) :
 
@@ -201,8 +276,8 @@ n'a changé depuis la suite verte du premier passage).
 - App PC : lanceur construit, lancé sans fenêtre et **sans réseau** (`--headless --trial --no-sync`, dossier
   `/tmp/notes-essai-06-commandes`, effacé ensuite) : `attachment add`, `note create` (type DOCUMENT), `page text`,
   `data search`, `page rework`, `note delete` répondent comme attendu.
-- **Non fait** : `scripts/sync-e2e.sh` Pixel 7 ↔ PC et la mesure des 20 pages (au premier passage : port 47231
-  pris ; au deuxième : Pixel 7 sans Wi-Fi, voir « État » et Q2).
+- `scripts/sync-e2e.sh` Pixel 7 ↔ PC et la mesure des 20 pages : faits au troisième passage (voir « État »), après
+  le port 47231 pris (premier passage) et le Pixel 7 sans Wi-Fi (deuxième).
 
 **Fait, par module** (références à jour : `docs/agent/synchronisation.md`, « Documents » ;
 `docs/agent/documents-scan.md`, « Synchronisation des documents ») :
@@ -278,7 +353,8 @@ n'a changé depuis la suite verte du premier passage).
 - `android/build.gradle.kts`, schémas, Commons : pas touchés. Aucune chaîne nouvelle (les deux messages existaient
   dans toutes les langues).
 
-**Écarts** : la mesure et l'essai de bout en bout ne sont pas faits (bloqués, Q2) ; `:scan-core:test` ajouté à la commande
+**Écarts** : la mesure des 20 pages en Wi-Fi est celle d'un réseau en panne sous charge (celle du câble est donnée
+à côté) ; `:scan-core:test` ajouté à la commande
 de vérification. `SyncKnownLimitsTest` relu : ses deux enchaînements passent tels quels (les limites restent
 fermées, D33) ; rien n'y est changé.
 
@@ -297,7 +373,11 @@ fermées, D33) ; rien n'y est changé.
   exemple sur le suivi de la base, comme `SyncManager.follow`), sans notification ni service.
 - **20 (site)** : ajouter les documents à « What is synchronised » et dire qu'une page retravaillée sur les deux
   appareils est gardée en deux pages.
-- **21 (essais)** : `scripts/sync-e2e.sh` complet avec `documents` ; « l'ancienne app qui refuse » peut se voir pour
+- **21 (essais)** : refaire la mesure des 20 pages en Wi-Fi quand le réseau va bien
+  (`scripts/sync-e2e.sh appairage document-20-pages`), après l'avoir vérifié hors de l'app : trois envois bruts de
+  88 Mo de suite par `nc` (le téléphone écoute) avec un `ping` en parallèle, sans perte ni chute de débit. Le
+  3e passage de 06 a trouvé le tronçon du laptop en panne sous charge ; les temps du câble (8 s et 15 s) disent ce
+  que l'app fait quand le réseau ne la freine pas. `scripts/sync-e2e.sh` complet avec `documents` ; « l'ancienne app qui refuse » peut se voir pour
   de vrai entre le Pixel 7 (nouveau debug, format 3) et une app PC d'avant (format 2), seulement avec l'accord de
   l'utilisateur si c'est son app installée.
 - **Mise à jour des vraies apps** : dès que l'utilisateur installe ce code sur un de ses appareils, il doit l'installer
@@ -361,6 +441,14 @@ Si le laptop est sur un partage de connexion, la mesure des 20 pages (88 Mo dans
 le PC, sans passer par Internet) peut être très longue (`archive/app-linux-synchro/07b-depannage-synchro-lente.md`) :
 le dire si vous préférez la faire sur un autre réseau.
 
+**Réponse de l'utilisateur (2026-11-21, transmise par l'orchestrateur) : A.** Il a connecté le Pixel 7 au Wi-Fi du
+laptop et activé la « Connexion automatique ». Vérifié avant de relancer l'essai : le Pixel 7 seul dans
+`adb devices -l`, une adresse Wi-Fi du même réseau que le laptop, le laptop joint par `ping` depuis le téléphone
+(0 % de pertes), rien sur le port 47231.
+
+Pendant l'essai, l'utilisateur a signalé des lenteurs de son réseau local ce soir-là (son navigateur aussi), puis a
+redémarré son point d'accès Wi-Fi ; les mesures du réseau sont dans « État », troisième passage.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
@@ -402,3 +490,13 @@ Les plus structurants d'abord.
     réseau local) ; appairage en échec (les scénarios suivants ne sont pas lancés, code 1). Avant, chaque
     vérification attendait son délai : 44 min pour les trois scénarios des documents. Où changer : `phone_on_wifi`
     et `PAIRING_FAILED` dans `scripts/sync-e2e.sh`.
+12. **Essai par le câble sur le port 47231** (`NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb …`), pour écarter le
+    réseau sans ouvrir un autre port que celui autorisé (47300, le port par défaut de `--usb`, demande votre
+    accord). Possible seulement quand votre app Notes du PC est fermée. Noté dans `docs/agent/synchronisation.md`.
+13. **06 passée à `done` avec une mesure Wi-Fi prise sur un réseau en panne sous charge** (494 s et 665 s pour
+    88 Mo, contre 8 s et 15 s par le câble). Raison : l'essai passe en entier dans les deux modes, et les mesures
+    hors de l'app montrent que le temps est celui du réseau. La mesure en Wi-Fi sur un réseau sain est renvoyée à
+    21. Si vous préférez la refaire avant de continuer : `scripts/sync-e2e.sh appairage document-20-pages`.
+14. **Mesures du réseau hors de l'app** : `ping` et envois bruts par `nc` entre le laptop et le Pixel 7, le
+    téléphone écoutant (ports 5598 à 5623 sur le téléphone de test, fermés à la fin de chaque envoi) ; aucun port
+    ouvert sur le laptop, aucun réglage du réseau touché.

@@ -426,10 +426,23 @@ fait, de la même façon sur les deux appareils). Les entrées sont nommées par
 Scénario `document-20-pages` de `scripts/sync-e2e.sh` : 20 pages faites par le récepteur de debug (photo de 3,5 Mo,
 page traitée de 0,9 Mo, texte : 88 Mo en tout), du téléphone vers le PC, puis 20 pages du PC vers le téléphone.
 
-**Mesure à faire** (2026-11-21) : l'essai Pixel 7 ↔ PC n'a pas encore pu échanger quoi que ce soit pendant la
-sous-étape 06 : d'abord l'app PC installée de l'utilisateur tenait le port 47231, puis le Pixel 7 n'était connecté à
-aucun Wi-Fi (« Connexion automatique » désactivée pour le réseau du laptop ; voir les notes et la question Q2 de la
-sous-étape). Le temps est à noter ici dès que l'essai a tourné.
+Mesures du 2026-11-21, Pixel 7 ↔ PC, les 29 vérifications des scénarios `appairage`, `documents` et
+`document-20-pages` réussies dans les deux modes :
+
+| Liaison | Téléphone → PC | PC → téléphone |
+| --- | --- | --- |
+| Câble (`NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb …`) | 34,2 s avec la création du document (26,4 s) : 8 s de synchro | 14,7 s |
+| Wi-Fi, réseau en panne sous charge ce soir-là | 493,7 s avec la création (26,6 s) : 467 s de synchro | 665,1 s |
+
+Lignes du script : « MESURE téléphone → PC : 34.2 s, création comprise », « MESURE PC → téléphone : 14.7 s »
+(câble) ; « MESURE téléphone → PC : 493.7 s, création comprise », « MESURE PC → téléphone : 665.1 s » (Wi-Fi).
+
+**Le temps du Wi-Fi est celui du réseau, pas de l'app.** Mesuré hors de l'app le même soir (`nc`, `ping`) : un
+premier envoi brut de 88 Mo passe à 20 ou 30 Mo/s, les suivants tombent à 1 ou 2 Mo/s puis à rien, avec 75 à 89 % de
+`ping` perdus ; le tronçon qui perd est celui du laptop (laptop → point d'accès 34 % de pertes sous charge,
+téléphone → point d'accès 0 %). Sur ce réseau la synchro perd son canal (45 s sans octet), le rouvre et redemande
+les fichiers qui manquent : tout arrive, avec les mêmes empreintes. **La mesure en Wi-Fi sur un réseau sain reste à faire**
+(sous-étape 21) ; le temps du câble dit ce que l'app fait quand le réseau ne la freine pas (6 à 11 Mo/s).
 
 ## Comportements par type (sous-étape 05)
 
