@@ -12,6 +12,7 @@ cette page à jour.
 | Sous-étape | Ce qui existe                                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- |
 | 02 Build   | Compose et thème Ardoise de Commons dans `:android`, dépendances de FairScan au catalogue, modèle TFLite et langues `fra` / `eng` téléchargés au build, APK `arm64-v8a` seulement. Rien de visible pour l'utilisateur. |
+| 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
 
 ## Build Android (sous-étape 02)
 
@@ -62,8 +63,9 @@ Autres réglages pour ces bibliothèques :
 - `gradle.properties` : `android.uniquePackageNames=false`, car `litert-support` et `litert-support-api` 1.4.1 ont le même
   namespace (`org.tensorflow.lite.support`) et la fusion des manifestes les refuse sinon (même réglage que FairScan).
 - `android/proguard-rules.pro` : règles de FairScan (`-dontwarn` de JPEG 2000 et Bouncy Castle pour `pdfbox-android`, `-keep` du
-  support de LiteRT). Celle d'OpenCV viendra avec OpenCV (03).
-- Pas de DataStore ni d'`aboutlibraries` (préférences par `NotesPreferences` ; crédits en 20). OpenCV : sous-étape 03.
+  support de LiteRT) ; celle d'OpenCV (`-keep class org.opencv.core.** { *; }`, de FairScan) depuis 03.
+- Pas de DataStore ni d'`aboutlibraries` (préférences par `NotesPreferences` ; crédits en 20). OpenCV : voir « Module de traitement
+  d'images ».
 
 ### Fichiers embarqués, téléchargés au build (D30)
 
@@ -98,10 +100,66 @@ Tailles mesurées le 2026-11-21 (APK de debug par `assembleDebug` ; release non 
 | avant (main, 4 ABI)                                       | 104,2 Mo      | 21,5 Mo      |
 | dépendances et assets, 4 ABI (mesure de contrôle)          | 178,0 Mo      | —            |
 | après : dépendances, assets, `arm64-v8a` seulement        | 131,5 Mo      | 36,2 Mo      |
+| avec OpenCV Android et `:scan-core` (03)                  | 157,1 Mo      | 61,1 Mo      |
 
 Bibliothèques natives `arm64-v8a` après : 15,4 Mo (dont `libtesseract.so` 5,0 Mo, `libtensorflowlite_jni.so` 4,3 Mo,
-`libleptonica.so` 2,9 Mo, `libsqlcipher.so` 2,1 Mo). OpenCV (03) en ajoutera. En release, R8 retire encore le code Java des
+`libleptonica.so` 2,9 Mo, `libsqlcipher.so` 2,1 Mo). Depuis 03 : 40,1 Mo, dont `libopencv_java4.so` 23,5 Mo et
+`libc++_shared.so` 1,3 Mo (apporté par OpenCV), rangées sans compression dans l'APK et lues sur place (jamais extraites). En release, R8 retire encore le code Java des
 bibliothèques que rien n'appelle : la taille montera quand les écrans s'en serviront.
+
+## Module de traitement d'images (sous-étape 03)
+
+### `:scan-core`
+
+- Dossier `scan-core/`, module Gradle `:scan-core` (plugin `org.jetbrains.kotlin.jvm`, JVM 17 de Commons, `ktfmt`) : le module
+  `imageprocessing` de FairScan v2.4.0 (commit `1f0fce5`) copié une fois (D19), **package `org.fairscan.imageprocessing` gardé**,
+  en-tête de copyright de FairScan gardé dans chaque fichier repris (`ktfmt` le laisse : vérifié après `ktfmtFormat`). Code :
+  `DocumentDetection`, `quad/`, `Perspective`, `PostProcessing`, `ColorDetection`, `BitonalPacking`, `Ocr`, `Geometry`, `Utils`.
+- Un module à part plutôt que `:shared/jvmCommonMain` : le jar d'OpenCV d'openpnp pèse 110 Mo (natifs de tous les systèmes) et la
+  cible Android de `:shared` devrait l'exclure et ses tests JVM le charger ; `:shared` reste sans OpenCV. Mêmes règles que
+  `:shared` : jamais de code Android ni de code PC dans `:scan-core`.
+- Tests repris de FairScan (33, dont 1 ignoré par FairScan : « known bug: Retinex… ») : `./gradlew :scan-core:test`. Seul
+  changement : `BlackAndWhiteTest` charge OpenCV par `OpenCvTestLibrary.load()` (Notes, `scan-core/src/test/kotlin/com/klaver/notes/scancore/`)
+  au lieu de `nu.pattern.OpenCV.loadLocally()` : la bibliothèque native sort du jar dans `scan-core/build/opencv-native/`
+  (tâche `:scan-core:extractOpenCvNative`, propriété `notes.opencv.library` passée aux tests). Les images de débogage des tests vont
+  dans `scan-core/build/test-images/`.
+
+### Versions d'OpenCV
+
+| Côté    | Artefact                     | Version  | Pourquoi                                                                                      |
+| ------- | ---------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| Android | `org.opencv:opencv` (AAR)     | 4.12.0   | comme FairScan ; bibliothèques alignées sur des pages de 16 Kio (4.9.0 ne l'est pas : `0x1000`) |
+| PC      | `org.openpnp:opencv` (jar)    | 4.9.0-0  | seul artefact JVM avec la bibliothèque native de Linux ; openpnp n'a rien publié après 4.9.0  |
+
+**Pas alignées** : aligner Android sur 4.9.0 rendrait l'app inutilisable sur les téléphones à pages de 16 Kio ; aucun artefact JVM
+4.12 n'existe pour Linux. `:scan-core` compile contre l'API Java 4.9.0 et tourne sur 4.12 côté Android (test instrumenté vert). **À
+vérifier en 19** : même rendu des filtres et de la perspective des deux côtés (risque de la spec) ; si ça diffère, comparer une
+même image traitée par les deux.
+
+### Android
+
+- `:android` : `implementation(project(":scan-core")) { exclude(group = "org.openpnp", module = "opencv") }` et
+  `implementation(libs.opencv.android)` (comme FairScan). Charger par `OpenCVLoader.initLocal()` avant tout appel à OpenCV.
+- Natifs `arm64-v8a` seulement : ils ne se chargent pas sous Robolectric (D26). Test instrumenté
+  `android/src/androidTest/kotlin/com/klaver/notes/scan/OpenCvLoadTest.kt` : chargement, version 4.12, et une opération de
+  `:scan-core` (redimensionner, encoder en PNG, décoder).
+- Règle R8 : `-keep class org.opencv.core.** { *; }` (`android/proguard-rules.pro`).
+
+### PC : chargement de la bibliothèque native
+
+- `desktop/src/main/kotlin/com/klaver/notes/desktop/scan/OpenCvNative.kt` : `OpenCvNative.load()` charge une fois
+  `System.load(<fichier>)` depuis la propriété système `notes.opencv.library`, et refuse un fichier absent ou du dossier temporaire
+  (`java.io.tmpdir`, `/tmp`). **Jamais `nu.pattern.OpenCV.loadLocally()`** (extraction dans `/tmp` à chaque lancement). Chargée au
+  premier usage seulement (65 Mo) : rien ne l'appelle encore (19).
+- Lancement par Gradle : `:desktop:extractOpenCvNative` sort `nu/pattern/opencv/linux/x86_64/libopencv_java490.so` du jar vers
+  `desktop/build/native/` ; `run`, `launcher`, `captureWindow` et `test` reçoivent `-Dnotes.opencv.library=<ce fichier>`.
+- Paquet : `packageInput` copie le jar d'openpnp **sans** `nu/pattern/opencv/` (370 Ko au lieu de 110 Mo) et met la bibliothèque
+  dans `lib/app/native/libopencv_java490.so` (à côté de `libsqlitejdbc.so`) ; le lanceur reçoit
+  `-Dnotes.opencv.library=$APPDIR/native/libopencv_java490.so`. Elle ne dépend que de `libc6`, `libgcc-s1`, `libstdc++6` (déjà dans
+  `Depends`). Le `.deb` fait 83,8 Mo (la bibliothèque : 65,3 Mo installés).
+- Test : `desktop/src/test/kotlin/com/klaver/notes/desktop/scan/OpenCvNativeTest.kt` : la bibliothèque vient de `build/native`,
+  pas du dossier temporaire, et `/proc/self/maps` ne montre qu'elle ; `:scan-core` tourne dessus ; un fichier absent ou de `/tmp`
+  est refusé.
 
 ### Worktree
 
@@ -117,4 +175,9 @@ export JAVA_HOME=~/android-studio/jbr
 ./gradlew testDebugUnitTest --tests '*ComposeDemoScreenTest*'
 ./gradlew recordRoborazziDebug --tests '*ComposeDemoScreenTest*'   # (verifyRoborazziDebug : vérifier)
 unzip -l android/build/outputs/apk/debug/Notes-*.apk | grep -E ' lib/|tflite|traineddata'
+./gradlew :scan-core:test                                   # tests repris de FairScan
+./gradlew :desktop:test --tests '*OpenCvNativeTest*'        # OpenCV du PC, hors de /tmp
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.scan.OpenCvLoadTest
+./gradlew :desktop:packageDebian && dpkg-deb -c desktop/build/package/notes-desktop_*_amd64.deb | grep native/
 ```

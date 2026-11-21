@@ -532,6 +532,10 @@ dependencies {
     implementation(libs.tesseract4android)
     implementation(libs.reorderable)
     implementation(libs.zoomable)
+    // Image processing of the documents, shared with the Linux app (sous-étape 03): without the
+    // OpenCV jar of openpnp (natives of the desktop systems), with OpenCV Android instead
+    implementation(project(":scan-core")) { exclude(group = "org.openpnp", module = "opencv") }
+    implementation(libs.opencv.android)
 
     // Koin
     implementation(platform(libs.koin.bom))

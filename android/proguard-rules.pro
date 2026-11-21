@@ -55,3 +55,6 @@
 # LiteRT support library (images and tensors of the segmentation)
 -keep class org.tensorflow.lite.support.image.** { *; }
 -keep class org.tensorflow.lite.support.common.** { *; }
+# OpenCV Android (image processing of the documents, :scan-core): its native code throws
+# org.opencv.core.CvException and calls back into the Java classes of org.opencv.core
+-keep class org.opencv.core.** { *; }
