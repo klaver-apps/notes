@@ -59,6 +59,11 @@ Notes pour l'orchestration :
   - Vérifications sur l'app PC (dossier d'essai) à la fin de 18 (avec 17) et de 19.
   - 21 : liste de vérifications finale.
   - À tout moment, déverrouiller le Pixel 7 ou accepter une autorisation sur le téléphone.
+- **Réseau instable (consigne de l'utilisateur, 2026-11-22)** : le Wi-Fi du laptop perd la plupart de ses paquets sous charge (mesuré
+  en 06). Un agent qui essaie la synchro ou les sauvegardes Pixel 7 ↔ PC ne creuse pas longtemps la piste d'un bug de l'app quand un
+  essai traîne ou finit sur des délais : contrôle rapide du réseau (`ping` laptop → téléphone pendant le blocage), puis le câble
+  (`--usb` avec `NOTES_E2E_PORT=47231`, voir `docs/agent/synchronisation.md`). Un bug du code ne se cherche que si l'essai échoue
+  aussi par le câble.
 - **Points relevés en route, à reprendre à la revue finale (22) ou dans une sous-étape de corrections** :
   - `Migration14EncryptedTest` (instrumenté) échoue déjà avant 04 : il attend la révision 1 pour chaque note migrée, ce que
     `SyncTracking.spread` ne donne plus (constaté par 04 sur `972746ef`). Non corrigé.
