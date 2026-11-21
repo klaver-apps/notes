@@ -379,7 +379,13 @@ class AndroidSyncStore(
             }
             true
         }
-        if (applied) afterWrites(written)
+        if (applied) {
+            afterWrites(written)
+            // The copy of a document has files of texts of its own, copied above: searched too
+            if (plan.steps.any { step -> step.copies.any { it.note.pages.isNotEmpty() } }) {
+                PageTexts.refresh(context)
+            }
+        }
         applied
     }
 

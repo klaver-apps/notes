@@ -17,11 +17,16 @@ import com.klaver.notes.desktop.backup.ImportSource
 import com.klaver.notes.desktop.backup.NotesImportResult
 import com.klaver.notes.desktop.backup.WrongBackupPasswordException
 import com.klaver.notes.desktop.data.AttachmentStore
+import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.dumpJson
 import com.klaver.notes.desktop.data.statusJson
 import com.klaver.notes.desktop.integration.AppRequest
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextContent
+import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncFormat
 import java.io.File
@@ -120,6 +125,19 @@ interface AppCommands {
  * attachment probe <name> [<hz>] decodes the recording <name> as the player does: its length (ms)
  *                               and how strong the tone <hz> is in it (0 to 1), in JSON
  * edit begin <id> | end <id>    the note is open in an editor, or not any more
+ * page add <id> <json>          adds pages to the document <id> (a document is made with `note
+ *                               create`, type DOCUMENT): the JSON of a list of `NotePage`, their
+ *                               files added before with `attachment add`
+ * page remove <id> <page>       removes the page <page> (its identity), with its files
+ * page move <id> <page> <index> moves it there
+ * page rework <id> <page> <name> [<rotation>]
+ *                               the page worked again: the image <name> (added with `attachment
+ *                               add image`) becomes the page shown, turned by <rotation>
+ * page text <id> <page> <text>  writes <text> as the text read from the page as it is now (what
+ *                               the import of a PDF does on the computer); answers WRITTEN,
+ *                               CHANGED, HELD or MISSING
+ * page stale <id> <page>        marks its text to read again
+ * data search <text>            the titles of the notes found by the search, in JSON
  * backup password <text>        sets the password of the backups (nothing: none)
  * backup folder <path>          sets the folder of the automatic backups
  * backup export <file>          "Back up now" to this file; answers what it holds, in JSON
@@ -255,6 +273,7 @@ class ControlSocket(
             "note",
             "label",
             "attachment",
+            "page",
             "edit" -> {
                 val storage = storage ?: return "error: no database"
                 if (userData) return NOT_ON_USER_DATA
@@ -296,6 +315,14 @@ class ControlSocket(
                     "status" -> "ok\n" + storage.statusJson()
                     // Every note in clear, hidden ones included: trials only
                     "dump" -> if (userData) NOT_ON_USER_DATA else "ok\n" + storage.dumpJson()
+                    // What the search finds (the text of the pages of the documents included)
+                    "search" -> {
+                        if (userData) return NOT_ON_USER_DATA
+                        val keyword = requireNotNull(words.getOrNull(2)) { "text missing" }
+                        val found =
+                            storage.database.readBlocking { notes(NoteQuery(keyword = keyword)) }
+                        "ok\n" + JsonArray(found.map { JsonPrimitive(it.note.title) })
+                    }
                     else -> throw unknown(command)
                 }
             }
@@ -381,6 +408,7 @@ class ControlSocket(
                 ?: throw IllegalArgumentException("kind: IMAGE, FILE or AUDIO")
         val first = argument.substringBefore(' ')
         val rest = argument.substringAfter(' ', "").trim()
+        fun done(done: Boolean) = if (done) "ok" else "error: unknown document or page"
         return when ("$what $action") {
             "note create" -> "ok\n" + database.writeBlocking { createNote(note(argument)).id }
             "note update" -> {
@@ -493,6 +521,48 @@ class ControlSocket(
             }
             "edit begin" -> "ok".also { database.editing.begin(argument) }
             "edit end" -> "ok".also { database.editing.end(argument) }
+            "page add" -> {
+                val pages =
+                    try {
+                        SyncFormat.json.decodeFromString(
+                            ListSerializer(NotePage.serializer()),
+                            rest,
+                        )
+                    } catch (e: SerializationException) {
+                        throw IllegalArgumentException("page add <id> [<the JSON of a page>, …]")
+                    }
+                done(storage.documents.add(first, pages))
+            }
+            "page remove" -> done(storage.documents.remove(first, listOf(rest)))
+            "page move" -> {
+                val index =
+                    rest.substringAfter(' ', "").trim().toIntOrNull()
+                        ?: throw IllegalArgumentException("page move <id> <page> <index>")
+                done(storage.documents.move(first, rest.substringBefore(' '), index))
+            }
+            "page rework" -> {
+                val values = rest.split(' ').filter { it.isNotEmpty() }
+                require(values.size in 2..3) { "page rework <id> <page> <name> [<rotation>]" }
+                if (!storage.attachments.exists(AttachmentKind.IMAGE, values[1])) {
+                    return "error: no such image"
+                }
+                val settings = PageSettings(rotation = values.getOrNull(2)?.toIntOrNull() ?: 0)
+                done(storage.documents.replaceProcessed(first, values[0], values[1], settings))
+            }
+            "page text" -> {
+                val page = rest.substringBefore(' ')
+                val source =
+                    storage.documents.pages(first)?.firstOrNull { it.id == page }?.fingerprint
+                        ?: return "error: unknown page"
+                val text =
+                    PageTextFile(
+                        engine = "trial",
+                        timestamp = System.currentTimeMillis(),
+                        pages = listOf(PageTextContent(text = rest.substringAfter(' ', ""))),
+                    )
+                "ok\n" + storage.documents.writeText(first, page, source, text).name
+            }
+            "page stale" -> done(storage.documents.markTextStale(first, rest))
             else -> throw unknown("$what $action")
         }
     }
@@ -593,6 +663,13 @@ class ControlSocket(
                 "attachment probe <name> [<hz>]",
                 "edit begin <id>",
                 "edit end <id>",
+                "page add <id> <json>",
+                "page remove <id> <page>",
+                "page move <id> <page> <index>",
+                "page rework <id> <page> <name> [<rotation>]",
+                "page text <id> <page> <text>",
+                "page stale <id> <page>",
+                "data search <text>",
                 "backup password <text>",
                 "backup folder <path>",
                 "backup export <file>",

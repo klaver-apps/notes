@@ -10,21 +10,28 @@ Le moteur est dans `:shared` (`sync/engine` : `SyncSession`, `SyncStore`, `SyncR
 ./gradlew :shared:jvmTest --tests '*engine*' :shared:testAndroidHostTest --tests '*engine*'   # allTests ne prend pas --tests
 ./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*SyncHeadlessTest*'
 ./gradlew testDebugUnitTest --tests '*AndroidSyncStoreTest*' --tests '*SyncManagerTest*' --tests '*Migration1?Test*' \
-  --tests '*SyncPhoneMarksTest*'
+  --tests '*SyncPhoneMarksTest*' --tests '*DocumentSyncTest*'
+# Documents : format 3, fusion des pages, session, refus « mettez à jour », suppression croisée
+./gradlew :shared:jvmTest --tests '*PagesMergeTest*' --tests '*SyncDocumentsTest*' --tests '*SyncFormatTest*' \
+  --tests '*SyncDeletionCrossedTest*' --tests '*SyncSessionSimulationTest*'
 # Base 13 de 120 notes migrée puis synchronisée, et réparation d'une base migrée par une version d'avant (sous-étape 26)
 ./gradlew testDebugUnitTest --tests '*SyncOfMigratedNotesTest*'
 ./gradlew :shared:jvmTest --tests '*SyncSharedRevisionTest*'
 
 # Essais de bout en bout Pixel 7 ↔ app PC (dossier de données d'essai /tmp/notes-sync-e2e, jamais le Pixel 9a)
-scripts/sync-e2e.sh --build            # tout (22 scénarios, liste en tête du script : listes, déplacements, conflit,
-                                       # simultané, pièces jointes, sauvegarde restaurée, rappels, coupure réseau…)
+scripts/sync-e2e.sh --build            # tout (24 scénarios, liste en tête du script : listes, déplacements, conflit,
+                                       # simultané, pièces jointes, documents, sauvegarde restaurée, rappels, coupure…)
 scripts/sync-e2e.sh creation conflit   # seulement ces scénarios (l'appairage se fait avec « appairage »)
+scripts/sync-e2e.sh appairage documents document-20-pages   # documents : pages, fichiers, « OCR à refaire », fusion ;
+                                       # et le temps de synchro d'un document de 20 pages dans chaque sens
 scripts/sync-e2e.sh --usb              # par le câble (adb reverse, port 47300) : ne dépend ni du Wi-Fi ni du port 47231
 scripts/sync-e2e.sh --usb --window     # suite complète : app PC en fond, fenêtre fermée, sur un bus D-Bus privé
                                        # (faux Plasma, faux serveur de notifications : scripts/e2e-desktop/), ~15 min
 # Le téléphone garde ses notes et ses appairages d'avant ; les notes faites par le script sont supprimées à la fin.
 # --keep laisse l'app PC lancée et le téléphone appairé. En Wi-Fi, les scénarios à gros fichier sont sautés sans
-# --big-files ; « conflit » coupe le Wi-Fi du téléphone (il doit se reconnecter seul ensuite). Sur un Wi-Fi mesuré
+# --big-files (« document-20-pages » aussi, sauf nommé sur la ligne de commande) ; « conflit » et « documents »
+# coupent le Wi-Fi du téléphone (il doit se reconnecter seul ensuite). L'app PC d'essai écoute sur 47231 en
+# Wi-Fi : l'app PC installée, si elle tourne, tient ce port et doit être quittée le temps des essais. Sur un Wi-Fi mesuré
 # (partage de connexion), la tâche de fond du téléphone ne tourne pas : c'est voulu. Résultats et limites :
 # archive/app-linux-synchro/18-tests-bout-en-bout.md (avec la liste de vérifications à la main, Pixel 7 et vrai bureau)
 
@@ -32,6 +39,10 @@ scripts/sync-e2e.sh --usb --window     # suite complète : app PC en fond, fenê
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control 'note create {"title":"Essai","body":"texte"}'
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "note get <id>"   # aussi : update, delete
 desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "attachment add IMAGE /chemin/image.png"
+# Documents : un document se crée avec « note create » (type DOCUMENT, pages nommant des fichiers ajoutés par
+# « attachment add »), puis : page add | remove | move | rework | text | stale, et « data search <mot> »
+# (liste et syntaxe : notes-desktop --help). Sur le téléphone, récepteur de debug : document, page-add,
+# page-remove, page-move, page-rework, page-read (ce qu'écrirait l'OCR), page-stale, search
 ```
 
 - **Quand le téléphone synchronise** (`SyncManager`) : en direct tant que Notes est à l'écran ; à la sortie, quelques secondes pour
@@ -52,7 +63,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
 - **Copie ancienne d'une base remise en place** (sous-étape 23) : chaque appareil garde jusqu'où il a envoyé
   (`SyncPeerState.sentRevision`) et ce qu'il a vu de l'autre (`seenRevision` ; les deux sur le PC seulement), et dit dans son
   `hello` ce que l'autre a accusé ; les deux appareils en concluent ensemble qu'une base est revenue en arrière (même modifiée
-  au point que ses révisions ont dépassé celles d'avant) et recomparent tout, sans base : rien n'est écrasé. Format d'échange 2.
+  au point que ses révisions ont dépassé celles d'avant) et recomparent tout, sans base : rien n'est écrasé. Format d'échange 2
+  (le format est à 3 depuis les documents, voir plus bas).
   Une seule session à la fois par appareil, des deux côtés (`sessionLocks`) : ne jamais en lancer deux pour le même appareil.
   Chaque appareil juge avec la révision qu'il a dite dans son `hello` (`SyncSession.toldRevision`, sous-étape 25).
 - **Anciennes limites, fermées par la base 16 d'Android** (décision D33 de `feat/document-scanning`, 2026-11-21) : jusque-là le
@@ -66,9 +78,71 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   sans repères). Une ligne `SyncDevice` migrée de la base 15 n'a pas encore de repères (`NULL`) : rien n'en est déduit jusqu'à la
   première synchro, qui les pose. Ce que voit un appareil sans repères reste simulé : `SyncSessionSimulationTest`
   (`…WithAPhoneWithoutMarks`). Le site ne parle plus de limites (`pairing-and-sync.mdx`).
-- **Documents** (`feat/document-scanning`) : tant que le format d'échange n'est pas monté pour eux (sous-étape 06),
-  `SyncSession` n'envoie aucune note de type `DOCUMENT` (`SyncFormat.DOCUMENTS_EXCHANGED`, `SyncDocumentsNotExchangedTest`) : une
-  app d'avant lirait le type comme une note et la renverrait sans ses pages. Détail : [documents-scan](documents-scan.md).
+- **Documents** (`feat/document-scanning`, sous-étape 06) : les documents sont échangés comme les notes, **format
+  d'échange 3** (`SyncFormat.VERSION = 3`, `READABLE_SINCE = 3`). Détail du modèle : [documents-scan](documents-scan.md).
+  - **Refus « mettez à jour l'app » (D15)** : une app d'avant (format 2) lirait un document comme une note et le
+    renverrait sans ses pages. `READABLE_SINCE` est donc monté : l'app d'avant ne lit aucun message de la nouvelle
+    (`SyncDecoded.TooNew`, dès le `hello`) et dit « Mets Notes à jour sur cet appareil » ; la nouvelle lit le `hello`
+    de l'ancienne (`SyncFormat.compatible` faux) et dit « Mets Notes à jour sur l'autre appareil » (`SyncFailure`,
+    `SyncProblem.UPDATE_THIS_APP` / `UPDATE_OTHER_APP`, chaînes `sync_update_this_device` / `sync_update_other_device`
+    sur les deux écrans « Appareils »). Rien n'est échangé ni perdu : les changements attendent sur chaque appareil.
+    Pour que **les deux** écrans le disent quel que soit le message arrivé le premier, une session qui échoue sur les
+    versions envoie quand même son `hello`, et lui seul (`SyncSession.partingHello`, `SyncRunner`). Le message reste
+    affiché tant qu'une session n'a pas démarré (`SyncProblem.isVersion` : il n'est plus effacé à chaque nouvel essai),
+    et le téléphone réessaie de moins en moins souvent (`Outcome.INCOMPATIBLE`, jusqu'à 2 min). Les anciens formats se
+    lisent toujours (`OLDEST_READ = 1` : messages, bases des fusions, notes du PC). Tests : `SyncFormatTest`,
+    `SyncDocumentsTest` (`aDeviceOfBeforeTheDocuments…`, `aDeviceOfANewerFormat…`), `SyncManagerTest` (« a computer
+    whose app is of before the documents… »), `SyncSynchronisationTest.aPhoneOfBeforeTheDocuments…`.
+  - **Fichiers des pages (D14)** : photo d'origine, page traitée, PDF importé et fichier de texte sont des pièces
+    jointes (`Note.attachmentKeys()`), échangées par empreinte comme les autres : morceaux de 256 Kio, reprise d'un
+    fichier interrompu, `PendingAttachment`, `SyncProgress.filePercent`. Rien de neuf dans le protocole. Un fichier
+    de texte reçu est indexé pour la recherche (`PageTexts.refresh`, des deux côtés). Sur Android, les fichiers
+    qu'une version reçue ne nomme plus (page retirée ou retravaillée sur l'autre appareil) sont supprimés
+    (`AndroidSyncStore.dropPageFiles`, comme `DocumentPages` pour un changement local) ; le PC les garde un jour
+    (`AttachmentStore.deleteUnused`).
+  - **Fusion des pages (D24)**, `mergePages` (`shared/…/merge/PagesMerge.kt`), appelée par `mergeNote` : les entrées
+    sont nommées par leur `id`. Ajoutée d'un côté : ajoutée, à sa place. Retirée d'un côté : retirée, sauf si l'autre
+    a retravaillé son image depuis (elle reste, comme un élément de liste supprimé d'un côté et réécrit de l'autre) ;
+    un texte lu entre-temps ne retient pas une page retirée. Ordre : `mergeOrder`, comme les listes. Entrée tenue
+    des deux côtés, fusionnée par parties : ce dont elle est faite (genre, original, nombre de pages : ne change
+    jamais), son **image** (`processed` et `settings`, d'un bloc) et son **texte** (`text`). Image changée d'un seul
+    côté : prise. **Image retravaillée des deux côtés : les deux sont gardées**, l'une reste l'entrée, l'autre devient
+    une entrée à elle juste après (même original, identité dérivée : `variantId`) ; l'utilisateur retire celle en
+    trop. Laquelle reste en place ne dépend que des deux fichiers, pas de l'ordre ni des dates : les mêmes deux
+    entrées sortent de toute fusion, une fois chacune. Deux fichiers faits des mêmes réglages : une seule entrée.
+    Sans base (appareils réappairés, copie ancienne) : les pages des deux côtés, et les deux images d'une page qui
+    diffère. Le résultat est le même quel que soit l'appareil qui calcule. Tests : `PagesMergeTest` (dont 3 000
+    tirages au hasard), `SyncDocumentsTest`, `SyncSessionSimulationTest`.
+  - **« OCR à refaire » (D25, D36)** : la marque n'est pas transportée, elle se **calcule** du résultat
+    (`NotePage.needsText` : le texte n'a pas été lu sur l'image montrée). Une image prise d'un côté et un texte lu de
+    l'image d'avant de l'autre donnent une page à refaire dont l'ancien texte sert toujours à la recherche. Texte
+    changé des deux côtés : celui lu sur l'image montrée, entier plutôt que partiel, sinon celui de la version changée
+    en dernier. Le texte relu par le téléphone est un changement de la note (sans date de modification) : il revient
+    au PC avec son fichier. Un OCR parti d'une image qui a changé entre-temps est jeté là où il s'écrit
+    (`DocumentPages.writeText` : `PageTextWrite.CHANGED`). Un texte lu en fond ne sort pas un document de la corbeille
+    (`NoteMerger.rewritten`).
+  - Limite sans effet réel : un document fait par un essai avant la sous-étape 06 et déjà dépassé par une session ne
+    part qu'à son prochain changement (aucun écran ne créait de document).
+- **Suppression croisée (sous-étape 06 de `feat/document-scanning`, trouvée par la simulation)** : une note supprimée
+  pour de bon sur un appareil pendant que des versions envoyées par l'autre n'y étaient pas encore lues (elles
+  attendaient son éditeur, ou étaient en route). Quand il les lit, l'appareil qui a supprimé fait revenir la note si
+  elle a changé, et tient ces versions pour ce que l'autre détient. L'autre appareil ne doit donc pas supprimer sa note
+  sur la foi de cette suppression, même si la note y est revenue à ce que les deux tenaient (changée, puis remise) : il
+  le faisait, et la note finissait présente d'un côté et absente de l'autre, les deux écrans disant « à jour ». Il la
+  garde maintenant, la renvoie, et garde sa base (`SyncSession.plan`) ; si l'autre dit encore « supprimée » après avoir
+  tout lu, elle est supprimée. Seulement si une des versions envoyées et pas encore lues **diffère** de la note
+  commune : des versions identiques (note renvoyée sans changement) ne font rien revenir en face, la note est supprimée
+  aussitôt, comme avant (gardée, les deux appareils se répondraient sans fin, l'un « la voici », l'autre
+  « supprimée »). Tests : `SyncDeletionCrossedTest` (rouges avant) ; graine 3062 de
+  `SyncSessionSimulationTest.changesAndDeletionsInAnyOrder`. Rien à voir avec les documents : c'est leur ajout à la
+  simulation qui a changé les tirages.
+- **Limite relevée, messages qui se croisent tous (sous-étape 06 des documents, plus ancienne qu'elle)** : les
+  simulations laissent un appareil répondre à tout avant que l'autre parle (`Link.run`). Quand **chaque** message en
+  croise un autre, tour après tour (`Link.runCrossing`), environ 2 scénarios sur 1 000 ne s'arrêtent jamais : les deux
+  appareils se renvoient la même note sans fin (`changes`, `ack`…), sans qu'elle grossisse ; tout le reste tient (mêmes
+  notes, rien de perdu) dans les scénarios qui finissent. Même constat sur le code d'avant la sous-étape (`49a77072`).
+  Sur un vrai réseau les messages cessent de se croiser dès que l'un tarde : jamais vu en essai. Mesure et témoin :
+  `SyncSessionSimulationTest.changesInAnyOrderWhenEveryMessageCrosses` (ignoré). À regarder à part.
 - **Items en cours** (`design/listes-en-cours-plan.md`) : `NoteItem.startedTimestamp` passe sans changer `SyncFormat.VERSION`
   (`encodeDefaults = false`, `ignoreUnknownKeys = true`), fusionné en trois voies comme `collapsed` (les deux côtés l'ont changé :
   le plus ancien non nul). Limite connue : une **ancienne version** de l'app qui réécrit la note l'envoie sans le champ, et la

@@ -15,6 +15,7 @@ cette page à jour.
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
 | 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
+| 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 
 ## Build Android (sous-étape 02)
 
@@ -173,10 +174,15 @@ Les fondations (02, 03) se font dans le worktree `../Notes-fondations` (D37). La
 ```bash
 export JAVA_HOME=~/android-studio/jbr
 # Modèle des documents (04) : règles communes, fusion, session ; Android ; PC
-./gradlew :shared:jvmTest --tests '*NotePagesTest*' --tests '*PagesMergeTest*' --tests '*SyncDocumentsNotExchangedTest*' \
-  --tests '*SyncKnownLimitsTest*'
+./gradlew :shared:jvmTest --tests '*NotePagesTest*' --tests '*PagesMergeTest*' --tests '*SyncKnownLimitsTest*'
 ./gradlew testDebugUnitTest --tests '*DocumentPagesTest*' --tests '*Migration16Test*' --tests '*SyncPhoneMarksTest*'
 ./gradlew :desktop:test --tests '*.data.DocumentPagesTest*' --tests '*SchemaTest*' --tests '*AndroidDatabaseTest*'
+# Synchronisation des documents (06) : format 3, fusion des pages, session, simulation ; Android ; PC ; Pixel 7 ↔ PC
+./gradlew :shared:jvmTest --tests '*PagesMergeTest*' --tests '*SyncDocumentsTest*' --tests '*SyncFormatTest*' \
+  --tests '*SyncDeletionCrossedTest*' --tests '*SyncSessionSimulationTest*'
+./gradlew testDebugUnitTest --tests '*DocumentSyncTest*' --tests '*SyncManagerTest*'
+./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*ControlSocketTest*'
+scripts/sync-e2e.sh --build appairage documents document-20-pages   # quitter d'abord l'app PC installée (port 47231)
 # Comportements par type (05) : exports, import JSON, doublons, conversion, widgets, rappels
 ./gradlew :shared:jvmTest --tests '*DocumentTextTest*'
 ./gradlew testDebugUnitTest --tests '*DocumentBehavioursTest*'
@@ -335,16 +341,7 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 
 ### États intermédiaires
 
-- **Fusion des pages jusqu'à 06** : `mergeNote` fusionne le titre, le corps (comme le texte d'une note), les étiquettes, etc. d'un
-  document comme ceux d'une note. `pages` est fusionné comme un ensemble d'entrées nommées par `id` (ce qu'un côté a ajouté est
-  ajouté, ce qu'un côté a retiré est retiré, ordre de la version changée en dernier) ; une entrée changée d'un seul côté prend ce
-  changement, changée des deux côtés elle prend celle de la version changée en dernier, en entier. Aucun original ne se perd.
-  06 affine : ordre fusionné, réglages et texte champ par champ, simulations.
-- **Synchro jusqu'à 06 : les documents ne sont pas échangés.** Une app d'avant ce chantier lit `DOCUMENT` comme une note (valeur
-  inconnue lue comme le défaut) et la renverrait sans ses pages : tant que le format n'est pas monté avec `READABLE_SINCE`
-  (D15, 06), `SyncSession` n'envoie aucune note de type `DOCUMENT`. Les notes et les listes se synchronisent comme avant
-  (`SyncSessionSimulationTest` vert). Limite de cet état, sans effet réel puisque aucun écran ne crée de document avant 08 : un
-  document fait par un essai et déjà dépassé par une session ne partira, après 06, qu'à son prochain changement.
+- **Synchro** : faite en 06, voir « Synchronisation des documents ».
 - **Sauvegardes jusqu'à 07** : la base d'une sauvegarde est en version 16 et contient `pages` (une sauvegarde d'Android est une
   copie de sa base ; `AndroidDatabase` du PC écrit la colonne). Une sauvegarde du PC emporte déjà les fichiers des pages (ils sont
   dans `Note.attachmentKeys()`), une sauvegarde d'Android pas encore (`ExportExtensions`). La restauration des documents est pour
@@ -360,6 +357,78 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   remplace par le partage du PDF.
 - **PDF à côté des exports jusqu'à 15 et 18** : les exports texte d'un document ont le texte de ses pages, pas encore le PDF à
   côté (points d'ajout : voir « Comportements par type »).
+
+## Synchronisation des documents (sous-étape 06)
+
+> Dans le code depuis la sous-étape 06. Code : `shared/…/merge/PagesMerge.kt` (`mergePages`), `SyncFormat` (format 3),
+> `SyncSession` ; branchements `AndroidSyncStore`, `DesktopSyncStore`. Le protocole, le refus « mettez à jour » et les
+> commandes d'essai sont décrits dans [synchronisation](synchronisation.md), « Documents ».
+
+### Ce qui passe
+
+- **La note** : un document est envoyé comme une note, avec `pages` (environ 400 octets par page). Format d'échange
+  **3**, lisible depuis 3 : une app d'avant refuserait de le lire plutôt que de le renvoyer sans ses pages (D15).
+- **Les fichiers** : photo d'origine, page traitée, PDF importé, fichier de texte. Ce sont des pièces jointes
+  (`Note.attachmentKeys()`), échangées par empreinte, par morceaux de 256 Kio, avec reprise (D14). Le fichier de
+  texte arrive comme les autres ; il est indexé à l'arrivée et le document devient trouvable par son texte.
+- **Rien d'autre** : l'index de la recherche n'est pas échangé, « OCR à refaire » non plus (calculé).
+
+### Fusion des pages (D24)
+
+`mergePages(base, first, second)`, `first` étant la version changée en dernier (elle tranche là où rien d'autre ne le
+fait, de la même façon sur les deux appareils). Les entrées sont nommées par leur `id`.
+
+| Changement                                          | Résultat                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| page ajoutée d'un côté                               | ajoutée, à la place qu'elle a dans cette version                                                 |
+| pages ajoutées des deux côtés                        | toutes ajoutées                                                                                  |
+| page retirée d'un côté, intacte de l'autre            | retirée                                                                                          |
+| page retirée d'un côté, **retravaillée** de l'autre   | elle reste, retravaillée (comme un élément de liste supprimé d'un côté et réécrit de l'autre)    |
+| page retirée d'un côté, seulement **lue** de l'autre  | retirée : l'OCR en fond du téléphone ne retient pas une page que l'utilisateur a retirée         |
+| ordre changé d'un côté ou des deux                    | `mergeOrder`, comme les listes : ce qu'aucune version n'a déplacé garde son ordre, une page déplacée ou ajoutée suit celle qu'elle suit dans sa version |
+| image retravaillée d'un côté                          | prise, avec ses réglages (`processed` et `settings` vont ensemble : le fichier est l'image de ces réglages) |
+| image retravaillée **des deux côtés**                 | **les deux images sont gardées** : l'une reste la page, l'autre devient une page à elle juste après (même original, `id` dérivé de la page et du fichier). L'utilisateur retire celle en trop |
+| deux fichiers faits des mêmes réglages                | une seule page (les deux appareils ont fini le même traitement)                                  |
+| texte écrit d'un côté                                 | pris                                                                                             |
+| texte écrit des deux côtés                            | celui lu sur l'image que la page montre maintenant, entier plutôt que partiel ; sinon celui de la version changée en dernier |
+| pas de base (réappairage après trois mois, copie ancienne) | les pages des deux côtés ; une page dont l'image diffère garde les deux images               |
+
+- **Rien ne se perd** : un original n'est jamais retiré tant que sa page reste, et aucune image retravaillée n'est
+  jetée (elle est la page, ou la page d'après).
+- **Même résultat quel que soit l'ordre d'arrivée** : `mergePages(a, b)` et `mergePages(b, a)` donnent les mêmes pages.
+  Laquelle des deux images reste en place ne dépend que des noms des deux fichiers, pas des dates ni de l'appareil :
+  refusionner le résultat avec l'une des deux versions (versions qui se croisent sur le canal) n'ajoute rien.
+- Le corps de texte, le titre, les étiquettes… d'un document fusionnent comme ceux d'une note.
+- Écartés : garder la page de la version changée en dernier (l'autre retravail serait perdu sans rien dire) ; fusionner
+  les réglages champ par champ (rotation d'un côté, couleur de l'autre) : aucun appareil n'a le fichier de ces
+  réglages, il faudrait refaire le traitement en fond sur chaque appareil dès la réception, et le recadrage fait des
+  deux côtés resterait à trancher.
+- Limite, du même ordre que les lignes en double des notes : quand des versions de la même page se croisent pendant
+  qu'un appareil la retravaille deux fois de suite, une image déjà remplacée peut rester comme page en plus. Jamais une
+  perte.
+
+### « OCR à refaire » et texte relu (D25, D36)
+
+- Le PC retravaille une page : `processed` change, `text` reste. Reçue par le téléphone, la page est « à refaire »
+  (`needsText`) sans que rien n'ait été transporté pour le dire ; l'ancien texte sert toujours à la recherche des deux
+  côtés.
+- Le téléphone relit la page (12) et écrit le texte par `DocumentPages.writeText(…, source = l'empreinte de départ)` :
+  la note change (sans date de modification), le texte et son fichier reviennent au PC, qui l'indexe.
+- Le PC change encore la page pendant l'OCR : si le changement est déjà arrivé, `writeText` rend `CHANGED` et le
+  résultat est jeté ; s'il arrive après, la fusion garde la nouvelle image et le texte lu sur l'ancienne : la page
+  reste à refaire, le téléphone la relit.
+- Un PDF importé sur le PC dont des pages n'ont pas de texte (`partial`) arrive « à refaire » sur le téléphone (D36).
+- Page retirée ou retravaillée sur l'autre appareil : sur Android, ses fichiers qui ne sont plus nommés sont supprimés
+  à la réception (et les lignes de l'index avec le fichier de texte) ; le PC les garde un jour.
+
+### Mesure : document de 20 pages
+
+Scénario `document-20-pages` de `scripts/sync-e2e.sh` : 20 pages faites par le récepteur de debug (photo de 3,5 Mo,
+page traitée de 0,9 Mo, texte : 88 Mo en tout), du téléphone vers le PC, puis 20 pages du PC vers le téléphone.
+
+**Mesure à faire** (2026-11-21) : l'essai Pixel 7 ↔ PC n'a pas pu tourner pendant la sous-étape 06, l'app PC
+installée de l'utilisateur tenant le port 47231 (voir les notes de la sous-étape). Le temps est à noter ici dès que
+l'essai a tourné.
 
 ## Comportements par type (sous-étape 05)
 
@@ -384,7 +453,8 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Corps trop long (Android `CommonDao.importBackup`, `NotesImporter`, `DataSchemaMigrations`, `NoteSplitUtils`) | jamais découpé en plusieurs notes (le découpage ne vaut que pour `NOTE`) : un document ne se coupe pas, ses pages iraient à une seule part. La restauration des documents (07) décide de ce qu'elle fait d'un corps trop long |
 | Épingler dans les notifications (Android) | comme une note : son titre et son corps |
 | Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
-| Synchro, sauvegardes, restauration | 06 et 07 (`SyncFormat.DOCUMENTS_EXCHANGED`, `documentsLeftOut`) |
+| Synchro | comme une note, avec ses pages et leurs fichiers (06 : « Synchronisation des documents ») |
+| Sauvegardes, restauration | 07 (`documentsLeftOut`) |
 | Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | une note pour l'instant ; 08, 09, 17, 18 |
 
 **Points qui ouvrent une note, à faire ouvrir l'éditeur de document (09 sur Android, 18 sur le PC).** Android : `openNote` et

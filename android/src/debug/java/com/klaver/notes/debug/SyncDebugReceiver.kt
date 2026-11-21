@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.data.model.Folder
@@ -29,6 +30,14 @@ import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextContent
+import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.PageTextWrite
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.SyncTransport
@@ -48,7 +57,10 @@ import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.scheduleReminder
 import java.io.File
 import java.net.InetSocketAddress
+import java.util.UUID
 import kotlin.concurrent.thread
+import kotlin.random.Random
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -94,6 +106,20 @@ import org.koin.core.component.inject
  * `files/sync-debug/`, optional `password`) and `backup-restore` (`file`: "Restore a backup" from
  * this file of `files/sync-debug/`, optional `password`, `duplicates` = false to restore the notes
  * the phone has already).
+ *
+ * Documents (`feat/document-scanning`), written through `DocumentPages` as the screens of the
+ * documents will: `document` (a document: `title`, `body`, `pages` = how many pages, 1 by default;
+ * each page has a photo of `original-bytes` bytes and a page made from it of `processed-bytes`
+ * bytes, made up here, never the same twice; `text` = words read from each page, followed by "page
+ * N"; `hidden`, `folder`; answers its `id` and the identities of its `pages`), `page-add` (`id`,
+ * `pages`, optional `index`), `page-remove` (`id`, `page` = the identity of a page), `page-move`
+ * (`id`, `page`, `index`), `page-rework` (`id`, `page`: the page worked again, a new file turned by
+ * `rotation`), `page-read` (`id`, `page`, `text`: what the OCR would write for the page, read from
+ * the page as it is now or from the fingerprint `source`; answers `result` = WRITTEN, CHANGED, HELD
+ * or MISSING), `page-stale` (`id`, `page`: its text marked to read again) and `search` (`keyword`:
+ * the titles of the notes the search of the app finds). `dump` gives, for each note, the files of
+ * its pages with their fingerprints (`pageFiles`) and whether each page is to read again
+ * (`needsText`).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -148,7 +174,133 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             values.forEach { (key, value) -> put(key, value?.let(::JsonPrimitive) ?: JsonNull) }
         }
         val now = System.currentTimeMillis()
+        val documents = DocumentPages(app, database)
+        /** Pages made up: for each, a photo and the page made from it, two files of their own. */
+        suspend fun scan(count: Int): List<NotePage> =
+            (1..count).map {
+                val original = madeUpImage(app, text("original-bytes")?.toIntOrNull() ?: 300_000)
+                val processed = madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
+                NotePage(
+                    id = UUID.randomUUID().toString().replace("-", ""),
+                    original = NoteFile(original, "IMG_$it.jpg", "image/jpeg"),
+                    processed = processed,
+                    settings = PageSettings(),
+                )
+            }
+        fun pageIds(pages: List<NotePage>) = JsonArray(pages.map { JsonPrimitive(it.id) })
+        /**
+         * What the OCR writes: [words] read from the page [page] as it is now, or from `source`.
+         */
+        suspend fun read(noteId: Long, page: NotePage, words: String): PageTextWrite =
+            documents.writeText(
+                noteId,
+                page.id,
+                text("source") ?: page.fingerprint,
+                PageTextFile(
+                    engine = "debug",
+                    timestamp = now,
+                    pages = listOf(PageTextContent(text = words)),
+                ),
+            )
         return when (val command = text("do")) {
+            "document" -> {
+                val pages = scan(text("pages")?.toIntOrNull() ?: 1)
+                val noteId =
+                    documents.create(
+                        BaseNote(
+                            id = 0,
+                            type = Type.DOCUMENT,
+                            folder = text("folder")?.let(Folder::valueOf) ?: Folder.NOTES,
+                            color = BaseNote.COLOR_DEFAULT,
+                            title = text("title").orEmpty(),
+                            pinned = false,
+                            timestamp = now,
+                            modifiedTimestamp = now,
+                            labels = emptyList(),
+                            body = text("body").orEmpty(),
+                            spans = emptyList(),
+                            items = emptyList(),
+                            images = emptyList(),
+                            files = emptyList(),
+                            audios = emptyList(),
+                            reminders = emptyList(),
+                            viewMode = NoteViewMode.EDIT,
+                            isPinnedToStatus = false,
+                            hidden = text("hidden") == "true",
+                            pages = pages,
+                        )
+                    )
+                text("text")?.let { words ->
+                    pages.forEachIndexed { index, page ->
+                        read(noteId, page, "$words page ${index + 1}")
+                    }
+                }
+                buildJsonObject {
+                    put("ok", true)
+                    put("id", sync.getNoteSync(noteId)?.syncId)
+                    put("pages", pageIds(pages))
+                }
+            }
+            "page-add" -> {
+                val pages = scan(text("pages")?.toIntOrNull() ?: 1)
+                val added =
+                    documents.add(note().id, pages, text("index")?.toIntOrNull() ?: Int.MAX_VALUE)
+                buildJsonObject {
+                    put("ok", added)
+                    put("pages", pageIds(pages))
+                }
+            }
+            "page-remove" ->
+                buildJsonObject {
+                    put("ok", documents.remove(note().id, listOf(text("page") ?: error("page"))))
+                }
+            "page-move" ->
+                buildJsonObject {
+                    val index = text("index")?.toIntOrNull() ?: error("index missing")
+                    put("ok", documents.move(note().id, text("page") ?: error("page"), index))
+                }
+            "page-rework" -> {
+                val processed = madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
+                val settings = PageSettings(rotation = text("rotation")?.toIntOrNull() ?: 90)
+                val done =
+                    documents.replaceProcessed(
+                        note().id,
+                        text("page") ?: error("page missing"),
+                        processed,
+                        settings,
+                    )
+                buildJsonObject {
+                    put("ok", done)
+                    put("processed", processed)
+                }
+            }
+            "page-read" -> {
+                val stored = note()
+                val page =
+                    stored.pages.firstOrNull { it.id == text("page") } ?: error("unknown page")
+                val result = read(stored.id, page, text("text").orEmpty())
+                buildJsonObject {
+                    put("ok", true)
+                    put("result", result.name)
+                }
+            }
+            "page-stale" ->
+                buildJsonObject {
+                    put("ok", documents.markTextStale(note().id, text("page") ?: error("page")))
+                }
+            "search" ->
+                buildJsonObject {
+                    put("ok", true)
+                    put(
+                        "titles",
+                        JsonArray(
+                            notes
+                                .getByKeyword(text("keyword").orEmpty(), Folder.NOTES, "", false)
+                                .first()
+                                .map { JsonPrimitive(it.title) }
+                        ),
+                    )
+                }
             "create" -> {
                 val list = text("list") == "true"
                 val body = text("body").orEmpty()
@@ -416,6 +568,30 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                                         ),
                                     )
                                     put(
+                                        "pageFiles",
+                                        JsonArray(
+                                            stored.pages.attachmentKeys().map { (kind, name) ->
+                                                val subfolder =
+                                                    if (kind == AttachmentKind.IMAGE)
+                                                        SUBFOLDER_IMAGES
+                                                    else SUBFOLDER_FILES
+                                                buildJsonObject {
+                                                    put("kind", kind.name)
+                                                    put("name", name)
+                                                    put(
+                                                        "sha256",
+                                                        AttachmentHashes.of(app, subfolder, name)
+                                                            ?.sha256,
+                                                    )
+                                                }
+                                            }
+                                        ),
+                                    )
+                                    put(
+                                        "needsText",
+                                        JsonArray(stored.pages.map { JsonPrimitive(it.needsText) }),
+                                    )
+                                    put(
                                         "documents",
                                         JsonArray(
                                             stored.files.map { file ->
@@ -511,6 +687,21 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         }
     }
 
+    /**
+     * An image made up, of [size] bytes that are never the same twice (two files of the same
+     * content would be sent once), among the images of the app; returns its name. It starts as a
+     * JPEG does, and is nothing a decoder reads: the trials look at what is exchanged, not at it.
+     */
+    private suspend fun madeUpImage(app: ContextWrapper, size: Int): String {
+        val name = "${UUID.randomUUID()}.jpg"
+        val content = ByteArray(size.coerceAtLeast(JPEG_START.size))
+        Random.nextBytes(content)
+        JPEG_START.copyInto(content)
+        File(app.getCurrentImagesDirectory(), name).writeBytes(content)
+        AttachmentHashes.of(app, SUBFOLDER_IMAGES, name)
+        return name
+    }
+
     /** The file [name] of `files/sync-debug/`, a plain name only ([SyncDebugFiles]). */
     private fun debugFile(app: ContextWrapper, name: String): File =
         SyncDebugFiles.resolve(File(app.filesDir, DIRECTORY).apply { mkdirs() }, name)
@@ -543,5 +734,6 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         const val DIRECTORY = "sync-debug"
         const val SYNC_TIMEOUT_MILLIS = 60_000L
         const val DEFAULT_TONE_HZ = 440.0
+        val JPEG_START = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
     }
 }
