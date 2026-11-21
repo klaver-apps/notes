@@ -17,7 +17,7 @@ instrumentés tournent sur un vrai téléphone 64 bits ARM (le Pixel 7). **L'ém
 # Compiler seulement (APK de test)
 ./gradlew assembleDebugAndroidTest
 
-# Tous les tests instrumentés (43, environ 8 min), puis remettre l'app
+# Tous les tests instrumentés (44, environ 8 min), puis remettre l'app
 ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest
 ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug
 
