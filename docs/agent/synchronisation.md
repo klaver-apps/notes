@@ -30,7 +30,9 @@ scripts/sync-e2e.sh --usb --window     # suite complète : app PC en fond, fenê
 # Le téléphone garde ses notes et ses appairages d'avant ; les notes faites par le script sont supprimées à la fin.
 # --keep laisse l'app PC lancée et le téléphone appairé. En Wi-Fi, les scénarios à gros fichier sont sautés sans
 # --big-files (« document-20-pages » aussi, sauf nommé sur la ligne de commande) ; « conflit » et « documents »
-# coupent le Wi-Fi du téléphone (il doit se reconnecter seul ensuite). L'app PC d'essai écoute sur 47231 en
+# coupent le Wi-Fi du téléphone (il doit se reconnecter seul ensuite : « Connexion automatique » activée pour ce
+# réseau sur le téléphone). Le script s'arrête au démarrage si le téléphone n'a aucun Wi-Fi (code 2, avec --usb
+# aussi), et après un appairage en échec (les autres scénarios ne sont pas lancés). L'app PC d'essai écoute sur 47231 en
 # Wi-Fi : l'app PC installée, si elle tourne, tient ce port et doit être quittée le temps des essais. Sur un Wi-Fi mesuré
 # (partage de connexion), la tâche de fond du téléphone ne tourne pas : c'est voulu. Résultats et limites :
 # archive/app-linux-synchro/18-tests-bout-en-bout.md (avec la liste de vérifications à la main, Pixel 7 et vrai bureau)

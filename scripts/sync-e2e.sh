@@ -376,6 +376,19 @@ for _ in $(seq 1 10); do
     phone_front && break
 done
 phone_front || { echo "Notes n'est pas au premier plan sur le téléphone (écran verrouillé ?)" >&2; exit 2; }
+# Sans Wi-Fi, Notes ne cherche pas le PC, même par le câble : s'arrêter tout de suite, plutôt que de laisser
+# chaque vérification attendre son délai (trois quarts d'heure pour les documents). Le téléphone ne rejoint
+# jamais seul un réseau enregistré dont la « Connexion automatique » est désactivée
+phone_on_wifi() { [ -n "$(adb -s "$SERIAL" shell ip -4 -o addr show wlan0 2>/dev/null)" ]; }
+for _ in $(seq 1 30); do
+    phone_on_wifi && break
+    sleep 1
+done
+phone_on_wifi || {
+    echo "Le téléphone n'est connecté à aucun Wi-Fi : le connecter au réseau du laptop (réglages Wi-Fi du" >&2
+    echo "téléphone, « Connexion automatique » activée pour ce réseau, que des scénarios coupent puis rallument)" >&2
+    exit 2
+}
 # Les notes du téléphone avant les essais (gardées à la fin, les autres supprimées)
 # (seulement d'une réponse complète du téléphone : sans elle, rien n'est supprimé à la fin)
 INITIAL_IDS=$(phone dump | jq -ce 'select(.ok == true and (.notes | type) == "array") | [.notes[].id]') || INITIAL_IDS=""
@@ -402,6 +415,7 @@ scenario_appairage() {
         pc "pairing close" >/dev/null
         if [ "$(jq -r .ok "$DATA.files/pair.json")" = true ]; then pass "appairés (code $code)"; else
             fail "appairage : $(cat "$DATA.files/pair.json")"
+            PAIRING_FAILED=1
             return 1
         fi
     fi
@@ -1117,6 +1131,11 @@ for scenario in "${SCENARIOS[@]}"; do
     if declare -F "scenario_$scenario" >/dev/null; then "scenario_$scenario"; else
         echo "Scénario inconnu : $scenario" >&2
         FAILED=$((FAILED + 1))
+    fi
+    # Sans appairage, aucun autre scénario ne peut passer : chacun attendrait tous ses délais
+    if [ "${PAIRING_FAILED:-0}" = 1 ]; then
+        echo "Appairage impossible : les scénarios suivants ne sont pas lancés" >&2
+        break
     fi
 done
 

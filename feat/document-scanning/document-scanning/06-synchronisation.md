@@ -124,21 +124,52 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
-### État (2026-11-21) : tout est fait sauf l'essai Pixel 7 ↔ PC, bloqué par le port 47231
+### État (2026-11-21, deuxième passage) : tout est fait sauf l'essai Pixel 7 ↔ PC, bloqué par le Wi-Fi du Pixel 7
 
 **Statut proposé** : `ongoing` — commentaire : « format 3, fusion des pages, refus, simulation et tests verts ; reste
-l'essai `sync-e2e.sh` et la mesure des 20 pages, bloqués : l'app PC installée tient le port 47231 (question posée) ».
+l'essai `sync-e2e.sh` et la mesure des 20 pages, bloqués : le Pixel 7 n'est connecté à aucun Wi-Fi (question Q2) ».
 Commits sur `main`, non poussés : `5e67fd8e` (moteur et branchements), `c4b7c842` (essais, commandes d'essai,
-suppression croisée, documentation), puis ce commit de notes.
+suppression croisée, documentation), `2e58b1f0` (notes), puis le commit de ce deuxième passage (script et notes).
 Commons inchangé.
+
+**Deuxième passage (agent de reprise, 2026-11-21 au soir)** : aucun code de l'app touché, aucun test relancé (rien
+n'a changé depuis la suite verte du premier passage).
+
+- Q1 répondue (A) : port 47231 libre, vérifié. `adb devices -l` : le Pixel 7 seul, déverrouillé.
+- `scripts/sync-e2e.sh --build appairage documents document-20-pages` lancé : compilation et installation du debug
+  faites, puis **appairage en échec** : le téléphone ne joint pas le PC (`ENETUNREACH`, « Network is unreachable »).
+  Tout le reste a échoué en cascade, chaque vérification attendant son délai (44 min, 3 réussies, 25 en échec) :
+  **ce passage ne dit rien du code**, aucun échange n'a eu lieu, aucune ligne « MESURE ».
+- Cause : **le Pixel 7 n'est connecté à aucun Wi-Fi.** Son Wi-Fi est allumé, le réseau du laptop est enregistré sur
+  le téléphone et à portée, mais sa « Connexion automatique » est désactivée (journal du Wi-Fi du téléphone :
+  réseau écarté à chaque recherche, « auto join disabled », depuis avant le lancement de l'essai) : le téléphone ne
+  le rejoint jamais seul. Éteindre puis rallumer le Wi-Fi par adb n'y change rien (essayé, 60 s). C'est le cas déjà
+  relevé par `archive/app-linux-synchro/18-tests-bout-en-bout.md` (« Réseau » et « Résultats »).
+- Je ne l'ai pas connecté moi-même : il faudrait soit toucher les réglages Wi-Fi du téléphone à l'aveugle ou avec un
+  dump de l'interface (interdit sans accord), soit le mot de passe du réseau, que personne ne m'a donné (je ne suis
+  pas allé le chercher sur le PC). `--usb` ne règle rien : il demande un autre port (accord nécessaire, et Q1 a
+  choisi le Wi-Fi) et Notes ne cherche pas le PC quand le téléphone n'a aucun réseau local.
+- **Script réglé** (seuls changements, essayés tous les deux sur le Pixel 7 sans Wi-Fi) :
+  - au démarrage, il attend 30 s que le téléphone ait une adresse Wi-Fi, sinon il s'arrête (code 2) en disant de
+    connecter le téléphone : 40 s au lieu de 44 min ;
+  - un appairage en échec arrête la suite (« Appairage impossible : les scénarios suivants ne sont pas lancés »,
+    code 1), essayé avec une copie jetable du script sans la première vérification.
+  Le chemin normal (téléphone connecté) de ces deux ajouts n'a pas encore tourné.
+- État laissé : dossier d'essai `/tmp/notes-sync-e2e*` effacé, app PC d'essai arrêtée, port 47231 libre, PC d'essai
+  oublié du téléphone, notes d'essai supprimées du téléphone (0 note, 30 Kio de fichiers), Wi-Fi du téléphone
+  allumé comme avant, debug de `2e58b1f0` installé sur le Pixel 7.
 
 **Ce qui reste, pour l'agent qui reprend** (rien d'autre) :
 
-1. Une fois le port 47231 libre (voir « Questions pour l'utilisateur ») :
-   `adb devices -l` puis `scripts/sync-e2e.sh --build appairage documents document-20-pages` (Wi-Fi, port 47231).
+1. Une fois le Pixel 7 connecté au Wi-Fi du laptop, « Connexion automatique » activée (Q2 ; vérifier sans rien
+   afficher du réseau : `adb -s $PIXEL7_SERIAL shell ip -4 -o addr show wlan0` rend une adresse du même réseau que
+   `ip -4 -o addr show $WIFI_IFACE`), et le port 47231 toujours libre (`ss -ltnp | grep 47231`) :
+   `adb devices -l` puis `scripts/sync-e2e.sh appairage documents document-20-pages` (Wi-Fi, port 47231 ; `--build`
+   inutile tant que le code n'a pas changé depuis `2e58b1f0`).
    Les deux scénarios sont écrits et `bash -n` passe ; les commandes du téléphone et du PC qu'ils appellent ont été
-   essayées une à une (voir « Vérifications »). Ils n'ont jamais tourné ensemble : s'attendre à un ou deux réglages du
-   script (délais, filtres `jq`).
+   essayées une à une (voir « Vérifications »). Ils n'ont jamais échangé quoi que ce soit ensemble : s'attendre à un
+   ou deux réglages du script (délais, filtres `jq`). Le scénario `documents` coupe puis rallume le Wi-Fi du
+   téléphone : sans « Connexion automatique », il échoue à « mêmes quatre pages » et la mesure ne peut pas suivre.
 2. Noter la commande, la sortie et les deux lignes « MESURE » dans cette section et dans
    `docs/agent/documents-scan.md`, « Mesure : document de 20 pages » (à la place de « Mesure à faire »).
 3. Passer la sous-étape à `done` dans le tableau de la spec.
@@ -170,7 +201,8 @@ Commons inchangé.
 - App PC : lanceur construit, lancé sans fenêtre et **sans réseau** (`--headless --trial --no-sync`, dossier
   `/tmp/notes-essai-06-commandes`, effacé ensuite) : `attachment add`, `note create` (type DOCUMENT), `page text`,
   `data search`, `page rework`, `note delete` répondent comme attendu.
-- **Non fait** : `scripts/sync-e2e.sh` Pixel 7 ↔ PC et la mesure des 20 pages (port 47231 pris, voir ci-dessous).
+- **Non fait** : `scripts/sync-e2e.sh` Pixel 7 ↔ PC et la mesure des 20 pages (au premier passage : port 47231
+  pris ; au deuxième : Pixel 7 sans Wi-Fi, voir « État » et Q2).
 
 **Fait, par module** (références à jour : `docs/agent/synchronisation.md`, « Documents » ;
 `docs/agent/documents-scan.md`, « Synchronisation des documents ») :
@@ -238,7 +270,7 @@ Commons inchangé.
   worktree jetable : 3 sur 2 000 sans suppressions, 10 sur 4 000 avec ; après mes changements : 5 et 9 sur 4 000). Rien
   d'autre ne casse sous cet ordre (mêmes notes, rien de perdu). Je n'y ai pas touché (hors périmètre) : test de
   mesure ignoré `changesInAnyOrderWhenEveryMessageCrosses`, à regarder à part (noté dans la spec pour 22).
-- **Port 47231 pris** par l'app PC installée (`/usr/bin/notes-desktop`, lancée, les vraies données) : l'app d'essai
+- **Port 47231 pris** (premier passage ; réglé depuis, Q1) par l'app PC installée (`/usr/bin/notes-desktop`, lancée, les vraies données) : l'app d'essai
   ne peut pas écouter. Je n'ai ni quitté cette app ni pris un autre port (`--usb` utilise 47300) : les deux demandent
   l'accord de l'utilisateur.
 - Le build du site n'est toujours pas vérifiable ici (`yarn` absent, relevé par 04) : `troubleshooting.mdx` n'a qu'un
@@ -246,7 +278,7 @@ Commons inchangé.
 - `android/build.gradle.kts`, schémas, Commons : pas touchés. Aucune chaîne nouvelle (les deux messages existaient
   dans toutes les langues).
 
-**Écarts** : la mesure et l'essai de bout en bout ne sont pas faits (bloqués) ; `:scan-core:test` ajouté à la commande
+**Écarts** : la mesure et l'essai de bout en bout ne sont pas faits (bloqués, Q2) ; `:scan-core:test` ajouté à la commande
 de vérification. `SyncKnownLimitsTest` relu : ses deux enchaînements passent tels quels (les limites restent
 fermées, D33) ; rien n'y est changé.
 
@@ -293,6 +325,42 @@ démarrer tant que la vôtre tourne. Je n'ai touché ni à votre app ni à un au
 Commande que l'agent lancera ensuite : `scripts/sync-e2e.sh --build appairage documents document-20-pages` (avec
 `--usb` pour B).
 
+**Réponse de l'utilisateur (2026-11-21, transmise par l'orchestrateur) : A.** Il a quitté son app Notes du PC et ne
+compte pas la relancer pendant l'essai ; l'agent continue en autonomie. Vérifié avant l'essai : rien n'écoute sur
+47231 (`ss -ltnp | grep 47231` ne rend rien), aucune app `notes-desktop` lancée.
+
+### Q2 (bloque l'essai Pixel 7 ↔ PC et la mesure des 20 pages : rien d'autre ne reste)
+
+**Constat.** Le Pixel 7 de test n'est connecté à aucun Wi-Fi. Son Wi-Fi est allumé et le réseau où se trouve le
+laptop y est enregistré, mais la « Connexion automatique » de ce réseau est désactivée sur le téléphone : il ne le
+rejoint pas seul. Sans réseau commun, le téléphone ne peut pas joindre l'app PC d'essai, et l'essai s'arrête à
+l'appairage. Je n'ai touché ni aux réglages Wi-Fi du téléphone ni au mot de passe du réseau.
+
+**Ce qu'il faut faire sur le Pixel 7** (une minute) :
+
+1. Réglages → Réseau et Internet → Internet : toucher le réseau Wi-Fi du laptop. Attendu : « Connecté ».
+2. Toucher la roue dentée de ce réseau et activer « Connexion automatique ». Attendu : l'interrupteur est allumé.
+   C'est nécessaire, pas seulement pratique : le scénario `documents` coupe puis rallume le Wi-Fi du téléphone pour
+   séparer les appareils, et le téléphone doit revenir seul sur le réseau.
+3. Laisser le téléphone branché et déverrouillé, et l'app Notes du PC fermée (port 47231) le temps de l'essai
+   (environ dix minutes, davantage si le réseau est lent).
+
+**Que préférez-vous ?**
+
+- **A (recommandé) : faire ces trois points**, puis l'agent relance
+  `scripts/sync-e2e.sh appairage documents document-20-pages` et note la mesure. La « Connexion automatique » peut
+  être désactivée de nouveau après l'essai si vous y tenez.
+- **B : ne pas activer la « Connexion automatique »** et autoriser l'agent, pour cette fois, à lire l'interface des
+  réglages Wi-Fi du téléphone (`uiautomator dump`, comme à la sous-étape 18 de l'app Linux) pour toucher le réseau à
+  chaque fois que le script rallume le Wi-Fi. Plus fragile, et le script devrait être changé pour attendre ce geste.
+- **C : reporter l'essai et la mesure à la sous-étape 21** (essais de bout en bout) et passer 06 à `done` sur la foi
+  des tests (suite complète verte, simulation avec documents, commandes des deux côtés essayées une à une). Risque :
+  un défaut que seul l'essai réel montrerait serait trouvé plus tard, après 07 à 20.
+
+Si le laptop est sur un partage de connexion, la mesure des 20 pages (88 Mo dans chaque sens, entre le téléphone et
+le PC, sans passer par Internet) peut être très longue (`archive/app-linux-synchro/07b-depannage-synchro-lente.md`) :
+le dire si vous préférez la faire sur un autre réseau.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
@@ -329,3 +397,8 @@ Les plus structurants d'abord.
    de l'app, est remplacé par les deux vrais messages. Les documents ne sont pas encore annoncés sur le site (20).
 10. **Commandes d'essai nouvelles** : sur le PC `page add|remove|move|rework|text|stale` et `data search` (dossier
     d'essai seulement) ; sur le téléphone `document`, `page-*`, `search` (build debug seulement, adb seulement).
+11. **`sync-e2e.sh` s'arrête tôt quand l'essai ne peut pas avoir lieu** (deuxième passage) : téléphone sans Wi-Fi
+    après 30 s d'attente au démarrage (code 2, y compris avec `--usb`, puisque Notes ne cherche pas le PC sans
+    réseau local) ; appairage en échec (les scénarios suivants ne sont pas lancés, code 1). Avant, chaque
+    vérification attendait son délai : 44 min pour les trois scénarios des documents. Où changer : `phone_on_wifi`
+    et `PAIRING_FAILED` dans `scripts/sync-e2e.sh`.
