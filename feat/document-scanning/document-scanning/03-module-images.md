@@ -95,12 +95,53 @@ Aucune.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+- **Statut proposé** : `done` — commentaire : « `:scan-core` (FairScan imageprocessing, tests verts), OpenCV Android 4.12 / JVM 4.9,
+  PC hors de `/tmp`, dans le `.deb` ». Commit sur `feat/documents-fondations` (non poussé). Commons inchangé.
+- **Module** : nouveau module `:scan-core` (`scan-core/`, `org.jetbrains.kotlin.jvm`, JVM 17), plutôt que `:shared/jvmCommonMain`
+  (le jar d'openpnp fait 110 Mo, la cible Android de `:shared` aurait dû l'exclure). Les 11 fichiers et 7 fichiers de test de FairScan
+  copiés tels quels (dossiers `java/` renommés `kotlin/`), package `org.fairscan.imageprocessing` gardé, en-têtes gardés (vérifiés
+  après `ktfmtFormat`, qui a reformaté le code). Seul changement : `BlackAndWhiteTest` appelle `OpenCvTestLibrary.load()` (nouveau,
+  `scan-core/src/test/kotlin/com/klaver/notes/scancore/`) au lieu de `nu.pattern.OpenCV.loadLocally()` (extraction dans `/tmp`) ;
+  la bibliothèque native vient de `scan-core/build/opencv-native/` (`:scan-core:extractOpenCvNative`). `:scan-core:test` : 33
+  tests, 32 verts, 1 ignoré par FairScan (`@Ignore("known bug: Retinex…")`).
+- **Versions** : pas d'alignement possible. `org.openpnp:opencv` s'arrête à 4.9.0-0 (seul artefact JVM avec la native Linux).
+  `org.opencv:opencv` 4.9.0 existe pour Android, mais ses `.so` sont alignées sur 4 Kio (`readelf` : `0x1000`), 4.12.0 sur 16 Kio
+  (`0x4000`) : gardé 4.12.0 comme FairScan. À comparer en 19 (rendu des filtres et de la perspective).
+- **Android** : `implementation(project(":scan-core")) { exclude openpnp }` + `libs.opencv.android` ; règle R8 de FairScan.
+  `OpenCvLoadTest` (instrumenté) vert sur le Pixel 7 (`adb devices -l` : Pixel 7 seul) : `OpenCVLoader.initLocal()`, version 4.12,
+  une opération de `:scan-core`. Une première version vérifiait `/proc/self/maps` : la bibliothèque n'y apparaît pas par son nom,
+  car elle est lue directement dans l'APK (rangée sans compression) ; vérification retirée.
+- **APK debug** : 131,5 Mo → 157,1 Mo ; natifs 15,4 → 40,1 Mo (`libopencv_java4.so` 23,5 Mo, `libc++_shared.so` 1,3 Mo). Release :
+  36,2 Mo → 61,1 Mo (`:android:packageRelease`, non signé).
+- **PC** : `desktop/…/desktop/scan/OpenCvNative.kt` (`System.load` depuis `-Dnotes.opencv.library`, refuse un fichier absent ou du
+  dossier temporaire, chargement au premier usage). `:desktop:extractOpenCvNative` → `desktop/build/native/libopencv_java490.so`,
+  passé à `run` (déclarée par Compose après le script : `withType<JavaExec>().matching`), `launcher`, `captureWindow`, `test`.
+  Paquet : jar d'openpnp sans natifs (370 Ko) + `lib/app/native/libopencv_java490.so`, option du lanceur
+  `-Dnotes.opencv.library=$APPDIR/native/…`. `dpkg-deb -c` : la bibliothèque est dans le `.deb` (83,8 Mo). Vérifié aussi avec la
+  JVM jlink du paquet et le jar allégé : un petit programme charge la native de `native/` et calcule sur une `Mat` (`4.9.0 sum=700.0`).
+  `.deb` jamais installé. `OpenCvNativeTest` (3 tests) vert : chemin hors de `java.io.tmpdir` et `/tmp`, `/proc/self/maps` ne montre
+  que ce fichier, `:scan-core` tourne dessus. L'app PC n'a pas été lancée (rien ne charge OpenCV au démarrage).
+- **Vérification finale** (`export JAVA_HOME=~/android-studio/jbr`, worktree) : `./gradlew assembleDebug testDebugUnitTest
+  ktfmtCheck :scan-core:test :shared:allTests :desktop:test :desktop:check :android:packageRelease --continue` : tout vert sauf
+  `testDebugUnitTest`, dont la JVM est tombée (SIGSEGV du compilateur C2 du JBR 21.0.6 sur une méthode de `SQLiteDatabase` de
+  Robolectric, `Node::uncast` : défaut de la JVM, sans lien avec OpenCV). Relancé (`testDebugUnitTest ktfmtCheck`) : vert. Totaux :
+  Android 914, `:desktop` 951, `:shared` 262 (JVM) + Android, `:scan-core` 33, aucun échec. `verifyRoborazziDebug` non relancé (aucun
+  écran touché). Instrumenté `OpenCvLoadTest` vert sur le Pixel 7, app réinstallée ensuite (`installDebug`).
+- **Autres** : `.scripts/pre-commit` formate aussi `scan-core/` ; `scan-core/.gitignore`. Docs : `AGENTS.md` (modules, partie
+  « Image processing », carte, commandes), `CLAUDE.md` (quatre modules, commandes), `docs/agent/documents-scan.md` (section 03),
+  `docs/agent/desktop-bureau-paquet.md` (contenu du paquet).
+- **Pour la suite** : Android appelle `OpenCVLoader.initLocal()` avant OpenCV ; le PC `OpenCvNative.load()`. Tout test de
+  `:scan-core` qui touche OpenCV appelle `OpenCvTestLibrary.load()`. Rien sous Robolectric ne peut charger OpenCV.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+- **Module `:scan-core`** à part (et non dans `:shared`), **package `org.fairscan.imageprocessing` gardé** (l'origine reste
+  visible, les crédits et une comparaison avec FairScan sont simples). Renommer : déplacer `scan-core/src/*/kotlin/org/fairscan`.
+- **OpenCV non aligné** : 4.12.0 sur Android (pages de 16 Kio), 4.9.0 sur le PC (seul artefact JVM). `gradle/libs.versions.toml`
+  (`opencvAndroid`, `opencvJava`).
+- **Bibliothèque native du PC non allégée** (65 Mo, avec ses infos de débogage) : `strip` ne gagnait que 7 Mo (`--strip-unneeded`).
+- **OpenCV chargé au premier usage** sur le PC, pas au démarrage de l'app.

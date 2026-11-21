@@ -46,3 +46,15 @@
 }
 
 -keep class * implements java.io.Serializable
+
+# Documents and scan (feat/document-scanning), rules of FairScan:
+# pdfbox-android, its optional JPEG 2000 codec and Bouncy Castle (excluded from the dependencies)
+-dontwarn com.gemalto.jp2.JP2Decoder
+-dontwarn com.gemalto.jp2.JP2Encoder
+-dontwarn org.bouncycastle.**
+# LiteRT support library (images and tensors of the segmentation)
+-keep class org.tensorflow.lite.support.image.** { *; }
+-keep class org.tensorflow.lite.support.common.** { *; }
+# OpenCV Android (image processing of the documents, :scan-core): its native code throws
+# org.opencv.core.CvException and calls back into the Java classes of org.opencv.core
+-keep class org.opencv.core.** { *; }

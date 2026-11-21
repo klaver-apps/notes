@@ -8,10 +8,10 @@ if [ -z "$initial_staged_files" ]; then
     exit 0
 fi
 
-# Each Gradle module (android/, shared/, desktop/) has its own ktfmtPrecommit task, whose
+# Each Gradle module (android/, shared/, desktop/, scan-core/) has its own ktfmtPrecommit task, whose
 # --include-only paths are relative to the module. Kotlin files outside these modules are left
 # untouched by this hook.
-modules="android shared desktop"
+modules="android shared desktop scan-core"
 gradle_args=""
 module_staged_files=""
 for module in $modules; do

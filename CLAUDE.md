@@ -37,8 +37,9 @@ au vert), lui **proposer d'installer la dernière version** de l'app concernée 
 
 ## Dépôt
 
-Trois modules Gradle : `:android` (app Android, `android/`), `:shared` (Kotlin Multiplatform, cibles Android et JVM, code commun aux
-deux apps, `shared/`) et `:desktop` (app Linux, Compose Desktop, dépend de `:shared`, `desktop/`). Les tâches sans préfixe
+Quatre modules Gradle : `:android` (app Android, `android/`), `:shared` (Kotlin Multiplatform, cibles Android et JVM, code commun aux
+deux apps, `shared/`), `:desktop` (app Linux, Compose Desktop, dépend de `:shared`, `desktop/`) et `:scan-core` (traitement d'images
+des documents, JVM pur sur OpenCV, commun aux deux apps, `scan-core/`). Les tâches sans préfixe
 (`ktfmtCheck`, `ktfmtFormat`…) s'appliquent à tous les modules ; `assembleDebug`, `testDebugUnitTest`, etc. ne concernent que
 `:android`. Le build inclut Commons (`../commons`, build composite). Conventions et carte du dépôt : `AGENTS.md`.
 
@@ -92,17 +93,17 @@ deux apps, `shared/`) et `:desktop` (app Linux, Compose Desktop, dépend de `:sh
 
 # PC et module commun
 ./gradlew :desktop:classes :shared:assemble
-./gradlew :shared:allTests :desktop:test        # allTests ne prend pas --tests
+./gradlew :shared:allTests :scan-core:test :desktop:test   # allTests ne prend pas --tests
 ./gradlew :desktop:verifyRoborazziJvm           # (recordRoborazziJvm : enregistrer)
 ./gradlew :desktop:launcher && desktop/build/launcher/notes-desktop --help
 
-# Tout vérifier (Android, :shared, :desktop), environ 13 min. Les tests de :shared passent après ceux des apps
+# Tout vérifier (Android, :shared, :scan-core, :desktop), environ 13 min. Les tests de :shared passent après ceux des apps
 # (shared/build.gradle.kts) : TransportReview22Test occupe tous les processeurs une demi-minute
-./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test \
+./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :scan-core:test :desktop:test \
   :desktop:verifyRoborazziJvm :desktop:check --continue
 ```
 
-Hook pre-commit (`.scripts/pre-commit`) : formate les `.kt` indexés des trois modules. Lancer le PC avec une fenêtre, en mode sans
+Hook pre-commit (`.scripts/pre-commit`) : formate les `.kt` indexés des quatre modules. Lancer le PC avec une fenêtre, en mode sans
 fenêtre, les captures, Ardoise : [desktop-commandes](docs/agent/desktop-commandes.md).
 
 ## Où lire quoi
@@ -128,6 +129,7 @@ fichier : une référence « `CLAUDE.md`, section X » des documents de `archive
 | Sauvegardes, restauration, imports, exports (format d'Android, `backup-e2e.sh`)                    | [desktop-sauvegardes](docs/agent/desktop-sauvegardes.md)                                         |
 | Rappels et notifications du bureau                                                                 | [desktop-rappels](docs/agent/desktop-rappels.md)                                                 |
 | Barre système, instance unique, fenêtre, autostart, paquet `.deb`, D-Bus                           | [desktop-bureau-paquet](docs/agent/desktop-bureau-paquet.md)                                     |
+| Documents et scan (chantier en cours) : Compose dans `:android`, dépendances de FairScan, modèle et langues OCR téléchargés au build, APK `arm64-v8a` | [documents-scan](docs/agent/documents-scan.md) |
 | Site Docusaurus, `README.md`, `Privacy-Policy.md`                                                  | [documentation-site](docs/agent/documentation-site.md)                                           |
 
 Une page qui devient fausse après un changement du code se corrige dans le même commit. Une nouvelle page s'ajoute à cette table.

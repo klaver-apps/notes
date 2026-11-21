@@ -9,6 +9,10 @@ déverrouillé (sans code de verrouillage) ; certains tests l'éteignent et le r
 l'essai (`settings put global window_animation_scale 0`, idem `transition_animation_scale`, `animator_duration_scale`), remises
 à `1.0` ensuite.
 
+L'APK ne contient que les bibliothèques natives `arm64-v8a` (`abiFilters`, chantier Documents et scan, D26) : les tests
+instrumentés tournent sur un vrai téléphone 64 bits ARM (le Pixel 7). **L'émulateur x86_64 n'est plus pris en charge** (l'installation y
+échoue, `INSTALL_FAILED_NO_MATCHING_ABIS`, sauf image avec traduction ARM). Robolectric et les tests JVM ne sont pas concernés.
+
 ```bash
 # Compiler seulement (APK de test)
 ./gradlew assembleDebugAndroidTest
