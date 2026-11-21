@@ -1,0 +1,920 @@
+<title>Documents et scan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&amp;display=swap" rel="stylesheet">
+<style>
+/* Layout: a design review sheet. Page chrome follows the viewer's theme; each mockup carries
+   the Ardoise tokens of the apps (light or dark, chosen with the switch at the top). */
+:root{
+  --p-bg:#eceef0;--p-paper:#f7f7f9;--p-ink:#16171a;--p-ink2:#50525b;--p-ink3:#8a8c95;--p-line:#d6d8de;
+  --p-accent:#007a55;--p-accent-soft:#d3f3e6;--p-on-accent-soft:#004d35;--p-rec:#007a55;--p-warn-soft:#fff0d0;--p-on-warn-soft:#6b4000;--p-new-bg:#d6e4ff;--p-new-fg:#0a3a8f;--p-mod-bg:#ecdcff;--p-mod-fg:#4a1d8c;--p-or-bg:#ffdcb8;--p-or-fg:#7a3500;--p-rd-bg:#ffd6d2;--p-rd-fg:#8c1a13;
+  --f-ui:Figtree,"Google Sans",Roboto,system-ui,sans-serif;--f-mono:"JetBrains Mono","DejaVu Sans Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --p-bg:#0d0e10;--p-paper:#16171a;--p-ink:#f2f2f5;--p-ink2:#b4b6bf;--p-ink3:#7a7c86;--p-line:#2c2e34;
+  --p-accent:#5ce0b0;--p-accent-soft:#153d30;--p-on-accent-soft:#a6f5d6;--p-rec:#5ce0b0;--p-warn-soft:#3a2a0a;--p-on-warn-soft:#ffe0a3;--p-new-bg:#203d70;--p-new-fg:#d6e4ff;--p-mod-bg:#3e2566;--p-mod-fg:#ecdcff;--p-or-bg:#5c300c;--p-or-fg:#ffdcb8;--p-rd-bg:#5e1c18;--p-rd-fg:#ffd6d2;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --p-bg:#0d0e10;--p-paper:#16171a;--p-ink:#f2f2f5;--p-ink2:#b4b6bf;--p-ink3:#7a7c86;--p-line:#2c2e34;
+  --p-accent:#5ce0b0;--p-accent-soft:#153d30;--p-on-accent-soft:#a6f5d6;--p-rec:#5ce0b0;--p-warn-soft:#3a2a0a;--p-on-warn-soft:#ffe0a3;--p-new-bg:#203d70;--p-new-fg:#d6e4ff;--p-mod-bg:#3e2566;--p-mod-fg:#ecdcff;--p-or-bg:#5c300c;--p-or-fg:#ffdcb8;--p-rd-bg:#5e1c18;--p-rd-fg:#ffd6d2;color-scheme:dark}
+body{background:var(--p-bg);color:var(--p-ink);font-family:var(--f-ui);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px;-webkit-font-smoothing:antialiased}
+.sheet-w{max-width:1360px;margin:0 auto}
+header.top{padding-block:36px 8px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--p-ink2);margin:0}
+h1{font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{max-width:72ch;color:var(--p-ink2);margin:0}
+.lede b{color:var(--p-ink)}
+.controls{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--p-bg);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:12px;border-bottom:1px solid var(--p-line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--p-bg)}
+.toc{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.toc a{font-size:13px;font-weight:600;color:var(--p-ink2);text-decoration:none;padding:5px 10px;border-radius:999px;border:1px solid var(--p-line)}
+.toc a:hover{color:var(--p-ink);border-color:var(--p-ink3)}
+.toc a:focus-visible,.seg-p button:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
+.seg-p{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--p-paper);border:1px solid var(--p-line)}
+.seg-p span{font-size:12px;color:var(--p-ink2);padding:0 8px 0 10px;align-self:center}
+.seg-p button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;color:var(--p-ink2)}
+.seg-p button[aria-pressed="true"]{background:var(--p-accent-soft);color:var(--p-on-accent-soft)}
+.part{margin-top:56px}
+.part>h2{font-size:30px;line-height:36px;letter-spacing:-.015em;margin:0 0 6px}
+.part>p{margin:0;color:var(--p-ink2);max-width:80ch}
+.screen{margin-top:44px;padding-top:28px;border-top:1px solid var(--p-line)}
+.screen>.sh{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.code{font-family:var(--f-mono);font-size:13px;font-weight:600;color:var(--p-on-accent-soft);background:var(--p-accent-soft);border-radius:6px;padding:2px 7px}
+.screen h3{font-size:22px;line-height:28px;margin:0;letter-spacing:-.01em}
+.screen .intro{color:var(--p-ink2);max-width:86ch;margin:6px 0 0}
+.screen .intro b{color:var(--p-ink)}
+.variants{display:flex;flex-wrap:wrap;gap:36px 32px;margin-top:22px;align-items:flex-start}
+.variants.vstack{flex-direction:column;flex-wrap:nowrap}
+.variant{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%}
+.variants.vstack .variant{width:100%}
+.vh{display:flex;flex-direction:column;gap:3px;max-width:340px}
+.variants.vstack .vh{max-width:90ch}
+.vh .vt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vh .vl{font-family:var(--f-mono);font-weight:700;font-size:13px;width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--p-ink3);color:var(--p-ink)}
+.vh strong{font-size:16px}
+.vh .rec{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--p-rec);border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+.vh.nw strong{background:var(--p-new-bg);color:var(--p-new-fg);padding:1px 8px;border-radius:6px}
+.vh.mv strong{background:var(--p-mod-bg);color:var(--p-mod-fg);padding:1px 8px;border-radius:6px}
+.modi{background:var(--p-mod-bg);color:var(--p-mod-fg);padding:0 6px;border-radius:5px;font-weight:600}
+.vh.rd strong{background:var(--p-rd-bg);color:var(--p-rd-fg);padding:1px 8px;border-radius:6px}
+.rdi{background:var(--p-rd-bg);color:var(--p-rd-fg);padding:0 6px;border-radius:5px;font-weight:600}
+.vh.or strong{background:var(--p-or-bg);color:var(--p-or-fg);padding:1px 8px;border-radius:6px}
+.ori{background:var(--p-or-bg);color:var(--p-or-fg);padding:0 6px;border-radius:5px;font-weight:600}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary:focus-visible{outline:2px solid var(--p-accent);outline-offset:4px;border-radius:6px}
+.fold{font-size:12px;font-weight:600;color:var(--p-ink3);border:1px dashed var(--p-line);border-radius:999px;padding:1px 10px}
+details[open]>summary .fold{display:none}
+details.screen>summary.sh{display:flex}
+details.screen:not([open]){padding-top:16px;margin-top:16px}
+details.variant>summary.vh{display:flex}
+details.variant:not([open])>summary.vh p{display:none}
+details.variant>summary .fold{align-self:flex-start;margin-top:4px}
+.qcard li.chosen{color:var(--p-ink)}
+.qcard li.dropped{opacity:.55}
+.edfab{display:inline-flex;align-items:center;height:36px;min-width:36px;border-radius:999px;background:var(--raised);color:var(--ink);box-shadow:0 1px 4px #0003;padding:0 10px;gap:0;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:600;cursor:pointer;transition:gap .2s,padding .2s}
+.edfab .t{max-width:0;overflow:hidden;transition:max-width .2s ease}
+.edfab:hover,.edfab:focus-visible,.edfab.open{gap:8px;padding:0 14px 0 10px}
+.edfab:hover .t,.edfab:focus-visible .t,.edfab.open .t{max-width:160px}
+.edfab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.edfab,.edfab .t{transition:none}}
+.vh .rec.keep{background:var(--p-accent-soft);color:var(--p-on-accent-soft);border-color:transparent}
+.okb2{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--p-on-accent-soft);background:var(--p-accent-soft);border-radius:999px;padding:2px 10px 2px 6px}
+.okb2 .ic{width:14px;height:14px}
+.newi{background:var(--p-new-bg);color:var(--p-new-fg);padding:0 6px;border-radius:5px;font-weight:600}
+.fr{display:flex;flex-direction:column;gap:6px;min-width:0}
+.variants.vstack .fr{width:100%}
+.fri{display:flex;gap:16px;flex-wrap:wrap}
+.variants.vstack .fri{flex-direction:column}
+.fcap{font-size:12.5px;font-weight:600;color:var(--p-ink2);margin:0}
+.vh p{margin:0;font-size:13.5px;line-height:19px;color:var(--p-ink2)}
+.frames{display:flex;gap:16px;flex-wrap:wrap}
+.variants.vstack .frames{flex-direction:column}
+.winwrap{width:100%;overflow:hidden}
+.qa{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:18px;margin-top:22px}
+.qcard{background:var(--p-paper);border:1px solid var(--p-line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.qcard h4{margin:0;font-size:17px;line-height:23px}
+.qcard ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--p-ink2)}
+.qcard li b{color:var(--p-ink)}
+.qcard .prop{background:var(--p-accent-soft);color:var(--p-on-accent-soft);border-radius:10px;padding:9px 12px;font-size:14px}
+.notes{background:var(--p-paper);border:1px solid var(--p-line);border-radius:16px;padding:18px 22px;margin-top:22px;max-width:100ch}
+.notes ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--p-ink2);font-size:14px}
+.notes b{color:var(--p-ink)}
+@media (max-width:600px){h1{font-size:32px;line-height:36px}}
+
+/* ============ Ardoise tokens of the apps (from ../commons ardoise_colors.xml, mint accent) ============ */
+.app{--bg:#f2f2f5;--surface:#ffffff;--raised:#ffffff;--high:#e8e8ed;--line:#dcdce2;--line-strong:#85858f;--ink:#111114;--ink-2:#4f4f59;--ink-3:#8a8a94;--success:#1d7a36;--shadow:0 2px 6px #0000000f,0 12px 32px #0000001f;--side:#e9e9ee;--title:#e2e2e8;--hover:#1111140f;--tabs:#e9e9ee;--well:#f2f2f5;--bar:#f9f9fbe0;--scrim:#00000052;
+--danger:#c0261d;--danger-soft:#fde4e1;--on-danger-soft:#8c1a13;--warning:#8a5300;--warning-soft:#fff0d0;--on-warning-soft:#6b4000;--inverse:#2a2a30;--on-inverse:#f5f5f7;
+--n-coral:#faafa9;--n-sand:#fff8b9;--n-storm:#afccdc;--n-sage:#b4ded4;--n-dusk:#d3bfdb;
+--accent:#007a55;--on-accent:#ffffff;--accent-soft:#d3f3e6;--on-accent-soft:#004d35;--cam:#5ce0b0;
+font-family:var(--f-ui);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:normal;font-size:14px}
+.app.dark{--bg:#111113;--surface:#1b1b1f;--raised:#242429;--high:#2e2e34;--line:#323238;--line-strong:#7a7a84;--ink:#f5f5f7;--ink-2:#b4b4bd;--ink-3:#787882;--success:#7bd88f;--shadow:0 8px 24px #00000080;--side:#18181b;--title:#0b0b0d;--hover:#f5f5f714;--tabs:#141417;--well:#111113;--bar:#26262be6;--scrim:#000000a6;
+--danger:#ff8a80;--danger-soft:#401816;--on-danger-soft:#ffc2bc;--warning:#ffc552;--warning-soft:#3a2a0a;--on-warning-soft:#ffe0a3;--inverse:#e9e9ee;--on-inverse:#141417;
+--n-coral:#5c2b29;--n-sand:#5a4f2c;--n-storm:#2a4152;--n-sage:#244640;--n-dusk:#41334d;
+--accent:#5ce0b0;--on-accent:#042a1d;--accent-soft:#153d30;--on-accent-soft:#a6f5d6;color-scheme:dark}
+.app *{box-sizing:border-box}
+.app p{margin:0}
+.ic{width:20px;height:20px;fill:currentColor;flex:none;display:block}
+.ic.sm{width:16px;height:16px}.ic.xs{width:13px;height:13px}.ic.lg{width:24px;height:24px}.ic.xl{width:40px;height:40px}
+.app .muted{color:var(--ink-2)}.app .faint{color:var(--ink-3)}
+
+/* ---------- paper pages (drawn, invented content) ---------- */
+.pg{container-type:inline-size;aspect-ratio:210/297;background:#fbfbf8;overflow:hidden;position:relative;box-shadow:0 0 0 1px #0000001a,0 1px 3px #0000001f;border-radius:1px;width:100%;max-width:100%}
+.pg .pi{position:absolute;inset:0;display:flex;flex-direction:column;gap:2.6cqw;padding:10cqw 9cqw;overflow:hidden}
+.pg b{display:block;height:2cqw;min-height:1px;background:#33343a;opacity:.5;border-radius:1px;flex:none}
+.pg b.h{height:3.8cqw;opacity:.85}
+.pg .sp{height:3cqw;flex:none}
+.pg .r{display:flex;justify-content:space-between;gap:6cqw;flex:none}
+.pg .c{flex:1;display:flex;flex-direction:column;gap:2.4cqw;align-items:flex-end}
+.pg .logo{width:15cqw;height:15cqw;border-radius:3cqw;background:#2f6db3;flex:none}
+.pg .band{height:11cqw;margin:-10cqw -9cqw 2cqw;background:#3f8f6e;flex:none}
+.pg .tbl{display:grid;grid-template-columns:3fr 1fr;gap:2.2cqw 4cqw;flex:none}
+.pg .box{border:.6cqw solid #33343a80;border-radius:1cqw;padding:2cqw;display:flex;flex-direction:column;gap:2cqw;flex:none}
+.pg .tot{align-self:flex-end;width:40%;background:#e9efe9;padding:2.5cqw;display:flex;flex-direction:column;gap:2cqw;flex:none}
+.pg .foto{width:38%;height:30cqw;background:linear-gradient(135deg,#c9a77b,#8e6b4b);border-radius:1cqw;flex:none}
+.pg .sig{display:block;width:34%;height:7cqw;border-bottom:.7cqw solid #2f3a8a;border-radius:0 0 50% 50%;opacity:.8;flex:none}
+.pg .stamp{position:absolute;right:10cqw;bottom:14cqw;width:22cqw;height:22cqw;border:.9cqw solid #c0392b;border-radius:50%;opacity:.55}
+.pg .cols{display:grid;grid-template-columns:1fr 1fr;gap:5cqw;flex:none}
+.pg .cols div{display:flex;flex-direction:column;gap:2.4cqw}
+.pg.gray{filter:grayscale(1)}
+.pg.bw{filter:grayscale(1) contrast(2.4) brightness(1.08)}
+.pg.raw{background:linear-gradient(165deg,#efe9de,#d6cdbd);filter:saturate(.9)}
+.pg .pn{position:absolute;left:50%;bottom:3cqw;transform:translateX(-50%);font:600 7cqw/1 var(--f-ui);color:#33343a99}
+.pg.tilt{transform:rotate(90deg) scale(.72)}
+
+/* ---------- phone ---------- */
+.phone{width:320px;height:680px;border-radius:34px;border:7px solid #0b0b0d;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 1px 0 1px #ffffff14,0 18px 40px #00000033;flex:none}
+.phone .sb{height:26px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 20px;font-size:12px;font-weight:600;color:var(--ink)}
+.phone .sb i{display:flex;gap:5px}.phone .sb i::before,.phone .sb i::after{content:"";width:11px;height:9px;border-radius:2px;background:currentColor;opacity:.85}
+.phone .scr{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.phone .gest{height:18px;flex:none;display:flex;align-items:center;justify-content:center}
+.phone .gest::before{content:"";width:96px;height:4px;border-radius:4px;background:var(--ink);opacity:.5}
+.phone.cam{background:#000}.phone.cam .sb,.phone.cam .gest{color:#fff;--ink:#fff}
+.scroll{flex:1;min-height:0;overflow:hidden;position:relative}
+.tbar{height:52px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px;color:var(--ink)}
+.tbar .tt{flex:1;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+.tbar.barc{background:var(--bar)}
+.ib{width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative}
+.ib.on{background:var(--accent-soft);color:var(--on-accent-soft)}
+.ib.dis{opacity:.38}
+.lt{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em;padding:6px 16px 8px}
+.sbar{margin:0 12px;height:44px;border-radius:999px;background:var(--high);display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;color:var(--ink-2);font-size:14px}
+.sbar span{flex:1}.sbar span.ib{flex:none}
+.segm{display:flex;margin:10px 14px 4px;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden;height:36px}
+.segm span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;color:var(--ink);border-left:1px solid var(--line-strong)}
+.segm span:first-child{border-left:0}
+.segm span.on{background:var(--accent-soft);color:var(--on-accent-soft)}
+.fchips{display:flex;gap:8px;padding:8px 14px 10px;overflow:hidden;white-space:nowrap}
+.fchip{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);font-size:13px;font-weight:500;color:var(--ink);flex:none}
+.mgrid{columns:2;column-gap:8px;padding:0 10px}
+.mcard{background:var(--surface);border-radius:14px;overflow:hidden;break-inside:avoid;margin:0 0 8px;display:flex;flex-direction:column;position:relative}
+.mcard .mc{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.mt{font-size:14px;font-weight:600;line-height:18px}
+.mx{font-size:12px;line-height:16px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mx.dim{color:var(--ink-3)}
+.mtags{display:flex;gap:4px;flex-wrap:wrap}
+.mtag{font-size:11px;font-weight:500;height:20px;display:inline-flex;align-items:center;padding:0 7px;border-radius:6px;background:var(--hover);color:var(--ink-2)}
+.mmeta{display:flex;gap:10px;align-items:center;font-size:11px;color:var(--ink-2);flex-wrap:wrap}
+.mmeta span{display:inline-flex;gap:3px;align-items:center}
+.crop{aspect-ratio:16/9;overflow:hidden;background:var(--high);position:relative}
+.crop .pg{box-shadow:none}
+.cnt{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:3px;background:#000000a3;color:#fff;font-size:11px;font-weight:600;padding:2px 7px 2px 5px;border-radius:6px}
+.pdfb{position:absolute;right:8px;bottom:8px;background:#b3261e;color:#fff;font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 6px;border-radius:5px}
+.stackw{position:relative;padding:14px 18px 10px;background:var(--hover)}
+.stack{position:relative;width:78%;margin:0 auto}
+.stack::before,.stack::after{content:"";position:absolute;inset:0;background:#f2f1ec;box-shadow:0 0 0 1px #0000001a;border-radius:1px}
+.stack::before{transform:translate(7px,-6px) rotate(3deg)}
+.stack::after{transform:translate(3px,-3px) rotate(1.4deg)}
+.stack .pg{position:relative;z-index:1}
+.mhead{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-size:11.5px;font-weight:600}
+.mhead .tile{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--on-accent-soft);display:inline-flex;align-items:center;justify-content:center}
+.fab{position:absolute;right:14px;bottom:14px;height:52px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;gap:10px;padding:0 18px 0 16px;font-size:14px;font-weight:600;box-shadow:0 3px 10px #00000040;z-index:3}
+.fab.sm{height:44px;border-radius:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:600;border:0;white-space:nowrap;flex:none}
+.btn.f{background:var(--accent);color:var(--on-accent)}
+.btn.o{background:transparent;border:1px solid var(--line-strong);color:var(--ink)}
+.btn.t{background:transparent;color:var(--accent);padding:0 10px}
+.btn.d{background:var(--danger);color:#fff}
+.btn.s{height:34px;padding:0 14px;font-size:13px}
+.btn.grow{flex:1}
+.bbar{height:56px;flex:none;display:flex;align-items:center;padding:0 8px;gap:2px;border-top:1px solid var(--line);background:var(--bar)}
+.bbar .gap{flex:1}
+.actbar{flex:none;display:flex;gap:10px;padding:10px 14px 12px}
+.cap{font-size:11.5px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.edh{padding:6px 18px 0;display:flex;flex-direction:column;gap:10px}
+.edt{font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.01em}
+.edt.ph{color:var(--ink-3)}
+.edb{font-size:15px;line-height:23px}
+.edb.ph{color:var(--ink-3)}
+.lchip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:8px;background:var(--high);font-size:13px;font-weight:500}
+.lchip.add{background:transparent;border:1px dashed var(--line-strong);color:var(--ink-2)}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 18px}
+.pgrid.c3{grid-template-columns:repeat(3,1fr);gap:10px}
+.pcell{display:flex;flex-direction:column;gap:5px;align-items:center;font-size:11.5px;color:var(--ink-2);position:relative;min-width:0}
+.pcell .pw{position:relative;width:100%}
+.pcell.sel .pg{outline:2.5px solid var(--accent);outline-offset:2px}
+.pcell.lift .pw{transform:rotate(-3deg) scale(1.05);box-shadow:0 12px 26px #00000055;z-index:2}
+.addtile{aspect-ratio:210/297;border:1.5px dashed var(--line-strong);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink-2);font-size:12px;font-weight:600;width:100%}
+.secrow{display:flex;align-items:center;gap:8px;padding:18px 18px 10px}
+.secrow .cap{flex:1}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0000008c;color:#fff;flex-direction:column;gap:6px;font-size:10.5px;font-weight:600;text-align:center;padding:6px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid #ffffff55;border-top-color:#fff}
+.spin.ac{border-color:var(--accent-soft);border-top-color:var(--accent)}
+.badge{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #0005}
+.badge.w{background:var(--warning-soft);color:var(--on-warning-soft)}
+.badge.a{background:var(--accent-soft);color:var(--on-accent-soft)}
+.ptag{position:absolute;left:4px;top:4px;background:#b3261e;color:#fff;font-size:8.5px;font-weight:700;padding:1px 4px;border-radius:4px;letter-spacing:.03em}
+.banner{margin:10px 14px 0;border-radius:14px;padding:10px 12px;display:flex;gap:10px;font-size:12.5px;line-height:17px;align-items:flex-start}
+.banner.w{background:var(--warning-soft);color:var(--on-warning-soft)}
+.banner.a{background:var(--accent-soft);color:var(--on-accent-soft)}
+.banner.e{background:var(--danger-soft);color:var(--on-danger-soft)}
+.banner b{display:block;font-size:13px}
+.banner .bx{display:flex;gap:8px;margin-top:6px}
+.banner .bx span{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.row{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 18px}
+.row .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.row .rt b{font-size:14.5px;font-weight:500}
+.row .rt span{font-size:12.5px;color:var(--ink-2)}
+.row .ic{color:var(--ink-2)}
+.prog{height:4px;border-radius:4px;background:var(--high);overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.sw{width:40px;height:24px;border-radius:999px;background:var(--high);border:2px solid var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--line-strong);left:4px;top:4px}
+.sw.on{background:var(--accent);border-color:var(--accent)}.sw.on::after{background:var(--on-accent);left:auto;right:3px;top:3px;width:14px;height:14px}
+.cb{width:20px;height:20px;border-radius:4px;border:2px solid var(--line-strong);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.cb.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.rb{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);flex:none;position:relative}
+.rb.on{border-color:var(--accent)}.rb.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+.seg3{display:flex;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden;height:38px}
+.seg3 span{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;border-left:1px solid var(--line-strong)}
+.seg3 span:first-child{border-left:0}
+.seg3 span.on{background:var(--accent-soft);color:var(--on-accent-soft)}
+.sheetm{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:24px 24px 0 0;padding:8px 0 10px;z-index:5;box-shadow:0 -6px 24px #00000033}
+.sheetm .hdl{width:36px;height:4px;border-radius:4px;background:var(--line-strong);margin:4px auto 12px}
+.sheetm h5{margin:0;padding:0 20px 10px;font-size:17px;font-weight:600}
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:4}
+.dialog{position:absolute;left:22px;right:22px;top:50%;transform:translateY(-50%);background:var(--raised);border-radius:24px;padding:20px 0 10px;z-index:5;box-shadow:var(--shadow)}
+.dialog h5{margin:0;padding:0 22px 12px;font-size:18px;font-weight:600}
+.dialog .dact{display:flex;justify-content:flex-end;gap:4px;padding:8px 14px 0}
+.snack{position:absolute;left:12px;right:12px;bottom:12px;background:var(--inverse);color:var(--on-inverse);border-radius:12px;padding:12px 14px;font-size:13px;display:flex;align-items:center;gap:10px;z-index:6}
+.snack span{flex:1}.snack b{color:var(--cam)}
+.app.dark .snack b{color:#007a55}
+.fld{border:1px solid var(--line-strong);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.fld small{font-size:11px;color:var(--ink-2)}
+.fld span{font-size:14.5px}
+.pill2{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--high);font-size:12px;font-weight:600;color:var(--ink)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--line-strong)}
+.dot.on{background:var(--accent);width:16px;border-radius:4px}
+
+/* camera */
+.scene{position:absolute;inset:0;background:radial-gradient(120% 80% at 30% 20%,#8a6a50 0,#5b4331 55%,#3b2b20 100%);overflow:hidden}
+.scene::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(97deg,#ffffff08 0 10px,#00000010 10px 26px)}
+.sheet{position:absolute;left:17%;top:12%;width:64%;transform:perspective(700px) rotateX(20deg) rotateZ(-6deg);transform-origin:50% 60%}
+.sheet .pg{box-shadow:0 10px 20px #00000066}
+.sheet.det::after{content:"";position:absolute;inset:-2px;border:3px solid var(--cam);border-radius:2px;box-shadow:0 0 0 2000px #0000002e;background:#5ce0b014}
+.sheet.det.hold::after{border-style:dashed}
+.camtop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:4px;padding:8px;color:#fff;z-index:2}
+.camtop .tt{flex:1;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000a;padding-left:4px}
+.cib{width:42px;height:42px;border-radius:50%;background:#00000059;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cib.on{background:#fff;color:#111}
+.shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;display:flex;align-items:center;justify-content:center;flex:none;position:relative}
+.shutter::after{content:"";width:56px;height:56px;border-radius:50%;background:#fff}
+.shutter.ring{border-color:#ffffff55}
+.shutter.ring::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:4px solid transparent;border-top-color:var(--cam);border-right-color:var(--cam);transform:rotate(20deg)}
+.camhint{position:absolute;left:50%;transform:translateX(-50%);background:#000000a6;color:#fff;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;white-space:nowrap;z-index:2;display:flex;gap:6px;align-items:center}
+.cambar{flex:none;background:#111113;color:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.cambar .btn.o{border-color:#ffffff66;color:#fff}
+.cambar .btn.f{background:var(--cam);color:#042a1d}
+.lastp{width:44px;position:relative;flex:none}
+.lastp .n{position:absolute;right:-7px;top:-7px;min-width:20px;height:20px;border-radius:999px;background:var(--cam);color:#042a1d;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.strip{display:flex;gap:8px;padding:8px 12px;background:#111113;overflow:hidden;flex:none}
+.strip .s{width:38px;flex:none;position:relative}
+.fan{position:relative;width:46px;height:56px;flex:none}
+.fan .pg{position:absolute;width:38px;left:4px;top:2px}
+.fan .pg:nth-child(1){transform:rotate(-8deg)}.fan .pg:nth-child(2){transform:rotate(4deg)}
+.fan .n{position:absolute;right:-4px;bottom:-2px;min-width:20px;height:20px;border-radius:999px;background:var(--cam);color:#042a1d;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2}
+.camfloat{position:absolute;left:0;right:0;bottom:16px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;z-index:2}
+.okb{width:52px;height:52px;border-radius:50%;background:var(--cam);color:#042a1d;display:flex;align-items:center;justify-content:center}
+.dark-ui{background:#111113;color:#f5f5f7;--ink:#f5f5f7;--ink-2:#b4b4bd;--line:#323238;--line-strong:#7a7a84;--high:#2e2e34;--bar:#1b1b1f}
+
+/* review / viewer */
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--well);position:relative;padding:14px}
+.stage .pgbox,.vstage .pgbox{height:100%;aspect-ratio:210/297;max-width:100%}
+.stage .cntp{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000000a6;color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.tools{flex:none;display:flex;justify-content:space-around;padding:6px 8px;color:var(--ink)}
+.tool{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--ink-2);min-width:52px}
+.tool .ic{color:var(--ink)}
+.thstrip{flex:none;display:flex;gap:10px;padding:10px 14px;overflow:hidden;align-items:flex-end;border-top:1px solid var(--line)}
+.thstrip .t{width:46px;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--ink-2)}
+.thstrip .t.sel .pg{outline:2.5px solid var(--accent);outline-offset:2px}
+.thstrip .addt{width:46px;aspect-ratio:210/297;border:1.5px dashed var(--line-strong);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);flex:none;margin-bottom:17px}
+.fchoice{flex:none;display:flex;gap:8px;padding:8px 12px;overflow:hidden}
+.fopt{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--ink-2);width:62px;flex:none}
+.fopt .pw{width:44px;border-radius:4px;padding:2px}
+.fopt.on{color:var(--on-accent-soft)}.fopt.on .pw{background:var(--accent)}
+.ocrp{flex:none;background:var(--raised);border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;flex-direction:column;gap:6px}
+.ocrp .oh{display:flex;align-items:center;gap:8px}
+.ocrp .oh b{flex:1;font-size:13.5px}
+.ocrp p{font-size:12.5px;line-height:18px;color:var(--ink-2)}
+.carousel{display:flex;gap:10px;padding:4px 18px 4px;overflow:hidden}
+.carousel>.pg{width:210px;flex:none}
+.pdfblock{margin:0 18px;border:1px solid var(--line);border-radius:14px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
+.pdfblock .ph{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+.pdfblock .ph span{flex:1}
+.pdfblock .ph .ic{color:#b3261e}
+.app.dark .pdfblock .ph .ic{color:#ff8a80}
+.pdfblock .pr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pdfblock .pr .more{aspect-ratio:210/297;border-radius:3px;background:var(--high);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink-2)}
+
+/* ---------- desktop window (from archive/design/app-linux/maquette.html) ---------- */
+.win{width:1280px;height:760px;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px #00000022,0 18px 44px #00000038;flex:none;position:relative;transform-origin:0 0}
+.win.narrow{width:780px;height:660px}
+.titlebar{height:32px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--title);font-size:13px;font-weight:600;color:var(--ink-2)}
+.body{flex:1;min-height:0;display:flex;position:relative}
+.kbd{font-size:11.5px;font-weight:500;line-height:18px;color:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
+.dbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px 0 14px;border-radius:999px;border:0;font-size:14px;font-weight:600;white-space:nowrap;flex:none}
+.dbtn.f{background:var(--accent);color:var(--on-accent)}
+.dbtn.o{background:transparent;border:1px solid var(--line-strong);color:var(--ink)}
+.dbtn.t{background:transparent;color:var(--ink)}
+.dbtn.s{height:32px;font-size:13px;padding:0 12px 0 10px}
+.dib{width:34px;height:34px;border-radius:999px;border:0;background:transparent;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.dib.on{background:var(--accent-soft);color:var(--on-accent-soft)}
+.dib.dis{opacity:.38}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:8px;font-size:12px;font-weight:500;background:var(--hover);color:var(--ink-2);white-space:nowrap}
+.nav{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:500;color:var(--ink)}
+.nav .ic{color:var(--ink-2)}
+.nav .count{margin-left:auto;font-size:13px;font-weight:500;color:var(--ink-2)}
+.nav.on{background:var(--accent-soft);color:var(--on-accent-soft);font-weight:600}
+.nav.on .ic,.nav.on .count{color:var(--on-accent-soft)}
+.nav.new{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.nav.drop{background:var(--accent);color:var(--on-accent)}
+.nav.drop .ic,.nav.drop .count{color:var(--on-accent)}
+.side{flex:0 0 232px;background:var(--side);display:flex;flex-direction:column;gap:18px;padding:14px 10px 10px;min-height:0}
+.side.fold{flex:0 0 60px;padding:14px 8px 10px;align-items:center}
+.side.fold .nav{width:44px;justify-content:center;padding:0;position:relative}
+.side.fold .nav .count{position:absolute;right:-2px;top:-3px;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;background:var(--high);display:flex;align-items:center;justify-content:center;padding:0 3px;color:var(--ink-2)}
+.side.fold .nav.on .count{background:var(--accent);color:var(--on-accent)}
+.side .grp{display:flex;flex-direction:column;gap:2px;width:100%}
+.side.fold .grp{align-items:center}
+.lblhead{display:flex;align-items:center;gap:2px;padding:0 2px 2px 10px;height:28px}
+.nav.dev{color:var(--ink-2);font-size:13px;gap:10px;padding-left:12px}
+.nav.dev .state{margin-left:auto;font-size:12px;font-weight:500;color:var(--ink-2)}
+.nav.dev.warn .state{color:var(--warning)}
+.sep{height:1px;background:var(--line);margin:6px 10px;width:calc(100% - 20px)}
+.content{flex:1;min-width:0;min-height:0;display:flex;position:relative}
+.list{position:relative;flex:0 0 420px;background:var(--well);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.solo .list{flex:1 1 auto;border-right:0}
+.lhead{display:flex;flex-direction:column;gap:12px;padding:16px 14px 12px}
+.lhead .l1{display:flex;align-items:flex-start;gap:8px}
+.lhead h1{margin:0;font-size:24px;line-height:30px;font-weight:650;letter-spacing:-.01em;flex:1}
+.search{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px 0 12px;border-radius:999px;background:var(--high);color:var(--ink-2);font-size:14px;flex:1;min-width:0}
+.dseg{display:inline-flex;background:var(--high);border-radius:999px;padding:3px;gap:2px}
+.dseg span{height:32px;width:34px;border-radius:999px;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center}
+.dseg span.on{background:var(--accent-soft);color:var(--on-accent-soft)}
+.lscroll{flex:1;min-height:0;overflow:hidden;padding-bottom:14px}
+.lcap{display:flex;align-items:center;gap:6px;padding:14px 18px 8px}
+.cards{padding:0 14px}
+.cards.grid{columns:2;column-gap:10px}
+.solo .cards.grid{columns:4 200px}
+.solo .cards.gridb{columns:5 170px}
+.cards.gridb{columns:2;column-gap:10px}
+.cards.rows{display:flex;flex-direction:column;gap:8px}
+.card{position:relative;break-inside:avoid;margin:0 0 10px;border-radius:20px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.card.sel{box-shadow:0 0 0 2px var(--accent)}
+.card .ct{font-size:15px;line-height:20px;font-weight:600}
+.card .cx{margin:0;font-size:13px;line-height:19px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .cx.dim{color:var(--ink-2)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs{height:96px;margin:-12px -14px 2px;overflow:hidden;position:relative;background:var(--high)}
+.thumbs .pg{box-shadow:none}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:8px;background:var(--hover);font-size:12px;color:var(--ink);width:fit-content}
+.meta{display:flex;gap:6px;flex-wrap:wrap}
+.cport{margin:-12px -14px 2px;padding:14px 22px 10px;background:var(--hover);position:relative}
+.cport .stack{width:100%}
+.crow{display:flex;gap:14px;align-items:center;border-radius:16px;background:var(--surface);padding:10px 14px 10px 10px}
+.crow .pgw{width:46px;flex:none}
+.crow .ri{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.crow .ri .ct{font-size:14.5px;font-weight:600}
+.crow .ri .cx{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .rm{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--ink-2);flex:none}
+.pane{flex:1 1 auto;min-width:0;min-height:0;background:var(--surface);display:flex;flex-direction:column;position:relative}
+.tabs{height:42px;flex:none;display:flex;align-items:flex-end;gap:4px;padding:0 8px 0 0;background:var(--tabs);border-bottom:1px solid var(--line);overflow:hidden}
+.tab{display:flex;align-items:center;height:35px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--hover);color:var(--ink-2);max-width:240px;min-width:0;gap:8px;padding:0 6px 0 12px;font-size:13.5px;font-weight:500;white-space:nowrap}
+.tab:first-child{border-left:0;border-top-left-radius:0}
+.tab.on{background:var(--surface);color:var(--ink);height:36px;margin-bottom:-1px;font-weight:600}
+.tab span{overflow:hidden;text-overflow:ellipsis}
+.tab.dropt{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.edbar{height:50px;flex:none;display:flex;align-items:center;gap:2px;padding:0 12px;border-bottom:1px solid var(--line)}
+.edbar .lbl{font-size:13px;font-weight:600;color:var(--ink-2);padding:0 6px}
+.vsep{width:1px;height:20px;background:var(--line);margin:0 6px;flex:none}
+.doc{max-width:640px;margin:0 auto;padding:26px 36px 24px;display:flex;flex-direction:column;gap:12px}
+.dates{font-size:12.5px;color:var(--ink-2)}
+.dtitle{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.015em}
+.dchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:8px;font-size:13.5px;font-weight:500;background:var(--high);color:var(--ink)}
+.dchip.add{background:transparent;border:1px dashed var(--line-strong);color:var(--ink-2)}
+.dbody{font-size:15.5px;line-height:25px}
+.vwrap{flex:1;min-height:0;display:flex}
+.vstrip{flex:0 0 104px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px;padding:12px 14px;overflow:hidden;background:var(--surface)}
+.vstrip .t{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--ink-2);position:relative}
+.vstrip .t.sel .pg{outline:2.5px solid var(--accent);outline-offset:3px}
+.vstrip .t.hov .pg{outline:1.5px solid var(--line-strong);outline-offset:3px}
+.vstrip .grp{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:4px;align-items:center}
+.vstage{flex:1;min-width:0;background:var(--well);display:flex;align-items:center;justify-content:center;padding:18px;position:relative}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;background:var(--raised);border-radius:999px;padding:2px;box-shadow:0 1px 4px #0003;font-size:12px;font-weight:600;align-items:center;color:var(--ink-2)}
+.vhead{flex:none;padding:14px 20px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.vhead .ttl{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.vhead .sub{font-size:12.5px;color:var(--ink-2)}
+.txtbar{flex:none;border-top:1px solid var(--line);padding:8px 20px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.txtbar .tb{display:flex;gap:16px;align-items:center;font-size:13px;font-weight:600;color:var(--ink-2)}
+.txtbar .tb .on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:4px}
+.txtbar p{font-size:13.5px;line-height:20px}
+.menu{position:absolute;background:var(--raised);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:250px;z-index:6;display:flex;flex-direction:column;border:1px solid var(--line)}
+.menu .mi{display:flex;align-items:center;gap:12px;height:34px;padding:0 10px;border-radius:8px;font-size:13.5px;color:var(--ink)}
+.menu .mi .ic{color:var(--ink-2)}
+.menu .mi .kbd{margin-left:auto}
+.menu .mi.hl{background:var(--hover)}
+.menu .mi.dg{color:var(--danger)}.menu .mi.dg .ic{color:var(--danger)}
+.menu .msep{height:1px;background:var(--line);margin:4px 6px}
+.menu .mh{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);padding:6px 10px 4px}
+.side-panel{flex:0 0 250px;border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:12px;overflow:hidden;background:var(--surface)}
+.ocrbox{border-radius:12px;background:var(--well);padding:10px 12px;font-size:12.5px;line-height:18px;color:var(--ink-2);display:flex;flex-direction:column;gap:6px}
+.ocrbox b{color:var(--ink);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.reader{flex:1;min-width:0;background:var(--well);display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px;overflow:hidden}
+.reader .pg{width:330px;flex:none}
+.dz{position:absolute;inset:0;z-index:8;display:flex}
+.dz .zone{flex:1;margin:12px;border:2.5px dashed var(--accent);border-radius:18px;background:color-mix(in srgb,var(--accent-soft) 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--on-accent-soft);font-size:15px;font-weight:600;text-align:center;padding:20px}
+.dz .zone.dim{border-color:var(--line-strong);background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--ink-2)}
+.dz .zone small{font-size:13px;font-weight:500;opacity:.85}
+.ddlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:520px;background:var(--raised);border-radius:24px;box-shadow:var(--shadow);z-index:9;padding:22px 24px 18px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+.ddlg h5{margin:0;font-size:19px;font-weight:650}
+.ddlg .dact{display:flex;justify-content:flex-end;gap:8px;align-items:center}
+.ddlg .opt{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid var(--line)}
+.ddlg .opt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}
+.ddlg .opt div{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.ddlg .opt small{font-size:12.5px;color:var(--ink-2)}
+.wscrim{position:absolute;inset:0;background:var(--scrim);z-index:8}
+.frow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;font-size:13.5px}
+.frow .ic{color:var(--ink-2)}
+.frow span{flex:1}
+.frow small{color:var(--ink-2)}
+.tip{position:absolute;background:var(--inverse);color:var(--on-inverse);font-size:12px;padding:5px 9px;border-radius:8px;z-index:7;white-space:nowrap}
+.rpanel{flex:0 0 260px;border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:16px;overflow:hidden;background:var(--surface)}
+.rpanel .cap{margin-bottom:-6px}
+.rpanel .rr{display:flex;gap:6px;flex-wrap:wrap}
+.fl4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fl4 .fo{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+.fl4 .fo .pw{padding:2px;border-radius:4px;width:100%}
+.fl4 .fo.on{color:var(--on-accent-soft)}.fl4 .fo.on .pw{background:var(--accent)}
+.setp{flex:1;overflow:hidden;background:var(--bg);display:flex;justify-content:center}
+.setp .in{width:640px;padding:22px 0;display:flex;flex-direction:column;gap:8px}
+.setp .grp2{background:var(--surface);border-radius:20px;padding:6px 0}
+.setp .srow{display:flex;align-items:center;gap:14px;padding:10px 18px;min-height:56px}
+.setp .srow .st{flex:1;display:flex;flex-direction:column;gap:2px}
+.setp .srow .st b{font-weight:500;font-size:14.5px}
+.setp .srow .st span{font-size:12.5px;color:var(--ink-2)}
+.dseg3{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden;height:34px}
+.dseg3 span{display:flex;align-items:center;padding:0 14px;font-size:13px;font-weight:600;border-left:1px solid var(--line-strong);gap:5px}
+.dseg3 span:first-child{border-left:0}
+.dseg3 span.on{background:var(--accent-soft);color:var(--on-accent-soft)}
+.devcard{background:var(--surface);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.devcard .dh{display:flex;gap:12px;align-items:center}
+.devcard .dh .tile{width:40px;height:40px;border-radius:12px;background:var(--high);display:flex;align-items:center;justify-content:center}
+.devcard .dh div{flex:1;display:flex;flex-direction:column}
+.devcard .dh b{font-size:15px}
+.devcard .dh span{font-size:12.5px;color:var(--ink-2)}
+.dbanner{border-radius:14px;padding:12px 14px;display:flex;gap:12px;font-size:13.5px;line-height:19px;align-items:flex-start}
+.dbanner.w{background:var(--warning-soft);color:var(--on-warning-soft)}
+.dbanner.a{background:var(--accent-soft);color:var(--on-accent-soft)}
+.dbanner b{display:block}
+.dbanner .grow{flex:1}
+.emptyp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink-2);text-align:center;padding:30px}
+.emptyp .ebox{border:2px dashed var(--line-strong);border-radius:20px;padding:34px 40px;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:440px}
+.emptyp b{color:var(--ink);font-size:16px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-add" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></g></symbol><symbol id="i-add_circle" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M440-280h80v-160h160v-80H520v-160h-80v160H280v80h160v160Zm40 200q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></g></symbol><symbol id="i-add_photo_alternate" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M480-480ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h320v80H200v560h560v-320h80v320q0 33-23.5 56.5T760-120H200Zm40-160h480L570-480 450-320l-90-120-120 160Zm440-320v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z"/></g></symbol><symbol id="i-arrow_back" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></g></symbol><symbol id="i-archive" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m480-240 160-160-56-56-64 64v-168h-80v168l-64-64-56 56 160 160ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z"/></g></symbol><symbol id="i-check" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></g></symbol><symbol id="i-check_circle" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m424-296 282-282-56-56-226 226-114-114-56 56 170 170Zm56 216q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></g></symbol><symbol id="i-close" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></g></symbol><symbol id="i-delete" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></g></symbol><symbol id="i-description" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z"/></g></symbol><symbol id="i-document_scanner" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M80-720v-200h200v80H160v120H80Zm720 0v-120H680v-80h200v200h-80ZM80-40v-200h80v120h120v80H80Zm600 0v-80h120v-120h80v200H680ZM280-240h400v-480H280v480Zm0 80q-33 0-56.5-23.5T200-240v-480q0-33 23.5-56.5T280-800h400q33 0 56.5 23.5T760-720v480q0 33-23.5 56.5T680-160H280Zm80-400h240v-80H360v80Zm0 120h240v-80H360v80Zm0 120h240v-80H360v80Zm-80 80v-480 480Z"/></g></symbol><symbol id="i-photo_camera" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M480-260q75 0 127.5-52.5T660-440q0-75-52.5-127.5T480-620q-75 0-127.5 52.5T300-440q0 75 52.5 127.5T480-260Zm0-80q-42 0-71-29t-29-71q0-42 29-71t71-29q42 0 71 29t29 71q0 42-29 71t-71 29ZM160-120q-33 0-56.5-23.5T80-200v-480q0-33 23.5-56.5T160-760h126l74-80h240l74 80h126q33 0 56.5 23.5T880-680v480q0 33-23.5 56.5T800-120H160Zm0-80h640v-480H638l-73-80H395l-73 80H160v480Zm320-240Z"/></g></symbol><symbol id="i-picture_as_pdf" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M360-460h40v-80h40q17 0 28.5-11.5T480-580v-40q0-17-11.5-28.5T440-660h-80v200Zm40-120v-40h40v40h-40Zm120 120h80q17 0 28.5-11.5T640-500v-120q0-17-11.5-28.5T600-660h-80v200Zm40-40v-120h40v120h-40Zm120 40h40v-80h40v-40h-40v-40h40v-40h-80v200ZM320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z"/></g></symbol><symbol id="i-image" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm40-80h480L570-480 450-320l-90-120-120 160Zm-40 80v-560 560Z"/></g></symbol><symbol id="i-more_vert" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/></g></symbol><symbol id="i-share" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M680-80q-50 0-85-35t-35-85q0-6 3-28L282-392q-16 15-37 23.5t-45 8.5q-50 0-85-35t-35-85q0-50 35-85t85-35q24 0 45 8.5t37 23.5l281-164q-2-7-2.5-13.5T560-760q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35q-24 0-45-8.5T598-672L317-508q2 7 2.5 13.5t.5 14.5q0 8-.5 14.5T317-452l281 164q16-15 37-23.5t45-8.5q50 0 85 35t35 85q0 50-35 85t-85 35Zm0-80q17 0 28.5-11.5T720-200q0-17-11.5-28.5T680-240q-17 0-28.5 11.5T640-200q0 17 11.5 28.5T680-160ZM200-440q17 0 28.5-11.5T240-480q0-17-11.5-28.5T200-520q-17 0-28.5 11.5T160-480q0 17 11.5 28.5T200-440Zm508.5-291.5Q720-743 720-760t-11.5-28.5Q697-800 680-800t-28.5 11.5Q640-777 640-760t11.5 28.5Q663-720 680-720t28.5-11.5ZM680-200ZM200-480Zm480-280Z"/></g></symbol><symbol id="i-notifications" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M160-200v-80h80v-280q0-83 50-147.5T420-792v-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v28q80 20 130 84.5T720-560v280h80v80H160Zm320-300Zm0 420q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-280h320v-280q0-66-47-113t-113-47q-66 0-113 47t-47 113v280Z"/></g></symbol><symbol id="i-label" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h440q19 0 36 8.5t28 23.5l216 288-216 288q-11 15-28 23.5t-36 8.5H160Zm0-80h440l180-240-180-240H160v480Zm220-240Z"/></g></symbol><symbol id="i-palette" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 32.5-156t88-127Q256-817 330-848.5T488-880q80 0 151 27.5t124.5 76q53.5 48.5 85 115T880-518q0 115-70 176.5T640-280h-74q-9 0-12.5 5t-3.5 11q0 12 15 34.5t15 51.5q0 50-27.5 74T480-80Zm0-400Zm-177 23q17-17 17-43t-17-43q-17-17-43-17t-43 17q-17 17-17 43t17 43q17 17 43 17t43-17Zm120-160q17-17 17-43t-17-43q-17-17-43-17t-43 17q-17 17-17 43t17 43q17 17 43 17t43-17Zm200 0q17-17 17-43t-17-43q-17-17-43-17t-43 17q-17 17-17 43t17 43q17 17 43 17t43-17Zm120 160q17-17 17-43t-17-43q-17-17-43-17t-43 17q-17 17-17 43t17 43q17 17 43 17t43-17ZM480-160q9 0 14.5-5t5.5-13q0-14-15-33t-15-57q0-42 29-67t71-25h70q66 0 113-38.5T800-518q0-121-92.5-201.5T488-800q-136 0-232 93t-96 227q0 133 93.5 226.5T480-160Z"/></g></symbol><symbol id="i-keep" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m640-480 80 80v80H520v240l-40 40-40-40v-240H240v-80l80-80v-280h-40v-80h400v80h-40v280Zm-286 80h252l-46-46v-314H400v314l-46 46Zm126 0Z"/></g></symbol><symbol id="i-keep_fill" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m640-480 80 80v80H520v240l-40 40-40-40v-240H240v-80l80-80v-280h-40v-80h400v80h-40v280Z"/></g></symbol><symbol id="i-search" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></g></symbol><symbol id="i-sort" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M120-240v-80h240v80H120Zm0-200v-80h480v80H120Zm0-200v-80h720v80H120Z"/></g></symbol><symbol id="i-grid_view" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M120-520v-320h320v320H120Zm0 400v-320h320v320H120Zm400-400v-320h320v320H520Zm0 400v-320h320v320H520ZM200-600h160v-160H200v160Zm400 0h160v-160H600v160Zm0 400h160v-160H600v160Zm-400 0h160v-160H200v160Zm400-400Zm0 240Zm-240 0Zm0-240Z"/></g></symbol><symbol id="i-view_agenda" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-520q-33 0-56.5-23.5T120-600v-160q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v160q0 33-23.5 56.5T760-520H200Zm0-80h560v-160H200v160Zm0 480q-33 0-56.5-23.5T120-200v-160q0-33 23.5-56.5T200-440h560q33 0 56.5 23.5T840-360v160q0 33-23.5 56.5T760-120H200Zm0-80h560v-160H200v160Zm0-560v160-160Zm0 400v160-160Z"/></g></symbol><symbol id="i-checklist" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M222-200 80-342l56-56 85 85 170-170 56 57-225 226Zm0-320L80-662l56-56 85 85 170-170 56 57-225 226Zm298 240v-80h360v80H520Zm0-320v-80h360v80H520Z"/></g></symbol><symbol id="i-visibility_off" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m644-428-58-58q9-47-27-88t-93-32l-58-58q17-8 34.5-12t37.5-4q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428Zm128 126-58-56q38-29 67.5-63.5T832-500q-50-101-143.5-160.5T480-720q-29 0-57 4t-55 12l-62-62q41-17 84-25.5t90-8.5q151 0 269 83.5T920-500q-23 59-60.5 109.5T772-302Zm20 246L624-222q-35 11-70.5 16.5T480-200q-151 0-269-83.5T40-500q21-53 53-98.5t73-81.5L56-792l56-56 736 736-56 56ZM222-624q-29 26-53 57t-41 67q50 101 143.5 160.5T480-280q20 0 39-2.5t39-5.5l-36-38q-11 3-21 4.5t-21 1.5q-75 0-127.5-52.5T300-500q0-11 1.5-21t4.5-21l-84-82Zm319 93Zm-151 75Z"/></g></symbol><symbol id="i-settings" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></g></symbol><symbol id="i-mobile" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v124q18 7 29 22t11 34v80q0 19-11 34t-29 22v404q0 33-23.5 56.5T680-40H280Zm0-80h400v-720H280v720Zm0 0v-720 720Zm228.5-611.5Q520-743 520-760t-11.5-28.5Q497-800 480-800t-28.5 11.5Q440-777 440-760t11.5 28.5Q463-720 480-720t28.5-11.5Z"/></g></symbol><symbol id="i-open_in_new" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h560v-280h80v280q0 33-23.5 56.5T760-120H200Zm188-212-56-56 372-372H560v-80h280v280h-80v-144L388-332Z"/></g></symbol><symbol id="i-drag_indicator" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M360-160q-33 0-56.5-23.5T280-240q0-33 23.5-56.5T360-320q33 0 56.5 23.5T440-240q0 33-23.5 56.5T360-160Zm240 0q-33 0-56.5-23.5T520-240q0-33 23.5-56.5T600-320q33 0 56.5 23.5T680-240q0 33-23.5 56.5T600-160ZM360-400q-33 0-56.5-23.5T280-480q0-33 23.5-56.5T360-560q33 0 56.5 23.5T440-480q0 33-23.5 56.5T360-400Zm240 0q-33 0-56.5-23.5T520-480q0-33 23.5-56.5T600-560q33 0 56.5 23.5T680-480q0 33-23.5 56.5T600-400ZM360-640q-33 0-56.5-23.5T280-720q0-33 23.5-56.5T360-800q33 0 56.5 23.5T440-720q0 33-23.5 56.5T360-640Zm240 0q-33 0-56.5-23.5T520-720q0-33 23.5-56.5T600-800q33 0 56.5 23.5T680-720q0 33-23.5 56.5T600-640Z"/></g></symbol><symbol id="i-translate" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m476-80 182-480h84L924-80h-84l-43-122H603L560-80h-84ZM160-200l-56-56 202-202q-35-35-63.5-80T190-640h84q20 39 40 68t48 58q33-33 68.5-92.5T484-720H40v-80h280v-80h80v80h280v80H564q-21 72-63 148t-83 116l96 98-30 82-122-125-202 201Zm468-72h144l-72-204-72 204Z"/></g></symbol><symbol id="i-warning" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm330.5-51.5Q520-263 520-280t-11.5-28.5Q497-320 480-320t-28.5 11.5Q440-297 440-280t11.5 28.5Q463-240 480-240t28.5-11.5ZM440-360h80v-200h-80v200Zm40-100Z"/></g></symbol><symbol id="i-error" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M508.5-291.5Q520-303 520-320t-11.5-28.5Q497-360 480-360t-28.5 11.5Q440-337 440-320t11.5 28.5Q463-280 480-280t28.5-11.5ZM440-440h80v-240h-80v240Zm40 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></g></symbol><symbol id="i-undo" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M280-200v-80h284q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l104 104-56 56-200-200 200-200 56 56-104 104h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H280Z"/></g></symbol><symbol id="i-redo" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M396-200q-97 0-166.5-63T160-420q0-94 69.5-157T396-640h252L544-744l56-56 200 200-200 200-56-56 104-104H396q-63 0-109.5 40T240-420q0 60 46.5 100T396-280h284v80H396Z"/></g></symbol><symbol id="i-folder" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h240l80 80h320q33 0 56.5 23.5T880-640v400q0 33-23.5 56.5T800-160H160Zm0-80h640v-400H447l-80-80H160v480Zm0 0v-480 480Z"/></g></symbol><symbol id="i-save_as" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h480l160 160v212q-19-8-39.5-10.5t-40.5.5v-169L647-760H200v560h240v80H200Zm0-640v560-560ZM520-40v-123l221-220q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q8 9 12.5 20t4.5 22q0 11-4 22.5T863-260L643-40H520Zm300-263-37-37 37 37ZM580-100h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19ZM240-560h360v-160H240v160Zm240 320h4l116-115v-5q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35Z"/></g></symbol><symbol id="i-text_snippet" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-200h560v-367L567-760H200v560Zm0 80q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h400l240 240v400q0 33-23.5 56.5T760-120H200Zm80-160h400v-80H280v80Zm0-160h400v-80H280v80Zm0-160h280v-80H280v80Zm-80 400v-560 560Z"/></g></symbol><symbol id="i-info" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></g></symbol><symbol id="i-upload" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></g></symbol><symbol id="i-replay" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M339.5-108.5q-65.5-28.5-114-77t-77-114Q120-365 120-440h80q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440q0-117-81.5-198.5T480-720h-6l62 62-56 58-160-160 160-160 56 58-62 62h6q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-440q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-80q-75 0-140.5-28.5Z"/></g></symbol><symbol id="i-schedule" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m612-292 56-56-148-148v-184h-80v216l172 172ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-400Zm0 320q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Z"/></g></symbol><symbol id="i-tune" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v240h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z"/></g></symbol><symbol id="i-edit" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"/></g></symbol><symbol id="i-chevron_right" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></g></symbol><symbol id="i-keyboard_arrow_down" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></g></symbol><symbol id="i-cancel" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="m336-280 144-144 144 144 56-56-144-144 144-144-56-56-144 144-144-144-56 56 144 144-144 144 56 56ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></g></symbol><symbol id="i-attach_file" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M720-330q0 104-73 177T470-80q-104 0-177-73t-73-177v-370q0-75 52.5-127.5T400-880q75 0 127.5 52.5T580-700v350q0 46-32 78t-78 32q-46 0-78-32t-32-78v-370h80v370q0 13 8.5 21.5T470-320q13 0 21.5-8.5T500-350v-350q-1-42-29.5-71T400-800q-42 0-71 29t-29 71v370q-1 71 49 120.5T470-160q70 0 119-49.5T640-330v-390h80v390Z"/></g></symbol><symbol id="i-lock" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h40v-80q0-83 58.5-141.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm0-80h480v-400H240v400Zm296.5-143.5Q560-327 560-360t-23.5-56.5Q513-440 480-440t-56.5 23.5Q400-393 400-360t23.5 56.5Q447-280 480-280t56.5-23.5ZM360-640h240v-80q0-50-35-85t-85-35q-50 0-85 35t-35 85v80ZM240-160v-400 400Z"/></g></symbol><symbol id="i-vertical_align_top" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M160-760v-80h640v80H160Zm280 640v-408L336-424l-56-56 200-200 200 200-56 56-104-104v408h-80Z"/></g></symbol><symbol id="i-content_copy" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Zm160-240v-480 480Z"/></g></symbol><symbol id="i-sticky_note_2" viewBox="0 0 960 960"><g transform="translate(0 960)"><path d="M200-200h360v-200h200v-360H200v560Zm0 80q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v400L600-120H200Zm80-280v-80h200v80H280Zm0-160v-80h400v80H280Zm-80 360v-560 560Z"/></g></symbol><symbol id="i-flash_on" viewBox="0 0 24 24"><g><path d="M7,2v11h3v9l7,-12h-4l4,-8z"/></g></symbol><symbol id="i-crop" viewBox="0 0 960 960"><g><path d="M680,920V760H280q-33,0-56.5-23.5T200,680V280H40V200H200V40h80V680H920v80H760V920H680Zm0-320V280H360V200H680q33,0 56.5,23.5T760,280V600H680Z"/></g></symbol><symbol id="i-auto_fix" viewBox="0 0 24 24"><g><path d="M7.5,5.6L10,7 8.6,4.5 10,2 7.5,3.4 5,2l1.4,2.5L5,7zM19.5,15.4L17,14l1.4,2.5L17,19l2.5,-1.4L22,19l-1.4,-2.5L22,14zM22,2l-2.5,1.4L17,2l1.4,2.5L17,7l2.5,-1.4L22,7l-1.4,-2.5zM14.37,7.29c-0.39,-0.39 -1.02,-0.39 -1.41,0L1.29,18.96c-0.39,0.39 -0.39,1.02 0,1.41l2.34,2.34c0.39,0.39 1.02,0.39 1.41,0L16.7,11.05c0.39,-0.39 0.39,-1.02 0,-1.41l-2.33,-2.35zM13.34,12.78l-2.12,-2.12 2.44,-2.44 2.12,2.12 -2.44,2.44z"/></g></symbol><symbol id="i-download" viewBox="0 0 960 960"><g><path d="M480,640L280,440l56-58L440,486V160h80V486L624,382l56,58L480,640ZM240,800q-33,0-56.5-23.5T160,720V600h80V720H720V600h80V720q0,33-23.5,56.5T720,800H240Z"/></g></symbol><symbol id="i-rotate_ccw" viewBox="0 0 24 24"><g><path d="M19.36,19.36C17.61,21.12 15.3,22 13,22c-1.49,0 -2.98,-0.38 -4.33,-1.12l1.49,-1.49c0.9,0.4 1.87,0.61 2.84,0.61 1.79,0 3.58,-0.68 4.95,-2.05 2.73,-2.73 2.73,-7.17 0,-9.9C16.58,6.68 14.79,6 13,6h-0.17l1.59,1.59L13,9 9,5l4,-4 1.41,1.41L12.83,4h0.18c2.3,0 4.6,0.88 6.35,2.64 3.52,3.51 3.52,9.21 0,12.72zM13.64,13.12l-6.36,6.36 -6.36,-6.36 6.36,-6.36 6.36,6.36zM7.27,16.66l3.54,-3.54 -3.54,-3.54 -3.54,3.54 3.54,3.54z"/></g></symbol><symbol id="i-rotate_cw" viewBox="0 0 24 24"><g><path d="M2,13c0,4.97 4.03,9 9,9c1.76,0 3.4,-0.51 4.79,-1.38l-1.46,-1.46C13.34,19.69 12.2,20 11,20c-3.86,0 -7,-3.14 -7,-7s3.14,-7 7,-7h0.17L9.59,7.59L11,9l4,-4l-4,-4L9.58,2.41L11.17,4H11C6.03,4 2,8.03 2,13zM11,13l6,6l6,-6l-6,-6L11,13zM17,16.17L13.83,13L17,9.83L20.17,13L17,16.17z"/></g></symbol><symbol id="i-cloud_off" viewBox="0 0 960 960"><g><path d="M792,904L686,800H260q-92,0-156-64T40,580q0-77 47.5-137T210,366q3-8 6-15.5t6-16.5L56,168l56-56L848,848l-56,56ZM260,720H606L284,398q-2,11-3,21t-1,21H260q-58,0-99,41t-41,99t41,99t99,41ZM445,559ZM864,750l-58-56q17-14 25.5-32.5T840,620q0-42-29-71t-71-29H680V440q0-83-58.5-141.5T480,240q-27,0-52,6.5T380,267l-58-58q35-24 74.5-36.5T480,160q117,0 198.5,81.5T760,440q69,8 114.5,59.5T920,620q0,39-15,72.5T864,750ZM593,481Z"/></g></symbol><symbol id="i-devices" viewBox="0 0 960 960"><g><path d="M480,420ZM80,800V720H480v80H80ZM200,680q-33,0-56.5-23.5T120,600V240q0-33 23.5-56.5T200,160H760q33,0 56.5,23.5T840,240H200V600H480v80H200Zm600,40V400H640V720H800ZM620,800q-25,0-42.5-17.5T560,740V380q0-25 17.5-42.5T620,320H820q25,0 42.5,17.5T880,380V740q0,25-17.5,42.5T820,800H620ZM720,500q13,0 21.5-9t8.5-21q0-13-8.5-21.5T720,440q-12,0-21,8.5T690,470q0,12 9,21t21,9Zm0,60Z"/></g></symbol></defs></svg>
+<div class="sheet-w">
+<header class="top">
+<p class="eyebrow">Notes · chantier « Documents et scan » · sous-étape 01 · version finale, validée le 21 nov. 2026</p>
+<h1>Documents et scan</h1>
+<p class="lede">Maquettes de l’<b>app mobile</b> (Android, Compose habillé en Ardoise) et de l’<b>app PC</b> (Linux, dans le cadre réel : menu de gauche, colonne, onglets). Tout le contenu est inventé. Le sélecteur ci-dessous montre les maquettes en clair, en sombre ou les deux.</p>
+<p class="lede"><b>Design validé</b> (version 5 de l’artefact) : chaque écran ci-dessous est retenu. Les décisions et les choix mineurs validés sont en bas. Les sous-étapes d’interface s’y conforment, avec <code>design.md</code>.</p>
+</header>
+<div class="controls">
+<nav class="toc" aria-label="Sommaire">
+<a href="#mobile">App mobile</a><a href="#m1">Accueil</a><a href="#m2">Caméra</a><a href="#m3">Recadrage</a><a href="#m4">Revue</a><a href="#m5">Éditeur</a><a href="#m6">Export</a><a href="#m7">Langues OCR</a><a href="#m8">Qualité</a><a href="#m9">États</a>
+<a href="#pc">App PC</a><a href="#p1">Colonne</a><a href="#p2">Lecture et édition</a><a href="#p3">Retravail</a><a href="#p4">Import</a><a href="#p5">Export</a><a href="#p6">Fenêtre étroite</a><a href="#p7">États</a>
+<a href="#questions">Choix mineurs</a><a href="#decided">Décidé</a>
+</nav>
+<div class="seg-p" role="group" aria-label="Thème des maquettes"><span>Maquettes</span><button type="button" data-mode="auto" aria-pressed="true">Auto</button><button type="button" data-mode="light" aria-pressed="false">Clair</button><button type="button" data-mode="dark" aria-pressed="false">Sombre</button><button type="button" data-mode="both" aria-pressed="false">Les deux</button></div>
+</div>
+<main id="root"></main>
+</div>
+<script>
+(function () {
+'use strict';
+let uid = 0;
+const I = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const L = (w, c) => `<b${c ? ` class="${c}"` : ''} style="width:${w}%"></b>`;
+const Ls = ws => ws.map(w => L(w)).join('');
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+
+/* ---------- paper pages ---------- */
+function pg(k, cls, n) {
+  k = k || 'letter';
+  let h = '';
+  if (k === 'letter') h = `<div class="r"><i class="logo"></i><div class="c">${Ls([50, 40, 46])}</div></div><div class="sp"></div>${L(56, 'h')}${Ls([96, 92, 98, 88, 94, 62])}<div class="sp"></div>${Ls([95, 90, 97, 74])}<div class="sp"></div>${L(30)}<i class="sig"></i>`;
+  else if (k === 'invoice') h = `<div class="r"><i class="logo" style="background:#c0612b"></i><div class="c">${L(55, 'h')}${Ls([40, 36])}</div></div><div class="sp"></div>${Ls([40, 34])}<div class="sp"></div><div class="tbl">${[80, 0, 70, 0, 86, 0, 60, 0].map(w => w ? L(w) : L(100)).join('')}</div><div class="tot">${Ls([70, 90])}</div><i class="stamp"></i>`;
+  else if (k === 'pdf') h = `<div class="band"></div>${L(70, 'h')}${L(40)}<div class="sp"></div><div class="cols"><div>${Ls([100, 96, 98, 90, 100, 70, 96, 92, 98, 60])}</div><div>${Ls([98, 100, 92, 96, 60, 100, 94, 88, 96, 80])}</div></div>`;
+  else if (k === 'health') h = `<div class="band" style="background:#d98c2b"></div>${L(60, 'h')}<div class="r"><i class="foto"></i><div class="c" style="align-items:flex-start">${Ls([90, 70, 80, 60])}</div></div><div class="sp"></div><div class="box">${Ls([90, 70])}</div><div class="box">${Ls([84, 60])}</div>`;
+  else if (k === 'form') h = `${L(50, 'h')}<div class="sp"></div><div class="box">${Ls([60, 90])}</div><div class="box">${Ls([70, 80, 50])}</div><div class="box">${Ls([88, 40])}</div><div class="sp"></div>${L(30)}<i class="sig"></i>`;
+  return `<div class="pg ${k} ${cls || ''}"><div class="pi">${h}</div>${n ? `<span class="pn">${n}</span>` : ''}</div>`;
+}
+function spg(k, cls) {
+  return `<div class="pgbox">${pg(k, cls)}</div>`;
+}
+
+/* ---------- invented documents ---------- */
+const D = [
+  { t: `Bail de l’appartement`, n: 4, k: 'letter', x: `Entre les soussignés : Mme Durand, bailleresse, et M. Martin, locataire, il a été convenu ce qui suit…`, tags: ['Maison'] },
+  { t: `Facture du plombier`, n: 1, k: 'invoice', x: `Facture n° 2026-118 · remplacement du mitigeur · 184,00 € TTC`, tags: ['Factures'], rem: `ven. 9:00` },
+  { t: `Contrat d’assurance`, n: 12, k: 'pdf', pdf: 1, x: `Conditions générales. Article 1 : objet du contrat. Le présent contrat garantit…`, tags: ['Maison'] },
+  { t: `Carnet de santé de Moka`, n: 3, k: 'health', x: `Vaccin typhus-coryza fait le 12 mars, rappel dans un an.`, tags: [], col: 'n-sage', body: 1 },
+  { t: `Devis toiture`, n: 2, k: 'form', x: `Devis n° D-4471 · réfection partielle de la toiture · valable 3 mois`, tags: ['Maison', 'Factures'] },
+  { t: `Notice du lave-linge`, n: 32, k: 'pdf', pdf: 1, x: `Consignes de sécurité. Installation. Choix du programme.`, tags: [] },
+];
+const bg = d => d.col ? ` style="background:var(--${d.col})"` : '';
+const pdfb = d => d.pdf ? `<span class="pdfb">PDF</span>` : '';
+const plural = n => `${n} page${n > 1 ? 's' : ''}`;
+
+/* ---------- mobile parts ---------- */
+const SB = `<div class="sb"><span>10:24</span><i></i></div>`;
+const P = (inner, o) => { o = o || {}; return `<div class="app __T__"><div class="phone${o.cam ? ' cam' : ''}">${SB}<div class="scr${o.dk ? ' dark-ui' : ''}">${inner}</div><div class="gest"></div></div></div>`; };
+const ib = (n, c) => `<span class="ib${c ? ' ' + c : ''}">${I(n)}</span>`;
+const tb = (title, left, right, bar) => `<div class="tbar${bar ? ' barc' : ''}">${ib(left || 'arrow_back')}<span class="tt">${title || ''}</span>${(right || []).map(r => ib(r)).join('')}</div>`;
+const mtags = d => d.tags.length ? `<div class="mtags">${d.tags.map(t => `<span class="mtag">${t}</span>`).join('')}</div>` : '';
+const mmeta = d => d.rem ? `<div class="mmeta"><span>${I('notifications', 'xs')}${d.rem}</span></div>` : '';
+const mA = d => `<article class="mcard"${bg(d)}><div class="crop">${pg(d.k)}<span class="cnt">${I('description', 'xs')}${d.n}</span>${pdfb(d)}</div><div class="mc"><p class="mt">${d.t}</p><p class="mx${d.body ? '' : ' dim'}">${d.x}</p>${mtags(d)}${mmeta(d)}</div></article>`;
+const mB = d => `<article class="mcard"${bg(d)}><div class="stackw"><div class="stack">${pg(d.k)}</div><span class="cnt">${d.n} p.</span>${pdfb(d)}</div><div class="mc"><p class="mt">${d.t}</p>${mtags(d)}${mmeta(d)}</div></article>`;
+const mC = d => `<article class="mcard"${bg(d)}><div class="mc"><div class="mhead"><span class="tile">${I(d.pdf ? 'picture_as_pdf' : 'document_scanner', 'sm')}</span>${plural(d.n)}${d.pdf ? ' · PDF' : ''}</div><p class="mt">${d.t}</p><p class="mx${d.body ? '' : ' dim'}">${d.x}</p>${mtags(d)}${mmeta(d)}</div></article>`;
+const segm = on => `<div class="segm">${['Notes', 'Listes', 'Documents'].map((s, i) => `<span${i === on ? ' class="on"' : ''}>${s}</span>`).join('')}</div>`;
+const fchips = `<div class="fchips"><span class="fchip">${I('notifications', 'sm')}Rappels</span><span class="fchip">${I('archive', 'sm')}Archives</span><span class="fchip">${I('label', 'sm')}Maison</span><span class="fchip">${I('label', 'sm')}Factures</span></div>`;
+const home = (cf, fab) => P(`<div class="scroll"><div class="lt">Notes</div><div class="sbar">${I('search')}<span>Rechercher dans les notes</span>${ib('more_vert')}</div>${segm(2)}${fchips}<div class="mgrid">${D.map(cf).join('')}</div></div>${fab || `<div class="fab">${I('document_scanner')}Scanner</div>`}`);
+
+const scene = (det, hold) => `<div class="scene"><div class="sheet${det ? ' det' : ''}${hold ? ' hold' : ''}">${pg('letter', 'raw')}</div></div>`;
+const camA = P(`<div style="flex:1;position:relative">${scene(1)}<div class="camtop"><span class="cib">${I('close')}</span><span class="tt">Bail de l’appartement</span><span class="cib">${I('flash_on')}</span></div><div class="camhint" style="bottom:104px">${I('check_circle', 'sm')}Page détectée</div><div style="position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;z-index:2"><span class="shutter"></span></div></div><div class="cambar"><div class="lastp">${pg('letter')}<span class="n">3</span></div><span class="btn o s">${I('add_photo_alternate', 'sm')}Importer</span><span style="flex:1"></span><span class="btn f s">${I('check', 'sm')}Terminer</span></div>`, { cam: 1 });
+const camB = P(`<div style="flex:1;position:relative">${scene(1, 1)}<div class="camtop"><span class="cib">${I('close')}</span><span class="tt"></span><span class="btn s" style="background:#fff;color:#111;height:34px">${I('auto_fix', 'sm')}Auto</span><span class="cib">${I('flash_on')}</span></div><div class="camhint" style="top:62px">Ne bougez plus…</div></div><div class="strip">${rep(2, i => `<div class="s">${pg(i ? 'invoice' : 'letter')}</div>`)}<div class="s" style="position:relative">${pg('letter', 'raw')}<div class="ov"><span class="spin" style="width:16px;height:16px;border-width:2px"></span></div></div></div><div class="cambar" style="justify-content:space-between"><span class="cib">${I('add_photo_alternate')}</span><span class="shutter ring"></span><span class="btn f s">Terminer · 3</span></div>`, { cam: 1 });
+const camC = P(`<div style="flex:1;position:relative">${scene(1)}<div class="camtop"><span class="cib">${I('close')}</span><span class="tt"></span><span class="cib">${I('add_photo_alternate')}</span><span class="cib">${I('flash_on')}</span></div><div class="camhint" style="top:60px">Placez la page dans le cadre</div><div class="camfloat"><div class="fan">${pg('invoice')}${pg('letter')}<span class="n">3</span></div><span class="shutter"></span><span class="okb">${I('check', 'lg')}</span></div></div>`, { cam: 1 });
+
+function cropSvg(mode, meet) {
+  const id = 'c' + (++uid);
+  const Pp = [[52, 84], [252, 66], [268, 366], [40, 388]];
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  let lines = '';
+  for (let i = 0; i < 16; i++) {
+    if (i === 3 || i === 9) continue;
+    const t = .12 + i * .047, l = lerp(Pp[0], Pp[3], t), r = lerp(Pp[1], Pp[2], t), a = lerp(l, r, .1), b = lerp(l, r, i % 5 === 4 ? .6 : .9);
+    lines += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+  }
+  const pts = Pp.map(p => p.join(',')).join(' ');
+  const Q = [[55, 87], [250, 69], [265, 363], [62, 372]];
+  const qpts = Q.map(p => p.join(',')).join(' ');
+  const handles = Q.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === 3 ? 11 : 8}" fill="#fff" stroke="#5ce0b0" stroke-width="3"/>`).join('');
+  const mids = mode === 'corner' ? Q.map((p, i) => { const m = lerp(p, Q[(i + 1) % 4], .5); return `<rect x="${m[0] - 7}" y="${m[1] - 7}" width="14" height="14" rx="4" fill="#fff" stroke="#5ce0b0" stroke-width="2.5"/>`; }).join('') : '';
+  const Lp = mode === 'corner' ? { cx: 236, cy: 62, r: 50 } : { cx: 96, cy: 290, r: 50 };
+  const f = Q[3], s = 2.6, tr = `translate(${Lp.cx} ${Lp.cy}) scale(${s}) translate(${-f[0]} ${-f[1]})`;
+  return `<svg viewBox="0 0 300 440" preserveAspectRatio="${meet ? 'xMidYMid meet' : 'xMidYMid slice'}" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><defs><linearGradient id="${id}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a50"/><stop offset="1" stop-color="#3b2b20"/></linearGradient><clipPath id="${id}l"><circle cx="${Lp.cx}" cy="${Lp.cy}" r="${Lp.r}"/></clipPath></defs><g id="${id}s"><rect width="300" height="440" fill="url(#${id}w)"/><polygon points="${pts}" fill="#efe9de"/><g stroke="#4a4a50" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round">${lines}</g></g><polygon points="${qpts}" fill="#5ce0b01a" stroke="#5ce0b0" stroke-width="2.5"/>${mids}${handles}<g clip-path="url(#${id}l)"><rect x="${Lp.cx - Lp.r}" y="${Lp.cy - Lp.r}" width="${2 * Lp.r}" height="${2 * Lp.r}" fill="#222"/><use href="#${id}s" transform="${tr}"/><polygon points="${qpts}" fill="none" stroke="#5ce0b0" stroke-width="1" transform="${tr}"/></g><circle cx="${Lp.cx}" cy="${Lp.cy}" r="${Lp.r}" fill="none" stroke="#fff" stroke-width="3"/><path d="M${Lp.cx - 9} ${Lp.cy}h18M${Lp.cx} ${Lp.cy - 9}v18" stroke="#fff" stroke-width="1.5"/></svg>`;
+}
+const cropA = P(`${tb('Recadrer la page 3', 'close', ['rotate_cw'])}<div style="flex:1;position:relative">${cropSvg('finger')}</div><div class="actbar" style="background:#111113"><span class="btn t" style="color:#5ce0b0">Image entière</span><span style="flex:1"></span><span class="btn f" style="background:#5ce0b0;color:#042a1d">${I('check', 'sm')}Appliquer</span></div>`, { dk: 1 });
+const cropB = P(`${tb('Recadrer la page 3', 'close', [])}<div style="flex:1;position:relative">${cropSvg('corner')}</div><div class="tools" style="padding-top:10px">${['rotate_ccw|Pivoter', 'rotate_cw|Pivoter', 'document_scanner|Détecter', 'crop|Image entière'].map(t => { const [a, b] = t.split('|'); return `<div class="tool">${I(a)}${b}</div>`; }).join('')}</div><div class="actbar"><span class="btn o grow">Annuler</span><span class="btn f grow" style="background:#5ce0b0;color:#042a1d">Appliquer</span></div>`, { dk: 1 });
+
+const tool = (a, b) => `<div class="tool">${I(a)}${b}</div>`;
+const tools5 = `<div class="tools">${tool('rotate_ccw', 'Gauche')}${tool('rotate_cw', 'Droite')}${tool('crop', 'Recadrer')}${tool('auto_fix', 'Couleur')}${tool('delete', 'Supprimer')}</div>`;
+const KINDS = ['letter', 'invoice', 'letter', 'form'];
+const revA = P(`${tb('Nouveau document', 'close', ['more_vert'])}<div class="stage"><span class="cntp">2 / 3</span>${spg('invoice')}</div>${tools5}<div class="thstrip">${rep(3, i => `<div class="t${i === 1 ? ' sel' : ''}">${pg(KINDS[i])}${i + 1}</div>`)}<span class="addt">${I('add')}</span></div><div class="actbar"><span class="btn o grow">${I('photo_camera', 'sm')}Scanner encore</span><span class="btn f grow">${I('check', 'sm')}Enregistrer</span></div>`);
+const revB = P(`${tb('Nouveau document · 3 pages', 'close', ['more_vert'])}<p class="muted" style="font-size:12.5px;padding:0 18px 12px">Touchez une page pour la retoucher, maintenez-la pour la déplacer.</p><div class="scroll"><div class="pgrid">${rep(3, i => `<div class="pcell${i === 2 ? ' lift' : ''}"><div class="pw">${pg(KINDS[i])}</div>${i + 1}</div>`)}<div class="pcell"><div class="addtile">${I('photo_camera')}Scanner encore</div></div></div></div><div class="actbar"><span class="btn o grow">${I('add_photo_alternate', 'sm')}Importer</span><span class="btn f grow">${I('check', 'sm')}Enregistrer</span></div>`);
+const fopt = (cls, label, on) => `<div class="fopt${on ? ' on' : ''}"><div class="pw">${pg('invoice', cls)}</div>${label}</div>`;
+const revC = P(`${tb('2 sur 3', 'close', ['rotate_cw', 'crop', 'delete'])}<div class="stage">${spg('invoice')}</div><div style="display:flex;justify-content:center;gap:5px;padding:8px 0 2px"><span class="dot"></span><span class="dot on"></span><span class="dot"></span></div><div class="fchoice" style="justify-content:center">${fopt('', 'Auto', 1)}${fopt('', 'Couleur')}${fopt('gray', 'Gris')}${fopt('bw', 'N&amp;B')}</div><div class="actbar"><span class="btn o grow">${I('add', 'sm')}Ajouter</span><span class="btn f grow">${I('check', 'sm')}Enregistrer</span></div>`);
+
+const edTop = tb('', 'arrow_back', ['keep', 'share', 'more_vert'], 1);
+const edBottom = `<div class="bbar"><span class="ib">${I('add_circle')}</span><span class="ib">${I('palette')}</span><span class="gap"></span><span class="ib">${I('undo')}</span><span class="ib dis">${I('redo')}</span></div>`;
+const edHead = `<div class="edh"><p class="edt">Bail de l’appartement</p><div style="display:flex;gap:6px"><span class="lchip">Maison</span></div><p class="edb">Signé le 3 octobre. Dépôt de garantie : 1 200 €, à récupérer à la sortie.</p></div>`;
+const cells = (n, extra) => rep(n, i => `<div class="pcell"><div class="pw">${pg(i ? 'letter' : 'letter')}${extra ? extra(i) : ''}</div>${i + 1}</div>`);
+const edA = P(`${edTop}<div class="scroll">${edHead}<div class="secrow"><span class="cap">Pages · 4</span></div><div class="pgrid">${cells(4)}<div class="pcell"><div class="addtile">${I('add')}Ajouter</div></div></div></div>${edBottom}`);
+const edBIn = `${edTop}<div class="scroll"><div class="carousel">${pg('letter')}${pg('letter')}</div><div style="display:flex;align-items:center;gap:8px;padding:8px 18px 2px"><span class="muted" style="font-size:12px;flex:1">1 / 4</span><span class="btn t s">${I('add', 'sm')}Ajouter des pages</span></div>${edHead}<div class="row" style="margin-top:6px;border-top:1px solid var(--line)">${I('text_snippet')}<div class="rt"><b>Texte reconnu des pages</b><span>4 pages · français</span></div>${I('keyboard_arrow_down')}</div></div>${edBottom}`;
+const edB = P(edBIn);
+const edC = P(`${edTop}<div class="scroll"><div class="edh"><p class="edt">Bail de l’appartement</p></div><div class="seg3" style="margin:12px 18px 14px"><span class="on">Pages · 4</span><span>Texte</span></div><div class="pgrid c3">${cells(4)}<div class="pcell"><div class="addtile">${I('add')}</div></div></div></div>${edBottom}`);
+const edD = P(`${tb('Page 2 sur 4', 'arrow_back', ['share', 'more_vert'])}<div class="stage">${spg('letter')}</div>${tools5}<div class="ocrp"><div class="oh">${I('text_snippet', 'sm')}<b>Texte reconnu</b><span class="btn t s">${I('content_copy', 'sm')}Copier</span></div><p>Article 3 · Durée du bail. Le présent bail est consenti pour une durée de trois ans à compter du 1er octobre 2026…</p><p class="faint" style="font-size:11.5px">Français · reconnu le 21 nov.</p></div>`);
+const sheetRow = (ic, t, s) => `<div class="row">${I(ic)}<div class="rt"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div></div>`;
+const edE = P(`${edTop}<div class="scroll">${edHead}<div class="secrow"><span class="cap">Pages · 4</span></div><div class="pgrid">${cells(4)}</div></div>${edBottom}<div class="scrim"></div><div class="sheetm"><div class="hdl"></div><h5>Ajouter des pages</h5>${sheetRow('photo_camera', 'Scanner', 'Avec l’appareil photo')}${sheetRow('image', 'Images de la galerie', 'Une page par image')}${sheetRow('picture_as_pdf', 'Fichier PDF', 'Gardé tel quel, texte et liens compris')}</div>`);
+
+const expA = P(`${edTop}<div class="scroll">${edHead}<div class="secrow"><span class="cap">Pages · 4</span></div><div class="pgrid">${cells(4)}</div></div>${edBottom}<div class="scrim"></div><div class="sheetm"><div class="hdl"></div><h5>Exporter en PDF</h5><div style="padding:0 20px 8px;display:flex;flex-direction:column;gap:8px"><span class="cap">Qualité</span><div class="seg3"><span>Basse</span><span class="on">Équilibrée</span><span>Haute</span></div><span class="muted" style="font-size:12px">≈ 2,4 Mo pour 4 pages · texte reconnu inclus</span></div>${sheetRow('share', 'Partager')}${sheetRow('folder', 'Enregistrer dans un dossier')}${sheetRow('open_in_new', 'Ouvrir avec une autre app')}<div style="height:1px;background:var(--line);margin:4px 18px"></div>${sheetRow('image', 'Exporter les pages en JPEG', '4 images, même qualité')}</div>`);
+const qrow = (t, s, on) => `<div class="row" style="min-height:48px;padding:6px 18px"><span class="rb${on ? ' on' : ''}"></span><div class="rt"><b>${t}</b><span>${s}</span></div></div>`;
+const expB = P(`${tb('Exporter', 'arrow_back')}<div class="scroll" style="display:flex;flex-direction:column;gap:12px;padding:4px 0 0"><div style="margin:0 16px;background:var(--surface);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center"><div style="width:52px">${pg('letter')}</div><div style="display:flex;flex-direction:column;gap:2px;font-size:12.5px"><b style="font-size:14px">Bail de l’appartement</b><span class="muted">4 pages · texte reconnu inclus</span><span class="muted">≈ 2,4 Mo</span></div></div><div style="margin:0 16px" class="fld"><small>Nom du fichier</small><span>Bail de l’appartement.pdf</span></div><div style="padding:0 16px;display:flex;flex-direction:column;gap:8px"><span class="cap">Format</span><div class="seg3"><span class="on">PDF</span><span>Images JPEG</span></div><span class="cap" style="margin-top:4px">Qualité</span></div>${qrow('Basse', 'Pour l’e-mail · ≈ 0,6 Mo')}${qrow('Équilibrée', 'Par défaut · ≈ 2,4 Mo', 1)}${qrow('Haute', 'Toute la netteté du scan · ≈ 7,9 Mo')}</div><div class="actbar" style="flex-wrap:wrap"><span class="btn f grow">${I('share', 'sm')}Partager</span><span class="btn o grow">${I('folder', 'sm')}Enregistrer</span><span class="btn t" style="width:100%">${I('open_in_new', 'sm')}Ouvrir avec une autre app</span></div>`);
+
+const lrow = (name, right, sub) => `<div class="row" style="min-height:50px">${I('translate')}<div class="rt"><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div>${right}</div>`;
+const intro = `<p class="muted" style="font-size:12.5px;line-height:18px;padding:0 18px 6px">Le texte est reconnu sur le téléphone, hors ligne. Les autres langues se téléchargent à la demande.</p>`;
+const lngA = P(`${tb('Langues de reconnaissance', 'arrow_back')}<div class="scroll">${intro}<p class="cap" style="padding:10px 18px 2px">Dans l’app</p>${lrow('Français', `<span style="color:var(--accent)">${I('check_circle')}</span>`, 'Incluse')}${lrow('Anglais', `<span style="color:var(--accent)">${I('check_circle')}</span>`, 'Incluse')}<p class="cap" style="padding:10px 18px 2px">Téléchargées</p>${lrow('Allemand', ib('more_vert'), '1,6 Mo')}<p class="cap" style="padding:10px 18px 2px">À télécharger</p>${lrow('Espagnol', ib('download'), '2,1 Mo')}<div class="row" style="min-height:50px">${I('translate')}<div class="rt"><b>Italien</b><span>0,9 sur 2,0 Mo</span><div class="prog"><i style="width:45%"></i></div></div>${ib('close')}</div>${lrow('Néerlandais', ib('download'), '1,9 Mo')}${lrow('Portugais', ib('download'), '2,0 Mo')}</div>`);
+const ring = p => `<span style="width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--accent) ${p}%,var(--high) 0);display:inline-flex;align-items:center;justify-content:center;flex:none"><span style="width:20px;height:20px;border-radius:50%;background:var(--bg);font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center">${p}</span></span>`;
+const crow = (on, name, sub, right) => `<div class="row" style="min-height:50px"><span class="cb${on ? ' on' : ''}">${on ? I('check', 'xs') : ''}</span><div class="rt"><b>${name}</b><span>${sub}</span></div>${right || ''}</div>`;
+const lngB = P(`${tb('Langues de reconnaissance', 'arrow_back')}<div class="scroll"><div class="sbar" style="margin:2px 14px 10px">${I('search')}<span>Rechercher une langue</span></div><p class="muted" style="font-size:12.5px;line-height:18px;padding:0 18px 6px">Les langues cochées servent à reconnaître le texte. Chaque langue de plus ralentit un peu la reconnaissance.</p>${crow(1, 'Français', 'Incluse dans l’app')}${crow(1, 'Anglais', 'Incluse dans l’app')}${crow(1, 'Allemand', 'Téléchargée · 1,6 Mo', ib('delete'))}${crow(0, 'Italien', 'Téléchargement…', ring(45))}${crow(0, 'Espagnol', '2,1 Mo', `<span class="btn o s">${I('download', 'sm')}Télécharger</span>`)}${crow(0, 'Néerlandais', '1,9 Mo', `<span class="btn o s">${I('download', 'sm')}Télécharger</span>`)}</div>`);
+
+const srow = (t, s, r) => `<div class="row" style="min-height:58px"><div class="rt"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div>${r || ''}</div>`;
+const setCtx = `<p class="cap" style="padding:8px 18px 2px">Apparence</p>${srow('Thème', 'Selon le système')}${srow('Taille du texte', 'Moyenne')}`;
+const qdlg = `<div class="scrim"></div><div class="dialog"><h5>Qualité d’export par défaut</h5>${qrow('Basse', 'Légère, pour l’e-mail · ≈ 150 Ko par page')}${qrow('Équilibrée', 'Nette à l’écran · ≈ 600 Ko par page', 1)}${qrow('Haute', 'Toute la netteté du scan · ≈ 2 Mo par page')}<div class="dact"><span class="btn t">Annuler</span><span class="btn t">OK</span></div></div>`;
+const setA = P(`${tb('Réglages', 'arrow_back')}<div class="scroll">${setCtx}<p class="cap" style="padding:14px 18px 2px">Documents</p>${srow('Qualité d’export par défaut', 'Équilibrée')}${srow('Langues de reconnaissance du texte', 'Français, anglais, allemand')}</div>${qdlg}`);
+const setB = P(`${tb('Réglages', 'arrow_back')}<div class="scroll">${setCtx}<p class="cap" style="padding:14px 18px 2px">Documents</p><div style="padding:8px 18px 10px;display:flex;flex-direction:column;gap:8px"><b style="font-size:14.5px;font-weight:500">Qualité d’export par défaut</b><div class="seg3"><span>Basse</span><span class="on">Équilibrée</span><span>Haute</span></div><span class="muted" style="font-size:12.5px">Nette à l’écran. Un document de 4 pages fait environ 2,4 Mo.</span></div>${srow('Demander à chaque export', 'Sinon, la qualité ci-dessus est utilisée', '<span class="sw"></span>')}${srow('Langues de reconnaissance du texte', 'Français, anglais, allemand')}</div>`);
+
+/* states, mobile */
+const stEmpty = P(`${edTop}<div class="scroll"><div class="edh"><p class="edt ph">Titre</p><p class="edb ph">Texte</p></div><div style="margin:22px 18px;border:1.5px dashed var(--line-strong);border-radius:18px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--ink-2)">${I('document_scanner', 'xl')}<b style="color:var(--ink);font-size:15px">Aucune page</b><span style="font-size:12.5px">Scannez des papiers, ou importez des images et des PDF.</span><div style="display:flex;gap:8px;margin-top:4px"><span class="btn f s">${I('photo_camera', 'sm')}Scanner</span><span class="btn o s">Importer</span></div></div></div>${edBottom}`);
+const stPdf = P(`${edTop}<div class="scroll"><div class="edh"><p class="edt">Contrat d’assurance</p><div style="display:flex;gap:6px"><span class="lchip">Maison</span></div><p class="edb">Reçu par courrier le 2 novembre.</p></div><div class="secrow"><span class="cap">Pages · 13</span></div><div class="pdfblock"><div class="ph">${I('picture_as_pdf', 'sm')}<span>contrat-assurance.pdf · 12 pages</span>${I('more_vert', 'sm')}</div><div class="pr">${rep(3, () => pg('pdf'))}<div class="more">+9</div></div></div><p class="cap" style="padding:14px 18px 8px">Pages scannées</p><div class="pgrid c3">${rep(1, () => `<div class="pcell"><div class="pw">${pg('form')}</div>13</div>`)}<div class="pcell"><div class="addtile">${I('add')}</div></div></div></div>${edBottom}`);
+const indA = P(`${edTop}<div class="scroll"><div class="edh"><p class="edt">Facture du plombier</p></div><div class="banner a"><span class="spin ac" style="width:18px;height:18px;border-width:2.5px;flex:none;margin-top:1px"></span><div style="flex:1"><b>Reconnaissance du texte</b>Page 2 sur 3</div><span style="font-weight:700">Annuler</span></div><div class="secrow"><span class="cap">Pages · 4</span></div><div class="pgrid">${rep(4, i => `<div class="pcell"><div class="pw">${pg(i === 3 ? 'letter' : 'invoice', i === 3 ? 'raw' : '')}${i === 3 ? `<div class="ov"><span class="spin"></span>Traitement…</div>` : ''}${i === 0 ? `<span class="badge w">${I('replay', 'xs')}</span>` : ''}</div>${i + 1}</div>`)}</div></div>${edBottom}`);
+const capLine = (ic, t, c) => `<span style="display:inline-flex;gap:4px;align-items:center;font-size:11px;font-weight:600;color:${c}">${ic}${t}</span>`;
+const indB = P(`${edTop}<div class="scroll"><div class="edh"><p class="edt">Facture du plombier</p></div><div class="secrow"><span class="cap">Pages · 4</span><span class="muted" style="font-size:11.5px">Texte : 2 sur 3</span></div><div style="margin:-4px 18px 10px" class="prog"><i style="width:55%"></i></div><div class="pgrid">${rep(4, i => `<div class="pcell"><div class="pw">${pg(i === 3 ? 'letter' : 'invoice', i === 3 ? 'raw' : '')}</div>${i === 3 ? capLine(`<span class="spin ac" style="width:11px;height:11px;border-width:2px"></span>`, '4 · traitement…', 'var(--ink-2)') : i === 0 ? capLine(I('replay', 'xs'), '1 · texte à refaire', 'var(--warning)') : i === 1 ? capLine(`<span class="spin ac" style="width:11px;height:11px;border-width:2px"></span>`, '2 · lecture du texte', 'var(--ink-2)') : (i + 1)}</div>`)}</div></div>${edBottom}`);
+const stHidden = P(`${tb('Notes masquées', 'arrow_back', ['search', 'lock'])}${segm(2)}<div class="scroll" style="padding-top:8px"><div class="mgrid">${[D[3], D[1]].map(mA).join('')}</div></div><div class="fab">${I('document_scanner')}Scanner</div>`);
+const stCam = P(`<div style="flex:1;position:relative;display:flex;flex-direction:column;background:#111113;color:#f5f5f7"><div class="camtop" style="position:static"><span class="cib">${I('close')}</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center">${I('photo_camera', 'xl')}<b style="font-size:17px">Pas d’accès à l’appareil photo</b><span style="color:#b4b4bd;font-size:13px;line-height:19px">Notes en a besoin pour scanner. Les photos restent sur ce téléphone.</span><span class="btn f" style="background:#5ce0b0;color:#042a1d;margin-top:6px">Autoriser l’accès</span><span class="btn t" style="color:#5ce0b0">Importer des images à la place</span></div></div>`, { cam: 1 });
+const stLang = P(`${tb('Langues de reconnaissance', 'arrow_back')}<div class="scroll">${intro}<p class="cap" style="padding:10px 18px 2px">À télécharger</p><div class="row" style="align-items:flex-start"><span style="color:var(--danger);margin-top:2px">${I('error')}</span><div class="rt"><b>Espagnol</b><span style="color:var(--danger)">Échec du téléchargement. Vérifiez la connexion, puis réessayez.</span></div><span class="btn o s">Réessayer</span></div>${lrow('Néerlandais', ib('download'), '1,9 Mo')}${lrow('Portugais', ib('download'), '2,0 Mo')}</div><div class="snack"><span>Espagnol n’a pas pu être téléchargé</span><b>Réessayer</b></div>`);
+const devCard = (warn) => `<div style="margin:6px 14px 0;background:var(--surface);border-radius:18px;padding:12px 0 10px">${`<div class="row" style="min-height:48px;padding-top:2px"><span style="width:38px;height:38px;border-radius:12px;background:var(--high);display:flex;align-items:center;justify-content:center">${I('devices')}</span><div class="rt"><b>PC de bureau</b><span style="color:var(--warning)">Synchronisation arrêtée</span></div></div>`}<div class="banner w" style="margin:4px 12px 0">${I('warning', 'sm')}<div style="flex:1"><b>${warn ? 'Mettez à jour Notes sur ce téléphone' : 'Mettez à jour Notes sur le PC'}</b>${warn ? 'Le PC utilise une version plus récente, qui connaît les documents.' : 'Le PC utilise une version plus ancienne, qui ne connaît pas encore les documents.'} Rien n’est perdu : la synchronisation reprendra après la mise à jour.</div></div></div>`;
+const stDev = w => P(`${tb('Appareils', 'arrow_back', ['add'])}<div class="scroll"><p class="cap" style="padding:8px 18px 2px">Appareils appairés</p>${devCard(w)}<p class="muted" style="font-size:12.5px;padding:14px 18px">Ce téléphone se synchronise avec les appareils appairés du réseau local, sans serveur.</p></div>`);
+
+/* ---------- desktop parts ---------- */
+const W = (side, inner, o) => { o = o || {}; return `<div class="winwrap" data-w="${o.narrow ? 780 : 1280}"><div class="app __T__ win${o.narrow ? ' narrow' : ''}"><div class="titlebar">Notes</div><div class="body">${side}<div class="content${o.solo ? ' solo' : ''}">${inner}</div>${o.over || ''}</div></div></div>`; };
+function side(active, o) {
+  o = o || {};
+  const nav = (ic, t, c, key) => `<div class="nav${key === active ? ' on' : ''}${o.drop && o.drop === key ? ' drop' : ''}" title="${t}">${I(ic)}${o.fold ? '' : t}${c != null && !o.fold ? `<span class="count">${c}</span>` : ''}</div>`;
+  const labels = o.fold ? '' : `<div class="grp"><div class="lblhead"><p class="cap" style="flex:1">Étiquettes</p></div>${nav('label', 'Travail', 3, 'l1')}${nav('label', 'Maison', 5, 'l2')}${nav('label', 'Factures', 2, 'l3')}</div>`;
+  const dev = o.fold ? `<div class="nav dev" title="Pixel 7">${I('mobile', 'sm')}</div>` : `<div class="nav dev${o.devWarn ? ' warn' : ''}">${I('mobile', 'sm')}Pixel 7<span class="state">${o.devWarn ? 'À mettre à jour' : 'À jour'}</span></div>`;
+  return `<nav class="side${o.fold ? ' fold' : ''}"><div class="grp">${nav('sticky_note_2', 'Notes', 12, 'notes')}${nav('checklist', 'Listes', 3, 'lists')}${nav('description', 'Documents', 6, 'docs')}${nav('notifications', 'Rappels', 2, 'rem')}</div>${labels}<div class="grp" style="margin-top:auto">${nav('archive', 'Archives', null, 'arch')}${nav('delete', 'Corbeille', null, 'bin')}${nav('visibility_off', 'Notes masquées', null, 'hidden')}${nav('settings', 'Paramètres', null, 'settings')}<div class="sep"></div>${dev}</div></nav>`;
+}
+const tags = d => d.tags.length ? `<div class="tags">${d.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>` : '';
+const dmeta = d => d.rem ? `<div class="meta"><span class="pill">${I('notifications', 'sm')}${d.rem}</span></div>` : '';
+const cA = (d, i) => `<article class="card${i === 0 ? ' sel' : ''}"${bg(d)}><div class="thumbs">${pg(d.k)}<span class="cnt">${I('description', 'xs')}${d.n}</span>${pdfb(d)}</div><div class="ct">${d.t}</div><p class="cx${d.body ? '' : ' dim'}">${d.x}</p>${tags(d)}${dmeta(d)}</article>`;
+const cB = d => `<article class="card"${bg(d)}><div class="cport"><div class="stack">${pg(d.k)}</div><span class="cnt">${d.n} p.</span>${pdfb(d)}</div><div class="ct">${d.t}</div>${tags(d)}${dmeta(d)}</article>`;
+const cC = d => `<article class="crow"${bg(d)}><div class="pgw">${pg(d.k)}</div><div class="ri"><div class="ct">${d.t}</div><div class="cx">${d.x}</div>${tags(d)}</div><div class="rm"><span>${plural(d.n)}</span>${d.pdf ? '<span class="tag">PDF</span>' : ''}${d.rem ? `<span>${I('notifications', 'xs')}</span>` : ''}</div></article>`;
+function column(cf, view, o) {
+  o = o || {};
+  const docs = o.docs || D;
+  return `<section class="list"><div class="lhead"><div class="l1"><h1>${o.title || 'Documents'}</h1>${o.btn != null ? o.btn : `<span class="dbtn f">${I('upload')}Importer…</span>`}</div><div style="display:flex;align-items:center;gap:6px"><div class="search">${I('search')}<span>${o.search || 'Rechercher dans les documents'}</span></div><div class="dseg"><span class="${view !== 'rows' ? 'on' : ''}">${I('grid_view', 'sm')}</span><span class="${view === 'rows' ? 'on' : ''}">${I('view_agenda', 'sm')}</span></div><span class="dib">${I('sort')}</span></div></div><div class="lscroll">${o.nopin ? '' : `<p class="cap lcap">${I('keep', 'sm')}Épinglés</p><div class="cards ${view}">${cf(docs[0], 0)}</div><p class="cap lcap" style="padding-top:22px">${I('description', 'sm')}Autres</p>`}<div class="cards ${view}">${docs.slice(o.nopin ? 0 : 1).map((d, i) => cf(d, i + 1)).join('')}</div></div></section>`;
+}
+const tabsH = (list) => `<div class="tabs">${list.map(t => `<div class="tab${t.on ? ' on' : ''}${t.drop ? ' dropt' : ''}">${I(t.ic, 'sm')}<span>${t.t}</span>${I('close', 'sm')}</div>`).join('')}</div>`;
+const TABS = [{ t: 'Bail de l’appartement', ic: 'description', on: 1 }, { t: 'Réunion d’équipe', ic: 'sticky_note_2' }];
+const vbar = o => { o = o || {}; const pd = o.pdfSel ? ' dis' : ''; return `<div class="edbar"><span class="dib">${I('undo')}</span><span class="dib dis">${I('redo')}</span><span class="vsep"></span><span class="dib${pd}" title="Pivoter à gauche">${I('rotate_ccw')}</span><span class="dib${pd}">${I('rotate_cw')}</span><span class="dib${pd}">${I('crop')}</span><span class="dib${pd}">${I('auto_fix')}</span><span class="dib">${I('delete')}</span><span style="flex:1"></span>${o.compact ? '' : `<span class="dib on">${I('keep_fill')}</span><span class="dib">${I('notifications')}</span><span class="dib">${I('palette')}</span><span class="vsep"></span>`}<span class="dib">${I('open_in_new')}</span><span class="dbtn o s">${I('download', 'sm')}Exporter en PDF${o.split ? I('keyboard_arrow_down', 'sm') : ''}</span><span class="dib">${I('more_vert')}</span></div>`; };
+const pane = (tabs, bar, body, extra) => `<main class="pane">${tabsH(tabs)}${bar}${body}${extra || ''}</main>`;
+const vhead = (title, sub, chips) => `<div class="vhead"><div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0"><div class="ttl">${title}</div><div style="display:flex;gap:6px;align-items:center">${(chips || ['Maison']).map(c => `<span class="dchip">${c}</span>`).join('')}<span class="dchip add">${I('add', 'sm')}Étiquette</span><span class="sub" style="margin-left:6px">${sub}</span></div></div></div>`;
+const strip = (sel, o) => { o = o || {}; return `<div class="vstrip">${(o.items || [1, 2, 3, 4].map(n => ({ n, k: 'letter' }))).map(it => it.grp ? `<div class="grp">${it.grp}</div>` : `<div class="t${it.n === sel ? ' sel' : ''}${it.hov ? ' hov' : ''}" style="position:relative">${pg(it.k)}${it.tag ? `<span class="ptag">PDF</span>` : ''}${it.badge ? `<span class="badge w" style="top:-6px;right:-6px">${I('replay', 'xs')}</span>` : ''}${it.n}</div>`).join('')}</div>`; };
+const txtbar = (on, text) => `<div class="txtbar"><div class="tb"><span${on === 0 ? ' class="on"' : ''}>Texte du document</span><span${on === 1 ? ' class="on"' : ''}>Texte reconnu · page 2</span><span style="flex:1"></span>${I('keyboard_arrow_down', 'sm')}</div><p>${text || 'Signé le 3 octobre. Dépôt de garantie : 1 200 €, à récupérer à la sortie. État des lieux d’entrée fait le 30 septembre, copie jointe en page 4.'}</p></div>`;
+const zoom = `<div class="zoom"><span class="dib" style="width:28px;height:28px">−</span>100 %<span class="dib" style="width:28px;height:28px">+</span></div>`;
+const viewerA = (o) => { o = o || {}; return `${vhead('Bail de l’appartement', o.sub || '4 pages · modifié aujourd’hui à 09:12')}<div class="vwrap">${strip(o.sel || 2, o)}<div class="vstage">${spg(o.k || 'letter')}${zoom}</div></div>${o.txt || txtbar(0)}`; };
+const ctxMenu = (x, y) => `<div class="menu" style="left:${x}px;top:${y}px"><div class="mi">${I('rotate_ccw', 'sm')}Pivoter à gauche<span class="kbd">Ctrl Maj ←</span></div><div class="mi">${I('rotate_cw', 'sm')}Pivoter à droite<span class="kbd">Ctrl Maj →</span></div><div class="mi hl">${I('crop', 'sm')}Retravailler la page…<span class="kbd">Entrée</span></div><div class="mi">${I('content_copy', 'sm')}Copier le texte reconnu</div><div class="msep"></div><div class="mi">${I('vertical_align_top', 'sm')}Placer en premier</div><div class="mi">${I('download', 'sm')}Enregistrer l’image…</div><div class="msep"></div><div class="mi dg">${I('delete', 'sm')}Supprimer la page<span class="kbd">Suppr</span></div></div>`;
+const listDocs = column(cA, 'grid');
+const pA = W(side('docs'), listDocs + pane(TABS, vbar(), viewerA({ items: [1, 2, 3, 4].map(n => ({ n, k: 'letter', hov: n === 3 })) }), ctxMenu(96, 360)));
+const pB = W(side('docs'), listDocs + pane(TABS, vbar(), `<div style="flex:1;overflow:hidden"><div class="doc"><p class="dates">Modifié aujourd’hui à 09:12 · créé le 3 oct.</p><div class="dtitle">Bail de l’appartement</div><div style="display:flex;gap:8px"><span class="dchip">Maison</span><span class="dchip add">${I('add', 'sm')}Étiquette</span></div><p class="dbody">Signé le 3 octobre. Dépôt de garantie : 1 200 €, à récupérer à la sortie.</p><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="cap" style="flex:1">Pages · 4</span><span class="dbtn t s">${I('add', 'sm')}Ajouter des pages…</span></div><div class="pgrid c3" style="padding:0">${rep(4, i => `<div class="pcell"><div class="pw">${pg('letter')}${i === 1 ? `<div style="position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:var(--raised);border-radius:999px;padding:2px;box-shadow:0 2px 8px #0004">${['rotate_ccw', 'rotate_cw', 'crop', 'delete'].map(n => `<span class="dib" style="width:28px;height:28px">${I(n, 'sm')}</span>`).join('')}</div>` : ''}</div>${i + 1}</div>`)}</div></div></div>`));
+const pC = W(side('docs'), listDocs + pane(TABS, vbar(), `<div class="vwrap"><div class="reader">${pg('letter', '', 1)}${pg('letter', '', 2)}</div><div class="side-panel"><div class="ttl" style="font-size:19px;font-weight:700">Bail de l’appartement</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="dchip">Maison</span><span class="dchip add">${I('add', 'sm')}</span></div><p style="font-size:13.5px;line-height:20px">Signé le 3 octobre. Dépôt de garantie : 1 200 €, à récupérer à la sortie.</p><div class="ocrbox"><b>${I('text_snippet', 'sm')}Texte reconnu · page 2<span style="margin-left:auto">${I('content_copy', 'sm')}</span></b>Article 3 · Durée du bail. Le présent bail est consenti pour une durée de trois ans à compter du 1er octobre 2026…</div><span class="sub" style="font-size:12px;color:var(--ink-2)">4 pages · français</span></div></div>`));
+
+const rpanel = `<div class="rpanel"><p class="cap">Cadre</p><div class="rr"><span class="dbtn o s">${I('auto_fix', 'sm')}Détecter</span><span class="dbtn o s">Image entière</span></div><p style="font-size:12.5px;color:var(--ink-2);line-height:18px">Glissez les coins sur la photo d’origine ; la loupe montre le détail sous le pointeur. Flèches : déplacer le coin choisi d’un pixel.</p><p class="cap">Rotation</p><div class="rr"><span class="dbtn o s">${I('rotate_ccw', 'sm')}Gauche</span><span class="dbtn o s">${I('rotate_cw', 'sm')}Droite</span></div><p class="cap">Couleur</p><div class="fl4">${[['', 'Auto', 1], ['', 'Couleur'], ['gray', 'Gris'], ['bw', 'N&amp;B']].map(([c, l, on]) => `<div class="fo${on ? ' on' : ''}"><div class="pw">${pg('letter', c)}</div>${l}</div>`).join('')}</div><p class="cap">Résultat</p><div style="width:110px">${pg('letter')}</div></div>`;
+const reworkBar = `<div class="edbar"><span class="dib">${I('close')}</span><span class="lbl" style="color:var(--ink)">Retravailler la page 2</span><span class="lbl" style="font-weight:500">· original de la photo</span><span style="flex:1"></span><span class="dbtn t s">Annuler</span><span class="dbtn f s">${I('check', 'sm')}Appliquer</span></div>`;
+const p3A = W(side('docs'), listDocs + pane(TABS, reworkBar, `<div class="vwrap"><div class="vstage" style="padding:0;background:#1d1d21">${cropSvg('finger', 1)}</div>${rpanel}</div>`));
+const p3B = W(side('docs'), listDocs + pane(TABS, vbar(), viewerA()), { over: `<div class="wscrim"></div><div class="ddlg" style="width:960px;height:640px"><h5>Retravailler la page 2</h5><div style="flex:1;display:flex;gap:16px;min-height:0"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="cap">Original</span><div style="flex:1;position:relative;background:#1d1d21;border-radius:12px;overflow:hidden">${cropSvg('corner', 1)}</div></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="cap">Résultat</span><div style="flex:1;background:var(--well);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:14px"><div style="height:100%;aspect-ratio:210/297">${pg('letter')}</div></div></div></div><div class="ddlg-f" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="dib">${I('rotate_ccw')}</span><span class="dib">${I('rotate_cw')}</span><span class="vsep"></span><div class="dseg3"><span class="on">Auto</span><span>Couleur</span><span>Gris</span><span>N&amp;B</span></div><span class="vsep"></span><span class="dbtn t s">${I('auto_fix', 'sm')}Détecter</span><span class="dbtn t s">Image entière</span><span style="flex:1"></span><span class="dbtn t s">Annuler</span><span class="dbtn f s">Appliquer</span></div></div>` });
+
+const dz2 = `<div class="dz"><div class="zone" style="flex:0 0 396px">${I('add_photo_alternate', 'xl')}Nouveau document<small>Les images deviennent des pages, dans l’ordre ;<br>le PDF reste un bloc.</small></div><div class="zone dim">${I('description', 'xl')}Ajouter à « Bail de l’appartement »<small>Les pages s’ajoutent à la fin du document ouvert.</small></div></div><div class="tip" style="left:610px;top:300px;z-index:9">${I('image', 'sm')} 3 fichiers</div>`;
+const p4A = W(side('docs'), listDocs + pane(TABS, vbar(), viewerA()) + dz2);
+const frow = (ic, n, s) => `<div class="frow">${I('drag_indicator', 'sm')}${I(ic)}<span>${n}</span><small>${s}</small></div>`;
+const p4B = W(side('docs'), listDocs + pane(TABS, vbar(), viewerA()), { over: `<div class="wscrim"></div><div class="ddlg"><h5>Importer 3 fichiers</h5><div style="display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:4px">${frow('image', 'scan-001.jpg', '2,1 Mo')}${frow('image', 'scan-002.jpg', '2,3 Mo')}${frow('picture_as_pdf', 'attestation.pdf', '180 Ko · 2 pages')}</div><div class="opt on"><span class="rb on"></span><div>Un nouveau document<small>Les images deviennent des pages, dans cet ordre ; le PDF reste un bloc.</small></div></div><div class="opt"><span class="rb"></span><div>Un document par fichier<small>3 documents, nommés d’après les fichiers.</small></div></div><div class="opt"><span class="rb"></span><div>Ajouter à « Bail de l’appartement »<small>Le document ouvert ; les pages s’ajoutent à la fin.</small></div></div><div class="dact"><span class="dbtn t s">Annuler</span><span class="dbtn f s">Importer</span></div></div>` });
+
+const qmenu = `<div class="menu" style="right:58px;top:92px;min-width:290px"><div class="mh">Qualité du PDF</div>${[['Basse', '≈ 0,6 Mo'], ['Équilibrée', '≈ 2,4 Mo', 1], ['Haute', '≈ 7,9 Mo']].map(([a, b, on]) => `<div class="mi"><span class="rb${on ? ' on' : ''}" style="width:16px;height:16px"></span>${a}<span class="kbd" style="border:0">${b}</span></div>`).join('')}<div class="msep"></div><div class="mi hl">${I('download', 'sm')}Exporter…<span class="kbd">Ctrl E</span></div><div class="mi">${I('open_in_new', 'sm')}Ouvrir avec l’app par défaut<span class="kbd">Ctrl Maj O</span></div><div class="msep"></div><div class="mi">${I('image', 'sm')}Enregistrer les pages en JPEG…</div></div>`;
+const p5A = W(side('docs'), listDocs + pane(TABS, vbar({ split: 1 }), viewerA(), qmenu));
+const p5B = W(side('docs'), listDocs + pane(TABS, vbar(), viewerA()), { over: `<div class="wscrim"></div><div class="ddlg"><h5>Exporter en PDF</h5><div class="fld"><small>Nom du fichier</small><span>Bail de l’appartement.pdf</span></div><span class="cap">Qualité</span>${[['Basse', 'Légère, pour l’e-mail · ≈ 0,6 Mo'], ['Équilibrée', 'Nette à l’écran · ≈ 2,4 Mo', 1], ['Haute', 'Toute la netteté du scan · ≈ 7,9 Mo']].map(([a, b, on]) => `<div class="opt${on ? ' on' : ''}" style="padding:8px 12px"><span class="rb${on ? ' on' : ''}"></span><div>${a}<small>${b}</small></div></div>`).join('')}<p style="margin:0;font-size:12.5px;color:var(--ink-2)">Le texte reconnu par le téléphone est inclus : le PDF est cherchable.</p><div class="dact"><span class="dbtn t s" style="margin-right:auto">${I('open_in_new', 'sm')}Ouvrir avec l’app par défaut</span><span class="dbtn t s">Annuler</span><span class="dbtn f s">Exporter…</span></div></div>` });
+const setRow = (t, s, r) => `<div class="srow"><div class="st"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div>${r || ''}</div>`;
+const p5C = W(side('settings'), `<div class="setp"><div class="in"><h1 style="margin:0 0 10px;font-size:24px;font-weight:650">Paramètres</h1><p class="cap" style="padding:6px 18px">Apparence</p><div class="grp2">${setRow('Thème', 'Selon le système')}${setRow('Langue', 'Selon le système')}</div><p class="cap" style="padding:14px 18px 6px">Documents</p><div class="grp2">${setRow('Qualité d’export par défaut', 'Pour « Exporter en PDF » et « Ouvrir avec l’app par défaut »', `<div class="dseg3"><span>Basse</span><span class="on">Équilibrée</span><span>Haute</span></div>`)}${setRow('Demander la qualité à chaque export', 'Sinon, la qualité par défaut est utilisée sans question', '<span class="sw"></span>')}</div><p class="cap" style="padding:14px 18px 6px">Sauvegardes</p><div class="grp2">${setRow('Sauvegarde automatique', 'Tous les jours')}</div></div></div>`);
+
+const p6A = W(side('docs', { fold: 1 }), pane(TABS, vbar({ compact: 1 }), viewerA()), { narrow: 1 });
+const p6B = W(side('docs', { fold: 1 }), column(cA, 'grid'), { narrow: 1, solo: 1 });
+
+const emptyPane = pane([{ t: 'Sans titre', ic: 'description', on: 1 }, ...TABS.slice(1)], vbar(), `${vhead('<span style="color:var(--ink-3)">Titre</span>', '0 page', [])}<div class="emptyp"><div class="ebox">${I('upload', 'xl')}<b>Aucune page</b><span>Glissez ici des images ou des PDF, ou</span><span class="dbtn f s">${I('upload', 'sm')}Importer…</span></div><span style="font-size:13px;max-width:440px">Les pages scannées avec le téléphone arrivent ici par la synchronisation.</span></div>`);
+const s1 = W(side('docs'), listDocs + emptyPane);
+const pdfItems = [{ grp: `${I('picture_as_pdf', 'xs')}PDF` }, { n: 1, k: 'pdf', tag: 1 }, { n: 2, k: 'pdf', tag: 1 }, { n: 3, k: 'pdf', tag: 1 }, { grp: 'Scannées' }, { n: 13, k: 'form' }];
+const s2 = W(side('docs'), listDocs + pane([{ t: 'Contrat d’assurance', ic: 'description', on: 1 }], vbar({ pdfSel: 1 }), `${vhead('Contrat d’assurance', '13 pages · contrat-assurance.pdf (12 pages) et 1 page scannée')}<div class="vwrap">${strip(2, { items: pdfItems })}<div class="vstage">${spg('pdf')}${zoom}</div></div>${txtbar(1, 'Texte du PDF, page 2 : « Article 4 · Exclusions. Ne sont pas garantis les dommages… »')}`, `<div class="tip" style="left:108px;top:58px">Les pages d’un PDF importé restent telles quelles</div>`));
+const s3 = W(side('docs'), listDocs + pane(TABS, vbar(), viewerA({ items: [1, 2, 3, 4].map(n => ({ n, k: 'letter', badge: n === 2 })), txt: `<div class="txtbar"><div class="dbanner w">${I('replay')}<div class="grow"><b>Texte à refaire</b>Cette page a été retouchée ici. Le Pixel 7 lira son texte à la prochaine synchronisation ; d’ici là, la recherche utilise l’ancien texte.</div></div></div>` })));
+const s4 = W(side('hidden'), `<section class="list" style="flex:1 1 auto;border-right:0"><div class="lhead"><div class="l1"><h1>Notes masquées</h1><span class="dbtn o">${I('lock')}Verrouiller</span></div><div style="display:flex;align-items:center;gap:6px"><div class="search">${I('search')}<span>Rechercher dans les notes masquées</span></div></div></div><div class="lscroll"><div class="cards grid" style="columns:4 200px">${cA(D[3], 1)}<article class="card"><div class="ct">Codes du portail</div><p class="cx">Portail : 4471B. Boîte aux lettres : clé bleue.</p></article>${cA(D[1], 2)}</div></div></section>`, { solo: 1 });
+const s5 = W(side('devices', { devWarn: 1 }), `<div class="setp"><div class="in"><h1 style="margin:0 0 10px;font-size:24px;font-weight:650">Appareils</h1><div class="devcard"><div class="dh"><span class="tile">${I('mobile')}</span><div><b>Pixel 7</b><span style="color:var(--warning)">Synchronisation arrêtée</span></div><span class="dbtn t s">Oublier…</span></div><div class="dbanner w">${I('warning')}<div class="grow"><b>Mettez à jour Notes sur le Pixel 7</b>Le téléphone utilise une version plus ancienne de Notes, qui ne connaît pas encore les documents. Rien n’est perdu : la synchronisation reprendra après la mise à jour.</div></div></div><p style="font-size:13px;color:var(--ink-2);margin:8px 4px">Si c’est ce PC qui est en retard, le message devient « Mettez à jour Notes sur ce PC », avec le même texte.</p></div></div>`);
+
+/* ---------- version 2 builders ---------- */
+const spinSm = `<span class="spin ac" style="width:11px;height:11px;border-width:2px"></span>`;
+const stripCam = `<div class="strip">${rep(2, i => `<div class="s">${pg(i ? 'invoice' : 'letter')}</div>`)}<div class="s" style="position:relative">${pg('letter', 'raw')}<div class="ov"><span class="spin" style="width:16px;height:16px;border-width:2px"></span></div></div></div>`;
+const camMix = P(`<div style="flex:1;position:relative">${scene(1)}<div class="camtop"><span class="cib">${I('close')}</span><span class="tt">Bail de l’appartement</span><span class="cib">${I('flash_on')}</span></div><div class="camhint" style="bottom:104px">${I('check_circle', 'sm')}Page détectée</div><div style="position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;z-index:2"><span class="shutter"></span></div></div>${stripCam}<div class="cambar"><span class="cib">${I('add_photo_alternate')}</span><span style="flex:1"></span><span class="btn f s">${I('check', 'sm')}Terminer · 3</span></div>`, { cam: 1 });
+const addSheet = `<div class="scrim"></div><div class="sheetm"><div class="hdl"></div><h5>Ajouter des pages</h5>${sheetRow('photo_camera', 'Scanner', 'Avec l’appareil photo')}${sheetRow('image', 'Images de la galerie', 'Une page par image')}${sheetRow('picture_as_pdf', 'Fichier PDF', 'Gardé tel quel, texte et liens compris')}</div>`;
+const edE2 = P(edBIn + addSheet);
+const expHead = `${tb('Exporter', 'arrow_back')}<div class="scroll" style="display:flex;flex-direction:column;gap:12px;padding:4px 0 0;overflow:visible"><div style="margin:0 16px;background:var(--surface);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center"><div style="width:52px">${pg('letter')}</div><div style="display:flex;flex-direction:column;gap:2px;font-size:12.5px"><b style="font-size:14px">Bail de l’appartement</b><span class="muted">4 pages · texte reconnu inclus</span><span class="muted">≈ 2,4 Mo</span></div></div><div style="margin:0 16px" class="fld"><small>Nom du fichier</small><span>Bail de l’appartement.pdf</span></div><div style="padding:0 16px;display:flex;flex-direction:column;gap:8px"><span class="cap">Format</span><div class="seg3"><span class="on">PDF</span><span>Images JPEG</span></div></div>`;
+const ddField = open => `<div style="margin:0 16px;position:relative"><div class="fld" style="flex-direction:row;align-items:center;gap:8px${open ? ';border:2px solid var(--accent)' : ''}"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><small>Qualité</small><span>Équilibrée · ≈ 2,4 Mo</span></div>${I('keyboard_arrow_down')}</div>${open ? `<div class="menu" style="left:0;right:0;top:60px;min-width:0">${[['Basse', '≈ 0,6 Mo · pour l’e-mail'], ['Équilibrée', '≈ 2,4 Mo · nette à l’écran', 1], ['Haute', '≈ 7,9 Mo · toute la netteté du scan']].map(([a, b, on]) => `<div class="mi${on ? ' hl' : ''}" style="height:auto;padding:8px 10px;flex-direction:column;align-items:flex-start;gap:1px"><span style="font-weight:${on ? 600 : 500}">${a}</span><small style="color:var(--ink-2);font-size:11.5px">${b}</small></div>`).join('')}</div>` : ''}</div>`;
+const expActs = `<div class="actbar" style="flex-wrap:wrap"><span class="btn f grow">${I('share', 'sm')}Partager</span><span class="btn o grow">${I('folder', 'sm')}Enregistrer</span><span class="btn t" style="width:100%">${I('open_in_new', 'sm')}Ouvrir avec une autre app</span></div>`;
+const expB2 = open => P(`${expHead}${ddField(open)}</div>${expActs}`);
+const carouselRow = n => `<div style="display:flex;align-items:center;gap:8px;padding:8px 18px 2px"><span class="muted" style="font-size:12px;flex:1">1 / ${n}</span><span class="btn t s">${I('add', 'sm')}Ajouter des pages</span></div>`;
+const ocrRow = t => `<div class="row" style="margin-top:6px;border-top:1px solid var(--line)">${I('text_snippet')}<div class="rt"><b>Texte reconnu des pages</b><span>${t}</span></div>${I('keyboard_arrow_down')}</div>`;
+const stEmpty2 = P(`${edTop}<div class="scroll"><div style="margin:6px 18px 0;border:1.5px dashed var(--line-strong);border-radius:18px;padding:30px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:var(--ink-2)">${I('document_scanner', 'xl')}<b style="color:var(--ink);font-size:15px">Aucune page</b><span style="font-size:12.5px">Scannez des papiers, ou importez des images et des PDF.</span><div style="display:flex;gap:8px;margin-top:4px"><span class="btn f s">${I('photo_camera', 'sm')}Scanner</span><span class="btn o s">Importer</span></div></div><div class="edh" style="padding-top:16px"><p class="edt ph">Titre</p><p class="edb ph">Texte</p></div></div>${edBottom}`);
+const stPdf2 = P(`${edTop}<div class="scroll"><div style="display:flex;align-items:center;gap:6px;padding:0 18px 8px;font-size:12px;font-weight:600;color:var(--ink-2)">${I('picture_as_pdf', 'sm')}contrat-assurance.pdf · pages 1 à 12</div><div class="carousel">${rep(2, () => `<div style="position:relative;width:210px;flex:none">${pg('pdf')}<span class="ptag">PDF</span></div>`)}</div>${carouselRow(13)}<div class="edh"><p class="edt">Contrat d’assurance</p><div style="display:flex;gap:6px"><span class="lchip">Maison</span></div><p class="edb">Reçu par courrier le 2 novembre.</p></div>${ocrRow('Texte du PDF et de la page scannée')}</div>${edBottom}`);
+const indB2 = P(`${edTop}<div class="scroll"><div class="carousel">${[['invoice', '', capLine(I('replay', 'xs'), '1 · texte à refaire', 'var(--warning)')], ['invoice', '', capLine(spinSm, '2 · lecture du texte', 'var(--ink-2)')], ['letter', 'raw', capLine(spinSm, '3 · traitement…', 'var(--ink-2)')]].map(([k, c, l]) => `<div style="width:150px;flex:none;display:flex;flex-direction:column;gap:6px;align-items:center">${pg(k, c)}${l}</div>`).join('')}</div><div style="display:flex;align-items:center;gap:8px;padding:10px 18px 4px"><span class="muted" style="font-size:12px;flex:1">Texte : 1 page sur 3</span><span class="btn t s">Annuler</span></div><div class="prog" style="margin:0 18px"><i style="width:40%"></i></div><div class="edh" style="padding-top:14px"><p class="edt">Facture du plombier</p><div style="display:flex;gap:6px"><span class="lchip">Factures</span></div><p class="edb">Payée par virement le 14 novembre.</p></div></div>${edBottom}`);
+
+/* PC: reading mode (default) and editing mode */
+const rbar = o => { o = o || {}; return `<div class="edbar"><span class="dib">${I('undo')}</span><span class="dib dis">${I('redo')}</span><span class="vsep"></span><span class="dib on">${I('keep_fill')}</span><span class="dib">${I('notifications')}</span><span class="dib">${I('palette')}</span><span style="flex:1"></span><span class="dib" title="Ouvrir avec l’app par défaut">${I('open_in_new')}</span><span class="dib${o.moreOn ? ' on' : ''}">${I('more_vert')}</span></div>`; };
+const ebar = o => { o = o || {}; const pd = o.pdfSel ? ' dis' : ''; return `<div class="edbar"><span class="dib">${I('undo')}</span><span class="dib dis">${I('redo')}</span><span class="vsep"></span><span class="dib${pd}">${I('rotate_ccw')}</span><span class="dib${pd}">${I('rotate_cw')}</span><span class="dib${pd}">${I('crop')}</span><span class="dib${pd}">${I('auto_fix')}</span><span class="dib">${I('delete')}</span><span style="flex:1"></span>${o.compact ? '' : `<span class="dbtn t s">${I('add', 'sm')}Ajouter des pages…</span>`}<span class="dbtn f s">${I('check', 'sm')}Terminé</span><span class="dib">${I('more_vert')}</span></div>`; };
+const notePanel = o => { o = o || {}; return `<p class="dates" style="margin:0">${o.meta || 'Modifié aujourd’hui à 09:12 · 4 pages'}</p><div style="font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.01em">${o.t || 'Bail de l’appartement'}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${(o.chips || ['Maison']).map(c => `<span class="dchip">${c}</span>`).join('')}<span class="dchip add">${I('add', 'sm')}Étiquette</span></div><div class="dbody" style="font-size:14.5px;line-height:23px">${o.body || 'Signé le 3 octobre. Dépôt de garantie : 1 200 €, à récupérer à la sortie.<br><br>État des lieux d’entrée fait le 30 septembre, copie en page 4. Préavis de départ : un mois.'}</div><div style="margin-top:auto;border-top:1px solid var(--line);padding-top:10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink-2)">${I('text_snippet', 'sm')}<span style="flex:1">Texte reconnu des pages</span>${I('chevron_right', 'sm')}</div>`; };
+const readBody = o => { o = o || {}; const w = o.w || 240; return `<div class="vwrap"><div class="reader" style="position:relative;padding-bottom:64px">${(o.pages || ['letter', 'letter']).map((k, i) => `<div style="width:${w}px;flex:none;position:relative">${pg(k, '', i + 1)}</div>`).join('')}<div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:8px"><span class="edfab${o.open ? ' open' : ''}" title="Modifier les pages" tabindex="0">${I('edit', 'sm')}<span class="t">Modifier les pages</span></span><span style="flex:1"></span><div class="zoom" style="position:static;white-space:nowrap"><span class="dib" style="width:28px;height:28px">−</span>${o.z || '100 %'}<span class="dib" style="width:28px;height:28px">+</span></div></div></div><div class="side-panel" style="flex:0 0 ${o.pw || 340}px;gap:14px">${o.panel || notePanel()}</div></div>`; };
+const TABS_E = [{ t: 'Bail de l’appartement', ic: 'edit', on: 1 }, TABS[1]];
+const pRead = W(side('docs'), listDocs + pane(TABS, rbar(), readBody()));
+const pEdit = W(side('docs'), listDocs + pane(TABS_E, ebar(), viewerA({ items: [1, 2, 3, 4].map(n => ({ n, k: 'letter', hov: n === 3 })) }), ctxMenu(96, 360)));
+const p3A2 = p3A.split(`${I('auto_fix', 'sm')}Détecter`).join(`${I('document_scanner', 'sm')}Détecter`);
+const p4A2 = W(side('docs'), listDocs + pane(TABS, rbar(), readBody()) + dz2);
+const moreMenu = `<div class="menu" style="right:14px;top:92px;min-width:300px"><div class="mi hl">${I('picture_as_pdf', 'sm')}Exporter en PDF…<span class="kbd">Ctrl E</span></div><div class="mi">${I('image', 'sm')}Enregistrer les pages en JPEG…</div><div class="mi">${I('open_in_new', 'sm')}Ouvrir avec l’app par défaut<span class="kbd">Ctrl Maj O</span></div><div class="msep"></div><div class="mi">${I('archive', 'sm')}Archiver</div><div class="mi">${I('visibility_off', 'sm')}Masquer</div><div class="mi dg">${I('delete', 'sm')}Mettre à la corbeille</div></div>`;
+const p5M = W(side('docs'), listDocs + pane(TABS, rbar({ moreOn: 1 }), readBody(), moreMenu));
+const p5B2 = p5B.split(pane(TABS, vbar(), viewerA())).join(pane(TABS, rbar(), readBody()));
+const p6R = W(side('docs', { fold: 1 }), pane(TABS, rbar(), readBody({ pw: 320, w: 300 })), { narrow: 1 });
+const p6E = W(side('docs', { fold: 1 }), pane(TABS_E, ebar(), viewerA()), { narrow: 1 });
+const s1b = s1.split(vbar()).join(rbar());
+const s2b = W(side('docs'), listDocs + pane([{ t: 'Contrat d’assurance', ic: 'edit', on: 1 }], ebar({ pdfSel: 1 }), `${vhead('Contrat d’assurance', '13 pages · contrat-assurance.pdf (12 pages) et 1 page scannée')}<div class="vwrap">${strip(2, { items: pdfItems })}<div class="vstage">${spg('pdf')}${zoom}</div></div>${txtbar(0, 'Reçu par courrier le 2 novembre.')}`));
+const s3b = W(side('docs'), listDocs + pane(TABS_E, ebar(), viewerA()));
+const hiddenList = `<section class="list"><div class="lhead"><div class="l1"><h1>Notes masquées</h1><span class="dbtn o">${I('lock')}Verrouiller</span></div><div style="display:flex;align-items:center;gap:6px"><div class="search">${I('search')}<span>Rechercher dans les notes masquées</span></div><div class="dseg"><span class="on">${I('grid_view', 'sm')}</span><span>${I('view_agenda', 'sm')}</span></div></div></div><div class="lscroll"><div class="cards grid">${cA(D[3], 0)}<article class="card"><div class="ct">Codes du portail</div><p class="cx">Portail : 4471B. Boîte aux lettres : clé bleue.</p></article>${cA(D[1], 2)}</div></div></section>`;
+const s4b = W(side('hidden'), hiddenList + pane([{ t: 'Carnet de santé de Moka', ic: 'description', on: 1 }], rbar(), readBody({ pages: ['health', 'health'], panel: notePanel({ t: 'Carnet de santé de Moka', chips: [], meta: 'Modifié le 12 mars · 3 pages', body: 'Vaccin typhus-coryza fait le 12 mars, rappel dans un an.<br><br>Vétérinaire : clinique du centre, le samedi matin.' }) })));
+
+/* ---------- screens ---------- */
+const V = (k, name, note, frames, o) => ({ k, name, note, frames: [].concat(frames).map(f => typeof f === 'string' ? { h: f } : f), o: o === 1 ? { rec: 1 } : (o || {}) });
+const F = (cap, h) => ({ cap, h });
+
+/* ---------- version 4 builders ---------- */
+const fabND = `<div class="fab">${I('add')}Nouveau document</div>`;
+const sheetND = `<div class="scrim"></div><div class="sheetm"><div class="hdl"></div><h5>Nouveau document</h5>${sheetRow('photo_camera', 'Scanner', 'Avec l’appareil photo')}${sheetRow('image', 'Images de la galerie', 'Une page par image')}${sheetRow('picture_as_pdf', 'Fichier PDF', 'Gardé tel quel, texte et liens compris')}</div>`;
+const fabScan = `<div class="fab">${I('document_scanner')}Scanner</div>`;
+const stHidden4 = stHidden.split(fabScan).join(fabND);
+const revA4 = revA.split(`${I('check', 'sm')}Enregistrer`).join(`${I('check', 'sm')}Terminé`);
+const pReadOpen = W(side('docs'), listDocs + pane(TABS, rbar(), readBody({ open: 1 })));
+
+
+/* ---------- version 5 builders ---------- */
+const qseg = `<div class="segm" style="margin:0;height:38px"><span>Basse</span><span class="on">Équilibrée</span><span>Haute</span></div><p style="margin:0;font-size:12.5px;color:var(--ink-2)">Nette à l’écran · ≈ 2,4 Mo. Le texte reconnu par le téléphone est inclus : le PDF est cherchable.</p>`;
+const p5B5 = W(side('docs'), listDocs + pane(TABS, rbar(), readBody()), { over: `<div class="wscrim"></div><div class="ddlg"><h5>Exporter en PDF</h5><div class="fld"><small>Nom du fichier</small><span>Bail de l’appartement.pdf</span></div><span class="cap">Qualité</span>${qseg}<div class="dact"><span class="dbtn t s" style="margin-right:auto">${I('open_in_new', 'sm')}Ouvrir avec l’app par défaut</span><span class="dbtn t s">Annuler</span><span class="dbtn f s">Exporter…</span></div></div>` });
+
+const SCREENS = [
+  { hdr: 1, id: 'mobile', title: 'App mobile', text: 'Android, à la largeur d’un téléphone. La vue d’ensemble et la carte restent en Views (BaseNoteVH) ; tous les écrans des documents et du scan seront en Compose, habillés en Ardoise.' },
+  { id: 'm1', code: 'M1', title: 'Accueil : onglet Documents et carte', ok: 'Validé', intro: 'Troisième segment <b>Documents</b> à droite de Notes et Listes. Q2 : le bouton flottant devient <b>Nouveau document</b> et ouvre une feuille Scanner / Images / PDF. La carte (validée) se fait avec <code>BaseNoteVH</code>.', variants: [
+    V('A', 'Haut de la première page, bouton « Nouveau document »', 'Carte inchangée. Le bouton flottant « Nouveau document » ouvre la feuille : scanner, images de la galerie, fichier PDF ; chacun crée le document.', [F('Accueil', home(mA, fabND)), F('Feuille « Nouveau document »', home(mA, fabND + sheetND))], { keep: 1 }),
+  ] },
+  { id: 'm2', code: 'M2', title: 'Scan : caméra', ok: 'Validé', intro: 'Toujours sombre, quel que soit le thème.', variants: [
+    V('C', 'A, avec la bande des pages de B', 'Titre du document, détection, déclencheur, bande des pages prises (avec la page en cours de traitement), import en icône, « Terminer ».', camMix, { keep: 1 }),
+  ] },
+  { id: 'm3', code: 'M3', title: 'Scan : recadrage avec loupe', ok: 'Validé', intro: 'Ouvert depuis la revue ou une page du document, sur la photo d’origine.', variants: [
+    V('B', 'Loupe dans un coin, poignées au milieu des bords', 'Le bouton « Détecter » a l’icône d’un cadre de document.', cropB, { keep: 1 }),
+  ] },
+  { id: 'm4', code: 'M4', title: 'Scan : revue des pages', ok: 'Validé', intro: 'À la fin du scan : ordre, rotation, mode de couleur, recadrage, suppression, ajout. Q1 : chaque page est enregistrée dans le document dès la photo prise ; il n’y a plus rien à reprendre ni à enregistrer.', variants: [
+    V('A', 'Page en grand et bande', 'Seul changement : le bouton « Enregistrer » devient « Terminé », puisque les pages sont déjà dans le document ; il ferme la revue et ouvre le document.', revA4, { keep: 1 }),
+  ] },
+  { id: 'm5', code: 'M5', title: 'Éditeur de document', ok: 'Validé', intro: 'B, D et E validés. L’ordre des pages se change par un appui long puis un glisser dans la bande du haut (R2).', variants: [
+    V('B', 'Pages d’abord', 'Les pages défilent en haut, en grand ; le texte suit. Le texte reconnu se déplie en bas. Toucher une page l’ouvre (D).', edB, { keep: 1 }),
+    V('D', 'Une page ouverte', 'La page en grand, ses outils (pivoter, recadrer, couleur, supprimer) et son texte reconnu, copiable. Gardée (R1).', edD, { keep: 1 }),
+    V('E', 'Ajouter des pages', 'La feuille du bouton « ajouter » : scanner, images de la galerie, fichier PDF.', edE2, { keep: 1 }),
+  ] },
+  { id: 'm6', code: 'M6', title: 'Export', ok: 'Validé', intro: 'Écran d’export, la qualité dans un menu déroulant.', variants: [
+    V('B2', 'Écran d’export, qualité en menu déroulant', 'La qualité tient sur une ligne ; le menu s’ouvre au toucher, avec la taille de chaque qualité.', [F('Fermé', expB2(0)), F('Menu ouvert', expB2(1))], { keep: 1 }),
+  ] },
+  { id: 'm7', code: 'M7', title: 'Réglage : langues de reconnaissance', ok: 'Validé', intro: 'D12 : français et anglais inclus ; les autres se téléchargent à la demande seulement.', variants: [
+    V('A', 'Trois groupes', 'Dans l’app, téléchargées, à télécharger.', lngA, { keep: 1 }),
+  ] },
+  { id: 'm8', code: 'M8', title: 'Réglage : qualité d’export par défaut', ok: 'Validé', intro: 'Une section « Documents » dans les réglages de Notes.', variants: [
+    V('A', 'Ligne et dialogue', 'Comme les autres réglages de Notes : une ligne, un dialogue à choix unique.', setA, { keep: 1 }),
+  ] },
+  { id: 'm9', code: 'M9', title: 'États de l’éditeur', ok: 'Validé', intro: 'Document vide et PDF importé, dans la mise en page « Pages d’abord ».', variants: [
+    V('1', 'Document vide', 'La zone « Aucune page » prend la place des pages, en haut.', stEmpty2),
+    V('2', 'PDF importé', 'Le PDF est un bloc, nommé au-dessus de ses pages ; le texte reconnu est replié.', stPdf2),
+  ] },
+  { id: 'm10', code: 'M10', title: 'Indicateurs sur les pages', ok: 'Validé', intro: 'Page en cours de traitement, lecture du texte en cours (annulable), page « texte à refaire » (D25).', variants: [
+    V('B', 'Sous la vignette', 'Une ligne d’état sous chaque page concernée, une barre pour la lecture du texte.', indB2, { keep: 1 }),
+  ] },
+  { id: 'm11', code: 'M11', title: 'Autres états', ok: 'Validé', intro: 'Document masqué, erreurs, refus de synchronisation (D15).', variants: [
+    V('1', 'Document masqué', 'Les notes masquées gagnent le segment Documents. Le bouton flottant devient « Nouveau document » (Q2).', stHidden4, { keep: 1 }),
+    V('2', 'Caméra refusée', 'Après un refus définitif, le bouton devient « Ouvrir les réglages ».', stCam),
+    V('3', 'Langue non téléchargée', 'Erreur sur la ligne de la langue, et un message en bas.', stLang),
+    V('4', 'Appareils : ce téléphone en retard', 'La session est refusée, rien n’est perdu.', stDev(1)),
+    V('5', 'Appareils : le PC en retard', 'Même carte, l’autre message.', stDev(0)),
+  ] },
+  { hdr: 1, id: 'pc', title: 'App PC', text: 'Linux, dans le cadre réel de l’app : menu de gauche, colonne, onglets de l’éditeur (fenêtre de 1280 × 760, réduite pour tenir dans la page).' },
+  { id: 'p1', code: 'P1', title: 'Menu et colonne des documents', ok: 'Validé', intro: 'Entrée <b>Documents</b> après Listes, avec son compte (D6). Le bouton de la colonne est « Importer… ».', stack: 1, variants: [
+    V('A+C', 'Bandeau en grille, vue en liste', 'La carte A en mode grille, les lignes C en mode liste (le sélecteur grille | liste de la colonne).', [F('Mode grille', W(side('docs'), column(cA, 'grid'), { solo: 1 })), F('Mode liste', W(side('docs'), column(cC, 'rows'), { solo: 1 }))], { keep: 1 }),
+  ] },
+  { id: 'p2', code: 'P2', title: 'Visionneuse : mode lecture et mode édition', ok: 'Validé', intro: 'Un document s’ouvre <b>en lecture</b>. <b>« Modifier les pages »</b>, en bas à gauche des pages, passe en <b>mode édition</b> (validé) ; « Terminé » ramène à la lecture. Exporter est dans le menu ⋮ (P5).', stack: 1, variants: [
+    V('L', 'Mode lecture', 'En bas à gauche, seulement l’icône « éditer » ; au survol (ou au focus clavier), elle s’étend pour afficher « Modifier les pages ». Essayez-la : le bouton réagit à la souris dans la maquette. Zoom en bas à droite, panneau de 340 px.', [F('Au repos', pRead), F('Au survol', pReadOpen)], { keep: 1 }),
+    V('É', 'Mode édition', 'Bande de miniatures (glisser pour l’ordre, clic droit pour le menu montré ici), page en grand, outils de la page, « Ajouter des pages… » et « Terminé ».', pEdit, { keep: 1 }),
+  ] },
+  { id: 'p3', code: 'P3', title: 'Retravail d’une page', ok: 'Validé', intro: 'Depuis le mode édition. Recadrage à la main sur l’original avec loupe, cadre proposé, rotation, mode de couleur (D10).', stack: 1, variants: [
+    V('A', 'Dans l’onglet', 'Photo d’origine et cadre, loupe près du pointeur, réglages à droite, aperçu du résultat.', p3A2, { keep: 1 }),
+  ] },
+  { id: 'p4', code: 'P4', title: 'Import d’images et de PDF', ok: 'Validé', intro: 'Bouton « Importer… » de la colonne, et glisser-déposer.', stack: 1, variants: [
+    V('A', 'Deux zones de dépôt', 'Seul changement : le bouton d’édition du document ouvert derrière n’est plus qu’une icône, comme P2 L.', p4A2, { keep: 1 }),
+  ] },
+  { id: 'p5', code: 'P5', title: 'Exporter en PDF, ouvrir avec l’app par défaut', intro: 'Le menu ⋮ et la section des paramètres (R3) sont validés. Dans le dialogue, la qualité devient un sélecteur à segments, comme Notes | Listes | Documents.', stack: 1, variants: [
+    V('⋮', 'Menu ⋮ du document', 'Exporter en PDF… (Ctrl E), pages en JPEG, ouvrir avec l’app par défaut, puis archiver, masquer, corbeille.', p5M, { keep: 1 }),
+    V('B', 'Dialogue d’export, qualité en segments', 'La qualité est un sélecteur à segments Basse | Équilibrée | Haute, comme le sélecteur Notes | Listes | Documents ; la ligne dessous donne la taille de la qualité choisie. Puis le sélecteur de fichiers du système.', p5B5, { keep: 1, rd: 1 }),
+    V('C', 'Paramètres : qualité par défaut', 'Section « Documents » des paramètres du PC. Gardée (R3).', p5C, { keep: 1 }),
+  ] },
+  { id: 'p6', code: 'P6', title: 'Fenêtre étroite', ok: 'Validé', intro: 'Menu replié en icônes ; l’éditeur prend la place de la colonne.', stack: 1, variants: [
+    V('A', 'Document ouvert', 'En lecture, l’icône d’édition en bas à gauche, qui s’étend au survol, comme P2 L. En édition (validée), « Ajouter des pages… » reste visible.', [F('Mode lecture', p6R), F('Mode édition', p6E)], { keep: 1 }),
+    V('B', 'Aucun onglet', 'La colonne seule.', p6B, { keep: 1 }),
+  ] },
+  { id: 'p7', code: 'P7', title: 'États', ok: 'Validé', intro: 'Document vide, PDF importé, page « texte à refaire », document masqué, refus de synchronisation.', stack: 1, variants: [
+    V('1', 'Document vide', 'Zone de dépôt et bouton « Importer… ». Sans pages, pas de bouton « Modifier les pages ».', s1b, { keep: 1 }),
+    V('2', 'PDF importé', 'En mode édition, sans la bulle qui cachait du texte. Rotation, recadrage et couleur restent grisés sur une page de PDF.', s2b, { keep: 1 }),
+    V('3', 'Page « texte à refaire »', 'Aucun indicateur : la page se montre comme les autres ; le téléphone relira son texte en fond (D25).', s3b, { keep: 1 }),
+    V('4', 'Document masqué', 'Dans les notes masquées, avec la carte A, ouvert en lecture ; le bouton d’édition n’est plus qu’une icône (P2 L).', s4b, { keep: 1 }),
+    V('5', 'Appareils : refus « mettez à jour »', 'Dans le menu, l’appareil passe à « À mettre à jour ».', s5, { keep: 1 }),
+  ] },
+];
+
+const QUESTIONS = [
+  { id: 'q1', t: 'Reprise d’un scan interrompu', opts: ['Écran de reprise au prochain scan, comme ResumeScanScreen de FairScan.', 'Bandeau « Scan non terminé · Reprendre | Abandonner ».', '<b>Pas de reprise</b> : chaque page est enregistrée dans le document dès la photo prise ; rien à reprendre.'], dec: 2, note: 'La revue M4 se termine par « Terminé » au lieu d’« Enregistrer ».' },
+  { id: 'q2', t: 'Point d’entrée du scan', opts: ['Bouton « Scanner » de l’onglet.', '<b>Bouton « Nouveau document »</b> : ouvre une feuille Scanner / Images / PDF.', 'Dans l’éditeur seulement.'], dec: 1, note: 'Voir M1 et M11 1. L’éditeur garde sa feuille « Ajouter des pages » (M5 E).' },
+  { id: 'q3', t: 'Où se fait la revue des pages', opts: ['À la fin du scan seulement.', 'Dans l’éditeur seulement.', '<b>Les deux</b> : la revue M4 à la fin du scan, et dans l’éditeur.'], dec: 2, note: 'Dans l’éditeur : la page ouverte (M5 D, R1) et l’ordre des pages par appui long (R2).' },
+  { id: 'q4', t: 'PC : le texte du document dans la visionneuse', opts: ['<b>Modifiable</b>, comme le texte d’une note, y compris en mode lecture.', 'En lecture seule.'], dec: 0, note: 'Le texte reconnu reste en lecture seule et copiable, sur les deux apps.' },
+  { id: 'q5', t: 'Pages d’un PDF importé mêlées aux pages scannées', opts: ['<b>Un bloc</b> : le PDF se déplace en entier ; ses pages ne se pivotent ni ne se recadrent.', 'Pages libres, l’export découpe le PDF.'], dec: 0, note: '' },
+  { id: 'q6', t: 'Documents hors de l’onglet', opts: ['<b>Mêlés aux notes et listes</b>, avec la même carte (étiquettes, archives, corbeille, rappels, recherche ; mêmes écrans sur le PC).', 'Un filtre par type.'], dec: 0, note: '' },
+];
+const QUESTIONS_R = [
+  { id: 'r1', t: 'M5 D · une page ouverte, sur le téléphone', opts: ['<b>La garder</b> : toucher une page de l’éditeur l’ouvre en grand, avec ses outils et son texte reconnu, copiable.', 'La retirer.'], dec: 0, note: '' },
+  { id: 'r2', t: 'Ordre des pages dans l’éditeur du téléphone', opts: ['<b>Appui long et glisser</b> dans la bande des pages, en haut de l’éditeur.', 'Un bouton « Réorganiser » qui rouvre la revue M4.'], dec: 0, note: '' },
+  { id: 'r3', t: 'P5 C · qualité par défaut dans les paramètres du PC', opts: ['<b>La garder</b> : section « Documents » des paramètres, comme M8 sur le téléphone.', 'Pas de réglage.'], dec: 0, note: '' },
+];
+const MINOR = [
+  'Caméra, recadrage et refus de la caméra sont toujours sombres, quel que soit le thème : la photo se juge mieux sur un fond sombre.',
+  'Icônes : « description » (une feuille) pour les documents dans le menu du PC et sur la carte ; « add » pour le bouton « Nouveau document » ; « photo_camera » pour Scanner dans les feuilles ; « document_scanner » (un cadre de document) pour « Détecter ».',
+  'Sur la carte : le texte du document s’il y en a, sinon le début du texte reconnu, en gris ; badge « PDF » si le document contient un PDF importé.',
+  'Sur le téléphone, Exporter est l’icône « partager » de la barre du haut de l’éditeur.',
+  'Le bouton de la colonne du PC est « Importer… » (pas « Nouveau document ») : un document vide sur le PC sert peu.',
+  'PC : un document s’ouvre toujours en mode lecture ; l’onglet d’un document en édition prend l’icône d’un crayon.',
+  'PC, mode lecture : « Ajuster à la largeur » se fait par un clic sur la valeur du zoom (le bouton « Ajuster » a laissé la place à « Modifier les pages »).',
+  'PC : en mode lecture, le texte reconnu des pages est replié par défaut, sous le texte du document.',
+  'Les tailles de fichier et les raccourcis clavier (Ctrl E, Ctrl Maj O, Ctrl Maj ←/→) sont des propositions, à vérifier en 14, 15 et 18.',
+];
+
+/* ---------- render ---------- */
+const root = document.getElementById('root');
+function prefersDark() {
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t === 'dark') return true;
+  if (t === 'light') return false;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+let mode = 'auto';
+try { mode = localStorage.getItem('maquette-mode') || 'auto'; } catch (e) { mode = 'auto'; }
+function themes() {
+  if (mode === 'both') return ['', 'dark'];
+  if (mode === 'dark') return ['dark'];
+  if (mode === 'light') return [''];
+  return [prefersDark() ? 'dark' : ''];
+}
+function render() {
+  const th = themes();
+  const frames = v => `<div class="frames">${v.frames.map(f => `<div class="fr">${f.cap ? `<p class="fcap">${f.cap}</p>` : ''}<div class="fri">${th.map(t => f.h.replace(/__T__/g, t)).join('')}</div></div>`).join('')}</div>`;
+  const vhead = v => `<div class="vt"><span class="vl">${v.k}</span><strong>${v.name}</strong>${v.o.keep ? '<span class="rec keep">Retenue</span>' : ''}${v.o.rec ? '<span class="rec">Proposée</span>' : ''}</div><p>${v.note}</p>`;
+  let html = '';
+  for (const s of SCREENS) {
+    if (s.hdr) { html += `<section class="part" id="${s.id}"><h2>${s.title}</h2><p>${s.text}</p></section>`; continue; }
+    const mod = true; // final version: every screen is shown open
+    const head = `<span class="code">${s.code}</span><h3>${s.title}</h3>${s.ok ? `<span class="okb2">${I('check', 'sm')}${s.ok}</span>` : ''}`;
+    const list = vs => `<div class="variants${s.stack ? ' vstack' : ''}">${vs}</div>`;
+    if (!mod) {
+      html += `<details class="screen" id="${s.id}"><summary class="sh">${head}<span class="fold">Inchangé · ouvrir</span></summary><p class="intro">${s.intro}</p>${list(s.variants.map(v => `<div class="variant"><div class="vh">${vhead(v)}</div>${frames(v)}</div>`).join(''))}</details>`;
+      continue;
+    }
+    html += `<section class="screen" id="${s.id}"><div class="sh">${head}</div><p class="intro">${s.intro}</p>${list(s.variants.map(v => true
+      ? `<div class="variant"><div class="vh">${vhead(v)}</div>${frames(v)}</div>`
+      : `<details class="variant"><summary class="vh">${vhead(v)}<span class="fold">Inchangée · ouvrir</span></summary>${frames(v)}</details>`).join(''))}</section>`;
+  }
+  const qcard = (q, label) => `<div class="qcard" id="${q.id}"><h4>${label} · ${q.t}</h4><ol type="A">${q.opts.map((o, j) => `<li${q.dec != null ? (j === q.dec ? ' class="chosen"' : ' class="dropped"') : ''}>${o}</li>`).join('')}</ol>${q.dec != null ? `<div class="prop"><b>Décidé</b> · ${String.fromCharCode(65 + q.dec)}.${q.note ? ' ' + q.note : ''}</div>` : `<div class="prop"><b>Proposition</b> · ${q.prop}</div>`}</div>`;
+  html += `<section class="part" id="questions"><h2>Choix mineurs</h2><p>Validés avec le design, le 21 nov. 2026.</p></section><div class="notes"><h4 style="margin:0 0 10px;font-size:17px">Choix mineurs validés</h4><ul>${MINOR.map(m => `<li>${m}</li>`).join('')}</ul></div><section class="part" id="decided"><h2>Décidé</h2><p>Vos réponses ; les écrans concernés sont à jour.</p></section><div class="qa">${QUESTIONS.map((q, i) => qcard(q, 'Q' + (i + 1))).join('')}${QUESTIONS_R.map((q, i) => qcard(q, 'R' + (i + 1))).join('')}</div>`;
+  root.innerHTML = html;
+  fit();
+}
+function fit() {
+  document.querySelectorAll('.winwrap').forEach(w => {
+    const win = w.querySelectorAll('.win');
+    const natural = +w.dataset.w || 1280;
+    if (!w.clientWidth) return;
+    const z = Math.min(1, w.clientWidth / natural);
+    win.forEach(x => { x.style.zoom = z; });
+  });
+}
+document.querySelectorAll('.seg-p button').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  b.addEventListener('click', () => {
+    mode = b.dataset.mode;
+    try { localStorage.setItem('maquette-mode', mode); } catch (e) { /* storage unavailable */ }
+    document.querySelectorAll('.seg-p button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  });
+});
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  if (mq.addEventListener) mq.addEventListener('change', () => { if (mode === 'auto') render(); });
+}
+new MutationObserver(() => { if (mode === 'auto') render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+window.addEventListener('resize', fit);
+document.addEventListener('toggle', fit, true);
+render();
+})();
+
+</script>
