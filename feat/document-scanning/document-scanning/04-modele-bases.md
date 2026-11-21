@@ -231,6 +231,51 @@ index, recherche, corbeille, `DocumentPages` ; PC : schéma 4, `NotesWriter`, re
 
 ### Deuxième passage (2026-11-21) : réponse B, tâches 3 à 11
 
+**Statut proposé** : `done` — commentaire : « type `DOCUMENT`, `NotePage` commun, Room 16 (pages, index, repères), schéma PC 4,
+`DocumentPages` ; limites de synchro fermées ; `Migration14EncryptedTest` rouge avant comme après (voir fichier) ». Commits
+`35a64d93` (code) puis le commit de fin (sauvegardes de référence, documentation), sur `main`, non poussés. Commons inchangé.
+
+**Vérifications** (`export JAVA_HOME=~/android-studio/jbr`) :
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test
+  :desktop:verifyRoborazziJvm :desktop:check --continue` : **vert** (sortie 0). Android 935 tests, PC 960, `:shared` 283 (JVM)
+  et 283 (Android), aucun échec ; 3 ignorés, ceux d'avant (`SyncOnceSimulationTest`). `SyncSessionSimulationTest` et
+  `AndroidDatabaseTest` compris. Aucune image Roborazzi ne change.
+- Migration Android depuis la base 15 : `Migration16Test` (Robolectric, base faite d'après `15.json`, avec notes, liste, pièces
+  jointes, suivi et appareil appairé : rien n'est réécrit, la révision ne bouge pas) ; **base chiffrée** :
+  `Migration16EncryptedTest` sur le Pixel 7, vert (`adb devices -l` ne montrait que le Pixel 7). PC 3 → 4 :
+  `SchemaTest.theVersion4AddsTheIndexOfTheTextOfThePagesAndKeepsEverything`.
+- API : `DocumentPagesTest` des deux côtés (écriture sous condition d'empreinte, marque « à refaire » posée et retirée,
+  écriture en fond pendant qu'un éditeur tient la note : `HELD`, puis écrite une fois la note rendue ; enregistrement de
+  l'éditeur qui garde un texte et une page écrits entre-temps).
+- Repères de synchro : `SyncPhoneMarksTest`, 5 tests. Les deux enchaînements perdent un changement avec un téléphone sans
+  repères (les deux témoins : « Milk Bread Eggs Tea Butter » sans « Jam », « Milk Tea » sans « Coffee ») et ne perdent rien
+  avec les repères : rouge avant, vert après, dans le même fichier.
+- Sauvegardes de référence refaites (`NOTES_RECORD_FIXTURES=1`, Android puis PC), puis `DesktopBackupCompatibilityTest` et
+  `AndroidBackupFixtureTest` verts sans enregistrement.
+- Pixel 7 : app debug remise (`installDebug`) après les tests instrumentés (ils la désinstallent), lancée : processus vivant,
+  tampon `crash` vide, base créée (journal filtré sur l'app ; aucune capture).
+
+**Problèmes et trouvailles** :
+
+- **`Migration14EncryptedTest` (instrumenté) échoue, et échouait déjà avant cette sous-étape.** Il attend que toutes les notes
+  migrées aient la révision 1 (`identities.all { it.revision == 1L … }`), ce qui n'est plus vrai depuis la sous-étape 26 de
+  l'app Linux (`SyncTracking.spread` donne une révision à chaque note). Vérifié en le lançant sur le code d'avant (commit
+  `972746ef`) : même échec, même ligne. Je lui ai seulement ajouté `Migration16`, sans quoi il n'ouvrait plus la base. À
+  corriger à part (ses assertions de révision sont à reprendre) : hors périmètre.
+- **Site** : `npm run build` dans `documentation/` ne tourne pas sur cette machine (`spawn yarn ENOENT`, avant toute page) : la
+  page `pairing-and-sync.mdx` modifiée n'a pas pu être vérifiée par le build. Le changement est du texte et un encadré
+  `:::tip`, comme les autres de la page.
+- Les tests de sauvegarde à données aléatoires tiraient le type dans `Type.entries` : ils ne tirent plus que `NOTE` et `LIST`
+  (une restauration laisse les documents de côté jusqu'à 07). À remettre à `Type.entries` en 07 : `BackupFuzzTest`,
+  `FullBackupRoundTripFuzzTest`, `UnicodeBackupRoundTripFuzzTest`.
+- Des tests qui écrivaient `BaseNote` par SQL avec la liste des colonnes ont pris la colonne `pages` (`Migration14Test`,
+  `SyncTrackingTest`) ; trois tests attendaient la version 15 de la base.
+
+**Écarts** : aucun sur le fond. Le schéma 4 du PC ne porte que l'index du texte (les pages sont dans le JSON de la note).
+`verifyRoborazziDebug`, `:desktop:verifyRoborazziJvm` et `:desktop:check` ont été ajoutés à la commande des conditions de
+succès.
+
 Réponse de l'utilisateur à D33 : **B, branchement en 04** (voir « Questions pour l'utilisateur »). Le modèle écrit au premier
 passage est appliqué tel quel ; `docs/agent/documents-scan.md`, « Modèle des documents », est la référence à jour.
 

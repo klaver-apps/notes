@@ -94,6 +94,7 @@ Notes/
 │   │   │   │   ├── NotesApplication.kt                # Application entry point & Koin initialization
 │   │   │   │   ├── data/                              # Data layer: Room DB, DAOs, entities, importers
 │   │   │   │   │   ├── dao/                           # Room DAOs (BaseNoteDao, LabelDao, CommonDao)
+│   │   │   │   │   ├── document/                      # Pages of the documents (DocumentPages), index of their text (PageTexts)
 │   │   │   │   │   ├── imports/                       # Importers (Google Keep, Evernote, Quillpad, JSON, TXT)
 │   │   │   │   │   ├── model/                         # Entities & data models (BaseNote, Label, Attachment)
 │   │   │   │   │   └── sync/                          # Sync tracking, AndroidSyncStore, SyncManager, SyncWorker
@@ -112,7 +113,7 @@ Notes/
 ├── shared/                                            # Module :shared, Kotlin Multiplatform (Android + JVM)
 │   └── src/
 │       ├── commonMain/kotlin/com/klaver/notes/shared/
-│       │   ├── model/                                 # Note as the devices exchange it (Note, items, colors, NoteEdits)
+│       │   ├── model/                                 # Note as the devices exchange it (Note, items, colors, NoteEdits), pages of the documents (NotePages)
 │       │   ├── merge/                                 # Three-way merge of notes and labels (mergeNote, mergeLabels)
 │       │   └── sync/                                  # SyncFormat, SyncMessage; engine/ (SyncSession, SyncStore)
 │       ├── jvmCommonMain/kotlin/com/klaver/notes/shared/
@@ -126,7 +127,7 @@ Notes/
 │   ├── src/main/kotlin/com/klaver/notes/desktop/
 │   │   ├── Main.kt, App.kt, LaunchOptions.kt          # Start, window(s), options (notes-desktop --help)
 │   │   ├── ardoise/                                   # Ardoise theme and components in Compose
-│   │   ├── data/                                      # Encrypted database, attachments, key (KeyVault), NotesWriter
+│   │   ├── data/                                      # Encrypted database, attachments, key (KeyVault), NotesWriter, DocumentPages, PageTexts
 │   │   ├── main/                                      # Frame and column (MainModel, NavigationMenu, ColumnHeader, cards, labels)
 │   │   ├── editor/                                    # Note editor (EditorTabs, EditorPane, NoteEditorState, RichText), list/ (ListManager port)
 │   │   ├── attachments/                               # Import, PrivateTemp, file dialogs, audio (ffmpeg)
