@@ -12,7 +12,7 @@ document à côté.
 
 1. `CLAUDE.md`, `AGENTS.md`.
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D8, D29, D31, « Règles du chantier ».
-3. Ce fichier, puis `feat/document-scanning/design/design.md` (menu d'export, choix de la qualité), `docs/agent/documents-scan.md` (API
+3. Ce fichier, puis `feat/document-scanning/design/design.md` et `maquette.html` (menu d'export, choix de la qualité), `docs/agent/documents-scan.md` (API
    de la fabrication du PDF de 14, point d'ajout du PDF laissé par 05).
 4. `utils/backup/ExportExtensions.kt`, `presentation/viewmodel/ExportMimeType.kt`, `presentation/view/note/action/ExportBottomSheet.kt`,
    `NotesPreferences`, les réglages Android (`SettingsHolder*` de Commons), le `FileProvider` du manifeste s'il existe.
