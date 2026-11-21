@@ -124,22 +124,207 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
-### Avancement (pour un agent qui reprendrait)
+### État (2026-11-21) : tout est fait sauf l'essai Pixel 7 ↔ PC, bloqué par le port 47231
 
-- [x] Fusion des pages (`:shared`, `merge/PagesMerge.kt`, `PagesMergeTest`).
-- [x] Format 3 (`SyncFormat`), garde `DOCUMENTS_EXCHANGED` retirée, `SyncDocumentsTest`, `SyncFormatTest`.
-- [x] Refus « mettez à jour » : hello d'adieu (`SyncSession.partingHello`, `SyncRunner`), message gardé pendant les nouveaux
-      essais (`SyncManager`, `SyncService`, `DevicesScreen`), tests des deux côtés.
-- [x] `SyncSessionSimulationTest` avec des documents ; défaut du moteur trouvé et corrigé (`SyncDeletionCrossedTest`).
-- [x] Android : fichiers des pages qui ne sont plus nommés supprimés à la réception (`AndroidSyncStore.dropPageFiles`),
-      `DocumentSyncTest`. PC : `SyncSynchronisationTest` (documents, refus).
-- [ ] `SyncDebugReceiver`, commandes `--control` du PC, `sync-e2e.sh` avec des documents, mesure des 20 pages.
-- [ ] Documentation (`synchronisation.md`, `documents-scan.md`, `AGENTS.md`, site), tableau de la spec, vérification complète.
+**Statut proposé** : `ongoing` — commentaire : « format 3, fusion des pages, refus, simulation et tests verts ; reste
+l'essai `sync-e2e.sh` et la mesure des 20 pages, bloqués : l'app PC installée tient le port 47231 (question posée) ».
+Commits sur `main`, non poussés : `5e67fd8e` (moteur et branchements), puis le commit de fin (essais, documentation).
+Commons inchangé.
+
+**Ce qui reste, pour l'agent qui reprend** (rien d'autre) :
+
+1. Une fois le port 47231 libre (voir « Questions pour l'utilisateur ») :
+   `adb devices -l` puis `scripts/sync-e2e.sh --build appairage documents document-20-pages` (Wi-Fi, port 47231).
+   Les deux scénarios sont écrits et `bash -n` passe ; les commandes du téléphone et du PC qu'ils appellent ont été
+   essayées une à une (voir « Vérifications »). Ils n'ont jamais tourné ensemble : s'attendre à un ou deux réglages du
+   script (délais, filtres `jq`).
+2. Noter la commande, la sortie et les deux lignes « MESURE » dans cette section et dans
+   `docs/agent/documents-scan.md`, « Mesure : document de 20 pages » (à la place de « Mesure à faire »).
+3. Passer la sous-étape à `done` dans le tableau de la spec.
+
+**Vérifications** (`export JAVA_HOME=~/android-studio/jbr`) :
+
+- `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :scan-core:test
+  :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue` : **vert** (BUILD SUCCESSFUL, 15 min, sur l'état
+  committé). Android 950 tests, PC 972, `:shared` 319 (JVM) et 319 (Android), `:scan-core` 33 ; aucun échec ; ignorés :
+  les 3 d'avant (`SyncOnceSimulationTest`), le test de mesure ajouté, 1 de FairScan. Aucune image Roborazzi ne change.
+- `SyncSessionSimulationTest` contient des documents (un document scanné sur le téléphone, un importé sur le PC, des
+  documents créés en route ; pages ajoutées, retirées, déplacées, retravaillées, lues, marquées « à refaire » des deux
+  côtés, n'importe quel ordre, coupures, éditeurs, copies anciennes) : 31 000 scénarios verts. Il vérifie en plus
+  qu'aucune page scannée ni image retravaillée ne se perd, et que chaque fichier nommé par une page est sur les deux
+  appareils.
+- Rouges avant, verts après (vérifié en retirant la correction, une à une) : `PagesMergeTest` (9 tests rouges sur la
+  fusion d'avant, dont `aDocumentStaysInTheBinWhenOnlyATextIsRead…` : `expected:<DELETED> but was:<NOTES>`) ;
+  `SyncDeletionCrossedTest` (2 rouges, puis 1 rouge de plus sur ma première correction : voir « Problèmes ») ;
+  `DocumentSyncTest` (2 rouges : fichier `processed1.jpg` encore là) ;
+  `SyncManagerTest` « a computer whose app is of before the documents… » (`[UPDATE_OTHER_APP, null]` : le message
+  disparaissait à chaque nouvel essai) ; `SyncSynchronisationTest.aPhoneOfBeforeTheDocuments…` (le PC affichait
+  « connecté » pendant le nouvel essai).
+- Pixel 7 (`adb devices -l` : lui seul, déverrouillé) : debug de l'état committé installé, app lancée, tampon `crash`
+  vide. Commandes de
+  documents du récepteur de debug essayées une à une sur la vraie base et les vrais fichiers : `document` (2 pages,
+  6 fichiers avec empreintes, texte trouvé par `search`), `page-rework` (page « à refaire »), `page-read` avec
+  l'ancienne empreinte (`CHANGED`) puis sans (`WRITTEN`), `page-add`, `page-move`, `page-stale`, `page-remove`,
+  `delete` (plus aucun fichier). Le téléphone n'a aucun appareil appairé et aucune note.
+- App PC : lanceur construit, lancé sans fenêtre et **sans réseau** (`--headless --trial --no-sync`, dossier
+  `/tmp/notes-essai-06-commandes`, effacé ensuite) : `attachment add`, `note create` (type DOCUMENT), `page text`,
+  `data search`, `page rework`, `note delete` répondent comme attendu.
+- **Non fait** : `scripts/sync-e2e.sh` Pixel 7 ↔ PC et la mesure des 20 pages (port 47231 pris, voir ci-dessous).
+
+**Fait, par module** (références à jour : `docs/agent/synchronisation.md`, « Documents » ;
+`docs/agent/documents-scan.md`, « Synchronisation des documents ») :
+
+- **`:shared`**
+  - `SyncFormat` : `VERSION = 3`, `READABLE_SINCE = 3`, `OLDEST_READ = 1` ; `DOCUMENTS_EXCHANGED` et `isExchanged`
+    retirés. Aucun message nouveau : seuls le type `DOCUMENT` et `Note.pages` (déjà là depuis 04) justifient la montée.
+  - `merge/PagesMerge.kt` : `mergePages`, appelée par `NoteMerger.pages()`. `NoteMerger.rewritten` ne compte plus un
+    texte lu comme une réécriture (un document ne sort plus de la corbeille parce que le téléphone a lu une page).
+  - `SyncSession` : les documents partent comme les notes ; `partingHello` ; correction de la suppression croisée
+    dans `plan()`. `SyncRunner` : le hello d'adieu est envoyé avant de fermer le canal.
+  - Tests : `PagesMergeTest` (20, dont 3 000 tirages), `SyncDocumentsTest` (12, remplace
+    `SyncDocumentsNotExchangedTest`), `SyncFormatTest` (4 de plus), `SyncDeletionCrossedTest` (5),
+    `SyncSessionSimulationTest` (documents), `SyncSessionTest` (hello d'adieu).
+- **Android** : `AndroidSyncStore.dropPageFiles` (fichiers de pages plus nommés après une version reçue, index du
+  texte suivi), fichier de texte adopté ou copié indexé ; `SyncManager` (`SyncProblem.isVersion`, message gardé,
+  `Outcome.INCOMPATIBLE`) ; `SyncDebugReceiver` (commandes de documents). Tests : `DocumentSyncTest` (5),
+  `SyncManagerTest` (2 de plus).
+- **PC** : `SyncService` et `DevicesScreen` (message gardé pendant un nouvel essai) ; `DesktopSyncStore` (index du
+  texte pour un fichier adopté ou une copie) ; `ControlSocket` (`page add|remove|move|rework|text|stale`,
+  `data search`, dans `--help`). Tests : `SyncSynchronisationTest` (6 de plus), `ControlSocketTest`.
+- **Essais** : `scripts/sync-e2e.sh`, scénarios `documents` et `document-20-pages`.
+- **Documentation** : `docs/agent/synchronisation.md`, `docs/agent/documents-scan.md`, `AGENTS.md` (« Documents »,
+  « Synchronisation »), site (`troubleshooting.mdx` : les deux vrais messages « Update Notes on this / the other
+  device »), contexte technique de la spec.
+
+**Choix techniques** (détail et options écartées : `documents-scan.md`, « Fusion des pages »)
+
+- **Fusion des pages** : par `id`, ordre par `mergeOrder` (celui des listes), chaque page en trois parties (ce dont
+  elle est faite, son image, son texte). Le point structurant : une page **retravaillée des deux côtés garde ses deux
+  images**, en deux pages qui se suivent. *Écartés* : la page de la version changée en dernier (une perte sans rien
+  dire, contraire à D24) ; la fusion des réglages champ par champ (personne n'a le fichier des réglages fusionnés : il
+  faudrait un traitement d'image en fond à la réception sur les deux appareils, et le même réglage changé des deux
+  côtés resterait à trancher). *Risque* : des pages en double dans les fusions sans base (réappairage après trois
+  mois, copie ancienne remise) quand une page a été retravaillée d'un seul côté entre-temps ; c'est la règle des
+  textes sans base (les deux versions sont gardées), jamais une perte.
+- **Format** : rien n'est ajouté aux messages. La montée de `READABLE_SINCE` suffit à faire refuser la session par
+  l'ancienne app (elle le faisait déjà pour toute version future : `SyncDecoded.TooNew`), ce qui évite toute
+  négociation.
+- **Fichiers des pages** : le mécanisme des pièces jointes tel quel (c'était préparé par 04).
+- **« OCR à refaire »** : pas transportée, calculée du résultat de la fusion ; le texte suit la règle « le texte de
+  l'image montrée gagne ».
+- **Forme du refus** : les messages et les états existaient (`UPDATE_THIS_APP`, `UPDATE_OTHER_APP`). Ajouté : chaque
+  appareil dit son hello même en échec (les deux écrans le savent toujours), le message ne clignote plus, le téléphone
+  espace ses essais.
+
+**Problèmes et trouvailles**
+
+- **Défaut du moteur de synchro, sans rapport avec les documents** : la simulation avec des documents a tiré d'autres
+  scénarios, et l'un (graine 3062) a fini avec une note présente sur un appareil et absente de l'autre, les deux
+  disant « à jour ». Enchaînement : le téléphone change une note puis la remet comme avant ; pendant ce temps le PC,
+  qui n'a pas encore lu le premier changement (note ouverte dans son éditeur), la supprime ; le téléphone, dont la
+  note est revenue à l'état commun, accepte la suppression ; le PC lit ensuite le changement en attente et fait
+  revenir la note. Corrigé dans `SyncSession.plan()` (test d'abord : `SyncDeletionCrossedTest`). Cela touche toutes
+  les notes : à relire à la revue finale (22).
+- **Ma première correction créait un échange sans fin**, que la simulation ne voyait pas : gardée sans condition, une
+  note renvoyée telle quelle pendant que l'autre appareil la supprime faisait répondre les deux appareils l'un à
+  l'autre indéfiniment dès que leurs messages se croisaient. Trouvé en relisant, reproduit par un test
+  (`aNoteSentAgainUnchangedWhileItIsDeletedThereIsDeletedOnBoth` : « The devices never stop talking »), corrigé : la
+  note n'est gardée que si une version envoyée et pas encore lue diffère de la note commune.
+- **Limite plus ancienne que ce chantier, relevée en cherchant** : la simulation ne faisait jamais se croiser tous les
+  messages (un appareil répond à tout avant que l'autre parle). Avec un ordre où tout se croise, tour après tour
+  (`Link.runCrossing`, ajouté), environ 2 scénarios sur 1 000 ne s'arrêtent jamais (les deux appareils se renvoient la
+  même note, sans qu'elle grossisse), **sur le code d'avant la sous-étape aussi** (vérifié sur `49a77072` dans un
+  worktree jetable : 3 sur 2 000 sans suppressions, 10 sur 4 000 avec ; après mes changements : 5 et 9 sur 4 000). Rien
+  d'autre ne casse sous cet ordre (mêmes notes, rien de perdu). Je n'y ai pas touché (hors périmètre) : test de
+  mesure ignoré `changesInAnyOrderWhenEveryMessageCrosses`, à regarder à part (noté dans la spec pour 22).
+- **Port 47231 pris** par l'app PC installée (`/usr/bin/notes-desktop`, lancée, les vraies données) : l'app d'essai
+  ne peut pas écouter. Je n'ai ni quitté cette app ni pris un autre port (`--usb` utilise 47300) : les deux demandent
+  l'accord de l'utilisateur.
+- Le build du site n'est toujours pas vérifiable ici (`yarn` absent, relevé par 04) : `troubleshooting.mdx` n'a qu'un
+  titre et un paragraphe changés.
+- `android/build.gradle.kts`, schémas, Commons : pas touchés. Aucune chaîne nouvelle (les deux messages existaient
+  dans toutes les langues).
+
+**Écarts** : la mesure et l'essai de bout en bout ne sont pas faits (bloqués) ; `:scan-core:test` ajouté à la commande
+de vérification. `SyncKnownLimitsTest` relu : ses deux enchaînements passent tels quels (les limites restent
+fermées, D33) ; rien n'y est changé.
+
+**Ce que la suite doit savoir**
+
+- **07** : rien de la synchro ne touche aux sauvegardes. Les fichiers des pages restent dans `Note.attachmentKeys()`.
+- **09, 18 (éditeurs)** : après une fusion, une page peut apparaître deux fois de suite avec deux images différentes
+  et le même original (retravaillée des deux côtés) : c'est voulu, l'utilisateur retire celle en trop avec la
+  suppression de page normale (le fichier d'origine partagé reste tant qu'une page le nomme).
+- **10, 11, 19 (traitement, retravail)** : toujours écrire les `settings` réellement utilisés avec le `processed`
+  (`DocumentPages.replaceProcessed`). Deux fichiers différents avec les **mêmes** réglages sont tenus pour la même
+  image (un seul est gardé) ; des réglages différents, pour deux retravails.
+- **12 (OCR)** : après une réception, les pages à relire sont celles dont `needsText` est vrai (page reçue du PC,
+  retravaillée sur le PC, PDF `partial`, deuxième image d'une page fusionnée). `writeText` rend `CHANGED` si la page a
+  changé entre-temps (essayé sur le Pixel 7). Rien ne déclenche encore l'OCR à la réception : à brancher en 12 (par
+  exemple sur le suivi de la base, comme `SyncManager.follow`), sans notification ni service.
+- **20 (site)** : ajouter les documents à « What is synchronised » et dire qu'une page retravaillée sur les deux
+  appareils est gardée en deux pages.
+- **21 (essais)** : `scripts/sync-e2e.sh` complet avec `documents` ; « l'ancienne app qui refuse » peut se voir pour
+  de vrai entre le Pixel 7 (nouveau debug, format 3) et une app PC d'avant (format 2), seulement avec l'accord de
+  l'utilisateur si c'est son app installée.
+- **Mise à jour des vraies apps** : dès que l'utilisateur installe ce code sur un de ses appareils, il doit l'installer
+  sur l'autre aussi (D15) ; d'ici là chaque écran « Appareils » dit lequel mettre à jour, et rien ne se perd.
 
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
 
+### Q1 (bloque seulement l'essai Pixel 7 ↔ PC et la mesure des 20 pages)
+
+**Constat.** Votre app Notes du PC (celle installée, `/usr/bin/notes-desktop`) est lancée et écoute sur le port 47231.
+L'app PC d'essai, qui tourne sur un dossier à part, a besoin de ce même port pour l'essai en Wi-Fi : elle ne peut pas
+démarrer tant que la vôtre tourne. Je n'ai touché ni à votre app ni à un autre port.
+
+**Que préférez-vous ?**
+
+- **A (recommandé) : quitter Notes sur le PC le temps de l'essai** (icône de la barre système, « Quitter »), environ
+  dix minutes, puis la relancer. L'essai se fait alors comme prévu, en Wi-Fi sur le port 47231, et donne le temps de
+  synchro d'un document de 20 pages demandé. Vos notes ne sont pas touchées : l'app d'essai a son propre dossier.
+- **B : garder votre app lancée et autoriser le port 47300 par le câble** (`scripts/sync-e2e.sh --usb`, sans règle de
+  pare-feu). Les scénarios des documents sont vérifiés, mais le temps mesuré est celui du câble, pas du Wi-Fi : la
+  mesure en Wi-Fi resterait à faire plus tard (sous-étape 21).
+
+Commande que l'agent lancera ensuite : `scripts/sync-e2e.sh --build appairage documents document-20-pages` (avec
+`--usb` pour B).
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+
+Les plus structurants d'abord.
+
+1. **Une page retravaillée sur les deux appareils est gardée deux fois** : les deux images deviennent deux pages qui
+   se suivent (même photo d'origine), et vous retirez celle en trop. Raison : D24, « rien ne se perd en silence » ;
+   garder seulement la plus récente aurait jeté un recadrage sans rien dire. Où changer : `mergePage`
+   (`shared/…/merge/PagesMerge.kt`).
+2. **Une page supprimée d'un côté et retravaillée de l'autre revient** (retravaillée), comme une ligne de liste
+   supprimée d'un côté et réécrite de l'autre. Une page supprimée d'un côté pendant que le téléphone la lisait (OCR)
+   reste supprimée. Où changer : `mergePages`.
+3. **Une note supprimée pour de bon sur un appareil pendant que l'autre avait des changements pas encore lus revient**,
+   même si ces changements se sont annulés entre-temps (une note seulement renvoyée sans changement, elle, est
+   supprimée). C'est la correction du défaut trouvé par la simulation ; elle vaut pour toutes les notes, pas seulement
+   les documents. Où changer : `SyncSession.plan`.
+4. **Texte lu des deux côtés pour la même page** : celui qui vient de l'image affichée gagne ; un texte fraîchement
+   relu par le téléphone gagne sur une marque « à refaire » posée au même moment sur le PC. Où changer :
+   `mergePageText`.
+5. **Sur Android, les fichiers d'une page retirée ou retravaillée sur le PC sont supprimés dès la réception** ; le PC
+   les garde un jour (règle existante de ses pièces jointes, pour « Annuler »). Les images et fichiers joints des
+   notes ne changent pas de règle. Où changer : `AndroidSyncStore.dropPageFiles`.
+6. **Refus « mettez à jour »** : les deux messages existants sont repris tels quels. Ajouts : le message reste affiché
+   au lieu de clignoter à chaque nouvel essai, et le téléphone réessaie de moins en moins souvent (toutes les 5 s,
+   puis jusqu'à toutes les 2 min) tant que les versions ne vont pas ensemble. Où changer : `SyncManager`
+   (`Outcome.INCOMPATIBLE`), `SyncProblem.isVersion`.
+7. **Un texte lu en fond ne sort plus un document de la corbeille** (seul un vrai changement le fait : page ajoutée,
+   retirée, retravaillée, texte ou titre réécrit). Où changer : `NoteMerger.rewritten`.
+8. **Mesure des 20 pages** : des pages inventées de 3,5 Mo (photo) et 0,9 Mo (page traitée), soit 88 Mo, sans vraies
+   images (aucun écran ne les montre encore). Le scénario est sauté en Wi-Fi sans `--big-files`, sauf nommé sur la
+   ligne de commande. Où changer : `scenario_document-20-pages` de `scripts/sync-e2e.sh`.
+9. **Site** : le titre « Update Notes on both devices » de la page de dépannage, qui ne correspondait à aucun message
+   de l'app, est remplacé par les deux vrais messages. Les documents ne sont pas encore annoncés sur le site (20).
+10. **Commandes d'essai nouvelles** : sur le PC `page add|remove|move|rework|text|stale` et `data search` (dossier
+    d'essai seulement) ; sur le téléphone `document`, `page-*`, `search` (build debug seulement, adb seulement).

@@ -4,6 +4,7 @@ import com.klaver.notes.shared.merge.LabelSet
 import com.klaver.notes.shared.merge.MergeAction
 import com.klaver.notes.shared.merge.MergeOptions
 import com.klaver.notes.shared.merge.NoteMerge
+import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.hash128
 import com.klaver.notes.shared.merge.mergeLabels
 import com.klaver.notes.shared.merge.mergeNote
@@ -890,16 +891,26 @@ class SyncSession(
         // A base without its note: the note was here and was deleted here, trace kept or not
         val localDeleted = local == null && (common != null || store.deletion(item.id) != null)
         var merge = mergeNote(item.id, common, local?.note, localDeleted, remote, options)
-        if (
-            remote == null && local != null && unacknowledged && merge.local == MergeAction.DELETE
-        ) {
+        if (remote == null && local != null && merge.local == MergeAction.DELETE) {
             // Deleted there before versions sent from here were read. When it reads them, the
             // other device brings the note back from them if they are not the note it knew, and
             // takes them for what this device holds: the note is not deleted here on the word of
             // that deletion, even though it is now the note both held (changed, then changed
             // back). It stays and is sent again, the base too: if the other device still says
-            // "deleted" once it has read everything, the note is deleted then
-            merge = NoteMerge(local.note, MergeAction.NONE, sendBack = true, base = common)
+            // "deleted" once it has read everything, the note is deleted then.
+            // Versions that are the note both held (sent again unchanged) bring nothing back
+            // there: the note is deleted at once (kept, the two devices would answer each other
+            // for ever, one "here it is", the other one "deleted")
+            val crossed =
+                sentBatches
+                    .filter { it.serial > item.after && it.has() }
+                    .mapNotNull { batch -> batch.entries.last { it.first == item.id }.second }
+                    .map { names.untagged(it).canonical() }
+            val broughtBack =
+                item.id in crossedAcknowledged || crossed.any { it != common?.canonical() }
+            if (broughtBack) {
+                merge = NoteMerge(local.note, MergeAction.NONE, sendBack = true, base = common)
+            }
         }
         // What is written then stays a change of this device: the other one must get it
         val write =

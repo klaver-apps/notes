@@ -107,11 +107,34 @@ class Link(
         }
     }
 
-    /** Both devices say something changed on them, then talk until they are done. */
-    fun sync() {
+    /**
+     * Lets the two devices talk until neither has anything to say, as on a real network where the
+     * messages cross: both say all they have to say, then each one reads what the other one said.
+     * ([run] lets one device answer everything before the other one says anything: no message of
+     * the two ever crosses another one.)
+     */
+    fun runCrossing(maxSteps: Int = 20_000) {
+        var steps = 0
+        while (true) {
+            var moved = false
+            while (phoneSends()) moved = true
+            while (computerSends()) moved = true
+            while (computerReceives()) moved = true
+            while (phoneReceives()) moved = true
+            if (!moved) return
+            if (++steps > maxSteps) fail("The devices never stop talking")
+        }
+    }
+
+    /**
+     * Both devices say something changed on them, then talk until they are done.
+     *
+     * @param crossing with [runCrossing] rather than [run]
+     */
+    fun sync(crossing: Boolean = false) {
         onPhone.localChanged()
         onComputer.localChanged()
-        run()
+        if (crossing) runCrossing() else run()
     }
 
     fun assertSettled() {

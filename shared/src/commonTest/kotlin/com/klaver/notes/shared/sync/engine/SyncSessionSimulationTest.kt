@@ -19,6 +19,7 @@ import com.klaver.notes.shared.model.withText
 import com.klaver.notes.shared.model.withTextStale
 import com.klaver.notes.shared.sync.AttachmentKind
 import kotlin.random.Random
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -270,6 +271,9 @@ class SyncSessionSimulationTest {
      *   `seenRevision`), the computer does. With [copies], what is then not seen is left out
      *   ([SyncKnownLimitsTest]): only the computer is put back, and no note is open in an editor of
      *   the phone
+     * @param crossing when the devices talk to the end, every message crosses another one, round
+     *   after round ([Link.runCrossing]); else one device answers all it received before the other
+     *   one says anything ([Link.run])
      */
     private fun simulate(
         seed: Int,
@@ -277,6 +281,7 @@ class SyncSessionSimulationTest {
         options: MergeOptions = MergeOptions(),
         copies: Boolean = false,
         realPhone: Boolean = false,
+        crossing: Boolean = false,
     ) {
         val random = Random(seed)
         val link =
@@ -406,13 +411,13 @@ class SyncSessionSimulationTest {
                         store.notes.keys.randomOrNull(random)?.let { store.editing += it }
                     else store.editing.clear()
                 }
-                else -> link.run()
+                else -> if (crossing) link.runCrossing() else link.run()
             }
         }
         link.phone.editing.clear()
         link.computer.editing.clear()
         if (random.nextBoolean()) link.connect()
-        link.sync()
+        link.sync(crossing)
 
         try {
             link.assertSettled()
@@ -449,9 +454,9 @@ class SyncSessionSimulationTest {
             }
             // And they stay there: nothing more to say, now or in another session
             link.sent.clear()
-            link.sync()
+            link.sync(crossing)
             link.connect()
-            link.run()
+            if (crossing) link.runCrossing() else link.run()
             link.assertSettled()
             assertEquals(
                 emptyList(),
@@ -503,6 +508,23 @@ class SyncSessionSimulationTest {
     fun olderCopiesOfTheComputerPutBackWithAPhoneWithoutMarks() {
         repeat(4_000) { simulate(it, deletions = false, copies = true, realPhone = true) }
         repeat(2_000) { simulate(it, deletions = true, copies = true, realPhone = true) }
+    }
+
+    /**
+     * A limit found at the sous-étape 06 of `feat/document-scanning`, and older than it (the same
+     * on the code of before, commit `49a77072`): when **every** message crosses another one, round
+     * after round, a few scenarios never come to rest (about 2 in 1 000: seeds 661, 1143, 1321…
+     * here, 345, 513, 1139… with deletions). The two devices send each other the same note for ever
+     * (`changes`, `ack`, `changes`…), its content not growing; whatever else is checked here holds
+     * in every scenario that ends (the same notes, nothing lost). On a real network the messages
+     * stop crossing as soon as one is late: never seen in a trial. To look at in a step of its own
+     * (the final review of `feat/document-scanning`), with this test as its measure.
+     */
+    @Ignore // Limite relevée (sous-étape 06 des documents) : échanges sans fin si tout se croise
+    @Test
+    fun changesInAnyOrderWhenEveryMessageCrosses() {
+        repeat(4_000) { simulate(it, deletions = false, crossing = true) }
+        repeat(4_000) { simulate(it, deletions = true, crossing = true) }
     }
 
     @Test

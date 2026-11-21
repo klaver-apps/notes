@@ -19,11 +19,16 @@
 #             et un faux serveur de notifications (scripts/e2e-desktop/) y tiennent la place du
 #             bureau ; le scénario « rappels » y vérifie la notification du PC
 #   --big-files  en Wi-Fi, fait aussi les scénarios qui envoient un gros fichier (« app-tuee »,
-#             « coupure ») : sautés sinon, un réseau qui perd des paquets les rend très longs
+#             « coupure », « document-20-pages ») : sautés sinon, un réseau qui perd des paquets les
+#             rend très longs (« document-20-pages » nommé sur la ligne de commande est toujours fait)
 #   scénarios (tous par défaut, dans cet ordre) :
 #     appairage creation modification suppression listes deplacement conflit simultane etiquettes
-#     pieces-jointes fichier audio masquees editeur ouverte sauvegarde rappels arriere-plan
-#     reouverture periodique app-tuee coupure notifications
+#     pieces-jointes fichier audio documents masquees editeur ouverte sauvegarde rappels
+#     arriere-plan reouverture periodique app-tuee coupure document-20-pages notifications
+#   (documents, feat/document-scanning : un document scanné sur le téléphone et un document importé
+#   sur le PC, avec les fichiers de leurs pages et le texte lu ; une page retravaillée sur le PC,
+#   « OCR à refaire », relue par le téléphone ; des pages changées des deux côtés, appareils
+#   séparés. document-20-pages : le temps de synchro d'un document de 20 pages, dans chaque sens)
 #   (audio, sous-étape 12 : un enregistrement fait par l'app PC, son micro remplacé par un son
 #   synthétique, lu par le lecteur d'Android ; un enregistrement fait par l'encodeur du téléphone,
 #   sans micro non plus, lu par le décodeur de l'app PC)
@@ -71,9 +76,13 @@ for arg in "$@"; do
     *) SCENARIOS+=("$arg") ;;
     esac
 done
+# Scénarios nommés sur la ligne de commande : faits même s'ils envoient de gros fichiers
+EXPLICIT=0
+[ ${#SCENARIOS[@]} -gt 0 ] && EXPLICIT=1
 [ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression listes
-    deplacement conflit simultane etiquettes pieces-jointes fichier audio masquees editeur ouverte
-    sauvegarde rappels arriere-plan reouverture periodique app-tuee coupure notifications)
+    deplacement conflit simultane etiquettes pieces-jointes fichier audio documents masquees editeur
+    ouverte sauvegarde rappels arriere-plan reouverture periodique app-tuee coupure
+    document-20-pages notifications)
 
 [ "$SERIAL" != "$FORBIDDEN" ] || { echo "Jamais le Pixel 9a" >&2; exit 2; }
 adb -s "$SERIAL" get-state >/dev/null 2>&1 || { echo "Téléphone $SERIAL non branché" >&2; exit 2; }
@@ -630,6 +639,159 @@ scenario_audio() {
     if [ "$(jq -r '(.millis >= 2800 and .millis <= 3300 and .tone > 0.8)' <<<"$probe")" = true ]; then
         pass "lu par le décodeur de l'app PC, son de 660 Hz retrouvé ($probe)"
     else fail "l'app PC ne lit pas l'enregistrement du téléphone : $probe"; fi
+}
+
+# --- Documents (feat/document-scanning) ---
+
+# Une image inventée de <octets> octets, jamais deux fois la même (elle commence comme un JPEG)
+make_jpeg() {
+    printf '\xff\xd8\xff\xe0' >"$1"
+    head -c "$2" /dev/urandom >>"$1"
+}
+new_page_id() { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+# Le document du téléphone tel que `dump` le donne : la note, les fichiers de ses pages, « à refaire »
+phone_doc() { phone dump | jq -c --arg id "$1" '.notes[] | select(.id == $id)'; }
+# same_pages <id> <nombre> : les mêmes pages, dans le même ordre, des deux côtés
+same_pages() {
+    local on_pc on_phone
+    on_pc=$(pc_note "$1" | jq -cS '.pages // []')
+    on_phone=$(phone_note "$1" | jq -cS '.pages // []')
+    [ "$on_pc" = "$on_phone" ] && [ "$(jq length <<<"$on_pc")" = "$2" ]
+}
+# Chaque fichier des pages du document (photo, page traitée, PDF, texte lu) est sur le téléphone et
+# sur le PC, avec la même empreinte
+page_files_same() {
+    local files file sha
+    files=$(phone_doc "$1" | jq -c '.pageFiles[]')
+    [ -n "$files" ] || return 1
+    while read -r file; do
+        sha=$(jq -r '.sha256 // empty' <<<"$file")
+        [ -n "$sha" ] || return 1
+        [ "$(pc_ok "attachment info $(jq -r '"\(.kind) \(.name)"' <<<"$file")" | jq -r .sha256)" = "$sha" ] || return 1
+    done <<<"$files"
+}
+phone_needs_text() { [ "$(phone_doc "$1" | jq -r ".needsText[$2]")" = "$3" ]; }
+pc_finds() { [ "$(pc_ok "data search $1" | jq -r --arg t "$2" 'index($t) != null')" = true ]; }
+phone_finds() { [ "$(phone search keyword "$1" | jq -r --arg t "$2" '.titles | index($t) != null')" = true ]; }
+
+scenario_documents() {
+    step "Documents (pages et fichiers dans les deux sens, page retravaillée, pages fusionnées)"
+    phone_open
+    local made id page1 page2
+    made=$(phone document title "Scan du téléphone" body "Contrat" pages 2 text "Assurance habitation")
+    id=$(jq -r .id <<<"$made")
+    page1=$(jq -r '.pages[0]' <<<"$made")
+    page2=$(jq -r '.pages[1]' <<<"$made")
+    wait_for 15 "document du téléphone sur le PC, avec ses deux pages" pc_has "$id" '"\(.type) \(.pages | length)"' "DOCUMENT 2"
+    wait_for 30 "fichiers de ses pages sur le PC, mêmes empreintes (photos, pages, textes)" page_files_same "$id"
+    wait_for 10 "mêmes pages des deux côtés" same_pages "$id" 2
+    wait_for 10 "texte lu par le téléphone trouvé par la recherche du PC" pc_finds habitation "Scan du téléphone"
+
+    # Importé sur le PC : une page, son texte écrit par le PC (comme à l'import d'un PDF)
+    local original processed pc_doc pc_page
+    make_jpeg "$DATA.files/original.jpg" 300000
+    make_jpeg "$DATA.files/processed.jpg" 120000
+    original=$(pc_ok "attachment add image $DATA.files/original.jpg")
+    processed=$(pc_ok "attachment add image $DATA.files/processed.jpg")
+    pc_page=$(new_page_id)
+    pc_doc=$(pc_ok "note create $(jq -cn --arg o "$original" --arg p "$processed" --arg id "$pc_page" \
+        '{type:"DOCUMENT",title:"Importé sur le PC",timestamp:1,modifiedTimestamp:1,pages:[{id:$id,original:{localName:$o,originalName:"scan.jpg",mimeType:"image/jpeg"},processed:$p}]}')")
+    pc "page text $pc_doc $pc_page Facture du garage" >/dev/null
+    wait_for 15 "document du PC sur le téléphone" phone_has "$pc_doc" '"\(.type) \(.pages | length)"' "DOCUMENT 1"
+    wait_for 30 "fichiers de sa page sur le téléphone, mêmes empreintes" page_files_same "$pc_doc"
+    wait_for 10 "texte écrit sur le PC trouvé par la recherche du téléphone" phone_finds garage "Importé sur le PC"
+
+    # Page retravaillée sur le PC : elle garde son texte et devient « OCR à refaire » (D25)
+    local before cropped
+    before=$(phone_note "$id" | jq -r '.pages[0].processed')
+    make_jpeg "$DATA.files/cropped.jpg" 100000
+    cropped=$(pc_ok "attachment add image $DATA.files/cropped.jpg")
+    pc "page rework $id $page1 $cropped 90" >/dev/null
+    wait_for 15 "page retravaillée sur le PC arrivée sur le téléphone" phone_has "$id" '.pages[0].processed' "$cropped"
+    wait_for 5 "elle est « OCR à refaire » sur le téléphone" phone_needs_text "$id" 0 true
+    wait_for 5 "son ancien texte sert toujours à la recherche du téléphone" phone_finds habitation "Scan du téléphone"
+    if [ "$(phone page-read id "$id" page "$page1" source "$before" text "Trop tard" | jq -r .result)" = CHANGED ]; then
+        pass "texte lu sur l'image d'avant : jeté, la page reste à refaire"
+    else fail "un texte lu sur l'image d'avant a été gardé"; fi
+    if [ "$(phone page-read id "$id" page "$page1" text "Relu après recadrage" | jq -r .result)" = WRITTEN ]; then
+        pass "page relue par le téléphone"
+    else fail "le téléphone n'a pas pu écrire le texte de la page"; fi
+    wait_for 15 "texte refait revenu sur le PC, lu sur la nouvelle image" pc_has "$id" '.pages[0].text.source' "$cropped"
+    wait_for 10 "trouvé par la recherche du PC" pc_finds recadrage "Scan du téléphone"
+    wait_for 30 "fichiers des pages à jour des deux côtés" page_files_same "$id"
+
+    # Pages changées des deux côtés, appareils séparés : rien ne se perd (D24)
+    link_cut
+    wait_for 60 "appareils séparés" not_connected
+    local added turned cropped2
+    added=$(phone page-add id "$id" pages 1 | jq -r '.pages[0]')
+    phone page-move id "$id" page "$page2" index 0 >/dev/null
+    turned=$(phone page-rework id "$id" page "$page1" rotation 270 | jq -r .processed)
+    make_jpeg "$DATA.files/cropped2.jpg" 100000
+    cropped2=$(pc_ok "attachment add image $DATA.files/cropped2.jpg")
+    pc "page rework $id $page1 $cropped2 180" >/dev/null
+    link_restore
+    phone_open
+    # La deuxième page en tête, la première avec ses deux images, la page ajoutée à la fin
+    wait_for 90 "mêmes quatre pages des deux côtés après la séparation" same_pages "$id" 4
+    local pages
+    pages=$(pc_note "$id" | jq -c '.pages')
+    if [ "$(jq -r '.[0].id' <<<"$pages")" = "$page2" ] && [ "$(jq -r '.[3].id' <<<"$pages")" = "$added" ]; then
+        pass "page déplacée sur le téléphone en tête, page ajoutée à la fin"
+    else fail "ordre des pages inattendu : $(jq -c '[.[].id]' <<<"$pages")"; fi
+    if [ "$(jq -c '[.[1,2].processed] | sort' <<<"$pages")" = "$(jq -cn --arg a "$turned" --arg b "$cropped2" '[$a,$b] | sort')" ]; then
+        pass "page retravaillée des deux côtés : les deux images sont gardées, l'une après l'autre"
+    else fail "une image retravaillée manque : $(jq -c '[.[].processed]' <<<"$pages")"; fi
+    wait_for 60 "fichiers des pages sur les deux appareils, mêmes empreintes" page_files_same "$id"
+
+    pc "note delete $pc_doc" >/dev/null
+    wait_for 15 "document supprimé sur le PC supprimé sur le téléphone" phone_lacks "$pc_doc"
+    wait_for 30 "à jour des deux côtés" both_settled
+}
+
+# seconds_since <date +%s.%N> : secondes écoulées, au dixième
+seconds_since() { awk -v start="$1" -v now="$(date +%s.%N)" 'BEGIN { printf "%.1f", now - start }'; }
+
+scenario_document-20-pages() {
+    step "Document de 20 pages (temps de synchro, $([ $USB = 1 ] && echo "par le câble" || echo "en Wi-Fi"))"
+    [ $EXPLICIT = 1 ] || big_files_here || return 0
+    local bytes_original=3500000 bytes_processed=900000
+    phone_open
+    wait_for 60 "à jour des deux côtés avant la mesure" both_settled
+    whole_document() {
+        [ "$(pc_note "$1" | jq '.pages | length')" = 20 ] &&
+            [ "$(phone_note "$1" | jq '.pages | length')" = 20 ] && both_settled
+    }
+
+    # Du téléphone vers le PC : 20 pages scannées (photo, page traitée, texte lu)
+    local start made id
+    start=$(date +%s.%N)
+    made=$(phone document title "Vingt pages du téléphone" pages 20 original-bytes $bytes_original \
+        processed-bytes $bytes_processed text "Page de mesure")
+    id=$(jq -r .id <<<"$made")
+    echo "  document fait sur le téléphone en $(seconds_since "$start") s (20 photos de $bytes_original octets, 20 pages de $bytes_processed octets, 20 textes)"
+    if wait_for 900 "document de 20 pages du téléphone entier sur le PC" whole_document "$id"; then
+        echo "  MESURE téléphone → PC : $(seconds_since "$start") s, création comprise"
+    fi
+    wait_for 120 "ses 60 fichiers sur le PC, mêmes empreintes" page_files_same "$id"
+
+    # Du PC vers le téléphone : 20 pages importées (photo et page traitée)
+    local pages="[]" original processed pc_doc
+    for _ in $(seq 1 20); do
+        make_jpeg "$DATA.files/original.jpg" $bytes_original
+        make_jpeg "$DATA.files/processed.jpg" $bytes_processed
+        original=$(pc_ok "attachment add image $DATA.files/original.jpg")
+        processed=$(pc_ok "attachment add image $DATA.files/processed.jpg")
+        pages=$(jq -c --arg o "$original" --arg p "$processed" --arg id "$(new_page_id)" \
+            '. + [{id:$id,original:{localName:$o,originalName:"scan.jpg",mimeType:"image/jpeg"},processed:$p}]' <<<"$pages")
+    done
+    rm -f "$DATA.files/original.jpg" "$DATA.files/processed.jpg"
+    start=$(date +%s.%N)
+    pc_doc=$(pc_ok "note create $(jq -cn --argjson pages "$pages" '{type:"DOCUMENT",title:"Vingt pages du PC",timestamp:1,modifiedTimestamp:1,pages:$pages}')")
+    if wait_for 900 "document de 20 pages du PC entier sur le téléphone" whole_document "$pc_doc"; then
+        echo "  MESURE PC → téléphone : $(seconds_since "$start") s"
+    fi
+    wait_for 120 "ses 40 fichiers sur le téléphone, mêmes empreintes" page_files_same "$pc_doc"
 }
 
 scenario_masquees() {

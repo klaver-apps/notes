@@ -94,4 +94,51 @@ class SyncDeletionCrossedTest {
         assertEquals(emptyMap(), link.phone.notes)
         assertEquals(emptyMap(), link.computer.notes)
     }
+
+    /**
+     * A note sent again as it was (saved without a change) while the other device deletes it: the
+     * versions that cross the deletion are the note both held, the other device won't bring it back
+     * from them. It is deleted at once, as before; kept and sent again, the two devices would
+     * answer each other for ever, one "here it is", the other "deleted".
+     */
+    @Test
+    fun aNoteSentAgainUnchangedWhileItIsDeletedThereIsDeletedOnBoth() {
+        val link = Link()
+        link.phone.put(noteId(1), plan)
+        link.run()
+        link.assertSettled()
+
+        // The same note under a new revision: sent again, unchanged
+        link.phone.putTogether(mapOf(noteId(1) to plan))
+        link.computer.delete(noteId(1))
+        link.onPhone.localChanged()
+        link.onComputer.localChanged()
+        link.runCrossing(maxSteps = 30)
+
+        link.assertSettled()
+        assertEquals(emptyMap(), link.phone.notes)
+        assertEquals(emptyMap(), link.computer.notes)
+    }
+
+    /** The first case again, the messages crossing round after round: it ends, the note stays. */
+    @Test
+    fun aNoteChangedThenChangedBackWhileItIsDeletedThereStaysWhenTheMessagesCross() {
+        val link = Link()
+        link.phone.put(noteId(1), plan)
+        link.run()
+        link.assertSettled()
+
+        link.phone.put(noteId(1), plan.copy(pinned = true))
+        link.onPhone.localChanged()
+        while (link.phoneSends()) Unit
+        link.phone.put(noteId(1), plan)
+        link.computer.delete(noteId(1))
+        link.onPhone.localChanged()
+        link.onComputer.localChanged()
+        link.runCrossing(maxSteps = 30)
+
+        link.assertSettled()
+        link.assertSameNotes()
+        assertEquals(plan, assertNotNull(link.phone.note(noteId(1))))
+    }
 }

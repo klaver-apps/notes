@@ -188,7 +188,16 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
                 }
             }
         }
-        return database.writeBlocking(peer) {
+        val applied = write(peer, plan)
+        // The copy of a document has files of texts of its own, copied above: searched too
+        if (applied && plan.steps.any { step -> step.copies.any { it.note.pages.isNotEmpty() } }) {
+            pageTexts.refresh()
+        }
+        return applied
+    }
+
+    private fun write(peer: String, plan: IncomingPlan): Boolean =
+        database.writeBlocking(peer) {
             // Changed on this computer since the merge was computed: to compute again
             if (plan.steps.any { note(it.id)?.revision != it.expectedRevision }) {
                 return@writeBlocking false
@@ -226,7 +235,6 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
             }
             true
         }
-    }
 
     override fun acknowledged(peer: String, upTo: Long, bases: List<Pair<String, Note?>>) {
         database.writeBlocking {
@@ -271,6 +279,8 @@ class DesktopSyncStore(storage: NotesStorage) : SyncStore {
             attachments.open(same.kind, same.name).use { attachments.add(ref.kind, ref.name, it) }
         }
         database.writeBlocking { removePendingAttachment(ref.kind, ref.name) }
+        // The file of the text of a page: the search knows it from now on
+        if (ref.kind == AttachmentKind.FILE) pageTexts.refresh()
         return true
     }
 

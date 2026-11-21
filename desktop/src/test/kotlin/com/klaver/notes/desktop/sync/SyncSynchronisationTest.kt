@@ -1152,6 +1152,55 @@ class SyncSynchronisationTest {
         }
     }
 
+    @Test
+    fun commandsOfTheTrialsMakeAndChangeDocuments() {
+        service.start()
+        fun image(name: String): String {
+            val file = File(computerDir.dir, name).apply { writeBytes(name.toByteArray()) }
+            return control.execute("attachment add image ${file.path}").removePrefix("ok\n")
+        }
+        fun page(number: Int) =
+            """{"id":"${"page$number".padEnd(32, '0')}","original":{"localName":"${image("o$number.jpg")}"},"processed":"${image("p$number.jpg")}"}"""
+        fun id(number: Int) = "page$number".padEnd(32, '0')
+        val created =
+            control.execute(
+                """note create {"type":"DOCUMENT","title":"Scan","pages":[${page(1)}]}"""
+            )
+        val document = created.removePrefix("ok\n")
+        assertEquals(NoteType.DOCUMENT, computer.notes()[document]?.type)
+
+        assertEquals("ok", control.execute("page add $document [${page(2)},${page(3)}]"))
+        assertEquals(listOf(id(1), id(2), id(3)), computer.pagesOf(document).map { it.id })
+        assertEquals("ok", control.execute("page move $document ${id(3)} 0"))
+        assertEquals("ok", control.execute("page remove $document ${id(2)}"))
+        assertEquals(listOf(id(3), id(1)), computer.pagesOf(document).map { it.id })
+
+        assertEquals("ok\nWRITTEN", control.execute("page text $document ${id(1)} Contrat signé"))
+        assertFalse(computer.pagesOf(document)[1].needsText)
+        assertEquals("ok\n[\"Scan\"]", control.execute("data search contrat"))
+        assertEquals("ok\n[]", control.execute("data search facture"))
+
+        val cropped = image("cropped.jpg")
+        assertEquals("ok", control.execute("page rework $document ${id(1)} $cropped 90"))
+        val worked = computer.pagesOf(document)[1]
+        assertEquals(cropped, worked.processed)
+        assertEquals(PageSettings(rotation = 90), worked.settings)
+        assertTrue("its text is of the image of before", worked.needsText)
+        assertEquals("ok\nWRITTEN", control.execute("page text $document ${id(1)} Relu"))
+        assertEquals("ok", control.execute("page stale $document ${id(1)}"))
+        assertTrue(computer.pagesOf(document)[1].needsText)
+
+        assertEquals(
+            "error: no such image",
+            control.execute("page rework $document ${id(1)} nothing.jpg"),
+        )
+        assertEquals("error: unknown page", control.execute("page text $document ${id(9)} x"))
+        assertEquals(
+            "error: unknown document or page",
+            control.execute("page remove ${"f".repeat(32)} ${id(1)}"),
+        )
+    }
+
     /** What an app of the format [version] says first, as that app writes it. */
     private fun helloOfVersion(version: Int, readableSince: Int): String =
         """{"type":"hello","format":$version,"since":$readableSince,"device":"${phoneDevice.id}",""" +
