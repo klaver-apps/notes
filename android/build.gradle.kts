@@ -3,6 +3,8 @@
 import com.android.build.gradle.internal.tasks.factory.dependsOn
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.ncorti.ktfmt.gradle.tasks.KtfmtFormatTask
+import java.net.URI
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.apache.commons.configuration2.PropertiesConfiguration
@@ -19,6 +21,8 @@ plugins {
     alias(libs.plugins.auto.translation)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.koin.compiler)
+    // Compose for the screens of the documents and the scan only (feat/document-scanning, D18)
+    alias(commonsLibs.plugins.compose.compiler)
 }
 
 android {
@@ -67,7 +71,13 @@ android {
                 )
         }
         vectorDrawables.generatedDensities?.clear()
-        ndk { debugSymbolLevel = "FULL" }
+        ndk {
+            debugSymbolLevel = "FULL"
+            // 64-bit ARM phones only (feat/document-scanning, D26): the native libraries of the
+            // scan (LiteRT, Tesseract, OpenCV) are heavy. Robolectric and the JVM tests are not
+            // concerned; the x86_64 emulator is no longer supported
+            abiFilters += "arm64-v8a"
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
         testOptions {
@@ -122,6 +132,7 @@ android {
         dataBinding = true
         buildConfig = true
         resValues = true
+        compose = true
     }
 
     packaging {
@@ -225,6 +236,109 @@ androidComponents {
     }
 }
 
+/**
+ * Files of the documents and the scan embedded in the APK (feat/document-scanning, D30): downloaded
+ * at build time over HTTPS, kept in a cache outside of the repository and of `build/` (shared by
+ * the checkouts, it survives `clean`), checked by SHA-256. The network only serves the first build;
+ * a file whose SHA-256 differs fails the build. Each entry: path in the assets, URL, SHA-256.
+ */
+abstract class DownloadVerifiedFilesTask : DefaultTask() {
+    /** "assetPath url sha256" */
+    @get:Input abstract val downloads: ListProperty<String>
+
+    @get:Internal abstract val cacheDirectory: DirectoryProperty
+
+    @get:Internal abstract val offline: Property<Boolean>
+
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun download() {
+        val output = outputDirectory.get().asFile
+        output.deleteRecursively()
+        downloads.get().forEach { entry ->
+            val (path, url, sha256) = entry.split(" ")
+            require(url.startsWith("https://")) { "Not an HTTPS URL: $url" }
+            val name = path.substringAfterLast('/')
+            // The cache is keyed by the SHA-256: a new version of a file never reads an old one
+            val cached = cacheDirectory.get().file("$sha256/$name").asFile
+            if (!cached.isFile || sha256Of(cached) != sha256) {
+                cached.delete()
+                if (offline.get()) {
+                    throw GradleException(
+                        "$name is not in the cache (${cached.parent}) and Gradle is offline"
+                    )
+                }
+                logger.lifecycle("Downloading $name from $url")
+                cached.parentFile.mkdirs()
+                val partial = File(cached.parentFile, "$name.part")
+                URI(url).toURL().openStream().use { input ->
+                    partial.outputStream().use { input.copyTo(it) }
+                }
+                val actual = sha256Of(partial)
+                if (actual != sha256) {
+                    partial.delete()
+                    partial.parentFile.delete() // only when empty
+                    throw GradleException(
+                        "SHA-256 of $name downloaded from $url is $actual, expected $sha256"
+                    )
+                }
+                check(partial.renameTo(cached)) { "Cannot move $partial to $cached" }
+            }
+            cached.copyTo(File(output, path), overwrite = true)
+        }
+    }
+
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+val downloadScanAssets =
+    tasks.register<DownloadVerifiedFilesTask>("downloadScanAssets") {
+        group = "build"
+        description = "Downloads the segmentation model and the OCR languages embedded in the APK."
+        downloads.set(
+            listOf(
+                // Segmentation model of FairScan, release v1.2.0 (GPL-3.0, as Notes)
+                "fairscan-segmentation-model.tflite " +
+                    "https://github.com/pynicolas/fairscan-segmentation-model/releases/download/" +
+                    "v1.2.0/fairscan-segmentation-model.tflite " +
+                    "96e14d7e610dd0c27b768b228fbc553b4ec119ebe68f3a3594029a25400691d2",
+                // OCR languages French and English, tessdata_fast (Apache-2.0) at a pinned commit
+                "tessdata/fra.traineddata " +
+                    "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/" +
+                    "87416418657359cb625c412a48b6e1d6d41c29bd/fra.traineddata " +
+                    "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+                "tessdata/eng.traineddata " +
+                    "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/" +
+                    "87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata " +
+                    "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+            )
+        )
+        cacheDirectory.set(File(gradle.gradleUserHomeDir, "notes-build-downloads"))
+        offline.set(gradle.startParameter.isOffline)
+        outputDirectory.set(layout.buildDirectory.dir("generated/scanAssets"))
+    }
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            downloadScanAssets,
+            DownloadVerifiedFilesTask::outputDirectory,
+        )
+    }
+}
+
 ksp {
     arg("room.generateKotlin", "true")
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -307,7 +421,12 @@ tasks.register<Copy>("installLocalGitHooks") {
     // chmod +rwx ./.git/hooks/pre-commit*
 }
 
-tasks.preBuild.dependsOn(tasks.named("installLocalGitHooks"), tasks.exportTranslationsToExcel)
+tasks.preBuild.dependsOn(tasks.exportTranslationsToExcel)
+
+// In a git worktree (.git is a file), the hooks are those of the main checkout: nothing to install
+if (File(rootProject.rootDir, ".git").isDirectory) {
+    tasks.preBuild.dependsOn(tasks.named("installLocalGitHooks"))
+}
 
 tasks.register("generateChangelogs") {
     doLast {
@@ -399,6 +518,21 @@ dependencies {
     implementation(libs.bundles.commonmark)
     implementation("com.github.luben:zstd-jni:${libs.versions.zstd.get()}@aar")
 
+    // Documents and scan (feat/document-scanning): Compose on the Ardoise theme of Commons, and the
+    // libraries taken from FairScan
+    implementation(commonsLibs.bundles.compose)
+    implementation(commonsLibs.bundles.lifecycle)
+    debugImplementation(commonsLibs.bundles.compose.preview)
+    implementation(libs.bundles.camerax)
+    implementation(libs.bundles.litert)
+    implementation(libs.pdfbox.android) {
+        // Encryption of PDFs is not needed (smaller APK, as FairScan)
+        exclude(group = "org.bouncycastle")
+    }
+    implementation(libs.tesseract4android)
+    implementation(libs.reorderable)
+    implementation(libs.zoomable)
+
     // Koin
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
@@ -418,6 +552,7 @@ dependencies {
 
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.espresso.core)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.androidx.core.testing)

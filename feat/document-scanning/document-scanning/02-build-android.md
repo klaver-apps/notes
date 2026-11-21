@@ -117,12 +117,81 @@ Aucune.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+- **Statut proposé** : `done` — commentaire : « Compose + Ardoise, deps FairScan en SDK 36, assets au build avec SHA-256,
+  arm64 ». Commit `feat: fondations du build Android des documents (Compose, dépendances de FairScan, modèle et langues OCR)`
+  sur `feat/documents-fondations` (non poussé). Commons n'a pas changé (pas de SDK 37, pas de composant manquant).
+- **Worktree** : `../Notes-fondations` existait déjà (branche `feat/documents-fondations`). Le build y échouait d'emblée :
+  `installLocalGitHooks` copie dans `.git/hooks`, or `.git` est un fichier dans un worktree. `preBuild` ne dépend plus de cette tâche
+  que si `.git` est un dossier (`android/build.gradle.kts`). La mesure de départ a été faite avec `-x installLocalGitHooks`.
+- **Versions et D32** : pas de SDK 37. `./gradlew :android:checkDebugAarMetadata` a désigné ce qui exige compileSdk 37 : `zoomable`
+  2.13 et plus (et Compose 1.12 qu'il tire). Pris `zoomable` **2.12.0** (minCompileSdk 36, Compose Multiplatform 1.11 → Compose
+  androidx 1.11.1). CameraX 1.6.2 exige 36 : gardé. Compose, Material 3 1.4.0, lifecycle 2.10.0, `activity-compose` 1.12.4 restent
+  ceux de Commons ; Compose résolu passe de 1.9.2 à 1.11.1 dans toute l'app (tiré par `zoomable`). Autres montées transitives :
+  `androidx.window` 1.0.0 → 1.5.0, `androidx.transition` 1.5.0 → 1.6.0, `annotation` 1.9.1 → 1.10.0, `tracing` 1.2 → 1.3. Tableau
+  complet dans `docs/agent/documents-scan.md`.
+- **Compose** : plugin `commonsLibs.plugins.compose.compiler`, `buildFeatures.compose`, `commonsLibs.bundles.compose` et
+  `bundles.lifecycle`, `compose.preview` en debug. Écran de démonstration `android/src/debug/java/com/klaver/notes/debug/ComposeDemoScreen.kt`
+  (debug seulement, atteint par aucun écran : `AppTheme`, `TopAppBar` avec `ardoiseTopAppBarColors`, deux `ArdoiseButton`, chaînes
+  existantes de Notes). Test `android/src/testDebug/kotlin/com/klaver/notes/debug/ComposeDemoScreenTest.kt` (`roborazzi-compose`,
+  ajouté au catalogue), images `android/src/screenshots/ComposeDemoScreenTest/00_light.png` et `01_dark.png` (vérifiées à l'œil :
+  Figtree, couleurs Ardoise claires et sombres).
+- **Piège trouvé** : la première version du test (sans `ShadowContextImplMedia`) faisait échouer 4 tests existants dans la suite
+  complète (`ScreenshotTests.settings`, `redesignHomeLight`, `redesignHomeDark`, `EditListUnindentSubtaskTest` « swiped left out of
+  sight ») alors qu'ils passaient seuls : la classe `com.klaver.notes.debug…` tourne avant `preference` et `presentation` dans la
+  même JVM, et l'application qu'elle démarre gardait des préférences sans dossier de sauvegarde par défaut. Vérifié : suite complète
+  de `main` verte (`verifyRoborazziDebug`, 16 min 55 s) ; sous-ensemble démo + `NotesPreferencesBackupsTest` + `ScreenshotTests` : 3
+  échecs avec l'ancien test, vert sans lui et vert avec la configuration des tests d'écrans (`ShadowContextImplMedia`,
+  `FakeAndroidKeyStore`, `SQLiteMode.NATIVE`). Noté dans `docs/agent/documents-scan.md`.
+- **Dépendances de FairScan** au catalogue (`gradle/libs.versions.toml`, bloc « Documents et scan ») et dans `:android` : CameraX
+  1.6.2 (bundle `camerax`), LiteRT 1.4.1 (bundle `litert` : `litert`, `-support`, `-metadata`), `pdfbox-android` 2.0.27.0 sans
+  Bouncy Castle, `tesseract4android-openmp` 4.9.0, `reorderable` 3.1.0, `zoomable` 2.12.0. Pas de DataStore, d'`aboutlibraries` ni
+  d'OpenCV. `gradle.properties` : `android.uniquePackageNames=false` (LiteRT 1.4.1 a deux artefacts au même namespace ; la fusion
+  des manifestes échouait). `android/proguard-rules.pro` : règles de FairScan pour pdfbox et LiteRT ; `:android:packageRelease`
+  passe (R8).
+- **Téléchargements au build (D30)** : tâche `:android:downloadScanAssets` (`DownloadVerifiedFilesTask` dans `android/build.gradle.kts`),
+  branchée sur les assets de chaque variante. Cache `~/.gradle/notes-build-downloads/<sha256>/<fichier>`. Modèle : release `v1.2.0`,
+  SHA-256 `96e14d7e…` (identique à l'empreinte publiée par GitHub pour l'asset). `fra` et `eng` : `tessdata_fast` au commit
+  `87416418657359cb625c412a48b6e1d6d41c29bd` (tête de `main`, 2024-08-01), empreintes calculées et blobs git vérifiés contre l'API
+  GitHub. **Licences** : modèle GPL-3.0 (dépôt `pynicolas/fairscan-segmentation-model`, README et `LICENSE`, données d'entraînement
+  dans `fairscan-segmentation-dataset`) ; `tessdata_fast` Apache-2.0. À citer en 20.
+  - Build hors ligne : `android/build/generated/scanAssets` effacé, puis `./gradlew assembleDebug --offline` : `BUILD SUCCESSFUL`,
+    la tâche a repris les trois fichiers du cache.
+  - Empreinte fausse (dernier caractère de celle de `fra` changé, le temps d'un essai) : `BUILD FAILED`, « SHA-256 of
+    fra.traineddata downloaded from … is ced0…45ca, expected ced0…45cb ». Depuis, un échec efface aussi le dossier vide du cache.
+- **APK** : `unzip -l` ne montre que `lib/arm64-v8a/` (10 bibliothèques, 15,4 Mo), plus `assets/fairscan-segmentation-model.tflite`
+  (stocké sans compression), `assets/tessdata/fra.traineddata` et `eng.traineddata`. Tailles : debug 104,2 Mo (main, 4 ABI) →
+  131,5 Mo (après) ; contrôle avec les dépendances sur 4 ABI : 178,0 Mo ; release non signé (`:android:packageRelease`) 21,5 Mo →
+  36,2 Mo.
+- **Pixel 7** : `adb devices -l` ne montrait que le Pixel 7 ; `installDebug` avec `ANDROID_SERIAL=$PIXEL7_SERIAL` ; lancement par
+  `monkey` : processus démarré et vivant, tampon `crash` vide, aucune erreur de l'app dans `logcat` filtré sur son pid (seulement un
+  message système sur `android.xr`). L'écran du téléphone était éteint (`mWakefulness=Dozing`) : `MainActivity` a été créée mais n'a
+  pas pu passer au premier plan ; aucune bibliothèque native nouvelle n'est chargée au démarrage (rien ne s'en sert encore).
+- **Vérification finale** (`export JAVA_HOME=~/android-studio/jbr`, dans le worktree) : `./gradlew assembleDebug
+  testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test --continue` : `BUILD SUCCESSFUL in 15m 17s` ;
+  Android 914 tests, `:desktop` 948, `:shared` 262 (JVM) + 262 (Android), aucun échec.
+- **Documentation** : `docs/agent/documents-scan.md` (créée, dans la table de `CLAUDE.md`), note D26 dans
+  `docs/agent/android-tests-instrumentes.md`.
+- **Pour la suite** : le code de FairScan écrit pour Compose 1.12 / Material 3 récent / `zoomable` 2.16 peut demander de petites
+  adaptations. Les API Material 3 expérimentales demandent un `@OptIn` (pas d'opt-in global). Tout nouveau test Robolectric qui
+  démarre l'application prend la configuration des tests d'écrans (voir le piège ci-dessus). OpenCV (03) ajoutera ses
+  bibliothèques `arm64-v8a` et sa règle ProGuard (`-keep class org.opencv.core.** { *; }` chez FairScan).
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+- **`zoomable` 2.12.0 au lieu de 2.16.0** : seule façon de rester en compileSdk 36 (D32). Changer dans `gradle/libs.versions.toml`
+  (`zoomable`) le jour où Commons passe à 37.
+- **Compose 1.11.1 dans toute l'app** (au lieu de 1.9.2 résolu jusque-là), tiré par `zoomable` ; tests et images existants
+  inchangés.
+- **`android.uniquePackageNames=false`** dans `gradle.properties` (désactive pour tout le projet le contrôle des namespaces en
+  double), à cause de LiteRT 1.4.1, comme FairScan. À retirer quand LiteRT corrigera.
+- **Cache des téléchargements** dans `~/.gradle/notes-build-downloads/` (rangé par SHA-256, partagé par les checkouts, survit à
+  `clean`). Changer `cacheDirectory` de `downloadScanAssets`.
+- **Commit de `tessdata_fast`** : tête de `main` au 2026-11-21 (`8741641`, 2024-08-01). Rangement des assets : modèle à la racine
+  (nom de FairScan), langues dans `tessdata/`.
+- **Écran de démonstration** dans `src/debug` et son test dans `src/testDebug` (le test ne compile pas en release) ; à supprimer
+  quand les vrais écrans auront leurs images.
+- **`installLocalGitHooks`** ignorée dans un worktree.
