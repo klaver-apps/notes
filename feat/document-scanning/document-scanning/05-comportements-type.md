@@ -88,6 +88,8 @@ Aucune.
 
 ## Notes du sous-agent
 
+**Fin** : statut `done`, commit `a9085607` (code, tests, documentation), sur `main`, non poussé. Commons inchangé.
+
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
 **Vérifications** : `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test
