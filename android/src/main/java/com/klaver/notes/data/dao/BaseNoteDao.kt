@@ -257,6 +257,9 @@ interface BaseNoteDao {
 
     @Query("SELECT color FROM BaseNote WHERE id = :id ") fun getColorOfNote(id: Long): String?
 
+    /** The type of the note [id], `null` if it doesn't exist. */
+    @Query("SELECT type FROM BaseNote WHERE id = :id") fun getTypeOfNote(id: Long): Type?
+
     /** The notes with reminders (screen of the reminders), outside of the hidden notes. */
     @Query(
         "SELECT * FROM BaseNote WHERE reminders IS NOT NULL AND reminders != '[]' AND folder = 'NOTES' AND hidden = 0"

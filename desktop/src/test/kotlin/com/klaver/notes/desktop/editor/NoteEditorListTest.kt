@@ -348,6 +348,30 @@ class NoteEditorListTest {
     }
 
     @Test
+    fun aDocumentIsNeverConvertedAndItsMenuDoesNotOfferIt() = runBlocking {
+        val document =
+            Note(
+                type = NoteType.DOCUMENT,
+                title = "Facture",
+                body = "Ligne 1\nLigne 2",
+                timestamp = CREATED,
+                modifiedTimestamp = CREATED,
+            )
+        val id = create(document)
+        val editor = editor(id, stored(id)!!)
+        assertFalse(editor.canConvert)
+        editor.convert()
+        assertEquals(NoteType.DOCUMENT, editor.note.type)
+        assertNull(editor.list)
+        assertEquals("Ligne 1\nLigne 2", editor.note.body)
+        editor.save()
+        assertEquals(NoteType.DOCUMENT, stored(id)!!.type)
+        // A list and a note keep theirs
+        assertTrue(editor(create(list), list).canConvert)
+        assertTrue(editor(null, Note(title = "Note")).canConvert)
+    }
+
+    @Test
     fun theSearchFindsTheTextInTheItemsAndShowsTheFoldedOnes() = runBlocking {
         val id =
             create(

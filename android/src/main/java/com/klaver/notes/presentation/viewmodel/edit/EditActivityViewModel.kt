@@ -11,6 +11,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.notes.R
 import com.klaver.notes.data.dao.CommonDao
 import com.klaver.notes.data.dao.LabelDao
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.deepCopy
@@ -140,7 +141,11 @@ class EditActivityViewModel(
         }
         return withContext(Dispatchers.IO) {
             // The copies get their own files: deleting one keeps the attachments of the other
-            baseNoteDao!!.insert(copies.map { app.withCopiedAttachmentFiles(it) })
+            val copied = copies.map { app.withCopiedAttachmentFiles(it) }
+            val ids = baseNoteDao!!.insert(copied)
+            // The texts of the pages of a document copied, for the search: as those it copies
+            copied.forEach { PageTexts.index(app, it.pages) }
+            ids
         }
     }
 

@@ -32,9 +32,11 @@ import com.klaver.commons.extensions.baseConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Converters
 import com.klaver.notes.data.model.FileAttachment
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.toHtml
 import com.klaver.notes.data.model.toJson
 import com.klaver.notes.data.model.toMarkdown
@@ -49,6 +51,7 @@ import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMP
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
 import com.klaver.notes.presentation.viewmodel.progress.BackupProgress
+import com.klaver.notes.shared.model.textsByPage
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
@@ -1438,10 +1441,24 @@ suspend fun exportPlainTextFileFolder(
                     exportPlainTextFile(app, note, it, exportType)
                     it
                 }
+        if (note.type == Type.DOCUMENT) exportDocumentPdfBeside(app, note, folder, validFileName)
         progress?.value = BackupProgress(current = counter!!.incrementAndGet(), total = total!!)
         return@withContext file
     }
 }
+
+/**
+ * The PDF of the document [note] beside its file exported to [folder] as [fileName] (D29): made by
+ * the sous-étape 15, which writes `<fileName>.pdf` there. Until then, nothing: the export of a
+ * document is its text and the text of its pages.
+ */
+@Suppress("UNUSED_PARAMETER")
+internal fun exportDocumentPdfBeside(
+    app: ContextWrapper,
+    note: BaseNote,
+    folder: DocumentFile,
+    fileName: String,
+) {}
 
 fun exportPlainTextFile(
     app: ContextWrapper,
@@ -1449,21 +1466,30 @@ fun exportPlainTextFile(
     outputFile: DocumentFile,
     exportType: ExportMimeType,
 ) {
+    // The text read from each page of a document, from the files of the texts (D29)
+    val pageTexts =
+        if (note.type == Type.DOCUMENT) note.pages.textsByPage { PageTexts.read(app, it) }
+        else emptyList()
     app.contentResolver.openOutputStream(outputFile.uri)?.use { stream ->
         OutputStreamWriter(stream).use { writer ->
             writer.write(
                 when (exportType) {
                     ExportMimeType.TXT ->
-                        note.toTxt(includeTitle = false, includeCreationDate = false)
+                        note.toTxt(
+                            includeTitle = false,
+                            includeCreationDate = false,
+                            pageTexts = pageTexts,
+                        )
 
-                    ExportMimeType.JSON -> note.toJson()
+                    ExportMimeType.JSON -> note.toJson(pageTexts)
                     ExportMimeType.HTML ->
                         note.toHtml(
                             NotesPreferences.getInstance(app).showDateCreated(),
                             app.getCurrentImagesDirectory(),
+                            pageTexts,
                         )
 
-                    ExportMimeType.MD -> note.toMarkdown()
+                    ExportMimeType.MD -> note.toMarkdown(pageTexts)
                     else -> TODO("Unsupported MimeType for Export: $exportType")
                 }
             )

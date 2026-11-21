@@ -65,6 +65,17 @@ object PageTexts {
             index(context, dao, name)
         }
 
+    /**
+     * Reads the files of the texts of [pages] into the index: to call once pages are written with
+     * files of texts of their own (a copy of a document). Returns how many files were read.
+     */
+    suspend fun index(context: ContextWrapper, pages: List<NotePage>): Int =
+        withContext(Dispatchers.IO) {
+            val dao =
+                NotesDatabase.getDatabase(context).value?.getBaseNoteDao() ?: return@withContext 0
+            pages.textFiles().count { index(context, dao, it) }
+        }
+
     private suspend fun index(context: ContextWrapper, dao: BaseNoteDao, name: String): Boolean {
         val text = read(context, name) ?: return false
         dao.insertPageTexts(rows(name, text))

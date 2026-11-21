@@ -11,6 +11,8 @@ import com.klaver.notes.desktop.settings.intSetting
 import com.klaver.notes.desktop.settings.longSetting
 import com.klaver.notes.desktop.settings.stringSetting
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.textsByPage
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.File
 import java.io.IOException
@@ -277,7 +279,9 @@ class BackupService(
 
     /** "Export…" of one note: [note] in [format] to [target]. */
     suspend fun exportNote(note: Note, format: ExportFormat, target: File) =
-        withContext(Dispatchers.IO) { target.writeText(NoteExport.export(note, format, ::image)) }
+        withContext(Dispatchers.IO) {
+            target.writeText(NoteExport.export(note, format, ::image, pageTexts(note)))
+        }
 
     /**
      * "Export…" of several notes: one file per note in [folder], named after its title ([untitled]
@@ -292,8 +296,25 @@ class BackupService(
         untitled: String,
     ): Int =
         withContext(Dispatchers.IO) {
-            NoteExport.exportToFolder(notes, format, folder, untitled, ::image).size
+            // The PDF of a document beside its file (D29) comes with the sous-étape 18
+            NoteExport.exportToFolder(
+                    notes,
+                    format,
+                    folder,
+                    untitled,
+                    ::image,
+                    pageTexts = ::pageTexts,
+                )
+                .size
         }
+
+    /**
+     * The text read from each page of [note], a document, from the files of the texts (D29); empty
+     * for the other types.
+     */
+    internal fun pageTexts(note: Note): List<String> =
+        if (note.type != NoteType.DOCUMENT) emptyList()
+        else note.pages.textsByPage(storage.pageTexts::read)
 
     /** The content of an image of a note, for its HTML export. */
     private fun image(name: String): ByteArray? =

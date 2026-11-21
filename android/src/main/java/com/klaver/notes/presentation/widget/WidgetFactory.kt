@@ -57,8 +57,12 @@ class WidgetFactory(
 
     override fun onDataSetChanged() {
         database = NotesDatabase.getDatabase(app).value
-        // A hidden note never shows its content (the widget is locked, see WidgetProvider)
-        baseNote = database?.getBaseNoteDao()?.get(id)?.takeUnless { it.hidden }
+        // A hidden note never shows its content (the widget is locked, see WidgetProvider), a
+        // document is never shown (D28)
+        baseNote =
+            database?.getBaseNoteDao()?.get(id)?.takeUnless {
+                it.hidden || !WidgetProvider.canShow(it.type)
+            }
         shownInProgress = baseNote?.items?.shownInProgressSince() ?: emptyList()
     }
 
@@ -67,7 +71,7 @@ class WidgetFactory(
         requireNotNull(copy, { "baseNote is null" })
 
         return when (copy.type) {
-            // (no widget is made for a document; one that would name it shows its text)
+            // (a document is never shown: see onDataSetChanged)
             Type.NOTE,
             Type.DOCUMENT -> getNoteView(copy)
             Type.LIST -> {

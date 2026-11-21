@@ -6,6 +6,10 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ListItem
 import com.klaver.notes.data.model.getNoteTypeFromUrl
 import com.klaver.notes.data.model.isNoteUrl
+import com.klaver.notes.shared.model.PageDuplicates
+import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.textsByPage
+import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
@@ -24,9 +28,10 @@ import org.json.JSONObject
  * A note duplicates a note of the app only if all of its contents are the same: type, title, text,
  * spans, items (text, checked, started, child, place in the list), labels, color, folder, pin,
  * reminders, and attachments (images, files and recordings, compared by the contents of their
- * files: their names change at each restore). Only the date of creation and of change, the view
- * mode and the ids are left out, as is the id of the note a link points to (it changes at each
- * restore, see [contentKey]). When in doubt (a file missing or unreadable), the note is not a
+ * files: their names change at each restore), and the pages of a document ([PageDuplicates]: their
+ * files by their contents, the text read from each page). Only the date of creation and of change,
+ * the view mode and the ids are left out, as is the id of the note a link points to (it changes at
+ * each restore, see [contentKey]). When in doubt (a file missing or unreadable), the note is not a
  * duplicate: a duplicate kept costs a note to delete, a note taken for a duplicate is lost.
  *
  * The notes are compared to the notes of the app as they were before the import ([load]), never to
@@ -176,6 +181,8 @@ class DuplicateNotes(
                     }
                 }
             )
+            // The pages of a document, the names of their files left out (PageDuplicates)
+            .put(PageDuplicates.key(note.pages) { kind, name -> sizeOf(kind.subFolder, name) })
             .put(
                 JSONArray().apply {
                     note.reminders.forEach { reminder ->
@@ -245,8 +252,32 @@ class DuplicateNotes(
             } &&
             a.audios.indices.all {
                 sameFile(SUBFOLDER_AUDIOS, a.audios[it].name, b.audios[it].name)
-            }
+            } &&
+            PageDuplicates.sameFiles(
+                a.pages,
+                b.pages,
+                { kind, one, other -> sameFile(kind.subFolder, one, other) },
+                { pages -> pages.textsByPage(::readText) },
+            )
     }
+
+    /** The file of the text of a page, `null` if it is missing or can't be read. */
+    private fun readText(name: String): PageTextFile? =
+        try {
+            attachmentFile(SUBFOLDER_FILES, name)
+                ?.takeIf { it.isFile }
+                ?.let { PageTextFile.decode(it.readText()) }
+        } catch (_: IOException) {
+            null
+        }
+
+    private val AttachmentKind.subFolder: String
+        get() =
+            when (this) {
+                AttachmentKind.IMAGE -> SUBFOLDER_IMAGES
+                AttachmentKind.FILE -> SUBFOLDER_FILES
+                AttachmentKind.AUDIO -> SUBFOLDER_AUDIOS
+            }
 
     /** Whether the files [a] and [b] have the same contents; `false` if one can't be read. */
     private fun sameFile(subFolder: String, a: String, b: String): Boolean {

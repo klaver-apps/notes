@@ -14,6 +14,7 @@ cette page à jour.
 | 02 Build   | Compose et thème Ardoise de Commons dans `:android`, dépendances de FairScan au catalogue, modèle TFLite et langues `fra` / `eng` téléchargés au build, APK `arm64-v8a` seulement. Rien de visible pour l'utilisateur. |
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
 | 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
+| 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
 
 ## Build Android (sous-étape 02)
 
@@ -176,6 +177,10 @@ export JAVA_HOME=~/android-studio/jbr
   --tests '*SyncKnownLimitsTest*'
 ./gradlew testDebugUnitTest --tests '*DocumentPagesTest*' --tests '*Migration16Test*' --tests '*SyncPhoneMarksTest*'
 ./gradlew :desktop:test --tests '*.data.DocumentPagesTest*' --tests '*SchemaTest*' --tests '*AndroidDatabaseTest*'
+# Comportements par type (05) : exports, import JSON, doublons, conversion, widgets, rappels
+./gradlew :shared:jvmTest --tests '*DocumentTextTest*'
+./gradlew testDebugUnitTest --tests '*DocumentBehavioursTest*'
+./gradlew :desktop:test --tests '*backup.DocumentExportTest*' --tests '*NoteEditorListTest*' --tests '*ReminderListTest*'
 adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.data.Migration16EncryptedTest
 ./gradlew :android:downloadScanAssets                       # télécharger ou reprendre du cache les fichiers embarqués
@@ -349,8 +354,43 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   (étiquettes, archives, corbeille, recherche), sa carte est celle d'une note (titre et texte). L'ouvrir ouvre l'éditeur des
   notes sur son titre et son texte ; l'enregistrement garde son type et ses pages (Android : `NoteModel.setState` reprend le type
   `DOCUMENT` de la base et `NoteModel.pages` ; PC : `NoteEditorState` copie la note). Jamais de conversion (D27 :
-  `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document ; le menu
-  lui-même est pour 05).
-- **Exports, partage, widgets jusqu'à 05** : TXT, Markdown, HTML, JSON et « Partager » donnent le titre et le texte d'un document,
-  sans le texte reconnu ni le PDF (D29) ; un widget qui nommerait un document montre son texte comme celui d'une note (D28 :
-  empêcher de le choisir est pour 05).
+  `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, et les menus
+  ne le proposent pas : voir « Comportements par type »).
+- **Partager jusqu'à 15** : « Partager » donne le titre et le texte d'un document, sans le texte reconnu (`shareNote`) ; 15 le
+  remplace par le partage du PDF.
+- **PDF à côté des exports jusqu'à 15 et 18** : les exports texte d'un document ont le texte de ses pages, pas encore le PDF à
+  côté (points d'ajout : voir « Comportements par type »).
+
+## Comportements par type (sous-étape 05)
+
+> Dans le code depuis la sous-étape 05. Code commun : `shared/…/model/DocumentText.kt` (`textsByPage`, `DocumentExportText`,
+> `importedFromJson`) et `PageDuplicates.kt`. Tests : `DocumentTextTest` (`:shared`), `DocumentBehavioursTest` (Android),
+> `backup.DocumentExportTest`, `NoteEditorListTest.aDocumentIsNeverConverted…`, `ReminderListTest` (PC).
+
+Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document :
+
+| Où | Ce que fait un document |
+| --- | --- |
+| Exports TXT, Markdown, HTML, JSON (Android `exportPlainTextFile` et `BaseNote.toTxt` / `toMarkdown` / `toHtml` / `toJson` ; PC `NoteExport`, `BackupService.exportNote` / `exportNotes`) | le titre (nom du fichier, titre de la page HTML), le corps, puis une section par page qui a un texte : « --- Page 3 --- » (TXT), « ## Page 3 » (Markdown), `<h3>Page 3</h3>` et un paragraphe (HTML), avant les images jointes ; les numéros sont ceux des pages du document (un PDF compte toutes ses pages), une page sans texte est sautée. JSON : `body`, `spans` et `pageTexts` (le texte de chaque page, toutes les pages, vides comprises), pas les pages elles-mêmes. Même texte sur les deux apps (`DocumentExportText`). Le texte est lu dans les fichiers de texte (`textsByPage`), jamais dans l'index de la recherche, qui peut manquer une ligne. « Page » n'est pas traduit, comme « Attached Images » |
+| PDF à côté (D29) | points d'ajout prévus, vides : Android `exportDocumentPdfBeside` (appelé par `exportPlainTextFileFolder` pour chaque document, dans le dossier choisi), PC `NoteExport.exportToFolder(besideDocument = …)` (appelé après le fichier de chaque document) ; un export vers un seul fichier (Android : document SAF ; PC : `exportNote`) n'a pas de dossier : à décider en 15 et 18 |
+| Export PDF d'une note (Android) | pas proposé pour un document : `ExportMimeType.offeredFor(types)` retire PDF dès qu'un document est en jeu (feuille « Exporter » de l'éditeur, sous-menu de la sélection, mis à jour à chaque changement de la sélection). Le PDF d'une note est sa page imprimée, celui d'un document sera fait de ses pages (14, 15) |
+| Import JSON (Android `String.toBaseNote`, PC `NotesImporter.jsonNote`) | un JSON de document revient en **note** (`importedFromJson`) dont le corps est le corps du document suivi du texte de ses pages, comme son export TXT : rien du texte ne se perd, et aucun document sans ses pages n'est créé (un JSON n'a pas les fichiers). La mise en forme reste sur le début du texte. Réimporté, c'est un doublon de la note importée |
+| « Convertir » (D27) | absent du menu d'un document : Android `MoreNoteBottomSheet.actionGroups(folder, hidden, type)`, PC `NoteEditorState.canConvert` (menu de l'éditeur) ; les fonctions de conversion ne font rien pour un document (04). Aucun menu « Convertir » ne propose Document |
+| Widgets (D28) | jamais proposés ni montrés : `ConfigureWidgetActivity` (`documentsPickable = false`, `PickNoteActivity.canPick`), `WidgetProvider.canShow(type)`. Un widget qui nommerait un document (il ne peut pas en choisir, et une note ne devient jamais un document) le traite comme une note disparue : `updateWidget` (par `BaseNoteDao.getTypeOfNote`) oublie le widget et propose d'en choisir une autre, `WidgetFactory` ne montre rien. Un lien vers une note peut viser un document (`PickNoteActivity` des liens) |
+| Doublons d'un import ou d'une restauration (Android `DuplicateNotes`, PC `NoteDuplicates`) | tout ce qui est comparé pour une note, plus les pages dans l'ordre (`PageDuplicates`) : genre, nombre de pages, réglages, nom d'origine et type du fichier d'origine, fichiers d'origine et traités comparés par leur contenu, texte lu de chaque page, « OCR à refaire » ou non. Pas comparés : identité des pages, noms des fichiers, détails des fichiers de texte (date, moteur, places des mots). Dans le doute (fichier absent), pas un doublon |
+| « Dupliquer » (Android, sélection et éditeur) | la copie a ses pages et ses fichiers (04) et son texte est indexé tout de suite (`PageTexts.index(context, pages)`) : la recherche la trouve comme l'original (rouge avant 05 : la copie n'était trouvée qu'au démarrage suivant). Le PC n'a pas de « Dupliquer » |
+| Rappels | comme une note : notification avec le titre et le corps (Android `createNotification`, PC `reminderNotification`), rien du document s'il est masqué ; l'écran des rappels du PC le liste comme une note |
+| Notes masquées | comme une note : requêtes de 04 ; masquer et ne plus masquer marchent pour un document des deux côtés (même action). Tant que l'onglet Documents n'existe pas (08, 17), un document masqué n'est listé dans aucun onglet de l'écran des notes masquées (filtre par type des onglets : `NotesViewModel`, `MainModel.hiddenNotesOf`), seulement dans sa recherche, ses étiquettes, archives et corbeille ; jamais hors de cet écran |
+| Corps trop long (Android `CommonDao.importBackup`, `NotesImporter`, `DataSchemaMigrations`, `NoteSplitUtils`) | jamais découpé en plusieurs notes (le découpage ne vaut que pour `NOTE`) : un document ne se coupe pas, ses pages iraient à une seule part. La restauration des documents (07) décide de ce qu'elle fait d'un corps trop long |
+| Épingler dans les notifications (Android) | comme une note : son titre et son corps |
+| Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
+| Synchro, sauvegardes, restauration | 06 et 07 (`SyncFormat.DOCUMENTS_EXCHANGED`, `documentsLeftOut`) |
+| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | une note pour l'instant ; 08, 09, 17, 18 |
+
+**Points qui ouvrent une note, à faire ouvrir l'éditeur de document (09 sur Android, 18 sur le PC).** Android : `openNote` et
+`getOpenNoteIntent` / `getOpenNotePendingIntent` (`AndroidExtensions.kt` : notifications de rappel et d'épinglage, écran
+verrouillé d'un widget), `NotesFragment` (clic sur une carte : `goToActivity`), `MainActivity` (`startNewNote`, classe d'éditeur
+par type), `NoteActionHandler` (`convertTo` rouvre l'éditeur du nouveau type ; lien vers une note choisie, `EXTRA_PICKED_NOTE_TYPE`), les liens `note://<id>/DOCUMENT`
+(`getNoteTypeFromUrl`), `WidgetProvider.setOpenNoteIntent` (jamais pour un document, mais la branche existe),
+`SyncDebugReceiver` (essais). PC : `MainModel.openNote` (clic sur une carte, recherche, notification de rappel via `App.kt`,
+commande `--control`), `EditorPane` (icône et titre de l'onglet), `NoteEditor` (contenu de l'onglet), liens entre notes.

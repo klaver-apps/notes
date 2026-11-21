@@ -17,6 +17,9 @@ import com.klaver.notes.presentation.applySpans
 import com.klaver.notes.presentation.getQuantityStringPlain
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel
+import com.klaver.notes.shared.model.DocumentExportText
+import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.importedFromJson
 import com.klaver.notes.utils.attachmentFile
 import com.klaver.notes.utils.decodeToBitmap
 import com.klaver.notes.utils.getFileName
@@ -94,28 +97,39 @@ val String.isAudioMimeType: Boolean
         return startsWith("audio/")
     }
 
-fun BaseNote.toTxt(includeTitle: Boolean = true, includeCreationDate: Boolean = true) =
-    buildString {
-        val date = DateFormat.getDateInstance(DateFormat.FULL).format(timestamp)
-        val body =
-            when (type) {
-                // (the text of its pages is added by the exports of the documents)
-                Type.NOTE,
-                Type.DOCUMENT -> body
-                Type.LIST -> items.toText()
-            }
+/**
+ * The note as a text. [pageTexts]: the text of each page of a document ([textsByPage]), added after
+ * its text (D29); ignored for the other types.
+ */
+fun BaseNote.toTxt(
+    includeTitle: Boolean = true,
+    includeCreationDate: Boolean = true,
+    pageTexts: List<String> = emptyList(),
+) = buildString {
+    val date = DateFormat.getDateInstance(DateFormat.FULL).format(timestamp)
+    val body =
+        when (type) {
+            Type.NOTE -> body
+            Type.DOCUMENT -> DocumentExportText.txt(body, pageTexts)
+            Type.LIST -> items.toText()
+        }
 
-        if (title.isNotEmpty() && includeTitle) {
-            append("${title}\n\n")
-        }
-        if (includeCreationDate) {
-            append("$date\n\n")
-        }
-        append(body)
-        return toString()
+    if (title.isNotEmpty() && includeTitle) {
+        append("${title}\n\n")
     }
+    if (includeCreationDate) {
+        append("$date\n\n")
+    }
+    append(body)
+    return toString()
+}
 
-fun BaseNote.toJson(): String {
+/**
+ * The note as JSON, read back by the import of both apps. A document also gives the text of each of
+ * its pages ([pageTexts], [DocumentExportText.JSON_PAGE_TEXTS]), not its pages: their files are not
+ * in a JSON file (see [importedFromJson]).
+ */
+fun BaseNote.toJson(pageTexts: List<String> = emptyList()): String {
     val jsonObject =
         JSONObject()
             .put("type", type.name)
@@ -127,10 +141,15 @@ fun BaseNote.toJson(): String {
             .put("labels", JSONArray(labels))
 
     when (type) {
-        Type.NOTE,
+        Type.NOTE -> {
+            jsonObject.put("body", body)
+            jsonObject.put("spans", Converters.spansToJSONArray(spans))
+        }
+
         Type.DOCUMENT -> {
             jsonObject.put("body", body)
             jsonObject.put("spans", Converters.spansToJSONArray(spans))
+            jsonObject.put(DocumentExportText.JSON_PAGE_TEXTS, JSONArray(pageTexts))
         }
 
         Type.LIST -> {
@@ -144,10 +163,25 @@ fun BaseNote.toJson(): String {
     return jsonObject.toString(2)
 }
 
+/**
+ * A note read from its JSON export ([toJson]). A document comes back as a note whose text holds the
+ * text of its pages ([importedFromJson]): a JSON file has no file of its pages.
+ */
 fun String.toBaseNote(): BaseNote {
     val jsonObject = JSONObject(this)
     val id = jsonObject.getLongOrDefault("id", -1L)
-    val type = Type.valueOfOrDefault(jsonObject.getStringOrDefault("type", Type.NOTE.name))
+    val exportedType = Type.valueOfOrDefault(jsonObject.getStringOrDefault("type", Type.NOTE.name))
+    val pageTexts =
+        jsonObject.getArrayOrEmpty(DocumentExportText.JSON_PAGE_TEXTS).let { array ->
+            List(array.length()) { array.optString(it, "") }
+        }
+    val (sharedType, body) =
+        importedFromJson(
+            NoteType.valueOf(exportedType.name),
+            jsonObject.getStringOrDefault("body", ""),
+            pageTexts,
+        )
+    val type = Type.valueOf(sharedType.name)
     val folder = Folder.valueOfOrDefault(jsonObject.getStringOrDefault("folder", Folder.NOTES.name))
     val color =
         jsonObject.getStringOrDefault("color", COLOR_DEFAULT).takeIf { it.isValid() }
@@ -158,7 +192,6 @@ fun String.toBaseNote(): BaseNote {
     val timestamp = jsonObject.getLongOrDefault("timestamp", System.currentTimeMillis())
     val modifiedTimestamp = jsonObject.getLongOrDefault("modifiedTimestamp", timestamp)
     val labels = Converters.jsonToLabels(jsonObject.getArrayOrEmpty("labels"))
-    val body = jsonObject.getStringOrDefault("body", "")
     val spans = Converters.jsonToSpans(jsonObject.getArrayOrEmpty("spans"))
     val items = Converters.jsonToItems(jsonObject.getArrayOrEmpty("items"))
     val images = Converters.jsonToFiles(jsonObject.getArrayOrEmpty("images"))
@@ -222,7 +255,12 @@ private fun JSONObject.getLongOrDefault(key: String, defaultValue: Long): Long {
     }
 }
 
-fun BaseNote.toHtml(showDateCreated: Boolean, imagesRootFolder: File?) = buildString {
+/** The note as an HTML page; [pageTexts] as for [toTxt]. */
+fun BaseNote.toHtml(
+    showDateCreated: Boolean,
+    imagesRootFolder: File?,
+    pageTexts: List<String> = emptyList(),
+) = buildString {
     val date = DateFormat.getDateInstance(DateFormat.FULL).format(timestamp)
     val title = Html.escapeHtml(title)
 
@@ -268,10 +306,10 @@ fun BaseNote.toHtml(showDateCreated: Boolean, imagesRootFolder: File?) = buildSt
     }
 
     when (type) {
-        Type.NOTE,
+        Type.NOTE -> append(body.applySpans(spans).toHtml())
         Type.DOCUMENT -> {
-            val body = body.applySpans(spans).toHtml()
-            append(body)
+            append(body.applySpans(spans).toHtml())
+            append(DocumentExportText.html(pageTexts) { Html.escapeHtml(it) })
         }
 
         Type.LIST -> {
@@ -306,12 +344,14 @@ fun BaseNote.toHtml(showDateCreated: Boolean, imagesRootFolder: File?) = buildSt
 
 fun List<BaseNote>.toNoteIdReminders() = map { NoteIdReminder(it.id, it.reminders) }
 
-fun BaseNote.toMarkdown(): String = buildString {
+/** The note as Markdown; [pageTexts] as for [toTxt]. */
+fun BaseNote.toMarkdown(pageTexts: List<String> = emptyList()): String = buildString {
     when (type) {
-        Type.NOTE,
-        Type.DOCUMENT -> {
-            append(createMarkdownFromBodyAndSpans(body, spans))
-        }
+        Type.NOTE -> append(createMarkdownFromBodyAndSpans(body, spans))
+        Type.DOCUMENT ->
+            append(
+                DocumentExportText.markdown(createMarkdownFromBodyAndSpans(body, spans), pageTexts)
+            )
         Type.LIST -> {
             append(items.toMarkdownChecklist())
         }

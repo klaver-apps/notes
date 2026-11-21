@@ -90,10 +90,93 @@ Aucune.
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+**Vérifications** : `./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug :shared:allTests :desktop:test
+:desktop:verifyRoborazziJvm :desktop:check --continue` : **vert** (BUILD SUCCESSFUL, 18 min) ; aucune image Roborazzi changée.
+Pixel 7 et app PC non utilisés (rien de visible, tout est couvert par les tests).
+
+**Statut proposé** : `done` — commentaire : « exports texte avec le texte des pages (commun), pas de PDF de note ni de
+« Convertir » pour un document, widgets sans document, import JSON en note, doublons par les pages, copie indexée ».
+
+**Fait** (référence à jour : `docs/agent/documents-scan.md`, « Comportements par type ») :
+
+- **`:shared`** : `model/DocumentText.kt` : `textsByPage` (texte de chaque page du document, un PDF compte ses pages, lu dans les
+  fichiers de texte), `DocumentExportText` (sections « --- Page 3 --- », « ## Page 3 », `<h3>Page 3</h3>`, clé JSON `pageTexts`),
+  `importedFromJson` ; `model/PageDuplicates.kt` (clé des pages et comparaison des fichiers et des textes). Test : `DocumentTextTest`.
+- **Exports (D29)** : Android `BaseNote.toTxt` / `toMarkdown` / `toHtml` / `toJson` prennent `pageTexts`, lus par
+  `exportPlainTextFile` ; PC `NoteExport` (même texte), `BackupService.exportNote` / `exportNotes` (`pageTexts`). Point d'ajout du
+  PDF à côté : Android `exportDocumentPdfBeside` (vide, appelé par `exportPlainTextFileFolder`), PC
+  `NoteExport.exportToFolder(besideDocument = …)`.
+- **Export PDF d'une note** : pas proposé dès qu'un document est en jeu (`ExportMimeType.offeredFor`) : feuille « Exporter » de
+  l'éditeur, sous-menu « Exporter » de la sélection (visibilité mise à jour à chaque changement de la sélection).
+- **Import JSON** (Android `toBaseNote`, PC `NotesImporter.jsonNote`) : un document revient en note, corps + texte des pages.
+- **Conversion (D27)** : « Convertir » retiré du menu d'un document (Android `MoreNoteBottomSheet.actionGroups(…, type)`, PC
+  `NoteEditorState.canConvert` dans `editorMenu`).
+- **Widgets (D28)** : `ConfigureWidgetActivity` n'offre pas de document (`PickNoteActivity.canPick`, `documentsPickable`) ;
+  `WidgetProvider.canShow` ; `updateWidget` traite un document comme une note disparue (`BaseNoteDao.getTypeOfNote`, nouvelle
+  requête, pas de changement de schéma) ; `WidgetFactory` ne le montre pas. Les liens entre notes peuvent viser un document.
+- **Doublons** : `DuplicateNotes` et `NoteDuplicates` comparent les pages (`PageDuplicates`).
+- **Bug trouvé en route, test d'abord** : la copie d'un document (« Dupliquer », Android) n'était pas trouvée par le texte de ses
+  pages avant le prochain démarrage (fichiers de texte copiés mais pas indexés). Test
+  `DocumentBehavioursTest.the copy of a document is found by the text of its pages` : **rouge avant** (`expected:<[1, 2]> but
+  was:<[1]>`), vert après `PageTexts.index(context, pages)` appelé par les deux `duplicateNotes`.
+- **Rappels, notes masquées** : rien à changer ; tests ajoutés (Android `createNotification`, PC `reminderNotification`).
+- Tests : `DocumentBehavioursTest` (Android, 8), `backup.DocumentExportTest` (PC, 4), `NoteEditorListTest.aDocumentIsNeverConverted…`,
+  `ReminderListTest.theNotificationOfADocument…`, `DocumentTextTest` (`:shared`, 5).
+- `AGENTS.md` (paragraphe « Documents ») et `docs/agent/documents-scan.md` mis à jour.
+
+**Revue de chaque usage du type** (rien n'est resté sans décision ; détail dans la table de `documents-scan.md`) :
+
+- Décidés et changés ici : exports (`ModelExtensions`, `ExportExtensions`, `NoteExport`), import JSON, `ExportBottomSheet` et
+  sous-menu de la sélection, `MoreNoteBottomSheet`, `NoteEditor` / `NoteEditorState`, `PickNoteActivity`,
+  `ConfigureWidgetActivity`, `WidgetProvider`, `WidgetFactory`, `DuplicateNotes`, `NoteDuplicates`, duplication.
+- Décidés, inchangés : `RemindersUtils.createNotification` et `ReminderTexts` (comme une note) ; `CommonDao.importBackup`,
+  `NotesImporter` Android, `DataSchemaMigrations`, `NoteSplitUtils` (découpage des corps trop longs pour `NOTE` seulement :
+  un document ne se coupe jamais) ; importeurs Keep, Evernote, Quillpad, texte, XML (notes et listes seulement) ;
+  `SharedModels`, `Type.valueOfOrDefault`, `createNoteUrl` / `getNoteTypeFromUrl` ; `NotesPreferences.overviewTab`,
+  `AppSettings` (valeur `DOCUMENT` possible, pour 08 et 17) ; `NoteMerge` (04) ; `SyncSession` (06) ; `ImportExtensions`,
+  `AndroidDatabase` (07) ; `shareNote` (15).
+- Pour les écrans (comportement sûr de 04 gardé) : `NotesOverviewFragment`, `OverviewPageFragment`, `NotesViewModel`,
+  `MainActivity`, `NotesFragment`, `BaseNoteVH` (08) ; `EditActivity`, `EditNoteActivity`, `NoteModel` (09) ; `NavigationMenu`,
+  `ColumnHeader`, `MainScreen`, `MainModel`, `NoteCard`, `App.kt` (Ctrl+1/2), `SampleData` (17) ; `EditorPane`, `EditorDialogs`,
+  `NoteEditor` (contenu) (18).
+
+**Ce que la suite doit savoir** :
+
+- **06** : rien de neuf ; un document exporté en JSON puis importé est une note (pas de pages à synchroniser).
+- **07** : la restauration des documents devra décider du corps trop long (pas de découpage) ; les doublons d'un document
+  restauré sont prêts (`PageDuplicates`) et testés avec des fichiers copiés sous d'autres noms. `PageTexts.refresh` (ou
+  `PageTexts.index(context, pages)`) après une restauration.
+- **08 et 17** : un document masqué n'apparaît dans aucun onglet de l'écran des notes masquées tant que l'onglet Documents n'existe
+  pas (filtre par type) ; l'onglet doit l'y mettre.
+- **09 et 18** : points qui ouvrent une note, listés dans `documents-scan.md` (« Points qui ouvrent une note »).
+- **15 et 18** : le PDF à côté se branche sur `exportDocumentPdfBeside` (Android) et `besideDocument` (PC) ; un export vers un
+  seul fichier n'a pas de dossier pour le PDF (à décider) ; remettre l'export PDF pour un document (`ExportMimeType.offeredFor`)
+  quand il sera le PDF du document ; « Partager » d'un document.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
 
+Aucune.
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+
+1. **Forme du texte des pages dans les exports** : après le corps, une section par page qui a un texte, titrée « Page N » (numéro
+   dans le document, un PDF compte toutes ses pages ; pages sans texte sautées), mot « Page » non traduit, comme les autres
+   marques des exports (« Attached Images »), pour que le fichier soit le même quelle que soit la langue. Où changer :
+   `DocumentExportText` (`shared/…/model/DocumentText.kt`).
+2. **JSON d'un document** : champ `pageTexts` (texte de chaque page, toutes les pages), pas les pages elles-mêmes (sans leurs
+   fichiers, elles ne servent à rien). **Import d'un tel JSON** : une **note** dont le corps est le corps du document suivi du
+   texte des pages, plutôt qu'un document sans pages. Ce n'est pas une conversion d'une note existante (D27) : c'est une nouvelle
+   note. Où changer : `importedFromJson`.
+3. **Export PDF d'une note** : l'option PDF est **masquée** dès qu'un document est en jeu (éditeur et sélection), plutôt que
+   d'imprimer sa page de texte, en attendant le PDF du document (15). Où changer : `ExportMimeType.offeredFor`.
+4. **Doublons de documents** : mêmes pages dans le même ordre, fichiers par leur contenu, texte de chaque page et état « OCR à
+   refaire » compris ; détails des fichiers de texte (date, moteur, places des mots) ignorés. Où changer : `PageDuplicates`.
+5. **Widget qui nommerait un document** (cas qui ne peut pas arriver par l'interface) : traité comme une note disparue (le widget
+   propose d'en choisir une autre). Les **liens** entre notes peuvent, eux, viser un document (D28 ne parle que des widgets).
+6. **« Partager » d'un document** : titre et corps seulement, jusqu'à 15 (le partage lira alors le PDF) ; pas de lecture de
+   fichiers dans le fil de l'interface.
+

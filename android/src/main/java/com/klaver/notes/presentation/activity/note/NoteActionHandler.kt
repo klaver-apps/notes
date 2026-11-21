@@ -217,7 +217,11 @@ class NoteActionHandler(
             EditAction.CHANGE_COLOR -> changeColor()
             EditAction.DUPLICATE -> duplicate()
             EditAction.EXPORT -> {
-                ExportBottomSheet(activity.colorInt, ::export)
+                ExportBottomSheet(
+                        activity.colorInt,
+                        ExportMimeType.offeredFor(listOf(noteModel.type)),
+                        ::export,
+                    )
                     .show(activity.supportFragmentManager, ExportBottomSheet.TAG)
             }
             EditAction.SHARE -> share()

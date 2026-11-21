@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop.backup
 
 import com.klaver.notes.desktop.integration.SystemFormats
+import com.klaver.notes.shared.model.DocumentExportText
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
@@ -46,21 +47,30 @@ object NoteExport {
      *
      * @param image the content of the file of an image of the note, `null` if this computer doesn't
      *   have it (HTML: the images are part of the page)
+     * @param pageTexts the text read from each page of a document (`textsByPage`), added after its
+     *   text (D29); ignored for the other types
      */
-    fun export(note: Note, format: ExportFormat, image: (String) -> ByteArray? = { null }): String =
+    fun export(
+        note: Note,
+        format: ExportFormat,
+        image: (String) -> ByteArray? = { null },
+        pageTexts: List<String> = emptyList(),
+    ): String =
         when (format) {
-            ExportFormat.TXT -> toTxt(note)
-            ExportFormat.MD -> toMarkdown(note)
-            ExportFormat.HTML -> toHtml(note, image)
-            ExportFormat.JSON -> toJson(note)
+            ExportFormat.TXT -> toTxt(note, pageTexts)
+            ExportFormat.MD -> toMarkdown(note, pageTexts)
+            ExportFormat.HTML -> toHtml(note, pageTexts, image)
+            ExportFormat.JSON -> toJson(note, pageTexts)
         }
 
-    /** The text alone: the text of a note, the items of a list with their boxes. */
-    fun toTxt(note: Note): String =
+    /**
+     * The text alone: the text of a note, the items of a list with their boxes, the text of a
+     * document followed by the text of its pages ([DocumentExportText]).
+     */
+    fun toTxt(note: Note, pageTexts: List<String> = emptyList()): String =
         when (note.type) {
-            // (the text of its pages is added by the exports of the documents)
-            NoteType.NOTE,
-            NoteType.DOCUMENT -> note.body
+            NoteType.NOTE -> note.body
+            NoteType.DOCUMENT -> DocumentExportText.txt(note.body, pageTexts)
             NoteType.LIST ->
                 buildString {
                     for (item in note.items) {
@@ -76,10 +86,14 @@ object NoteExport {
                 }
         }
 
-    fun toMarkdown(note: Note): String =
+    fun toMarkdown(note: Note, pageTexts: List<String> = emptyList()): String =
         when (note.type) {
-            NoteType.NOTE,
-            NoteType.DOCUMENT -> createMarkdownFromBodyAndSpans(note.body, note.spans)
+            NoteType.NOTE -> createMarkdownFromBodyAndSpans(note.body, note.spans)
+            NoteType.DOCUMENT ->
+                DocumentExportText.markdown(
+                    createMarkdownFromBodyAndSpans(note.body, note.spans),
+                    pageTexts,
+                )
             NoteType.LIST ->
                 buildString {
                     for (item in note.items) {
@@ -95,8 +109,12 @@ object NoteExport {
                 }
         }
 
-    /** The properties of the JSON of Android, in its order. */
-    fun toJson(note: Note): String {
+    /**
+     * The properties of the JSON of Android, in its order. A document also gives the text of each
+     * of its pages ([DocumentExportText.JSON_PAGE_TEXTS]), not its pages: their files are not in a
+     * JSON file.
+     */
+    fun toJson(note: Note, pageTexts: List<String> = emptyList()): String {
         val json = buildJsonObject {
             put("type", note.type.name)
             put("color", note.color)
@@ -106,10 +124,17 @@ object NoteExport {
             put("modifiedTimestamp", note.modifiedTimestamp)
             put("labels", buildJsonArray { note.labels.forEach { add(it) } })
             when (note.type) {
-                NoteType.NOTE,
+                NoteType.NOTE -> {
+                    put("body", note.body)
+                    put("spans", parsed(AndroidJson.spansToJson(note.spans)))
+                }
                 NoteType.DOCUMENT -> {
                     put("body", note.body)
                     put("spans", parsed(AndroidJson.spansToJson(note.spans)))
+                    put(
+                        DocumentExportText.JSON_PAGE_TEXTS,
+                        buildJsonArray { pageTexts.forEach { add(it) } },
+                    )
                 }
                 NoteType.LIST -> put("items", parsed(AndroidJson.itemsToJson(note.items)))
             }
@@ -123,8 +148,15 @@ object NoteExport {
 
     private fun parsed(json: String): JsonElement = Json.parseToJsonElement(json)
 
-    /** A page with the title, the date of creation, the text or the items, then the images. */
-    fun toHtml(note: Note, image: (String) -> ByteArray? = { null }): String = buildString {
+    /**
+     * A page with the title, the date of creation, the text or the items (a document: its text then
+     * the text of its pages), then the images.
+     */
+    fun toHtml(
+        note: Note,
+        pageTexts: List<String> = emptyList(),
+        image: (String) -> ByteArray? = { null },
+    ): String = buildString {
         val date = SystemFormats.dateFormat(DateFormat.FULL).format(Date(note.timestamp))
         val title = escape(note.title)
         append("<!DOCTYPE html>")
@@ -135,8 +167,11 @@ object NoteExport {
         append("<h2>$title</h2>")
         append("<p>$date</p>")
         when (note.type) {
-            NoteType.NOTE,
-            NoteType.DOCUMENT -> append(bodyToHtml(note.body, note.spans))
+            NoteType.NOTE -> append(bodyToHtml(note.body, note.spans))
+            NoteType.DOCUMENT -> {
+                append(bodyToHtml(note.body, note.spans))
+                append(DocumentExportText.html(pageTexts, ::escape))
+            }
             NoteType.LIST -> {
                 append("<ol style=\"list-style: none; padding: 0;\">")
                 for (item in note.items) {
@@ -232,6 +267,9 @@ object NoteExport {
      * Writes [notes] to [folder], one file per note named after its title ([untitled] for a note
      * without one), a name already taken getting " (1)", " (2)"… as Android.
      *
+     * @param pageTexts the text read from each page of a document (see [export])
+     * @param besideDocument called for each document once its file is written: where the PDF of the
+     *   document goes beside it (D29, sous-étape 18); nothing until then
      * @return the files written
      */
     fun exportToFolder(
@@ -240,6 +278,8 @@ object NoteExport {
         folder: File,
         untitled: String,
         image: (String) -> ByteArray? = { null },
+        pageTexts: (Note) -> List<String> = { emptyList() },
+        besideDocument: (Note, File) -> Unit = { _, _ -> },
     ): List<File> {
         val taken = folder.list().orEmpty().toHashSet()
         return notes.map { note ->
@@ -248,7 +288,11 @@ object NoteExport {
             var index = 0
             while (name in taken) name = "$base (${++index}).${format.extension}"
             taken.add(name)
-            File(folder, name).also { it.writeText(export(note, format, image)) }
+            val texts = if (note.type == NoteType.DOCUMENT) pageTexts(note) else emptyList()
+            File(folder, name).also {
+                it.writeText(export(note, format, image, texts))
+                if (note.type == NoteType.DOCUMENT) besideDocument(note, it)
+            }
         }
     }
 

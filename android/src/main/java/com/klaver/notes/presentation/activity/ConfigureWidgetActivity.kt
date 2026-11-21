@@ -9,6 +9,9 @@ import com.klaver.notes.presentation.widget.WidgetProvider
 
 class ConfigureWidgetActivity : PickNoteActivity() {
 
+    // A widget never shows a document (D28)
+    override val documentsPickable = false
+
     private val id by lazy {
         intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
