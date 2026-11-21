@@ -128,7 +128,8 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 
 **Statut proposé** : `ongoing` — commentaire : « format 3, fusion des pages, refus, simulation et tests verts ; reste
 l'essai `sync-e2e.sh` et la mesure des 20 pages, bloqués : l'app PC installée tient le port 47231 (question posée) ».
-Commits sur `main`, non poussés : `5e67fd8e` (moteur et branchements), puis le commit de fin (essais, documentation).
+Commits sur `main`, non poussés : `5e67fd8e` (moteur et branchements), `c4b7c842` (essais, commandes d'essai,
+suppression croisée, documentation), puis ce commit de notes.
 Commons inchangé.
 
 **Ce qui reste, pour l'agent qui reprend** (rien d'autre) :
