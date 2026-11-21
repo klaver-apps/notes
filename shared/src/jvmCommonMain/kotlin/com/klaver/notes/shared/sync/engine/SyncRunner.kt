@@ -86,6 +86,7 @@ class SyncRunner(
             while (true) {
                 val frame = connection.receive() ?: break
                 trace?.invoke("< " + describe(frame))
+                var parting: Outgoing? = null
                 val failed = lock.withLock {
                     if (stopped) return@withLock true
                     when (frame) {
@@ -94,10 +95,19 @@ class SyncRunner(
                     }
                     pending = true
                     wake.signalAll()
+                    // A session that fails on the versions of the apps before it said hello still
+                    // says it: the other device then knows which app is to update
+                    if (session.failure != null) parting = session.nextOutgoing()
                     session.failure != null
                 }
                 publish()
-                if (failed) break
+                if (failed) {
+                    parting?.let {
+                        trace?.invoke("> " + describe(Frame.Text(it.text)))
+                        connection.sendText(it.text)
+                    }
+                    break
+                }
             }
         } catch (e: IOException) {
             error = e

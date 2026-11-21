@@ -594,6 +594,8 @@ class SyncSessionTest {
             hello.copy(version = SyncFormat.VERSION + 5, readableSince = SyncFormat.VERSION + 1)
         link.onComputer.receive(SyncFormat.encode(newer))
         assertEquals(SyncFailure.UPDATE_THIS_APP, link.onComputer.failure)
+        // Its hello only, for the other device to know which app is to update
+        assertTrue("\"type\":\"hello\"" in link.onComputer.nextOutgoing()!!.text)
         assertNull(link.onComputer.nextOutgoing())
         assertEquals(emptyMap(), link.computer.notes)
 

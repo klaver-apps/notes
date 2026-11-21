@@ -17,9 +17,13 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.SyncDecoded
+import com.klaver.notes.shared.sync.SyncFormat
+import com.klaver.notes.shared.sync.SyncHello
 import com.klaver.notes.shared.sync.engine.MemorySyncStore
 import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
+import com.klaver.notes.shared.transport.Frame
 import com.klaver.notes.shared.transport.PairedDevice
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.shared.transport.Refusal
@@ -71,6 +75,14 @@ class SyncManagerTest {
     private val collector = CoroutineScope(Dispatchers.Unconfined)
     @Volatile private var stopped = false
 
+    /**
+     * When set, the app of the computer is of another format: it says this hello and nothing else,
+     * and reads what the phone says until the phone closes ([toldByPhone]).
+     */
+    @Volatile private var computerHello: String? = null
+    private val toldByPhone = CopyOnWriteArrayList<String>()
+    private val channelsOfOtherFormat = java.util.concurrent.atomic.AtomicInteger()
+
     @Before
     fun setUp() {
         FakeAndroidKeyStore.setup
@@ -94,6 +106,22 @@ class SyncManagerTest {
         thread(isDaemon = true) {
             while (!stopped) {
                 val connection = computer.connections.poll(100, TimeUnit.MILLISECONDS) ?: continue
+                val hello = computerHello
+                if (hello != null) {
+                    channelsOfOtherFormat.incrementAndGet()
+                    thread(isDaemon = true) {
+                        try {
+                            connection.sendText(hello)
+                            while (true) {
+                                val frame = connection.receive(5_000) ?: break
+                                if (frame is Frame.Text) toldByPhone += frame.text
+                            }
+                        } catch (_: java.io.IOException) {} finally {
+                            connection.close()
+                        }
+                    }
+                    continue
+                }
                 val session =
                     SyncSession(
                         computerStore,
@@ -470,6 +498,61 @@ class SyncManagerTest {
         computer.devices.readable = true
         await("up to date") { status()?.upToDate == true }
         assertEquals("Du téléphone", computerStore.note(identity)?.title)
+    }
+
+    /** What an app of the format [version] says first, as that app writes it. */
+    private fun helloOfVersion(version: Int, readableSince: Int): String =
+        """{"type":"hello","format":$version,"since":$readableSince,"device":"${computer.local.id}",""" +
+            """"database":"computer-database","version":$version,"readableSince":$readableSince}"""
+
+    /**
+     * D15 of `feat/document-scanning`: the app of the computer is of before the documents (format
+     * 2). The phone refuses the session and says "update Notes on the other device" on its screen
+     * "Devices"; it says hello all the same, which the computer of before can't read ("since" 3)
+     * and answers by saying it is to update. Nothing is exchanged, and it stays said while the
+     * phone tries again (less and less often). Once the computer is updated, they synchronise.
+     */
+    @Test
+    fun `a computer whose app is of before the documents is refused and both are told`() {
+        pair()
+        val identity = insert("Du téléphone")
+        computerHello = helloOfVersion(version = 2, readableSince = 1)
+        manager.start()
+        manager.onForeground()
+
+        await("said to update the other app") { status()?.problem == SyncProblem.UPDATE_OTHER_APP }
+        await("its hello") { toldByPhone.isNotEmpty() }
+        assertTrue(toldByPhone[0], "\"type\":\"hello\"" in toldByPhone[0])
+        assertTrue(toldByPhone[0], "\"since\":3" in toldByPhone[0])
+        // The phone tries again: it stays said, whatever the channel does meanwhile
+        val seen = CopyOnWriteArrayList<SyncProblem?>()
+        collector.launch { manager.status.collect { seen += it.values.singleOrNull()?.problem } }
+        await("tried again") { channelsOfOtherFormat.get() >= 3 }
+        assertEquals(listOf(SyncProblem.UPDATE_OTHER_APP), seen.distinct())
+        assertTrue("only hellos: $toldByPhone", toldByPhone.all { "\"type\":\"hello\"" in it })
+        assertNull(computerStore.note(identity))
+
+        // The computer is updated
+        computerHello = null
+        await("up to date") { status()?.upToDate == true }
+        assertNull(status()?.problem)
+        assertEquals("Du téléphone", computerStore.note(identity)?.title)
+    }
+
+    @Test
+    fun `a computer whose app writes a newer format tells the phone to update`() {
+        pair()
+        insert("Du téléphone")
+        val newer = SyncFormat.VERSION + 1
+        computerHello = helloOfVersion(version = newer, readableSince = newer)
+        manager.start()
+        manager.onForeground()
+
+        await("said to update this app") { status()?.problem == SyncProblem.UPDATE_THIS_APP }
+        // Its hello: the newer app reads in it that the phone writes an older format
+        await("its hello") { toldByPhone.isNotEmpty() }
+        val hello = (SyncFormat.decode(toldByPhone[0]) as SyncDecoded.Message).message as SyncHello
+        assertEquals(SyncFormat.VERSION, hello.version)
     }
 
     /**

@@ -75,7 +75,14 @@ enum class SyncProblem {
     UPDATE_OTHER_APP,
 
     /** It was cut short (network, unexpected answer): tried again the next time. */
-    INTERRUPTED,
+    INTERRUPTED;
+
+    /**
+     * Whether the two apps are not of versions that can talk: it stays so, and stays said, until
+     * one is updated (a channel the phone opens again to try doesn't hide it).
+     */
+    val isVersion: Boolean
+        get() = this == UPDATE_THIS_APP || this == UPDATE_OTHER_APP
 }
 
 /** A device asks to be paired: the code to compare, and whether this side has answered. */
@@ -379,7 +386,8 @@ class SyncService(
             }
         val runner = SyncRunner(connection, session, { now -> onProgress(id, now) }, trace)
         runners[id] = runner
-        problems -= id
+        // (apps of versions that can't talk: said until a session starts, see onProgress)
+        if (problems[id]?.isVersion != true) problems -= id
         val end = runner.run()
         // (a new channel of the same device may have taken its place already)
         if (runners.remove(id, runner)) {
@@ -415,6 +423,8 @@ class SyncService(
 
     private fun onProgress(id: String, now: SyncProgress) {
         val before = progress.put(id, now)
+        // The two devices said hello: their apps can talk (again)
+        if (now.started && problems[id]?.isVersion == true) problems -= id
         // The journal tells a file that took long (never which one): a slow network shows there.
         // (The channel over, the file was cut short: told when the session ends)
         if (now.transferringFiles && before?.transferringFiles != true) {

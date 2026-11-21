@@ -71,7 +71,14 @@ enum class SyncProblem {
     NO_PERMISSION,
 
     /** It was cut short: tried again. */
-    INTERRUPTED,
+    INTERRUPTED;
+
+    /**
+     * Whether the two apps are not of versions that can talk: it stays so, and stays said, until
+     * one is updated (a channel opened again to try doesn't hide it).
+     */
+    val isVersion: Boolean
+        get() = this == UPDATE_THIS_APP || this == UPDATE_OTHER_APP
 }
 
 /**
@@ -391,6 +398,9 @@ class SyncManager(
     private enum class Outcome {
         /** The channel was open, then closed or lost. */
         ENDED,
+
+        /** The two apps are not of versions that can talk: tried again less and less often. */
+        INCOMPATIBLE,
         UNREACHABLE,
         FORGOTTEN,
         STOPPED,
@@ -464,7 +474,14 @@ class SyncManager(
                     throw e
                 }
             runners[id] = runner
-            setStatus(id) { it.copy(connecting = false, connected = true, problem = null) }
+            // (apps of versions that can't talk: said until a session starts, see onProgress)
+            setStatus(id) {
+                it.copy(
+                    connecting = false,
+                    connected = true,
+                    problem = it.problem?.takeIf(SyncProblem::isVersion),
+                )
+            }
             tell(runner)
             val end = runInterruptible { runner.run() }
             runners.remove(id, runner)
@@ -488,7 +505,7 @@ class SyncManager(
             setStatus(id) {
                 it.copy(connected = false, upToDate = false, filePercent = null, problem = problem)
             }
-            return Outcome.ENDED
+            return if (problem?.isVersion == true) Outcome.INCOMPATIBLE else Outcome.ENDED
         } catch (e: CancellationException) {
             // Stopped from outside (the app left, the device forgotten)
             throw e
@@ -600,7 +617,15 @@ class SyncManager(
 
     private fun onProgress(id: String, progress: SyncProgress) {
         val before = _status.value[id]
-        setStatus(id) { it.copy(upToDate = progress.settled, filePercent = progress.filePercent) }
+        setStatus(id) {
+            it.copy(
+                upToDate = progress.settled,
+                filePercent = progress.filePercent,
+                // The two devices said hello: their apps can talk (again)
+                problem =
+                    it.problem?.takeUnless { problem -> progress.started && problem.isVersion },
+            )
+        }
         if (progress.settled && before?.upToDate != true) {
             scope.launch {
                 try {

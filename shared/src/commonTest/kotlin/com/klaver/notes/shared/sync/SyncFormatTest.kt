@@ -5,17 +5,27 @@ import com.klaver.notes.shared.model.NoteAudio
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteRepetition
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.NoteViewMode
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PagePoint
+import com.klaver.notes.shared.model.PageQuad
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.RepetitionUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class SyncFormatTest {
 
@@ -112,7 +122,7 @@ class SyncFormatTest {
     @Test
     fun messageCarriesItsTypeAndTheVersionOfTheFormat() {
         val text = SyncFormat.encode(SyncAck(5))
-        assertEquals("""{"type":"ack","format":2,"since":1,"upTo":5}""", text)
+        assertEquals("""{"type":"ack","format":3,"since":3,"upTo":5}""", text)
     }
 
     @Test
@@ -124,6 +134,176 @@ class SyncFormatTest {
         }
         // Default values are not written
         assertEquals("{}", SyncFormat.encodeNote(Note()))
+    }
+
+    private val document =
+        Note(
+            type = NoteType.DOCUMENT,
+            title = "Insurance",
+            body = "Contract",
+            spans = listOf(NoteSpan(0, 8, bold = true)),
+            pages =
+                listOf(
+                    NotePage(
+                        id = "0123456789abcdef0123456789abcdef",
+                        original = NoteFile("photo.jpg", "IMG_1.jpg", "image/jpeg"),
+                        processed = "page.jpg",
+                        settings =
+                            PageSettings(
+                                quad =
+                                    PageQuad(
+                                        PagePoint(0.1, 0.1),
+                                        PagePoint(0.9, 0.12),
+                                        PagePoint(0.88, 0.95),
+                                        PagePoint(0.08, 0.9),
+                                    ),
+                                rotation = 90,
+                                colorMode = PageColorMode.GRAYSCALE,
+                                autoColorMode = PageColorMode.COLOR,
+                                sourceWidth = 4000,
+                                sourceHeight = 3000,
+                                focalLength = 6.8f,
+                            ),
+                        text = PageTextRef("text.json", "page.jpg"),
+                    ),
+                    NotePage(
+                        id = "fedcba9876543210fedcba9876543210",
+                        kind = NotePageKind.PDF,
+                        original = NoteFile("contract.pdf", "Contract.pdf", "application/pdf"),
+                        pageCount = 12,
+                        text = PageTextRef("contract.json", "contract.pdf", partial = true),
+                    ),
+                ),
+        )
+
+    @Test
+    fun documentIsReadAsItWasWritten() {
+        val text = SyncFormat.encodeNote(document)
+        assertEquals(document, SyncFormat.decodeNote(text))
+        assertEquals(text, SyncFormat.encodeNote(SyncFormat.decodeNote(text)))
+        // In a message, with the fingerprints of the files of its pages
+        val changes =
+            SyncChanges(
+                notes =
+                    listOf(
+                        SyncNoteChange(
+                            "00112233445566778899aabbccddeeff",
+                            4,
+                            document,
+                            listOf(
+                                SyncAttachmentRef(
+                                    AttachmentKind.IMAGE,
+                                    "photo.jpg",
+                                    "ab".repeat(32),
+                                    9,
+                                ),
+                                SyncAttachmentRef(
+                                    AttachmentKind.IMAGE,
+                                    "page.jpg",
+                                    "cd".repeat(32),
+                                    5,
+                                ),
+                                SyncAttachmentRef(
+                                    AttachmentKind.FILE,
+                                    "text.json",
+                                    "ef".repeat(32),
+                                    2,
+                                ),
+                            ),
+                        )
+                    ),
+                upTo = 4,
+            )
+        assertEquals(
+            SyncDecoded.Message(changes, SyncFormat.VERSION),
+            SyncFormat.decode(SyncFormat.encode(changes)),
+        )
+    }
+
+    /**
+     * The format went up to 3 for the documents, with the oldest version able to read it: an app of
+     * before would read a document as a note and send it back without its pages.
+     */
+    @Test
+    fun theFormatOfTheDocumentsCanNotBeReadByAnAppOfBefore() {
+        assertEquals(3, SyncFormat.VERSION)
+        assertEquals(3, SyncFormat.READABLE_SINCE)
+        // What an app of the version 2 does of anything this one writes, its hello first:
+        // "since" is above its version, it reads nothing of it and says it is to update
+        // (`SyncDecoded.TooNew`, this very code with VERSION = 2)
+        for (message in messages + SyncSettled(3)) {
+            val content = SyncFormat.json.parseToJsonElement(SyncFormat.encode(message)).jsonObject
+            assertEquals(3, content.getValue("since").jsonPrimitive.int)
+        }
+        // And what this one makes of the hello of such an app: it could not read the answer
+        assertFalse(SyncFormat.compatible(version = 2, readableSince = 1), "version 2")
+        assertFalse(SyncFormat.compatible(version = 1, readableSince = 1), "version 1")
+        assertTrue(SyncFormat.compatible(version = 3, readableSince = 3))
+        // A newer app that still writes what this one reads, and one that doesn't
+        assertTrue(SyncFormat.compatible(version = 5, readableSince = 3))
+        assertFalse(SyncFormat.compatible(version = 5, readableSince = 4))
+    }
+
+    @Test
+    fun whatTheVersionsOfBeforeWroteIsStillRead() {
+        // A message of the version 2, and one of the version 1 (no "since", no marks)
+        val second =
+            """{"type":"hello","format":2,"since":1,"device":"phone-1","database":"db-1","version":2,"readableSince":1,"revision":12,"received":7,"receivedDatabase":"db-2","sent":12,"seen":7,"acknowledged":11}"""
+        val hello = assertIs<SyncDecoded.Message>(SyncFormat.decode(second))
+        assertEquals(2, hello.format)
+        assertEquals(
+            SyncHello(
+                "phone-1",
+                "db-1",
+                2,
+                1,
+                12,
+                7,
+                "db-2",
+                sent = 12,
+                seen = 7,
+                acknowledged = 11,
+            ),
+            hello.message,
+        )
+        val first =
+            """{"type":"changes","format":1,"upTo":3,"notes":[{"id":"0123456789abcdef","revision":3,"note":{"title":"Old","type":"LIST","items":[{"body":"Milk","checked":true}]}}]}"""
+        val changes = assertIs<SyncDecoded.Message>(SyncFormat.decode(first))
+        assertEquals(1, changes.format)
+        assertEquals(
+            Note(title = "Old", type = NoteType.LIST, items = listOf(NoteItem("Milk", true))),
+            assertIs<SyncChanges>(changes.message).notes.single().note,
+        )
+        // A note kept as JSON by a version of before the documents (the base of a merge, a note
+        // of the computer): no pages, and the same text when it is written again
+        val kept =
+            """{"folder":"ARCHIVED","title":"Trip","body":"Line one","images":[{"localName":"a.jpg"}]}"""
+        val note = SyncFormat.decodeNote(kept)
+        assertEquals(emptyList(), note.pages)
+        assertEquals(NoteType.NOTE, note.type)
+        assertEquals(kept, SyncFormat.encodeNote(note))
+        // The notes and the lists are written as before: nothing of the documents in them
+        assertFalse("pages" in SyncFormat.encodeNote(this.note))
+        assertFalse("pages" in SyncFormat.encodeNote(list))
+    }
+
+    @Test
+    fun unknownPartsOfAPageAreReadAsTheDefault() {
+        // A newer version adds a kind of page and a property: read as an image page, not refused
+        val decoded =
+            SyncFormat.decodeNote(
+                """{"type":"DOCUMENT","pages":[{"id":"0123456789abcdef0123456789abcdef","kind":"SKETCH","layer":3,"original":{"localName":"a.jpg"},"settings":{"colorMode":"SEPIA","rotation":90}}]}"""
+            )
+        assertEquals(
+            listOf(
+                NotePage(
+                    id = "0123456789abcdef0123456789abcdef",
+                    original = NoteFile("a.jpg"),
+                    settings = PageSettings(rotation = 90),
+                )
+            ),
+            decoded.pages,
+        )
     }
 
     @Test

@@ -298,7 +298,8 @@ class StatusPart(val text: StringResource, vararg val arguments: Any)
  * tray (sous-étape 16), which reads them outside of a composition.
  */
 fun deviceStatusParts(device: DeviceRow): List<StatusPart> {
-    if (!device.connected) {
+    // (apps of versions that can't talk stay said while the phone opens a channel to try again)
+    if (!device.connected || device.problem?.isVersion == true) {
         when (device.problem) {
             SyncProblem.UPDATE_THIS_APP ->
                 return listOf(StatusPart(Res.string.sync_update_this_device))
