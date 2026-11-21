@@ -3,6 +3,8 @@ package com.klaver.notes.desktop.backup
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.PageDuplicates
+import com.klaver.notes.shared.model.textsByPage
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.security.MessageDigest
 import kotlinx.serialization.json.JsonNull
@@ -18,10 +20,12 @@ import kotlinx.serialization.json.buildJsonArray
  *
  * A note duplicates a note of this computer only if all of its contents are the same: type, title,
  * text, formatting, items, labels, colour, folder, pin, hidden or not, reminders, and attachments
- * (compared by the content of their files: their names can change at each restore). Only the dates
- * of creation and of change, the view mode and the identities are left out, as is the note a link
- * points to (only its type is compared). When in doubt (a file missing), the note is not a
- * duplicate: a duplicate kept costs a note to delete, a note taken for a duplicate is lost.
+ * (compared by the content of their files: their names can change at each restore), and the pages
+ * of a document (`PageDuplicates`: their files by their content, the text read from each page).
+ * Only the dates of creation and of change, the view mode and the identities are left out, as is
+ * the note a link points to (only its type is compared). When in doubt (a file missing), the note
+ * is not a duplicate: a duplicate kept costs a note to delete, a note taken for a duplicate is
+ * lost.
  *
  * The notes are compared to the notes of this computer as they were before the import ([load]),
  * never to the notes the import has just added: two notes the same in a backup are both restored.
@@ -121,6 +125,8 @@ class NoteDuplicates(private val storage: NotesStorage) {
                 }
             }
         }
+        // The pages of a document, the names of their files left out
+        add(PageDuplicates.key(note.pages, ::sizeOf))
         addJsonArray {
             for (reminder in note.reminders) {
                 addJsonArray {
@@ -169,7 +175,13 @@ class NoteDuplicates(private val storage: NotesStorage) {
             b.images.map { it.localName },
         ) &&
             same(AttachmentKind.FILE, a.files.map { it.localName }, b.files.map { it.localName }) &&
-            same(AttachmentKind.AUDIO, a.audios.map { it.name }, b.audios.map { it.name })
+            same(AttachmentKind.AUDIO, a.audios.map { it.name }, b.audios.map { it.name }) &&
+            PageDuplicates.sameFiles(
+                a.pages,
+                b.pages,
+                { kind, one, other -> same(kind, listOf(one), listOf(other)) },
+                { pages -> pages.textsByPage(storage.pageTexts::read) },
+            )
     }
 
     private fun String.hash(): String =

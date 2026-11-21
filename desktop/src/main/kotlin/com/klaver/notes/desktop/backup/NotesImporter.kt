@@ -8,6 +8,7 @@ import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.attachmentNames
 import com.klaver.notes.desktop.data.newSyncId
+import com.klaver.notes.shared.model.DocumentExportText
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteAudio
 import com.klaver.notes.shared.model.NoteFile
@@ -17,6 +18,7 @@ import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.NoteViewMode
+import com.klaver.notes.shared.model.importedFromJson
 import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.shared.text.parseBodyAndSpansFromHtml
 import com.klaver.notes.shared.text.parseBodyAndSpansFromMarkdown
@@ -823,13 +825,24 @@ class NotesImporter(
         return corrupted
     }
 
+    /**
+     * The note of a JSON file. A document comes back as a note whose text holds the text of its
+     * pages (`importedFromJson`): a JSON file has no file of its pages.
+     */
     internal fun jsonNote(exported: JsonObject, title: String): Note {
         fun array(name: String) = (exported[name] as? JsonArray)?.toString()
         val now = clock()
         val timestamp = exported.number("timestamp") ?: now
-        return Note(
-            type =
+        val (type, body) =
+            importedFromJson(
                 NoteType.entries.firstOrNull { it.name == exported.text("type") } ?: NoteType.NOTE,
+                exported.text("body").orEmpty(),
+                (exported[DocumentExportText.JSON_PAGE_TEXTS] as? JsonArray).orEmpty().map {
+                    (it as? JsonPrimitive)?.takeIf { text -> text.isString }?.content.orEmpty()
+                },
+            )
+        return Note(
+            type = type,
             folder =
                 NoteFolder.entries.firstOrNull { it.name == exported.text("folder") }
                     ?: NoteFolder.NOTES,
@@ -839,7 +852,7 @@ class NotesImporter(
             timestamp = timestamp,
             modifiedTimestamp = exported.number("modifiedTimestamp") ?: timestamp,
             labels = AndroidJson.labels(array("labels")),
-            body = exported.text("body").orEmpty(),
+            body = body,
             spans = AndroidJson.spans(array("spans")),
             items = AndroidJson.items(array("items")),
             // The files of the attachments don't come with a JSON file: their names are left out

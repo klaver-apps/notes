@@ -11,6 +11,7 @@ import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import com.klaver.notes.R
 import com.klaver.notes.data.model.Folder
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.getColorFromAttr
@@ -92,13 +93,19 @@ open class MoreNoteBottomSheet(
                 listOf(EditAction.SEARCH, EditAction.SHARE, EditAction.REMINDERS)
             }
 
-        internal fun actionGroups(folder: Folder, hidden: Boolean = false): List<List<EditAction>> =
+        internal fun actionGroups(
+            folder: Folder,
+            hidden: Boolean = false,
+            type: Type = Type.NOTE,
+        ): List<List<EditAction>> =
             if (folder == Folder.DELETED) {
                 listOf(listOf(EditAction.RESTORE, EditAction.DELETE_FOREVER))
             } else {
                 listOf(
-                    // "Duplicate" is in the selection actions of the overview
-                    listOf(EditAction.LABELS, EditAction.CONVERT),
+                    // "Duplicate" is in the selection actions of the overview. A document is never
+                    // converted, in any direction (D27)
+                    if (type == Type.DOCUMENT) listOf(EditAction.LABELS)
+                    else listOf(EditAction.LABELS, EditAction.CONVERT),
                     // A hidden note is never pinned in the notifications: its content would be
                     // shown there
                     if (hidden) listOf(EditAction.EXPORT)
@@ -111,7 +118,9 @@ open class MoreNoteBottomSheet(
             model: NoteModel,
             actionHandler: NoteActionHandler,
         ): List<Action> {
-            return actionGroups(model.folder, model.hidden).flatMapIndexed { groupIndex, group ->
+            return actionGroups(model.folder, model.hidden, model.type).flatMapIndexed {
+                groupIndex,
+                group ->
                 group.mapIndexed { index, editAction ->
                     val (title, icon) =
                         editAction.getTitleAndIcon(

@@ -21,6 +21,7 @@ import com.klaver.notes.presentation.view.misc.StableStaggeredGridLayoutManager
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.cardDate
+import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import java.util.Collections
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,9 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
     protected lateinit var adapter: BaseNoteAdapter
 
     private val excludedNoteId by lazy { intent.getLongExtra(EXTRA_EXCLUDE_NOTE_ID, -1L) }
+
+    /** Whether a document can be picked: for a link, not for a widget (D28). */
+    protected open val documentsPickable = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,8 +82,7 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
                     withContext(Dispatchers.IO) {
                         val raw =
                             db.getBaseNoteDao().getAllNotes().filter {
-                                // Widgets and links: never a hidden note
-                                it.id != excludedNoteId && !it.hidden
+                                canPick(it, excludedNoteId, documentsPickable)
                             }
                         this@PickNoteActivity.createItemsFromNotes(raw)
                     }
@@ -142,6 +145,15 @@ open class PickNoteActivity : LockedActivity<ActivityPickNoteBinding>(), ItemLis
     override fun onLongClick(position: Int) {}
 
     companion object {
+        /**
+         * Whether [note] is offered: never the note [excludedNoteId] (the one a link is made from),
+         * never a hidden note (widgets and links), a document only if [documents].
+         */
+        internal fun canPick(note: BaseNote, excludedNoteId: Long, documents: Boolean): Boolean =
+            note.id != excludedNoteId &&
+                !note.hidden &&
+                (documents || WidgetProvider.canShow(note.type))
+
         const val EXTRA_EXCLUDE_NOTE_ID = "notallyx.intent.extra.EXCLUDE_NOTE_ID"
 
         const val EXTRA_PICKED_NOTE_ID = "notallyx.intent.extra.PICKED_NOTE_ID"

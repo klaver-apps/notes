@@ -251,7 +251,11 @@ class WidgetProvider : AppWidgetProvider() {
                 val (color, hidden) =
                     withContext(Dispatchers.IO) {
                         val dao = database.getBaseNoteDao()
-                        dao.getColorOfNote(noteId) to (dao.isHidden(noteId) == true)
+                        // A note a widget can't show is as a note that is gone: the widget asks
+                        // for another one
+                        val shown = dao.getTypeOfNote(noteId)?.let(::canShow) == true
+                        dao.getColorOfNote(noteId)?.takeIf { shown } to
+                            (dao.isHidden(noteId) == true)
                     }
                 if (color == null) {
                     val app = context.applicationContext as Application
@@ -337,6 +341,9 @@ class WidgetProvider : AppWidgetProvider() {
                 }
             }
         }
+
+        /** Whether a widget can show a note of [type]: never a document (D28). */
+        fun canShow(type: Type): Boolean = type != Type.DOCUMENT
 
         fun getWidgetOpenNoteIntent(noteType: Type, noteId: Long): Intent {
             return Intent().setOpenNoteIntent(noteType, noteId)

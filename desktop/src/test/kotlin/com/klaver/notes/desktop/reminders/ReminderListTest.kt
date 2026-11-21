@@ -152,6 +152,19 @@ class ReminderListTest {
     }
 
     @Test
+    fun theNotificationOfADocumentIsThatOfANoteAndHiddenShowsNothingOfIt() {
+        val document = Note(type = NoteType.DOCUMENT, title = "Facture", body = "À payer")
+        val shown = runBlocking { reminderNotification(due(document), false, texts) }
+        assertEquals("Facture", shown.title)
+        assertEquals("À payer", shown.body)
+        val hidden = runBlocking {
+            reminderNotification(due(document.copy(hidden = true)), false, texts)
+        }
+        assertEquals("Note masquée", hidden.title)
+        assertFalse("Facture" in hidden.toString() || "payer" in hidden.toString())
+    }
+
+    @Test
     fun aHiddenNoteShowsNothingOfItself() {
         val hidden = Note(title = "Secret", body = "Code 1234", hidden = true)
         val notification = runBlocking { reminderNotification(due(hidden), false, texts) }

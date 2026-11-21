@@ -603,14 +603,17 @@ class NoteEditorState(
 
     fun removeAudio(audio: NoteAudio) = update { it.copy(audios = it.audios - audio) }
 
+    /** Whether the menu offers [convert]: a document is never converted, in any direction (D27). */
+    val canConvert: Boolean
+        get() = note.type != NoteType.DOCUMENT
+
     /**
      * Makes the note a list, or the list a note ("Convert to list", "Convert to note" of Android,
      * `NoteModel.convertTo`): the lines of the text become items (their list syntax taken off), the
      * items the lines of the text. The history starts again, as in the editor Android opens then.
      */
     fun convert() {
-        // A document is never converted, in any direction
-        if (note.type == NoteType.DOCUMENT) return
+        if (!canConvert) return
         val list = list
         if (list != null) {
             val text = list.shownBodies().joinToString("\n")

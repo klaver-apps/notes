@@ -1023,14 +1023,16 @@ private fun editorMenu(
                         onLabels,
                         NotesIcons.Label,
                     ),
-                    ArdoiseMenuItem(
-                        stringResource(
-                            if (note.type == NoteType.LIST) Res.string.convert_to_text_note
-                            else Res.string.convert_to_list_note
-                        ),
-                        onConvert,
-                        NotesIcons.ConvertToText,
-                    ),
+                    if (state.canConvert) {
+                        ArdoiseMenuItem(
+                            stringResource(
+                                if (note.type == NoteType.LIST) Res.string.convert_to_text_note
+                                else Res.string.convert_to_list_note
+                            ),
+                            onConvert,
+                            NotesIcons.ConvertToText,
+                        )
+                    } else null,
                     // Sous-étape 15, as the sheet of Android: the note to a file
                     onExport?.let {
                         ArdoiseMenuItem(
