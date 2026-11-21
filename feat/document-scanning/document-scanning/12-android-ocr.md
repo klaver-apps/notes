@@ -17,7 +17,7 @@ Sur le téléphone, Tesseract reconnaît le texte des pages, avec le français e
 1. `CLAUDE.md`, `AGENTS.md` (« Synchronisation » : `SyncManager` et ses règles ; « Legacy NotallyX identifiers » : WorkManager et Koin).
 2. La spec [`../document-scanning.md`](../document-scanning.md) : D11, D12, D25, D26, D36, « Règles du chantier ».
 3. Ce fichier, puis `docs/agent/documents-scan.md` (API de 04 : écriture conditionnée par l'empreinte, marque ; synchro de la marque
-   en 06 ; recalcul d'une page en 11), `feat/document-scanning/design/design.md` (états « OCR en cours », « OCR à refaire »).
+   en 06 ; recalcul d'une page en 11), `feat/document-scanning/design/design.md` et `maquette.html` (états « OCR en cours », « OCR à refaire »).
 4. FairScan : `app/…/domain/OcrService.kt`, `data/OcrLanguageRepository.kt`, `data/OcrLanguage.kt` et son test,
    `imageprocessing/…/Ocr.kt`.
 5. `docs/agent/android-tests-instrumentes.md` ; `NotesApplication` et `di/AppModule.kt` (`workManagerFactory()`, `workerModule`),
