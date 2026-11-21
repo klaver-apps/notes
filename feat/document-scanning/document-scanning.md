@@ -5,9 +5,74 @@ comme des notes (labels, archive, corbeille, notes masquées, rappels, recherche
 PDF. Le scan reprend le code de [FairScan](https://github.com/pynicolas/FairScan) (GPLv3, comme Notes), crédité, puis amélioré :
 l'interface est refaite dans une phase de design dédiée.
 
-Spec issue de l'interview du 2026-11-21. Aucun code écrit à ce stade. La découpe en sous-étapes se fera avec
-`/diviser-taches feat/document-scanning/document-scanning.md` (dossier frère `feat/document-scanning/document-scanning/`), la
-réalisation avec `/orchestrateur`, dans d'autres sessions.
+Spec issue de l'interview du 2026-11-21, découpée en sous-étapes le même jour (`/diviser-taches`). La réalisation se fait avec
+`/orchestrateur feat/document-scanning/document-scanning.md`, dans une nouvelle session. Le détail de chaque partie est dans le dossier
+frère `feat/document-scanning/document-scanning/`, un fichier par sous-étape.
+
+## Suivi des sous-étapes
+
+Découpage du 2026-11-21 (skill `diviser-taches`, validé par l'utilisateur). Orchestration : `/orchestrateur
+feat/document-scanning/document-scanning.md`, dans une nouvelle session ; un sous-agent à la fois, sauf 02 puis 03, qui tournent pendant
+le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `canceled`.
+
+| Sous-étape                                                                          | Description                                                                                                         | Statut | Commentaire | Modèle            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------ | ----------- | ----------------- |
+| [01 Design](document-scanning/01-design.md)                                         | maquettes de l'app mobile **et** de l'app PC : artefact HTML, plusieurs designs par écran, itérations ; `design/`   | `todo` |             | `opus` / `high`   |
+| [02 Build Android](document-scanning/02-build-android.md)                           | Compose et thème Ardoise dans `:android`, dépendances de FairScan, SDK, TFLite et `fra`/`eng` au build, `arm64-v8a` | `todo` | worktree, pendant 01 | `opus` / `high`   |
+| [03 Module de traitement d'images](document-scanning/03-module-images.md)           | `imageprocessing` commun aux deux apps, OpenCV sur Android et sur le PC (hors de `/tmp`, dans le `.deb`)            | `todo` | worktree, pendant 01 | `opus` / `medium` |
+| [04 Modèle et bases](document-scanning/04-modele-bases.md)                          | type `DOCUMENT`, modèle des pages, Room (arrêt D33), schéma du PC, recherche OCR, API des pages et de l'OCR         | `todo` |             | `fable` / `high`  |
+| [05 Comportements par type](document-scanning/05-comportements-type.md)             | widgets, conversion, exports texte avec l'OCR, doublons, rappels, notes masquées, des deux côtés                    | `todo` |             | `opus` / `medium` |
+| [06 Synchronisation](document-scanning/06-synchronisation.md)                       | format, refus « mettez à jour », fichiers des pages, fusion des pages, « OCR à refaire », `sync-e2e.sh`             | `todo` |             | `fable` / `high`  |
+| [07 Sauvegardes](document-scanning/07-sauvegardes.md)                               | documents entiers dans les sauvegardes des deux apps, restauration qui ajoute, `backup-e2e.sh`                      | `todo` |             | `fable` / `high`  |
+| [08 Android : onglet et cartes](document-scanning/08-android-onglet-cartes.md)      | segment « Documents », grille et carte, recherche, notes masquées                                                   | `todo` |             | `opus` / `medium` |
+| [09 Android : éditeur de document](document-scanning/09-android-editeur.md)         | titre, texte, pages, labels, couleur, rappels, archive, corbeille, masquage, enregistrement qui fusionne            | `todo` |             | `opus` / `high`   |
+| [10 Android : caméra](document-scanning/10-android-camera.md)                       | CameraX, segmentation, stabilisation, capture, traitement, pages en haute qualité                                   | `todo` |             | `opus` / `high`   |
+| [11 Android : recadrage et revue](document-scanning/11-android-recadrage-revue.md)  | recadrage avec loupe, revue des pages (ordre, rotation, couleur, suppression, ajout), reprise d'un scan             | `todo` |             | `opus` / `high`   |
+| [12 Android : OCR](document-scanning/12-android-ocr.md)                             | Tesseract, OCR après traitement, annulable ; OCR refait en fond des pages « à refaire »                             | `todo` |             | `opus` / `high`   |
+| [13 Android : imports et partage](document-scanning/13-android-imports-partage.md)  | images de la galerie, PDF gardés tels quels (texte extrait), `SEND` / `SEND_MULTIPLE`                               | `todo` |             | `opus` / `medium` |
+| [14 Fabrication du PDF](document-scanning/14-fabrication-pdf.md)                    | PDF d'un document, même résultat sur Android et sur le PC : qualité, couche de texte, PDF importés repris           | `todo` |             | `opus` / `high`   |
+| [15 Android : export](document-scanning/15-android-export.md)                       | partager, SAF, ouvrir avec, JPEG, qualité et sa valeur par défaut, PDF à côté des exports de notes                  | `todo` |             | `opus` / `medium` |
+| [16 Android : langues OCR](document-scanning/16-android-langues-ocr.md)             | réglage des langues, téléchargement sûr à la demande, politique de confidentialité et site                          | `todo` |             | `opus` / `high`   |
+| [17 PC : menu, colonne et import](document-scanning/17-pc-colonne-import.md)        | entrée « Documents », cartes, recherche, notes masquées, import d'images et de PDF, glisser-déposer                 | `todo` |             | `opus` / `medium` |
+| [18 PC : visionneuse et export](document-scanning/18-pc-visionneuse-export.md)      | onglet de l'éditeur, rendu des PDF importés, ouvrir avec l'app par défaut, export PDF, PDF à côté des exports       | `todo` |             | `opus` / `high`   |
+| [19 PC : retravail des pages](document-scanning/19-pc-retravail-pages.md)           | ordre, rotation, filtres, recadrage manuel avec loupe, « OCR à refaire », même résultat qu'Android                  | `todo` |             | `opus` / `high`   |
+| [20 Crédits et documentation](document-scanning/20-credits-documentation.md)        | crédits de FairScan (D20), site Docusaurus, `documents-scan.md`, `AGENTS.md`, `CLAUDE.md`                           | `todo` |             | `opus` / `medium` |
+| [21 Essais de bout en bout](document-scanning/21-essais-bout-en-bout.md)            | `sync-e2e.sh` et `backup-e2e.sh` avec des documents, ancienne app qui refuse, liste de vérifications finale         | `todo` |             | `opus` / `high`   |
+| [22 Revue finale](document-scanning/22-revue-finale.md)                             | revue complète sans contexte, rapport `22-rapport-revue.md`                                                         | `todo` |             | `opus` / `high`   |
+
+Notes pour l'orchestration :
+
+- **Ordre** : l'éditeur Android (09) vient avant le flux de scan (10–11), pour que le scan ait un vrai point d'entrée et range ses pages
+  dans un document. Le chargement d'OpenCV sur le PC (prévu en P10) est fait dès 03, car c'est une fondation. La correspondance avec les
+  phases d'origine est dans « Phases ».
+- **Parallélisme (D37)** : 02 puis 03 tournent pendant 01, dans un worktree **à côté du dépôt**
+  (`git worktree add ../Notes-fondations -b feat/documents-fondations`), car `settings.gradle.kts` inclut `../commons` par un chemin
+  relatif : un worktree placé ailleurs ne trouverait pas Commons. Dans le worktree, les sous-agents ne touchent pas à ce tableau. Après
+  03, l'orchestrateur fusionne la branche dans `main` et met à jour leurs lignes. 01 ne touche ni au build ni au code ; aucun des trois
+  n'a besoin du Pixel 7 en même temps qu'un autre (02 et 03 ne s'en servent que pour vérifier que l'app démarre).
+- **Pixel 7 (D35)** : un seul sous-agent à la fois s'en sert ; il est branché au PC, les sous-agents l'utilisent sans demander.
+- **Arrêts prévus pour l'utilisateur** :
+  - 01 : itérations sur l'artefact jusqu'à la validation.
+  - 04 : décision sur la version 16 de la base (D33).
+  - Listes de vérifications sur le Pixel 7 à la fin de 09 (avec l'onglet de 08), de 11 (caméra de 10 comprise), de 13 (avec l'OCR de 12),
+    de 15 et de 16.
+  - Vérifications sur l'app PC (dossier d'essai) à la fin de 18 (avec 17) et de 19.
+  - 21 : liste de vérifications finale.
+  - À tout moment, déverrouiller le Pixel 7 ou accepter une autorisation sur le téléphone.
+
+## Objectif et critères d'acceptation globaux
+
+- Un document est une note de type `DOCUMENT` sur les deux apps, avec tout ce qu'a une note (D1, D2) et des pages (D3, D4). On le crée
+  par le scan, l'import ou le partage (D7) ; on l'exporte (D8, D9) ; il se synchronise (D14, D15) et va dans les sauvegardes (D17).
+- Toutes les décisions D1 à D37 sont tenues, comme les règles du chantier, de `CLAUDE.md` et d'`AGENTS.md`.
+- Chaque sous-étape se termine sur un build et des tests verts des modules touchés. À la fin, la commande « Tout vérifier » de
+  `CLAUDE.md` est verte, avec les tests du module de 03.
+- Aucune note de l'utilisateur ne se perd : migrations testées (base chiffrée comprise), fusion des pages sans perte, restauration qui
+  ajoute sans remplacer.
+- `scripts/sync-e2e.sh` et `scripts/backup-e2e.sh` passent avec des documents (Pixel 7 ↔ PC). L'utilisateur a validé la liste de
+  vérifications finale de 21.
+- La documentation est à jour : `docs/agent/documents-scan.md` (dans la table de `CLAUDE.md`), `AGENTS.md`, le site, les crédits (D20).
+- Une revue finale sans contexte est faite (22), et ses suites ont été décidées avec l'utilisateur.
 
 ## Décisions de l'utilisateur
 
@@ -41,7 +106,8 @@ Ces décisions sont prises : un agent ne les remet pas en cause sans demander.
 
 ### Réponses aux questions ouvertes (2026-11-21)
 
-Les questions ouvertes de la première version de la spec ont reçu une réponse : les agents sont autonomes sur ces points.
+Les questions ouvertes de la première version de la spec ont reçu une réponse : les agents sont autonomes sur ces points. D36 et D37
+ont été décidées au découpage.
 
 | #   | Phase  | Sujet                     | Décision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -57,6 +123,8 @@ Les questions ouvertes de la première version de la spec ont reçu une réponse
 | D33 | P3     | Base Room 16              | **L'agent s'arrête et demande à l'utilisateur** avant de créer la version 16 de la base Room. `AGENTS.md` dit en effet qu'on a décidé de ne pas faire de version 16, à cause des limites connues de la synchro (`SyncKnownLimitsTest`). Il lui présente les choix possibles : une version 16 pour les documents seulement, ou une version 16 qui lève aussi ces limites, ou une autre solution. Il attend la réponse. C'est le **seul arrêt prévu** en dehors du design (P1) et des vérifications à la main. |
 | D34 | P2–P10 | Composants dans Commons   | Un composant Compose (ou une ressource) qui manque à Commons, l'agent **l'ajoute lui-même** sur `klaver`, dans des commits à part, avec les samples à jour, sans casser les autres apps.                                                                                                                                                                                                                                                                                                    |
 | D35 | toutes | Pixel 7 de test           | Le **Pixel 7 de test est branché au PC** (`ANDROID_SERIAL=$PIXEL7_SERIAL`). Les agents s'en servent **sans demander** pour installer l'app debug, lancer les tests instrumentés et les essais de bout en bout (`sync-e2e.sh`, `backup-e2e.sh`). **Un seul agent à la fois sur le Pixel 7** (voir « Règles du chantier »).                                                                                                                                                                 |
+| D36 | P3, P6, P9 | Texte des PDF importés | Les pages d'un PDF importé comptent dans la recherche. À l'import (Android et PC), on **extrait le texte du PDF lui-même**. Une page sans texte (PDF scanné ailleurs) passe à l'**OCR sur le téléphone, pour la recherche seulement** : le PDF exporté reste tel quel (D4). Une page sans texte importée sur le PC est marquée « OCR à refaire », comme en D25.                                                                                                                          |
+| D37 | P1, P2 | Parallélisme              | Par exception à D21, les fondations sans interface (sous-étapes 02 puis 03 : build, module de traitement d'images) tournent **pendant le design**, dans un worktree à côté du dépôt. Rien de l'interface n'est intégré avant la validation du design.                                                                                                                                                                                                                                      |
 
 ## Contexte technique
 
@@ -74,6 +142,8 @@ Les questions ouvertes de la première version de la spec ont reçu une réponse
   (`ResumeScanScreen`).
 - Écart de versions à concilier : FairScan est sur AGP 9.5.1, targetSdk 37, lifecycle 2.11 et Compose BOM 2026.09. Notes est sur
   AGP 9.4.1 et compileSdk 36 (Commons), et `gradle/libs.versions.toml` note déjà que lifecycle 2.11 exige compileSdk 37.
+- La couche de texte du PDF de FairScan place chaque mot à sa position (`OcrTextBox`, `OcrCoordinateConverter`,
+  `AndroidPdfWriter.OcrDocument`) : garder seulement le texte ne suffit pas pour un PDF cherchable bien aligné (voir 04 et 14).
 
 ### Notes
 
@@ -83,7 +153,7 @@ Les questions ouvertes de la première version de la spec ont reçu une réponse
   `AttachmentHash` ; PC `AttachmentStore` (chiffré), copies en clair dans `PrivateTemp` seulement ; synchro des fichiers par empreinte,
   par morceaux de 256 Kio, reprise d'un fichier interrompu.
 - Base Android : Room version 15. `AGENTS.md` note une décision « pas de version 16 de la base » liée aux limites connues de la synchro
-  (`SyncKnownLimitsTest`). Ce chantier demandera sans doute une version 16 : l'agent de la P3 relit cette décision et ses
+  (`SyncKnownLimitsTest`). Ce chantier demandera sans doute une version 16 : l'agent de 04 relit cette décision et ses
   conséquences, puis **s'arrête et demande à l'utilisateur** (D33).
 - Base du PC : schéma 3 (`desktop/schemas/`), migrations dans `Schema.MIGRATIONS`, écritures par `NotesWriter` seulement.
 - Format d'échange : `SyncFormat` (`VERSION = 2`, `READABLE_SINCE = 1`).
@@ -100,6 +170,9 @@ En plus de `CLAUDE.md` et `AGENTS.md` :
 - **Rien de FairScan qui contourne Notes** : pas de DataStore à part (préférences par `NotesPreferences`, réglages du PC par
   `SettingsStore`), pas de dossier de fichiers à part (les fichiers des documents sont des pièces jointes de Notes), pas d'écriture en
   base hors des chemins prévus (`SyncDao`, `NotesWriter`, `AndroidSyncStore`).
+- **Code repris de FairScan** : en-têtes de copyright gardés dans chaque fichier repris, commit de départ noté (D19, D20) ; `ktfmt`
+  s'applique aux fichiers repris ; adapté plutôt que réécrit sans raison.
+- **Design** : les sous-étapes d'interface se conforment à `feat/document-scanning/design/design.md` et à `maquette.html` (01).
 - **Réseau** : le seul accès hors du réseau local est le téléchargement d'une langue OCR, **à la demande** de l'utilisateur, en HTTPS,
   vers des URL fixées (commit de `tessdata_fast` épinglé) avec une empreinte SHA-256 vérifiée. Ce n'est jamais automatique, ni en fond,
   ni au démarrage. `Privacy-Policy.md`, le site et `AGENTS.md` (« only reaches paired devices of the local network ») le disent.
@@ -120,152 +193,29 @@ En plus de `CLAUDE.md` et `AGENTS.md` :
   - Pas de capture d'écran, d'enregistrement ni de dump d'interface du téléphone sans l'accord de l'utilisateur pour chaque capture :
     la vérification visuelle passe par Roborazzi, par les journaux `logcat` filtrés sur l'app, et par des listes numérotées données à
     l'utilisateur.
-- **Documentation** : une page `docs/agent/documents-scan.md` (ajoutée à la table de `CLAUDE.md`), mise à jour au fil des phases ;
-  `AGENTS.md` décrit les nouveaux modules et le type.
+- **Documentation** : une page `docs/agent/documents-scan.md` (créée en 02, ajoutée à la table de `CLAUDE.md`), mise à jour par chaque
+  sous-étape ; `AGENTS.md` décrit les nouveaux modules et le type.
 
 ## Phases
 
-Ordre décidé (D21) : le design, puis les fondations, puis les écrans. Chaque phase se termine sur un build et des tests verts des
-modules touchés. Les phases marquées **critique** reviennent à `fable` (règle de `diviser-taches`).
+Ordre décidé (D21, D37) : le design, puis les fondations, puis les écrans. Le détail de chaque phase est dans les fichiers des
+sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 
-### P1 Design (artefact HTML, itérations avec l'utilisateur)
-
-But : un design validé de chaque écran avant d'écrire une ligne d'interface.
-
-- Lire les écrans de FairScan (code de `app/src/main/java/org/fairscan/app/ui/screens/`, captures de `metadata/en-US/images/`), les
-  écrans de Notes concernés (vue d'ensemble Android et son sélecteur, éditeur de note, menu de gauche, colonne et onglets du PC :
-  `archive/design/app-linux/maquette.html`) et les tokens d'Ardoise de Commons.
-- Faire **un artefact HTML** avec, pour chaque écran, **plusieurs designs différents** (deux à quatre), côte à côte, aux tokens
-  d'Ardoise, en clair et en sombre, à la largeur d'un téléphone pour Android :
-  1. le sélecteur Notes | Listes | Documents et la **carte** d'un document (vignette, nombre de pages, labels…) dans la grille ;
-  2. le flux de scan : caméra (détection, déclenchement, compteur de pages), recadrage avec loupe, revue des pages (ordre, rotation,
-     mode de couleur, suppression, ajout) ;
-  3. l'éditeur de document : titre, texte, pages, ajout de pages (caméra, galerie, PDF), menu d'export (D8) ;
-  4. le réglage des langues OCR (embarquées, téléchargeables, taille, progression, suppression) ;
-  5. le PC : entrée du menu, carte, visionneuse dans l'onglet de l'éditeur, retravail d'une page (recadrage, filtres), import ;
-  6. les états : document vide, PDF importé, page en cours de traitement, OCR en cours, document masqué, erreur (caméra refusée,
-     langue non téléchargée).
-- Itérer avec l'utilisateur (commentaires sur l'artefact, nouvelles versions publiées à la même URL) jusqu'à sa validation.
-- Livrable : `feat/document-scanning/design/` avec la maquette retenue (`maquette.html`), une page `design.md` des choix (écran par
-  écran, avec ce qui a été écarté et pourquoi) et le lien de l'artefact. Les phases d'interface suivantes s'y conforment.
-
-### P2 Intégration du code de FairScan (fondations du build)
-
-- Nouveau module JVM commun (nom à choisir, par exemple `:scan-core`) avec le contenu d'`imageprocessing` et ses tests, utilisé par
-  `:android` (OpenCV Android) et `:desktop` (OpenCV JVM). Il a les règles de `:shared` : pas d'Android, pas de PC. Peut-il être dans
-  `:shared/jvmCommonMain` plutôt que dans un module à part ? À trancher selon le poids d'OpenCV pour `:shared`.
-- Compose activé dans `:android` (plugin et dépendances), thème Ardoise Compose de Commons branché, écran vide de démonstration testé
-  par Roborazzi en clair et en sombre.
-- Dépendances de FairScan ajoutées au catalogue et accordées avec celles de Notes et Commons (CameraX, LiteRT, OpenCV, PDFBox,
-  Tesseract, `reorderable`, `zoomable`). L'écart de compileSdk et de lifecycle (voir Contexte) se règle ici : SDK 37 dans Commons
-  seulement si c'est nécessaire (D32).
-- Modèle TFLite et langues `fra` + `eng` embarquées (`tessdata_fast`, licence Apache 2.0), téléchargés au build avec cache et
-  SHA-256 (D30).
-- APK `arm64-v8a` seulement (D26) : mesurer la taille avant et après, et la noter.
-- En-têtes de copyright de FairScan gardés, commit de départ noté (D19, D20). `ktfmt` s'applique aux fichiers repris.
-- Rien de visible pour l'utilisateur à la fin de la phase : le build, les tests des trois modules et les tests repris de FairScan sont
-  verts.
-
-### P3 Modèle et bases (**critique**)
-
-- `Type.DOCUMENT` et `NoteType.DOCUMENT`. Modèle des pages dans `BaseNote` et `Note` (`:shared`) et leurs conversions : identité
-  stable de chaque page (nécessaire à la fusion, D24), fichier d'origine et fichier traité (pièces jointes par empreinte), réglages
-  du traitement, texte OCR et marque « OCR à refaire » (D25), page d'un PDF importé (D4 : le fichier PDF d'origine gardé à l'identique, ses pages référencées dans l'ordre du document).
-  Le sous-agent conçoit le modèle et le documente.
-- Migration Room (version 16 probable : **arrêt et question à l'utilisateur avant de la créer**, D33), triggers de `SyncTracking`, `AttachmentHash`,
-  schéma exporté ; migration du schéma du PC (`Schema.MIGRATIONS`, `desktop/schemas/4.sql`). Tests de migration, base chiffrée
-  comprise.
-- Recherche : le texte OCR compte dans la recherche des deux apps.
-- Tout ce qui fait un `when` sur le type, des deux côtés : fusion (`mergeNote`), corbeille et suppression des fichiers, doublons
-  (`DuplicateNotes`), notes masquées, rappels, widgets (aucun document, D28), exports (texte, OCR et PDF à côté, D29 : le PDF
-  lui-même vient en P7 et P9), conversion (aucune, D27).
-
-### P4 Synchronisation (**critique**)
-
-- Format d'échange : `VERSION` et `READABLE_SINCE` augmentés (D15) ; message « mettez à jour l'app » sur les deux écrans
-  « Appareils » quand l'autre appareil est trop ancien ou trop récent ; anciennes versions toujours lues.
-- Fichiers des pages (originaux et traités, D14) par empreinte, avec reprise. Mesurer le temps d'une synchro d'un document de 20 pages
-  en Wi-Fi.
-- Fusion des pages : choisie, réalisée et documentée par l'agent (D24).
-- Marque « OCR à refaire » (D25) transportée et fusionnée ; le texte refait par le téléphone revient au PC.
-- `SyncSessionSimulationTest` vert, avec des documents dans les simulations ; `SyncKnownLimitsTest` relu ; `scripts/sync-e2e.sh`
-  étendu aux documents (Pixel 7 ↔ PC).
-
-### P5 Sauvegardes (**critique**)
-
-- Documents dans les sauvegardes d'Android et du PC (D17) : base Room 16 lue et écrite par `AndroidDatabase`, fichiers des pages dans
-  l'archive (nouveau sous-dossier ou existant, au choix du sous-agent, compatible dans les deux sens).
-- Restauration qui ajoute sans jamais remplacer, comme aujourd'hui ; deux sauvegardes de référence enregistrées de nouveau
-  (`DesktopBackupCompatibilityTest`, `AndroidBackupFixtureTest`, `NOTES_RECORD_FIXTURES=1`) ; `scripts/backup-e2e.sh` étendu.
-- Les langues OCR téléchargées ne vont pas dans les sauvegardes (elles se retéléchargent).
-
-### P6 Android : flux de scan
-
-- Écrans de scan en Compose selon le design de P1 : caméra (CameraX, segmentation, stabilisation), recadrage avec loupe, revue des
-  pages (ordre, rotation, mode de couleur, suppression, ajout). Code de FairScan repris et adapté, pas réécrit sans raison.
-- OCR après traitement, hors du fil principal, annulable ; le document est utilisable avant la fin de l'OCR.
-- OCR refait en fond pour les pages marquées « à refaire » par le PC (D25) : tâche WorkManager ou à l'ouverture de l'app, sans
-  notification ni service de premier plan ; résultat jeté si la page a changé entre-temps.
-- Pages gardées en haute qualité fixe (D31).
-- Import d'images de la galerie (même traitement que la caméra) et de PDF (gardés tels quels), partage vers l'app (D7).
-- Reprise d'un scan interrompu (FairScan `ResumeScanScreen`) : à garder ou non, à voir avec le design.
-- Tests unitaires de la logique, Roborazzi des écrans, essai sur le Pixel 7 avec une liste de vérifications pour l'utilisateur.
-
-### P7 Android : onglet, éditeur et export
-
-- Segment « Documents » (D5), préférences `overviewTab` / `hiddenOverviewTab` étendues, grille et cartes selon le design, recherche,
-  écran des notes masquées.
-- Éditeur de document : titre, texte (mise en forme de l'éditeur de note), pages, labels, couleur, rappels, archive, corbeille,
-  masquage, enregistrement qui fusionne comme `NoteModel.write` (une version reçue de l'autre appareil se montre aussitôt).
-- Fabrication du PDF : pages scannées avec leur couche de texte OCR, pages des PDF importés reprises à l'identique, ordre du document.
-  Export (D8) : partager, enregistrer (SAF), ouvrir avec, pages en JPEG, avec le choix de la qualité et sa valeur par défaut dans
-  les réglages (D31). PDF à côté dans les exports de notes (D29). Fichiers temporaires effacés après usage.
-- Tests (fabrication du PDF : nombre de pages, ordre, texte cherchable), Roborazzi, essai sur le Pixel 7.
-
-### P8 Android : réglage des langues OCR
-
-- Section des réglages (D12) : langues embarquées (`fra`, `eng`, non supprimables), liste des langues téléchargeables (nom, taille),
-  téléchargement avec progression et annulation, suppression, choix des langues utilisées pour l'OCR.
-- Téléchargement selon les règles du chantier (HTTPS, URL d'un commit épinglé, SHA-256 vérifié, à la demande seulement) ; tests avec un
-  faux serveur, jamais le vrai réseau dans les tests.
-- `Privacy-Policy.md` et le site : ce qui part sur le réseau (une requête à GitHub, donc l'adresse IP), quand, et que rien d'autre ne
-  sort.
-
-### P9 PC : documents, visionneuse, export, import
-
-- Entrée « Documents » du menu (D6), colonne et cartes selon le design, recherche (texte OCR compris), notes masquées.
-- Visionneuse dans un onglet de l'éditeur (D9) : pages (miniatures, pleine page), titre, texte, labels ; état dans un modèle testé
-  sans interface, comme `NoteEditorState`. Affichage des pages des PDF importés (rendu par Apache PDFBox ou autre, au choix de
-  l'agent).
-- Fabrication du PDF sur le PC, **même résultat** qu'Android (code commun si possible, sinon tests qui comparent) ; « Ouvrir avec l'app
-  par défaut » (`PrivateTemp`, `LocalFileOpener`), « Exporter en PDF » (`LocalFilePicker`), avec le choix de la qualité (D31). PDF
-  à côté dans les exports de notes du PC (D29).
-- Import d'images et de PDF (D7), glisser-déposer compris.
-- Chaînes du PC dans `android/src/main/res/values*/strings.xml` (clés `desktop_*`), dates et nombres par `SystemFormats`.
-
-### P10 PC : retravail des pages
-
-- Ordre, suppression, rotation, mode de couleur, recadrage manuel avec loupe sur la photo d'origine (D10), avec le module commun de P2.
-  Une page recadrée ou filtrée garde son texte et est marquée « OCR à refaire » (D25).
-- Résultat identique à Android pour les mêmes réglages (tests sur des images de référence des deux côtés).
-- OpenCV natif embarqué dans le `.deb` (`:desktop:packageDebian`), chargé hors de `/tmp`. L'installation du paquet reste à
-  l'utilisateur.
-
-### P11 Crédits et documentation
-
-- Crédits (D20) : écrans « À propos » et licences d'Android et du PC, `README.md`, `CONTRIBUTORS.md`, site.
-- Site Docusaurus : page Documents (scan, import, export, synchro, langues OCR), pages de l'app Linux concernées ; `npm run build`
-  dans `documentation/`.
-- `docs/agent/documents-scan.md` complète, `AGENTS.md` (modules, type, réseau), table de `CLAUDE.md`.
-
-### P12 Essais de bout en bout
-
-- `scripts/sync-e2e.sh` et `scripts/backup-e2e.sh` avec des documents (Pixel 7 ↔ PC).
-- Liste de vérifications numérotée pour l'utilisateur : scanner un vrai document de plusieurs pages, OCR et recherche des deux côtés,
-  export et ouverture du PDF, retravail sur le PC et retour sur le téléphone, document masqué, sauvegarde et restauration, ancienne
-  version de l'autre app qui refuse la session.
-
-La revue finale sans contexte (`opus`) est ajoutée par `/diviser-taches` en dernière sous-étape.
+| Phase                                                  | But                                                                                         | Sous-étapes                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------- |
+| P1 Design (artefact HTML, itérations avec l'utilisateur) | un design validé de chaque écran, app mobile et app PC, avant toute ligne d'interface     | 01                                  |
+| P2 Intégration du code de FairScan (fondations du build) | Compose, dépendances, module d'images, ressources embarquées ; rien de visible            | 02, 03                              |
+| P3 Modèle et bases (**critique**)                      | type `DOCUMENT`, pages, bases, recherche ; comportements qui dépendent du type              | 04 (`fable`), 05                    |
+| P4 Synchronisation (**critique**)                      | format, fichiers des pages, fusion des pages, « OCR à refaire »                             | 06 (`fable`)                        |
+| P5 Sauvegardes (**critique**)                          | documents entiers dans les sauvegardes des deux apps                                        | 07 (`fable`)                        |
+| P6 Android : flux de scan                              | caméra, recadrage, revue, OCR, imports et partage                                           | 10, 11, 12, 13                      |
+| P7 Android : onglet, éditeur et export                 | segment « Documents », éditeur, fabrication du PDF, export                                  | 08, 09, 14, 15                      |
+| P8 Android : réglage des langues OCR                   | langues téléchargeables à la demande                                                        | 16                                  |
+| P9 PC : documents, visionneuse, export, import         | menu, colonne, import, visionneuse, export (fabrication du PDF commune avec Android)        | 17, 14, 18                          |
+| P10 PC : retravail des pages                           | recadrage et filtres sur le PC ; OpenCV natif dans le `.deb`                                | 03 (OpenCV du PC), 19               |
+| P11 Crédits et documentation                           | crédits de FairScan, site, documentation des agents                                         | 20                                  |
+| P12 Essais de bout en bout                             | essais Pixel 7 ↔ PC et liste de vérifications finale                                        | 21                                  |
+| Revue                                                  | revue complète sans contexte                                                                | 22                                  |
 
 ## Hors périmètre et évolutions possibles
 
@@ -274,13 +224,19 @@ La revue finale sans contexte (`opus`) est ajoutée par `/diviser-taches` en der
 - Détection automatique par le modèle sur le PC (D10).
 - Chiffrement des pièces jointes sur Android (D16).
 - Suivi des nouvelles versions de FairScan (D19).
+- Conversion entre note et document (D27), document dans un widget (D28).
 
 ## Risques
 
 - **Versions du build** (compileSdk 36 de Commons contre lifecycle 2.11 et Compose récents) : montée à 37 dans Commons si nécessaire
   (D32), avec le risque de changer le comportement des autres apps à targetSdk 37.
 - **Taille de l'APK** et bibliothèques natives, même en `arm64-v8a` seulement (D26).
+- **Natifs `arm64` (LiteRT, Tesseract, OpenCV Android)** : ils ne se chargent pas sous Robolectric ; la logique se teste avec des faux,
+  le reste par des tests instrumentés sur le Pixel 7.
+- **Modèle des pages** (04) : toute la suite en dépend (fusion, synchro, sauvegardes, PDF, écrans).
 - **Pixel 7 partagé** entre les sous-étapes : l'orchestrateur sérialise celles qui s'en servent (D35).
-- **Volume synchronisé** : originaux et pages traitées, sur un partage de connexion lent (voir `07b-depannage-synchro-lente.md`).
+- **Volume synchronisé** : originaux et pages traitées, sur un partage de connexion lent (voir
+  `archive/app-linux-synchro/07b-depannage-synchro-lente.md`).
 - **Base 16** et limites connues de la synchro (voir Contexte).
 - **Rendu identique Android / PC** des filtres et de la perspective (versions d'OpenCV différentes : 4.12 sur Android, 4.9 sur JVM).
+- **Nombre d'arrêts** pour l'utilisateur (environ dix) : le chantier avance au rythme de ses vérifications.
