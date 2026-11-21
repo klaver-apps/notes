@@ -44,6 +44,9 @@ dependencies {
     // Sauvegardes au format de Notes Android (sous-étape 15) : ZIP protégé par mot de passe (AES),
     // la bibliothèque dont Android se sert
     implementation(libs.zip4j)
+    // Traitement d'images des documents (feat/document-scanning, sous-étape 03), avec OpenCV JVM
+    // (jar d'openpnp) ; la bibliothèque native est chargée par OpenCvNative, jamais depuis /tmp
+    implementation(project(":scan-core"))
 
     testImplementation(libs.junit)
     testImplementation(libs.compose.desktop.ui.test.junit4)
@@ -68,6 +71,48 @@ compose.desktop {
     }
 }
 
+// OpenCV (feat/document-scanning, sous-étape 03) : la bibliothèque native de Linux x86-64 sort du
+// jar d'openpnp vers build/native, d'où la chargent run, launcher, captureWindow et les tests
+// (propriété notes.opencv.library, OpenCvNative) ; le paquet la met dans son dossier native/.
+// Jamais nu.pattern.OpenCV.loadLocally(), qui l'extrait dans /tmp à chaque lancement.
+val openCvJarPrefix = "opencv-"
+val openCvNativeEntry = "nu/pattern/opencv/linux/x86_64/libopencv_java490.so"
+val openCvLibraryName = openCvNativeEntry.substringAfterLast('/')
+val openCvNativeFile = layout.buildDirectory.file("native/$openCvLibraryName")
+
+fun openCvJar(files: Iterable<File>): File = files.single {
+    it.isFile && it.name.startsWith(openCvJarPrefix) && it.extension == "jar"
+}
+
+val extractOpenCvNative =
+    tasks.register("extractOpenCvNative") {
+        description = "Sort la bibliothèque native d'OpenCV (Linux x86-64) du jar d'openpnp."
+        val runtime = configurations.named("runtimeClasspath")
+        inputs.files(runtime)
+        outputs.file(openCvNativeFile)
+        doLast {
+            val target = openCvNativeFile.get().asFile
+            target.parentFile.mkdirs()
+            ZipFile(openCvJar(runtime.get().files)).use { zip ->
+                zip.getInputStream(zip.getEntry(openCvNativeEntry)).use { input ->
+                    target.outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+    }
+
+/** `-Dnotes.opencv.library=<build/native/…>`, for what runs the app or its tests from Gradle. */
+fun openCvLibraryArgument() = "-Dnotes.opencv.library=${openCvNativeFile.get().asFile.absolutePath}"
+
+// (run est déclarée par le plugin Compose après ce script)
+tasks
+    .withType<JavaExec>()
+    .matching { it.name == "run" }
+    .configureEach {
+        dependsOn(extractOpenCvNative)
+        jvmArgumentProviders.add(CommandLineArgumentProvider { listOf(openCvLibraryArgument()) })
+    }
+
 roborazzi {
     // Images de référence des tests d'interface (rendu hors écran), comme android/src/screenshots
     outputDir.set(file("src/screenshots"))
@@ -75,6 +120,8 @@ roborazzi {
 }
 
 tasks.test {
+    dependsOn(extractOpenCvNative)
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf(openCvLibraryArgument()) })
     // Les tests ne doivent jamais toucher au vrai dossier de données de l'utilisateur
     val testDataDir = layout.buildDirectory.dir("tmp/test-data")
     environment("NOTES_DATA_DIR", testDataDir.get().asFile.absolutePath)
@@ -104,6 +151,8 @@ tasks.register<JavaExec>("captureWindow") {
     classpath = runtime
     mainClass.set(mainClassName)
     jvmArgs(appJvmArgs)
+    dependsOn(extractOpenCvNative)
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf(openCvLibraryArgument()) })
     val captureFile =
         providers
             .gradleProperty("capture.file")
@@ -167,6 +216,7 @@ tasks.register("launcher") {
     val script = layout.buildDirectory.file("launcher/notes-desktop")
     inputs.files(runtime)
     inputs.property("javaHome", javaHome)
+    dependsOn(extractOpenCvNative)
     outputs.file(script)
     doLast {
         val file = script.get().asFile
@@ -174,7 +224,7 @@ tasks.register("launcher") {
         file.writeText(
             """
             |#!/bin/sh
-            |exec '${javaHome.get()}/bin/java' ${appJvmArgs.joinToString(" ")} -cp '${runtime.asPath}' $mainClassName "${'$'}@"
+            |exec '${javaHome.get()}/bin/java' ${appJvmArgs.joinToString(" ")} '${openCvLibraryArgument()}' -cp '${runtime.asPath}' $mainClassName "${'$'}@"
             |"""
                 .trimMargin()
         )
@@ -339,7 +389,7 @@ tasks.named("check") { dependsOn(checkArdoiseSources) }
 // --- Paquet Debian (sous-étape 16) ---
 // ./gradlew :desktop:packageDebian → build/package/notes-desktop_<version>_amd64.deb (construit,
 // jamais installé). Contenu : /usr/lib/notes-desktop (lanceur natif, JVM réduite à ce que l'app
-// utilise, jar de l'app et de ses bibliothèques, bibliothèque native de SQLite),
+// utilise, jar de l'app et de ses bibliothèques, bibliothèques natives de SQLite et d'OpenCV),
 // /usr/bin/notes-desktop,
 // l'entrée du menu des applications, l'icône, l'action polkit des notes masquées (13), et l'entrée
 // de démarrage avec la session que l'app copie dans ~/.config/autostart quand l'utilisateur
@@ -486,9 +536,10 @@ val packageDesktopEntries =
         }
     }
 
-// Le jar de l'app et ses bibliothèques ; celle de SQLite sans ses bibliothèques natives (16 Mo pour
-// tous les systèmes), sa bibliothèque native de Linux x86-64 à part (chargée depuis le paquet, plus
-// extraite dans /tmp à chaque lancement)
+// Le jar de l'app et ses bibliothèques ; ceux de SQLite et d'OpenCV sans leurs bibliothèques
+// natives
+// (16 Mo et 350 Mo pour tous les systèmes), leurs bibliothèques natives de Linux x86-64 à part
+// (chargées depuis le paquet, jamais extraites dans /tmp à chaque lancement)
 val sqliteJarName = "sqlite-jdbc"
 val packageInput = layout.buildDirectory.dir("package/input")
 val packageInputTask =
@@ -507,23 +558,34 @@ val packageInputTask =
             File(dir, "native").mkdirs()
             val jars = runtime.files.filter { it.isFile && it.extension == "jar" }
             val sqlite = jars.single { it.name.startsWith("$sqliteJarName-") }
-            (jars - sqlite + appJar.get().archiveFile.get().asFile).forEach {
+            val openCv = openCvJar(jars)
+            (jars - sqlite - openCv + appJar.get().archiveFile.get().asFile).forEach {
                 it.copyTo(File(dir, it.name))
             }
-            ZipFile(sqlite).use { zip ->
-                zip.getInputStream(zip.getEntry("org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"))
-                    .use { input ->
-                        File(dir, "native/libsqlitejdbc.so").outputStream().use { input.copyTo(it) }
+            // Copie le jar sans ses bibliothèques natives (dossier nativeFolder), et met à part
+            // celle de Linux x86-64 (entrée native) dans native/<library>
+            fun splitNatives(jar: File, nativeFolder: String, native: String, library: String) {
+                ZipFile(jar).use { zip ->
+                    zip.getInputStream(zip.getEntry(native)).use { input ->
+                        File(dir, "native/$library").outputStream().use { input.copyTo(it) }
                     }
-                ZipOutputStream(File(dir, sqlite.name).outputStream()).use { out ->
-                    zip.entries().asSequence().forEach { entry ->
-                        if (entry.name.startsWith("org/sqlite/native/")) return@forEach
-                        out.putNextEntry(ZipEntry(entry.name))
-                        if (!entry.isDirectory) zip.getInputStream(entry).use { it.copyTo(out) }
-                        out.closeEntry()
+                    ZipOutputStream(File(dir, jar.name).outputStream()).use { out ->
+                        zip.entries().asSequence().forEach { entry ->
+                            if (entry.name.startsWith(nativeFolder)) return@forEach
+                            out.putNextEntry(ZipEntry(entry.name))
+                            if (!entry.isDirectory) zip.getInputStream(entry).use { it.copyTo(out) }
+                            out.closeEntry()
+                        }
                     }
                 }
             }
+            splitNatives(
+                sqlite,
+                "org/sqlite/native/",
+                "org/sqlite/native/Linux/x86_64/libsqlitejdbc.so",
+                "libsqlitejdbc.so",
+            )
+            splitNatives(openCv, "nu/pattern/opencv/", openCvNativeEntry, openCvLibraryName)
             File(packageEntries.get().asFile, "com.klaver.notes-autostart.desktop")
                 .copyTo(File(dir, "com.klaver.notes-autostart.desktop"))
         }
@@ -591,6 +653,7 @@ val packageAppFolder =
                             // $APPDIR : lib/app de l'app installée, remplacé par le lanceur
                             "-Dorg.sqlite.lib.path=\$APPDIR/native",
                             "-Dorg.sqlite.lib.name=libsqlitejdbc.so",
+                            "-Dnotes.opencv.library=\$APPDIR/native/$openCvLibraryName",
                             "-Dnotes.autostart.entry=\$APPDIR/com.klaver.notes-autostart.desktop",
                         )
                 listOf(

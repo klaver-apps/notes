@@ -48,7 +48,9 @@ scripts/sync-e2e.sh --usb --window
 - **Icône** : `files/com.klaver.notes.svg`, générée par `generateArdoise` depuis l'icône de lancement ronde d'Android
   (`AppIconGenerator`) ; dessinée par Skia pour la fenêtre et la barre système (`AppIcon`).
 - **Paquet** : `.deb` (dépend de `ffmpeg`, `polkitd` ; recommande `kdialog | zenity`, un agent polkit) : `/usr/lib/notes-desktop`
-  (lanceur natif de jpackage, JVM réduite par jlink, jars, `libsqlitejdbc.so` hors du jar), `/usr/bin/notes-desktop`, entrée
+  (lanceur natif de jpackage, JVM réduite par jlink, jars, `libsqlitejdbc.so` et `libopencv_java490.so` hors de leurs jars, dans
+  `lib/app/native/`, chargées par `-Dorg.sqlite.lib.path` et `-Dnotes.opencv.library`, jamais extraites dans `/tmp` ; OpenCV :
+  page [documents-scan](documents-scan.md)), `/usr/bin/notes-desktop`, entrée
   `com.klaver.notes.desktop`, icône, action polkit, entrée de démarrage avec la session. Version = `app.versionName` d'Android. Il
   faut un JDK avec jlink, ses jmods et jpackage (pas le JBR d'Android Studio) : le JBR 21 de `mise`
   (`mise install java@jetbrains-21.0.11-b1163.125`, trouvé seul), ou `-Pnotes.packageJdk=<dossier>` / `NOTES_PACKAGE_JDK`.

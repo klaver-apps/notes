@@ -77,6 +77,12 @@ tesseract4android = "4.9.0"
 # Glisser des pages et zoom (Compose)
 reorderable = "3.1.0"
 zoomable = "2.12.0"
+# OpenCV (sous-étape 03, module :scan-core) : OpenCV Android sur le téléphone (bibliothèques alignées
+# sur des pages de 16 Kio depuis 4.12 ; 4.9.0 ne l'est pas), le jar d'openpnp sur le PC (seul artefact
+# JVM avec la bibliothèque native de Linux ; pas de version après 4.9.0). Versions différentes : voir
+# docs/agent/documents-scan.md
+opencvAndroid = "4.12.0"
+opencvJava = "4.9.0-0"
 
 [libraries]
 # AndroidX
@@ -106,6 +112,8 @@ pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref
 tesseract4android = { group = "cz.adaptech.tesseract4android", name = "tesseract4android-openmp", version.ref = "tesseract4android" }
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 zoomable = { group = "net.engawapg.lib", name = "zoomable", version.ref = "zoomable" }
+opencv-android = { group = "org.opencv", name = "opencv", version.ref = "opencvAndroid" }
+opencv-java = { group = "org.openpnp", name = "opencv", version.ref = "opencvJava" }
 
 # Commons Klaver (composite build ../commons, voir settings.gradle.kts)
 klaver-commons = { module = "com.klaver:commons" }
