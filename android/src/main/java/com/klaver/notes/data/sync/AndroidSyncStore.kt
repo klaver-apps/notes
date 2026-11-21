@@ -42,6 +42,7 @@ import com.klaver.notes.utils.PinnedNotificationManager
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
+import com.klaver.notes.utils.asAttachments
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.cancelReminder
 import com.klaver.notes.utils.deleteAttachments
@@ -414,12 +415,32 @@ class AndroidSyncStore(
                     )
                 }
             }
+            dropPageFiles(written)
             val ids = written.mapNotNull { (it.after ?: it.before)?.id }.toLongArray()
             WidgetProvider.sendBroadcast(context, ids)
         } catch (e: RuntimeException) {
             // The notes are written: what follows them must not undo the synchronisation
             context.log(TAG, "Following the notes received failed", throwable = e)
         }
+    }
+
+    /**
+     * The files of the pages that a document names no more once a version received is written (a
+     * page removed, or worked again, on the other device), as `DocumentPages` does for a change
+     * made on this phone: a file is never changed, so each page worked again would leave one
+     * behind. A file another page or another note still names is kept ([deleteAttachments] looks in
+     * the database, after the notes are written), and the rows of the search follow the files of
+     * the texts.
+     */
+    private fun dropPageFiles(written: List<Written>) {
+        val gone = written.flatMap { change ->
+            val after = change.after ?: return@flatMap emptyList()
+            val named = after.pages.attachmentKeys().mapTo(HashSet()) { it.second }
+            change.before?.pages.orEmpty().asAttachments().filter { it.localName !in named }
+        }
+        if (gone.isEmpty()) return
+        context.deleteAttachments(gone)
+        blocking { PageTexts.refresh(context) }
     }
 
     /** The alarms follow the reminders: a merge can add, remove or renumber them. */
@@ -569,6 +590,10 @@ class AndroidSyncStore(
             return@blocking false
         }
         dao.deletePendingAttachment(ref.kind.subfolder, ref.name)
+        // The file of the text of a page (the one of a copy of a document): searched from now on
+        if (ref.kind == AttachmentKind.FILE && ref.name in textFiles()) {
+            PageTexts.index(context, ref.name)
+        }
         true
     }
 

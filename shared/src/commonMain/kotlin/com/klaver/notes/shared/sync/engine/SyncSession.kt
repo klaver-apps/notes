@@ -3,11 +3,11 @@ package com.klaver.notes.shared.sync.engine
 import com.klaver.notes.shared.merge.LabelSet
 import com.klaver.notes.shared.merge.MergeAction
 import com.klaver.notes.shared.merge.MergeOptions
+import com.klaver.notes.shared.merge.NoteMerge
 import com.klaver.notes.shared.merge.hash128
 import com.klaver.notes.shared.merge.mergeLabels
 import com.klaver.notes.shared.merge.mergeNote
 import com.klaver.notes.shared.model.Note
-import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.shared.sync.SyncAck
 import com.klaver.notes.shared.sync.SyncAttachmentData
@@ -85,7 +85,9 @@ class Outgoing(val text: String, val bytes: ByteArray? = null)
  *    version sent becomes the base when it is acknowledged.
  * 4. **Files**: a note received names files this device doesn't hold; it asks for them one at a
  *    time by their fingerprint (`SyncAttachmentRequest`, from where an earlier reception stopped)
- *    and gets them in pieces (`SyncAttachmentData`, each followed by its bytes).
+ *    and gets them in pieces (`SyncAttachmentData`, each followed by its bytes). The files of the
+ *    pages of a document (the photo, the page made from it, the PDF, the text read) are files like
+ *    the others: `Note.attachmentKeys` names them.
  * 5. **`SyncSettled`** when a device has nothing left to send or to wait for. When both have said
  *    so and have read everything of each other, the session [isSettled]: the date is kept, and a
  *    caller that only wanted one synchronisation can close the channel. The session goes on as long
@@ -110,7 +112,10 @@ class SyncSession(
     private val options: MergeOptions = MergeOptions(),
     private val limits: SyncLimits = SyncLimits(),
 ) {
-    /** Set when the session can't go on; nothing is sent nor applied any more. */
+    /**
+     * Set when the session can't go on; nothing is applied any more, and nothing is sent but the
+     * hello of this device when the versions of the two apps are why ([partingHello]).
+     */
     var failure: SyncFailure? = null
         private set
 
@@ -275,10 +280,24 @@ class SyncSession(
      * or changes on this device.
      */
     fun nextOutgoing(): Outgoing? {
-        if (failure != null || closed) return null
+        if (failure != null) return partingHello()
+        if (closed) return null
         val outgoing = nextMessage()
         recordSettled()
         return outgoing
+    }
+
+    /**
+     * The hello of this device, if it was not sent yet when the session failed because the two apps
+     * are not of versions that can talk: the other device learns from it which app is to update,
+     * and says so on its screen too. Whatever message came first, each device tells the other.
+     */
+    private fun partingHello(): Outgoing? {
+        val versions =
+            failure == SyncFailure.UPDATE_THIS_APP || failure == SyncFailure.UPDATE_OTHER_APP
+        if (!versions || helloSent) return null
+        helloSent = true
+        return Outgoing(SyncFormat.encode(hello()))
     }
 
     /** A message received. */
@@ -478,8 +497,7 @@ class SyncSession(
         val deleted = local.deleted.filter { it.revision <= upTo }
         if (upTo > sendSince) sendSince = upTo
         if (local.notes.isEmpty() && deleted.isEmpty()) return null
-        // (a message can hold no note: those read were all documents, others follow)
-        val notes = local.notes.filter { it.note.isExchanged() }
+        val notes = local.notes
         // Kept before it is sent: the other device never holds a revision beyond it
         store.sent(peer, upTo)
         for (note in notes) {
@@ -720,8 +738,7 @@ class SyncSession(
                 else upTo
             val names = LabelNames(store.labels().labels)
             val bases = ArrayList<Pair<String, Note?>>()
-            // (a document was never sent: the other device holds none of it)
-            notes.filter { it.note.isExchanged() }.mapTo(bases) { it.id to names.tagged(it.note) }
+            notes.mapTo(bases) { it.id to names.tagged(it.note) }
             local.deleted.filter { it.revision <= reached }.mapTo(bases) { it.id to null }
             store.acknowledged(peer, reached, bases)
             if (reached >= upTo) return
@@ -872,7 +889,18 @@ class SyncSession(
             item.id in crossedAcknowledged || sentBatches.any { it.serial > item.after && it.has() }
         // A base without its note: the note was here and was deleted here, trace kept or not
         val localDeleted = local == null && (common != null || store.deletion(item.id) != null)
-        val merge = mergeNote(item.id, common, local?.note, localDeleted, remote, options)
+        var merge = mergeNote(item.id, common, local?.note, localDeleted, remote, options)
+        if (
+            remote == null && local != null && unacknowledged && merge.local == MergeAction.DELETE
+        ) {
+            // Deleted there before versions sent from here were read. When it reads them, the
+            // other device brings the note back from them if they are not the note it knew, and
+            // takes them for what this device holds: the note is not deleted here on the word of
+            // that deletion, even though it is now the note both held (changed, then changed
+            // back). It stays and is sent again, the base too: if the other device still says
+            // "deleted" once it has read everything, the note is deleted then
+            merge = NoteMerge(local.note, MergeAction.NONE, sendBack = true, base = common)
+        }
         // What is written then stays a change of this device: the other one must get it
         val write =
             when (merge.local) {
@@ -1011,13 +1039,6 @@ class SyncSession(
         const val FORMAT_OF_COPIES = 2
     }
 }
-
-/**
- * Whether this note is sent to the other device: not a document yet
- * ([SyncFormat.DOCUMENTS_EXCHANGED]).
- */
-internal fun Note.isExchanged(): Boolean =
-    SyncFormat.DOCUMENTS_EXCHANGED || type != NoteType.DOCUMENT
 
 /**
  * The labels of this device, to give the notes that come and go the texts they have here.

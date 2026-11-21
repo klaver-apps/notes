@@ -124,6 +124,18 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+### Avancement (pour un agent qui reprendrait)
+
+- [x] Fusion des pages (`:shared`, `merge/PagesMerge.kt`, `PagesMergeTest`).
+- [x] Format 3 (`SyncFormat`), garde `DOCUMENTS_EXCHANGED` retirée, `SyncDocumentsTest`, `SyncFormatTest`.
+- [x] Refus « mettez à jour » : hello d'adieu (`SyncSession.partingHello`, `SyncRunner`), message gardé pendant les nouveaux
+      essais (`SyncManager`, `SyncService`, `DevicesScreen`), tests des deux côtés.
+- [x] `SyncSessionSimulationTest` avec des documents ; défaut du moteur trouvé et corrigé (`SyncDeletionCrossedTest`).
+- [x] Android : fichiers des pages qui ne sont plus nommés supprimés à la réception (`AndroidSyncStore.dropPageFiles`),
+      `DocumentSyncTest`. PC : `SyncSynchronisationTest` (documents, refus).
+- [ ] `SyncDebugReceiver`, commandes `--control` du PC, `sync-e2e.sh` avec des documents, mesure des 20 pages.
+- [ ] Documentation (`synchronisation.md`, `documents-scan.md`, `AGENTS.md`, site), tableau de la spec, vérification complète.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->

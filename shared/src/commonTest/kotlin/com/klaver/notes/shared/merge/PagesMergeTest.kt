@@ -5,15 +5,28 @@ import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.isPageId
+import com.klaver.notes.shared.model.pageCount
+import com.klaver.notes.shared.model.withPageMoved
+import com.klaver.notes.shared.model.withPagesAdded
+import com.klaver.notes.shared.model.withPagesRemoved
+import com.klaver.notes.shared.model.withProcessed
+import com.klaver.notes.shared.model.withText
+import com.klaver.notes.shared.model.withTextStale
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
  * A document changed on two sides ([mergeNote]): its common properties as those of a note, its
- * pages as entries named by their id (the state of before the synchronisation of the documents).
+ * pages as [mergePages] merges them (entries added, removed, moved, worked again and read on both
+ * sides).
  */
 class PagesMergeTest {
 
@@ -87,23 +100,242 @@ class PagesMergeTest {
     }
 
     @Test
-    fun aPageChangedOnBothSidesIsTheOneOfTheVersionChangedLast() {
+    fun pagesAddedRemovedAndMovedOnBothSides() {
+        val start = base.copy(pages = listOf(page(1), page(2), page(3), page(4)))
+        // The phone scans a page after the second one and moves the last one to the top
         val local =
-            base.copy(
-                pages = listOf(page(1).copy(processed = "local.jpg"), page(2)),
+            start.copy(
+                pages = listOf(page(4), page(1), page(2), page(5), page(3)),
                 modifiedTimestamp = 3_000,
             )
+        // The computer removes the first page and adds one at the end
         val remote =
-            base.copy(
-                pages = listOf(page(1).copy(processed = "remote.jpg"), page(2)),
+            start.copy(
+                pages = listOf(page(2), page(3), page(4), page(6)),
                 modifiedTimestamp = 4_000,
             )
 
+        val merged = merge(local, remote, start)
+
+        assertEquals(
+            listOf(page(4), page(2), page(5), page(3), page(6)),
+            merged.pages,
+            "1 removed, 4 at the top, 5 after 2, 6 at the end",
+        )
+        assertEquals(merged, merge(remote, local, start), "the same whichever side merges")
+    }
+
+    @Test
+    fun aPageMovedOnEachSide() {
+        val start = base.copy(pages = listOf(page(1), page(2), page(3), page(4)))
+        val local =
+            start.copy(
+                pages = listOf(page(4), page(1), page(2), page(3)),
+                modifiedTimestamp = 3_000,
+            )
+        val remote =
+            start.copy(
+                pages = listOf(page(2), page(3), page(4), page(1)),
+                modifiedTimestamp = 4_000,
+            )
+
+        val merged = merge(local, remote, start)
+
+        assertEquals(listOf(page(4), page(2), page(3), page(1)), merged.pages)
+        assertEquals(merged, merge(remote, local, start))
+    }
+
+    @Test
+    fun aPageRemovedOnOneSideAndWorkedAgainOnTheOtherStays() {
+        val cropped =
+            page(1).copy(processed = "cropped.jpg", settings = PageSettings(rotation = 90))
+        val local = base.copy(pages = listOf(page(2)), modifiedTimestamp = 4_000)
+        val remote = base.copy(pages = listOf(cropped, page(2)), modifiedTimestamp = 3_000)
+
         val merged = merge(local, remote)
 
-        assertEquals("remote.jpg", merged.pages[0].processed)
-        assertEquals(NoteFile("original1.jpg"), merged.pages[0].original)
+        assertEquals(listOf(cropped, page(2)), merged.pages)
         assertEquals(merged, merge(remote, local))
+    }
+
+    @Test
+    fun aPageRemovedOnOneSideWhileItsTextWasReadOnTheOtherIsRemoved() {
+        // The user removes the page on the computer while the phone reads it in the background
+        val local = base.copy(pages = listOf(page(1, text = "text1.json"), page(2)))
+        val remote = base.copy(pages = listOf(page(2)), modifiedTimestamp = 3_000)
+
+        val merged = merge(local, remote)
+
+        assertEquals(listOf(page(2)), merged.pages)
+        assertEquals(merged, merge(remote, local))
+    }
+
+    @Test
+    fun aPageWorkedAgainOnBothSidesKeepsBothImages() {
+        val rotated =
+            page(1).copy(processed = "rotated.jpg", settings = PageSettings(rotation = 90))
+        val grey =
+            page(1)
+                .copy(
+                    processed = "grey.jpg",
+                    settings = PageSettings(colorMode = PageColorMode.GRAYSCALE),
+                )
+        val local = base.copy(pages = listOf(rotated, page(2)), modifiedTimestamp = 3_000)
+        val remote = base.copy(pages = listOf(grey, page(2)), modifiedTimestamp = 4_000)
+
+        val merged = merge(local, remote)
+
+        // Neither image is dropped: one stays the page, the other one follows it as a page of
+        // its own, made from the same original
+        assertEquals(3, merged.pages.size)
+        assertEquals(page(2), merged.pages[2])
+        assertEquals(page(1).id, merged.pages[0].id)
+        assertEquals(
+            setOf("rotated.jpg" to rotated.settings, "grey.jpg" to grey.settings),
+            merged.pages.take(2).map { it.processed to it.settings }.toSet(),
+        )
+        assertEquals(merged.pages[0].original, merged.pages[1].original)
+        assertTrue(merged.pages[1].id.isPageId())
+        assertEquals(merged, merge(remote, local), "the same whichever side merges")
+        // Whatever the dates say, the same pages come out
+        assertEquals(
+            merged.pages,
+            merge(local.copy(modifiedTimestamp = 5_000), remote).pages,
+            "the same whichever version was changed last",
+        )
+        // Merged again with either version (versions that cross on the channel), nothing more
+        for (again in listOf(local, remote)) {
+            assertEquals(merged.pages, merge(merged, again).pages)
+            assertEquals(merged.pages, merge(again, merged).pages)
+            assertEquals(merged.pages, merge(merged, again, base = null).pages)
+        }
+    }
+
+    @Test
+    fun theSecondImageOfAPageRemovedByTheUserDoesNotComeBack() {
+        val rotated =
+            page(1).copy(processed = "rotated.jpg", settings = PageSettings(rotation = 90))
+        val grey =
+            page(1)
+                .copy(
+                    processed = "grey.jpg",
+                    settings = PageSettings(colorMode = PageColorMode.GRAYSCALE),
+                )
+        val both =
+            merge(
+                base.copy(pages = listOf(rotated, page(2)), modifiedTimestamp = 3_000),
+                base.copy(pages = listOf(grey, page(2)), modifiedTimestamp = 4_000),
+            )
+        // The user keeps the first one and adds a page on the other device meanwhile
+        val local = both.copy(pages = both.pages - both.pages[1], modifiedTimestamp = 5_000)
+        val remote = both.copy(pages = both.pages + page(3), modifiedTimestamp = 6_000)
+
+        val merged = merge(local, remote, both)
+
+        assertEquals(listOf(both.pages[0], page(2), page(3)), merged.pages)
+    }
+
+    @Test
+    fun twoFilesMadeFromTheSameSettingsAreOnePage() {
+        // Both devices finished processing the page just scanned
+        val waiting = base.copy(pages = listOf(page(1).copy(processed = null), page(2)))
+        val local = waiting.copy(pages = listOf(page(1).copy(processed = "made-here.jpg"), page(2)))
+        val remote =
+            waiting.copy(pages = listOf(page(1).copy(processed = "made-there.jpg"), page(2)))
+
+        val merged = merge(local, remote, waiting)
+
+        assertEquals(2, merged.pages.size)
+        assertEquals("made-there.jpg", merged.pages[0].processed)
+        assertEquals(merged, merge(remote, local, waiting))
+    }
+
+    @Test
+    fun aPageWorkedAgainOnTheComputerAndReadByThePhoneIsToReadAgain() {
+        // D25: the text read from the image of before is kept (still searched), the page is to
+        // read again; nobody has to set a mark
+        val read = base.copy(pages = listOf(page(1, text = "text1.json"), page(2)))
+        val phone = read.copy(pages = listOf(page(1, text = "again.json"), page(2)))
+        val cropped =
+            page(1, text = "text1.json")
+                .copy(processed = "cropped.jpg", settings = PageSettings(rotation = 180))
+        val computer = read.copy(pages = listOf(cropped, page(2)), modifiedTimestamp = 3_000)
+
+        val merged = merge(phone, computer, read)
+
+        val page = merged.pages[0]
+        assertEquals("cropped.jpg", page.processed)
+        assertEquals(PageTextRef("again.json", "processed1.jpg"), page.text)
+        assertTrue(page.needsText, "read from the image of before")
+        assertEquals(merged, merge(computer, phone, read))
+
+        // The phone reads the new image: its text comes back to the computer, nothing to do again
+        val reread =
+            merged.copy(
+                pages = listOf(page.copy(text = PageTextRef("new.json", "cropped.jpg")), page(2))
+            )
+        val back = merge(merged, reread, merged)
+        assertEquals(PageTextRef("new.json", "cropped.jpg"), back.pages[0].text)
+        assertFalse(back.pages[0].needsText)
+    }
+
+    @Test
+    fun aTextReadAgainWinsOverTheMarkSetOnTheOtherSide() {
+        val read = base.copy(pages = listOf(page(1, text = "text1.json"), page(2)))
+        // The computer marks the text to read again, the phone reads the page again meanwhile
+        val marked =
+            read.copy(
+                pages = listOf(page(1).copy(text = PageTextRef("text1.json", "")), page(2)),
+                modifiedTimestamp = 9_000,
+            )
+        val reread = read.copy(pages = listOf(page(1, text = "new.json"), page(2)))
+
+        val merged = merge(marked, reread, read)
+
+        assertEquals(PageTextRef("new.json", "processed1.jpg"), merged.pages[0].text)
+        assertFalse(merged.pages[0].needsText)
+        assertEquals(merged, merge(reread, marked, read))
+    }
+
+    @Test
+    fun theMarkToReadAgainSetOnOneSideIsKept() {
+        val read = base.copy(pages = listOf(page(1, text = "text1.json"), page(2)))
+        val marked =
+            read.copy(pages = listOf(page(1).copy(text = PageTextRef("text1.json", "")), page(2)))
+        val renamed = read.copy(title = "Home insurance", modifiedTimestamp = 3_000)
+
+        val merged = merge(marked, renamed, read)
+
+        assertTrue(merged.pages[0].needsText)
+        assertEquals("Home insurance", merged.title)
+        assertEquals(merged, merge(renamed, marked, read))
+    }
+
+    @Test
+    fun theWholeTextOfAPdfWinsOverAPartialOne() {
+        fun pdf(text: PageTextRef?) =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                kind = NotePageKind.PDF,
+                original = NoteFile("contract.pdf"),
+                pageCount = 3,
+                text = text,
+            )
+        // Imported on the computer: the text of the PDF itself, two pages have none (D36)
+        val imported = base.copy(pages = listOf(pdf(null)))
+        val partial =
+            imported.copy(
+                pages = listOf(pdf(PageTextRef("partial.json", "contract.pdf", partial = true))),
+                modifiedTimestamp = 9_000,
+            )
+        val whole = imported.copy(pages = listOf(pdf(PageTextRef("whole.json", "contract.pdf"))))
+
+        val merged = merge(partial, whole, imported)
+
+        assertEquals(PageTextRef("whole.json", "contract.pdf"), merged.pages[0].text)
+        assertFalse(merged.pages[0].needsText)
+        assertEquals(merged, merge(whole, partial, imported))
+        assertEquals(3, merged.pageCount)
     }
 
     @Test
@@ -122,6 +354,102 @@ class PagesMergeTest {
         val grown = base.copy(pages = base.pages + page(3), modifiedTimestamp = 3_000)
 
         assertEquals(com.klaver.notes.shared.model.NoteFolder.NOTES, merge(binned, grown).folder)
+    }
+
+    @Test
+    fun aDocumentStaysInTheBinWhenOnlyATextIsReadOnTheOtherSide() {
+        // The OCR of the phone, in the background: the user rewrote nothing
+        val binned = base.copy(folder = com.klaver.notes.shared.model.NoteFolder.DELETED)
+        val read = base.copy(pages = listOf(page(1, text = "text1.json"), page(2)))
+
+        val merged = merge(binned, read)
+
+        assertEquals(com.klaver.notes.shared.model.NoteFolder.DELETED, merged.folder)
+        assertEquals(read.pages, merged.pages)
+    }
+
+    /**
+     * Two versions made from one document by anything a user or the OCR does to its pages: the
+     * merge is the same whichever device computes it, no page added is lost, no image made is
+     * dropped, and merging the result again with either version adds no page.
+     */
+    @Test
+    fun anyChangesOfThePagesOnBothSides() {
+        repeat(3_000) { seed ->
+            val random = Random(seed)
+            var next = 10
+            fun change(note: Note, side: String, date: Long): Note {
+                var pages = note.pages
+                repeat(random.nextInt(1, 4)) {
+                    val at = if (pages.isEmpty()) 0 else random.nextInt(pages.size)
+                    pages =
+                        when (if (pages.isEmpty()) 0 else random.nextInt(6)) {
+                            0 ->
+                                pages.withPagesAdded(
+                                    listOf(page(next++)),
+                                    random.nextInt(pages.size + 1),
+                                )
+                            1 -> pages.withPagesRemoved(listOf(pages[at].id))
+                            2 -> pages.withPageMoved(pages[at].id, random.nextInt(pages.size))
+                            3 ->
+                                pages.withProcessed(
+                                    pages[at].id,
+                                    "$side${next++}.jpg",
+                                    PageSettings(
+                                        rotation = 90 * random.nextInt(4),
+                                        sourceWidth = next,
+                                    ),
+                                )!!
+                            4 ->
+                                pages.withText(
+                                    pages[at].id,
+                                    pages[at].fingerprint,
+                                    PageTextRef("$side${next++}.json"),
+                                )!!
+                            else -> pages.withTextStale(pages[at].id, true) ?: pages
+                        }
+                }
+                return note.copy(pages = pages, modifiedTimestamp = date)
+            }
+            val start = base.copy(pages = (1..random.nextInt(0, 6)).map { page(it) })
+            val local = change(start, "local", 3_000 + random.nextLong(5))
+            val remote = change(start, "remote", 3_000 + random.nextLong(5))
+            val common = start.takeIf { random.nextInt(5) > 0 }
+
+            val merged = merge(local, remote, common)
+
+            val message =
+                "seed $seed\nbase   $common\nlocal  $local\nremote $remote\nmerged $merged"
+            assertEquals(merged, merge(remote, local, common), message)
+            val ids = merged.pages.map { it.id }
+            assertEquals(ids.distinct(), ids, message)
+            val images = merged.pages.mapNotNull { it.processed }
+            for (version in listOf(local, remote)) {
+                for (page in version.pages) {
+                    val known = start.pages.firstOrNull { it.id == page.id }
+                    // A page added, or worked again, by a version is there
+                    if (known == null || page.processed != known.processed) {
+                        assertTrue(page.id in ids, "page ${page.id} lost\n$message")
+                        assertTrue(
+                            page.processed in images,
+                            "image ${page.processed} lost\n$message",
+                        )
+                    }
+                }
+                // Merged again with a version against the base of before (versions that cross on
+                // the channel): the same pages and the same images, no image kept twice (the
+                // order alone may differ, as the order of the items of a list does)
+                for (again in
+                    listOf(merge(merged, version, common), merge(version, merged, common))) {
+                    assertEquals(ids.toSet(), again.pages.map { it.id }.toSet(), message)
+                    assertEquals(
+                        images.sorted(),
+                        again.pages.mapNotNull { it.processed }.sorted(),
+                        message,
+                    )
+                }
+            }
+        }
     }
 
     @Test

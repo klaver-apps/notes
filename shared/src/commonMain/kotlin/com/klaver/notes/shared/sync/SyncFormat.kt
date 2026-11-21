@@ -32,23 +32,24 @@ object SyncFormat {
      * The version of the format this code writes.
      * - 2: [SyncHello.sent], [SyncHello.seen] and [SyncHello.acknowledged] (information: a version
      *   1 leaves them out, and nothing is told from them with a device of the version 1).
+     * - 3: the documents (`NoteType.DOCUMENT`, a new value of an enumeration, and [Note.pages], a
+     *   new property of the notes). An app of before reads a document as a note (an unknown value
+     *   is read as the default) and would send it back without its pages: [READABLE_SINCE] is
+     *   raised with it, and a session between an app of the version 3 and an older one is refused
+     *   on both devices, each one saying which app is to update ([compatible]). The messages
+     *   themselves are those of the version 2.
      */
-    const val VERSION = 2
+    const val VERSION = 3
 
     /** The oldest version of this code able to read what this one writes. */
-    const val READABLE_SINCE = 1
-
-    /** The oldest version whose messages this code reads. */
-    const val OLDEST_READ = 1
+    const val READABLE_SINCE = 3
 
     /**
-     * Whether the notes of type `DOCUMENT` are exchanged. Not yet: an app of before the documents
-     * reads the type as a note (an unknown value is read as the default) and would send the note
-     * back without its pages. They are once [READABLE_SINCE] is raised for them (sous-étape 06 of
-     * `feat/document-scanning`); until then a session sends no document, the notes and the lists as
-     * before.
+     * The oldest version whose messages this code reads ([decode]), and whose notes kept as JSON it
+     * reads (the bases of the merges, the notes of the computer). A device that writes a version
+     * below [READABLE_SINCE] is still read, and told to update: it could not read the answer.
      */
-    const val DOCUMENTS_EXCHANGED = false
+    const val OLDEST_READ = 1
 
     private const val KEY_TYPE = "type"
     private const val KEY_FORMAT = "format"

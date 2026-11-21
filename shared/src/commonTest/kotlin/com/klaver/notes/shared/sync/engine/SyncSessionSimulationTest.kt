@@ -6,7 +6,17 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextRef
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.withPageMoved
+import com.klaver.notes.shared.model.withPagesAdded
+import com.klaver.notes.shared.model.withPagesRemoved
+import com.klaver.notes.shared.model.withProcessed
+import com.klaver.notes.shared.model.withText
+import com.klaver.notes.shared.model.withTextStale
 import com.klaver.notes.shared.sync.AttachmentKind
 import kotlin.random.Random
 import kotlin.test.Test
@@ -15,10 +25,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Two devices that change notes and labels while their sessions talk, message by message, in any
- * order: changes that cross on the channel, channels cut at any point, notes open in an editor,
- * files. Whatever the order, once they can talk to the end both hold the same notes and the same
- * labels, and no word typed on either is lost.
+ * Two devices that change notes, lists, documents and labels while their sessions talk, message by
+ * message, in any order: changes that cross on the channel, channels cut at any point, notes open
+ * in an editor, files. Whatever the order, once they can talk to the end both hold the same notes
+ * and the same labels, and no word typed on either is lost; nor a page scanned, nor the image of a
+ * page worked again, and every file a page names is on both devices.
  */
 class SyncSessionSimulationTest {
 
@@ -31,7 +42,102 @@ class SyncSessionSimulationTest {
         var copiedAt = 0
     }
 
-    private fun Note.text() = title + "\n" + body + "\n" + items.joinToString("\n") { it.body }
+    /**
+     * What the user wrote of a note, and of a document the images of its pages: the names of their
+     * files, which hold the tag of the step that made them.
+     */
+    private fun Note.text() =
+        title +
+            "\n" +
+            body +
+            "\n" +
+            items.joinToString("\n") { it.body } +
+            "\n" +
+            pages.joinToString("\n") { "${it.original?.localName} ${it.processed}" }
+
+    /** The tag of the step that made the file [name] ("p12.jpg", "c7-original.jpg"). */
+    private fun tagOf(name: String) = name.substringBefore('.').substringBefore('-')
+
+    /** A page scanned at the step [tag]: its photo and the page made from it, two files. */
+    private fun User.scan(tag: String, step: Int): NotePage {
+        val original = "$tag-original.jpg"
+        val processed = "$tag.jpg"
+        store.addAttachment(AttachmentKind.IMAGE, original, ByteArray(900) { (it * step).toByte() })
+        store.addAttachment(
+            AttachmentKind.IMAGE,
+            processed,
+            ByteArray(400) { (it + step).toByte() },
+        )
+        return NotePage(
+            id = "page$tag".padEnd(32, '0'),
+            original = NoteFile(original),
+            processed = processed,
+        )
+    }
+
+    /**
+     * What a user, or the OCR of the phone, does to the pages of a document: a page scanned,
+     * removed (with [deletions] only), moved, worked again, read, marked to read again.
+     */
+    private fun User.editPages(
+        random: Random,
+        step: Int,
+        tag: String,
+        id: String,
+        current: Note,
+        tags: MutableMap<String, String>,
+        deletions: Boolean,
+    ): Note {
+        val pages = current.pages
+        val page = pages.randomOrNull(random)
+        val changed =
+            when (if (page == null) 0 else random.nextInt(if (deletions) 7 else 6)) {
+                0 -> {
+                    tags[tag] = id
+                    pages.withPagesAdded(listOf(scan(tag, step)), random.nextInt(pages.size + 1))
+                }
+                1 -> pages.withPageMoved(page!!.id, random.nextInt(pages.size))
+                2,
+                3 -> {
+                    // Worked again: a new file; the one it replaces is not expected any more (the
+                    // page is: the tag of its scan is in the name of its photo)
+                    val scanned = page!!.original?.localName?.let(::tagOf)
+                    page.processed?.let { if (tagOf(it) != scanned) tags -= tagOf(it) }
+                    tags[tag] = id
+                    val name = "$tag.jpg"
+                    store.addAttachment(
+                        AttachmentKind.IMAGE,
+                        name,
+                        ByteArray(500) { (it - step).toByte() },
+                    )
+                    pages.withProcessed(
+                        page.id,
+                        name,
+                        PageSettings(rotation = 90 * random.nextInt(4), sourceWidth = step),
+                    )!!
+                }
+                4 -> {
+                    // Read by the OCR: the file of its text; nothing of the note is dated
+                    val name = "$tag.json"
+                    store.addAttachment(
+                        AttachmentKind.FILE,
+                        name,
+                        ByteArray(200) { (it xor step).toByte() },
+                    )
+                    return current.copy(
+                        pages = pages.withText(page!!.id, page.fingerprint, PageTextRef(name))!!
+                    )
+                }
+                5 -> return current.copy(pages = pages.withTextStale(page!!.id, true) ?: pages)
+                else -> {
+                    for (name in listOfNotNull(page!!.original?.localName, page.processed)) {
+                        tags -= tagOf(name)
+                    }
+                    pages.withPagesRemoved(listOf(page.id))
+                }
+            }
+        return current.copy(pages = changed, modifiedTimestamp = clock)
+    }
 
     private fun User.edit(
         random: Random,
@@ -45,21 +151,32 @@ class SyncSessionSimulationTest {
         if (ids.isEmpty() || random.nextInt(12) == 0) {
             val id = noteId(if (name == "p") 1_000 + created++ else 2_000 + created++)
             val note =
-                if (random.nextBoolean())
-                    Note(
-                        title = "New $tag",
-                        body = "first $tag",
-                        timestamp = clock,
-                        modifiedTimestamp = clock,
-                    )
-                else
-                    Note(
-                        type = NoteType.LIST,
-                        title = "List $tag",
-                        items = listOf(NoteItem("item $tag")),
-                        timestamp = clock,
-                        modifiedTimestamp = clock,
-                    )
+                when (random.nextInt(3)) {
+                    0 ->
+                        Note(
+                            title = "New $tag",
+                            body = "first $tag",
+                            timestamp = clock,
+                            modifiedTimestamp = clock,
+                        )
+                    1 ->
+                        Note(
+                            type = NoteType.LIST,
+                            title = "List $tag",
+                            items = listOf(NoteItem("item $tag")),
+                            timestamp = clock,
+                            modifiedTimestamp = clock,
+                        )
+                    else ->
+                        Note(
+                            type = NoteType.DOCUMENT,
+                            title = "Document $tag",
+                            body = "about $tag",
+                            pages = listOf(scan(tag, step)),
+                            timestamp = clock,
+                            modifiedTimestamp = clock,
+                        )
+                }
             store.put(id, note)
             tags[tag] = id
             return
@@ -95,8 +212,12 @@ class SyncSessionSimulationTest {
                     }
                 10 -> null
                 else -> {
+                    if (current.type == NoteType.DOCUMENT && random.nextInt(4) > 0) {
+                        store.put(id, editPages(random, step, tag, id, current, tags, deletions))
+                        return
+                    }
                     tags[tag] = id
-                    if (current.type == NoteType.NOTE) {
+                    if (current.type != NoteType.LIST) {
                         val lines = current.body.split("\n").toMutableList()
                         if (random.nextBoolean())
                             lines.add(random.nextInt(lines.size + 1), "line $tag")
@@ -198,10 +319,35 @@ class SyncSessionSimulationTest {
             noteId(3),
             Note(title = "Ideas", body = "One\nTwo", timestamp = 7, modifiedTimestamp = 12),
         )
+        // A document scanned on the phone, one imported on the computer
+        val tags = LinkedHashMap<String, String>()
+        link.phone.put(
+            noteId(4),
+            Note(
+                type = NoteType.DOCUMENT,
+                title = "Insurance",
+                body = "Contract",
+                pages = listOf(phone.scan("x1", 1), phone.scan("x2", 2)),
+                timestamp = 8,
+                modifiedTimestamp = 13,
+            ),
+        )
+        link.computer.put(
+            noteId(5),
+            Note(
+                type = NoteType.DOCUMENT,
+                title = "Invoice",
+                pages = listOf(computer.scan("y1", 3)),
+                timestamp = 9,
+                modifiedTimestamp = 14,
+            ),
+        )
+        for (tag in listOf("x1", "x2")) tags[tag] = noteId(4)
+        tags["y1"] = noteId(5)
         if (random.nextBoolean()) link.run()
 
-        val tags = LinkedHashMap<String, String>()
-        val goneFiles = HashSet<String>()
+        val goneTags = HashSet<String>()
+        fun isGone(name: String) = tagOf(name) in goneTags
         repeat(random.nextInt(5, 60)) { step ->
             when (random.nextInt(if (copies) 26 else 24)) {
                 24 -> {
@@ -225,7 +371,7 @@ class SyncSessionSimulationTest {
                         tags.keys.removeAll(gone)
                         // And the files it added since, unless the other device got them
                         for (lost in 0..step) {
-                            if (gone("${user.name}$lost")) goneFiles += "${user.name}$lost.jpg"
+                            if (gone("${user.name}$lost")) goneTags += "${user.name}$lost"
                         }
                     }
                 }
@@ -285,21 +431,16 @@ class SyncSessionSimulationTest {
                     )
                 }
             }
-            // Every file a note names is on both devices
+            // Every file a note names is on both devices: those of the pages of the documents
+            // too (the photo, the page made from it, the text read)
             for (store in listOf(link.phone, link.computer)) {
                 for (note in store.notes.values) {
-                    for (image in note.images) {
-                        if (image.localName in goneFiles) continue
-                        assertNotNull(
-                            store.attachment(AttachmentKind.IMAGE, image.localName),
-                            "file ${image.localName} missing",
-                        )
+                    for ((kind, name) in note.attachmentKeys()) {
+                        if (isGone(name)) continue
+                        assertNotNull(store.attachment(kind, name), "file $name missing")
                     }
                 }
-                assertEquals(
-                    emptyList(),
-                    store.pendingAttachments().filter { it.name !in goneFiles },
-                )
+                assertEquals(emptyList(), store.pendingAttachments().filter { !isGone(it.name) })
             }
             // The base of each note is the note both hold
             for ((id, note) in link.phone.notes) {
@@ -317,7 +458,7 @@ class SyncSessionSimulationTest {
                 link.sent.filter {
                     // A file gone with an older copy put back is asked for at each session
                     "\"type\":\"changes\"" in it ||
-                        ("\"type\":\"attachment" in it && goneFiles.isEmpty())
+                        ("\"type\":\"attachment" in it && goneTags.isEmpty())
                 },
             )
         } catch (e: AssertionError) {

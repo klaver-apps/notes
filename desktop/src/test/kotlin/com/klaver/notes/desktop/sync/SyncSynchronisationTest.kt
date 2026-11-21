@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.backup.BackupArchive
 import com.klaver.notes.desktop.backup.NotesImportResult
+import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.data.TestDataDir
@@ -15,18 +16,32 @@ import com.klaver.notes.desktop.editor.NoteEditorState
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.Screen
+import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.sync_update_other_device
+import com.klaver.notes.desktop.resources.sync_update_this_device
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextContent
+import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.PageTextWrite
+import com.klaver.notes.shared.model.pageCount
 import com.klaver.notes.shared.sync.AttachmentKind
+import com.klaver.notes.shared.sync.SyncDecoded
+import com.klaver.notes.shared.sync.SyncFormat
+import com.klaver.notes.shared.sync.SyncHello
 import com.klaver.notes.shared.sync.engine.SyncEnd
 import com.klaver.notes.shared.sync.engine.SyncRunner
 import com.klaver.notes.shared.sync.engine.SyncSession
 import com.klaver.notes.shared.transport.DeviceIdentity
 import com.klaver.notes.shared.transport.DeviceKind
+import com.klaver.notes.shared.transport.Frame
 import com.klaver.notes.shared.transport.LocalDevice
 import com.klaver.notes.shared.transport.MemoryPairedDeviceStore
 import com.klaver.notes.shared.transport.PairedDevice
@@ -941,6 +956,276 @@ class SyncSynchronisationTest {
         assertEquals(6, attachments.size)
         assertEquals(7, computer.database.readBlocking { referencedAttachments() }.size)
         assertEquals(emptyList<Any>(), phoneStore.pendingAttachments())
+    }
+
+    // --- Documents (feat/document-scanning, sous-étape 06) ---
+
+    private fun NotesStorage.image(name: String, content: ByteArray) =
+        attachments.add(AttachmentKind.IMAGE, name, content.inputStream())
+
+    /** A page scanned on [storage]: its photo and the page made from it. */
+    private fun scan(storage: NotesStorage, number: Int): NotePage {
+        storage.image("original$number.jpg", ByteArray(300_000) { (it * number).toByte() })
+        storage.image("processed$number.jpg", ByteArray(120_000) { (it + number).toByte() })
+        return NotePage(
+            id = "page$number".padEnd(32, '0'),
+            original = NoteFile("original$number.jpg", "IMG_$number.jpg", "image/jpeg"),
+            processed = "processed$number.jpg",
+            settings = PageSettings(rotation = 90),
+        )
+    }
+
+    private fun text(words: String) =
+        PageTextFile(engine = "test", pages = listOf(PageTextContent(text = words)))
+
+    private fun NotesStorage.search(keyword: String) =
+        database.readBlocking { notes(NoteQuery(keyword = keyword)) }.map { it.note.title }
+
+    private fun NotesStorage.pagesOf(id: String) = database.readBlocking { note(id) }!!.note.pages
+
+    @Test
+    fun aDocumentGoesBothWaysWithTheFilesOfItsPagesAndIsFoundByItsText() {
+        val paired = pair()
+        // Scanned on the phone, one page read by its OCR
+        val scanned =
+            phone.documents
+                .create(Note(title = "Assurance", pages = listOf(scan(phone, 1), scan(phone, 2))))
+                .id
+        assertEquals(
+            PageTextWrite.WRITTEN,
+            phone.documents.writeText(
+                scanned,
+                "page1".padEnd(32, '0'),
+                "processed1.jpg",
+                text("Contrat d'assurance"),
+            ),
+        )
+        // Imported on the computer: a PDF kept as it is, its own text, pages without any
+        computer.attachments.add(
+            AttachmentKind.FILE,
+            "facture.pdf",
+            ByteArray(400_000) { (it * 3).toByte() }.inputStream(),
+        )
+        val imported =
+            computer.documents
+                .create(
+                    Note(
+                        title = "Facture",
+                        pages =
+                            listOf(
+                                NotePage(
+                                    id = "pdf".padEnd(32, '0'),
+                                    kind = NotePageKind.PDF,
+                                    original =
+                                        NoteFile("facture.pdf", "Facture.pdf", "application/pdf"),
+                                    pageCount = 3,
+                                )
+                            ),
+                    )
+                )
+                .id
+        computer.documents.writeText(
+            imported,
+            "pdf".padEnd(32, '0'),
+            "facture.pdf",
+            text("Total à payer"),
+            partial = true,
+        )
+
+        val session = connect(paired)
+        session.settle()
+
+        assertEquals(computer.notes(), phone.notes())
+        assertEquals(NoteType.DOCUMENT, computer.notes()[scanned]?.type)
+        for (name in listOf("original1.jpg", "processed1.jpg", "original2.jpg", "processed2.jpg")) {
+            assertArrayEquals(
+                name,
+                phone.attachments.readBytes(AttachmentKind.IMAGE, name),
+                computer.attachments.readBytes(AttachmentKind.IMAGE, name),
+            )
+        }
+        assertArrayEquals(
+            computer.attachments.readBytes(AttachmentKind.FILE, "facture.pdf"),
+            phone.attachments.readBytes(AttachmentKind.FILE, "facture.pdf"),
+        )
+        // The text read on a device is searched on the other one
+        assertEquals(listOf("Assurance"), computer.search("contrat"))
+        assertEquals(listOf("Facture"), phone.search("payer"))
+        assertFalse(computer.pagesOf(scanned)[0].needsText)
+        assertTrue(computer.pagesOf(scanned)[1].needsText)
+        assertTrue("pages of the PDF to read by the phone", phone.pagesOf(imported)[0].needsText)
+        assertEquals(3, phone.notes()[imported]?.pageCount)
+        // Nothing of a page is left in clear in the data folder of the computer
+        assertFalse(containsPlainText(computerDir.dir, "Contrat d'assurance"))
+    }
+
+    /**
+     * D25: a page worked again on the computer keeps its text (still searched there) and is to read
+     * again; the phone reads it and its text comes back to the computer.
+     */
+    @Test
+    fun aPageWorkedAgainOnTheComputerIsReadAgainByThePhoneAndItsTextComesBack() {
+        val paired = pair()
+        val id =
+            phone.documents.create(Note(title = "Assurance", pages = listOf(scan(phone, 1)))).id
+        val pageId = "page1".padEnd(32, '0')
+        phone.documents.writeText(id, pageId, "processed1.jpg", text("Contrat d'assurance"))
+        val session = connect(paired)
+        session.settle()
+        assertEquals(listOf("Assurance"), computer.search("contrat"))
+
+        // The computer crops the page: a new file
+        computer.image("cropped.jpg", ByteArray(90_000) { (it * 11).toByte() })
+        assertTrue(
+            computer.documents.replaceProcessed(
+                id,
+                pageId,
+                "cropped.jpg",
+                PageSettings(rotation = 180),
+            )
+        )
+        assertTrue(computer.pagesOf(id)[0].needsText)
+        assertEquals("still searched", listOf("Assurance"), computer.search("contrat"))
+        waitUntil { phone.pagesOf(id)[0].processed == "cropped.jpg" }
+        session.settle()
+        val received = phone.pagesOf(id)[0]
+        assertTrue(received.needsText)
+        assertEquals("processed1.jpg", received.text?.source)
+        assertTrue(phone.attachments.exists(AttachmentKind.IMAGE, "cropped.jpg"))
+
+        // An OCR started on the image of before ends now: thrown away. Then the page as it is
+        assertEquals(
+            PageTextWrite.CHANGED,
+            phone.documents.writeText(id, pageId, "processed1.jpg", text("Trop tard")),
+        )
+        assertEquals(
+            PageTextWrite.WRITTEN,
+            phone.documents.writeText(id, pageId, "cropped.jpg", text("Contrat recadré")),
+        )
+        session.runner.localChanged()
+        waitUntil { !computer.pagesOf(id)[0].needsText }
+        session.settle()
+
+        assertEquals(computer.notes(), phone.notes())
+        assertEquals("cropped.jpg", computer.pagesOf(id)[0].text?.source)
+        assertEquals(listOf("Assurance"), computer.search("recadré"))
+    }
+
+    @Test
+    fun pagesChangedOnBothDevicesWhileApartAreMerged() {
+        val paired = pair()
+        val id =
+            phone.documents
+                .create(Note(title = "Assurance", pages = (1..3).map { scan(phone, it) }))
+                .id
+        val first = connect(paired)
+        first.settle()
+        first.runner.close()
+        first.ended.poll(10, TimeUnit.SECONDS)
+        fun id(number: Int) = "page$number".padEnd(32, '0')
+
+        // The phone scans a fourth page, puts the third one first and turns the second one
+        phone.image("turned.jpg", ByteArray(50_000) { (it * 5).toByte() })
+        phone.documents.add(id, listOf(scan(phone, 4)))
+        phone.documents.move(id, id(3), 0)
+        phone.documents.replaceProcessed(id, id(2), "turned.jpg", PageSettings(rotation = 270))
+        // The computer removes the first page and crops the second one
+        computer.image("cropped.jpg", ByteArray(60_000) { (it * 7).toByte() })
+        computer.documents.remove(id, listOf(id(1)))
+        computer.documents.replaceProcessed(id, id(2), "cropped.jpg", PageSettings(rotation = 180))
+
+        val second = connect(paired)
+        second.settle()
+
+        assertEquals(computer.notes(), phone.notes())
+        val images = computer.pagesOf(id).map { it.processed }
+        assertEquals("processed3.jpg", images.first())
+        assertEquals("processed4.jpg", images.last())
+        // Neither image of the second page is dropped
+        assertEquals(setOf("turned.jpg", "cropped.jpg"), images.subList(1, 3).toSet())
+        assertEquals(4, images.size)
+        for (storage in listOf(phone, computer)) {
+            for (name in images) assertTrue(
+                name,
+                storage.attachments.exists(AttachmentKind.IMAGE, name!!),
+            )
+        }
+    }
+
+    /** What an app of the format [version] says first, as that app writes it. */
+    private fun helloOfVersion(version: Int, readableSince: Int): String =
+        """{"type":"hello","format":$version,"since":$readableSince,"device":"${phoneDevice.id}",""" +
+            """"database":"phone-database","version":$version,"readableSince":$readableSince}"""
+
+    private fun row() = service.state.value.devices.single()
+
+    /**
+     * D15: a phone whose app is of before the documents (format 2). The computer refuses the
+     * session, says on its screen "Devices" that the other app is to update, and still says hello:
+     * the phone of before can't read it ("since" 3) and says that it is to update. Nothing is
+     * exchanged. Once the phone is updated, they synchronise and nothing more is said.
+     */
+    @Test
+    fun aPhoneOfBeforeTheDocumentsIsRefusedAndBothAreTold() {
+        val paired = pair()
+        computer.documents.create(Note(title = "Facture", pages = listOf(scan(computer, 1))))
+        phone.database.writeBlocking { createNote(Note(title = "Du téléphone")) }
+
+        val old = client.connect(paired)
+        old.sendText(helloOfVersion(version = 2, readableSince = 1))
+        val told = ArrayList<String>()
+        while (true) told += (old.receive(10_000) as? Frame.Text ?: break).text
+        old.close()
+
+        assertEquals("its hello, nothing else", 1, told.size)
+        assertTrue(told[0], "\"type\":\"hello\"" in told[0] && "\"since\":3" in told[0])
+        // (what the app of before makes of it: this very code, with its VERSION at 2)
+        assertTrue(SyncFormat.decode(told[0]) is SyncDecoded.Message)
+        waitUntil { row().problem == SyncProblem.UPDATE_OTHER_APP }
+        assertEquals(
+            listOf(Res.string.sync_update_other_device),
+            deviceStatusParts(row()).map { it.text },
+        )
+        assertEquals(1, computer.notes().size)
+
+        // It tries again: still said while its channel is open, never "connected"
+        val again = client.connect(paired)
+        waitUntil { row().connected }
+        assertEquals(
+            listOf(Res.string.sync_update_other_device),
+            deviceStatusParts(row()).map { it.text },
+        )
+        again.close()
+
+        // The phone is updated: they synchronise, and nothing is said any more
+        val session = connect(paired)
+        session.settle()
+        assertNull(row().problem)
+        assertEquals(computer.notes(), phone.notes())
+        assertEquals(2, phone.notes().size)
+    }
+
+    @Test
+    fun aPhoneOfANewerFormatTellsTheComputerToUpdate() {
+        val paired = pair()
+        computer.database.writeBlocking { createNote(Note(title = "Du PC")) }
+
+        val newer = client.connect(paired)
+        val version = SyncFormat.VERSION + 1
+        newer.sendText(helloOfVersion(version, readableSince = version))
+        val told = ArrayList<String>()
+        while (true) told += (newer.receive(10_000) as? Frame.Text ?: break).text
+        newer.close()
+
+        // Its hello only: the newer app reads in it that this one writes an older format
+        assertEquals(1, told.size)
+        val hello = (SyncFormat.decode(told[0]) as SyncDecoded.Message).message as SyncHello
+        assertEquals(SyncFormat.VERSION, hello.version)
+        waitUntil { row().problem == SyncProblem.UPDATE_THIS_APP }
+        assertEquals(
+            listOf(Res.string.sync_update_this_device),
+            deviceStatusParts(row()).map { it.text },
+        )
     }
 
     private fun newPhone(name: String): LocalDevice {

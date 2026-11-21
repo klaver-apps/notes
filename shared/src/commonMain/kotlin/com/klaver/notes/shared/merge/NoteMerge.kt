@@ -271,7 +271,13 @@ private class NoteMerger(
                 note.images != base.images ||
                 note.files != base.files ||
                 note.audios != base.audios ||
-                note.pages != base.pages)
+                note.pages.withoutTexts() != base.pages.withoutTexts())
+
+    /**
+     * The pages as the user made them: the text read from a page is written by the phone in the
+     * background (the OCR), which rewrites nothing of the document.
+     */
+    private fun List<NotePage>.withoutTexts() = map { it.copy(text = null) }
 
     /** The type of a note and what goes with it: the text of a note, the items of a list. */
     private fun Note.contentBlock() = listOf(type, body, spans, items)
@@ -366,24 +372,12 @@ private class NoteMerger(
         return (kept + added).distinctBy(key)
     }
 
-    /**
-     * The pages of a document, as a set of entries named by their id ([set]): what one version
-     * added is added, what one removed is removed, in the order of the version changed last. An
-     * entry both versions hold differently is the one of the version that changed it since the
-     * base, and the one of the version changed last when both did: whole, never half of each.
-     * Nothing is lost by it (an original is never dropped while its entry stays); the merge field
-     * by field and of the order is for the synchronisation of the documents (sous-étape 06).
-     */
+    /** The pages of a document: see [mergePages]. */
     private fun pages(): List<NotePage> {
-        val merged = set({ it.pages }) { it.id }
-        if (!hasBase) return merged
-        val inBase = base!!.pages.associateBy { it.id }
-        val inSecond = second.pages.associateBy { it.id }
-        return merged.map { page ->
-            val before = inBase[page.id]
-            val other = inSecond[page.id]
-            if (before != null && other != null && page == before) other else page
-        }
+        if (first.pages == second.pages) return first.pages
+        if (base != null && first.pages == base.pages) return second.pages
+        if (base != null && second.pages == base.pages) return first.pages
+        return mergePages(base?.pages, first.pages, second.pages)
     }
 
     /** The reminders, each one named by its date and its repetition, with a number of its own. */
