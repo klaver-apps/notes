@@ -12,7 +12,9 @@ import com.klaver.notes.desktop.editor.EditorEvent
 import com.klaver.notes.desktop.editor.EditorStore
 import com.klaver.notes.desktop.editor.EditorTab
 import com.klaver.notes.desktop.editor.EditorTabs
+import com.klaver.notes.desktop.editor.document.DocumentViewerState
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentImportResult
 import com.klaver.notes.desktop.scan.DocumentImporter
 import com.klaver.notes.desktop.settings.AppSettings
@@ -316,6 +318,12 @@ class MainModel(
      * nothing.
      */
     private val documentImporter: DocumentImporter? = null,
+    /**
+     * The PDF and the other exports of the documents, the files their viewer shows (sous-étape 18
+     * of `feat/document-scanning`); `null`: none (tests of other screens), their exports do
+     * nothing.
+     */
+    val documentExports: DocumentExports? = null,
 ) {
     /**
      * The images of each note hidden since: what keeps thumbnails in memory forgets them
@@ -1337,6 +1345,9 @@ class MainModel(
             hiddenNotesLocked = { lock.hiddenNotesLocked.value },
             awaitUnlisted = ::awaitUnlisted,
             onEvent = ::onEditorEvent,
+            documentViewer = { note, tabScope ->
+                DocumentViewerState(note, tabScope, documentExports, settings, ::showMessage)
+            },
         )
 
     /**

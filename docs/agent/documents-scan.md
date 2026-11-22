@@ -26,7 +26,8 @@ cette page à jour.
 | 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
 | 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
-| 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). Un document s'ouvre encore dans l'éditeur des notes (visionneuse : 18). |
+| 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
+| 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+E, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
 
 ## Build Android (sous-étape 02)
 
@@ -216,6 +217,10 @@ unzip -l android/build/outputs/apk/debug/Notes-*.apk | grep -E ' lib/|tflite|tra
 adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.scan.OpenCvLoadTest
 ./gradlew :desktop:packageDebian && dpkg-deb -c desktop/build/package/notes-desktop_*_amd64.deb | grep native/
+# Visionneuse et export sur le PC (18) : modèle, onglet, exports, PDF à côté, écran, images DocumentViewer_*
+./gradlew :desktop:test --tests '*DocumentViewerStateTest*' --tests '*DocumentTabTest*' \
+  --tests '*DocumentPdfBesideTest*' --tests '*backup.DocumentExportTest*' --tests '*DocumentViewerScreenTest*'
+./gradlew :desktop:recordRoborazziJvm --tests '*DocumentViewerScreenshotTest*'   # (verifyRoborazziJvm : vérifier)
 ```
 
 ## Modèle des documents (sous-étape 04)
@@ -361,16 +366,17 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 
 - **Synchro** : faite en 06, voir « Synchronisation des documents ».
 - **Sauvegardes** : faites en 07, voir « Sauvegardes des documents ».
-- **Écrans jusqu'à 18** : sur Android, l'onglet, la carte (08) et l'éditeur (09) sont faits ; sur le PC, l'entrée, la colonne, la
-  carte et l'import sont faits (17), mais ouvrir un document ouvre encore l'éditeur des notes sur son titre et son texte (ses
-  pages n'y sont pas montrées ; un dépôt de fichiers sur son onglet les ajoute à ses pages, pas en pièces jointes) ; l'enregistrement garde son type et ses pages (`NoteEditorState` copie la note). Jamais de conversion (D27 :
+- **Écrans** : sur Android, l'onglet, la carte (08) et l'éditeur (09) sont faits ; sur le PC, l'entrée, la colonne, la carte et
+  l'import (17), puis la visionneuse d'un document dans son onglet (18 : « Visionneuse et export sur le PC ») ; son
+  enregistrement garde son type et ses pages (`NoteEditorState` copie la note), un dépôt de fichiers sur son onglet les ajoute à
+  ses pages, pas en pièces jointes. Le retravail des pages sur le PC vient en 19. Jamais de conversion (D27 :
   `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, les menus ne le
   proposent pas, et un éditeur garde le type de la note qu'il a lue : `NoteModel.setState`, voir « Éditeur de document sur
   Android »).
 - **Partager** : depuis 15 sur Android, « Partager » d'un document ouvre son écran « Exporter » (PDF ou images), voir
   « Export sur Android ».
-- **PDF à côté des exports jusqu'à 18** : fait sur Android en 15 (voir « Export sur Android ») ; sur le PC, les exports texte
-  d'un document ont le texte de ses pages, pas encore le PDF à côté (point d'ajout : voir « Comportements par type »).
+- **PDF à côté des exports** : fait sur Android en 15 (voir « Export sur Android ») et sur le PC en 18 (voir « Visionneuse et
+  export sur le PC »).
 
 ## Onglet et cartes sur Android (sous-étape 08)
 
@@ -1578,6 +1584,113 @@ export JAVA_HOME=~/android-studio/jbr
 - `DocumentsScreenTest` (3, hors écran) : menu, colonne, carte, « Importer… » avec le faux sélecteur. Images :
   `Documents_grid`, `_list`, `_drop` (clair et sombre), `_search_light`, `_hidden` (clair et sombre).
 
+## Visionneuse et export sur le PC (sous-étape 18)
+
+> Dans le code depuis la sous-étape 18. Design : P2 (L et É), P5 (⋮, B, C), P6, P7 de `feat/document-scanning/design/`. Code :
+> `desktop/…/editor/document/` (`DocumentViewerState` : modèle de la visionneuse, `viewerPages`, `groups` ; `DocumentViewer.kt` :
+> l'onglet ; `DocumentPageImages` : les pages dessinées ; `DocumentExportDialog.kt`) ; `desktop/…/scan/DocumentExports.kt`
+> (`DocumentExports`, `DocumentSettings`, `DocumentExportResult`) ; `settings/DocumentSettingsSection.kt` ; `EditorTabs`
+> (`EditorTab.viewer`), `EditorPane` (icône de l'onglet, visionneuse à la place de `NoteEditor`) ; `MainModel(documentExports = …)`
+> (fait par `NotesApp` avec le `PrivateTemp` de l'app) ; `BackupService.exportNote` / `exportNotes` (PDF à côté) ; commandes
+> d'essai `document pdf` et `document export` (`ControlSocket`).
+
+### L'onglet d'un document
+
+- **La note est celle de l'éditeur** : titre, texte mis en forme, étiquettes, couleur, épinglage, rappels, enregistrements, ce que la
+  base reçoit : tout passe par le `NoteEditorState` de l'onglet, avec les règles de l'éditeur (note tenue seulement tant qu'un
+  changement n'est pas enregistré, enregistrement qui fusionne, version reçue montrée aussitôt, onglet d'un document masqué fermé au
+  verrouillage). La visionneuse n'a que son état à elle (`DocumentViewerState`, gardé dans l'onglet, hors de la composition) :
+  mode, zoom, page choisie, plis et onglets des textes, export en cours, défilements. Les pages viennent de la base (elles y sont
+  écrites tout de suite par ce qui les ajoute : import, dépôt, synchro) et suivent la note de l'éditeur (`viewerPages`).
+- **Pages montrées** : celles du PDF (`pdfPlan`), une par page d'un PDF importé (`ViewerPage` : numéro, entrée, fichier, page du
+  PDF, rotation d'une photo qui attend son traitement). Dessinées par `DocumentPageImages` hors du fil de l'interface, une à la
+  fois : une image déchiffrée, réduite (Skia) et tournée ; une page de PDF par PDFBox (`PDFRenderer`, sa `cropBox` et sa
+  rotation). Largeur arrondie par paliers de 320 px (le zoom ne redessine pas à chaque cran), images gardées jusqu'à 96 Mo et le
+  dernier PDF ouvert, **jamais pour un document masqué** (`mayKeep`, lu à chaque fois : rien de lui ne reste en mémoire hors de
+  l'écran) ; l'instance appartient à l'onglet affiché (`remember`, fermée quand il s'en va). Une page absente (pas encore reçue)
+  est relue au changement suivant de la base.
+- **Mode lecture** (P2 L, toujours à l'ouverture) : barre annuler, rétablir | épingler, rappel, couleur | ouvrir avec l'app par
+  défaut, ⋮ ; pages l'une sous l'autre (`LazyColumn`, défilement gardé dans l'onglet), sur `surfaceHigh` ; zoom « − 100 % + » en
+  bas à droite (100 % : une page A4 en points, 595 dp ; à l'ouverture : la largeur du lecteur ; un clic sur la valeur y revient ;
+  crans de 25 à 400 %, `ZOOM_STEPS`) ; « Modifier les pages » en bas à gauche : l'icône d'un crayon, qui s'étend en « Modifier les
+  pages » au survol et au focus, absente sans page ; panneau de la note à droite (340 dp, 320 dans un panneau de moins de 760 dp,
+  P6) : « N pages · Modifié … », titre, étiquettes, texte du document modifiable (Q4), puis « Texte reconnu des pages » replié :
+  déplié, le texte lu de chaque page sous « Page N », sélectionnable, et « Copier ». Document sans page (P7) : zone en pointillés
+  « Aucune page », « Glissez ici des images ou des PDF, ou » et « Importer… », puis « Les pages scannées avec le téléphone
+  arrivent ici par la synchronisation. » (le dépôt de 17 marche aussi sur cet onglet).
+- **Mode édition** (P2 É, l'onglet prend l'icône `edit`) : barre annuler, rétablir | **outils de la page (19 :
+  `PageTools`, vide ici)** | « Ajouter des pages… » (sélecteur du système, `PickKind.DOCUMENTS`, puis `MainModel.addToDocument`),
+  « Terminé », ⋮ ; sous la barre : titre, étiquettes, « N pages · Modifié … » ; bande des pages (104 dp, groupée « PDF » /
+  « Scannées » quand le document contient un PDF, étiquette « PDF » sur ses pages ; clic ou flèches pour choisir ; clic droit :
+  « Copier le texte reconnu », « Enregistrer l'image… » d'une page image) ; la page en grand, entière dans la scène puis au zoom
+  choisi ; zone de texte à deux onglets, « Texte du document » (par défaut, modifiable) et « Texte reconnu · page N » (lecture
+  seule, sélectionnable, bouton copier). **Point d'entrée de 19** : `PageTools` (barre), `StripMenu` (menu de la bande : pivoter,
+  retravailler, placer en premier, supprimer), le glisser dans `PageStrip`, la page choisie `DocumentViewerState.selectedPage`.
+- **Raccourcis** : Ctrl+E « Exporter en PDF… » (un document n'a pas de chasse fixe), Ctrl+Maj+O « Ouvrir avec l'app par
+  défaut », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+Maj+X, Ctrl+M ; Échap sort du champ.
+
+### Exports (P5, D9, D31)
+
+- **Menu ⋮** : « Exporter en PDF… » (Ctrl+E), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut »
+  (Ctrl+Maj+O), puis Archiver, Masquer, Mettre à la corbeille (dans la corbeille : Restaurer, Supprimer définitivement). Sans
+  page : pas d'export.
+- **« Exporter en PDF… »** : si « Demander la qualité à chaque export » (par défaut), le dialogue P5 B : nom du fichier
+  (`<titre>.pdf`), qualité en segments Basse | Équilibrée | Haute (celle des paramètres d'abord), une ligne avec l'usage de la
+  qualité et sa taille (mesurée en écrivant le PDF sans le garder, la qualité choisie d'abord puis les deux autres ;
+  « Mesure de la taille… » avant), « Le texte reconnu par le téléphone est inclus : le PDF est cherchable. », puis « Ouvrir avec
+  l'app par défaut » à part, « Annuler », « Exporter… » (le sélecteur de fichiers du système, `LocalFilePicker.saveFile`).
+  Sinon, le sélecteur tout de suite, en qualité par défaut. Message « Exporté dans « nom » ».
+- **« Ouvrir avec l'app par défaut »** : le PDF (qualité par défaut, ou celle du dialogue) écrit dans un dossier de
+  `PrivateTemp` sous `<titre>.pdf`, puis `LocalFileOpener` (`xdg-open`) ; gardé jusqu'à l'arrêt de l'app (l'autre application le
+  lit quand elle veut), jamais ailleurs. Aucune application : « Aucune application valide n’a été trouvée ».
+- **« Enregistrer les pages en JPEG… »** : un dossier (`chooseFolder`), un JPEG par page en qualité par défaut, `<titre> - 01.jpg`…
+  (comme Android), jamais par-dessus un fichier là (` (1)` après le titre) ; une page image est l'image du PDF de la qualité (en
+  gris pour le noir et blanc), une page de PDF importé est dessinée sur blanc par PDFBox (côté le plus long : celui d'une A4 de
+  la qualité, comme `pdfPageSide` d'Android). « Enregistrer l'image… » (menu de la bande) : le fichier de la page tel quel.
+- **Erreurs** (`DocumentExportResult`) : pages pas encore sur ce PC (`MissingPageFilesException`, rien d'écrit : « Des pages ne
+  sont pas encore sur ce PC… »), page illisible, échec d'écriture ; rien n'est laissé (fichier effacé). Pendant un export, les
+  boutons attendent (`busy`).
+- **Qualité par défaut** (P5 C, R3, D31) : section « Documents » des paramètres (après Apparence, `SettingsSlot.DOCUMENTS`) :
+  « Qualité d'export par défaut » en segments, sous la clé d'Android **`documentExportQuality`** (`low`, `balanced`, `high`,
+  Équilibrée par défaut : un fichier de réglages exporté par une app s'importe dans l'autre), et « Demander la qualité à chaque
+  export » (`desktopAskExportQuality`, propre au PC, oui par défaut). « Ouvrir avec l'app par défaut » ne demande jamais.
+- **PDF à côté des exports (D29)** : TXT, Markdown, HTML, JSON d'un document, depuis le menu « Exporter… » de la sélection ou de
+  l'éditeur : `<nom>.pdf` à côté de `<nom>.md` (nom libre pour les deux : `Bail (1).md` et `Bail (1).pdf`), en qualité par
+  défaut ; un document seul (sélecteur de fichier, pas de dossier : le PC écrit à côté du fichier choisi) aussi. Un PDF
+  impossible est laissé de côté, le texte exporté, le message le dit.
+- **Tailles** : `fileSizeText` (unités de 1000, comme `formatShortFileSize` d'Android ; nombre par `SystemFormats.decimal`, mots
+  `desktop_size_kb` / `desktop_size_mb`).
+
+### Essais
+
+```bash
+# Dossier d'essai neuf (jeu d'exemple : « Bail de l'appartement », « Contrat d'assurance » (PDF + page), « Carnet de santé de Moka » masqué)
+desktop/build/launcher/notes-desktop --headless --data-dir /tmp/notes-essai-18 --trial --sample-data &
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai-18 --control "document pdf <id> high /tmp/notes-essai-18-out/bail.pdf"
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai-18 --control "document export MD /tmp/notes-essai-18-out <id>"
+pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/bail.pdf - | head
+# Fenêtre capturée sur un document (rendu de l'app, jamais une capture du système)
+./gradlew :desktop:captureWindow -Pcapture.sampleData -Pcapture.note=<id>
+```
+
+### Tests
+
+- `DocumentViewerStateTest` (9) : pages d'un PDF une à une, groupes de la bande, mode lecture à l'ouverture et pas d'édition sans
+  page, crans du zoom, « Ouvrir avec l'app par défaut » (PDF seulement dans `PrivateTemp`, texte lu cherchable, aucune
+  application), « Exporter en PDF » avec la question (tailles mesurées, qualité choisie) et sans (qualité par défaut), JPEG des
+  pages (noms, jamais par-dessus), pages absentes (rien d'écrit), réglage partagé avec Android.
+- `DocumentTabTest` (4) : visionneuse d'un document (pas d'une note), enregistrement qui fusionne avec des pages ajoutées
+  pendant la frappe, version reçue montrée, onglet d'un document masqué fermé au verrouillage.
+- `DocumentPdfBesideTest` (3) : Markdown de plusieurs notes avec le PDF de chaque document à côté (texte de l'OCR dedans), noms
+  libres, document seul à côté du fichier choisi dans la qualité par défaut, PDF impossible compté. `backup.DocumentExportTest`
+  suit (`NotesExportResult`).
+- `DocumentViewerScreenTest` (5, hors écran) : carte → lecture, « Modifier les pages », bande, texte reconnu de la page,
+  « Terminé », zoom ; texte tapé dans le panneau enregistré ; ouvrir avec (faux) et ⋮ › Exporter en PDF (faux sélecteur) ;
+  Ctrl+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute ».
+- Images `DocumentViewer_*` (13) : lecture claire et sombre, bouton d'édition déplié, texte reconnu déplié et zoom, édition
+  (claire, sombre, texte reconnu d'une page de PDF), dialogue d'export clair et sombre, fenêtre étroite en lecture et en édition,
+  document vide, document masqué. Les images des paramètres montrent la nouvelle section.
+
 ## Comportements par type (sous-étape 05)
 
 > Dans le code depuis la sous-étape 05. Code commun : `shared/…/model/DocumentText.kt` (`textsByPage`, `DocumentExportText`,
@@ -1589,7 +1702,7 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Où | Ce que fait un document |
 | --- | --- |
 | Exports TXT, Markdown, HTML, JSON (Android `exportPlainTextFile` et `BaseNote.toTxt` / `toMarkdown` / `toHtml` / `toJson` ; PC `NoteExport`, `BackupService.exportNote` / `exportNotes`) | le titre (nom du fichier, titre de la page HTML), le corps, puis une section par page qui a un texte : « --- Page 3 --- » (TXT), « ## Page 3 » (Markdown), `<h3>Page 3</h3>` et un paragraphe (HTML), avant les images jointes ; les numéros sont ceux des pages du document (un PDF compte toutes ses pages), une page sans texte est sautée. JSON : `body`, `spans` et `pageTexts` (le texte de chaque page, toutes les pages, vides comprises), pas les pages elles-mêmes. Même texte sur les deux apps (`DocumentExportText`). Le texte est lu dans les fichiers de texte (`textsByPage`), jamais dans l'index de la recherche, qui peut manquer une ligne. « Page » n'est pas traduit, comme « Attached Images » |
-| PDF à côté (D29) | Android (15) : `exportDocumentPdfBeside` écrit `<nom>.pdf` à côté du fichier de chaque document, dans le dossier choisi ; un document seul dans un format texte demande un dossier (`ExportMimeType.needsFolder`). Voir « Export sur Android ». PC : point d'ajout `NoteExport.exportToFolder(besideDocument = …)`, vide jusqu'à 18 ; `exportNote` vers un seul fichier : à décider en 18 |
+| PDF à côté (D29) | Android (15) : `exportDocumentPdfBeside` écrit `<nom>.pdf` à côté du fichier de chaque document, dans le dossier choisi ; un document seul dans un format texte demande un dossier (`ExportMimeType.needsFolder`). Voir « Export sur Android ». PC (18) : `BackupService.exportNotes` passe `besideDocument` à `NoteExport.exportToFolder` (`DocumentExports.writePdfBeside`, qualité par défaut) ; un document seul (`exportNote`) a son PDF à côté du fichier choisi, dans son dossier (le PC sait écrire à côté : pas de dossier à demander). Les PDF qui n'ont pas pu se faire sont comptés et dits (`desktop_document_pdfs_not_made`). Voir « Visionneuse et export sur le PC » |
 | Export PDF d'une note (Android) | pour un document, le PDF de ses pages (15, `exportPdfFile` → `writeDocumentPdf`), jamais son texte imprimé ; proposé dans la feuille « Exporter » de l'éditeur et le sous-menu de la sélection comme pour une note |
 | Import JSON (Android `String.toBaseNote`, PC `NotesImporter.jsonNote`) | un JSON de document revient en **note** (`importedFromJson`) dont le corps est le corps du document suivi du texte de ses pages, comme son export TXT : rien du texte ne se perd, et aucun document sans ses pages n'est créé (un JSON n'a pas les fichiers). La mise en forme reste sur le début du texte. Réimporté, c'est un doublon de la note importée |
 | « Convertir » (D27) | absent du menu d'un document : Android `MoreNoteBottomSheet.actionGroups(folder, hidden, type)`, PC `NoteEditorState.canConvert` (menu de l'éditeur) ; les fonctions de conversion ne font rien pour un document (04). Aucun menu « Convertir » ne propose Document |
@@ -1603,13 +1716,14 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
 | Synchro | comme une note, avec ses pages et leurs fichiers (06 : « Synchronisation des documents ») |
 | Sauvegardes, restauration | comme une note, avec ses pages et leurs fichiers (07 : « Sauvegardes des documents ») |
-| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2/3 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08, éditeur de document en 09. PC : entrée, colonne, carte, import, Ctrl+3 faits en 17 ; éditeur (visionneuse), icône de l'onglet, aperçu des dialogues : 18 |
+| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2/3 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08, éditeur de document en 09. PC : entrée, colonne, carte, import, Ctrl+3 faits en 17 ; visionneuse dans l'onglet de l'éditeur, icône de l'onglet (feuille, crayon en mode édition) en 18 ; l'aperçu des dialogues (choix d'une note à lier) montre le corps, comme pour une note |
 
 **Points qui ouvrent une note.** Android (09) : tous passent par `Type.editor` (`AndroidExtensions.kt` : `EditDocumentActivity`
 pour un document) : `openNote` et `getOpenNoteIntent` / `getOpenNotePendingIntent` (notifications de rappel et d'épinglage,
 écran verrouillé d'un widget), `NotesFragment` (clic sur une carte, résultats de recherche), `MainActivity.startNewDocument`,
 `NoteActionHandler.convertTo` (jamais pour un document) et « Dupliquer » (`openNote`), les liens `note://<id>/DOCUMENT`
 (`getNoteTypeFromUrl` puis `openNote`), `WidgetProvider.setOpenNoteIntent` (jamais pour un document : la branche des notes
-reste), `SyncDebugReceiver` (`open`). PC, à faire en 18 : `MainModel.openNote` (clic sur une carte, recherche, notification de
-rappel via `App.kt`, commande `--control`), `EditorPane` (icône et titre de l'onglet), `NoteEditor` (contenu de l'onglet), liens
-entre notes.
+reste), `SyncDebugReceiver` (`open`). PC (18) : tous passent par `MainModel.openNote` (clic sur une carte, recherche, notification de
+rappel via `App.kt`, commande `--control`, liens entre notes `note://<id>/DOCUMENT`), qui ouvre un onglet ; l'onglet d'un document
+a sa visionneuse (`EditorTab.viewer`, faite par `EditorTabs` pour une note de type `DOCUMENT`), que `EditorPane` montre à la
+place de `NoteEditor`.

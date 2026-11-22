@@ -2,8 +2,10 @@ package com.klaver.notes.desktop.editor
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Stable
+import com.klaver.notes.desktop.editor.document.DocumentViewerState
 import com.klaver.notes.desktop.main.isEmpty
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -25,9 +27,18 @@ internal constructor(
     /** Where the tab follows its note in the database and saves it; cancelled when it closes. */
     internal val scope: CoroutineScope,
     stateOf: (EditorTab) -> NoteEditorState,
+    viewerOf: (EditorTab) -> DocumentViewerState? = { null },
 ) {
     /** The note of the tab and its editor: it lives as long as the tab, shown or not. */
     val state: NoteEditorState = stateOf(this)
+
+    /**
+     * The viewer of a document (its mode, zoom, page chosen, exports: sous-étape 18 of
+     * `feat/document-scanning`), `null` for a note or a list. A note never becomes a document
+     * (D27).
+     */
+    val viewer: DocumentViewerState? =
+        if (state.note.type == NoteType.DOCUMENT) viewerOf(this) else null
 
     /** The identity of the note, `null` while a new note is not created. */
     val noteId: String?
@@ -92,6 +103,14 @@ class EditorTabs(
     private val hiddenNotesLocked: () -> Boolean = { true },
     private val awaitUnlisted: suspend (id: String) -> Unit = {},
     private val onEvent: (EditorEvent) -> Unit = {},
+    /**
+     * The viewer of the tab of a document, made with its tab ([EditorTab.viewer]): its note, the
+     * scope of the tab.
+     */
+    private val documentViewer: (note: () -> Note, scope: CoroutineScope) -> DocumentViewerState =
+        { note, scope ->
+            DocumentViewerState(note, scope)
+        },
 ) {
     private val lock = Any()
     private var nextKey = 1L
@@ -227,17 +246,22 @@ class EditorTabs(
     private fun newTab(id: String?, note: Note): EditorTab {
         val parent = scope.coroutineContext
         val tabScope = CoroutineScope(parent + SupervisorJob(parent[Job]))
-        return EditorTab(nextKey++, tabScope) { tab ->
-            NoteEditorState(
-                store = store,
-                scope = tabScope,
-                id = id,
-                initial = note,
-                writes = writes,
-                clock = clock,
-                onEvent = { event -> onTabEvent(tab, event) },
-            )
-        }
+        return EditorTab(
+            nextKey++,
+            tabScope,
+            stateOf = { tab ->
+                NoteEditorState(
+                    store = store,
+                    scope = tabScope,
+                    id = id,
+                    initial = note,
+                    writes = writes,
+                    clock = clock,
+                    onEvent = { event -> onTabEvent(tab, event) },
+                )
+            },
+            viewerOf = { tab -> documentViewer({ tab.state.note }, tabScope) },
+        )
     }
 
     /** [tab] after the others, shown. */

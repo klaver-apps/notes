@@ -156,7 +156,7 @@ class DocumentExportTest {
         val count = runBlocking {
             service.exportNotes(listOf(invoice()), ExportFormat.TXT, folder, "Sans titre")
         }
-        assertEquals(1, count)
+        assertEquals(NotesExportResult(1, pdfsMissing = 1), count)
         assertEquals(txt, File(folder, "Facture (1).txt").readText())
     }
 

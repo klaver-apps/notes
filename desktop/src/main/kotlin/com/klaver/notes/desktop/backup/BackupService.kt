@@ -4,12 +4,15 @@ import com.klaver.notes.desktop.AppLog
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.data.AttachmentStore
 import com.klaver.notes.desktop.data.NotesStorage
+import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.scan.DocumentSettings
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.desktop.settings.booleanSetting
 import com.klaver.notes.desktop.settings.intSetting
 import com.klaver.notes.desktop.settings.longSetting
 import com.klaver.notes.desktop.settings.stringSetting
+import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.textsByPage
@@ -225,6 +228,9 @@ class BackupService(
 
     val importer = NotesImporter(storage, temp)
 
+    /** The PDF of a document beside its export as a text (D29, sous-étape 18). */
+    private val documents = DocumentExports(storage, temp)
+
     private var scheduler: Job? = null
     private var onSaveJob: Job? = null
     @Volatile private var onSaveRevision = -1L
@@ -277,10 +283,17 @@ class BackupService(
         importer.import(source, files, ::progress)
     }
 
-    /** "Export…" of one note: [note] in [format] to [target]. */
-    suspend fun exportNote(note: Note, format: ExportFormat, target: File) =
+    /**
+     * "Export…" of one note: [note] in [format] to [target]; a document gets its PDF beside it, in
+     * the same folder, in the default quality (D29, sous-étape 18).
+     */
+    suspend fun exportNote(note: Note, format: ExportFormat, target: File): NotesExportResult =
         withContext(Dispatchers.IO) {
             target.writeText(NoteExport.export(note, format, ::image, pageTexts(note)))
+            val pdfMissing =
+                note.type == NoteType.DOCUMENT &&
+                    !documents.writePdfBeside(note, target, exportQuality())
+            NotesExportResult(1, if (pdfMissing) 1 else 0)
         }
 
     /**
@@ -294,19 +307,28 @@ class BackupService(
         format: ExportFormat,
         folder: File,
         untitled: String,
-    ): Int =
+    ): NotesExportResult =
         withContext(Dispatchers.IO) {
-            // The PDF of a document beside its file (D29) comes with the sous-étape 18
-            NoteExport.exportToFolder(
+            // The PDF of each document beside its file (D29), in the default quality
+            val quality = exportQuality()
+            var pdfsMissing = 0
+            val written =
+                NoteExport.exportToFolder(
                     notes,
                     format,
                     folder,
                     untitled,
                     ::image,
                     pageTexts = ::pageTexts,
+                    besideDocument = { document, file ->
+                        if (!documents.writePdfBeside(document, file, quality)) pdfsMissing++
+                    },
                 )
-                .size
+            NotesExportResult(written.size, pdfsMissing)
         }
+
+    /** The quality of the PDF beside the exports: the default one ([DocumentSettings]). */
+    private fun exportQuality(): ScanQuality = settings[DocumentSettings.ExportQuality]
 
     /**
      * The text read from each page of [note], a document, from the files of the texts (D29); empty
@@ -592,3 +614,9 @@ enum class BackupKind {
         private const val HEAD_BYTES = 64
     }
 }
+
+/**
+ * What "Export…" wrote: [files] files of notes, and how many documents among them have no PDF
+ * beside their file ([pdfsMissing]: pages not on this computer yet, or unreadable; D29).
+ */
+data class NotesExportResult(val files: Int, val pdfsMissing: Int = 0)

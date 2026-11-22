@@ -16,6 +16,8 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTabBar
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.attachments.NoteAttachments
+import com.klaver.notes.desktop.editor.document.DocumentViewer
+import com.klaver.notes.desktop.editor.document.ViewerMode
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.noteColor
 import com.klaver.notes.desktop.resources.Res
@@ -44,7 +46,11 @@ fun EditorPane(model: MainModel, shown: EditorTab, attachments: NoteAttachments?
     Column(modifier = Modifier.fillMaxSize()) {
         EditorTabBar(model, shown)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            key(shown.key) { NoteEditor(model, shown, attachments) }
+            key(shown.key) {
+                // A document: its viewer (sous-étape 18 of feat/document-scanning)
+                if (shown.viewer != null) DocumentViewer(model, shown)
+                else NoteEditor(model, shown, attachments)
+            }
         }
     }
 }
@@ -63,7 +69,13 @@ private fun EditorTabBar(model: MainModel, shown: EditorTab) {
             ArdoiseTab(
                 title = title,
                 icon =
-                    if (note.type == NoteType.LIST) ArdoiseIcons.Checklist else NotesIcons.Notebook,
+                    when {
+                        note.type == NoteType.LIST -> ArdoiseIcons.Checklist
+                        // A document being edited takes the icon of a pencil (design P2)
+                        tab.viewer?.shownMode == ViewerMode.EDIT -> NotesIcons.Edit
+                        note.type == NoteType.DOCUMENT -> NotesIcons.Document
+                        else -> NotesIcons.Notebook
+                    },
                 selected = selected,
                 onSelect = { model.editors.activate(tab) },
                 onClose = { model.editors.close(tab) },

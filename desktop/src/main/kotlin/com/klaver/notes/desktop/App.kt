@@ -98,6 +98,7 @@ import com.klaver.notes.desktop.resources.reset_settings_success
 import com.klaver.notes.desktop.resources.restored_selected_notes
 import com.klaver.notes.desktop.resources.shown_selected_notes
 import com.klaver.notes.desktop.resources.something_went_wrong
+import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentImporter
 import com.klaver.notes.desktop.settings.AppLanguage
 import com.klaver.notes.desktop.settings.AppSettings
@@ -180,6 +181,8 @@ fun NotesApp(
     actions: Flow<(MainModel) -> Unit>? = null,
 ) {
     val scope = rememberCoroutineScope()
+    val privateTemp =
+        remember(storage, temp) { temp ?: PrivateTemp.forThisProcess(storage.dataDir) }
     val model =
         remember(storage) {
             MainModel(
@@ -189,6 +192,7 @@ fun NotesApp(
                     lock = lock,
                     settings = settings ?: SettingsStore.inMemory(),
                     documentImporter = DocumentImporter(storage),
+                    documentExports = DocumentExports(storage, privateTemp),
                 )
                 .also {
                     // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y
@@ -202,13 +206,7 @@ fun NotesApp(
     LaunchedEffect(model, openNote) { if (openNote != null) model.openNote(openNote) }
     val thumbnails = remember(storage) { Thumbnails(storage.attachments, storage.database.changes) }
     val attachments =
-        remember(storage) {
-            NoteAttachments(
-                storage.attachments,
-                storage.database,
-                temp ?: PrivateTemp.forThisProcess(storage.dataDir),
-            )
-        }
+        remember(storage) { NoteAttachments(storage.attachments, storage.database, privateTemp) }
     NotesWindow(darkTheme, model, thumbnails, sync, shortcuts, attachments, storage.dataDir)
 }
 

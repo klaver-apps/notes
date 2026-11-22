@@ -14,6 +14,12 @@ enum class SettingsSlot {
     /** Look & feel: appearance (theme, accent), language. */
     APPEARANCE,
 
+    /**
+     * Documents: the default quality of their exports (sous-étape 18 of `feat/document-scanning`;
+     * after the appearance, as the section Documents of Android).
+     */
+    DOCUMENTS,
+
     /** Backups and restore (sous-étape 15). */
     BACKUPS,
 

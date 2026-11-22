@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
@@ -1271,7 +1273,7 @@ private class OpenPopups(
  * little on a dark one). A note already near white can't be lighter: a light shade of its ink, the
  * one of the hover.
  */
-private fun openButtonColor(background: Color, ink: Color): Color =
+internal fun openButtonColor(background: Color, ink: Color): Color =
     when {
         background.luminance() > NEAR_WHITE ->
             ink.copy(alpha = ArdoiseDimens.stateHover).compositeOver(background)
@@ -1336,7 +1338,7 @@ private fun AttachButton(actions: AttachActions, windowColors: ArdoiseColors, op
 
 /** The menu of the editor (⋮), with the colours of the window. */
 @Composable
-private fun ToolbarMenu(
+internal fun ToolbarMenu(
     groups: List<List<ArdoiseMenuItem>>,
     windowColors: ArdoiseColors,
     openColor: Color,
@@ -1442,16 +1444,24 @@ private fun EditorSearchBar(
 
 /** The title of the note: one paragraph, Enter goes to the text (as the IME action of Android). */
 @Composable
-private fun TitleField(
+internal fun TitleField(
     state: NoteEditorState,
     ink: Color,
     placeholder: Color,
     focusRequester: FocusRequester,
     onEnter: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The style of the title: the one of the document of the maquette (30 sp) by default. */
+    textStyle: TextStyle = ArdoiseTheme.textStyles.documentTitle,
+    /** The margins around it, those of the fields of the document by default. */
+    padding: PaddingValues =
+        PaddingValues(
+            start = DOC_FIELD_MARGIN,
+            end = DOC_FIELD_MARGIN,
+            bottom = ArdoiseDimens.space4,
+        ),
 ) {
-    // The style of the title of the document of the maquette (30 sp), a token of Ardoise
-    val style = ArdoiseTheme.textStyles.documentTitle.copy(color = ink)
+    val style = textStyle.copy(color = ink)
     BasicTextField(
         value = state.title,
         onValueChange = state::onTitleChange,
@@ -1460,11 +1470,7 @@ private fun TitleField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(
-                    start = DOC_FIELD_MARGIN,
-                    end = DOC_FIELD_MARGIN,
-                    bottom = ArdoiseDimens.space4,
-                )
+                .padding(padding)
                 .focusRequester(focusRequester)
                 .onPreviewKeyEvent { event ->
                     if (

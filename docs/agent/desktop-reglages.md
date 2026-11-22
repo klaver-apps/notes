@@ -4,7 +4,9 @@
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/settings/`. Entrée « Paramètres » du menu de gauche (`Screen.Settings`, à
 la place de la liste et de l'éditeur, sans « Retour »), comme l'écran des réglages d'Android. Sections, dans l'ordre
-(`SettingsSections.all`, `SettingsSlot`) : Apparence (thème, accent ; langue, propre au PC), Sauvegardes, Synchronisation
+(`SettingsSections.all`, `SettingsSlot`) : Apparence (thème, accent ; langue, propre au PC), Documents (qualité d'export par défaut
+sous la clé d'Android `documentExportQuality`, « Demander la qualité à chaque export » `desktopAskExportQuality` ; sous-étape 18 de
+`feat/document-scanning`, `DocumentSettingsSection`), Sauvegardes, Synchronisation
 (Appareils, si la synchro tourne), Sécurité, Rappels, Bureau, Avancé (dossier des données), Paramètres (exporter, importer,
 réinitialiser).
 

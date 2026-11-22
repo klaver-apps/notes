@@ -14,6 +14,7 @@ import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.action_export
+import com.klaver.notes.desktop.resources.desktop_document_pdfs_not_made
 import com.klaver.notes.desktop.resources.desktop_export_failed
 import com.klaver.notes.desktop.resources.exported_notes
 import com.klaver.notes.desktop.resources.note
@@ -67,20 +68,31 @@ suspend fun exportNotes(
 ) {
     val untitled = getString(Res.string.note)
     try {
-        val written =
+        val result =
             if (notes.size == 1) {
+                // A document alone: its PDF goes beside the file chosen, in its folder (D29)
                 val suggested = NoteExport.fileName(notes.single(), format, untitled)
                 val file = picker.saveFile(title, suggested) ?: return
                 backups.exportNote(notes.single(), format, file)
-                1
             } else {
                 val folder = picker.chooseFolder(title) ?: return
                 backups.exportNotes(notes, format, folder, untitled)
             }
+        val written = result.files
         model.showMessage(
             FeedbackKind.TEXT,
             getPluralString(Res.plurals.exported_notes, written, written.toString()),
         )
+        if (result.pdfsMissing > 0) {
+            model.showMessage(
+                FeedbackKind.TEXT,
+                getPluralString(
+                    Res.plurals.desktop_document_pdfs_not_made,
+                    result.pdfsMissing,
+                    result.pdfsMissing,
+                ),
+            )
+        }
     } catch (e: IOException) {
         AppLog.warning("Export des notes impossible : ${e.message}")
         model.showMessage(FeedbackKind.TEXT, getString(Res.string.desktop_export_failed))
