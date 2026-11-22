@@ -38,6 +38,8 @@
     <item name="auto_fix" type="drawable">@drawable/ardoise_ic_auto_fix_high</item>
     <item name="replay" type="drawable">@drawable/ardoise_ic_replay</item>
     <item name="recognized_text" type="drawable">@drawable/ardoise_ic_text_snippet</item>
+    <!-- Documents, camera (sous-étape 10) -->
+    <item name="flash_on" type="drawable">@drawable/ardoise_ic_flash_on</item>
     <item name="arrow_back" type="drawable">@drawable/ardoise_ic_arrow_back</item>
     <item name="edit" type="drawable">@drawable/ardoise_ic_edit</item>
     <item name="edit_calendar" type="drawable">@drawable/ardoise_ic_edit_calendar</item>

@@ -1,0 +1,395 @@
+/*
+ * Copyright 2025-2026 The FairScan authors
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version.
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ * You should have received a copy of the GNU General Public License along with
+ * this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.klaver.notes.presentation.view.note.document.scan
+
+// Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5),
+// `app/…/ui/screens/camera/CameraPreview.kt`:
+// the binding of CameraX (preview, analysis, capture in 4:3, 4400 × 3300 at most) and the
+// controller
+// of the capture are those of FairScan; the photo is kept as the JPEG the camera gave (D31) instead
+// of a bitmap, the torch is restored here each time the camera opens (FairScan does it in its
+// screen), and the camera is behind [ScanCamera] so that the tests on the JVM replace it.
+
+import android.graphics.Bitmap
+import android.graphics.ImageFormat
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
+import android.util.Log
+import android.util.Size
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.klaver.notes.data.document.scan.CapturedPhoto
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.fairscan.imageprocessing.CameraIntrinsics
+import org.fairscan.imageprocessing.OpticalMeasures
+import org.fairscan.imageprocessing.cameraIntrinsics
+
+/** What the screen of the camera asks of it: the camera of the phone, or a fake in the tests. */
+interface ScanCamera {
+    /**
+     * The preview, bound while it is shown. Its frames go to [onFrame] (one at a time: the next one
+     * comes once it returned), [control] takes the photos and the torch.
+     */
+    @Composable
+    fun Preview(
+        control: ScanCameraControl,
+        onFrame: suspend (frame: Bitmap, rotationDegrees: Int) -> Unit,
+        onError: (Throwable) -> Unit,
+        modifier: Modifier,
+    )
+
+    /** A control for [Preview], kept by the screen. */
+    fun newControl(): ScanCameraControl
+}
+
+/** What the screen does with the camera while it is shown. */
+interface ScanCameraControl {
+    /** Takes a photo; [onTaken] gets it, `null` if it failed, on a thread of the camera. */
+    fun takePicture(onTaken: (CapturedPhoto?) -> Unit)
+
+    /** Turns the torch on or off, now and each time the camera opens again. */
+    fun setTorch(on: Boolean)
+
+    /** Focuses on the point [offset] of the preview. */
+    fun focus(offset: Offset)
+
+    /** The preview as it shows now, kept on screen while the photo is taken. */
+    fun frozenPreview(): Bitmap?
+
+    /** Called when the screen leaves. */
+    fun shutdown()
+}
+
+/** The camera of the phone (CameraX), back lens. */
+object CameraXScanCamera : ScanCamera {
+
+    override fun newControl(): ScanCameraControl = CameraCaptureController()
+
+    @Composable
+    override fun Preview(
+        control: ScanCameraControl,
+        onFrame: suspend (frame: Bitmap, rotationDegrees: Int) -> Unit,
+        onError: (Throwable) -> Unit,
+        modifier: Modifier,
+    ) {
+        val captureController = control as CameraCaptureController
+        val context = LocalContext.current
+        val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+        val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+        val lifecycleOwner = LocalLifecycleOwner.current
+
+        DisposableEffect(lifecycleOwner) {
+            onDispose {
+                if (cameraProviderFuture.isDone) cameraProviderFuture.get().unbindAll()
+                captureController.camera = null
+                analysisExecutor.shutdown()
+            }
+        }
+
+        var previewView: PreviewView? by remember { mutableStateOf(null) }
+        AndroidView(
+            modifier = modifier,
+            factory = {
+                PreviewView(it).apply {
+                    layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+                    scaleType = PreviewView.ScaleType.FIT_CENTER
+                    captureController.previewView = this
+                    previewView = this
+                }
+            },
+        )
+
+        LaunchedEffect(previewView) {
+            val view = previewView ?: return@LaunchedEffect
+            val provider = withContext(Dispatchers.IO) { cameraProviderFuture.get() }
+            runCatching {
+                    bindCameraUseCases(
+                        lifecycleOwner,
+                        provider,
+                        analysisExecutor,
+                        view,
+                        { proxy -> analyze(proxy, onFrame) },
+                        captureController,
+                    )
+                }
+                .onFailure(onError)
+        }
+    }
+
+    private fun analyze(
+        imageProxy: ImageProxy,
+        onFrame: suspend (frame: Bitmap, rotationDegrees: Int) -> Unit,
+    ) {
+        imageProxy.use { proxy ->
+            val frame = proxy.toBitmap()
+            // On the thread of the analysis: the next frame waits (STRATEGY_KEEP_ONLY_LATEST)
+            kotlinx.coroutines.runBlocking { onFrame(frame, proxy.imageInfo.rotationDegrees) }
+        }
+    }
+}
+
+@OptIn(ExperimentalCamera2Interop::class)
+private fun bindCameraUseCases(
+    lifecycleOwner: LifecycleOwner,
+    cameraProvider: ProcessCameraProvider,
+    executor: ExecutorService,
+    previewView: PreviewView,
+    onImageAnalyzed: (ImageProxy) -> Unit,
+    captureController: CameraCaptureController,
+) {
+    cameraProvider.unbindAll()
+
+    val ratio_4_3 =
+        ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            .build()
+    val preview: Preview = Preview.Builder().setResolutionSelector(ratio_4_3).build()
+    preview.surfaceProvider = previewView.surfaceProvider
+
+    val cameraSelector: CameraSelector =
+        CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_BACK).build()
+    val imageAnalysis =
+        ImageAnalysis.Builder()
+            .setResolutionSelector(ratio_4_3)
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            .build()
+    imageAnalysis.setAnalyzer(executor, onImageAnalyzed)
+
+    val imageCaptureBuilder =
+        ImageCapture.Builder()
+            .setResolutionSelector(
+                ResolutionSelector.Builder()
+                    .setResolutionStrategy(
+                        ResolutionStrategy(
+                            Size(4400, 3300),
+                            ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
+                        )
+                    )
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .build()
+            )
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+
+    Camera2Interop.Extender(imageCaptureBuilder)
+        .setSessionCaptureCallback(
+            object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(
+                    session: CameraCaptureSession,
+                    request: CaptureRequest,
+                    result: TotalCaptureResult,
+                ) {
+                    result.get(CaptureResult.LENS_FOCUS_DISTANCE)?.let {
+                        captureController.lastFocusDistanceDiopters = it
+                    }
+                }
+            }
+        )
+
+    val imageCapture = imageCaptureBuilder.build()
+    captureController.imageCapture = imageCapture
+
+    val camera =
+        cameraProvider.bindToLifecycle(
+            lifecycleOwner,
+            cameraSelector,
+            imageAnalysis,
+            preview,
+            imageCapture,
+        )
+    captureController.camera = camera
+    captureController.setCameraCharacteristics(Camera2CameraInfo.from(camera.cameraInfo))
+    captureController.followCameraState(lifecycleOwner)
+}
+
+/** The photos and the torch of the camera of the phone (FairScan's `CameraCaptureController`). */
+class CameraCaptureController : ScanCameraControl {
+    var camera: Camera? = null
+    val cameraControl
+        get() = camera?.cameraControl
+
+    var imageCapture: ImageCapture? = null
+    private val executor = Executors.newSingleThreadExecutor()
+    var previewView: PreviewView? = null
+    var cameraIntrinsics: CameraIntrinsics? = null
+    var canUseFocusDistance = false
+
+    @Volatile var lastFocusDistanceDiopters: Float? = null
+
+    private var torch = false
+
+    override fun shutdown() {
+        executor.shutdown()
+    }
+
+    override fun frozenPreview(): Bitmap? = previewView?.bitmap
+
+    override fun setTorch(on: Boolean) {
+        torch = on
+        cameraControl?.enableTorch(on)
+    }
+
+    /** CameraX turns the torch off when the camera stops: it is turned on again when it opens. */
+    fun followCameraState(lifecycleOwner: LifecycleOwner) {
+        val camera = camera ?: return
+        val observer =
+            Observer<CameraState> { state ->
+                if (state.type == CameraState.Type.OPEN && torch)
+                    camera.cameraControl.enableTorch(true)
+            }
+        camera.cameraInfo.cameraState.observe(lifecycleOwner, observer)
+    }
+
+    override fun takePicture(onTaken: (CapturedPhoto?) -> Unit) {
+        val capture = imageCapture
+        if (capture == null || executor.isShutdown) {
+            onTaken(null)
+            return
+        }
+        capture.takePicture(
+            executor,
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(imageProxy: ImageProxy) {
+                    val diopters = lastFocusDistanceDiopters
+                    val subjectDistanceInMm =
+                        if (canUseFocusDistance && diopters != null && diopters != 0.0f) {
+                            1000 / diopters
+                        } else {
+                            null
+                        }
+                    val photo =
+                        try {
+                            imageProxy.use {
+                                CapturedPhoto(
+                                    it.jpegBytes(),
+                                    it.imageInfo.rotationDegrees,
+                                    cameraIntrinsics?.let { intrinsics ->
+                                        OpticalMeasures(intrinsics, subjectDistanceInMm)
+                                    },
+                                )
+                            }
+                        } catch (e: RuntimeException) {
+                            Log.e(TAG, "Could not read the photo", e)
+                            null
+                        }
+                    onTaken(photo)
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    Log.e(TAG, "Image capture failed", exception)
+                    onTaken(null)
+                }
+            },
+        )
+    }
+
+    override fun focus(offset: Offset) {
+        val view = previewView ?: return
+        val control = cameraControl ?: return
+
+        val factory = view.meteringPointFactory
+        val point = factory.createPoint(offset.x, offset.y)
+
+        val action =
+            FocusMeteringAction.Builder(point).setAutoCancelDuration(5, TimeUnit.SECONDS).build()
+
+        control.startFocusAndMetering(action)
+    }
+
+    @OptIn(ExperimentalCamera2Interop::class)
+    fun setCameraCharacteristics(cameraInfo: Camera2CameraInfo) {
+        val focalLengths =
+            cameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS
+            )
+        val sensorSize =
+            cameraInfo.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+        cameraIntrinsics =
+            if (focalLengths == null || focalLengths.size != 1 || sensorSize == null) {
+                null
+            } else {
+                cameraIntrinsics(focalLengths[0], max(sensorSize.width, sensorSize.height))
+            }
+        val calibration =
+            cameraInfo.getCameraCharacteristic(
+                CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION
+            )
+        canUseFocusDistance =
+            calibration == CameraMetadata.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_CALIBRATED ||
+                calibration == CameraMetadata.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_APPROXIMATE
+    }
+
+    companion object {
+        private const val TAG = "CameraCapture"
+    }
+}
+
+/**
+ * The bytes of the JPEG the camera gave, as they are (D31); a camera that gives another format is
+ * encoded in JPEG at quality 95.
+ */
+private fun ImageProxy.jpegBytes(): ByteArray {
+    if (format == ImageFormat.JPEG) {
+        val buffer = planes[0].buffer
+        buffer.rewind()
+        return ByteArray(buffer.remaining()).also { buffer.get(it) }
+    }
+    val bitmap = toBitmap()
+    return java.io
+        .ByteArrayOutputStream()
+        .also { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        .toByteArray()
+}

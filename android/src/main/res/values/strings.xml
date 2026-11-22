@@ -468,6 +468,22 @@
     <string name="coming_in_later_version">Coming in a later version of Notes</string>
     <string name="open_page">Open the page</string>
     <string name="move_page_hint">Touch and hold, then drag to change the order</string>
+    <!-- Documents (feat/document-scanning, sous-étape 10): camera of the scan -->
+    <string name="close_camera">Close the camera</string>
+    <string name="torch_on">Turn on the torch</string>
+    <string name="torch_off">Turn off the torch</string>
+    <string name="take_photo">Take the photo</string>
+    <string name="page_detected">Page detected</string>
+    <string name="scan_finish">Finish</string>
+    <string name="scan_finish_count">Finish · %1$d</string>
+    <string name="import_images">Import images</string>
+    <string name="photo_not_taken">The photo could not be taken</string>
+    <string name="camera_unavailable">Camera unavailable</string>
+    <string name="camera_no_access">No access to the camera</string>
+    <string name="camera_no_access_message">Notes needs it to scan. The photos stay on this phone.</string>
+    <string name="camera_allow">Allow access</string>
+    <string name="camera_open_settings">Open the settings</string>
+    <string name="camera_import_instead">Import images instead</string>
     <string name="show_as_list">List view</string>
     <string name="show_as_grid">Grid view</string>
     <plurals name="notes_selected">

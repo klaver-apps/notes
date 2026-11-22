@@ -26,6 +26,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.alertDialogBuilder
@@ -46,6 +47,9 @@ import com.klaver.notes.presentation.view.note.document.PageWork
 import com.klaver.notes.presentation.view.note.document.RecognizedTextSection
 import com.klaver.notes.presentation.view.note.document.documentInk
 import com.klaver.notes.presentation.view.note.document.recognizedTexts
+import com.klaver.notes.presentation.view.note.document.scan.CameraModel
+import com.klaver.notes.presentation.view.note.document.scan.DocumentCamera
+import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
 import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
@@ -58,8 +62,11 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
  * The editor of a document (sous-étape 09 of `feat/document-scanning`, design M5 B "Pages first",
@@ -76,7 +83,9 @@ import kotlinx.coroutines.withContext
  * any version written in the database.
  *
  * The pages come in by [addPages], where the scan (sous-étapes 10, 11) and the imports (13) are
- * branched; the tools of a page opened (rotation, crop, color) are those of 11.
+ * branched; the tools of a page opened (rotation, crop, color) are those of 11. The camera (10,
+ * design M2) is shown over the editor, in its window: each photo is a page of the document at once
+ * ([DocumentScanner]), processed in the background ("processing…", [pageWork]).
  */
 class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions {
 
@@ -118,6 +127,21 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     private lateinit var pageViewer: ComposeView
 
+    /** The camera (sous-étape 10), over the editor while [CameraModel.isOpen]. */
+    private lateinit var cameraView: ComposeView
+
+    internal val cameraModel: CameraModel by viewModel()
+    private val scanner: DocumentScanner by inject()
+    private val scanCamera: ScanCamera by inject()
+
+    /** The title the camera shows, read when it opens. */
+    private val cameraTitle = MutableStateFlow("")
+
+    private val cameraBack =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = closeCamera()
+        }
+
     private val pageViewerBack =
         object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = close()
@@ -145,14 +169,30 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             noteModel.shownPages.collect { pages ->
                 // The last page deleted (here, or on another device): nothing left to show
                 if (pages.isEmpty() && openedPage.value != null) close()
+                // A photo taken while the app was stopped before its page was processed
+                if (noteModel.id != 0L) scanner.resume(noteModel.id, pages)
             }
         }
+        lifecycleScope.launch {
+            combine(scanner.processing, noteModel.shownPages) { processing, pages ->
+                    val ids = pages.mapTo(HashSet()) { it.id }
+                    processing.filterTo(HashSet()) { it in ids }
+                }
+                .collect { processed ->
+                    pageWork.value =
+                        pageWork.value.filterValues { it != PageWork.PROCESSING } +
+                            processed.associateWith { PageWork.PROCESSING }
+                }
+        }
+        lifecycleScope.launch { cameraModel.isOpen.collect(::showCamera) }
     }
 
     override fun initEditor() {
         super.initEditor()
-        // Registered after those of the editor of the notes: the page opened closes first
+        // Registered after those of the editor of the notes: the page opened closes first, the
+        // camera (over it) before
         onBackPressedDispatcher.addCallback(this, pageViewerBack)
+        onBackPressedDispatcher.addCallback(this, cameraBack)
     }
 
     /** A new document starts with its pages, not with the keyboard. */
@@ -194,10 +234,44 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
      */
     fun addPages(source: DocumentSource) {
         when (source) {
-            DocumentSource.SCAN,
+            DocumentSource.SCAN -> openCamera()
             DocumentSource.GALLERY,
             DocumentSource.PDF -> showToast(R.string.coming_in_later_version)
         }
+    }
+
+    /**
+     * Opens the camera over the editor (design M2), for a new series of pages; the access to the
+     * camera is asked then, at the first scan.
+     */
+    fun openCamera() {
+        cameraTitle.value = binding.EnterTitle.text?.toString().orEmpty()
+        cameraModel.open()
+    }
+
+    /** Closes the camera: the pages taken are already in the document (Q1). */
+    fun closeCamera() = cameraModel.close()
+
+    /**
+     * "Finish" of the camera, with the pages taken since it opened, in order ([pageIds], each with
+     * the frame found on its photo in its settings): the camera closes. The review of these pages
+     * (design M4, sous-étape 11) starts from here.
+     */
+    fun finishScan(pageIds: List<String>) {
+        closeCamera()
+    }
+
+    private fun showCamera(open: Boolean) {
+        if (!::cameraView.isInitialized) return
+        cameraView.isVisible = open
+        cameraBack.isEnabled = open
+        window.setLightStatusAndNavBar(
+            when {
+                open -> false
+                openedPage.value != null -> !isNightMode()
+                else -> colorInt.isLightColor()
+            }
+        )
     }
 
     /**
@@ -335,6 +409,46 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                     elevation = 24.dp.toFloat()
                 }
         binding.root.addView(pageViewer, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        cameraView =
+            ComposeView(this).apply {
+                setViewCompositionStrategy(
+                    ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                )
+                // Always dark, whatever the theme (design M2)
+                setContent { AppTheme(systemBars = false, dark = true) { Camera() } }
+                isVisible = false
+                // Over the page opened
+                elevation = 32.dp.toFloat()
+            }
+        binding.root.addView(cameraView, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    @Composable
+    private fun Camera() {
+        val open by cameraModel.isOpen.collectAsState()
+        if (!open) return
+        val pages by noteModel.shownPages.collectAsState()
+        val processing by scanner.processing.collectAsState()
+        val title by cameraTitle.collectAsState()
+        // Every touch stays on the camera, none goes to the editor under it
+        Box(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+            }
+        ) {
+            DocumentCamera(
+                model = cameraModel,
+                camera = scanCamera,
+                noteId = { noteModel.id },
+                title = title.ifBlank { getString(R.string.new_document) },
+                pages = pages,
+                processing = processing,
+                imageOf = ::imageOf,
+                onClose = ::closeCamera,
+                onFinish = ::finishScan,
+                onImport = { addPages(DocumentSource.GALLERY) },
+            )
+        }
     }
 
     private fun composeView(content: @Composable () -> Unit) =

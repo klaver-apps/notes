@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.min
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
+import com.klaver.commons.compose.theme.ardoise.LocalReduceMotion
 import com.klaver.notes.R
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
@@ -425,11 +426,7 @@ private fun PageStatusLine(status: PageStatus, number: Int, ink: DocumentInk) {
                 modifier = Modifier.size(14.dp),
             )
         } else {
-            CircularProgressIndicator(
-                modifier = Modifier.size(11.dp),
-                strokeWidth = 2.dp,
-                color = ArdoiseTheme.colors.accent,
-            )
+            WorkIndicator(Modifier.size(11.dp))
         }
         Text(
             stringResource(
@@ -619,5 +616,28 @@ fun RecognizedTextSection(
                 }
             }
         }
+    }
+}
+
+/**
+ * The small wheel of a page being worked on ("processing…", "reading the text", design M10): it
+ * turns, unless the animations of the phone are off ("Remove animations"), where it stands still.
+ */
+@Composable
+fun WorkIndicator(modifier: Modifier = Modifier) {
+    if (LocalReduceMotion.current) {
+        CircularProgressIndicator(
+            progress = { 0.75f },
+            modifier = modifier,
+            strokeWidth = 2.dp,
+            color = ArdoiseTheme.colors.accent,
+            trackColor = Color.Transparent,
+        )
+    } else {
+        CircularProgressIndicator(
+            modifier = modifier,
+            strokeWidth = 2.dp,
+            color = ArdoiseTheme.colors.accent,
+        )
     }
 }
