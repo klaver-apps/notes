@@ -53,6 +53,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -125,6 +126,10 @@ fun interface PageImages {
  */
 @Composable
 fun rememberPageBitmap(file: File?, maxSide: Int): ImageBitmap? {
+    // A preview (and the images of the tests) can't wait for another thread
+    if (LocalInspectionMode.current) {
+        return remember(file?.path, maxSide) { file?.let { decodePage(it, maxSide) } }
+    }
     val bitmap by
         produceState<ImageBitmap?>(null, file?.path, maxSide) {
             value = file?.let { withContext(Dispatchers.IO) { decodePage(it, maxSide) } }

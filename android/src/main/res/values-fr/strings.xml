@@ -477,6 +477,25 @@
     <string name="camera_allow">Autoriser l’accès</string>
     <string name="camera_open_settings">Ouvrir les réglages</string>
     <string name="camera_import_instead">Importer des images à la place</string>
+    <!-- Documents (feat/document-scanning, sous-étape 11) : recadrage, revue du scan, modes de couleur -->
+    <string name="rotate">Pivoter</string>
+    <string name="rotate_left_description">Pivoter à gauche</string>
+    <string name="rotate_right_description">Pivoter à droite</string>
+    <string name="crop_title">Recadrer la page %1$d</string>
+    <string name="crop_detect">Détecter</string>
+    <string name="crop_whole_image">Image entière</string>
+    <string name="crop_no_page_found">Aucune page trouvée sur la photo</string>
+    <string name="color_mode">Mode de couleur</string>
+    <string name="color_mode_auto">Auto</string>
+    <string name="color_mode_color">Couleur</string>
+    <string name="color_mode_gray">Gris</string>
+    <string name="color_mode_black_and_white">N&amp;B</string>
+    <string name="scan_again">Scanner encore</string>
+    <string name="scan_done">Terminé</string>
+    <string name="choose_page">Choisir la page</string>
+    <string name="page_still_processing">Cette page est encore en traitement</string>
+    <string name="page_original_missing">La photo de cette page n’est pas encore sur ce téléphone</string>
+    <string name="page_rework_failed">La page n’a pas pu être retravaillée</string>
     <string name="show_as_list">Affichage en liste</string>
     <string name="show_as_grid">Affichage en grille</string>
     <plurals name="notes_selected">

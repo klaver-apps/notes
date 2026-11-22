@@ -4,16 +4,11 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import org.assertj.core.api.Assertions.assertThat
 import org.fairscan.imageprocessing.ImageEncoding
-import org.fairscan.imageprocessing.Mask
 import org.fairscan.imageprocessing.decodeJpegOrPng
 import org.fairscan.imageprocessing.encodeJpeg
 import org.junit.BeforeClass
 import org.junit.Test
-import org.opencv.core.CvType
 import org.opencv.core.Mat
-import org.opencv.core.MatOfPoint
-import org.opencv.core.Point
-import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 
 /**
@@ -29,55 +24,11 @@ class PageCaptureTest {
         fun load() {
             OpenCvTestLibrary.load()
         }
-
-        private const val WIDTH = 1200
-        private const val HEIGHT = 900
-
-        /** The corners of the sheet on the photo, from 0 to 1: a portrait page, a little turned. */
-        private val SHEET =
-            listOf(
-                Point(0.36, 0.08),
-                Point(0.68, 0.11),
-                Point(0.66, 0.92),
-                Point(0.33, 0.89),
-            )
-    }
-
-    /** A photo as a sensor gives it (landscape): a white sheet with lines on a brown floor. */
-    private fun photo(): Mat {
-        val image = Mat(HEIGHT, WIDTH, CvType.CV_8UC3, Scalar(40.0, 70.0, 110.0))
-        val corners = SHEET.map { Point(it.x * WIDTH, it.y * HEIGHT) }
-        Imgproc.fillConvexPoly(
-            image,
-            MatOfPoint(*corners.toTypedArray()),
-            Scalar(235.0, 238.0, 240.0),
-        )
-        for (line in 0 until 20) {
-            val y = HEIGHT * (0.2 + line * 0.03)
-            Imgproc.line(
-                image,
-                Point(WIDTH * 0.42, y),
-                Point(WIDTH * 0.6, y + 4),
-                Scalar(50.0, 50.0, 50.0),
-                3,
-            )
-        }
-        return image
-    }
-
-    /** The mask the segmentation gives of [photo]: the sheet, at the size of the model. */
-    private class SheetMask(override val width: Int = 256, override val height: Int = 256) : Mask {
-        override fun toMat(): Mat {
-            val mat = Mat(height, width, CvType.CV_8UC1, Scalar(0.0))
-            val corners = SHEET.map { Point(it.x * width, it.y * height) }
-            Imgproc.fillConvexPoly(mat, MatOfPoint(*corners.toTypedArray()), Scalar(255.0))
-            return mat
-        }
     }
 
     @Test
     fun thePageIsFoundStraightenedAndTurned() {
-        val page = processCapture(photo(), SheetMask(), rotationDegrees = 90)
+        val page = processCapture(sheetPhoto(), SheetMask(), rotationDegrees = 90)
 
         val quad = requireNotNull(page.quad)
         val found = listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft)
@@ -96,18 +47,18 @@ class PageCaptureTest {
 
     @Test
     fun withoutAFrameThePageIsTheWholePhotoTurned() {
-        val page = processCapture(photo(), mask = null, rotationDegrees = 90)
+        val page = processCapture(sheetPhoto(), mask = null, rotationDegrees = 90)
 
         assertThat(page.quad).isNull()
         val image = decodeJpegOrPng(page.page.bytes)
-        assertThat(image.width()).isEqualTo(HEIGHT)
-        assertThat(image.height()).isEqualTo(WIDTH)
+        assertThat(image.width()).isEqualTo(PHOTO_HEIGHT)
+        assertThat(image.height()).isEqualTo(PHOTO_WIDTH)
     }
 
     @Test
     fun theHighQualityKeepsAtMostFourMillionPixels() {
         val large = Mat()
-        Imgproc.resize(photo(), large, org.opencv.core.Size(4000.0, 3000.0))
+        Imgproc.resize(sheetPhoto(), large, org.opencv.core.Size(4000.0, 3000.0))
 
         val page = processCapture(large, mask = null, rotationDegrees = 0)
 
@@ -120,13 +71,14 @@ class PageCaptureTest {
     fun theOrientationOfTheExifIsIgnored() {
         // A photo of the camera that says "turn by 90°" in its EXIF: the rotation of the page
         // already counts it, decoded with it the page would be turned twice
-        val jpeg = withExifOrientation(encodeJpeg(photo(), 90), orientation = 6)
-        assertThat(decodeJpegOrPng(jpeg).width()).isEqualTo(HEIGHT) // what OpenCV does by default
+        val jpeg = withExifOrientation(encodeJpeg(sheetPhoto(), 90), orientation = 6)
+        assertThat(decodeJpegOrPng(jpeg).width())
+            .isEqualTo(PHOTO_HEIGHT) // what OpenCV does by default
 
         val decoded = decodeOriginal(jpeg)
 
-        assertThat(decoded.width()).isEqualTo(WIDTH)
-        assertThat(decoded.height()).isEqualTo(HEIGHT)
+        assertThat(decoded.width()).isEqualTo(PHOTO_WIDTH)
+        assertThat(decoded.height()).isEqualTo(PHOTO_HEIGHT)
     }
 
     /** [jpeg] with an EXIF segment that holds only its orientation (1 to 8). */

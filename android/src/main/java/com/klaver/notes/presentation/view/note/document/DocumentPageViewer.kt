@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,7 +29,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -35,15 +40,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.klaver.commons.R as CommonsR
+import com.klaver.commons.compose.components.ardoise.ArdoiseSegmentedControl
 import com.klaver.commons.compose.components.ardoise.ardoiseTopAppBarColors
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
 import java.text.DateFormat
@@ -53,8 +62,8 @@ import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
 
 /**
- * What the page viewer (design M5 D) asks of the editor. The tools that work a page again
- * (rotation, crop, colour) are those of sous-étape 11.
+ * What the page viewer (design M5 D) and the review of the scan (M4 A) ask of the editor. The tools
+ * that work a page again from its photo (rotation, crop, colour mode) are those of sous-étape 11.
  */
 interface PageViewerActions {
     fun close()
@@ -65,7 +74,8 @@ interface PageViewerActions {
 
     fun crop(page: NotePage)
 
-    fun changeColor(page: NotePage)
+    /** Works [page] again in the colour mode [mode] (`null`: automatic). */
+    fun setColorMode(page: NotePage, mode: PageColorMode?)
 
     fun delete(page: NotePage)
 
@@ -86,6 +96,7 @@ fun DocumentPageViewer(
     startPageId: String,
     images: PageImages,
     actions: PageViewerActions,
+    work: Map<String, PageWork> = emptyMap(),
 ) {
     if (pages.isEmpty()) return
     val start = pages.indexOfFirst { it.id == startPageId }.coerceAtLeast(0)
@@ -140,15 +151,24 @@ fun DocumentPageViewer(
             key = { pages[it].id },
             modifier = Modifier.weight(1f).fillMaxWidth().background(colors.surface),
         ) { index ->
-            ZoomablePage(pages[index], images, ink)
+            ZoomablePage(pages[index], images, ink, working = work[pages[index].id] != null)
         }
         PageTools(current, actions)
         PageTextPanel(current, texts, actions)
     }
 }
 
+/**
+ * A page in large, zoomed with two fingers; [working]: the phone works on it (processed, worked
+ * again, its text read), a wheel in its corner.
+ */
 @Composable
-private fun ZoomablePage(page: NotePage, images: PageImages, ink: DocumentInk) {
+internal fun ZoomablePage(
+    page: NotePage,
+    images: PageImages,
+    ink: DocumentInk,
+    working: Boolean = false,
+) {
     BoxWithConstraints(
         Modifier.fillMaxSize().padding(ArdoiseTheme.spacing.s4),
         contentAlignment = Alignment.Center,
@@ -178,35 +198,110 @@ private fun ZoomablePage(page: NotePage, images: PageImages, ink: DocumentInk) {
                         scrollGesturePropagation = ScrollGesturePropagation.NotZoomed,
                     ),
         )
+        if (working) {
+            WorkIndicator(
+                Modifier.align(Alignment.TopEnd)
+                    .padding(ArdoiseTheme.spacing.s2)
+                    .background(ArdoiseTheme.colors.surfaceRaised, CircleShape)
+                    .padding(6.dp)
+                    .size(18.dp)
+            )
+        }
     }
 }
 
+/** The colour modes of a page, in the order of their choice: automatic first. */
+private val COLOR_MODES: List<PageColorMode?> =
+    listOf(null, PageColorMode.COLOR, PageColorMode.GRAYSCALE, PageColorMode.BLACK_AND_WHITE)
+
+/**
+ * The tools of a page (design M5 D, M4 A): left, right, crop, colour, delete. "Colour" shows the
+ * choice of the colour mode under them (automatic, colour, gray, black and white), the mode of the
+ * page chosen; it stays open to compare, until "Colour" is touched again or the page changes
+ * ([colorModesShown]: open at first).
+ */
 @Composable
-private fun PageTools(page: NotePage, actions: PageViewerActions) {
+internal fun PageTools(
+    page: NotePage,
+    actions: PageViewerActions,
+    modifier: Modifier = Modifier,
+    colorModesShown: Boolean = false,
+) {
     // An imported PDF is kept as it is (D4, Q5): turned, cropped, coloured never
     val image = page.kind == NotePageKind.IMAGE
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-    ) {
-        Tool(R.drawable.rotate_left, R.string.rotate_left, image) { actions.rotate(page, false) }
-        Tool(R.drawable.rotate_right, R.string.rotate_right, image) { actions.rotate(page, true) }
-        Tool(R.drawable.crop, R.string.crop_page, image) { actions.crop(page) }
-        Tool(R.drawable.auto_fix, R.string.page_color, image) { actions.changeColor(page) }
-        Tool(R.drawable.delete, CommonsR.string.delete, true) { actions.delete(page) }
+    var colors by remember(page.id) { mutableStateOf(colorModesShown) }
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+        ) {
+            PageTool(R.drawable.rotate_left, R.string.rotate_left, enabled = image) {
+                actions.rotate(page, false)
+            }
+            PageTool(R.drawable.rotate_right, R.string.rotate_right, enabled = image) {
+                actions.rotate(page, true)
+            }
+            PageTool(R.drawable.crop, R.string.crop_page, enabled = image) { actions.crop(page) }
+            PageTool(R.drawable.auto_fix, R.string.page_color, enabled = image, selected = colors) {
+                colors = !colors
+            }
+            PageTool(R.drawable.delete, CommonsR.string.delete) { actions.delete(page) }
+        }
+        if (colors && image) {
+            val labels =
+                listOf(
+                    stringResource(R.string.color_mode_auto),
+                    stringResource(R.string.color_mode_color),
+                    stringResource(R.string.color_mode_gray),
+                    stringResource(R.string.color_mode_black_and_white),
+                )
+            ArdoiseSegmentedControl(
+                options = labels,
+                selectedIndex = COLOR_MODES.indexOf(page.settings?.colorMode).coerceAtLeast(0),
+                onSelect = { actions.setColorMode(page, COLOR_MODES[it]) },
+                label = stringResource(R.string.color_mode),
+                modifier =
+                    Modifier.padding(
+                        horizontal = ArdoiseTheme.spacing.screen,
+                        vertical = ArdoiseTheme.spacing.s1,
+                    ),
+            )
+        }
     }
 }
 
+/**
+ * A tool of a page: its icon over its label. [description] tells it apart when two tools have the
+ * same label (the rotations of the crop); [working] shows a wheel in place of the icon.
+ */
 @Composable
-private fun Tool(icon: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled) {
+internal fun PageTool(
+    icon: Int,
+    label: Int,
+    enabled: Boolean = true,
+    description: Int? = null,
+    selected: Boolean = false,
+    working: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val text = stringResource(label)
+    val said = description?.let { stringResource(it) }
+    TextButton(
+        onClick = onClick,
+        enabled = enabled && !working,
+        colors =
+            if (selected) {
+                ButtonDefaults.textButtonColors(containerColor = ArdoiseTheme.colors.accentSoft)
+            } else ButtonDefaults.textButtonColors(),
+        modifier = if (said != null) Modifier.semantics { contentDescription = said } else Modifier,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(icon), contentDescription = null)
-            Text(
-                stringResource(label),
-                style = ArdoiseTheme.textStyles.caption,
-                fontWeight = FontWeight.SemiBold,
-            )
+            if (working) {
+                WorkIndicator(Modifier.size(24.dp).padding(2.dp))
+            } else {
+                Icon(painterResource(icon), contentDescription = null)
+            }
+            Text(text, style = ArdoiseTheme.textStyles.caption, fontWeight = FontWeight.SemiBold)
         }
     }
 }

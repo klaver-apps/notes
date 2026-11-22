@@ -20,6 +20,7 @@ cette page à jour.
 | 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
 | 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) disent « Arrive dans une prochaine version » jusqu'à 11 et 13. |
 | 10 Caméra  | Android : « Scanner » ouvre la caméra sur l'éditeur (M2 C, toujours sombre) : aperçu CameraX, cadre de la page trouvé par la segmentation (LiteRT) et stabilisé, « Page détectée », déclencheur, torche, bande des pages prises, « Terminer · N » ; `CAMERA` demandée à l'ouverture de la caméra, refus selon M11. Chaque photo est une page du document dès qu'elle est prise (Q1), traitée en fond (« traitement… »), en haute qualité. La revue (M4) et le recadrage viennent en 11. |
+| 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
 
 ## Build Android (sous-étape 02)
 
@@ -480,8 +481,8 @@ export JAVA_HOME=~/android-studio/jbr
 ### Page ouverte (M5 D) et texte reconnu
 
 - « Page 2 sur 4 », la page (zoom à deux doigts, `zoomable`, page suivante d'un glissement, `HorizontalPager`), « partager »
-  l'image de la page, les outils Gauche, Droite, Recadrer, Couleur (11 : `rotate`, `crop`, `changeColor` de
-  `PageViewerActions`) et Supprimer (confirmé), puis le panneau « Texte reconnu » (copiable, « Copier », langues et date de la
+  l'image de la page, les outils Gauche, Droite, Recadrer, Couleur (11 : `rotate`, `crop`, `setColorMode` de
+  `PageViewerActions`, `PageTools`, les mêmes que dans la revue) et Supprimer (confirmé), puis le panneau « Texte reconnu » (copiable, « Copier », langues et date de la
   lecture ; « Texte du PDF » pour un PDF). Retour ferme la page.
 - **Texte reconnu des pages** (M5 B, sous le texte) : replié, le nombre de pages lues et les langues (codes de Tesseract
   traduits par `languageNames`) ; déplié, le texte de chaque page (« Page 3 »), en lecture seule et sélectionnable (Q4).
@@ -494,8 +495,8 @@ export JAVA_HOME=~/android-studio/jbr
 - `EditDocumentActivity.addPages(source: DocumentSource)` : feuille « Ajouter des pages », zone « Aucune page », et la source
   d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). `SCAN` ouvre la caméra depuis 10 ;
   `GALLERY` et `PDF` disent « Arrive dans une prochaine version de Notes » jusqu'à 13.
-- `changePages { … }` pour écrire les pages, `setPageWork` pour les indicateurs, `rotate` / `crop` / `changeColor` pour le
-  retravail (11).
+- `changePages { … }` pour écrire les pages, `setPageWork` pour les indicateurs, `rotate` / `crop` / `setColorMode`
+  pour le retravail (faits en 11 : « Recadrage et revue sur Android »).
 - **Sauvegarde « en quittant une note » (relevé de 07)** : pas de sauvegarde à chaque page ajoutée (un scan de 20 pages en
   lancerait 20). En quittant l'éditeur, `checkSave` lance de toute façon la sauvegarde partielle (`checkBackupOnSave`, même sans
   changement du texte), qui prend les fichiers des pages qui lui manquent (`toBackupFiles`).
@@ -619,17 +620,9 @@ d'origine (le PC en 19 non plus). La bande de la caméra montre une page en trai
 
 ### Passage vers 11 (recadrage, revue)
 
-- `EditDocumentActivity.finishScan(pageIds)` : les pages prises depuis l'ouverture de la caméra, dans l'ordre ; c'est là que
-  11 ouvre la revue M4 (« Terminé » ferme la revue et montre le document). Une page de `pageIds` peut encore être en
-  traitement (`DocumentScanner.processing`) : la revue l'attend ou montre sa photo.
-- Chaque page a dans ses `settings` le cadre trouvé sur sa photo (`quad`, `null` : photo entière), sa rotation, son
-  `autoColorMode` et ses mesures optiques : le recadrage de 11 part de là. Conversions `PageQuad` ↔ `Quad`,
-  `PageColorMode` ↔ `ColorMode`, `opticalMeasures()` : `PageSettingsConversions.kt`.
-- Recalcul d'une page : à faire en 11 dans `:scan-core` (à côté de `processCapture`, même décodage `decodeOriginal`, même
-  `encodePage`, en `ScanQuality.HIGH`) pour que le PC (19) fasse la même page, puis `DocumentPages.replaceProcessed`. Une
-  page encore en traitement ne doit pas être retravaillée (`finishProcessing` ne pose pas son fichier sur une page qui en a
-  déjà un).
-- « Scanner encore » de M4 : `openCamera()`.
+Fait en 11 : voir « Recadrage et revue sur Android ». `finishScan(pageIds)` ouvre la revue sur la première page prise ;
+chaque page a dans ses `settings` le cadre trouvé sur sa photo (`quad`, `null` : aucun cadre trouvé), sa rotation, son
+`autoColorMode` et ses mesures optiques (conversions : `PageSettingsConversions.kt`).
 
 ### Tests
 
@@ -656,6 +649,100 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   l'éditeur (ouverte, arrêtée puis reprise avec la torche, déclencheur pressé par UI Automator, page ajoutée puis traitée,
   « Terminer »). La photo est ce qu'il y a devant le téléphone : elle reste dans l'app, personne ne la regarde, et les
   données de l'app sont effacées après le test.
+
+## Recadrage et revue sur Android (sous-étape 11)
+
+> Dans le code depuis la sous-étape 11. Design : M3 B (recadrage), M4 A (revue), Q1 (pas de reprise), Q3 (les mêmes outils
+> à la fin du scan et dans l'éditeur). Code : `:scan-core` `com.klaver.notes.scancore.PageRework.kt` (`reworkPage`,
+> `detectPage`, `WHOLE_IMAGE`) ; Android `data/document/scan/` (`DocumentScanner.rework` et `detect`, `ReworkResult`,
+> `PageReworker` et `OpenCvPageReworker` dans `ScanEngine.kt`, `Rotation.kt`), `DocumentPages.reworkProcessed`,
+> `presentation/view/note/document/` (`ScanReview.kt`, `PageTools` et `PageTool` dans `DocumentPageViewer.kt`, `crop/`),
+> `EditDocumentActivity` (`openReview`, `closeReview`, `rotate`, `setColorMode`, `crop`, `applyCrop`, `detectPage`,
+> `closeCrop`). Repris de FairScan (en-têtes gardés, adaptations dites en tête de chaque fichier) : `CropScreen`,
+> `CropScreenState`, `QuadEditingHandler`, `QuadOverlay`, `MagnifyingGlass`, `QuadCoordinateUtils`, `Rotation`, et
+> `processedImage` (`ImageProcessor.kt`) pour `reworkPage`.
+
+### Flux
+
+1. « Terminer · N » de la caméra appelle `finishScan(pageIds)` : la caméra se ferme et la **revue** (M4 A) s'ouvre sur la
+   première page prise, par-dessus l'éditeur, dans sa fenêtre (`ComposeView`, au-dessus de la page ouverte ; thème de
+   l'app). Sans photo, la caméra se ferme seulement.
+2. Revue : titre du document (« Nouveau document » sans titre), « 2 / 3 » (numéros du document : un PDF compte toutes ses
+   pages), la page en grand (zoom, glisser vers la suivante), « N · traitement… » et une roue tant qu'elle est traitée,
+   les outils (`PageTools`), la bande de **toutes** les pages du document (toucher : choisir ; appui long puis glisser :
+   l'ordre, écrit au lâcher par `DocumentPages.move` ; tuile « + » : la feuille « Ajouter des pages »), puis « Scanner
+   encore » (`openCamera`, la caméra par-dessus la revue ; « Terminer » rouvre la revue sur les nouvelles pages) et
+   « Terminé » (ou ×, ou Retour) qui ferme la revue sur le document : les pages y sont déjà (Q1), rien à enregistrer.
+3. Outils, les mêmes dans la revue et sur la page ouverte de l'éditeur (Q3, M5 D) : Gauche et Droite (un quart de tour),
+   Recadrer, Couleur (montre sous les outils le choix Auto | Couleur | Gris | N&B, `ArdoiseSegmentedControl` de Commons,
+   le mode de la page choisi ; reste ouvert pour comparer jusqu'à un nouveau toucher ou un changement de page),
+   Supprimer (confirmé). Un PDF importé n'a que Supprimer (Q5).
+4. **Recadrage** (M3 B), toujours sombre, par-dessus la revue et la page ouverte : la photo d'origine (réduite à 2048 px,
+   décodée sans son EXIF, comme `decodeOriginal`) tournée comme la page, le cadre, des poignées aux quatre coins et au
+   **milieu des bords** (un bord se tire en entier, perpendiculairement à lui-même ; un coin passe avant un milieu
+   proche), la **loupe** fixe dans le coin diagonalement opposé au doigt (réticule, cadre dedans ; elle reste une seconde
+   après le lâcher, comme FairScan). Outils : Pivoter à gauche et à droite (la photo et le cadre tournent), Détecter
+   (segmentation LiteRT puis `detectPage` ; « Aucune page trouvée sur la photo » sinon), Image entière. « Annuler » (ou ×,
+   ou Retour) ne change rien ; « Appliquer » refait la page si le cadre ou la rotation a changé. Une page qui attend son
+   premier traitement ne s'ouvre pas au recadrage (« Cette page est encore en traitement » : son cadre n'est pas encore
+   trouvé).
+
+### Une page refaite depuis sa photo
+
+- **Toujours depuis l'original**, jamais depuis la page traitée : `DocumentScanner.rework(noteId, pageId, change)` lit la
+  page dans la base, applique `change` à ses `settings` (une image gardée telle quelle part de `PageSettings()`), refait
+  la page (`PageReworker`, OpenCV : `reworkPage` de `:scan-core`, `ScanQuality.HIGH`, D31), écrit le nouveau fichier
+  sous un nom neuf (journal du scan, comme une photo) puis `DocumentPages.reworkProcessed` : **seulement si la page est
+  encore celle qui a été lue** (même `processed`, mêmes `settings`), sinon le fichier est supprimé et tout recommence
+  depuis la page telle qu'elle est maintenant (reçue d'un autre appareil entre-temps), trois fois au plus. L'ancien
+  fichier traité est supprimé par `DocumentPages` (sauf s'il est encore nommé).
+- **Une à la fois, dans l'ordre demandé**, dans la portée du scanner (elle continue si l'éditeur se ferme) : deux
+  « Droite » de suite font un demi-tour, chacune partant de la page écrite par la précédente. Une photo qui attend son
+  premier traitement est traitée d'abord, puis changée. Pendant le travail, la page est dans `DocumentScanner.processing`
+  (« traitement… » sous la page, roue sur la page en grand).
+- Résultat (`ReworkResult`) : `DONE` (l'éditeur montre la page), `UNCHANGED` (mêmes réglages), `GONE` (page ou document
+  disparu, ou PDF), `NO_ORIGINAL` (« La photo de cette page n'est pas encore sur ce téléphone » : pas encore reçue par la
+  synchro), `FAILED` (« La page n'a pas pu être retravaillée », journalisé sans contenu).
+- **Règle de `reworkPage`** (la même sur le PC en 19) : cadre `quad` sur la photo avant rotation, `null` = aucun cadre ;
+  mode = `colorMode` du réglage, sinon `autoColorMode`. Sans cadre **et** sans mode choisi, la page est la photo entière
+  réduite et tournée, sans amélioration : exactement ce que `processCapture` donne sans cadre (test : mêmes octets). Avec
+  un mode choisi, ou un cadre (« Image entière » écrit le cadre de toute la photo, `WHOLE_IMAGE`), la page passe par
+  `extractDocument` et l'amélioration de ce mode. Mêmes réglages que la caméra = même page (`PageReworkTest`). Le
+  recadrage d'une page sans cadre qui n'est que tournée garde `quad = null` (`PageCrop.change`).
+- **Texte reconnu (12)** : rien à appeler. Le texte reste (la recherche trouve toujours la page) et la page est « à
+  refaire » d'elle-même : son empreinte (`processed`) a changé (`NotePage.needsText`). 12 relit les pages dont
+  `needsText` est vrai (« N · texte à refaire » s'affiche d'ici là sous une page qui avait un texte).
+- Les réglages changés sont synchronisés avec la page (`processed` et `settings` vont ensemble, voir « Fusion des
+  pages »).
+
+### Reprise d'un scan
+
+Aucune (Q1) : chaque photo est une page du document dès qu'elle est prise (10). Pas d'écran `ResumeScanScreen`.
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew :scan-core:test --tests '*PageReworkTest*' --tests '*PageCaptureTest*'   # la page refaite, commune aux deux apps
+./gradlew testDebugUnitTest --tests '*DocumentScannerTest*' --tests '*DocumentReviewTest*' \
+  --tests '*document.crop.*' --tests '*RotationTest*' --tests '*ScanReviewScreenshotTest*' \
+  --tests '*CropScreenScreenshotTest*'
+./gradlew recordRoborazziDebug --tests '*ScanReviewScreenshotTest*' --tests '*CropScreenScreenshotTest*'   # (verify…)
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.scan.DocumentReworkInstrumentedTest
+```
+
+- Tests repris de FairScan : `EditPageScreenStateTest` (les deux tests des bords tiennent de nouveau un bord, FairScan les
+  avait retirés), `QuadEditingHandlerTest` (et les milieux des bords), `QuadCoordinateUtilsTest`, `MagnifyingGlassTest`
+  (placement dans le coin opposé au lieu d'au-dessus du doigt), `RotationTest`.
+- `DocumentReviewTest` (Robolectric, un seul éditeur pour toute l'histoire : un éditeur reste en mémoire jusqu'à la fin de
+  la JVM) ; les images (`ScanReviewScreenshotTest`, `CropScreenScreenshotTest`) composent les écrans seuls.
+- `rememberPageBitmap` décode tout de suite en mode inspection (`LocalInspectionMode`, aperçus et images des tests) : un
+  autre fil ne finirait pas avant la capture.
+- `DocumentReworkInstrumentedTest` (Pixel 7, déverrouillé ; sans caméra) : OpenCV et LiteRT réels sur une photo de
+  référence de FairScan (page refaite à l'identique, tournée, en N&B, « Détecter » ; environ 150 ms par page refaite,
+  220 ms pour « Détecter »), puis la revue et le recadrage dans l'éditeur, une photo de référence ajoutée comme la caméra
+  l'ajoute.
 
 ## Synchronisation des documents (sous-étape 06)
 

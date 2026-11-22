@@ -3,7 +3,10 @@ package com.klaver.notes.data.document.scan
 import android.graphics.Bitmap
 import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.scancore.decodeOriginal
+import com.klaver.notes.scancore.detectPage
 import com.klaver.notes.scancore.processCapture
+import com.klaver.notes.scancore.reworkPage
+import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
 import org.fairscan.imageprocessing.ImageSize
 import org.fairscan.imageprocessing.Mask
@@ -51,6 +54,21 @@ fun interface CaptureProcessor {
      * the size and the optical measures of the shot. Long: never on the main thread.
      */
     suspend fun process(original: ByteArray, settings: PageSettings): ProcessedCapture
+}
+
+/**
+ * Works a page again from its photo (sous-étape 11): its crop, its rotation or its colour mode
+ * changed; and finds the page on a photo ("Detect" of the crop).
+ */
+interface PageReworker {
+    /**
+     * The page of the photo [original] (the bytes of its file) made from [settings], the same page
+     * the camera makes from them (`reworkPage` of `:scan-core`). Long: never on the main thread.
+     */
+    suspend fun rework(original: ByteArray, settings: PageSettings): ProcessedCapture
+
+    /** The frame of the page found on the photo [original], `null` when there is none. */
+    suspend fun detect(original: ByteArray): PageQuad?
 }
 
 /** OpenCV Android, loaded once from the APK. */
@@ -109,32 +127,74 @@ class OpenCvCaptureProcessor(private val segmenter: PageSegmenter) : CaptureProc
         }
     }
 
-    /**
-     * [photo] (BGR) reduced for the segmentation, whose model reads a small image: a photo of 12
-     * million pixels is not copied whole into a bitmap.
-     */
-    private fun reduced(photo: Mat): Bitmap {
-        val scale = minOf(1.0, SEGMENTATION_SIDE.toDouble() / maxOf(photo.width(), photo.height()))
-        val small = Mat()
-        Imgproc.resize(
-            photo,
-            small,
-            Size(photo.width() * scale, photo.height() * scale),
-            0.0,
-            0.0,
-            Imgproc.INTER_AREA,
-        )
-        val rgba = Mat()
-        Imgproc.cvtColor(small, rgba, Imgproc.COLOR_BGR2RGBA)
-        small.release()
-        val bitmap = Bitmap.createBitmap(rgba.width(), rgba.height(), Bitmap.Config.ARGB_8888)
-        Utils.matToBitmap(rgba, bitmap)
-        rgba.release()
-        return bitmap
-    }
-
     companion object {
         /** The longer side of the image given to the segmentation (its model reads less). */
         private const val SEGMENTATION_SIDE = 1024
+
+        /**
+         * [photo] (BGR) reduced for the segmentation, whose model reads a small image: a photo of
+         * 12 million pixels is not copied whole into a bitmap.
+         */
+        internal fun reduced(photo: Mat): Bitmap {
+            val scale =
+                minOf(1.0, SEGMENTATION_SIDE.toDouble() / maxOf(photo.width(), photo.height()))
+            val small = Mat()
+            Imgproc.resize(
+                photo,
+                small,
+                Size(photo.width() * scale, photo.height() * scale),
+                0.0,
+                0.0,
+                Imgproc.INTER_AREA,
+            )
+            val rgba = Mat()
+            Imgproc.cvtColor(small, rgba, Imgproc.COLOR_BGR2RGBA)
+            small.release()
+            val bitmap = Bitmap.createBitmap(rgba.width(), rgba.height(), Bitmap.Config.ARGB_8888)
+            Utils.matToBitmap(rgba, bitmap)
+            rgba.release()
+            return bitmap
+        }
+    }
+}
+
+/**
+ * A page made again from its photo with OpenCV (`reworkPage` of `:scan-core`, the same on the
+ * computer), in high quality (D31); "Detect" segments the photo (LiteRT) as the camera does.
+ */
+class OpenCvPageReworker(private val segmenter: PageSegmenter) : PageReworker {
+    override suspend fun rework(original: ByteArray, settings: PageSettings): ProcessedCapture {
+        ScanNatives.load()
+        val photo = decodeOriginal(original)
+        try {
+            val page =
+                reworkPage(
+                    photo,
+                    settings.quad?.toQuad(),
+                    settings.rotation,
+                    settings.colorMode?.toColorMode(),
+                    settings.autoColorMode?.toColorMode(),
+                    ScanQuality.HIGH,
+                    settings.opticalMeasures(),
+                )
+            return ProcessedCapture(
+                page.bytes,
+                page.extension,
+                settings.copy(sourceWidth = photo.width(), sourceHeight = photo.height()),
+            )
+        } finally {
+            photo.release()
+        }
+    }
+
+    override suspend fun detect(original: ByteArray): PageQuad? {
+        ScanNatives.load()
+        val photo = decodeOriginal(original)
+        try {
+            val mask = segmenter.segment(OpenCvCaptureProcessor.reduced(photo))
+            return detectPage(mask, photo.width(), photo.height())?.toPageQuad()
+        } finally {
+            photo.release()
+        }
     }
 }
