@@ -32,9 +32,11 @@ import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.PageTextOrigin
 import com.klaver.notes.shared.model.PageTextWrite
 import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.shared.sync.AttachmentKind
@@ -111,15 +113,16 @@ import org.koin.core.component.inject
  * documents will: `document` (a document: `title`, `body`, `pages` = how many pages, 1 by default;
  * each page has a photo of `original-bytes` bytes and a page made from it of `processed-bytes`
  * bytes, made up here, never the same twice; `text` = words read from each page, followed by "page
- * N"; `hidden`, `folder`; answers its `id` and the identities of its `pages`), `page-add` (`id`,
- * `pages`, optional `index`), `page-remove` (`id`, `page` = the identity of a page), `page-move`
- * (`id`, `page`, `index`), `page-rework` (`id`, `page`: the page worked again, a new file turned by
- * `rotation`), `page-read` (`id`, `page`, `text`: what the OCR would write for the page, read from
- * the page as it is now or from the fingerprint `source`; answers `result` = WRITTEN, CHANGED, HELD
- * or MISSING), `page-stale` (`id`, `page`: its text marked to read again) and `search` (`keyword`:
- * the titles of the notes the search of the app finds). `dump` gives, for each note, the files of
- * its pages with their fingerprints (`pageFiles`) and whether each page is to read again
- * (`needsText`).
+ * N"; `pdf` = the pages of an imported PDF of `pdf-bytes` bytes added after them as one entry, with
+ * its text when `text` is given; `hidden`, `folder`; answers its `id` and the identities of its
+ * `pages`), `page-add` (`id`, `pages`, optional `index`), `page-remove` (`id`, `page` = the
+ * identity of a page), `page-move` (`id`, `page`, `index`), `page-rework` (`id`, `page`: the page
+ * worked again, a new file turned by `rotation`), `page-read` (`id`, `page`, `text`: what the OCR
+ * would write for the page, read from the page as it is now or from the fingerprint `source`;
+ * answers `result` = WRITTEN, CHANGED, HELD or MISSING), `page-stale` (`id`, `page`: its text
+ * marked to read again) and `search` (`keyword`: the titles of the notes the search of the app
+ * finds). `dump` gives, for each note, the files of its pages with their fingerprints (`pageFiles`)
+ * and whether each page is to read again (`needsText`).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -204,7 +207,24 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             )
         return when (val command = text("do")) {
             "document" -> {
-                val pages = scan(text("pages")?.toIntOrNull() ?: 1)
+                val scanned = scan(text("pages")?.toIntOrNull() ?: 1)
+                // An imported PDF after the pages scanned: one entry, whatever its pages
+                val pdfPages = text("pdf")?.toIntOrNull() ?: 0
+                val pdf =
+                    if (pdfPages <= 0) null
+                    else
+                        NotePage(
+                            id = UUID.randomUUID().toString().replace("-", ""),
+                            kind = NotePageKind.PDF,
+                            original =
+                                NoteFile(
+                                    madeUpPdf(app, text("pdf-bytes")?.toIntOrNull() ?: 200_000),
+                                    "import.pdf",
+                                    "application/pdf",
+                                ),
+                            pageCount = pdfPages,
+                        )
+                val pages = scanned + listOfNotNull(pdf)
                 val noteId =
                     documents.create(
                         BaseNote(
@@ -231,8 +251,28 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                         )
                     )
                 text("text")?.let { words ->
-                    pages.forEachIndexed { index, page ->
+                    scanned.forEachIndexed { index, page ->
                         read(noteId, page, "$words page ${index + 1}")
+                    }
+                    // The text of the PDF, taken from it when it is imported: one file, a text
+                    // for each of its pages
+                    if (pdf != null) {
+                        documents.writeText(
+                            noteId,
+                            pdf.id,
+                            pdf.fingerprint,
+                            PageTextFile(
+                                engine = "debug-pdf",
+                                timestamp = now,
+                                pages =
+                                    (1..pdfPages).map {
+                                        PageTextContent(
+                                            text = "$words pdf page $it",
+                                            origin = PageTextOrigin.PDF,
+                                        )
+                                    },
+                            ),
+                        )
                     }
                 }
                 buildJsonObject {
@@ -702,6 +742,20 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         return name
     }
 
+    /**
+     * A PDF made up, of [size] bytes that are never the same twice, among the files of the app;
+     * returns its name. It starts as a PDF does and is nothing a reader opens.
+     */
+    private suspend fun madeUpPdf(app: ContextWrapper, size: Int): String {
+        val name = "${UUID.randomUUID()}.pdf"
+        val content = ByteArray(size.coerceAtLeast(PDF_START.size))
+        Random.nextBytes(content)
+        PDF_START.copyInto(content)
+        File(app.getCurrentFilesDirectory(), name).writeBytes(content)
+        AttachmentHashes.of(app, SUBFOLDER_FILES, name)
+        return name
+    }
+
     /** The file [name] of `files/sync-debug/`, a plain name only ([SyncDebugFiles]). */
     private fun debugFile(app: ContextWrapper, name: String): File =
         SyncDebugFiles.resolve(File(app.filesDir, DIRECTORY).apply { mkdirs() }, name)
@@ -735,5 +789,6 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         const val SYNC_TIMEOUT_MILLIS = 60_000L
         const val DEFAULT_TONE_HZ = 440.0
         val JPEG_START = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
+        val PDF_START = "%PDF-1.4\n".toByteArray()
     }
 }

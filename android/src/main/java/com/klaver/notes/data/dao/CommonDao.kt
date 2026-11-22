@@ -66,7 +66,7 @@ abstract class CommonDao(private val database: NotesDatabase) {
                 if (note.type == Type.NOTE && note.body.length > MAX_BODY_CHAR_LENGTH) {
                     NoteSplitUtils.splitAndInsertForImport(note, dao)
                 } else {
-                    dao.insert(note.copy(id = 0))
+                    dao.insert(note.withDocumentTextWithinLimit().copy(id = 0))
                 }
                 insertedCount++
             } else {
@@ -133,7 +133,8 @@ abstract class CommonDao(private val database: NotesDatabase) {
                     if (original.type == Type.NOTE && original.body.length > MAX_BODY_CHAR_LENGTH) {
                         NoteSplitUtils.splitAndInsertForImport(original, baseNoteDao)
                     } else {
-                        val newId = baseNoteDao.insert(original.copy(id = 0))
+                        val newId =
+                            baseNoteDao.insert(original.withDocumentTextWithinLimit().copy(id = 0))
                         syncIds.getOrNull(i)?.let { syncDao.adoptNoteSyncId(newId, it) }
                         Pair(newId, listOf(Pair(newId, original.spans)))
                     }
@@ -194,5 +195,21 @@ abstract class CommonDao(private val database: NotesDatabase) {
             duplicates = duplicates,
             corruptedNotes = corrupted,
         )
+    }
+
+    /**
+     * A document whose text is longer than the app keeps ([MAX_BODY_CHAR_LENGTH]) is never split as
+     * a note is (its pages would go to one part only): its text is cut there, as the editors cut a
+     * text typed or pasted and as the text of any note read from a backup is cut (`readBaseNotes`).
+     * A row with a longer text could no longer be read. Neither app writes such a text.
+     */
+    private fun BaseNote.withDocumentTextWithinLimit(): BaseNote {
+        if (type != Type.DOCUMENT || body.length <= MAX_BODY_CHAR_LENGTH) return this
+        // Never half of a surrogate pair
+        val end =
+            if (Character.isHighSurrogate(body[MAX_BODY_CHAR_LENGTH - 1])) MAX_BODY_CHAR_LENGTH - 1
+            else MAX_BODY_CHAR_LENGTH
+        Log.w("Import", "The text of a document is too long: cut to $end characters")
+        return copy(body = body.substring(0, end), spans = spans.filter { it.end <= end })
     }
 }

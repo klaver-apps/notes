@@ -66,14 +66,11 @@ data class BackupLabel(val value: String, val order: Int, val syncId: String?)
  * What the database of a backup holds.
  *
  * @property corrupted the notes that could not be read (left out, counted)
- * @property documentsLeftOut the documents of the backup, left out for now (see
- *   [AndroidDatabase.read])
  */
 data class BackupContent(
     val notes: List<BackupNote>,
     val labels: List<BackupLabel>,
     val corrupted: Int,
-    val documentsLeftOut: Int = 0,
 )
 
 /**
@@ -103,7 +100,10 @@ val AttachmentKind.backupFolder: String
 /**
  * The database of Notes Android (Room, `NotesDatabase`), as its backups hold it: a plain SQLite
  * file named [FILE_NAME] with the notes (`BaseNote`), the labels (`Label`) and the tables of the
- * synchronisation (`NoteSync`, `LabelSync`…, sous-étape 03).
+ * synchronisation (`NoteSync`, `LabelSync`…, sous-étape 03). A document is a note with its pages
+ * (`BaseNote.pages`, the JSON of `NotePage` of the shared module, the same on both apps); the index
+ * of the text of the pages (`PageTextIndex`) is left empty: each app makes it again from the files
+ * of the texts once a backup is restored.
  *
  * [read] reads the database of any version of Notes Android (and of NotallyX and Notally before
  * it): a column that an older version didn't have is read as its default, as the restore of Android
@@ -206,13 +206,7 @@ object AndroidDatabase {
                     }
                 }
                 .filterNotNull()
-        // Until the backups hold the documents whole, with the files of their pages (sous-étape 07
-        // of feat/document-scanning): a document is left out, counted, rather than restored
-        // without its pages. The backup itself is not changed
-        val restored = notes.filter { it.note.type != NoteType.DOCUMENT }
-        val documents = notes.size - restored.size
-        if (documents > 0) AppLog.warning("Documents de la sauvegarde laissés de côté : $documents")
-        return BackupContent(restored, labels, corrupted, documents)
+        return BackupContent(notes, labels, corrupted)
     }
 
     private fun Sql.columns(table: String): Set<String> =

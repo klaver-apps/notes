@@ -10,6 +10,9 @@ import com.klaver.notes.desktop.data.newSyncId
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteAudio
 import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.textFiles
+import com.klaver.notes.shared.model.withFilesRenamed
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -344,6 +347,12 @@ fun interface AttachmentSource {
  * **Files**: a note that keeps its identity keeps the names of its files (the same on every device)
  * when this computer has no file of these names; else, and for every note restored as another one,
  * each file gets a new name: two notes never share a file.
+ *
+ * **Documents** (`feat/document-scanning`, sous-étape 07): a document is restored as a note is,
+ * with its pages and their files (the photo, the page made from it, the imported PDF, the file of
+ * the text read), which are attachments like the others: same identities, same names of files, same
+ * copies. A document this computer knows is never changed: the one of the backup is added as
+ * another document, with files of its own. The text of its pages is indexed for the search.
  */
 class NotesRestore(private val storage: NotesStorage) {
     private val database = storage.database
@@ -368,7 +377,15 @@ class NotesRestore(private val storage: NotesStorage) {
                 }
                 kept
             }
-            val total = content.notes.sumOf { it.note.attachmentNames().size }
+            // (a file that two pages of a document name is restored once)
+            val total =
+                content.notes.sumOf { backup ->
+                    val note = backup.note
+                    note.images.size +
+                        note.files.size +
+                        note.audios.size +
+                        note.pages.attachmentKeys().distinct().size
+                }
             var done = 0
             progress(BackupProgress(0, total))
             val taken = HashSet<String>()
@@ -389,6 +406,8 @@ class NotesRestore(private val storage: NotesStorage) {
             var corrupted = content.corrupted
             var skipped = 0
             var inserted = 0
+            // The files of the texts of the pages of the documents written
+            val textFiles = LinkedHashSet<String>()
             while (true) {
                 // The identities are decided in the transaction that writes: a note that came
                 // under one of them while the files were restored (the synchronisation doesn't
@@ -419,6 +438,7 @@ class NotesRestore(private val storage: NotesStorage) {
                         try {
                             putNote(item.id, item.note.withLinks { finalIds[it] })
                             inserted++
+                            textFiles += item.note.pages.textFiles()
                         } catch (e: IllegalArgumentException) {
                             AppLog.warning("Note de la sauvegarde non restaurée : ${e.message}")
                             corrupted++
@@ -449,9 +469,26 @@ class NotesRestore(private val storage: NotesStorage) {
                     if (item.keepsIdentity && item.id in known) another(item, created) else item
                 }
             }
+            // The text of the pages of the documents restored is searched as soon as they are there
+            indexPageTexts(textFiles)
             return NotesImportResult(inserted, skipped, corrupted)
         } finally {
             deleteUnreferenced(created)
+        }
+    }
+
+    /**
+     * The files of the texts of the pages just restored, read into the index of the search. A
+     * restore that could not do it is still a restore: the index is completed at the next start.
+     */
+    private fun indexPageTexts(names: Collection<String>) {
+        for (name in names) {
+            try {
+                storage.pageTexts.index(name)
+            } catch (e: RuntimeException) {
+                // Never the error itself: it may quote the text
+                AppLog.warning("Texte d'une page restaurée non indexé (${e::class.simpleName})")
+            }
         }
     }
 
@@ -556,10 +593,12 @@ class NotesRestore(private val storage: NotesStorage) {
 
 /**
  * This note with the file of each attachment renamed by [rename] (kind and name of the file), an
- * attachment for which it gives `null` being left out.
+ * attachment for which it gives `null` being left out. The files of the pages of a document are
+ * renamed too ([withFilesRenamed]: a page keeps what is left of its files, and goes only when
+ * nothing of it is left to show).
  */
 internal fun Note.withFiles(rename: (AttachmentKind, String) -> String?): Note {
-    if (images.isEmpty() && files.isEmpty() && audios.isEmpty()) return this
+    if (images.isEmpty() && files.isEmpty() && audios.isEmpty() && pages.isEmpty()) return this
     fun List<NoteFile>.renamed(kind: AttachmentKind) = mapNotNull { file ->
         rename(kind, file.localName)?.let { file.copy(localName = it) }
     }
@@ -570,5 +609,6 @@ internal fun Note.withFiles(rename: (AttachmentKind, String) -> String?): Note {
             audios.mapNotNull { audio: NoteAudio ->
                 rename(AttachmentKind.AUDIO, audio.name)?.let { audio.copy(name = it) }
             },
+        pages = pages.withFilesRenamed(rename),
     )
 }

@@ -559,7 +559,7 @@ class DocumentPagesTest {
         }
 
     @Test
-    fun `a restore leaves the documents out until the backups hold their files`() =
+    fun `the documents of the database of a backup are read with their pages`() =
         runBlocking<Unit> {
             val file = File(application.cacheDir, "backup-with-documents")
             file.delete()
@@ -575,10 +575,12 @@ class DocumentPagesTest {
 
             val read = (application as ContextWrapper).readBaseNotes(file)
 
-            assertEquals(listOf("A note", "A list"), read.baseNotes.map { it.title })
-            assertEquals(listOf(1L, 3L), read.originalIds)
-            assertEquals(2, read.syncIds.size)
-            assertEquals(1, read.documentsLeftOut)
+            assertEquals(listOf("A note", "A document", "A list"), read.baseNotes.map { it.title })
+            assertEquals(listOf(1L, 2L, 3L), read.originalIds)
+            assertEquals(3, read.syncIds.size)
+            assertEquals(Type.DOCUMENT, read.baseNotes[1].type)
+            assertEquals(listOf(page(1)), read.baseNotes[1].pages)
+            assertEquals(emptyList<NotePage>(), read.baseNotes[0].pages)
             application.deleteDatabase(file.name)
             file.delete()
         }

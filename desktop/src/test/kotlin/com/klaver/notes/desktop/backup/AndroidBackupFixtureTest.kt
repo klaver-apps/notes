@@ -1,17 +1,22 @@
 package com.klaver.notes.desktop.backup
 
+import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.NoteViewMode
+import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.RepetitionUnit
+import com.klaver.notes.shared.model.pageCount
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,6 +26,9 @@ import org.junit.Test
  * - `android/src/test/resources/backup/android-backup.zip` is made by the test of Android
  *   `DesktopBackupCompatibilityTest` from its dataset (every kind of note);
  * - `desktop/src/test/resources/backup/desktop-backup.zip` is made here, from the first one.
+ *
+ * The dataset holds a document, with its pages, their files and the text read from them
+ * (`feat/document-scanning`, sous-étape 07).
  *
  * To make them again (both committed), see `DesktopBackupCompatibilityTest`.
  */
@@ -41,7 +49,7 @@ class AndroidBackupFixtureTest {
     fun theBackupOfAndroidIsRestoredWhole() {
         val storage = dirs.storage("pc")
         val (result, appearance) = dirs.archive(storage).restore(androidBackup)
-        assertEquals(NotesImportResult(inserted = 13, duplicates = 0, corrupted = 0), result)
+        assertEquals(NotesImportResult(inserted = 14, duplicates = 0, corrupted = 0), result)
         assertNotNull(appearance)
         val notes = storage.byTitle()
 
@@ -106,6 +114,56 @@ class AndroidBackupFixtureTest {
         assertEquals(120_000, notes.getValue("Longue").body.length)
         assertEquals(NoteType.LIST, notes.getValue("Liste vide").type)
 
+        // The document, whole: its pages in their order with their settings, the files of its
+        // pages under their names (the same on every device), the text read from them
+        val document = notes.getValue("Document scanné")
+        assertEquals(NoteType.DOCUMENT, document.type)
+        assertEquals("Contrat et facture", document.body)
+        assertTrue(document.spans.single().bold)
+        assertEquals(4, document.pages.size)
+        assertEquals(6, document.pageCount)
+        assertEquals(
+            listOf(NotePageKind.IMAGE, NotePageKind.IMAGE, NotePageKind.IMAGE, NotePageKind.PDF),
+            document.pages.map { it.kind },
+        )
+        val scanned = document.pages[0]
+        assertEquals("0d0c0000000000000000000000000001", scanned.id)
+        assertEquals("IMG_20261122_101500.jpg", scanned.original?.originalName)
+        assertEquals("0d0c0d0c-1111-4111-8111-000000000002.jpg", scanned.processed)
+        assertEquals(90, scanned.settings?.rotation)
+        assertEquals(PageColorMode.GRAYSCALE, scanned.settings?.colorMode)
+        assertEquals(0.93, scanned.settings?.quad?.topRight?.x)
+        assertEquals(6.81f, scanned.settings?.focalLength)
+        assertEquals(
+            50_000,
+            storage.attachments.readBytes(AttachmentKind.IMAGE, scanned.original!!.localName).size,
+        )
+        assertEquals(
+            20_000,
+            storage.attachments.readBytes(AttachmentKind.IMAGE, scanned.processed!!).size,
+        )
+        val text = storage.pageTexts.read(scanned.text!!.file)!!
+        assertEquals("Contrat d'assurance « habitation »", text.pages.single().text)
+        assertEquals("« habitation »", text.pages.single().words[2].text)
+        assertEquals(1_100, text.pages.single().words[2].right)
+        // Read or to read again, as on the phone
+        assertEquals(listOf(false, true, true, true), document.pages.map { it.needsText })
+        assertNull(document.pages[2].processed)
+        assertEquals("reçu (copie).png", document.pages[2].original?.originalName)
+        val pdf = document.pages[3]
+        assertEquals("Conditions générales.pdf", pdf.original?.originalName)
+        assertTrue(pdf.text!!.partial)
+        assertEquals(
+            25_000,
+            storage.attachments.readBytes(AttachmentKind.FILE, pdf.original!!.localName).size,
+        )
+        // The search finds it by the text of its pages, of the PDF too
+        fun search(word: String) =
+            storage.database.readBlocking { notes(NoteQuery(keyword = word)) }.map { it.note.title }
+        assertEquals(listOf("Document scanné"), search("habitation"))
+        assertEquals(listOf("Document scanné"), search("Franchise"))
+        assertEquals(listOf("Document scanné"), search("Facture n°12"))
+
         // The link between two notes names its note by its identity on every device
         val target = storage.notesById().entries.single { it.value.title == "Mise en forme" }.key
         assertEquals(
@@ -132,7 +190,7 @@ class AndroidBackupFixtureTest {
         val second = restored(desktopBackup, "pc2")
         assertEquals(first.notesById(), second.notesById())
         assertEquals(first.fileContents(), second.fileContents())
-        assertEquals(13, second.notesById().size)
+        assertEquals(14, second.notesById().size)
         assertFalse(dirs.archive(second).isEncrypted(desktopBackup))
     }
 
@@ -141,7 +199,7 @@ class AndroidBackupFixtureTest {
         val storage = restored(androidBackup)
         val before = storage.notesById()
         val (result, _) = dirs.archive(storage).restore(androidBackup)
-        assertEquals(NotesImportResult(inserted = 0, duplicates = 13, corrupted = 0), result)
+        assertEquals(NotesImportResult(inserted = 0, duplicates = 14, corrupted = 0), result)
         assertEquals(before, storage.notesById())
     }
 }

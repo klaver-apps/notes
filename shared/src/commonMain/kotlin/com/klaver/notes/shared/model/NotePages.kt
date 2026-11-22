@@ -311,6 +311,66 @@ fun List<NotePage>.withTextStale(id: String, stale: Boolean): List<NotePage>? {
     return map { if (it === page) it.copy(text = text.copy(source = source)) else it }
 }
 
+/**
+ * These pages with each of their files named as [rename] says (kind and name of the file; `null`:
+ * the file is lost), for a note put back from a backup: its files are restored under their names,
+ * or under new ones when the note is restored as another note.
+ * - Files that keep their names leave the pages as they are, to the letter: a note restored under
+ *   its identity is the note the other devices have.
+ * - A text stays the text of its page: read from the file shown ([NotePage.fingerprint]), its
+ *   source follows the new name of that file; to read again, it stays so.
+ * - An entry keeps what is left of its files: without its photo, the page made from it is still
+ *   shown; without the page made, the photo is shown (its text is then to read again); without the
+ *   file of its text, it has no text. An entry left without anything to show (both images lost, the
+ *   PDF lost) goes, and the file of its text is not asked for.
+ * - A file that several entries name (two pages made from one photo) is asked for once, and has one
+ *   name for all of them.
+ */
+fun List<NotePage>.withFilesRenamed(
+    rename: (kind: AttachmentKind, name: String) -> String?
+): List<NotePage> {
+    val names = HashMap<Pair<AttachmentKind, String>, String?>()
+    return mapNotNull { page ->
+        page.withFilesRenamed { kind, name ->
+            val key = kind to name
+            if (key in names) names[key] else rename(kind, name).also { names[key] = it }
+        }
+    }
+}
+
+private fun NotePage.withFilesRenamed(rename: (AttachmentKind, String) -> String?): NotePage? {
+    val page = this
+    val before = page.fingerprint
+    val originalKind =
+        if (page.kind == NotePageKind.PDF) AttachmentKind.FILE else AttachmentKind.IMAGE
+    val original =
+        page.original?.let { file ->
+            rename(originalKind, file.localName)?.let { name ->
+                if (name == file.localName) file else file.copy(localName = name)
+            }
+        }
+    val processed = page.processed?.let { rename(AttachmentKind.IMAGE, it) }
+    val renamed = page.copy(original = original, processed = processed)
+    val shown = renamed.fingerprint
+    if (before.isNotEmpty() && shown.isEmpty()) return null
+    val text = page.text ?: return renamed
+    val file = if (text.file.isEmpty()) "" else rename(AttachmentKind.FILE, text.file)
+    if (file == null) return renamed.copy(text = null)
+    // The name now of the file that was shown, `null` if it is lost (another one is shown)
+    val followed =
+        if (page.kind == NotePageKind.IMAGE && page.processed != null) processed
+        else original?.localName
+    val source =
+        when {
+            // Read from the file shown: its source follows the name of that file
+            text.source == before -> followed ?: text.source
+            // Read from an older file: never taken for the text of the file shown now
+            text.source == shown -> ""
+            else -> text.source
+        }
+    return renamed.copy(text = text.copy(file = file, source = source))
+}
+
 /** Whether this can be the identity of a page: a short plain text, never empty. */
 fun String.isPageId(): Boolean =
     length in 16..64 && all { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' || it == '-' }

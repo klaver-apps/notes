@@ -5,7 +5,8 @@
 `desktop/src/main/kotlin/com/klaver/notes/desktop/backup/` et `settings/BackupSettingsSection.kt`. Les sauvegardes du PC ont **le
 format de Notes Android dans les deux sens** : un ZIP (zip4j, AES avec un mot de passe) qui contient la base d'Android
 `NotallyDatabase` (SQLite en clair, tables de Room version 16, identités de synchro comprises), `appearance.json` et les fichiers des
-pièces jointes (`Images/`, `Files/`, `Audios/`). Réglages → Sauvegardes : « Sauvegarder maintenant… », dossier, sauvegardes
+pièces jointes (`Images/`, `Files/`, `Audios/`), celles des pages des documents comprises (photos et pages traitées dans
+`Images/`, PDF importés et fichiers de texte dans `Files/`). Réglages → Sauvegardes : « Sauvegarder maintenant… », dossier, sauvegardes
 automatiques (fréquence, nombre gardé, en quittant une note), mot de passe ; Restaurer : « Restaurer une sauvegarde… » (ZIP d'Android
 ou du PC, XML de Notally, base nue), « Importer des notes depuis une application externe » (Google Keep, Evernote, Quillpad, texte /
 Markdown, JSON ; sur Android, ce code existe mais n'a plus d'entrée dans les réglages). « Exporter… » (TXT, MD, HTML, JSON ; pas de
@@ -17,10 +18,14 @@ PDF) dans le menu ⋮ de la sélection et de l'éditeur.
 ./gradlew :desktop:test --tests '*backup*' --tests '*BackupSettingsScreenTest*' --tests '*SyncSynchronisationTest*'
 # Android : la sauvegarde faite par le PC est restaurée sans perte (Android → PC → Android), vérification des doublons
 ./gradlew testDebugUnitTest --tests '*DesktopBackupCompatibilityTest*' --tests '*ImportDuplicatesTest*'
+# Documents dans les sauvegardes, des deux côtés (mêmes cas)
+./gradlew :desktop:test --tests '*backup.DocumentBackupTest*'
+./gradlew testDebugUnitTest --tests '*utils.backup.DocumentBackupTest*'
 # Refaire les deux sauvegardes de référence (commitées) après un changement du format ou du jeu de données, dans cet ordre
 NOTES_RECORD_FIXTURES=1 ./gradlew :android:testDebugUnitTest --tests '*DesktopBackupCompatibilityTest*'
 NOTES_RECORD_FIXTURES=1 ./gradlew :desktop:test --tests '*AndroidBackupFixtureTest*'
-# Essai réel Pixel 7 ↔ app PC par adb (dossiers d'essai, sans réseau) ; sans option, rien ne change sur le téléphone ;
+# Essai réel Pixel 7 ↔ app PC par adb (dossiers d'essai, sans réseau), documents compris ; sans option, le téléphone
+# retrouve ses notes à la fin (les documents d'essai créés sont supprimés) ;
 # --reset-phone vide Notes sur le téléphone puis lui rend ses notes (ses appairages sont perdus)
 scripts/backup-e2e.sh --build
 scripts/backup-e2e.sh --reset-phone
@@ -47,6 +52,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "back
   identité, fichiers à elle). L'identité est décidée dans la transaction qui écrit : une note reçue par la synchro pendant la
   restauration n'est jamais écrasée (sous-étape 23). « Vérifier les doublons » (coché par défaut) écarte les notes déjà là, au contenu identique. Sur un PC
   synchronisé : rien n'est supprimé ni doublé sur le téléphone (`SyncSynchronisationTest`, scénario `sauvegarde` de `sync-e2e.sh`).
+- **Documents** : un document va dans une sauvegarde et en revient comme une note, avec ses pages (colonne `pages` de la base,
+  le JSON de `NotePage`) et leurs fichiers, qui sont des pièces jointes (`Note.attachmentKeys()`). `Note.withFiles` renomme
+  aussi les fichiers des pages (`withFilesRenamed` de `:shared`, la même règle que la restauration d'Android) ; le texte des
+  pages restaurées est indexé pour la recherche à la fin de la restauration. Un document que le PC connaît n'est jamais
+  changé : celui de la sauvegarde s'ajoute à côté. La table `PageTextIndex` de la base écrite reste vide (chaque app la refait
+  à partir des fichiers). Détail, cas et choix : [documents-scan](documents-scan.md), « Sauvegardes des documents ».
 - **Sauvegardes automatiques** (`BackupService`, lancé par `Main.kt`, avec ou sans fenêtre) : tous les N jours un
   `NotallyX_Backup_<date>.zip` dans le dossier choisi, les plus anciens supprimés ; « en quittant une note » réécrit
   `NotallyX_AutoBackup.zip`. Réglages sous les clés d'Android (`autoBackupPeriodDays`, `maxBackups`, `backupOnSave`), dossier sous

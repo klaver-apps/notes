@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Essais de bout en bout des sauvegardes entre le Pixel 7 de test et l'app PC (sous-étape 15) :
 # une sauvegarde du téléphone restaurée par le PC, et une sauvegarde du PC restaurée par le
-# téléphone, sans perte.
+# téléphone, sans perte. Avec des documents (feat/document-scanning, sous-étape 07) : un document
+# scanné sur le téléphone (deux pages lues, un PDF importé de trois pages) et un document fait sur
+# le PC (une page lue, un PDF de deux pages) vont dans les sauvegardes avec les fichiers de leurs
+# pages et leurs textes, et en reviennent entiers ; un document que le téléphone a changé depuis
+# la sauvegarde n'est jamais écrasé (celui de la sauvegarde s'ajoute à côté).
 #
 #   scripts/backup-e2e.sh [--build] [--reset-phone]
 #
@@ -13,9 +17,11 @@
 #                  sa propre sauvegarde) ; ses appairages sont perdus. Seulement sur le Pixel 7 de
 #                  test.
 #
-# Sans --reset-phone, rien n'est changé sur le téléphone : sa sauvegarde est restaurée sur un PC
-# vide (mêmes notes, mêmes identités), la sauvegarde que le PC en fait est restaurée sur le
-# téléphone avec la vérification des doublons (rien ne s'ajoute).
+# Sans --reset-phone, le téléphone retrouve à la fin les notes qu'il avait : sa sauvegarde est
+# restaurée sur un PC vide (mêmes notes, mêmes identités), la sauvegarde que le PC en fait est
+# restaurée sur le téléphone avec la vérification des doublons (rien ne s'ajoute que le document
+# du PC et le document changé entre-temps). Les documents d'essai créés sur le téléphone sont
+# supprimés à la fin (il en reste les traces de suppression).
 #
 # Le téléphone est piloté par adb, sans toucher à l'écran (récepteur SyncDebugReceiver des builds
 # debug : commandes backup-export, backup-restore, dump). Le PC par les commandes `--control` de
@@ -83,9 +89,10 @@ check() { # check <description> <commande…>
 # --- Téléphone ---
 
 phone() { # phone <commande> [--es clé valeur…] : la réponse (result.json)
-    local tag="b$RANDOM$RANDOM" answer
-    adb -s "$SERIAL" shell am broadcast -n "$RECEIVER" -a $PACKAGE.debug.SYNC \
-        --es do "$1" --es tag "$tag" "${@:2}" >/dev/null
+    local tag="b$RANDOM$RANDOM" answer extras="" arg
+    # Chaque valeur entre apostrophes : le shell du téléphone couperait un titre aux espaces
+    for arg in "${@:2}"; do extras+=" '${arg//\'/}'"; done
+    adb -s "$SERIAL" shell "am broadcast -n $RECEIVER -a $PACKAGE.debug.SYNC --es do $1 --es tag $tag$extras" >/dev/null
     for _ in $(seq 1 240); do
         answer=$(adb -s "$SERIAL" shell run-as $PACKAGE cat files/sync-debug/result.json 2>/dev/null)
         case $answer in *"\"tag\":\"$tag\""*)
@@ -132,12 +139,22 @@ pc_start() { # pc_start <dossier> [options] : app sans fenêtre, sans réseau
     return 1
 }
 pc() { "$LAUNCHER" --data-dir "$1" --control "$2"; }
+pc_ok() { pc "$1" "$2" 2>/dev/null | sed '1{/^ok$/d}'; } # la réponse sans sa ligne « ok »
 stop_all() {
     for pid in "${PIDS[@]}"; do kill -TERM "$pid" 2>/dev/null; done
     for pid in "${PIDS[@]}"; do wait "$pid" 2>/dev/null; done
     phone_clean
+    # L'écran du téléphone comme avant les essais
+    [ -n "${STAY_ON:-}" ] && adb -s "$SERIAL" shell settings put global stay_on_while_plugged_in "$STAY_ON"
 }
 trap stop_all EXIT
+# Notes au premier plan sur le téléphone ? (la sortie est lue en entier avant d'y chercher : avec
+# pipefail, « grep -q » qui s'arrête au premier résultat ferait échouer la commande d'avant)
+phone_front() {
+    local activities
+    activities=$(adb -s "$SERIAL" shell dumpsys activity activities | tr -d '\r')
+    grep -q "topResumedActivity=.*$PACKAGE/" <<<"$activities"
+}
 
 # compare.py <a> <b> [--files] : mêmes notes sous les mêmes identités (dumps du téléphone ou du PC) ;
 # les noms des fichiers des pièces jointes, que la restauration d'Android change, sont laissés de côté
@@ -172,25 +189,169 @@ print("%d notes identiques, mêmes identités" % len(notes_a))
 PY
 }
 
+# --- Documents (feat/document-scanning) ---
+
+# page_files <dump> <identité> [--sha-only] : les fichiers des pages du document (photo, page
+# traitée, PDF, texte lu), un par ligne, « genre nom empreinte » ; échoue si l'un manque. Lit un
+# dump du téléphone (pageFiles) comme un dump du PC (pages de la note et table des fichiers).
+# --sha-only : sans les noms, pour un document restauré comme un autre document (fichiers à lui).
+page_files() {
+    python3 - "$@" <<'PY'
+import json, sys
+
+def load(path):
+    text = open(path).read()
+    if text.startswith("ok\n"):
+        text = text.split("\n", 1)[1]
+    return json.loads(text)
+
+dump, wanted, sha_only = load(sys.argv[1]), sys.argv[2], "--sha-only" in sys.argv
+entry = next((n for n in dump["notes"] if n["id"] == wanted), None)
+if entry is None:
+    sys.exit("pas de note %s" % wanted)
+if "pageFiles" in entry:
+    files = [(f["kind"], f["name"], f.get("sha256")) for f in entry["pageFiles"]]
+else:
+    known = {(a["kind"], a["name"]): a["sha256"] for a in dump.get("attachments", [])}
+    named = []
+    for page in entry["note"].get("pages", []):
+        kind = "FILE" if page.get("kind") == "PDF" else "IMAGE"
+        if page.get("original"):
+            named.append((kind, page["original"]["localName"]))
+        if page.get("processed"):
+            named.append(("IMAGE", page["processed"]))
+        if (page.get("text") or {}).get("file"):
+            named.append(("FILE", page["text"]["file"]))
+    files = [(kind, name, known.get((kind, name))) for kind, name in named]
+if not files or any(sha is None for _, _, sha in files):
+    sys.exit("fichier de page absent")
+print("\n".join(sorted(
+    ("%s %s" % (kind, sha)) if sha_only else ("%s %s %s" % (kind, name, sha))
+    for kind, name, sha in files
+)))
+PY
+}
+# same_page_files <dump> <dump> <identité> : mêmes fichiers, mêmes noms, mêmes empreintes
+same_page_files() {
+    local a b
+    a=$(page_files "$1" "$3") && b=$(page_files "$2" "$3") && [ -n "$a" ] && [ "$a" = "$b" ]
+}
+# zip_has_page_files <zip> <dump> <identité> : chaque fichier des pages est dans la sauvegarde
+zip_has_page_files() {
+    local names kind name folder
+    names=$(unzip -Z1 "$1") || return 1
+    while read -r kind name _; do
+        [ -n "$name" ] || return 1
+        folder=Images
+        [ "$kind" = FILE ] && folder=Files
+        grep -qxF "$folder/$name" <<<"$names" || return 1
+    done < <(page_files "$2" "$3")
+}
+# note_of <dump> <identité> : la note, telle que les appareils l'échangent
+note_of() { sed '1{/^ok$/d}' "$1" | jq -cS --arg id "$2" '.notes[] | select(.id == $id) | .note'; }
+ids_of() { sed '1{/^ok$/d}' "$1" | jq -r '.notes[].id' | sort; }
+phone_finds() { [ "$(phone search --es keyword "$1" | jq -r --arg t "$2" '.titles | index($t) != null')" = true ]; }
+pc_finds() { [ "$(pc_ok "$1" "data search $2" | jq -r --arg t "$3" 'index($t) != null')" = true ]; }
+new_page_id() { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+# pc_document <dossier> : un document fait sur le PC, comme à l'import : une image traitée et lue,
+# un PDF de deux pages et son texte ; rend son identité
+pc_document() {
+    local dir=$1 original processed pdf page pdf_page id
+    mkdir -p "$WORK/files"
+    printf '\xff\xd8\xff\xe0' >"$WORK/files/original.jpg"
+    head -c 300000 /dev/urandom >>"$WORK/files/original.jpg"
+    printf '\xff\xd8\xff\xe0' >"$WORK/files/processed.jpg"
+    head -c 120000 /dev/urandom >>"$WORK/files/processed.jpg"
+    printf '%%PDF-1.4\n' >"$WORK/files/import.pdf"
+    head -c 200000 /dev/urandom >>"$WORK/files/import.pdf"
+    original=$(pc_ok "$dir" "attachment add image $WORK/files/original.jpg")
+    processed=$(pc_ok "$dir" "attachment add image $WORK/files/processed.jpg")
+    pdf=$(pc_ok "$dir" "attachment add file $WORK/files/import.pdf")
+    page=$(new_page_id)
+    pdf_page=$(new_page_id)
+    id=$(pc_ok "$dir" "note create $(jq -cn --arg o "$original" --arg p "$processed" --arg f "$pdf" \
+        --arg page "$page" --arg pdf "$pdf_page" \
+        '{type:"DOCUMENT",title:"Importé sur le PC",body:"Garage",timestamp:1,modifiedTimestamp:1,pages:[
+            {id:$page,original:{localName:$o,originalName:"scan.jpg",mimeType:"image/jpeg"},processed:$p,settings:{rotation:90}},
+            {id:$pdf,kind:"PDF",original:{localName:$f,originalName:"devis.pdf",mimeType:"application/pdf"},pageCount:2}]}')")
+    pc "$dir" "page text $id $page Facture du garagiste" >/dev/null
+    pc "$dir" "page text $id $pdf_page Devis des pneus" >/dev/null
+    echo "$id"
+}
+
 rm -rf "$WORK"
 mkdir -p "$WORK/config"
 cd "$WORK" || exit 1
 
+# L'écran reste allumé pendant les essais (remis comme avant à la fin). Écran verrouillé (simple
+# balayage sur le téléphone de test) : Notes s'ouvrirait derrière, et le système figerait son processus
+STAY_ON=$(adb -s "$SERIAL" shell settings get global stay_on_while_plugged_in | tr -d '\r')
+adb -s "$SERIAL" shell svc power stayon usb
+adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP
+adb -s "$SERIAL" shell wm dismiss-keyguard
+
 echo "Téléphone → PC"
 phone_open
+phone_front || {
+    echo "Notes n'est pas au premier plan sur le téléphone (écran verrouillé ?)" >&2
+    exit 2
+}
+phone dump >phone-start.json || exit 1
+# Un document scanné sur le téléphone : deux pages lues, un PDF importé de trois pages et son texte
+made=$(phone document --es title "Scan du téléphone" --es body "Contrat" --es pages 2 --es pdf 3 --es text "Assurance habitation")
+DOC=$(jq -r '.id // empty' <<<"$made")
+PAGE1=$(jq -r '.pages[0] // empty' <<<"$made")
+if [ -n "$DOC" ]; then ok "document d'essai sur le téléphone (deux pages scannées, un PDF de trois pages, leurs textes)"; else ko "document d'essai sur le téléphone : $made"; fi
 phone dump >phone-before.json || exit 1
 phone backup-export --es file phone.zip >/dev/null && phone_pull phone.zip "$WORK/phone.zip"
 check "le téléphone écrit sa sauvegarde" test -s phone.zip
+check "les 9 fichiers des pages du document sont dans la sauvegarde (photos, pages, PDF, textes)" \
+    zip_has_page_files phone.zip phone-before.json "$DOC"
+[ "$(page_files phone-before.json "$DOC" | wc -l)" = 9 ] || ko "le document n'a pas ses 9 fichiers"
 pc_start "$WORK/pc1" || exit 1
 check "le PC la restaure" pc "$WORK/pc1" "backup restore $WORK/phone.zip"
 pc "$WORK/pc1" "data dump" >pc1.json
-if compare phone-before.json pc1.json; then ok "mêmes notes, mêmes identités"; else ko "notes du téléphone sur le PC"; fi
+if compare phone-before.json pc1.json; then ok "mêmes notes, mêmes identités (le document avec ses pages)"; else ko "notes du téléphone sur le PC"; fi
+check "fichiers des pages du document sur le PC, mêmes noms, mêmes empreintes" same_page_files phone-before.json pc1.json "$DOC"
+check "texte lu par le téléphone trouvé par la recherche du PC" pc_finds "$WORK/pc1" habitation "Scan du téléphone"
+check "texte du PDF trouvé par la recherche du PC" pc_finds "$WORK/pc1" pdf "Scan du téléphone"
 
 echo "PC → téléphone (qui a déjà ces notes)"
+PC_DOC=$(pc_document "$WORK/pc1")
+pc "$WORK/pc1" "data dump" >pc1-document.json
+check "document d'essai sur le PC (une page lue, un PDF de deux pages)" page_files pc1-document.json "$PC_DOC"
 check "le PC écrit sa sauvegarde" pc "$WORK/pc1" "backup export $WORK/pc.zip"
+check "les fichiers des pages des deux documents sont dans la sauvegarde du PC" \
+    eval 'zip_has_page_files pc.zip pc1-document.json "$DOC" && zip_has_page_files pc.zip pc1-document.json "$PC_DOC"'
+# Depuis sa sauvegarde, le téléphone a retravaillé une page de son document
+phone page-rework --es id "$DOC" --es page "$PAGE1" --es rotation 270 >/dev/null
+phone dump >phone-changed.json
 phone_push "$WORK/pc.zip"
 added=$(phone backup-restore --es file pc.zip)
-case $added in *'"added":"0"'*) ok "restaurée avec la vérification des doublons : rien ne s'ajoute" ;; *) ko "doublons sur le téléphone : $added" ;; esac
+case $added in *'"added":"2"'*) ok "restaurée avec la vérification des doublons : seuls s'ajoutent le document du PC et le document d'avant le retravail" ;; *) ko "notes ajoutées sur le téléphone : $added" ;; esac
+phone dump >phone-after.json
+if [ "$(sed '1{/^ok$/d}' phone-changed.json | jq -cS --arg id "$DOC" '.notes[] | select(.id == $id)')" = \
+    "$(sed '1{/^ok$/d}' phone-after.json | jq -cS --arg id "$DOC" '.notes[] | select(.id == $id)')" ]; then
+    ok "le document changé sur le téléphone n'est pas écrasé (mêmes pages, mêmes fichiers)"
+else ko "le document du téléphone a changé pendant la restauration"; fi
+if [ "$(note_of pc1-document.json "$PC_DOC")" = "$(note_of phone-after.json "$PC_DOC")" ]; then
+    ok "document du PC sur le téléphone, sous son identité, mêmes pages"
+else ko "document du PC sur le téléphone"; fi
+check "fichiers de ses pages sur le téléphone, mêmes noms, mêmes empreintes" same_page_files pc1-document.json phone-after.json "$PC_DOC"
+check "texte écrit sur le PC trouvé par la recherche du téléphone" phone_finds garagiste "Importé sur le PC"
+check "texte de son PDF trouvé par la recherche du téléphone" phone_finds pneus "Importé sur le PC"
+# Le document de la sauvegarde, à côté de celui que le téléphone a changé : un autre document
+COPY=$(comm -13 <(ids_of phone-changed.json) <(ids_of phone-after.json) | grep -vx "$PC_DOC")
+if [ "$(wc -w <<<"$COPY")" = 1 ] &&
+    [ "$(note_of phone-after.json "$COPY" | jq -c '[.type, .title, [.pages[].id]]')" = "$(note_of phone-before.json "$DOC" | jq -c '[.type, .title, [.pages[].id]]')" ] &&
+    [ "$(page_files phone-after.json "$COPY" --sha-only)" = "$(page_files phone-before.json "$DOC" --sha-only)" ]; then
+    ok "document de la sauvegarde ajouté à côté, entier : autre identité, ses 9 fichiers à lui, mêmes empreintes"
+else ko "document de la sauvegarde à côté du document changé : $COPY"; fi
+if [ -z "$(comm -12 <(page_files phone-after.json "$COPY" | cut -d' ' -f2 | sort) <(page_files phone-after.json "$DOC" | cut -d' ' -f2 | sort))" ]; then
+    ok "aucun fichier partagé entre les deux documents"
+else ko "fichiers partagés entre le document changé et le document restauré"; fi
+again=$(phone backup-restore --es file pc.zip)
+case $again in *'"added":"0"'*) ok "restaurée une deuxième fois : rien ne s'ajoute" ;; *) ko "doublons sur le téléphone : $again" ;; esac
 
 if [ $RESET = 1 ]; then
     echo "PC → téléphone remis à neuf"
@@ -199,10 +360,15 @@ if [ $RESET = 1 ]; then
     phone_push "$WORK/pc.zip"
     phone backup-restore --es file pc.zip >/dev/null
     phone dump >phone-restored.json
-    if compare phone-before.json phone-restored.json; then ok "le téléphone retrouve ses notes, sous leurs identités"; else ko "notes restaurées sur le téléphone"; fi
+    if compare pc1-document.json phone-restored.json; then ok "le téléphone retrouve ses notes et le document du PC, sous leurs identités"; else ko "notes restaurées sur le téléphone"; fi
+    check "fichiers des pages des deux documents sur le téléphone, mêmes noms, mêmes empreintes" \
+        eval 'same_page_files pc1-document.json phone-restored.json "$DOC" && same_page_files pc1-document.json phone-restored.json "$PC_DOC"'
+    check "les deux documents sont trouvés par le texte de leurs pages" \
+        eval 'phone_finds habitation "Scan du téléphone" && phone_finds pneus "Importé sur le PC"'
 
     echo "Jeu d'essai du PC → téléphone → PC, avec mot de passe"
     pc_start "$WORK/pc2" --sample-data || exit 1
+    SAMPLE_DOC=$(pc_document "$WORK/pc2")
     pc "$WORK/pc2" "backup password s3cret" >/dev/null
     check "le PC écrit sa sauvegarde protégée" pc "$WORK/pc2" "backup export $WORK/sample.zip"
     pc "$WORK/pc2" "data dump" >pc2.json
@@ -212,13 +378,15 @@ if [ $RESET = 1 ]; then
     wrong=$(phone backup-restore --es file sample.zip --es password faux)
     case $wrong in *'"added":"0"'*) ok "mauvais mot de passe : rien n'est restauré" ;; *) ko "mauvais mot de passe : $wrong" ;; esac
     right=$(phone backup-restore --es file sample.zip --es password s3cret)
-    case $right in *'"added":"20"'*) ok "le téléphone restaure les 20 notes du PC" ;; *) ko "restauration sur le téléphone : $right" ;; esac
+    case $right in *'"added":"21"'*) ok "le téléphone restaure les 20 notes du PC et son document" ;; *) ko "restauration sur le téléphone : $right" ;; esac
     phone backup-export --es file phone2.zip --es password autre >/dev/null && phone_pull phone2.zip "$WORK/phone2.zip"
     pc_start "$WORK/pc3" || exit 1
     check "le PC restaure la sauvegarde protégée du téléphone" \
         pc "$WORK/pc3" "$(printf 'backup restore %s\t%s' "$WORK/phone2.zip" autre)"
     pc "$WORK/pc3" "data dump" >pc3.json
     if compare pc2.json pc3.json; then ok "aller-retour PC → téléphone → PC sans perte"; else ko "aller-retour PC → téléphone → PC"; fi
+    check "le document revient avec les fichiers de ses pages, mêmes noms, mêmes empreintes" same_page_files pc2.json pc3.json "$SAMPLE_DOC"
+    check "et il est trouvé par le texte de ses pages" pc_finds "$WORK/pc3" pneus "Importé sur le PC"
 
     echo "Le téléphone retrouve ses notes du début"
     adb -s "$SERIAL" shell pm clear $PACKAGE >/dev/null
@@ -228,6 +396,14 @@ if [ $RESET = 1 ]; then
     phone dump >phone-final.json
     if compare phone-before.json phone-final.json; then ok "notes du début, sous leurs identités"; else ko "notes du début"; fi
 fi
+
+# Ménage : les documents d'essai créés sur le téléphone sont supprimés, avec leurs fichiers
+phone dump >phone-end.json
+for id in $(comm -13 <(ids_of phone-start.json) <(ids_of phone-end.json)); do
+    phone delete --es id "$id" >/dev/null
+done
+phone dump >phone-clean.json
+if [ "$(ids_of phone-start.json)" = "$(ids_of phone-clean.json)" ]; then ok "documents d'essai supprimés du téléphone : il a ses notes du début"; else ko "ménage du téléphone"; fi
 
 adb -s "$SERIAL" shell input keyevent KEYCODE_HOME
 if [ $FAILED = 0 ]; then echo "Tout passe."; else echo "Des essais échouent (journaux : $WORK/*.log)."; fi
