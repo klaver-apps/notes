@@ -7,12 +7,23 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.util.LruCache
+import com.bumptech.glide.Glide
+import com.bumptech.glide.RequestManager
+import com.bumptech.glide.load.Options
+import com.bumptech.glide.load.ResourceDecoder
+import com.bumptech.glide.load.engine.Resource
 import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
+import com.bumptech.glide.load.model.UnitModelLoader
+import com.bumptech.glide.load.resource.bitmap.BitmapResource
 import com.bumptech.glide.load.resource.bitmap.BitmapTransformation
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.imports.AndroidPdfPageRenderer
+import com.klaver.notes.data.document.imports.PdfPageRenderer
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.textFiles
+import java.io.File
+import java.lang.ref.WeakReference
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +31,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.core.context.GlobalContext
 
 /*
  * What the card of a document shows (design M1, card A): the top of its first page, the number of
@@ -38,13 +50,84 @@ val List<NotePage>.hasPdf: Boolean
 /**
  * The name of the image the card shows for these pages (in the images of the attachments): the
  * first page as it is shown, its processed file or else its original. `null` when the first entry
- * is an imported PDF: its pages are drawn from the PDF, which the card doesn't do yet (sous-étape
- * 13), the card then has no image.
+ * is an imported PDF: the card then shows the first page of the PDF ([cardPdf]).
  */
 fun List<NotePage>.cardImage(): String? {
     val first = firstOrNull() ?: return null
     if (first.kind != NotePageKind.IMAGE) return null
     return first.processed ?: first.original?.localName
+}
+
+/**
+ * The name of the PDF (in the files of the attachments) whose first page the card shows, when the
+ * first entry of these pages is an imported PDF (sous-étape 13), else `null`.
+ */
+fun List<NotePage>.cardPdf(): String? {
+    val first = firstOrNull() ?: return null
+    if (first.kind != NotePageKind.PDF) return null
+    return first.original?.localName
+}
+
+/** The page [index] (from 0) of the PDF [file]: what Glide loads for the card of a document. */
+data class PdfPageModel(val file: File, val index: Int = 0)
+
+/**
+ * Glide that draws the pages of the PDFs ([PdfPageModel]) by the [PdfPageRenderer] of Koin, off the
+ * main thread as any image of a card. Registered once on each instance of Glide (the tests tear it
+ * down).
+ */
+object PdfCardImages {
+
+    /** The longer side of a page drawn for a card, at most. */
+    private const val MAX_SIDE = 1600
+    private const val DEFAULT_SIDE = 800
+
+    private var registeredOn = WeakReference<Glide>(null)
+
+    /** Glide for [context], able to load a [PdfPageModel]. */
+    fun with(context: Context): RequestManager {
+        val glide = Glide.get(context)
+        synchronized(this) {
+            if (registeredOn.get() !== glide) {
+                glide.registry
+                    .append(
+                        PdfPageModel::class.java,
+                        PdfPageModel::class.java,
+                        UnitModelLoader.Factory.getInstance(),
+                    )
+                    .append(
+                        PdfPageModel::class.java,
+                        Bitmap::class.java,
+                        PdfPageDecoder(glide.bitmapPool),
+                    )
+                registeredOn = WeakReference(glide)
+            }
+        }
+        return Glide.with(context)
+    }
+
+    private class PdfPageDecoder(private val pool: BitmapPool) :
+        ResourceDecoder<PdfPageModel, Bitmap> {
+
+        override fun handles(source: PdfPageModel, options: Options) = true
+
+        override fun decode(
+            source: PdfPageModel,
+            width: Int,
+            height: Int,
+            options: Options,
+        ): Resource<Bitmap>? {
+            // A little more than the card: its top is shown, cropped to its width
+            val side =
+                (maxOf(width, height).takeIf { it > 0 }?.let { it * 3 / 2 } ?: DEFAULT_SIDE)
+                    .coerceAtMost(MAX_SIDE)
+            val renderer =
+                GlobalContext.getOrNull()?.getOrNull<PdfPageRenderer>() ?: AndroidPdfPageRenderer
+            return renderer.render(source.file, source.index, side)?.let {
+                BitmapResource.obtain(it, pool)
+            }
+        }
+    }
 }
 
 /**

@@ -154,10 +154,28 @@
             </intent-filter>
         </activity>
 
-        <!-- Editor of a document (feat/document-scanning, sous-étape 09): its pages, title and text -->
+        <!-- Editor of a document (feat/document-scanning, sous-étape 09): its pages, title and text.
+             Images and PDFs shared to the app become a new document (sous-étape 13): a target of
+             its own in the sheet of the system, next to that of a note -->
         <activity
             android:name=".presentation.activity.note.EditDocumentActivity"
-            android:windowSoftInputMode="adjustResize|stateHidden" />
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize|stateHidden">
+
+            <intent-filter android:label="@string/share_as_document">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+
+            <intent-filter android:label="@string/share_as_document">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".presentation.activity.note.EditTextPlainActivity"

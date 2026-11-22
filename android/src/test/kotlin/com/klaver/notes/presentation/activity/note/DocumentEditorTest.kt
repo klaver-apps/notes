@@ -705,5 +705,17 @@ class DocumentEditorTest {
         assertEquals(PageStatus.TEXT_TO_READ_AGAIN, pageStatus(worked, null))
         assertEquals(PageStatus.READING, pageStatus(worked, PageWork.READING))
         assertEquals(PageStatus.PROCESSING, pageStatus(scan(1), PageWork.PROCESSING))
+        // A PDF imported with pages without text (D36): its text is that of the PDF as it is,
+        // only those pages are left to the OCR, nothing is to read "again" (sous-étape 13)
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                kind = NotePageKind.PDF,
+                original = NoteFile("c.pdf", "c.pdf", "application/pdf"),
+                pageCount = 3,
+                text = PageTextRef("p.json", "c.pdf", partial = true),
+            )
+        assertNull(pageStatus(pdf, null))
+        assertEquals(PageStatus.READING, pageStatus(pdf, PageWork.READING))
     }
 }

@@ -286,6 +286,7 @@ private fun BandPage(
             maxSide = BAND_IMAGE_SIDE,
             ink = ink,
             contentScale = ContentScale.Crop,
+            images = images,
             modifier =
                 modifier
                     .fillMaxWidth()

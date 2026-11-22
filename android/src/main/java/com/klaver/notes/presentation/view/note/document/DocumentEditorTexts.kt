@@ -36,7 +36,12 @@ fun pageStatus(page: NotePage, work: PageWork?): PageStatus? =
     when (work) {
         PageWork.PROCESSING -> PageStatus.PROCESSING
         PageWork.READING -> PageStatus.READING
-        null -> if (page.text != null && page.needsText) PageStatus.TEXT_TO_READ_AGAIN else null
+        // Read from another image of the page; not a PDF whose pages without text are left to the
+        // OCR (`partial`, D36): its text is that of the PDF as it is
+        null ->
+            page.text
+                ?.takeIf { page.fingerprint.isNotEmpty() && it.source != page.fingerprint }
+                ?.let { PageStatus.TEXT_TO_READ_AGAIN }
     }
 
 /** The number of the first page of each entry, from 1: the pages of a PDF count each. */

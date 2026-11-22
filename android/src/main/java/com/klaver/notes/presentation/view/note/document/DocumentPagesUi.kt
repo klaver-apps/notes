@@ -118,9 +118,42 @@ fun documentInk(noteInk: Color?): DocumentInk {
     }
 }
 
-/** The image of a page shown by the editor: its processed file, else its original. */
+/**
+ * The image of a page shown by the editor: its processed file, else its original; and the pages of
+ * an imported PDF, drawn (sous-étape 13).
+ */
 fun interface PageImages {
     fun image(page: NotePage): File?
+
+    /**
+     * The page [index] (from 0) of the imported PDF [page], drawn with [maxSide] pixels at most on
+     * its longer side; `null` when it can't be drawn (the file not received yet). Never on the main
+     * thread.
+     */
+    fun pdfPage(page: NotePage, index: Int, maxSide: Int): ImageBitmap? = null
+}
+
+/**
+ * The page [index] of the imported PDF [page] drawn by [images], off the main thread, kept only in
+ * the composition (as [rememberPageBitmap]).
+ */
+@Composable
+fun rememberPdfPageBitmap(
+    images: PageImages?,
+    page: NotePage,
+    index: Int,
+    maxSide: Int,
+): ImageBitmap? {
+    if (images == null || page.kind != NotePageKind.PDF) return null
+    val file = page.original?.localName
+    if (LocalInspectionMode.current) {
+        return remember(file, index, maxSide) { images.pdfPage(page, index, maxSide) }
+    }
+    val bitmap by
+        produceState<ImageBitmap?>(null, file, index, maxSide) {
+            value = withContext(Dispatchers.IO) { images.pdfPage(page, index, maxSide) }
+        }
+    return bitmap
 }
 
 /**
@@ -318,7 +351,7 @@ private fun PagesBand(
                         PageThumbnail(
                             page = page,
                             number = number,
-                            image = images.image(page),
+                            images = images,
                             maxSide = pixels * 3 / 2,
                             width = pageWidth,
                             status = pageStatus(page, work[page.id]),
@@ -378,7 +411,7 @@ private fun PagesCounter(shown: Int, total: Int, ink: DocumentInk, onAddPages: (
 private fun PageThumbnail(
     page: NotePage,
     number: Int,
-    image: File?,
+    images: PageImages,
     maxSide: Int,
     width: androidx.compose.ui.unit.Dp,
     status: PageStatus?,
@@ -395,10 +428,11 @@ private fun PageThumbnail(
     ) {
         PageSheet(
             page = page,
-            image = image,
+            image = images.image(page),
             maxSide = maxSide,
             ink = ink,
             contentScale = ContentScale.Crop,
+            images = images,
             modifier =
                 modifier.fillMaxWidth().aspectRatio(PAPER_RATIO).semantics {
                     contentDescription = description
@@ -408,7 +442,10 @@ private fun PageThumbnail(
     }
 }
 
-/** A page as a sheet of paper: its image, or the place of a PDF not drawn yet (sous-étape 13). */
+/**
+ * A page as a sheet of paper: its image, or for an imported PDF its page [pdfIndex] drawn by
+ * [images] (sous-étape 13); the place of the page while it is not drawn (or its file not there).
+ */
 @Composable
 internal fun PageSheet(
     page: NotePage,
@@ -417,13 +454,16 @@ internal fun PageSheet(
     ink: DocumentInk,
     contentScale: ContentScale,
     modifier: Modifier = Modifier,
+    images: PageImages? = null,
+    pdfIndex: Int = 0,
 ) {
     val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
     Box(
         modifier.clip(shape).background(ink.well).border(1.dp, ink.line.copy(alpha = 0.5f), shape)
     ) {
         val bitmap =
-            if (page.kind == NotePageKind.IMAGE) rememberPageBitmap(image, maxSide) else null
+            if (page.kind == NotePageKind.IMAGE) rememberPageBitmap(image, maxSide)
+            else rememberPdfPageBitmap(images, page, pdfIndex, maxSide)
         if (bitmap != null) {
             Image(
                 bitmap,

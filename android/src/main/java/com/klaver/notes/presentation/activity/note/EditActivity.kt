@@ -1278,7 +1278,8 @@ abstract class EditActivity(private val type: Type) :
         }
     }
 
-    private fun handleSharedNote(baseNote: SharedNote) {
+    /** Puts what was shared to the app (or the file opened with it) into the new note. */
+    protected open fun handleSharedNote(baseNote: SharedNote) {
         noteModel.apply {
             body =
                 Editable.Factory.getInstance().newEditable(baseNote.text).apply {

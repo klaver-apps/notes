@@ -2,6 +2,9 @@ package com.klaver.notes.di
 
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.imports.AndroidPdfPageRenderer
+import com.klaver.notes.data.document.imports.PdfBoxReader
+import com.klaver.notes.data.document.imports.PdfPageRenderer
 import com.klaver.notes.data.document.ocr.OcrLanguages
 import com.klaver.notes.data.document.ocr.PageTextReader
 import com.klaver.notes.data.document.ocr.PageTextWorker
@@ -118,8 +121,11 @@ val scanModule = module {
             NotesDatabase.getDatabase(androidContext() as ContextWrapper),
             OpenCvCaptureProcessor(get()),
             reworker = OpenCvPageReworker(get()),
+            pdfReader = PdfBoxReader(androidContext()),
         )
     }
+    // The pages of the imported PDFs drawn (sous-étape 13): editor, cards
+    single<PdfPageRenderer> { AndroidPdfPageRenderer }
     single<ScanCamera> { CameraXScanCamera }
     viewModel { CameraModel(get(), get()) }
     // The reading of the text of the pages (sous-étape 12): Tesseract, French and English

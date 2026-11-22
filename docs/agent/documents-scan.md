@@ -18,10 +18,11 @@ cette page à jour.
 | 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
 | 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
-| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) disent « Arrive dans une prochaine version » jusqu'à 11 et 13. |
+| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) sont branchés en 11 et 13. |
 | 10 Caméra  | Android : « Scanner » ouvre la caméra sur l'éditeur (M2 C, toujours sombre) : aperçu CameraX, cadre de la page trouvé par la segmentation (LiteRT) et stabilisé, « Page détectée », déclencheur, torche, bande des pages prises, « Terminer · N » ; `CAMERA` demandée à l'ouverture de la caméra, refus selon M11. Chaque photo est une page du document dès qu'elle est prise (Q1), traitée en fond (« traitement… »), en haute qualité. La revue (M4) et le recadrage viennent en 11. |
 | 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
 | 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
+| 13 Imports | Android : « Images de la galerie » (sélecteur de photos du système) et « Fichier PDF » (sélecteur de documents), sans permission de stockage ; images et PDF partagés à l'app (`SEND`, `SEND_MULTIPLE`, cible « Document Notes ») : un nouveau document. Une image est gardée telle quelle et traitée comme une photo de la caméra, puis la revue s'ouvre ; un PDF est copié à l'octet près, en un bloc, son texte extrait (pdfbox-android) pour la recherche, ses pages sans texte laissées à l'OCR. Pages des PDF dessinées (`PdfRenderer`) dans la bande, la page ouverte, la revue et la carte. |
 
 ## Build Android (sous-étape 02)
 
@@ -405,8 +406,10 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 - **Badges** : en bas à gauche, icône `description` et nombre de pages (`List<NotePage>.pageCount` : les pages d'un PDF
   comptent chacune), sur le voile des badges d'images (`image_count_badge`) ; en bas à droite, « PDF » (`pdf_badge`, couleur
   `colorError` / `colorOnError` d'Ardoise) si le document contient un PDF importé.
-- **PDF en première page** : pas encore d'image (le rendu des pages d'un PDF vient en 13) ; la place de la page reste
-  `colorSurfaceContainerHighest` avec ses badges. Même chose pour une page dont le fichier n'est pas encore arrivé.
+- **PDF en première page** (13) : la première page du PDF, dessinée par `PdfRenderer` hors du fil principal, par Glide
+  (`PdfPageModel`, `PdfCardImages` : un modèle et un décodeur ajoutés à chaque instance de Glide ; le dessin passe par le
+  `PdfPageRenderer` de Koin, un faux dans les tests). Une page dont le fichier n'est pas encore arrivé garde la place
+  `colorSurfaceContainerHighest` avec ses badges.
 - **Texte** : celui du document s'il en a un ; sinon le début du texte reconnu des pages, en gris (`textColorTertiary`, ou la
   couleur du texte de la note atténuée sur une note colorée). Lu dans l'index de la recherche (`PageTextIndex`), hors du fil
   principal, par `DocumentCardTexts` ; gardé en mémoire (cache par noms des fichiers de texte, qui ne changent jamais), sauf
@@ -468,7 +471,7 @@ export JAVA_HOME=~/android-studio/jbr
   change l'ordre (R2, `reorderable`) : l'ordre est écrit au lâcher (`DocumentPages.move`) ; au début du glisser,
   `requestDisallowInterceptTouchEvent` empêche la vue qui défile de prendre le geste.
 - **PDF importé (M9)** : une entrée, un bloc (Q5) : une seule place dans la bande (icône PDF et étiquette « PDF », la page n'est
-  pas dessinée avant 13), son nom au-dessus de la bande (« contrat.pdf · pages 3 à 14 »). Le supprimer supprime le PDF entier
+  sa première page dessinée depuis 13), son nom au-dessus de la bande (« contrat.pdf · pages 3 à 14 »). Le supprimer supprime le PDF entier
   (confirmé). Ses outils de retravail sont grisés.
 - **Indicateurs (M10 B)** : sous la page, « N · texte à refaire » (texte lu sur une autre image de la page : `needsText` avec
   un texte, D25), « N · traitement… » et « N · lecture du texte » (roue) : ces deux-là viennent de
@@ -496,7 +499,7 @@ export JAVA_HOME=~/android-studio/jbr
 
 - `EditDocumentActivity.addPages(source: DocumentSource)` : feuille « Ajouter des pages », zone « Aucune page », et la source
   d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). `SCAN` ouvre la caméra depuis 10 ;
-  `GALLERY` et `PDF` disent « Arrive dans une prochaine version de Notes » jusqu'à 13.
+  `GALLERY` et `PDF` ouvrent les sélecteurs du système depuis 13 (voir « Imports et partage sur Android »).
 - `changePages { … }` pour écrire les pages, `rotate` / `crop` / `setColorMode` pour le retravail (faits en 11 :
   « Recadrage et revue sur Android ») ; les indicateurs viennent du scanner et du lecteur du texte (12 : « OCR sur
   Android »).
@@ -592,13 +595,14 @@ export JAVA_HOME=~/android-studio/jbr
 8. **« Terminer · N »** (N : pages prises depuis l'ouverture de la caméra) appelle `EditDocumentActivity.finishScan(pageIds)`
    et ferme la caméra ; « Terminer » sans page la ferme aussi. Fermer (×) ou Retour : les pages prises restent (Q1).
 9. Le bouton d'import (`add_photo_alternate`) et « Importer des images à la place » appellent `addPages(GALLERY)`
-   (« Arrive dans une prochaine version » jusqu'à 13), la caméra restant ouverte.
+   (sélecteur de photos du système depuis 13) ; les images choisies ferment la caméra et ouvrent la revue sur elles.
 
 ### Où vit un scan en cours, nettoyage
 
 - **Pas de session de scan** (Q1) : le scan en cours, c'est le document lui-même. Une page prise et pas encore traitée est
-  une page qui attend (`NotePage.awaitsProcessing` : image, `processed == null`, `settings != null`). **Règle à tenir par
-  13** : une image gardée telle quelle n'a **pas** de `settings` (sinon elle serait prise pour une page à traiter).
+  une page qui attend (`NotePage.awaitsProcessing` : image, `processed == null`, `settings != null`). Une image importée
+  (13) en est une aussi : elle est traitée comme une photo. Une image gardée telle quelle, jamais traitée, n'a **pas** de
+  `settings` (sinon elle serait prise pour une page à traiter).
 - **Reprise** : une page qui attend (l'app arrêtée avant la fin de son traitement) est traitée de nouveau quand son document
   s'ouvre (`DocumentScanner.resume`, appelé par l'éditeur à chaque changement des pages). Un traitement qui échoue (photo
   illisible, mémoire, natifs) est journalisé sans contenu ; la page garde sa photo (montrée telle quelle) et n'est pas
@@ -810,7 +814,7 @@ lecteur si l'app est à l'écran.
 - **PDF importé (D36)** : on lit seulement ses pages sans texte : celles dont la `PageTextContent` du fichier de texte a
   `origin = NONE` (ou manque) ; toutes s'il n'a pas encore de texte. Rendu par `PdfRenderer` à 300 ppp (4,2 Mpx au plus),
   sur fond blanc. Le texte pris dans le PDF est gardé tel quel, les pages lues ont `origin = OCR`, `partial` devient
-  faux. Le PDF lui-même ne change jamais (D4). **Règle pour 13** : écrire le texte extrait à l'import avec
+  faux. Le PDF lui-même ne change jamais (D4). Fait ainsi en 13 : le texte extrait à l'import a
   `origin = NONE` (texte vide) pour chaque page sans texte, et `partial = true`.
 - Une page illisible (pas une image, natifs absents, mémoire) ou dont la lecture a été annulée n'est pas relue avant le
   prochain démarrage de l'app, sauf si son image change (`skipped`, par page et empreinte). Sans langue installée, rien
@@ -862,6 +866,105 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 - Dans les essais par le récepteur de debug, les pages « inventées » (octets au hasard) ne se décodent pas : leur
   lecture échoue une fois (journalisée) et rien n'est écrit, les scénarios de `sync-e2e.sh` et `backup-e2e.sh` ne
   changent pas ; avec `paper=true` (pages dessinées), la page est lue par l'app comme une vraie.
+
+## Imports et partage sur Android (sous-étape 13)
+
+> Dans le code depuis la sous-étape 13. Design : M1 et M5 E (feuilles « Nouveau document » et « Ajouter des pages » :
+> Scanner, Images de la galerie, Fichier PDF), M9 (PDF importé, un bloc), Q5, D4, D7, D36. Code : `data/document/imports/`
+> (`DocumentImports.kt` : `ImportKind`, `importKindOf`, `ImportFile`, `ImportSource`, `Intent.sharedFiles` ;
+> `PdfFiles.kt` : `PdfReader` / `PdfBoxReader`, `PdfPageRenderer` / `AndroidPdfPageRenderer`), `DocumentScanner`
+> (`import`, `addImages`, `addPdf`), `EditDocumentActivity` (`addPages`, `import`, `handleSharedNote`, `pickImages`,
+> `pickPdfs`), `PageImages.pdfPage` et `rememberPdfPageBitmap` (`DocumentPagesUi.kt`), `PdfPagesColumn`
+> (`DocumentPageViewer.kt`), `PdfPageModel` et `PdfCardImages` (`DocumentCards.kt`), manifeste (filtres de
+> `EditDocumentActivity`).
+
+### Sources
+
+- **Images de la galerie** : `ActivityResultContracts.PickMultipleVisualMedia` (sélecteur de photos du système, images
+  seulement, plusieurs). **Fichier PDF** : `OpenMultipleDocuments` sur `application/pdf` (plusieurs PDF, un bloc chacun).
+  Aucune permission de stockage (règle du chantier) : l'app lit ce que le système lui donne, le temps de le copier.
+- **Partage vers l'app** (D7) : `EditDocumentActivity` est exportée avec deux filtres, `SEND` et `SEND_MULTIPLE`, sur
+  `image/*` et `application/pdf`, libellé « Document Notes » (`share_as_document`). La feuille de partage du système montre
+  donc cette cible à côté de celle d'une note (`EditNoteActivity`, `*/*`, qui garde son comportement : pièces jointes). Un
+  partage fait **un nouveau document** (le design ne prévoit pas de choisir un document existant). Son sujet et son texte
+  sont ceux du document (`handleSharedNote` sans les fichiers), ses fichiers deviennent des pages (`Intent.sharedFiles`),
+  jamais des pièces jointes. Les fichiers qu'un document ne prend pas (vidéo, texte, SVG) sont laissés de côté et comptés
+  (« 1 fichier laissé de côté : un document prend des images et des PDF »). Type d'un fichier : le content resolver, sinon
+  le type de l'intent (s'il n'est pas `x/*`), sinon le nom du fichier.
+- Un nouveau document ouvert par « Nouveau document › Images » ou « › Fichier PDF » ouvre le sélecteur tout de suite ;
+  les fichiers s'importent dans le document créé.
+
+### Import (`DocumentScanner.import`)
+
+- Dans la portée du scanner (il continue si l'éditeur se ferme), dans l'ordre des fichiers : les images qui se suivent
+  ensemble (`addImages`), chaque PDF à part (`addPdf`). Ce qui n'a pas pu être lu est compté et dit (« N fichiers n'ont pas
+  pu être importés »), journalisé sans contenu. Fichiers écrits sous le verrou et dans le journal du scan (`ScanJournal`),
+  comme une photo : rien ne reste d'un import interrompu.
+- **Image** : copiée telle quelle si c'est un JPEG, un PNG ou un WebP (D31) ; un autre format (HEIC, AVIF, GIF…) est
+  décodé par `ImageDecoder` (droit) et écrit en JPEG 95, que les deux apps et OpenCV lisent. Sa page a des `settings`
+  (`rotation` = orientation EXIF, comptée depuis les pixels comme une photo ; `sourceWidth`, `sourceHeight`) : elle attend
+  son traitement (`awaitsProcessing`) et passe par le même traitement que la caméra (segmentation, cadre, perspective,
+  amélioration, `processCapture`). L'éditeur ouvre ensuite **la revue** (M4 A) sur la première image importée, comme après
+  un scan : Recadrer (« Image entière » si le cadre trouvé ne convient pas), Gauche, Droite, Couleur.
+- **PDF** (D4, Q5) : copié à l'octet près dans `Files/` (`<uuid>.pdf`, `originalName` = le nom montré), compté par
+  pdfbox-android, ajouté en **une entrée** de `pageCount` pages. Pendant que son texte est extrait (pdfbox-android,
+  `PDFTextStripper` page par page), l'entrée est dans `DocumentScanner.processing` : « traitement… » sous elle, et le
+  lecteur de l'OCR la laisse (`busy`). Le texte est ensuite écrit par `DocumentPages.writeText(byEditor = true)` :
+  `engine = "pdf"`, une `PageTextContent` par page, `origin = PDF` avec son texte, ou `origin = NONE` et un texte vide pour
+  une page sans texte, `partial` s'il y en a une. `PageTextReader` lit alors ces pages-là seulement (D36), pour la
+  recherche ; le PDF ne change jamais. Un PDF que pdfbox ne lit pas (abîmé, protégé par certificat, pas un PDF) n'est pas
+  ajouté ; un PDF dont le texte ne s'extrait pas est ajouté sans texte (l'OCR lit toutes ses pages).
+- Ligne sous une page (M10) : « texte à refaire » seulement pour un texte lu sur une **autre** image de la page
+  (`text.source` ≠ empreinte, D25) ; un PDF `partial` ne dit rien (corrigé en 13, test rouge d'abord).
+
+### Pages des PDF dessinées
+
+- `PdfPageRenderer` (Koin, `scanModule` : `AndroidPdfPageRenderer`, le `PdfRenderer` du système, page dessinée sur
+  blanc, jamais sur le fil principal) ; `PageImages.pdfPage` le passe aux écrans en Compose (`rememberPdfPageBitmap`,
+  gardé seulement dans la composition comme les images des pages).
+- **Bande** de l'éditeur et de la revue : l'entrée du PDF montre sa première page (badge « PDF »). **Page ouverte** (et
+  grande page de la revue) : les pages du PDF l'une sous l'autre (`PdfPagesColumn`, dessinées en arrivant à l'écran,
+  zoom à deux doigts chacune) ; outils de retravail grisés (Q5). **Carte** : voir « Onglet et cartes ».
+- Sous Robolectric, `PdfRenderer` n'a pas de natifs : `AndroidPdfPageRenderer` rend `null` (place grise), les tests qui
+  montrent des pages de PDF mettent un faux dans Koin.
+
+### Essai sur le téléphone
+
+```bash
+# Fichiers d'essai dans le cache de Notes (son FileProvider, « exported ») : Notes les lit sans permission
+adb -s $PIXEL7_SERIAL push essai.pdf /data/local/tmp/ && adb -s $PIXEL7_SERIAL shell chmod 644 /data/local/tmp/essai.pdf
+adb -s $PIXEL7_SERIAL shell "run-as com.klaver.notes sh -c 'mkdir -p cache/exported && cat /data/local/tmp/essai.pdf > cache/exported/essai.pdf'"
+P=content://com.klaver.notes.provider/exported
+# Un fichier, comme une autre app le partage
+adb -s $PIXEL7_SERIAL shell am start -a android.intent.action.SEND -t application/pdf \
+  --eu android.intent.extra.STREAM $P/essai.pdf -n com.klaver.notes/.presentation.activity.note.EditDocumentActivity
+# Plusieurs (am ne sait pas passer une liste d'URI) : par le récepteur de debug, Notes à l'écran
+adb -s $PIXEL7_SERIAL shell "am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC \
+  --es do share --es uris '$P/a.pdf,$P/b.jpg' --es type '*/*' --es subject Essai"
+```
+
+Le shell ne peut pas donner à Notes l'accès à une URI de `MediaStore` (`--grant-read-uri-permission` est refusé) : d'où
+le cache de Notes. Les sélecteurs du système ne s'automatisent pas sans lire l'écran : ils sont couverts par les tests
+(réponses du système données à l'éditeur, `DocumentImportEditorTest`) et par l'essai final (21).
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew testDebugUnitTest --tests '*DocumentImportTest*' --tests '*DocumentImportEditorTest*' \
+  --tests '*DocumentImportScreenshotTest*' --tests '*DocumentsTabTest*' --tests '*DocumentEditorTest*'
+./gradlew recordRoborazziDebug --tests '*DocumentImportScreenshotTest*' --tests '*DocumentsTabTest*'   # (verify…)
+```
+
+- `DocumentImportTest` (JVM) : intents (un, plusieurs, types mêlés, type refusé, type deviné), texte d'un PDF fait par
+  pdfbox-android dans le test (page avec et sans texte), PDF gardé à l'octet près en une entrée avec son texte et
+  `partial`, « traitement… » pendant l'extraction, PDF illisible, images gardées telles quelles avec leur EXIF puis
+  traitées, image illisible, ordre d'un import mêlé, document disparu.
+- `DocumentImportEditorTest` : « Images de la galerie » (intent `ACTION_PICK_IMAGES`, réponse du système) puis la revue,
+  « Fichier PDF » (`ACTION_OPEN_DOCUMENT`, `application/pdf`), fichier illisible dit, partage `SEND_MULTIPLE` mêlé en
+  nouveau document (pages, pas de pièces jointes, fichier refusé dit), nouveau document « Images » qui ouvre le sélecteur.
+- Images : `DocumentImportScreenshotTest` (éditeur avec un PDF dessiné, PDF ouvert ; clair et sombre),
+  `DocumentsTabTest` (la carte du contrat montre la première page de son PDF).
 
 ## Synchronisation des documents (sous-étape 06)
 

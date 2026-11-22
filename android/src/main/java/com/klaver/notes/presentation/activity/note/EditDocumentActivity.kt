@@ -1,12 +1,16 @@
 package com.klaver.notes.presentation.activity.note
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -17,6 +21,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -27,6 +32,14 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.imports.ImportFile
+import com.klaver.notes.data.document.imports.ImportKind
+import com.klaver.notes.data.document.imports.ImportSource
+import com.klaver.notes.data.document.imports.MIME_PDF
+import com.klaver.notes.data.document.imports.PdfPageRenderer
+import com.klaver.notes.data.document.imports.SharedFiles
+import com.klaver.notes.data.document.imports.importKindOf
+import com.klaver.notes.data.document.imports.sharedFiles
 import com.klaver.notes.data.document.ocr.PageTextReader
 import com.klaver.notes.data.document.ocr.TextReading
 import com.klaver.notes.data.document.scan.DocumentScanner
@@ -35,6 +48,7 @@ import com.klaver.notes.data.document.scan.Rotation
 import com.klaver.notes.data.document.scan.awaitsProcessing
 import com.klaver.notes.data.document.scan.toQuad
 import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.SharedNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
@@ -70,6 +84,8 @@ import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.copyToClipBoard
+import com.klaver.notes.utils.getFileName
+import com.klaver.notes.utils.getMimeType
 import com.klaver.notes.utils.getUriForFile
 import com.klaver.notes.utils.wrapWithChooser
 import java.io.File
@@ -97,15 +113,16 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * them in the background (pages received, text read by the OCR, "text to read again") is shown as
  * any version written in the database.
  *
- * The pages come in by [addPages], where the scan (sous-étapes 10, 11) and the imports (13) are
- * branched. The camera (10, design M2) is shown over the editor, in its window: each photo is a
- * page of the document at once ([DocumentScanner]), processed in the background ("processing…",
- * [pageWork]). "Finish" opens the review of the pages (11, design M4 A, [finishScan]); the tools of
- * a page (rotation, crop with its loupe, colour mode: 11, design M3 B) are the same there and on a
- * page opened in the editor (Q3): the page is made again from its photo ([DocumentScanner.rework]).
- * The text of the pages is read in the background (12, [PageTextReader]), its pages first and on
- * its behalf while it is open: "reading the text" under the page, "Text: 1 page of 3", "Cancel" and
- * a bar under the band (design M10 B).
+ * The pages come in by [addPages], where the scan (sous-étapes 10, 11) and the imports (13: images
+ * of the gallery processed as photos then reviewed, PDFs kept as they are, files shared to the app,
+ * [import]) are branched. The camera (10, design M2) is shown over the editor, in its window: each
+ * photo is a page of the document at once ([DocumentScanner]), processed in the background
+ * ("processing…", [pageWork]). "Finish" opens the review of the pages (11, design M4 A,
+ * [finishScan]); the tools of a page (rotation, crop with its loupe, colour mode: 11, design M3 B)
+ * are the same there and on a page opened in the editor (Q3): the page is made again from its photo
+ * ([DocumentScanner.rework]). The text of the pages is read in the background (12,
+ * [PageTextReader]), its pages first and on its behalf while it is open: "reading the text" under
+ * the page, "Text: 1 page of 3", "Cancel" and a bar under the band (design M10 B).
  */
 class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions {
 
@@ -195,7 +212,42 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             override fun handleOnBackPressed() = close()
         }
 
-    private val images = PageImages { page -> imageOf(page) }
+    private val pdfRenderer: PdfPageRenderer by inject()
+
+    private val images =
+        object : PageImages {
+            override fun image(page: NotePage) = imageOf(page)
+
+            override fun pdfPage(page: NotePage, index: Int, maxSide: Int) =
+                pdfOf(page)
+                    ?.takeIf { it.exists() }
+                    ?.let { pdfRenderer.render(it, index, maxSide)?.asImageBitmap() }
+        }
+
+    /** The files shared to the app that a new document starts with (`SEND`, `SEND_MULTIPLE`). */
+    private var pendingShare: SharedFiles? = null
+
+    /** The images of the gallery (sous-étape 13), by the picker of the system: no permission. */
+    private val pickImages =
+        registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+            import(
+                uris.map { uri ->
+                    val type =
+                        mimeTypeOf(uri)?.takeIf { importKindOf(it) == ImportKind.IMAGE }
+                            ?: uri.lastPathSegment?.getMimeType()?.takeIf {
+                                importKindOf(it) == ImportKind.IMAGE
+                            }
+                            ?: MIME_IMAGE
+                    ImportSource(uri, ImportKind.IMAGE, type)
+                }
+            )
+        }
+
+    /** PDF files (sous-étape 13), by the selector of documents of the system. */
+    private val pickPdfs =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            import(uris.map { ImportSource(it, ImportKind.PDF, MIME_PDF) })
+        }
 
     override val topActions: List<EditAction>
         get() = DOCUMENT_TOP_ACTIONS
@@ -287,7 +339,32 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             newDocumentSource = null
             addPages(source)
         }
+        pendingShare?.let { shared ->
+            pendingShare = null
+            if (shared.refused > 0 || shared.sources.isEmpty()) {
+                showToast(
+                    resources.getQuantityString(
+                        R.plurals.files_not_for_document,
+                        shared.refused.coerceAtLeast(1),
+                        shared.refused.coerceAtLeast(1),
+                    )
+                )
+            }
+            import(shared.sources)
+        }
     }
+
+    /**
+     * Shared to the app (`SEND`, `SEND_MULTIPLE` of images and PDFs): its text and its subject are
+     * those of the document, its files become its pages ([import], once the document is created),
+     * never attachments.
+     */
+    override fun handleSharedNote(baseNote: SharedNote) {
+        super.handleSharedNote(baseNote.copy(images = emptyList(), files = emptyList()))
+        pendingShare = intent.sharedFiles(::mimeTypeOf)
+    }
+
+    private fun mimeTypeOf(uri: Uri): String? = contentResolver.getType(uri)
 
     /**
      * Closed: the pages as the database has them first, so that a page just added is never taken
@@ -318,10 +395,58 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
      * [showStoredChange] (see [changePages]). Not there yet: said so.
      */
     fun addPages(source: DocumentSource) {
-        when (source) {
-            DocumentSource.SCAN -> openCamera()
-            DocumentSource.GALLERY,
-            DocumentSource.PDF -> showToast(R.string.coming_in_later_version)
+        try {
+            when (source) {
+                DocumentSource.SCAN -> openCamera()
+                DocumentSource.GALLERY ->
+                    pickImages.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                DocumentSource.PDF -> pickPdfs.launch(arrayOf(MIME_PDF))
+            }
+        } catch (_: ActivityNotFoundException) {
+            showToast(R.string.no_app_to_pick_files)
+        }
+    }
+
+    /**
+     * Imports [sources] into the document, in their order (sous-étape 13): each image becomes a
+     * page processed as a photo of the camera, then the review of the pages opens on the first one
+     * (design M4 A: crop, rotation, colour, as after a scan); each PDF is one block kept as it is,
+     * with the text taken out of it (D4, D36). Goes on when the editor is left; what could not be
+     * read is said.
+     */
+    internal fun import(sources: List<ImportSource>) {
+        if (sources.isEmpty()) return
+        val noteId = noteModel.id
+        if (noteId == 0L) return
+        lifecycleScope.launch {
+            val files =
+                withContext(Dispatchers.IO) {
+                    sources.map { source ->
+                        ImportFile(
+                            source.kind,
+                            source.mimeType,
+                            runCatching { getFileName(source.uri) }.getOrNull(),
+                        ) {
+                            contentResolver.openInputStream(source.uri)
+                        }
+                    }
+                }
+            val result = scanner.import(noteId, files)
+            showStoredChange()
+            if (result.failed > 0) {
+                showToast(
+                    resources.getQuantityString(
+                        R.plurals.files_not_imported,
+                        result.failed,
+                        result.failed,
+                    )
+                )
+            }
+            val images = result.pages.filter { it.kind == NotePageKind.IMAGE }.map { it.id }
+            // The pages of the images reviewed as those of a scan (M4 A)
+            if (images.isNotEmpty() && !isFinishing) finishScan(images)
         }
     }
 
@@ -549,6 +674,13 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         if (page.kind != NotePageKind.IMAGE) return null
         val name = page.original?.localName ?: return null
         return noteModel.imageRoot?.attachmentFileOrNull(name)
+    }
+
+    /** The file of the imported PDF [page], `null` when it isn't one. */
+    private fun pdfOf(page: NotePage): File? {
+        if (page.kind != NotePageKind.PDF) return null
+        val name = page.original?.localName ?: return null
+        return noteModel.filesRoot?.attachmentFileOrNull(name)
     }
 
     private fun imageOf(page: NotePage): File? {
@@ -785,6 +917,9 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     }
 
     companion object {
+        /** The type of an image picked whose type the system doesn't say. */
+        private const val MIME_IMAGE = "image/*"
+
         /** The longer side of the photo the crop shows (and its loupe magnifies). */
         private const val CROP_PHOTO_SIDE = 2048
 
