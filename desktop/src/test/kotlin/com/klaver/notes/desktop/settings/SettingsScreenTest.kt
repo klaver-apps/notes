@@ -186,7 +186,7 @@ class SettingsScreenTest {
             onNodeWithTag(LANGUAGE_ROW_TAG).performClick()
             onNodeWithTag(LANGUAGE_OPTION_TAG).performScrollTo().performClick()
             waitUntil(timeoutMillis = TIMEOUT) { settings[AppSettings.Language] == "" }
-            awaitText("Paramètres")
+            awaitText("Réglages")
             assertEquals(Locale.FRANCE, Locale.getDefault())
         }
 
