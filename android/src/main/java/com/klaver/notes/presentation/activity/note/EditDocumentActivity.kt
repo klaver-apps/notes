@@ -1,0 +1,400 @@
+package com.klaver.notes.presentation.activity.note
+
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
+import androidx.activity.OnBackPressedCallback
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
+import com.klaver.commons.R as CommonsR
+import com.klaver.commons.compose.theme.AppTheme
+import com.klaver.notes.R
+import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.model.BaseNote
+import com.klaver.notes.data.model.Type
+import com.klaver.notes.presentation.alertDialogBuilder
+import com.klaver.notes.presentation.dp
+import com.klaver.notes.presentation.getContrastFontColor
+import com.klaver.notes.presentation.isLightColor
+import com.klaver.notes.presentation.setCancelButton
+import com.klaver.notes.presentation.setLightStatusAndNavBar
+import com.klaver.notes.presentation.setOnNextAction
+import com.klaver.notes.presentation.showToast
+import com.klaver.notes.presentation.view.main.DocumentSource
+import com.klaver.notes.presentation.view.note.action.AddPagesBottomSheet
+import com.klaver.notes.presentation.view.note.document.DocumentPageViewer
+import com.klaver.notes.presentation.view.note.document.DocumentPagesHeader
+import com.klaver.notes.presentation.view.note.document.PageImages
+import com.klaver.notes.presentation.view.note.document.PageViewerActions
+import com.klaver.notes.presentation.view.note.document.PageWork
+import com.klaver.notes.presentation.view.note.document.RecognizedTextSection
+import com.klaver.notes.presentation.view.note.document.documentInk
+import com.klaver.notes.presentation.view.note.document.recognizedTexts
+import com.klaver.notes.presentation.viewmodel.preference.EditAction
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.utils.attachmentFileOrNull
+import com.klaver.notes.utils.copyToClipBoard
+import com.klaver.notes.utils.getUriForFile
+import com.klaver.notes.utils.wrapWithChooser
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The editor of a document (sous-étape 09 of `feat/document-scanning`, design M5 B "Pages first",
+ * M5 D, M5 E, M9, M10). The editor of a note, whose title, formatted text, labels, color,
+ * reminders, archive, bin and hiding it keeps whole (in Views: the spans, the formatting and the
+ * rules of the synchronisation are those of the notes), with the pages around them in Compose
+ * (D18): the band of the pages at the top, the text read from them folded at the bottom, a page
+ * opened in large over the editor.
+ *
+ * The pages are written in the database by [DocumentPages] at once, as the attachments of a note
+ * ([showStoredChange] then shows them): a page is in the document as soon as it is added (Q1), and
+ * the save of the text merges with them, never writes over them (`NoteModel.write`). What changes
+ * them in the background (pages received, text read by the OCR, "text to read again") is shown as
+ * any version written in the database.
+ *
+ * The pages come in by [addPages], where the scan (sous-étapes 10, 11) and the imports (13) are
+ * branched; the tools of a page opened (rotation, crop, color) are those of 11.
+ */
+class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions {
+
+    /**
+     * What the phone does on each page now (design M10 B): processed (10), its text read (12), by
+     * the identity of the page.
+     */
+    val pageWork: StateFlow<Map<String, PageWork>>
+        field = MutableStateFlow<Map<String, PageWork>>(emptyMap())
+
+    /** Tells what the phone does on the page [pageId] now (`null`: nothing), see [pageWork]. */
+    fun setPageWork(pageId: String, work: PageWork?) {
+        pageWork.value =
+            if (work == null) pageWork.value - pageId else pageWork.value + (pageId to work)
+    }
+
+    /**
+     * The words of the search that opened the document (a result of the search of the app): the
+     * text read from the pages is unfolded when they are there, the search in the editor only looks
+     * in the text of the document.
+     */
+    private var searchedWords: String? = null
+
+    /** The files of the texts of the pages, read, by their names (they never change). */
+    internal val pageTexts: StateFlow<Map<String, PageTextFile>>
+        field = MutableStateFlow<Map<String, PageTextFile>>(emptyMap())
+
+    /** The page opened in large (design M5 D), `null` while none is. */
+    internal val openedPage: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
+
+    private val recognizedTextUnfolded = MutableStateFlow(false)
+
+    /** The ink of the note on its color, `null` for a note without color (Ardoise). */
+    private val noteInk = MutableStateFlow<Color?>(null)
+
+    /** Where the first pages of a new document come from (MainActivity.startNewDocument). */
+    private var newDocumentSource: DocumentSource? = null
+
+    private lateinit var pageViewer: ComposeView
+
+    private val pageViewerBack =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = close()
+        }
+
+    private val images = PageImages { page -> imageOf(page) }
+
+    override val topActions: List<EditAction>
+        get() = DOCUMENT_TOP_ACTIONS
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        newDocumentSource =
+            if (savedInstanceState != null || intent.hasExtra(EXTRA_SELECTED_BASE_NOTE)) null
+            else
+                intent.getStringExtra(EXTRA_DOCUMENT_SOURCE)?.let { name ->
+                    DocumentSource.entries.firstOrNull { it.name == name }
+                }
+        searchedWords =
+            intent.getStringExtra(EXTRA_INITIAL_SEARCH_QUERY)?.takeIf { it.isNotBlank() }
+        addDocumentParts()
+        binding.EnterBody.setHint(R.string.document_text_hint)
+        lifecycleScope.launch { noteModel.shownPages.collect { readTexts(it) } }
+        lifecycleScope.launch {
+            noteModel.shownPages.collect { pages ->
+                // The last page deleted (here, or on another device): nothing left to show
+                if (pages.isEmpty() && openedPage.value != null) close()
+            }
+        }
+    }
+
+    override fun initEditor() {
+        super.initEditor()
+        // Registered after those of the editor of the notes: the page opened closes first
+        onBackPressedDispatcher.addCallback(this, pageViewerBack)
+    }
+
+    /** A new document starts with its pages, not with the keyboard. */
+    override fun configureUI() {
+        binding.EnterTitle.setOnNextAction { binding.EnterBody.requestFocus() }
+        newDocumentSource?.let { source ->
+            newDocumentSource = null
+            addPages(source)
+        }
+    }
+
+    /**
+     * Closed: the pages as the database has them first, so that a page just added is never taken
+     * for an empty document (closed empty, a document is deleted).
+     */
+    override suspend fun checkSave() {
+        showStoredChange()
+        super.checkSave()
+    }
+
+    override fun setColor() {
+        super.setColor()
+        noteInk.value =
+            if (noteModel.color == BaseNote.COLOR_DEFAULT) null
+            else Color(getContrastFontColor(colorInt))
+    }
+
+    public override fun openAddBottomSheet() {
+        if (supportFragmentManager.findFragmentByTag(AddPagesBottomSheet.TAG) != null) return
+        AddPagesBottomSheet(colorInt).show(supportFragmentManager, AddPagesBottomSheet.TAG)
+    }
+
+    /**
+     * Adds pages to the document from [source] (design M5 E, M9): the entry point of the scan (10,
+     * 11), of the images of the gallery and of the PDFs (13), which write the pages with
+     * [DocumentPages.add] for the note
+     * [NoteModel.id][com.klaver.notes.presentation.viewmodel.edit.NoteModel.id] and show them with
+     * [showStoredChange] (see [changePages]). Not there yet: said so.
+     */
+    fun addPages(source: DocumentSource) {
+        when (source) {
+            DocumentSource.SCAN,
+            DocumentSource.GALLERY,
+            DocumentSource.PDF -> showToast(R.string.coming_in_later_version)
+        }
+    }
+
+    /**
+     * Changes the pages in the database ([DocumentPages], one transaction that reads then writes),
+     * then shows them: merged with what the editor shows, its text not saved yet included.
+     */
+    internal fun changePages(change: suspend DocumentPages.(noteId: Long) -> Boolean) {
+        val pages = noteModel.documentPages ?: return
+        lifecycleScope.launch { if (pages.change(noteModel.id)) showStoredChange() }
+    }
+
+    /** Moves the page [pageId] to [index] (design R2: touch and hold, then drag). */
+    fun movePage(pageId: String, index: Int) = changePages { move(it, pageId, index) }
+
+    /** Opens the page [pageId] in large (design M5 D). */
+    fun openPage(pageId: String) {
+        openedPage.value = pageId
+        pageViewer.isVisible = true
+        pageViewerBack.isEnabled = true
+        // The page is on the background of the app, not on the color of the note
+        window.setLightStatusAndNavBar(!isNightMode())
+    }
+
+    override fun close() {
+        openedPage.value = null
+        pageViewer.isVisible = false
+        pageViewerBack.isEnabled = false
+        window.setLightStatusAndNavBar(colorInt.isLightColor())
+    }
+
+    override fun share(page: NotePage) {
+        val file = imageOf(page)?.takeIf { it.exists() } ?: return
+        val intent =
+            Intent(Intent.ACTION_SEND)
+                .setType(page.original?.mimeType?.takeIf { it.startsWith("image/") } ?: "image/*")
+                .putExtra(Intent.EXTRA_STREAM, getUriForFile(file))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(intent.wrapWithChooser(this))
+    }
+
+    /** Sous-étape 11: the page worked again from its original. */
+    override fun rotate(page: NotePage, clockwise: Boolean) =
+        showToast(R.string.coming_in_later_version)
+
+    /** Sous-étape 11. */
+    override fun crop(page: NotePage) = showToast(R.string.coming_in_later_version)
+
+    /** Sous-étape 11. */
+    override fun changeColor(page: NotePage) = showToast(R.string.coming_in_later_version)
+
+    /**
+     * Deletes the page, or the whole PDF (an imported PDF is one block, Q5), once confirmed: its
+     * files are deleted with it, unless another page names them.
+     */
+    override fun delete(page: NotePage) {
+        val message =
+            if (page.kind == NotePageKind.PDF) {
+                getString(
+                    R.string.delete_pdf_question,
+                    page.original?.originalName?.takeIf { it.isNotBlank() }
+                        ?: getString(R.string.document_pdf_badge),
+                )
+            } else getString(R.string.delete_page_question)
+        alertDialogBuilder()
+            .setMessage(message)
+            .setPositiveButton(CommonsR.string.delete) { _, _ -> deletePage(page.id) }
+            .setCancelButton()
+            .show()
+    }
+
+    /** Deletes the page [pageId] without asking. */
+    internal fun deletePage(pageId: String) = changePages { remove(it, listOf(pageId)) }
+
+    override fun copy(text: String) {
+        copyToClipBoard(text)
+        showToast(R.string.text_copied)
+    }
+
+    private fun imageOf(page: NotePage): File? {
+        if (page.kind != NotePageKind.IMAGE) return null
+        val name = page.processed ?: page.original?.localName ?: return null
+        return noteModel.imageRoot?.attachmentFileOrNull(name)
+    }
+
+    private fun isNightMode() =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * Reads the files of the texts the pages name and that are not read yet, off the main thread.
+     */
+    private suspend fun readTexts(pages: List<NotePage>) {
+        val names = pages.mapNotNullTo(HashSet()) { it.text?.file?.takeIf(String::isNotEmpty) }
+        val known = pageTexts.value
+        val missing = names - known.keys
+        val read =
+            if (missing.isEmpty()) emptyMap()
+            else
+                withContext(Dispatchers.IO) {
+                        missing.mapNotNull { name ->
+                            noteModel.readPageText(name)?.let { name to it }
+                        }
+                    }
+                    .toMap()
+        pageTexts.value = known.filterKeys { it in names } + read
+        searchedWords?.let { words ->
+            if (pages.recognizedTexts(pageTexts.value).any { it.text.contains(words, true) }) {
+                recognizedTextUnfolded.value = true
+                searchedWords = null
+            }
+        }
+    }
+
+    /**
+     * The parts in Compose: the band of the pages above the title, the text read from the pages
+     * under the text, the page opened over the editor (in the window of the editor, which a hidden
+     * note keeps out of the captures).
+     */
+    private fun addDocumentParts() {
+        binding.NoteHeader.addView(
+            composeView { PagesHeader() },
+            0,
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
+        )
+        binding.ContentLayout.addView(
+            composeView { RecognizedText() },
+            binding.ContentLayout.indexOfChild(binding.EnterBody) + 1,
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
+        )
+        pageViewer =
+            composeView { OpenedPage() }
+                .apply {
+                    isVisible = false
+                    // Over the bars of the editor
+                    elevation = 24.dp.toFloat()
+                }
+        binding.root.addView(pageViewer, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    private fun composeView(content: @Composable () -> Unit) =
+        ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            // The bars follow the color of the note (setColor), not the theme of Compose
+            setContent { AppTheme(systemBars = false) { content() } }
+        }
+
+    @Composable
+    private fun PagesHeader() {
+        val pages by noteModel.shownPages.collectAsState()
+        val work by pageWork.collectAsState()
+        val ink by noteInk.collectAsState()
+        DocumentPagesHeader(
+            pages = pages,
+            work = work,
+            images = images,
+            ink = documentInk(ink),
+            onOpen = { openPage(it.id) },
+            onMove = ::movePage,
+            onAddPages = ::openAddBottomSheet,
+            onScan = { addPages(DocumentSource.SCAN) },
+            onImport = ::openAddBottomSheet,
+        )
+    }
+
+    @Composable
+    private fun RecognizedText() {
+        val pages by noteModel.shownPages.collectAsState()
+        val texts by pageTexts.collectAsState()
+        val unfolded by recognizedTextUnfolded.collectAsState()
+        val ink by noteInk.collectAsState()
+        RecognizedTextSection(
+            pages = pages,
+            texts = texts,
+            expanded = unfolded,
+            onToggle = { recognizedTextUnfolded.value = !unfolded },
+            ink = documentInk(ink),
+        )
+    }
+
+    @Composable
+    private fun OpenedPage() {
+        val opened by openedPage.collectAsState()
+        val pages by noteModel.shownPages.collectAsState()
+        val texts by pageTexts.collectAsState()
+        val id = opened ?: return
+        // Every touch stays on the page opened, none goes to the editor under it
+        Box(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+            }
+        ) {
+            key(id) { DocumentPageViewer(pages, texts, id, images, this@EditDocumentActivity) }
+        }
+    }
+
+    companion object {
+        /** Back, pin, export ("share" until the export of 15), more options (design M5 B). */
+        private val DOCUMENT_TOP_ACTIONS = listOf(EditAction.PIN, EditAction.SHARE)
+    }
+}

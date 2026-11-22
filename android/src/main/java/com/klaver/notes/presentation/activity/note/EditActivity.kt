@@ -280,17 +280,13 @@ abstract class EditActivity(private val type: Type) :
         actionHandler.setupActivityResultLaunchers()
         inputMethodManager =
             ContextCompat.getSystemService(baseContext, InputMethodManager::class.java)
-        // Recreated (rotation, theme) with its ViewModel kept, a document is not read again
-        // (setState): it stays a document, the editor of the notes would save it as a note
-        if (noteModel.type != Type.DOCUMENT) noteModel.type = type
+        // The type of the editor, until a note is read: recreated (rotation, theme) with its
+        // ViewModel kept, the note is not read again (setState) and keeps its own type (a document
+        // in the editor of the notes, a note in the editor of the documents: never converted, D27)
+        if (noteModel.originalNote == null) noteModel.type = type
         // A note opened (not created nor recreated): read while the screen is created
         val openedId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0L)
         if (savedInstanceState == null && openedId != 0L) noteModel.prefetch(openedId)
-        // A new document (sheet "New document" of the overview, MainActivity.startNewDocument):
-        // until its own editor (sous-étape 09), the editor of the notes writes it as a document
-        if (openedId == 0L && intent.getBooleanExtra(EXTRA_NEW_DOCUMENT, false)) {
-            noteModel.type = Type.DOCUMENT
-        }
         initialiseBinding()
 
         setContentView(binding.root)
@@ -424,7 +420,7 @@ abstract class EditActivity(private val type: Type) :
      * it is. The history of "Undo" starts again when the title, the text or the items change: its
      * steps were made on a text that is not there any more.
      */
-    private suspend fun showStoredChange() {
+    protected suspend fun showStoredChange() {
         if (!isNoteLoaded || isFinishing || crashing) return
         val change = noteModel.storedChange() ?: return
         if (!isNoteLoaded || isFinishing || crashing) return
@@ -1544,8 +1540,12 @@ abstract class EditActivity(private val type: Type) :
         updateTopActions()
     }
 
+    /** The actions of the top bar before "more options": pin. */
+    protected open val topActions: List<EditAction>
+        get() = TOP_ACTIONS
+
     /** Fixed top bar: back, pin and "more options" (all the other actions are in the sheet). */
-    protected fun updateTopActions(actions: List<EditAction> = TOP_ACTIONS) {
+    protected fun updateTopActions(actions: List<EditAction> = topActions) {
         binding.Toolbar.menu.apply {
             clear()
             actions.forEachIndexed { idx, action ->
@@ -1635,13 +1635,9 @@ abstract class EditActivity(private val type: Type) :
         const val EXTRA_SELECTED_BASE_NOTE = "notallyx.intent.extra.SELECTED_BASE_NOTE"
         const val EXTRA_NOTE_ID = "notallyx.intent.extra.NOTE_ID"
         /**
-         * A new note of type [Type.DOCUMENT], see
+         * Where a new document starts from ([EditDocumentActivity]): the name of a
+         * [com.klaver.notes.presentation.view.main.DocumentSource], see
          * [com.klaver.notes.presentation.activity.main.MainActivity.startNewDocument].
-         */
-        const val EXTRA_NEW_DOCUMENT = "notes.intent.extra.NEW_DOCUMENT"
-        /**
-         * Where the new document starts from: the name of a
-         * [com.klaver.notes.presentation.view.main.DocumentSource].
          */
         const val EXTRA_DOCUMENT_SOURCE = "notes.intent.extra.DOCUMENT_SOURCE"
         const val EXTRA_FOLDER_FROM = "notallyx.intent.extra.FOLDER_FROM"

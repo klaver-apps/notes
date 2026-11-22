@@ -19,6 +19,7 @@ import com.klaver.notes.data.model.Repetition
 import com.klaver.notes.data.model.RepetitionTimeUnit
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.toColorString
+import com.klaver.notes.di.appModules
 import com.klaver.notes.presentation.view.note.listitem.ListItemDragCallback
 import com.klaver.notes.presentation.view.note.listitem.toReadableString
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
@@ -38,7 +39,11 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.GlobalContext
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
 import org.mockito.Mockito
 
 val context
@@ -311,4 +316,22 @@ fun String.toMillis(
 ): Long {
     val formatter = DateTimeFormatter.ofPattern(pattern)
     return LocalDateTime.parse(this, formatter).atZone(zoneId).toInstant().toEpochMilli()
+}
+
+/**
+ * Starts Koin again on the application of this test when it holds another one: Koin is started once
+ * a JVM, on the application of the first test that started it (a test that stops it, as
+ * `WorkerFactoryTest`, has it started again on its own). The models it gives (the editors) then
+ * read and delete their files in the folders of this test, with its shadows.
+ */
+fun koinOnThisApplication() {
+    val application = ApplicationProvider.getApplicationContext<android.app.Application>()
+    val koin = org.koin.core.context.GlobalContext.getOrNull()
+    if (koin?.getOrNull<android.app.Application>() === application) return
+    stopKoin()
+    startKoin {
+        androidContext(application)
+        workManagerFactory()
+        modules(appModules)
+    }
 }

@@ -43,6 +43,7 @@ import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.utils.PinnedNotificationManager
 import com.klaver.notes.utils.backup.exportNote
 import com.klaver.notes.utils.cancelPinAndReminders
+import com.klaver.notes.utils.editor
 import com.klaver.notes.utils.openNote
 import com.klaver.notes.utils.security.HiddenNotes
 import com.klaver.notes.utils.shareNote
@@ -411,15 +412,7 @@ class NoteActionHandler(
         activity.lifecycleScope.launch {
             val type = if (noteModel.type == Type.LIST) Type.NOTE else Type.LIST
             noteModel.convertTo(type)
-            val intent =
-                Intent(
-                    activity,
-                    when (type) {
-                        Type.NOTE,
-                        Type.DOCUMENT -> EditNoteActivity::class.java
-                        Type.LIST -> EditListActivity::class.java
-                    },
-                )
+            val intent = Intent(activity, type.editor)
             intent.putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, noteModel.id)
             activity.startActivity(intent)
             activity.finish()

@@ -17,7 +17,8 @@ cette page à jour.
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
 | 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
-| 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF : chacune ouvre pour l'instant l'éditeur des notes sur un nouveau document). Premier écran visible du chantier. |
+| 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
+| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages (scan, galerie, PDF) et retravailler une page (pivoter, recadrer, couleur) disent « Arrive dans une prochaine version » jusqu'à 10 à 13. |
 
 ## Build Android (sous-étape 02)
 
@@ -351,12 +352,12 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 
 - **Synchro** : faite en 06, voir « Synchronisation des documents ».
 - **Sauvegardes** : faites en 07, voir « Sauvegardes des documents ».
-- **Écrans jusqu'à 09, 17 et 18** : sur Android, l'onglet et la carte sont faits (08, « Onglet et cartes sur Android ») ;
-  sur le PC, un document n'a ni entrée ni carte à lui, sa carte est celle d'une note (titre et texte). L'ouvrir ouvre l'éditeur des
-  notes sur son titre et son texte ; l'enregistrement garde son type et ses pages (Android : `NoteModel.setState` reprend le type
-  `DOCUMENT` de la base et `NoteModel.pages` ; PC : `NoteEditorState` copie la note). Jamais de conversion (D27 :
-  `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, et les menus
-  ne le proposent pas : voir « Comportements par type »).
+- **Écrans jusqu'à 17 et 18** : sur Android, l'onglet, la carte (08) et l'éditeur (09) sont faits ; sur le PC, un document n'a
+  ni entrée ni carte à lui, sa carte est celle d'une note (titre et texte), et l'ouvrir ouvre l'éditeur des notes sur son titre et
+  son texte ; l'enregistrement garde son type et ses pages (`NoteEditorState` copie la note). Jamais de conversion (D27 :
+  `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, les menus ne le
+  proposent pas, et un éditeur garde le type de la note qu'il a lue : `NoteModel.setState`, voir « Éditeur de document sur
+  Android »).
 - **Partager jusqu'à 15** : « Partager » donne le titre et le texte d'un document, sans le texte reconnu (`shareNote`) ; 15 le
   remplace par le partage du PDF.
 - **PDF à côté des exports jusqu'à 15 et 18** : les exports texte d'un document ont le texte de ses pages, pas encore le PDF à
@@ -385,13 +386,12 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   long du bouton propose aussi « Nouveau document ». Indication de la barre de recherche : « Rechercher dans vos documents »
   (la recherche porte sur tous les types, comme pour les listes).
 - **Point d'entrée unique d'un nouveau document** : `MainActivity.startNewDocument(source: DocumentSource)` (`SCAN`,
-  `GALLERY`, `PDF`). **Pour l'instant**, chaque source ouvre l'éditeur des notes sur un nouveau document
-  (`EditActivity.EXTRA_NEW_DOCUMENT`, la source dans `EXTRA_DOCUMENT_SOURCE`, ignorée) : ce qui y est écrit est
-  enregistré comme un document, un document laissé vide n'est pas gardé (règle des notes vides). À brancher : l'éditeur
-  de document (09), le scan (10, 11), les imports d'images et de PDF (13), sur la source reçue.
+  `GALLERY`, `PDF`) ouvre l'éditeur de document (09) sur un nouveau document, la source dans
+  `EditActivity.EXTRA_DOCUMENT_SOURCE` ; l'éditeur la passe à `EditDocumentActivity.addPages` une fois le document créé, où
+  le scan (10, 11) et les imports (13) se branchent. Un document laissé vide n'est pas gardé (règle des notes vides).
 - Un document ouvert dans l'éditeur des notes reste un document quand l'éditeur est recréé (rotation, thème) :
-  `EditActivity.onCreate` ne remet plus le type de l'éditeur sur un `NoteModel` qui tient un document (défaut trouvé en
-  08, test rouge avant la correction).
+  `EditActivity.onCreate` ne donne le type de l'éditeur au `NoteModel` que tant qu'aucune note n'est lue (défaut trouvé en
+  08, test rouge avant la correction ; règle étendue en 09 à une note dans l'éditeur de document).
 
 ### Carte (M1, carte A)
 
@@ -426,6 +426,116 @@ export JAVA_HOME=~/android-studio/jbr
   ceux du contexte du test (sinon les cartes ne trouvent plus leurs pages à partir du deuxième test).
 - La transition en fondu des images ne commence qu'au premier dessin : le test dessine l'écran une fois, puis avance
   l'horloge, avant la capture.
+
+## Éditeur de document sur Android (sous-étape 09)
+
+> Dans le code depuis la sous-étape 09. Design : M5 B, D, E, M9, M10 de `feat/document-scanning/design/`. Code :
+> `presentation/activity/note/EditDocumentActivity.kt`, `presentation/view/note/document/` (`DocumentPagesUi.kt`,
+> `DocumentPageViewer.kt`, `DocumentEditorTexts.kt`), `presentation/view/note/action/AddPagesBottomSheet.kt`. Tests :
+> `DocumentEditorTest` (modèle, synchro, actions), `DocumentEditorScreenshotTest` (images Roborazzi
+> `android/src/screenshots/DocumentEditorScreenshotTest/`, en clair et en sombre).
+
+### Choix de construction (D18)
+
+- **`EditDocumentActivity` étend l'éditeur des notes** (`EditNoteActivity`, ouvert pour lui, `EditActivity(Type.DOCUMENT)`) : le
+  titre, le texte mis en forme (spans, « Aa », `FormattingActionModeCallback`, liens), les étiquettes, la couleur, les rappels,
+  l'épinglage, l'archive, la corbeille, le masquage, la recherche dans la note, l'historique « Annuler », les règles de la synchro
+  (tenir la note avant de la lire, seulement tant qu'il reste à enregistrer, `showStoredChange`, `NoteModel.write`) sont ceux
+  des notes, sans copie. Les pages sont en **Compose dans l'écran en Views** (`ComposeView`) : la bande des pages en tête de
+  `NoteHeader`, le texte reconnu sous `EnterBody`, la page ouverte par-dessus l'éditeur, dans la même fenêtre (celle d'une note
+  masquée reste hors des captures ; pas de `Dialog` Compose, qui ouvrirait une autre fenêtre).
+- **Thème** : `AppTheme(systemBars = false)` de Commons (paramètre ajouté en 09) : les barres système suivent la couleur de la
+  note (`setColor`), pas le thème Compose. Sur une note colorée, les parties Compose prennent l'encre de la note
+  (`DocumentInk`, `documentInk(noteInk)`), comme les contrôles en Views.
+- Barre du haut : retour, épingler, « partager » (exporter, D8 : le partage du titre et du texte jusqu'à 15), plus d'options
+  (`topActions`). Barre du bas : celle d'une note (ajouter, « Aa », couleur | annuler, rétablir) ; « ajouter » ouvre la feuille
+  « Ajouter des pages » (M5 E). L'indication du texte est « Texte ».
+
+### Pages
+
+- **Écrites tout de suite** par `DocumentPages` (`NoteModel.documentPages`, dans le contexte du modèle) : `movePage`,
+  `deletePage`, et ce que 10 à 13 ajouteront (`changePages { add(it, pages) }`), puis montrées par `showStoredChange` : la
+  version de la base est fusionnée avec ce que l'éditeur montre, son texte pas encore enregistré compris. Une page est dans
+  le document dès qu'elle est ajoutée (Q1) ; l'enregistrement du texte fusionne avec elle (`NoteModel.write`), il ne l'écrase
+  jamais. `NoteModel.pages` est porté par `NoteModel.shownPages` (`StateFlow`), que les parties Compose observent.
+- **Fermeture** : `checkSave` relit d'abord la base (`showStoredChange`) : un document fermé juste après l'ajout d'une page
+  n'est jamais pris pour un document vide (supprimé). Testé : rouge sans cette relecture.
+- **Bande (M5 B)** : pages en grand (56 % de la largeur, au plus 280 dp, format A4, haut de la page), « 1 / N » (les pages d'un
+  PDF comptent chacune : `firstPageNumbers`) et « Ajouter des pages ». Toucher une page l'ouvre ; **appui long puis glisser**
+  change l'ordre (R2, `reorderable`) : l'ordre est écrit au lâcher (`DocumentPages.move`) ; au début du glisser,
+  `requestDisallowInterceptTouchEvent` empêche la vue qui défile de prendre le geste.
+- **PDF importé (M9)** : une entrée, un bloc (Q5) : une seule place dans la bande (icône PDF et étiquette « PDF », la page n'est
+  pas dessinée avant 13), son nom au-dessus de la bande (« contrat.pdf · pages 3 à 14 »). Le supprimer supprime le PDF entier
+  (confirmé). Ses outils de retravail sont grisés.
+- **Indicateurs (M10 B)** : sous la page, « N · texte à refaire » (texte lu sur une autre image de la page : `needsText` avec
+  un texte, D25), « N · traitement… » et « N · lecture du texte » (roue) : ces deux-là viennent de
+  `EditDocumentActivity.setPageWork(pageId, PageWork)`, que 10 et 12 appelleront. Une page jamais lue ne dit rien.
+- **Document vide (M9)** : zone en pointillés « Aucune page », « Scanner » (`addPages(SCAN)`) et « Importer » (la feuille
+  « Ajouter des pages »).
+- **Images** : décodées hors du fil principal, réduites à la taille montrée (`decodePage`, par flux : `BitmapFactory.decodeFile`
+  sur un fil d'arrière-plan faisait tomber Robolectric en natif), gardées seulement dans la composition (rien d'un document
+  masqué ne reste en mémoire). L'orientation EXIF n'est pas lue : la page traitée est déjà tournée (10).
+
+### Page ouverte (M5 D) et texte reconnu
+
+- « Page 2 sur 4 », la page (zoom à deux doigts, `zoomable`, page suivante d'un glissement, `HorizontalPager`), « partager »
+  l'image de la page, les outils Gauche, Droite, Recadrer, Couleur (11 : `rotate`, `crop`, `changeColor` de
+  `PageViewerActions`) et Supprimer (confirmé), puis le panneau « Texte reconnu » (copiable, « Copier », langues et date de la
+  lecture ; « Texte du PDF » pour un PDF). Retour ferme la page.
+- **Texte reconnu des pages** (M5 B, sous le texte) : replié, le nombre de pages lues et les langues (codes de Tesseract
+  traduits par `languageNames`) ; déplié, le texte de chaque page (« Page 3 »), en lecture seule et sélectionnable (Q4).
+  Absent quand aucune page n'a de texte. Ouvert depuis un résultat de recherche dont les mots sont dans ce texte, il est
+  déplié. Les fichiers de texte sont lus une fois (`NoteModel.readPageText`, ils ne changent jamais) ; un fichier pas encore arrivé
+  par la synchro est relu au changement suivant des pages.
+
+### Points d'entrée pour 10 à 13
+
+- `EditDocumentActivity.addPages(source: DocumentSource)` : feuille « Ajouter des pages », zone « Aucune page », et la source
+  d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). En 09 : « Arrive dans une prochaine
+  version de Notes ».
+- `changePages { … }` pour écrire les pages, `setPageWork` pour les indicateurs, `rotate` / `crop` / `changeColor` pour le
+  retravail (11).
+- **Sauvegarde « en quittant une note » (relevé de 07)** : pas de sauvegarde à chaque page ajoutée (un scan de 20 pages en
+  lancerait 20). En quittant l'éditeur, `checkSave` lance de toute façon la sauvegarde partielle (`checkBackupOnSave`, même sans
+  changement du texte), qui prend les fichiers des pages qui lui manquent (`toBackupFiles`).
+
+### Correction (test rouge d'abord)
+
+- **Supprimer pour de bon depuis l'éditeur** (`NoteModel.deleteBaseNote`) laissait les fichiers des pages (photo, page traitée,
+  PDF, texte) : ils sont maintenant supprimés avec ceux des pièces jointes (`asAttachments`, pages de la base comprises ; un
+  fichier qu'une autre note nomme reste). `DocumentEditorTest` : rouge avant, vert après.
+- **Jamais de conversion par l'éditeur** : `NoteModel.setState` donne au modèle le type de la note lue dès que l'un des deux est
+  un document ; une note ouverte dans l'éditeur de document reste une note (rouge avant).
+
+### Essai sur le téléphone
+
+```bash
+# Une seule chaîne pour le shell du téléphone : les textes avec des espaces entre apostrophes
+adb -s $PIXEL7_SERIAL shell "am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC \
+  --es do document --es title 'Bail essai 09' --es body 'Signé le 3 octobre' --es pages 3 --es paper true \
+  --es text 'Bail de location' --es pdf 4 --es tag essai"
+adb -s $PIXEL7_SERIAL shell run-as com.klaver.notes cat files/sync-debug/result.json   # id, pages
+```
+
+`paper` = true dessine de vraies pages (sinon des octets au hasard, que seule la synchro lit) ; `page-rework` accepte aussi
+`paper` (page « texte à refaire »).
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew testDebugUnitTest --tests '*DocumentEditorTest*' --tests '*DocumentEditorScreenshotTest*' --tests '*DocumentsTabTest*'
+./gradlew recordRoborazziDebug --tests '*DocumentEditorScreenshotTest*'   # (verifyRoborazziDebug : vérifier)
+```
+
+- Les images d'une page ouverte demandent deux passages de `idle()` après `openPage` : la page s'affiche au premier, le
+  panneau du texte au second.
+- **Koin et les dossiers des tests** : Koin garde l'application du premier test de la JVM qui l'a démarré (ou de
+  `WorkerFactoryTest`, qui le redémarre) ; les modèles des éditeurs liraient et supprimeraient alors les fichiers dans ses
+  dossiers, avec ses ombres (« Cannot cast ShadowContextImpl to ShadowContextImplMedia » à la suppression d'un fichier, vu dans
+  la suite complète). `koinOnThisApplication()` (`test/TestUtils.kt`) redémarre Koin sur l'application du test quand ce n'est
+  pas elle : à appeler dans le `@Before` d'un test d'éditeur qui touche aux fichiers. Les images attendent aussi que les
+  textes des pages soient lus (`EditDocumentActivity.pageTexts`).
 
 ## Synchronisation des documents (sous-étape 06)
 
@@ -629,12 +739,13 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
 | Synchro | comme une note, avec ses pages et leurs fichiers (06 : « Synchronisation des documents ») |
 | Sauvegardes, restauration | comme une note, avec ses pages et leurs fichiers (07 : « Sauvegardes des documents ») |
-| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08 ; l'éditeur reste celui des notes (09). PC : une note pour l'instant ; 17, 18 |
+| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08, éditeur de document en 09. PC : une note pour l'instant ; 17, 18 |
 
-**Points qui ouvrent une note, à faire ouvrir l'éditeur de document (09 sur Android, 18 sur le PC).** Android : `openNote` et
-`getOpenNoteIntent` / `getOpenNotePendingIntent` (`AndroidExtensions.kt` : notifications de rappel et d'épinglage, écran
-verrouillé d'un widget), `NotesFragment` (clic sur une carte : `goToActivity`), `MainActivity` (`startNewDocument`, point d'entrée unique d'un nouveau document depuis sa feuille, 08 ; `startNewNote`, classe d'éditeur
-par type), `NoteActionHandler` (`convertTo` rouvre l'éditeur du nouveau type ; lien vers une note choisie, `EXTRA_PICKED_NOTE_TYPE`), les liens `note://<id>/DOCUMENT`
-(`getNoteTypeFromUrl`), `WidgetProvider.setOpenNoteIntent` (jamais pour un document, mais la branche existe),
-`SyncDebugReceiver` (essais). PC : `MainModel.openNote` (clic sur une carte, recherche, notification de rappel via `App.kt`,
-commande `--control`), `EditorPane` (icône et titre de l'onglet), `NoteEditor` (contenu de l'onglet), liens entre notes.
+**Points qui ouvrent une note.** Android (09) : tous passent par `Type.editor` (`AndroidExtensions.kt` : `EditDocumentActivity`
+pour un document) : `openNote` et `getOpenNoteIntent` / `getOpenNotePendingIntent` (notifications de rappel et d'épinglage,
+écran verrouillé d'un widget), `NotesFragment` (clic sur une carte, résultats de recherche), `MainActivity.startNewDocument`,
+`NoteActionHandler.convertTo` (jamais pour un document) et « Dupliquer » (`openNote`), les liens `note://<id>/DOCUMENT`
+(`getNoteTypeFromUrl` puis `openNote`), `WidgetProvider.setOpenNoteIntent` (jamais pour un document : la branche des notes
+reste), `SyncDebugReceiver` (`open`). PC, à faire en 18 : `MainModel.openNote` (clic sur une carte, recherche, notification de
+rappel via `App.kt`, commande `--control`), `EditorPane` (icône et titre de l'onglet), `NoteEditor` (contenu de l'onglet), liens
+entre notes.

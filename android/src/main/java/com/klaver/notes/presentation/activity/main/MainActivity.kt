@@ -54,6 +54,7 @@ import com.klaver.notes.presentation.activity.main.fragment.NotesFragment
 import com.klaver.notes.presentation.activity.main.fragment.NotesOverviewFragment
 import com.klaver.notes.presentation.activity.main.fragment.SearchFragment
 import com.klaver.notes.presentation.activity.note.EditActivity
+import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
@@ -893,14 +894,13 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
 
     /**
      * The one entry point of a new document, from a row of the sheet "New document" (design M1,
-     * Q2). Until the scan (sous-étapes 10, 11) and the imports (13) branch [source] here, and the
-     * editor of the documents (09) takes them, every source opens the editor of the notes on a new
-     * document: what is written there is saved as a document, an empty one is not kept.
+     * Q2): the editor of the documents opens on a new document and adds its first pages from
+     * [source] ([EditDocumentActivity.addPages], where the scan of 10 and 11 and the imports of 13
+     * are branched). A document left empty is not kept.
      */
     internal fun startNewDocument(source: DocumentSource) {
         val intent =
-            prepareNewNoteIntent(Intent(this, EditNoteActivity::class.java))
-                .putExtra(EditActivity.EXTRA_NEW_DOCUMENT, true)
+            prepareNewNoteIntent(Intent(this, EditDocumentActivity::class.java))
                 .putExtra(EditActivity.EXTRA_DOCUMENT_SOURCE, source.name)
         // A document created among the hidden notes is hidden
         if (navController.currentDestination?.id == R.id.Hidden) {

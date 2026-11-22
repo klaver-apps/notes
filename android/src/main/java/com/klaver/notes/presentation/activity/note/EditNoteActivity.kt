@@ -40,7 +40,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class EditNoteActivity : EditActivity(Type.NOTE) {
+/**
+ * The editor of a note: its title and its text, formatted. Open for the editor of a document
+ * ([EditDocumentActivity]), the same text with its pages.
+ */
+open class EditNoteActivity(type: Type) : EditActivity(type) {
+
+    constructor() : this(Type.NOTE)
 
     private lateinit var textFormatMenu: View
 

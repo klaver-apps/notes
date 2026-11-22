@@ -33,6 +33,7 @@ import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.toColorString
 import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
 import com.klaver.notes.presentation.activity.note.EditActivity
+import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.view.main.DocumentCardTexts
 import com.klaver.notes.presentation.view.main.NewDocumentBottomSheet
@@ -519,8 +520,7 @@ class DocumentsTabTest {
                 assertTrue(rows[0].text.startsWith(context.getString(R.string.new_document_scan)))
                 rows[1].performClick()
                 val started = shadowOf(activity).nextStartedActivity
-                assertEquals(EditNoteActivity::class.java.name, started.component?.className)
-                assertTrue(started.getBooleanExtra(EditActivity.EXTRA_NEW_DOCUMENT, false))
+                assertEquals(EditDocumentActivity::class.java.name, started.component?.className)
                 assertEquals("GALLERY", started.getStringExtra(EditActivity.EXTRA_DOCUMENT_SOURCE))
             }
         }
@@ -535,9 +535,9 @@ class DocumentsTabTest {
     @Test
     fun `a new document opened from the sheet is saved as a document, an empty one is not kept`() {
         val intent =
-            Intent(context, EditNoteActivity::class.java)
-                .putExtra(EditActivity.EXTRA_NEW_DOCUMENT, true)
-        ActivityScenario.launch<EditNoteActivity>(intent).use { scenario ->
+            Intent(context, EditDocumentActivity::class.java)
+                .putExtra(EditActivity.EXTRA_DOCUMENT_SOURCE, "GALLERY")
+        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
             idle()
             scenario.onActivity {
                 it.findViewById<EditText>(R.id.EnterBody).text.insert(0, "Quittance")
@@ -548,7 +548,7 @@ class DocumentsTabTest {
         val saved = runBlocking(Dispatchers.IO) { database.getBaseNoteDao().getAll() }
         assertEquals(listOf("Quittance" to Type.DOCUMENT), saved.map { it.body to it.type })
         runBlocking(Dispatchers.IO) { database.clearAllTables() }
-        ActivityScenario.launch<EditNoteActivity>(intent).use { scenario ->
+        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
             idle()
             scenario.onActivity { it.finish() }
             idle()
@@ -557,8 +557,9 @@ class DocumentsTabTest {
     }
 
     /**
-     * A document opened in the editor of the notes (until its own editor, sous-étape 09), then the
-     * editor recreated (rotation, theme): it is still saved as a document, with its pages.
+     * A document opened in the editor of the notes (an intent of before its own editor, sous-étape
+     * 09), then the editor recreated (rotation, theme): it is still saved as a document, with its
+     * pages.
      */
     @Test
     fun `a document stays a document when its editor is recreated`() {

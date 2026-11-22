@@ -35,7 +35,9 @@ import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.toText
 import com.klaver.notes.databinding.DialogErrorBinding
+import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
+import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.alertDialogBuilder
@@ -194,18 +196,20 @@ fun Fragment.showErrorDialog(throwable: Throwable, titleResId: Int, message: Str
 }
 
 /**
- * Opens the editor of the note. A document has no editor of its own yet (sous-étape 09 of
- * `feat/document-scanning`): until then the editor of the notes opens on its title and its text,
- * and saves it as the document it is, with its pages (`NoteModel.setState`).
+ * The editor of the notes of this type: a note, a list, a document (its pages, its title and its
+ * text, sous-étape 09 of `feat/document-scanning`). Every screen that opens a note opens this one.
  */
-fun Activity.openNote(noteId: Long, noteType: Type, clearBackStack: Boolean = false) {
-    val activity =
-        when (noteType) {
-            Type.NOTE,
-            Type.DOCUMENT -> EditNoteActivity::class.java
+val Type.editor: Class<out EditActivity>
+    get() =
+        when (this) {
+            Type.NOTE -> EditNoteActivity::class.java
             Type.LIST -> EditListActivity::class.java
+            Type.DOCUMENT -> EditDocumentActivity::class.java
         }
-    val intent = Intent(this, activity)
+
+/** Opens the editor of the note, the one of its type ([editor]). */
+fun Activity.openNote(noteId: Long, noteType: Type, clearBackStack: Boolean = false) {
+    val intent = Intent(this, noteType.editor)
     if (clearBackStack) {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
@@ -395,11 +399,7 @@ fun Intent.embedIntentExtras() {
 fun Context.getOpenNotePendingIntent(note: BaseNote) = getOpenNotePendingIntent(note.id, note.type)
 
 fun Context.getOpenNoteIntent(noteId: Long, noteType: Type): Intent {
-    return when (noteType) {
-        Type.NOTE,
-        Type.DOCUMENT -> Intent(this, EditNoteActivity::class.java)
-        Type.LIST -> Intent(this, EditListActivity::class.java)
-    }.apply {
+    return Intent(this, noteType.editor).apply {
         putExtra(EXTRA_SELECTED_BASE_NOTE, noteId)
         addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or

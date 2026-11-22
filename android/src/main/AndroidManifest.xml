@@ -147,6 +147,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Editor of a document (feat/document-scanning, sous-étape 09): its pages, title and text -->
+        <activity
+            android:name=".presentation.activity.note.EditDocumentActivity"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
         <activity
             android:name=".presentation.activity.note.EditTextPlainActivity"
             android:exported="true"

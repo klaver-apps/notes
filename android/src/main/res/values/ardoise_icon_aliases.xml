@@ -31,6 +31,14 @@
     <item name="document" type="drawable">@drawable/ardoise_ic_description</item>
     <item name="photo_camera" type="drawable">@drawable/ardoise_ic_photo_camera</item>
     <item name="picture_as_pdf" type="drawable">@drawable/ardoise_ic_picture_as_pdf</item>
+    <!-- Documents, editor (sous-étape 09) -->
+    <item name="rotate_left" type="drawable">@drawable/ardoise_ic_rotate_left</item>
+    <item name="rotate_right" type="drawable">@drawable/ardoise_ic_rotate_right</item>
+    <item name="crop" type="drawable">@drawable/ardoise_ic_crop</item>
+    <item name="auto_fix" type="drawable">@drawable/ardoise_ic_auto_fix_high</item>
+    <item name="replay" type="drawable">@drawable/ardoise_ic_replay</item>
+    <item name="recognized_text" type="drawable">@drawable/ardoise_ic_text_snippet</item>
+    <item name="arrow_back" type="drawable">@drawable/ardoise_ic_arrow_back</item>
     <item name="edit" type="drawable">@drawable/ardoise_ic_edit</item>
     <item name="edit_calendar" type="drawable">@drawable/ardoise_ic_edit_calendar</item>
     <item name="error" type="drawable">@drawable/ardoise_ic_error</item>
