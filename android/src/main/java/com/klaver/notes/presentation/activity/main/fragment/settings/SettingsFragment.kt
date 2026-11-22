@@ -34,6 +34,7 @@ import com.klaver.commons.extensions.getProperTextColor
 import com.klaver.commons.helpers.MEDIUM_ALPHA
 import com.klaver.commons.models.RadioItem
 import com.klaver.notes.R
+import com.klaver.notes.data.document.ocr.OcrLanguages
 import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.databinding.DialogImportBinding
 import com.klaver.notes.databinding.DialogTextInputBinding
@@ -84,6 +85,7 @@ class SettingsFragment : Fragment() {
 
     private val model: SettingsViewModel by viewModel()
     private val syncDevices: SyncDevices by inject()
+    private val ocrLanguages: OcrLanguages by inject()
 
     private lateinit var importBackupActivityResultLauncher: ActivityResultLauncher<Intent>
     private lateinit var exportBackupActivityResultLauncher: ActivityResultLauncher<Intent>
@@ -129,6 +131,19 @@ class SettingsFragment : Fragment() {
         binding.DocumentExportQualityHolder.setOnClickListener {
             showDocumentExportQualityDialog(requireContext(), quality.value) { chosen ->
                 model.savePreference(quality, chosen)
+            }
+        }
+        // The languages of the text recognition (sous-étape 16): every language here is read
+        binding.OcrLanguagesHolder.setOnClickListener {
+            (activity as? MainActivity)?.navigateWithAnimation(R.id.OcrLanguages)
+        }
+        val locale = resources.configuration.locales[0] ?: Locale.getDefault()
+        // The embedded ones at once (always there), then those downloaded, read from the files
+        binding.OcrLanguagesValue.text = ocrLanguagesSummary(OcrLanguages.EMBEDDED, locale)
+        viewLifecycleOwnerLiveData.observe(this) { owner ->
+            owner?.repeatOnLifecycleScope {
+                val installed = ocrLanguages.installed()
+                binding.OcrLanguagesValue.text = ocrLanguagesSummary(installed, locale)
             }
         }
     }

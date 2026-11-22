@@ -13,6 +13,10 @@ import androidx.work.WorkManager
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.document.export.DocumentExports
+import com.klaver.notes.data.document.ocr.OcrDownloadException
+import com.klaver.notes.data.document.ocr.OcrLanguageCatalog
+import com.klaver.notes.data.document.ocr.OcrLanguageDownloader
+import com.klaver.notes.data.document.ocr.OcrLanguages
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.data.model.Folder
@@ -64,6 +68,9 @@ import java.net.InetSocketAddress
 import java.util.UUID
 import kotlin.concurrent.thread
 import kotlin.random.Random
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
@@ -126,8 +133,13 @@ import org.koin.core.component.inject
  * MISSING), `page-stale` (`id`, `page`: its text marked to read again) and `search` (`keyword`: the
  * titles of the notes the search of the app finds), `share` (`uris`, separated by commas, `type`,
  * `subject`: the files shared to a new document as another app does, `SEND` or `SEND_MULTIPLE`;
- * Notes must be on screen). `dump` gives, for each note, the files of its pages with their
- * fingerprints (`pageFiles`) and whether each page is to read again (`needsText`).
+ * Notes must be on screen); `paper-text` (with `paper`): lines of words written on each page,
+ * separated by "|", for the OCR. Languages of the OCR (sous-étape 16): `ocr-languages` (installed,
+ * read, downloads under way), `ocr-download` (`language`: downloaded now by the downloader of the
+ * screen, from the real address; `cancel-after` = cancelled after so many milliseconds; answers
+ * `outcome` = DOWNLOADED, NETWORK, WRONG_FILE, STORAGE or CANCELLED), `ocr-delete` (`language`).
+ * `dump` gives, for each note, the files of its pages with their fingerprints (`pageFiles`) and
+ * whether each page is to read again (`needsText`).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -135,6 +147,8 @@ import org.koin.core.component.inject
 class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
     private val devices: SyncDevices by inject()
     private val manager: SyncManager by inject()
+    private val ocrLanguages: OcrLanguages by inject()
+    private val ocrDownloader: OcrLanguageDownloader by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
@@ -190,11 +204,13 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                 // the documents, the cards); else bytes made up, that only the synchronisation
                 // reads
                 val paper = text("paper") == "true"
+                // `paper-text`: lines written on the page (separated by "|"), for the OCR
+                val lines = text("paper-text")?.split("|")
                 val original =
-                    if (paper) paperImage(app, it, text("title").orEmpty(), photo = true)
+                    if (paper) paperImage(app, it, text("title").orEmpty(), photo = true, lines)
                     else madeUpImage(app, text("original-bytes")?.toIntOrNull() ?: 300_000)
                 val processed =
-                    if (paper) paperImage(app, it, text("title").orEmpty(), photo = false)
+                    if (paper) paperImage(app, it, text("title").orEmpty(), photo = false, lines)
                     else madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
                 NotePage(
                     id = UUID.randomUUID().toString().replace("-", ""),
@@ -294,6 +310,71 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                     put("pages", pageIds(pages))
                 }
             }
+            // The languages of the OCR (sous-étape 16), as their screen does
+            "ocr-languages" ->
+                buildJsonObject {
+                    put("ok", true)
+                    put(
+                        "installed",
+                        JsonArray(ocrLanguages.installed().sorted().map(::JsonPrimitive)),
+                    )
+                    put("active", JsonArray(ocrLanguages.active().map(::JsonPrimitive)))
+                    put(
+                        "downloading",
+                        JsonArray(ocrLanguages.downloadsDir.list().orEmpty().map(::JsonPrimitive)),
+                    )
+                }
+            "ocr-download" -> {
+                val language =
+                    OcrLanguageCatalog.of(text("language") ?: error("language")) ?: error("unknown")
+                val cancelAfter = text("cancel-after")?.toLongOrNull()
+                val started = System.nanoTime()
+                var received = 0L
+                val outcome = coroutineScope {
+                    val download = async {
+                        try {
+                            ocrDownloader.download(language) { done, _ -> received = done }
+                            "DOWNLOADED"
+                        } catch (e: OcrDownloadException) {
+                            e.failure.name
+                        }
+                    }
+                    if (cancelAfter != null) {
+                        delay(cancelAfter)
+                        val cancelled = System.nanoTime()
+                        download.cancel()
+                        val result = runCatching { download.await() }.getOrElse { "CANCELLED" }
+                        Log.i(
+                            TAG,
+                            "ocr-download cancelled after $received bytes, ended in " +
+                                "${(System.nanoTime() - cancelled) / 1_000_000} ms",
+                        )
+                        result
+                    } else download.await()
+                }
+                buildJsonObject {
+                    put("ok", true)
+                    put("outcome", outcome)
+                    put("received", received)
+                    put("millis", (System.nanoTime() - started) / 1_000_000)
+                    put(
+                        "installed",
+                        JsonArray(ocrLanguages.installed().sorted().map(::JsonPrimitive)),
+                    )
+                    put(
+                        "leftovers",
+                        JsonArray(ocrLanguages.downloadsDir.list().orEmpty().map(::JsonPrimitive)),
+                    )
+                }
+            }
+            "ocr-delete" ->
+                buildJsonObject {
+                    put("ok", ocrLanguages.delete(text("language") ?: error("language")))
+                    put(
+                        "installed",
+                        JsonArray(ocrLanguages.installed().sorted().map(::JsonPrimitive)),
+                    )
+                }
             "page-add" -> {
                 val pages = scan(text("pages")?.toIntOrNull() ?: 1)
                 val added =
@@ -820,6 +901,7 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         number: Int,
         title: String,
         photo: Boolean,
+        lines: List<String>? = null,
     ): String {
         val name = "${UUID.randomUUID()}.jpg"
         val width = 1240
@@ -852,9 +934,15 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             drawText(title.ifEmpty { "Document" }, 110f, 200f, ink.apply { textSize = 72f })
             val line =
                 android.graphics.Paint().apply { color = android.graphics.Color.rgb(150, 150, 158) }
-            for (row in 0 until 28) {
-                val top = 320f + row * 46f
-                drawRect(110f, top, if (row % 5 == 4) 760f else 1130f, top + 14f, line)
+            if (lines != null) {
+                // Real words, for the OCR (sous-étape 16: a page in a language downloaded)
+                ink.textSize = 44f
+                lines.forEachIndexed { row, words -> drawText(words, 110f, 340f + row * 70f, ink) }
+            } else {
+                for (row in 0 until 28) {
+                    val top = 320f + row * 46f
+                    drawRect(110f, top, if (row % 5 == 4) 760f else 1130f, top + 14f, line)
+                }
             }
             drawText("$number", width / 2f - 20f, height - 90f, ink.apply { textSize = 48f })
         }

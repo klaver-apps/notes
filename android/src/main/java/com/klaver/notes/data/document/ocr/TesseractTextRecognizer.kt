@@ -33,6 +33,7 @@ import com.googlecode.tesseract.android.TessBaseAPI.PageIteratorLevel
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextOrigin
 import com.klaver.notes.shared.model.PageWord
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -146,9 +147,15 @@ class TesseractTextRecognizer(private val ocrLanguages: OcrLanguages) : TextReco
         }
     }
 
-    /** Tesseract with [languages], made again only when they change. */
+    /**
+     * Tesseract with [languages], made again only when they change. A language deleted by the user
+     * since the list was made (sous-étape 16) is left out: Tesseract would not start without its
+     * file (once started, it holds the models in memory).
+     */
     private fun api(languages: List<String>): TessBaseAPI {
-        val wanted = OcrLanguages.tesseractString(languages)
+        val present = languages.filter { File(ocrLanguages.tessdataDir, "$it.traineddata").isFile }
+        if (present.isEmpty()) throw IOException("No language to read in")
+        val wanted = OcrLanguages.tesseractString(present)
         tess?.let { if (tessLanguages == wanted) return it }
         tess?.recycle()
         tess = null

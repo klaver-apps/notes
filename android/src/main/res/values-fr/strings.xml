@@ -551,6 +551,24 @@
     </plurals>
     <string name="no_app_to_open_export">Aucune app pour le partager ou l’ouvrir</string>
     <string name="default_export_quality">Qualité d’export par défaut</string>
+    <!-- Documents (feat/document-scanning, sous-étape 16) : langues de la reconnaissance du texte -->
+    <string name="ocr_languages">Langues de reconnaissance du texte</string>
+    <string name="ocr_languages_title">Langues de reconnaissance</string>
+    <string name="ocr_languages_intro">Le texte est reconnu sur le téléphone, hors ligne. Les autres langues se téléchargent à la demande.</string>
+    <string name="ocr_languages_in_app">Dans l’app</string>
+    <string name="ocr_languages_downloaded">Téléchargées</string>
+    <string name="ocr_languages_to_download">À télécharger</string>
+    <string name="ocr_language_included">Incluse</string>
+    <string name="ocr_language_progress">%1$s sur %2$s</string>
+    <string name="ocr_language_download">Télécharger : %1$s</string>
+    <string name="ocr_language_cancel">Annuler le téléchargement : %1$s</string>
+    <string name="ocr_language_options">Options : %1$s</string>
+    <string name="ocr_language_downloading">Téléchargement : %1$s</string>
+    <string name="ocr_download_failed_network">Échec du téléchargement. Vérifiez la connexion, puis réessayez.</string>
+    <string name="ocr_download_failed_file">Le fichier reçu n’était pas le bon : il a été jeté. Réessayez plus tard.</string>
+    <string name="ocr_download_failed_storage">Pas assez de place sur le téléphone.</string>
+    <string name="ocr_download_failed">%1$s n’a pas pu être téléchargé</string>
+    <string name="retry">Réessayer</string>
     <string name="show_as_list">Affichage en liste</string>
     <string name="show_as_grid">Affichage en grille</string>
     <plurals name="notes_selected">

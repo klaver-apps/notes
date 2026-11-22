@@ -75,6 +75,27 @@
                     android:text="@string/export_quality_balanced" />
             </RelativeLayout>
 
+            <RelativeLayout
+                android:id="@+id/OcrLanguagesHolder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.klaver.commons.views.MyTextView
+                    android:id="@+id/OcrLanguagesLabel"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ocr_languages" />
+
+                <TextView
+                    android:id="@+id/OcrLanguagesValue"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/OcrLanguagesLabel" />
+            </RelativeLayout>
+
         </LinearLayout>
 
         <!-- ============ Backups ============ -->

@@ -38,7 +38,7 @@ If you pair your phone with the Linux app, your notes are also stored on your co
 
 ### Does Notes collect any data about me?
 
-No, Notes does not collect any personal data or usage statistics. Your notes remain private on your device.
+No, Notes does not collect any personal data or usage statistics. Your notes remain private on your device. The only request Notes makes to the Internet is the download of a text recognition language for scanned documents, when you ask for it in the settings (GitHub then sees your IP address and the language, as for any download): see [Security and Privacy](security-privacy.mdx#text-recognition-languages).
 For the privacy policy of this fork, see `Privacy-Policy.md` at the root of its repository (the one of NotallyX doesn't cover the Linux app nor the synchronisation).
 
 ### What happens to my notes if I uninstall the app?

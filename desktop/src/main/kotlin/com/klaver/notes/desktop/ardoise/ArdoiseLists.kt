@@ -132,12 +132,17 @@ sealed interface ArdoiseRowTrailing {
     /** Case à cocher : toute la ligne la bascule. */
     data class CheckboxControl(val checked: Boolean, val onCheckedChange: (Boolean) -> Unit) :
         ArdoiseRowTrailing
+
+    /** Un élément à soi, touchable seul (bouton d'icône, petit bouton), comme dans Commons. */
+    class Content(val content: @Composable () -> Unit) : ArdoiseRowTrailing
 }
 
 /**
  * Ligne de liste (ListRow) et ligne de réglage : row-min (row-min-two-line avec sous-titre), titre
  * en body, sous-titre et [value] en subtext ink-secondary, icône de tête en lead-tile, un seul
- * élément de fin. Un interrupteur ou une case est basculé par toute la ligne.
+ * élément de fin. Un interrupteur ou une case est basculé par toute la ligne. [error] : la ligne
+ * dit un échec (icône de tête et sous-titre en danger, titre en ink) ; [below] : sous le texte (une
+ * barre de progression), comme dans Commons.
  */
 @Composable
 fun ArdoiseListRow(
@@ -149,6 +154,8 @@ fun ArdoiseListRow(
     trailing: ArdoiseRowTrailing? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    error: Boolean = false,
+    below: (@Composable ColumnScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = ArdoiseTheme.colors
@@ -160,6 +167,7 @@ fun ArdoiseListRow(
             else -> colors.ink
         }
     val secondaryColor = if (enabled) colors.inkSecondary else colors.inkTertiary
+    val subtitleColor = if (error && enabled) colors.danger else secondaryColor
     val minHeight = if (subtitle != null) ArdoiseDimens.rowMinTwoLine else ArdoiseDimens.rowMin
     Row(
         modifier =
@@ -180,7 +188,7 @@ fun ArdoiseListRow(
                 Icon(
                     leadingIcon,
                     contentDescription = null,
-                    tint = if (destructive) colors.danger else colors.inkSecondary,
+                    tint = if (destructive || error) colors.danger else colors.inkSecondary,
                     modifier = Modifier.size(ArdoiseDimens.icon),
                 )
             }
@@ -188,7 +196,8 @@ fun ArdoiseListRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = styles.body, color = titleColor)
             if (subtitle != null)
-                Text(text = subtitle, style = styles.subtext, color = secondaryColor)
+                Text(text = subtitle, style = styles.subtext, color = subtitleColor)
+            below?.invoke(this)
         }
         if (value != null) Text(text = value, style = styles.subtext, color = secondaryColor)
         RowTrailing(trailing, enabled)
@@ -253,6 +262,7 @@ private fun RowTrailing(trailing: ArdoiseRowTrailing?, enabled: Boolean) {
                 enabled = enabled,
                 colors = ardoiseCheckboxColors(),
             )
+        is ArdoiseRowTrailing.Content -> trailing.content()
         null -> Unit
     }
 }

@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop.ardoise
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -291,7 +293,9 @@ private val MENU_CHECK_INSET = 36.dp
 /**
  * Un élément de menu. Un élément [destructive] est en danger, dernier et seul dans son groupe.
  * [checked] : choix d'un groupe à cocher (coche devant le choix fait, place gardée devant les
- * autres). [header] : titre de groupe (« Trier par… »), en caption, sans action.
+ * autres). [header] : titre de groupe (« Trier par… »), en caption, sans action. [supportingText] :
+ * une seconde ligne en caption ink-secondary (la taille et l'usage d'un choix) ; [selected] : le
+ * choix en cours, libellé en semi-gras sur surface-high (comme Commons).
  */
 data class ArdoiseMenuItem(
     val label: String,
@@ -301,6 +305,8 @@ data class ArdoiseMenuItem(
     val enabled: Boolean = true,
     val checked: Boolean? = null,
     val header: Boolean = false,
+    val supportingText: String? = null,
+    val selected: Boolean = false,
 ) {
     companion object {
         /** Un titre de groupe. */
@@ -473,7 +479,26 @@ private fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissReque
                     else -> null
                 }
             DropdownMenuItem(
-                text = { Text(text = item.label, style = MaterialTheme.typography.bodyLarge) },
+                text = {
+                    val label =
+                        @Composable {
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (item.selected) FontWeight.SemiBold else null,
+                            )
+                        }
+                    if (item.supportingText == null) label()
+                    else
+                        Column(Modifier.padding(vertical = ArdoiseDimens.space2)) {
+                            label()
+                            Text(
+                                text = item.supportingText,
+                                style = ArdoiseTheme.textStyles.caption,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                },
                 onClick = {
                     onDismissRequest()
                     item.onClick()
@@ -481,9 +506,12 @@ private fun ArdoiseMenuItems(groups: List<List<ArdoiseMenuItem>>, onDismissReque
                 enabled = item.enabled,
                 leadingIcon = leading,
                 modifier =
-                    if (item.checked != null) {
-                        Modifier.semantics { selected = item.checked }
-                    } else Modifier,
+                    when {
+                        item.selected ->
+                            Modifier.background(colors.surfaceHigh).semantics { selected = true }
+                        item.checked != null -> Modifier.semantics { selected = item.checked }
+                        else -> Modifier
+                    },
                 colors =
                     MenuDefaults.itemColors(
                         textColor = contentColor,

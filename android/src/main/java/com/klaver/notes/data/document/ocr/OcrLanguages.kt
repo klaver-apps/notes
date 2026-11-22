@@ -14,9 +14,10 @@
  */
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5), app/…/data/OcrLanguageRepository.kt, for Notes
-// (feat/document-scanning, sous-étape 12): no DataStore (the choice of the languages, with their
-// download, comes in 16 through NotesPreferences), the languages embedded in the APK (D12: French
-// and English, assets/tessdata/, D30) copied once out of the APK, since Tesseract reads files.
+// (feat/document-scanning, sous-étapes 12 and 16): no DataStore and no choice of the languages
+// (design M7 A: every language here is read), the languages embedded in the APK (D12: French and
+// English, assets/tessdata/, D30) copied once out of the APK, since Tesseract reads files; the
+// download itself is in OcrLanguageDownloader.
 
 package com.klaver.notes.data.document.ocr
 
@@ -37,10 +38,10 @@ import kotlinx.coroutines.withContext
  * nor in the synchronisation) and out of the backup of the system (`noBackupFilesDir`).
  *
  * The languages embedded in the APK ([EMBEDDED]) are copied there at their first use, and again
- * when the app is updated (a new version may carry other files).
- *
- * Sous-étape 16 adds the languages downloaded on demand into the same folder, and the choice of the
- * languages the user reads in ([active]).
+ * when the app is updated (a new version may carry other files). The languages downloaded on demand
+ * (sous-étape 16, [OcrLanguageCatalog]) are put in the same folder once checked ([install]), and
+ * deleted by the user ([delete]); the embedded ones are never deleted. Every language here is read
+ * ([active], design M7 A).
  *
  * @param openEmbedded the file of the embedded language of this code (the assets of the APK)
  * @param appVersion what tells that the app was updated since the languages were copied
@@ -68,15 +69,51 @@ class OcrLanguages(
 
     private val copying = Mutex()
 
-    /** The languages whose files are here, the embedded ones copied out of the APK first. */
+    /** Where a download is written before it is checked ([OcrLanguageDownloader]). */
+    val downloadsDir: File
+        get() = File(dataDirectory, DOWNLOADS)
+
+    /**
+     * The languages whose files are here, the embedded ones copied out of the APK first; only the
+     * languages the app knows (a file of another name is never read).
+     */
     suspend fun installed(): Set<String> =
         withContext(Dispatchers.IO) {
             copyEmbedded()
             tessdataDir
                 .listFiles { _, name -> name.endsWith(EXTENSION) }
                 ?.map { it.name.removeSuffix(EXTENSION) }
+                ?.filter { it in EMBEDDED || OcrLanguageCatalog.of(it) != null }
                 ?.toSet()
                 .orEmpty()
+        }
+
+    /** The languages downloaded (not embedded), by their codes. */
+    suspend fun downloaded(): Set<String> = installed() - EMBEDDED.toSet()
+
+    /**
+     * Puts the file [checked] of the language [code] in place, once its download was checked: one
+     * renaming, so that Tesseract never sees a part of a file.
+     */
+    internal suspend fun install(code: String, checked: File) =
+        withContext(Dispatchers.IO) {
+            require(OcrLanguageCatalog.of(code) != null) { "Unknown language $code" }
+            copying.withLock {
+                tessdataDir.mkdirs()
+                if (!checked.renameTo(File(tessdataDir, "$code$EXTENSION"))) {
+                    throw IOException("The language $code could not be put in place")
+                }
+            }
+        }
+
+    /**
+     * Deletes the language [code] downloaded; `false` for an embedded language (never deleted) or
+     * one not here. The pages already read keep their text.
+     */
+    suspend fun delete(code: String): Boolean =
+        withContext(Dispatchers.IO) {
+            if (code in EMBEDDED || OcrLanguageCatalog.of(code) == null) return@withContext false
+            copying.withLock { File(tessdataDir, "$code$EXTENSION").delete() }
         }
 
     /**
@@ -125,6 +162,7 @@ class OcrLanguages(
 
         private const val DATA_DIRECTORY = "ocr"
         private const val TESSDATA = "tessdata"
+        private const val DOWNLOADS = "downloads"
         private const val ASSETS = "tessdata"
         private const val EXTENSION = ".traineddata"
         private const val TEMPORARY = ".copy"

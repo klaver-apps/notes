@@ -78,4 +78,47 @@ class OcrLanguagesTest {
             .containsExactly("deu", "eng", "fra")
         assertThat(OcrLanguages.tesseractString(listOf("fra", "eng"))).isEqualTo("fra+eng")
     }
+
+    @Test
+    fun theEmbeddedLanguagesAreNeverDeleted() {
+        val languages = languages()
+        runBlocking { languages.installed() }
+
+        assertThat(runBlocking { languages.delete("fra") }).isFalse()
+        assertThat(runBlocking { languages.delete("eng") }).isFalse()
+        assertThat(runBlocking { languages.installed() }).containsExactlyInAnyOrder("fra", "eng")
+        assertThat(runBlocking { languages.downloaded() }).isEmpty()
+        // Not copied again: they were never touched
+        assertThat(opened).hasSize(2)
+    }
+
+    @Test
+    fun aLanguageDownloadedIsReadThenDeleted() {
+        val languages = languages()
+        runBlocking { languages.installed() }
+        val checked = File(folder.root, "deu.part").apply { writeText("model of deu") }
+
+        runBlocking { languages.install("deu", checked) }
+
+        assertThat(checked).doesNotExist()
+        assertThat(runBlocking { languages.downloaded() }).containsExactly("deu")
+        assertThat(runBlocking { languages.active(Locale.FRANCE) })
+            .containsExactly("fra", "deu", "eng")
+
+        assertThat(runBlocking { languages.delete("deu") }).isTrue()
+        assertThat(runBlocking { languages.downloaded() }).isEmpty()
+        assertThat(runBlocking { languages.active(Locale.FRANCE) }).containsExactly("fra", "eng")
+        assertThat(runBlocking { languages.delete("deu") }).isFalse()
+    }
+
+    @Test
+    fun aFileThatIsNoLanguageOfTheAppIsNeverRead() {
+        val languages = languages()
+        runBlocking { languages.installed() }
+        File(languages.tessdataDir, "xyz.traineddata").writeText("not a language of the app")
+        File(languages.tessdataDir, "deu.traineddata.part").writeText("half")
+
+        assertThat(runBlocking { languages.active(Locale.FRANCE) }).containsExactly("fra", "eng")
+        assertThat(runBlocking { languages.delete("xyz") }).isFalse()
+    }
 }
