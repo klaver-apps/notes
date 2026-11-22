@@ -495,7 +495,8 @@ supprime jamais.
 - **Une seule règle pour renommer** : `List<NotePage>.withFilesRenamed` de `:shared`, appelée par `importZip` (Android) et par
   `Note.withFiles` (PC : `NotesRestore`, copie d'un document dont l'identité est prise entre-temps). Des noms inchangés rendent
   les pages inchangées ; un texte reste le texte de sa page (sa `source` suit le nouveau nom du fichier montré) et un texte
-  « à refaire » le reste. L'identité d'une page ne change jamais (elle ne sert qu'à l'intérieur de sa note).
+  « à refaire » le reste ; un fichier nommé par deux pages (deux images d'une même photo après une fusion) est restauré une
+  seule fois. L'identité d'une page ne change jamais (elle ne sert qu'à l'intérieur de sa note).
 - **Recherche** : le texte des pages restaurées est indexé à la fin de la restauration (Android `PageTexts.refresh`, PC
   `PageTexts.index` des fichiers de texte des documents écrits) : un document restauré est trouvé par son texte tout de suite.
 - **Décidé dans la transaction qui écrit**, comme pour les notes (`adoptNoteSyncId` sur Android, boucle de `NotesRestore` sur
@@ -523,7 +524,7 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
 
 ### Essais
 
-- Tests : `utils.backup.DocumentBackupTest` (Android, 11) et `backup.DocumentBackupTest` (PC, 8), les mêmes cas des deux
+- Tests : `utils.backup.DocumentBackupTest` (Android, 12) et `backup.DocumentBackupTest` (PC, 9), les mêmes cas des deux
   côtés ; `NotePagesTest` (règle commune) ; `AndroidDatabaseTest.aDocumentIsWrittenAndReadBackWithItsPages`.
 - **Les deux sauvegardes de référence** contiennent un document (« Document scanné » : une page scannée et lue avec la place
   de ses mots, une page retravaillée « à refaire », une image gardée telle quelle, un PDF de trois pages au texte partiel) :

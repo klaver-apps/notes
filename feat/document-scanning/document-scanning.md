@@ -23,7 +23,7 @@ le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `ca
 | [04 Modèle et bases](document-scanning/04-modele-bases.md)                          | type `DOCUMENT`, modèle des pages, Room (arrêt D33), schéma du PC, recherche OCR, API des pages et de l'OCR         | `done` | D33 : B (Room 16 avec les repères de synchro) ; `NotePage` commun, schéma PC 4, `DocumentPages` ; limites de synchro fermées ; `Migration14EncryptedTest` déjà rouge avant (voir fichier) | `fable` / `high`  |
 | [05 Comportements par type](document-scanning/05-comportements-type.md)             | widgets, conversion, exports texte avec l'OCR, doublons, rappels, notes masquées, des deux côtés                    | `done` | exports avec le texte des pages (commun), pas de PDF de note ni de « Convertir » pour un document, widgets sans document, import JSON en note, doublons par les pages | `opus` / `medium` |
 | [06 Synchronisation](document-scanning/06-synchronisation.md)                       | format, refus « mettez à jour », fichiers des pages, fusion des pages, « OCR à refaire », `sync-e2e.sh`             | `done` | format 3, fusion des pages (deux images gardées si retravaillée des deux côtés), refus sur les deux écrans, simulation avec documents, un défaut du moteur corrigé ; `sync-e2e.sh` des documents passé sur Pixel 7 ↔ PC en Wi-Fi et par le câble (29 sur 29) ; 20 pages : 8 s et 15 s par le câble, 494 s et 665 s sur un Wi-Fi en panne sous charge ce soir-là (mesure Wi-Fi à refaire en 21) | `fable` / `high`  |
-| [07 Sauvegardes](document-scanning/07-sauvegardes.md)                               | documents entiers dans les sauvegardes des deux apps, restauration qui ajoute, `backup-e2e.sh`                      | `ongoing` |             | `fable` / `high`  |
+| [07 Sauvegardes](document-scanning/07-sauvegardes.md)                               | documents entiers dans les sauvegardes des deux apps, restauration qui ajoute, `backup-e2e.sh`                      | `done` | fichiers des pages dans `Images/` et `Files/` de l'archive, restauration des deux côtés (un document connu n'est jamais changé : celui de la sauvegarde s'ajoute à côté), sauvegardes de référence refaites avec un document, `backup-e2e.sh` des documents passé sur Pixel 7 ↔ PC ; une ancienne app restaure un document en note sans pages (voir fichier) | `fable` / `high`  |
 | [08 Android : onglet et cartes](document-scanning/08-android-onglet-cartes.md)      | segment « Documents », grille et carte, recherche, notes masquées                                                   | `todo` |             | `opus` / `medium` |
 | [09 Android : éditeur de document](document-scanning/09-android-editeur.md)         | titre, texte, pages, labels, couleur, rappels, archive, corbeille, masquage, enregistrement qui fusionne            | `todo` |             | `opus` / `high`   |
 | [10 Android : caméra](document-scanning/10-android-camera.md)                       | CameraX, segmentation, stabilisation, capture, traitement, pages en haute qualité                                   | `todo` |             | `opus` / `high`   |
@@ -68,13 +68,18 @@ Notes pour l'orchestration :
   - `Migration14EncryptedTest` (instrumenté) échoue déjà avant 04 : il attend la révision 1 pour chaque note migrée, ce que
     `SyncTracking.spread` ne donne plus (constaté par 04 sur `972746ef`). Non corrigé.
   - Build du site non vérifié en 04 (`yarn` absent) : `documentation/docs/linux-app/pairing-and-sync.mdx` est à relire et à construire.
-  - Tests de sauvegarde à données aléatoires limités à `NOTE` et `LIST` par 04 : à remettre à `Type.entries` en 07.
+  - Tests de sauvegarde à données aléatoires limités à `NOTE` et `LIST` par 04 : remis à `Type.entries` en 07, avec des
+    pages au hasard.
   - Relevés par 06 (détail : `06-synchronisation.md`, `docs/agent/synchronisation.md`) : la correction du moteur
     « suppression croisée » (`SyncSession.plan`, toutes les notes) est à relire ; une limite plus ancienne que le chantier
     est mesurée par un test ignoré (échanges sans fin quand tous les messages se croisent :
     `SyncSessionSimulationTest.changesInAnyOrderWhenEveryMessageCrosses`) ; le site n'annonce pas encore les documents
     synchronisés (20).
-  - Relevés par 05 : en 07, décider du sort d'un corps trop long (un document n'est jamais découpé) ; en 08 et 17, un document masqué
+  - Relevés par 07 (détail : `07-sauvegardes.md`) : une app d'avant ce chantier restaure un document d'une sauvegarde
+    nouvelle en note sans pages, sans rien dire (à écrire sur le site, 20) ; `importRawDatabase` d'Android garde les pages
+    d'une base nue telles quelles, fichiers absents compris, comme les pièces jointes (à relire en 22) ; en 09, voir si
+    l'éditeur de document lance la sauvegarde « en quittant une note » à chaque page ajoutée.
+  - Relevés par 05 : le sort d'un corps trop long est décidé en 07 (coupé à la limite, jamais découpé) ; en 08 et 17, un document masqué
     n'est listé nulle part tant que l'onglet Documents n'existe pas ; en 15 et 18, brancher le PDF sur les points d'ajout
     (`exportDocumentPdfBeside`, `NoteExport.exportToFolder(besideDocument = …)`) et remettre l'export PDF d'un document
     (`ExportMimeType.offeredFor`).

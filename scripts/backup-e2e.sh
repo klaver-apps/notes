@@ -305,9 +305,9 @@ if [ -n "$DOC" ]; then ok "document d'essai sur le téléphone (deux pages scann
 phone dump >phone-before.json || exit 1
 phone backup-export --es file phone.zip >/dev/null && phone_pull phone.zip "$WORK/phone.zip"
 check "le téléphone écrit sa sauvegarde" test -s phone.zip
-check "les 9 fichiers des pages du document sont dans la sauvegarde (photos, pages, PDF, textes)" \
-    zip_has_page_files phone.zip phone-before.json "$DOC"
-[ "$(page_files phone-before.json "$DOC" | wc -l)" = 9 ] || ko "le document n'a pas ses 9 fichiers"
+# 8 fichiers : deux photos, les deux pages faites d'elles, leurs deux textes, le PDF et son texte
+check "les 8 fichiers des pages du document sont dans la sauvegarde (photos, pages, PDF, textes)" \
+    eval 'zip_has_page_files phone.zip phone-before.json "$DOC" && [ "$(page_files phone-before.json "$DOC" | wc -l)" = 8 ]'
 pc_start "$WORK/pc1" || exit 1
 check "le PC la restaure" pc "$WORK/pc1" "backup restore $WORK/phone.zip"
 pc "$WORK/pc1" "data dump" >pc1.json
@@ -345,7 +345,7 @@ COPY=$(comm -13 <(ids_of phone-changed.json) <(ids_of phone-after.json) | grep -
 if [ "$(wc -w <<<"$COPY")" = 1 ] &&
     [ "$(note_of phone-after.json "$COPY" | jq -c '[.type, .title, [.pages[].id]]')" = "$(note_of phone-before.json "$DOC" | jq -c '[.type, .title, [.pages[].id]]')" ] &&
     [ "$(page_files phone-after.json "$COPY" --sha-only)" = "$(page_files phone-before.json "$DOC" --sha-only)" ]; then
-    ok "document de la sauvegarde ajouté à côté, entier : autre identité, ses 9 fichiers à lui, mêmes empreintes"
+    ok "document de la sauvegarde ajouté à côté, entier : autre identité, ses 8 fichiers à lui, mêmes empreintes"
 else ko "document de la sauvegarde à côté du document changé : $COPY"; fi
 if [ -z "$(comm -12 <(page_files phone-after.json "$COPY" | cut -d' ' -f2 | sort) <(page_files phone-after.json "$DOC" | cut -d' ' -f2 | sort))" ]; then
     ok "aucun fichier partagé entre les deux documents"
