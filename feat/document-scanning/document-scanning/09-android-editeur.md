@@ -142,12 +142,37 @@ L'orchestrateur la présente et reprend ce sous-agent avec les résultats.
   textes, langues, lignes d'état) ; `DocumentEditorScreenshotTest` (10 images : vide, avec pages, masqué, page ouverte,
   feuille « Ajouter des pages », clair et sombre) ; `DocumentsTabTest` mis à jour (la feuille ouvre `EditDocumentActivity`).
 
-**Statut (premier passage)** : en partie : code, tests et documentation faits et commités ; app installée sur le Pixel 7 avec
-le document d'essai « Bail essai 09 » (3 pages dessinées, texte reconnu, PDF de 4 pages, page 2 retravaillée : « texte à
-refaire ») ; en attente des vérifications de l'utilisateur. Vérifications : `DocumentEditorTest`, `DocumentEditorScreenshotTest`,
-`DocumentsTabTest` verts (dans les deux ordres de Koin) ; première suite complète `testDebugUnitTest` : 1001 tests, 3 en échec,
-tous de cette sous-étape et corrigés depuis (Koin) ; la seconde suite complète a été arrêtée par le système (mémoire basse), pas
-relancée ; `assembleDebug`, `ktfmtCheck` verts.
+**Statut** : `done`. Premier passage : code, tests, documentation, app installée sur le Pixel 7 avec le document d'essai
+« Bail essai 09 ». Second passage, après le retour de l'utilisateur : suite complète relancée (démons Gradle arrêtés d'abord),
+`./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug --continue` verte en 17 min (1001 tests, aucun
+échec ; la première suite complète avait 3 échecs, tous de cette sous-étape, corrigés par `koinOnThisApplication()`).
+Commits : Notes `1a2d8dd8` puis la fin de la sous-étape ; Commons `a3a5936c2` (`klaver`).
+
+**Retour de l'utilisateur (2026-11-22)** : « pour le pixel 7 ça semble bon, continue en autonomie et laisse les agents
+tester, je testerai à la fin ». La liste de vérifications ci-dessous reste pour son essai final (21).
+
+**Liste de vérifications (Pixel 7, document d'essai « Bail essai 09 » du récepteur de debug, `paper=true`)** :
+
+1. Segment « Documents » : carte « Bail essai 09 » avec le haut de la page 1, le badge « 7 » pages et « PDF ».
+2. Ouvrir : ligne « import.pdf · pages 4 à 7 », bande des pages, « 2 · texte à refaire » en orange sous la page 2, « 1 / 7 »,
+   « Ajouter des pages », titre, texte, « Texte reconnu des pages ».
+3. Faire défiler la bande : « N / 7 » suit.
+4. Appui long puis glisser une page : l'ordre change et reste après réouverture.
+5. Toucher une page : « Page 1 sur 7 », zoom, glisser vers la suivante, panneau « Texte reconnu » (langue, date), « Copier »,
+   « Gauche » : « Arrive dans une prochaine version » ; Retour ferme.
+6. « Supprimer » une page (confirmer) : elle disparaît ; sur le PDF, le PDF entier, ses outils de retravail grisés.
+7. Mettre un mot en gras, quitter, rouvrir : gardé.
+8. Déplier « Texte reconnu des pages » : « Page 1 », « Page 2 »…, sélectionnable.
+9. Label, couleur (barres et bande suivent), rappel (sa notification ouvre l'éditeur de document).
+10. « + » de la barre du bas : feuille « Ajouter des pages » ; une ligne : « Arrive dans une prochaine version ».
+11. Archiver puis désarchiver.
+12. Masquer : visible seulement dans les notes masquées, segment Documents, ouvert avec le verrou ; démasquer.
+13. Corbeille puis restaurer.
+14. Rechercher « location » : extrait sur la carte ; ouvert, le texte reconnu est déplié.
+15. « Nouveau document » → Scanner : « Aucune page » et le message, sans clavier ; Retour : rien n'est gardé.
+16. Éditeur ouvert, `page-remove` d'une page par le récepteur de debug : elle disparaît sans fermer l'éditeur.
+17. Avec le PC (dossier d'essai `--trial`) : un titre ou un texte changé sur le PC s'affiche dans l'éditeur ouvert ; avec un
+    texte en cours de frappe, les deux sont gardés.
 
 **Problèmes et trouvailles** :
 
