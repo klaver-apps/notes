@@ -12,7 +12,7 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.klaver.notes.data.document.scan
+package com.klaver.notes.documentcrop
 
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `Rotation` of `app/…/domain/Page.kt`,
 // with the turns of a quarter that the crop and the tools of a page ask for (sous-étape 11).

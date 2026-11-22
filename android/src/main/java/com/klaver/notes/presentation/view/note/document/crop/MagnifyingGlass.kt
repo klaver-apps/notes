@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
+import com.klaver.notes.documentcrop.QuadCoordinateUtils
 import kotlin.math.roundToInt
 import org.fairscan.imageprocessing.Quad
 

@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
+import com.klaver.notes.documentcrop.QuadCoordinateUtils
+import com.klaver.notes.documentcrop.QuadEditingHandler
 import kotlin.math.max
 import kotlin.math.min
 import org.fairscan.imageprocessing.Point

@@ -52,6 +52,8 @@ dependencies {
     implementation(libs.pdfbox)
 
     testImplementation(libs.junit)
+    // Les tests du recadrage, communs avec Android (scan-core/src/cropTest/, repris de FairScan)
+    testImplementation(libs.assertj)
     testImplementation(libs.compose.desktop.ui.test.junit4)
     testImplementation(libs.roborazzi.compose.desktop)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -318,9 +320,17 @@ kotlin.sourceSets.named("main") { kotlin.srcDir(files(ardoiseKotlinDir).builtBy(
 
 // PDF d'un document (feat/document-scanning, sous-étape 14) : le même code et les mêmes tests
 // qu'Android, compilés ici sur Apache PDFBox
-kotlin.sourceSets.named("main") { kotlin.srcDir("../scan-core/src/pdfbox/kotlin") }
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir("../scan-core/src/pdfbox/kotlin")
+    // Le recadrage d'une page, le même que sur Android (sous-étape 19) : sur Compose, donc compilé
+    // par chaque app, comme le PDF
+    kotlin.srcDir("../scan-core/src/crop/kotlin")
+}
 
-kotlin.sourceSets.named("test") { kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin") }
+kotlin.sourceSets.named("test") {
+    kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
+    kotlin.srcDir("../scan-core/src/cropTest/kotlin")
+}
 
 compose.resources {
     packageOfResClass = resourcesPackage

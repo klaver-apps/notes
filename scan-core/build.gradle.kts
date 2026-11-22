@@ -30,6 +30,12 @@ java {
     targetCompatibility = JavaVersion.toVersion(javaTarget)
 }
 
+// Photos of reference (FairScan) and the pages made from them, shared with the instrumented tests of
+// :android (sous-étape 19: the same page on both apps), with the contract that compares them
+kotlin.sourceSets.named("test") { kotlin.srcDir("src/reworkContract/kotlin") }
+
+sourceSets.named("test") { resources.srcDir("src/fixtures") }
+
 dependencies {
     api(libs.opencv.java)
 
@@ -64,6 +70,8 @@ val extractOpenCvNative =
 
 tasks.test {
     dependsOn(extractOpenCvNative)
+    // NOTES_RECORD_FIXTURES=1 records the pages of reference again (PageReworkFixturesTest)
+    environment("NOTES_FIXTURES_DIR", file("src/fixtures").absolutePath)
     val library = openCvNativeDir.map { it.file(openCvNativeEntry.substringAfterLast('/')) }
     inputs.files(library)
     jvmArgumentProviders.add(

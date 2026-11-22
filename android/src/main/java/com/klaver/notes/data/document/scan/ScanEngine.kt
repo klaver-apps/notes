@@ -1,11 +1,14 @@
 package com.klaver.notes.data.document.scan
 
 import android.graphics.Bitmap
+import com.klaver.notes.documentcrop.opticalMeasures
+import com.klaver.notes.documentcrop.reworkPhoto
+import com.klaver.notes.documentcrop.toPageColorMode
+import com.klaver.notes.documentcrop.toPageQuad
 import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.scancore.decodeOriginal
 import com.klaver.notes.scancore.detectPage
 import com.klaver.notes.scancore.processCapture
-import com.klaver.notes.scancore.reworkPage
 import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
 import org.fairscan.imageprocessing.ImageSize
@@ -165,26 +168,8 @@ class OpenCvCaptureProcessor(private val segmenter: PageSegmenter) : CaptureProc
 class OpenCvPageReworker(private val segmenter: PageSegmenter) : PageReworker {
     override suspend fun rework(original: ByteArray, settings: PageSettings): ProcessedCapture {
         ScanNatives.load()
-        val photo = decodeOriginal(original)
-        try {
-            val page =
-                reworkPage(
-                    photo,
-                    settings.quad?.toQuad(),
-                    settings.rotation,
-                    settings.colorMode?.toColorMode(),
-                    settings.autoColorMode?.toColorMode(),
-                    ScanQuality.HIGH,
-                    settings.opticalMeasures(),
-                )
-            return ProcessedCapture(
-                page.bytes,
-                page.extension,
-                settings.copy(sourceWidth = photo.width(), sourceHeight = photo.height()),
-            )
-        } finally {
-            photo.release()
-        }
+        val page = reworkPhoto(original, settings)
+        return ProcessedCapture(page.bytes, page.extension, page.settings)
     }
 
     override suspend fun detect(original: ByteArray): PageQuad? {
