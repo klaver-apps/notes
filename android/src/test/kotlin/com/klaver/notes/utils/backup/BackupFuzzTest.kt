@@ -19,6 +19,8 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.PeriodicBackup
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.utils.getBackupDir
+import com.klaver.notes.utils.getCurrentFilesDirectory
+import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.getExternalBackupsDirectory
 import java.io.File
 import java.io.RandomAccessFile
@@ -77,14 +79,14 @@ class BackupFuzzTest {
         NotesPreferences.clearInstance()
         application.deleteDatabase(NotesDatabase.DATABASE_NAME)
         application.getExternalBackupsDirectory().listFiles()?.forEach { it.deleteRecursively() }
+        clearAttachments()
         workDir.deleteRecursively()
     }
 
     private fun randomNote(random: Random): BaseNote {
-        // (not a document: a restore leaves the documents out until the backups hold their
-        // files, sous-étape 07 of feat/document-scanning)
-        val type = listOf(Type.NOTE, Type.LIST).random(random)
-        val body = if (type == Type.NOTE) randomString(random, 300) else ""
+        val type = Type.entries.random(random)
+        // (a document has a text, as a note)
+        val body = if (type != Type.LIST) randomString(random, 300) else ""
         return BaseNote(
             id = 0,
             type = type,
@@ -113,8 +115,25 @@ class BackupFuzzTest {
             reminders = List(random.nextInt(3)) { randomReminder(random).copy(id = it.toLong()) },
             viewMode = NoteViewMode.entries.random(random),
             isPinnedToStatus = random.nextBoolean(),
+            // A document: its pages, with their files (restored under their names in an app
+            // that has neither the document nor the files)
+            pages =
+                if (type == Type.DOCUMENT) {
+                    randomPages(
+                        random,
+                        application.getCurrentImagesDirectory()!!,
+                        application.getCurrentFilesDirectory()!!,
+                    )
+                } else listOf(),
         )
     }
+
+    private fun clearAttachments() =
+        listOfNotNull(
+                application.getCurrentImagesDirectory(),
+                application.getCurrentFilesDirectory(),
+            )
+            .forEach { folder -> folder.listFiles()?.forEach { it.delete() } }
 
     private fun BaseNote.comparable() = copy(id = 0)
 
@@ -171,6 +190,7 @@ class BackupFuzzTest {
             runBlocking { notes.forEach { database.getBaseNoteDao().insert(it) } }
             val zip = exportTo("import$seed.zip", "")
             database.clearAllTables()
+            clearAttachments()
 
             runBlocking {
                 application.importZip(zip.toUri(), application.getBackupDir(), "", false)

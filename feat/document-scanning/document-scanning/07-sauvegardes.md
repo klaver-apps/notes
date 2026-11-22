@@ -106,6 +106,33 @@ Aucune, sauf si le Pixel 7 est verrouillé : le dire dans le rapport, l'orchestr
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+### État (2026-11-22, en cours) : code et tests écrits, vérification complète et essai Pixel 7 à passer
+
+Pour un agent qui reprendrait : tout ce qui suit est dans l'arbre de travail (premier commit intermédiaire à faire après la
+vérification complète). Référence à jour : `docs/agent/documents-scan.md`, « Sauvegardes des documents ».
+
+**Fait** :
+
+- **`:shared`** : `List<NotePage>.withFilesRenamed` (`NotePages.kt`), la seule règle qui renomme les fichiers des pages d'une
+  note restaurée (noms inchangés : pages inchangées à la lettre ; le texte reste celui de sa page ; une page garde ce qui
+  reste de ses fichiers). Tests `NotePagesTest` (3 de plus).
+- **Android** : `exportAsZip` et la sauvegarde « en quittant une note » (`toBackupFiles`, `referencedAttachmentNames`)
+  emportent les fichiers des pages (`pageFilesForBackup`) ; `readBaseNotes` lit les documents et la colonne `pages`
+  (`documentsLeftOut` retiré) ; `importZip` restaure les fichiers des pages (`importPageFile`) ; `import` refait l'index du
+  texte (`PageTexts.refresh`) ; `CommonDao.importBackup` coupe le corps trop long d'un document
+  (`withDocumentTextWithinLimit`). `SyncDebugReceiver` : option `pdf` de la commande `document`.
+- **PC** : `AndroidDatabase.read` rend les documents ; `Note.withFiles` renomme les fichiers des pages ; `NotesRestore` indexe
+  le texte des documents écrits.
+- **Tests** : `utils.backup.DocumentBackupTest` (Android, 11), `backup.DocumentBackupTest` (PC, 8),
+  `AndroidDatabaseTest.aDocumentIsWrittenAndReadBackWithItsPages`, jeu de données des deux sauvegardes de référence avec un
+  document (refaites, `NOTES_RECORD_FIXTURES=1`, Android puis PC), tests à données aléatoires de nouveau sur `Type.entries`
+  avec des pages au hasard (`RandomPages.kt`).
+- **Essai** : `scripts/backup-e2e.sh` étendu aux documents (pas encore passé).
+- **Documentation** : `docs/agent/documents-scan.md`, `docs/agent/desktop-sauvegardes.md`, `AGENTS.md`.
+
+**Reste** : fichier nommé par deux pages restauré une seule fois (mémo dans `withFilesRenamed`), vérification complète,
+`scripts/backup-e2e.sh --build` puis `--reset-phone` sur le Pixel 7, tableau de la spec, commit.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->

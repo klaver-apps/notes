@@ -5,12 +5,22 @@ import com.klaver.notes.desktop.data.Sql
 import com.klaver.notes.desktop.data.StoredLabel
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PagePoint
+import com.klaver.notes.shared.model.PageQuad
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.RepetitionUnit
+import com.klaver.notes.shared.sync.SyncFormat
 import java.io.File
 import java.nio.file.Files
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -95,6 +105,79 @@ class AndroidDatabaseTest {
                 AndroidDatabase.IDENTITY_HASH,
                 sql.queryOne("SELECT identity_hash FROM room_master_table") { it.getString(1) },
             )
+        }
+    }
+
+    /**
+     * A document is written with its pages, in the column and the JSON of Android
+     * (`Converters.pagesToJson`: the classes of the shared module), and read back the same.
+     */
+    @Test
+    fun aDocumentIsWrittenAndReadBackWithItsPages() {
+        val pages =
+            listOf(
+                NotePage(
+                    id = "a".repeat(32),
+                    original = NoteFile("photo.jpg", "IMG_1.jpg", "image/jpeg"),
+                    processed = "page.jpg",
+                    settings =
+                        PageSettings(
+                            quad =
+                                PageQuad(
+                                    PagePoint(0.1, 0.1),
+                                    PagePoint(0.9, 0.1),
+                                    PagePoint(0.9, 0.9),
+                                    PagePoint(0.1, 0.9),
+                                ),
+                            rotation = 270,
+                            colorMode = PageColorMode.BLACK_AND_WHITE,
+                            sourceWidth = 4_000,
+                            sourceHeight = 3_000,
+                        ),
+                    text = PageTextRef("text.json", "page.jpg"),
+                ),
+                NotePage(
+                    id = "b".repeat(32),
+                    original = NoteFile("kept.png", "reçu.png", "image/png"),
+                ),
+                NotePage(
+                    id = "c".repeat(32),
+                    kind = NotePageKind.PDF,
+                    original = NoteFile("contract.pdf", "Contrat \"2026\".pdf", "application/pdf"),
+                    pageCount = 12,
+                    text = PageTextRef("contract.json", "contract.pdf", partial = true),
+                ),
+            )
+        val document =
+            Note(
+                type = NoteType.DOCUMENT,
+                title = "Assurance",
+                body = "Contrat",
+                hidden = true,
+                timestamp = 5,
+                modifiedTimestamp = 6,
+                pages = pages,
+            )
+        val id = "d0c00000000000000000000000000001"
+        val file = File(dir, "NotallyDatabase")
+        AndroidDatabase.write(file, BackupSnapshot(listOf(stored(id, document)), emptyList()))
+
+        val read = AndroidDatabase.read(file)
+        assertEquals(0, read.corrupted)
+        assertEquals(id, read.notes.single().syncId)
+        assertEquals(document, read.notes.single().note)
+        Sql.openPlain(file).use { sql ->
+            assertEquals("DOCUMENT", sql.queryOne("SELECT type FROM BaseNote") { it.getString(1) })
+            // The JSON the phone reads: the list of the pages as the devices exchange them
+            assertEquals(
+                pages,
+                SyncFormat.json.decodeFromString(
+                    ListSerializer(NotePage.serializer()),
+                    sql.queryOne("SELECT pages FROM BaseNote") { it.getString(1) }!!,
+                ),
+            )
+            // The index of the search is not part of a backup: each app makes it again
+            assertEquals(0L, sql.long("SELECT count(*) FROM PageTextIndex"))
         }
     }
 

@@ -101,7 +101,7 @@ class UnicodeBackupRoundTripFuzzTest {
                     File(folder, name).writeBytes(random.nextBytes(random.nextInt(1, 500)))
                     FileAttachment(name, original.originalName, "application/octet-stream")
                 }
-        val note = randomNote(random, RESTORED_TYPES)
+        val note = randomNote(random)
         return note.copy(
             images = note.images.map { attachment(application.getCurrentImagesDirectory()!!, it) },
             files = note.files.map { attachment(application.getCurrentFilesDirectory()!!, it) },
@@ -216,8 +216,7 @@ class UnicodeBackupRoundTripFuzzTest {
         for (seed in 0 until 400) {
             val random = Random(2000 + seed)
             val note =
-                randomNote(random, RESTORED_TYPES)
-                    .copy(images = listOf(), files = listOf(), audios = listOf())
+                randomNote(random).copy(images = listOf(), files = listOf(), audios = listOf())
             val bytes =
                 ByteArrayOutputStream()
                     .also { stream -> OutputStreamWriter(stream).use { it.write(note.toJson()) } }
@@ -253,10 +252,3 @@ class UnicodeBackupRoundTripFuzzTest {
         assertEquals(failures.joinToString("\n"), 0, failures.size)
     }
 }
-
-/**
- * Not a document: a restore leaves the documents out until the backups hold their files (sous-étape
- * 07 of `feat/document-scanning`).
- */
-private val RESTORED_TYPES =
-    listOf(com.klaver.notes.data.model.Type.NOTE, com.klaver.notes.data.model.Type.LIST)

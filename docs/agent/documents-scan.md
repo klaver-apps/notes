@@ -16,6 +16,7 @@ cette page à jour.
 | 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
 | 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
+| 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
 
 ## Build Android (sous-étape 02)
 
@@ -183,6 +184,12 @@ export JAVA_HOME=~/android-studio/jbr
 ./gradlew testDebugUnitTest --tests '*DocumentSyncTest*' --tests '*SyncManagerTest*'
 ./gradlew :desktop:test --tests '*SyncSynchronisationTest*' --tests '*ControlSocketTest*'
 scripts/sync-e2e.sh --build appairage documents document-20-pages   # quitter d'abord l'app PC installée (port 47231)
+# Sauvegardes des documents (07) : règle commune ; Android ; PC ; les deux sauvegardes de référence ; Pixel 7 ↔ PC
+./gradlew :shared:jvmTest --tests '*NotePagesTest*'
+./gradlew testDebugUnitTest --tests '*utils.backup.DocumentBackupTest*' --tests '*DesktopBackupCompatibilityTest*' \
+  --tests '*BackupFuzzTest*' --tests '*FullBackupRoundTripFuzzTest*' --tests '*UnicodeBackupRoundTripFuzzTest*'
+./gradlew :desktop:test --tests '*backup.DocumentBackupTest*' --tests '*AndroidBackupFixtureTest*' --tests '*AndroidDatabaseTest*'
+scripts/backup-e2e.sh --build                # et --reset-phone (vide Notes sur le Pixel 7, puis lui rend ses notes)
 # Comportements par type (05) : exports, import JSON, doublons, conversion, widgets, rappels
 ./gradlew :shared:jvmTest --tests '*DocumentTextTest*'
 ./gradlew testDebugUnitTest --tests '*DocumentBehavioursTest*'
@@ -342,11 +349,7 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 ### États intermédiaires
 
 - **Synchro** : faite en 06, voir « Synchronisation des documents ».
-- **Sauvegardes jusqu'à 07** : la base d'une sauvegarde est en version 16 et contient `pages` (une sauvegarde d'Android est une
-  copie de sa base ; `AndroidDatabase` du PC écrit la colonne). Une sauvegarde du PC emporte déjà les fichiers des pages (ils sont
-  dans `Note.attachmentKeys()`), une sauvegarde d'Android pas encore (`ExportExtensions`). La restauration des documents est pour
-  07 : d'ici là, une restauration laisse de côté les notes de type `DOCUMENT`, comptées (`readBaseNotes` sur Android,
-  `AndroidDatabase.read` sur le PC : `documentsLeftOut`), plutôt que de créer un document sans ses fichiers.
+- **Sauvegardes** : faites en 07, voir « Sauvegardes des documents ».
 - **Écrans jusqu'à 08, 09, 17 et 18** : un document n'a ni onglet, ni carte, ni éditeur à lui. Là où les types sont mêlés
   (étiquettes, archives, corbeille, recherche), sa carte est celle d'une note (titre et texte). L'ouvrir ouvre l'éditeur des
   notes sur son titre et son texte ; l'enregistrement garde son type et ses pages (Android : `NoteModel.setState` reprend le type
@@ -444,6 +447,96 @@ téléphone → point d'accès 0 %). Sur ce réseau la synchro perd son canal (4
 les fichiers qui manquent : tout arrive, avec les mêmes empreintes. **La mesure en Wi-Fi sur un réseau sain reste à faire**
 (sous-étape 21) ; le temps du câble dit ce que l'app fait quand le réseau ne la freine pas (6 à 11 Mo/s).
 
+## Sauvegardes des documents (sous-étape 07)
+
+> Dans le code depuis la sous-étape 07. Code : `shared/…/model/NotePages.kt` (`withFilesRenamed`) ; Android
+> `utils/backup/ExportExtensions.kt` (`exportAsZip`, `toBackupFiles`, `pageFilesForBackup`), `ImportExtensions.kt`
+> (`readBaseNotes`, `importZip`, `importPageFile`), `CommonDao.importBackup` ; PC `desktop/…/backup/` (`AndroidDatabase`,
+> `BackupArchive`, `NotesRestore`, `Note.withFiles`). Le format et la restauration des notes sont décrits dans
+> [desktop-sauvegardes](desktop-sauvegardes.md).
+
+### Ce que contient une sauvegarde
+
+Le format ne change pas : c'est celui de Notes Android, lu et écrit par les deux apps (D17).
+
+- **La base** `NotallyDatabase`, version 16 : un document est une ligne de `BaseNote` de type `DOCUMENT`, ses pages dans la
+  colonne `pages` (le JSON de `NotePage`, le même sur les deux apps : identités, réglages, noms des fichiers, référence du
+  texte). La table `PageTextIndex` n'est pas une donnée de la sauvegarde : une sauvegarde d'Android l'a parce qu'elle est une
+  copie de sa base, une sauvegarde du PC la laisse vide, et aucune restauration ne la lit.
+- **Les fichiers des pages, dans les dossiers existants** de l'archive, comme sur le téléphone : `Images/` pour la photo
+  d'origine et la page traitée, `Files/` pour le PDF importé et le fichier de texte (`.json`, texte et place de chaque mot).
+  Chaque fichier une seule fois (deux pages peuvent nommer la même photo après une fusion). Pas de nouveau dossier : une
+  seule règle dit où va un fichier (`AttachmentKind`), la restauration et la sauvegarde partielle « en quittant une note »
+  n'ont rien de particulier à savoir.
+- **Les langues OCR téléchargées (16) n'y vont pas** : une sauvegarde ne prend que la base, `appearance.json` et les fichiers
+  que les notes nomment, jamais un dossier entier. Les langues se retéléchargent ; 16 les range dans les fichiers de l'app,
+  hors des dossiers des pièces jointes (un fichier posé là sans qu'une note le nomme n'irait de toute façon pas dans une
+  sauvegarde : `DocumentBackupTest`).
+- Android : `exportAsZip` (sauvegarde complète) et la sauvegarde partielle « en quittant une note » (`toBackupFiles` : les
+  fichiers des pages de la note enregistrée, et ceux de toute page de la base qui manquent à la sauvegarde précédente : pages
+  ajoutées hors d'un éditeur, texte écrit par l'OCR). Un fichier de page absent du téléphone (pas encore reçu par la synchro,
+  ou perdu) est compté dans la notification « fichiers ignorés » (« Page: … ») ; « Nettoyer » ne retire jamais une page.
+- PC : rien à ajouter, les fichiers des pages sont dans `Note.attachmentKeys()`.
+
+### Restauration
+
+Un document se restaure **comme une note**, par le même code, des deux côtés : la restauration ajoute, ne remplace ni ne
+supprime jamais.
+
+| Cas | Résultat |
+| --- | --- |
+| L'appareil ne connaît pas l'identité du document (ni note, ni trace de suppression) | restauré sous son identité, pages **à la lettre** (identités des pages, réglages, noms des fichiers, texte et ce dont il a été lu) : pour les autres appareils c'est le même document, la synchro suivante les trouve égaux |
+| L'appareil a ce document, inchangé, « Vérifier les doublons » coché | rien n'est ajouté (`PageDuplicates` : pages comparées par le contenu de leurs fichiers et leur texte) |
+| L'appareil a ce document, **changé depuis** (page retirée, retravaillée…), ou la vérification est décochée | le document de l'appareil n'est pas touché ; celui de la sauvegarde s'ajoute comme **un autre document** : nouvelle identité, fichiers à lui sous de nouveaux noms, mêmes identités de pages |
+| Le document a été supprimé pour de bon sur l'appareil | il revient comme un autre document (jamais sous l'identité que les appareils ont supprimée) |
+| Un fichier d'une page manque dans la sauvegarde (et sur l'appareil) | la page garde ce qui reste : sans sa photo, la page traitée est toujours montrée ; sans la page traitée, la photo est montrée et le texte est « à refaire » ; sans le fichier de texte, plus de texte. Une page sans rien à montrer (les deux images perdues, le PDF perdu) est retirée |
+| Le nom d'un fichier de page n'est pas un nom de fichier (`../…`) | jamais cherché hors des pièces jointes : traité comme un fichier manquant |
+
+- **Une seule règle pour renommer** : `List<NotePage>.withFilesRenamed` de `:shared`, appelée par `importZip` (Android) et par
+  `Note.withFiles` (PC : `NotesRestore`, copie d'un document dont l'identité est prise entre-temps). Des noms inchangés rendent
+  les pages inchangées ; un texte reste le texte de sa page (sa `source` suit le nouveau nom du fichier montré) et un texte
+  « à refaire » le reste. L'identité d'une page ne change jamais (elle ne sert qu'à l'intérieur de sa note).
+- **Recherche** : le texte des pages restaurées est indexé à la fin de la restauration (Android `PageTexts.refresh`, PC
+  `PageTexts.index` des fichiers de texte des documents écrits) : un document restauré est trouvé par son texte tout de suite.
+- **Décidé dans la transaction qui écrit**, comme pour les notes (`adoptNoteSyncId` sur Android, boucle de `NotesRestore` sur
+  le PC) : un document reçu par la synchro pendant la restauration n'est jamais écrasé.
+- **Base nue** (base exportée par l'écran d'erreur, sans fichiers) : sur le PC, un document revient avec son titre et son
+  texte, sans les pages dont les fichiers ne sont pas sur l'ordinateur ; sur Android (`importRawDatabase`), les pages restent
+  telles que la base les nomme, comme les pièces jointes des notes.
+- **Sauvegarde d'avant les documents** (base 15 ou plus ancienne, sans colonne `pages`) : restaurée comme avant, aucune page.
+
+### Une app d'avant ce chantier et une sauvegarde qui contient des documents
+
+Choix : **le format n'est pas rendu illisible pour les anciennes apps**. Une app d'avant (Android ou PC) qui restaure une
+sauvegarde nouvelle retrouve toutes ses notes et ses listes ; un document y devient **une note** (son titre et son corps de
+texte), sans ses pages : l'ancienne app lit `type` inconnu comme `NOTE`, ignore la colonne `pages`, et ne sort de l'archive
+que les fichiers que ses notes nomment. La sauvegarde elle-même n'est pas modifiée : restaurée par l'app à jour, elle rend
+les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à l'utilisateur à la décision D33.
+
+- Écarté : faire refuser la sauvegarde par l'ancienne app (renommer la base dans l'archive, ou ranger les documents dans une
+  table à part) : l'ancienne app ne vérifie aucune version, donc la seule façon serait de casser pour elle **toutes** les
+  sauvegardes nouvelles, même sans document, et la base d'une sauvegarde d'Android ne serait plus une copie de la sienne.
+- Limite à connaître : la note que l'ancienne app crée prend l'identité du document. Si cet appareil est ensuite mis à jour
+  et synchronisé avec un appareil qui a le document, la fusion voit deux types différents sous la même identité : elle en
+  garde un et fait de l'autre une copie (`mergeNote`), sans rien perdre. Il faut pour cela restaurer une sauvegarde nouvelle
+  sur une app plus ancienne que celle qui l'a faite.
+
+### Essais
+
+- Tests : `utils.backup.DocumentBackupTest` (Android, 11) et `backup.DocumentBackupTest` (PC, 8), les mêmes cas des deux
+  côtés ; `NotePagesTest` (règle commune) ; `AndroidDatabaseTest.aDocumentIsWrittenAndReadBackWithItsPages`.
+- **Les deux sauvegardes de référence** contiennent un document (« Document scanné » : une page scannée et lue avec la place
+  de ses mots, une page retravaillée « à refaire », une image gardée telle quelle, un PDF de trois pages au texte partiel) :
+  `android-backup.zip` (faite par Android, restaurée par le PC : `AndroidBackupFixtureTest`) et `desktop-backup.zip` (faite
+  par le PC à partir de la première, restaurée par Android : `DesktopBackupCompatibilityTest`). À refaire dans cet ordre
+  avec `NOTES_RECORD_FIXTURES=1` après un changement du format ou du jeu de données.
+- Les tests à données aléatoires tirent de nouveau tous les types, avec des pages et leurs fichiers au hasard
+  (`RandomPages.kt`).
+- `scripts/backup-e2e.sh` (Pixel 7 ↔ PC, par adb) : un document scanné sur le téléphone (commande `document` du récepteur de
+  debug, option `pdf` pour un PDF importé) et un document fait sur le PC vont dans les sauvegardes et en reviennent, fichiers
+  comparés par leurs empreintes, textes trouvés par la recherche des deux côtés ; un document changé sur le téléphone depuis
+  la sauvegarde n'est pas écrasé.
+
 ## Comportements par type (sous-étape 05)
 
 > Dans le code depuis la sous-étape 05. Code commun : `shared/…/model/DocumentText.kt` (`textsByPage`, `DocumentExportText`,
@@ -464,11 +557,11 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | « Dupliquer » (Android, sélection et éditeur) | la copie a ses pages et ses fichiers (04) et son texte est indexé tout de suite (`PageTexts.index(context, pages)`) : la recherche la trouve comme l'original (rouge avant 05 : la copie n'était trouvée qu'au démarrage suivant). Le PC n'a pas de « Dupliquer » |
 | Rappels | comme une note : notification avec le titre et le corps (Android `createNotification`, PC `reminderNotification`), rien du document s'il est masqué ; l'écran des rappels du PC le liste comme une note |
 | Notes masquées | comme une note : requêtes de 04 ; masquer et ne plus masquer marchent pour un document des deux côtés (même action). Tant que l'onglet Documents n'existe pas (08, 17), un document masqué n'est listé dans aucun onglet de l'écran des notes masquées (filtre par type des onglets : `NotesViewModel`, `MainModel.hiddenNotesOf`), seulement dans sa recherche, ses étiquettes, archives et corbeille ; jamais hors de cet écran |
-| Corps trop long (Android `CommonDao.importBackup`, `NotesImporter`, `DataSchemaMigrations`, `NoteSplitUtils`) | jamais découpé en plusieurs notes (le découpage ne vaut que pour `NOTE`) : un document ne se coupe pas, ses pages iraient à une seule part. La restauration des documents (07) décide de ce qu'elle fait d'un corps trop long |
+| Corps trop long (Android `CommonDao.importBackup`, `NotesImporter`, `DataSchemaMigrations`, `NoteSplitUtils`) | jamais découpé en plusieurs notes (le découpage ne vaut que pour `NOTE`) : un document ne se coupe pas, ses pages iraient à une seule part. À la restauration, le corps d'un document plus long que la limite de l'app (393 216 caractères) est **coupé à la limite**, pages gardées (`CommonDao.withDocumentTextWithinLimit` ; la lecture d'une sauvegarde coupe déjà le corps de toute note, `readBaseNotes`). Aucun des deux éditeurs n'écrit un corps plus long |
 | Épingler dans les notifications (Android) | comme une note : son titre et son corps |
 | Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
 | Synchro | comme une note, avec ses pages et leurs fichiers (06 : « Synchronisation des documents ») |
-| Sauvegardes, restauration | 07 (`documentsLeftOut`) |
+| Sauvegardes, restauration | comme une note, avec ses pages et leurs fichiers (07 : « Sauvegardes des documents ») |
 | Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | une note pour l'instant ; 08, 09, 17, 18 |
 
 **Points qui ouvrent une note, à faire ouvrir l'éditeur de document (09 sur Android, 18 sur le PC).** Android : `openNote` et

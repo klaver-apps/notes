@@ -148,6 +148,115 @@ class NotePagesTest {
     }
 
     @Test
+    fun pagesWhoseFilesKeepTheirNamesAreUnchanged() {
+        val stale = image(2).let { it.copy(text = it.text!!.copy(source = "older.jpg")) }
+        val pages = listOf(image(1), stale, image(3, processed = false), pdf)
+        val asked = ArrayList<Pair<AttachmentKind, String>>()
+
+        val restored = pages.withFilesRenamed { kind, name ->
+            asked.add(kind to name)
+            name
+        }
+
+        // A note restored under its identity is the note the other devices have, to the letter
+        assertEquals(pages, restored)
+        // Every file of the pages is asked for, once, under its kind
+        assertEquals(pages.attachmentKeys(), asked)
+    }
+
+    @Test
+    fun aTextStaysTheTextOfItsPageWhenTheFilesGetNewNames() {
+        val stale = image(2).let { it.copy(text = it.text!!.copy(source = "older.jpg")) }
+        val pages = listOf(image(1), stale, image(3, processed = false), pdf)
+
+        val restored = pages.withFilesRenamed { _, name -> "new-$name" }
+
+        assertEquals(pages.map { it.id }, restored.map { it.id })
+        assertEquals("new-original1.jpg", restored[0].original?.localName)
+        assertEquals("IMG_1.jpg", restored[0].original?.originalName)
+        assertEquals("new-processed1.jpg", restored[0].processed)
+        assertEquals(PageTextRef("new-text1.json", "new-processed1.jpg"), restored[0].text)
+        assertEquals(pages[0].settings, restored[0].settings)
+        // Read from the image shown: still so. To read again: still so
+        assertEquals(listOf(false, true, false, false), restored.map { it.needsText })
+        assertEquals(PageTextRef("new-text2.json", "older.jpg"), restored[1].text)
+        assertEquals("new-original3.jpg", restored[2].text?.source)
+        assertEquals("new-contract.pdf", restored[3].original?.localName)
+        assertEquals(PageTextRef("new-contract.json", "new-contract.pdf"), restored[3].text)
+        assertEquals(12, restored[3].pageCount)
+    }
+
+    @Test
+    fun aFileNamedByTwoPagesIsRestoredOnce() {
+        // A page worked again on two devices: two entries made from the same photo
+        val first = image(1)
+        val second =
+            first.copy(id = "other".padEnd(32, '0'), processed = "turned1.jpg", text = null)
+        val asked = ArrayList<String>()
+        var count = 0
+
+        val restored =
+            listOf(first, second).withFilesRenamed { _, name ->
+                asked.add(name)
+                "new${count++}-$name"
+            }
+
+        assertEquals(1, asked.count { it == "original1.jpg" })
+        assertEquals(restored[0].original, restored[1].original)
+        assertEquals("new0-original1.jpg", restored[0].original?.localName)
+        // A file that is lost is lost for both, and asked for once too
+        val lost = ArrayList<String>()
+        val without =
+            listOf(first, second).withFilesRenamed { _, name ->
+                lost.add(name)
+                name.takeIf { it != "original1.jpg" }
+            }
+        assertEquals(listOf(null, null), without.map { it.original })
+        assertEquals(1, lost.count { it == "original1.jpg" })
+    }
+
+    @Test
+    fun aPageKeepsWhatIsLeftOfItsFilesAndGoesOnlyWithoutAny() {
+        val pages = listOf(image(1), image(2), image(3), image(4), pdf, image(5))
+        val lost =
+            setOf(
+                // Page 1 loses its photo: the page shown stays
+                "original1.jpg",
+                // Page 2 loses the page made from its photo: the photo is shown, the text read
+                // from the page made is to read again
+                "processed2.jpg",
+                // Page 3 loses the file of its text
+                "text3.json",
+                // Page 4 loses both images, the PDF its file: nothing to show
+                "original4.jpg",
+                "processed4.jpg",
+                "contract.pdf",
+            )
+        val asked = ArrayList<String>()
+
+        val restored = pages.withFilesRenamed { _, name ->
+            asked.add(name)
+            name.takeIf { it !in lost }
+        }
+
+        assertEquals(listOf(1, 2, 3, 5).map { image(it).id }, restored.map { it.id })
+        assertNull(restored[0].original)
+        assertEquals("processed1.jpg", restored[0].fingerprint)
+        assertFalse(restored[0].needsText)
+        assertNull(restored[1].processed)
+        assertEquals("original2.jpg", restored[1].fingerprint)
+        assertEquals(image(2).settings, restored[1].settings)
+        assertEquals(PageTextRef("text2.json", "processed2.jpg"), restored[1].text)
+        assertTrue(restored[1].needsText)
+        assertNull(restored[2].text)
+        assertTrue(restored[2].needsText)
+        assertEquals(image(5), restored[3])
+        // The file of the text of an entry that goes is not asked for: nothing would name it
+        assertFalse("text4.json" in asked)
+        assertFalse("contract.json" in asked)
+    }
+
+    @Test
     fun theFileOfATextIsReadBackAsItWasWritten() {
         val file =
             PageTextFile(

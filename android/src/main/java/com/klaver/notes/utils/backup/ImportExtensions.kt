@@ -16,6 +16,7 @@ import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
 import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.imports.ImportProgress
 import com.klaver.notes.data.imports.ImportResult
 import com.klaver.notes.data.imports.ImportStage
@@ -36,6 +37,9 @@ import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel.FileType
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.StoredType
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.withFilesRenamed
+import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.utils.FileError
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
@@ -231,8 +235,6 @@ data class BaseNotesImport(
     val corruptedNotes: Int,
     val syncIds: List<String?> = emptyList(),
     val labelSyncIds: Map<String, String> = emptyMap(),
-    /** The documents of the backup, left out for now (see [readBaseNotes]). */
-    val documentsLeftOut: Int = 0,
 )
 
 fun ContextWrapper.readBaseNotes(
@@ -263,21 +265,13 @@ fun ContextWrapper.readBaseNotes(
             }
         val noteSyncIds = database.readSyncIds("NoteSync", "noteId") { it.getLong(0) }
         val labelSyncIds = database.readSyncIds("LabelSync", "value") { it.getString(0) }
-        // Until the backups hold the documents whole, with the files of their pages (sous-étape 07
-        // of feat/document-scanning): a document is left out, counted, rather than restored
-        // without its pages. The backup itself is not changed
-        val kept = baseNotes.indices.filter { baseNotes[it].type != Type.DOCUMENT }
-        val documents = baseNotes.size - kept.size
-        if (documents > 0) Log.w(TAG, "$documents document(s) of the backup left out")
-        val keptIds = kept.map { originalIds[it] }
         return BaseNotesImport(
-            kept.map { baseNotes[it] },
-            keptIds,
+            baseNotes,
+            originalIds,
             labels,
             corrupted,
-            syncIds = keptIds.map { noteSyncIds[it] },
+            syncIds = originalIds.map { noteSyncIds[it] },
             labelSyncIds = labelSyncIds,
-            documentsLeftOut = documents,
         )
     } finally {
         database.close()
@@ -389,7 +383,11 @@ suspend fun ContextWrapper.importZip(
                 val baseNotes = read.baseNotes
                 val total =
                     baseNotes.fold(0) { acc, baseNote ->
-                        acc + baseNote.images.size + baseNote.files.size + baseNote.audios.size
+                        acc +
+                            baseNote.images.size +
+                            baseNote.files.size +
+                            baseNote.audios.size +
+                            baseNote.pages.attachmentKeys().distinct().size
                     }
                 progress?.value = ImportProgress(0, total, stage = ImportStage.IMPORT_FILES)
 
@@ -452,6 +450,24 @@ suspend fun ContextWrapper.importZip(
                                             stage = ImportStage.IMPORT_FILES,
                                         )
                                 }
+                            },
+                        // The files of the pages of a document (the photo, the page made from
+                        // it, the imported PDF, the file of the text read) are restored as the
+                        // attachments are; a page keeps what the backup has of its files
+                        pages =
+                            baseNote.pages.withFilesRenamed { kind, name ->
+                                val image = kind == AttachmentKind.IMAGE
+                                importPageFile(
+                                    name,
+                                    if (image) SUBFOLDER_IMAGES else SUBFOLDER_FILES,
+                                    if (image) imageRoot else fileRoot,
+                                    zipFile,
+                                    current,
+                                    total,
+                                    progress,
+                                    extracted,
+                                    keepNames,
+                                )
                             },
                     )
                 }
@@ -516,6 +532,9 @@ private suspend fun ContextWrapper.import(
                 read.syncIds,
                 read.labelSyncIds,
             )
+    // The text of the pages of the documents restored is searched at once (the index is made
+    // from the files of the texts, a backup doesn't bring it)
+    if (read.baseNotes.any { it.pages.isNotEmpty() }) PageTexts.refresh(this)
     val notesToRemind = notesDatabase.getBaseNoteDao().getAllWithRemindersOrPinned()
     cancelPinAndReminders(notesToRemind)
     pinAndScheduleReminders(notesToRemind)
@@ -558,6 +577,36 @@ private fun ContextWrapper.importFiles(
         }
     }
 }
+
+/**
+ * The name on this device of the file [name] of a page of a restored document, as [importFiles]
+ * gives it for an attachment: extracted from [zipFile], or kept as it is if the backup doesn't have
+ * it but this device does; `null` if the page loses it.
+ */
+private fun ContextWrapper.importPageFile(
+    name: String,
+    subFolder: String,
+    localFolder: File?,
+    zipFile: ZipFile,
+    current: AtomicInteger,
+    total: Int,
+    importingBackup: MutableStateFlow<Progress?>?,
+    extracted: MutableList<File>,
+    keepNames: Boolean,
+): String? =
+    try {
+        restoreAttachment(subFolder, name, zipFile) { entryName ->
+            val extension = name.substringAfterLast(".")
+            val restored =
+                restoredName(name, localFolder!!, keepNames) { "${UUID.randomUUID()}.$extension" }
+            extracted.add(File(localFolder, restored))
+            zipFile.extractEntryNoLinks(entryName, localFolder, restored)
+            restored
+        } ?: name.takeIf { keptAttachment(subFolder, it) }
+    } finally {
+        importingBackup?.value =
+            ImportProgress(current.getAndIncrement(), total, stage = ImportStage.IMPORT_FILES)
+    }
 
 /**
  * For each of the [count] notes of a backup, whether it keeps the identity it has on the other
@@ -722,6 +771,12 @@ private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase, charset: Charset): BaseN
     // A hidden note stays hidden once restored (backups made before: none)
     val hiddenIndex = getColumnIndex("hidden")
     val hidden = hiddenIndex != -1 && getInt(hiddenIndex) == 1
+    // The pages of a document (backups made before the documents: none)
+    val pagesIndex = getColumnIndex("pages")
+    val pages =
+        if (pagesIndex != -1 && getType(pagesIndex) == Cursor.FIELD_TYPE_STRING) {
+            Converters.jsonToPages(getString(pagesIndex))
+        } else emptyList()
     return BaseNote(
         0,
         type,
@@ -742,6 +797,7 @@ private fun Cursor.toBaseNote(sourceDb: SQLiteDatabase, charset: Charset): BaseN
         viewMode,
         pinnedToStatusBar,
         hidden,
+        pages,
     )
 }
 

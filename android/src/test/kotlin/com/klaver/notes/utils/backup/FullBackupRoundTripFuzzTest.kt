@@ -19,6 +19,7 @@ import com.klaver.notes.data.model.Label
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.getCurrentAudioDirectory
@@ -101,10 +102,9 @@ class FullBackupRoundTripFuzzTest {
             }
 
     private fun randomNote(random: Random): BaseNote {
-        // (not a document: a restore leaves the documents out until the backups hold their
-        // files, sous-étape 07 of feat/document-scanning)
-        val type = listOf(Type.NOTE, Type.LIST).random(random)
-        val body = if (type == Type.NOTE) randomString(random, 300) else ""
+        val type = Type.entries.random(random)
+        // (a document has a text, as a note)
+        val body = if (type != Type.LIST) randomString(random, 300) else ""
         return BaseNote(
             id = 0,
             type = type,
@@ -155,6 +155,16 @@ class FullBackupRoundTripFuzzTest {
             reminders = List(random.nextInt(3)) { randomReminder(random).copy(id = it.toLong()) },
             viewMode = NoteViewMode.entries.random(random),
             isPinnedToStatus = random.nextBoolean(),
+            // A document: its pages, with their files (the photos, the pages made from them, the
+            // PDFs, the texts read)
+            pages =
+                if (type == Type.DOCUMENT) {
+                    randomPages(
+                        random,
+                        application.getCurrentImagesDirectory()!!,
+                        application.getCurrentFilesDirectory()!!,
+                    )
+                } else listOf(),
         )
     }
 
@@ -171,8 +181,32 @@ class FullBackupRoundTripFuzzTest {
         val audios = audios.map {
             "${it.duration} ${it.timestamp} ${contents(application.getCurrentAudioDirectory(), it.name)}"
         }
-        return copy(id = 0, images = listOf(), files = listOf(), audios = listOf()).toString() +
-            " images $images files $files audios $audios"
+        // The files of the pages by their contents too, and a text by whether it is the text of
+        // the page as it is shown
+        val pages = pages.map { page ->
+            val originals =
+                if (page.kind == NotePageKind.PDF) application.getCurrentFilesDirectory()
+                else application.getCurrentImagesDirectory()
+            page.copy(
+                original =
+                    page.original?.let {
+                        it.copy(localName = "${contents(originals, it.localName)}")
+                    },
+                processed =
+                    page.processed?.let {
+                        "${contents(application.getCurrentImagesDirectory(), it)}"
+                    },
+                text =
+                    page.text?.let {
+                        it.copy(
+                            file = "${contents(application.getCurrentFilesDirectory(), it.file)}",
+                            source = if (page.needsText) "to read again" else "read",
+                        )
+                    },
+            )
+        }
+        return copy(id = 0, images = listOf(), files = listOf(), audios = listOf(), pages = pages)
+            .toString() + " images $images files $files audios $audios"
     }
 
     @Test

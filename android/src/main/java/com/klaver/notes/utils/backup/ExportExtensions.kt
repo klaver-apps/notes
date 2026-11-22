@@ -32,6 +32,7 @@ import com.klaver.commons.extensions.baseConfig
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
+import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Converters
@@ -51,7 +52,9 @@ import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMP
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences.Companion.EMPTY_PATH
 import com.klaver.notes.presentation.viewmodel.progress.BackupProgress
+import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.shared.model.textsByPage
+import com.klaver.notes.shared.sync.AttachmentKind
 import com.klaver.notes.utils.MIME_TYPE_ZIP
 import com.klaver.notes.utils.SUBFOLDER_AUDIOS
 import com.klaver.notes.utils.SUBFOLDER_FILES
@@ -512,7 +515,10 @@ private fun ContextWrapper.toBackupFiles(
     val ofNote =
         note.images.mapNotNull { backupFile(SUBFOLDER_IMAGES, it.localName) } +
             note.files.mapNotNull { backupFile(SUBFOLDER_FILES, it.localName) } +
-            note.audios.mapNotNull { backupFile(SUBFOLDER_AUDIOS, it.name) }
+            note.audios.mapNotNull { backupFile(SUBFOLDER_AUDIOS, it.name) } +
+            note.pages.attachmentKeys().mapNotNull { (kind, name) ->
+                backupFile(kind.backupSubfolder, name)
+            }
     val missing =
         referencedAttachmentNames()
             .filter { (subfolder, name) ->
@@ -533,8 +539,30 @@ private fun ContextWrapper.referencedAttachmentNames(): List<Pair<String, String
         } +
         dao.getAllAudios().flatMap { json ->
             Converters.jsonToAudios(json).map { SUBFOLDER_AUDIOS to it.name }
-        }
+        } +
+        dao.pageFilesForBackup()
 }
+
+/** The folder of the files of this kind, on the phone and in a backup. */
+private val AttachmentKind.backupSubfolder: String
+    get() =
+        when (this) {
+            AttachmentKind.IMAGE -> SUBFOLDER_IMAGES
+            AttachmentKind.FILE -> SUBFOLDER_FILES
+            AttachmentKind.AUDIO -> SUBFOLDER_AUDIOS
+        }
+
+/**
+ * The subfolder and name of every file the pages of the documents name, each one once: what a
+ * backup takes with the attachments. A name that is not a plain file name is left out (it would
+ * name another file of the app).
+ */
+private fun BaseNoteDao.pageFilesForBackup(): List<Pair<String, String>> =
+    getAllPages()
+        .flatMap { json -> Converters.jsonToPages(json).attachmentKeys() }
+        .filter { (_, name) -> name.isAttachmentFileName() }
+        .map { (kind, name) -> kind.backupSubfolder to name }
+        .distinct()
 
 private fun ContextWrapper.extractBackupWithAnyPassword(
     uri: Uri,
@@ -846,7 +874,11 @@ suspend fun ContextWrapper.exportAsZip(
         val images = databaseOriginal.getBaseNoteDao().getAllImages().toFileAttachments()
         val files = databaseOriginal.getBaseNoteDao().getAllFiles().toFileAttachments()
         val audios = databaseOriginal.getBaseNoteDao().getAllAudios()
-        val totalAttachments = images.count() + files.count() + audios.size
+        // The files of the pages of the documents (the photo, the page made from it, the imported
+        // PDF, the file of the text read), in the folders of the attachments, each one once (two
+        // pages can share a photo)
+        val pageFiles = databaseOriginal.getBaseNoteDao().pageFilesForBackup()
+        val totalAttachments = images.count() + files.count() + audios.size + pageFiles.size
         backupProgress?.value =
             BackupProgress(
                 0,
@@ -904,6 +936,22 @@ suspend fun ContextWrapper.exportAsZip(
                         )
                 }
             }
+        pageFiles.forEach { (subfolder, name) ->
+            try {
+                if (!backupAttachmentFile(this, zipFile, zipParameters, subfolder, name)) {
+                    missingAttachments.add("Page: $name")
+                }
+            } catch (exception: Exception) {
+                log(TAG, throwable = exception)
+            } finally {
+                backupProgress?.value =
+                    BackupProgress(
+                        counter.incrementAndGet(),
+                        totalAttachments,
+                        countSuffix = getQuantityString(R.plurals.attachments, totalAttachments),
+                    )
+            }
+        }
         try {
             zipFile.verify(databaseCopy)
         } catch (e: ZipVerificationException) {
