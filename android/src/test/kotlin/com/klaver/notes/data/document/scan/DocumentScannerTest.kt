@@ -9,6 +9,7 @@ import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.documentcrop.Rotation
+import com.klaver.notes.documentcrop.awaitsProcessing
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind

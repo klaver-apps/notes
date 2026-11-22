@@ -50,11 +50,11 @@ import com.klaver.notes.data.document.ocr.PageTextReader
 import com.klaver.notes.data.document.ocr.TextReading
 import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.ReworkResult
-import com.klaver.notes.data.document.scan.awaitsProcessing
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.SharedNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.documentcrop.Rotation
+import com.klaver.notes.documentcrop.awaitsProcessing
 import com.klaver.notes.documentcrop.toQuad
 import com.klaver.notes.documentpdf.MissingPageFilesException
 import com.klaver.notes.documentpdf.UnreadablePageException

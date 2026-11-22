@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.editor.document
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -20,9 +21,12 @@ import com.klaver.notes.desktop.main.WINDOW_HEIGHT
 import com.klaver.notes.desktop.main.WINDOW_WIDTH
 import com.klaver.notes.desktop.main.showMainWindow
 import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.scancore.WHOLE_IMAGE
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageColorMode
 import io.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
 import java.util.Locale
@@ -131,6 +135,73 @@ class DocumentViewerScreenshotTest {
             waitUntil(timeoutMillis = TIMEOUT) { viewer.exportRequest?.sizes?.size == 3 }
         }
 
+    /**
+     * "Rework the page" (P3 A, sous-étape 19): the photo of the page 1 on its dark stage, its frame
+     * (the whole photo: the sample page has none), the panel with the previews of the colours.
+     */
+    @Test
+    fun reworkLight() =
+        capture("DocumentViewer_rework_light", lease, dark = false) { viewer -> openRework(viewer) }
+
+    @Test
+    fun reworkDark() =
+        capture("DocumentViewer_rework_dark", lease, dark = true) { viewer ->
+            openRework(viewer)
+            runOnIdle {
+                viewer.rework!!.chooseColor(PageColorMode.GRAYSCALE)
+                viewer.rework!!.rotate(clockwise = true)
+            }
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.rework!!.previewsUpToDate }
+        }
+
+    /** "Detect" found the sheet; its bottom left corner held: the loupe near the pointer. */
+    @Test
+    fun reworkLoupeLight() =
+        capture("DocumentViewer_rework_loupe_light", lease, dark = false) { viewer ->
+            openRework(viewer)
+            val rework = viewer.rework!!
+            runOnIdle { rework.detect() }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                !rework.frame.detecting && rework.frame.quad != WHOLE_IMAGE
+            }
+            runOnIdle {
+                rework.frame.state.startCornerDrag(3)
+                rework.frame.state.dragPosition = Offset(140f, 560f)
+            }
+        }
+
+    /** The bar of the edition mode with the tools of an image page (P2 É). */
+    @Test
+    fun editToolsLight() =
+        capture("DocumentViewer_edit_tools_light", lease, dark = false) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(1)
+            }
+        }
+
+    /** Deleting a page of an imported PDF deletes the PDF whole, asked first. */
+    @Test
+    fun deletePdfLight() =
+        capture("DocumentViewer_delete_pdf_light", insurance, dark = false) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(1)
+                viewer.requestDelete(viewer.selectedPage!!)
+            }
+        }
+
+    private fun ComposeUiTest.openRework(viewer: DocumentViewerState) {
+        runOnIdle {
+            viewer.startEditing()
+            viewer.select(0)
+            viewer.startRework(viewer.selectedPage!!)
+        }
+        waitUntil(timeoutMillis = TIMEOUT) {
+            viewer.rework?.photo != null && viewer.rework?.previewsUpToDate == true
+        }
+    }
+
     /** A narrow window (P6): the menu folded, the editor in place of the column. */
     @Test
     fun narrowLight() = capture("DocumentViewer_narrow_light", lease, dark = false, width = 780)
@@ -179,12 +250,14 @@ class DocumentViewerScreenshotTest {
         runDesktopComposeUiTest(width, WINDOW_HEIGHT) {
             val exports =
                 DocumentExports(data.storage, PrivateTemp(File(data.storage.dataDir, "temp")))
+            val reworks = DocumentReworks(data.storage)
             val model: MainModel =
                 showMainWindow(
                     data,
                     darkTheme = dark,
                     lock = lock,
                     documentExports = exports,
+                    documentReworks = reworks,
                     setUp = {
                         it.showType(NoteType.DOCUMENT)
                         if (hidden)
@@ -205,7 +278,7 @@ class DocumentViewerScreenshotTest {
             }
             then(viewer)
             waitForIdle()
-            if (viewer.shownMode == ViewerMode.EDIT) {
+            if (viewer.shownMode == ViewerMode.EDIT && viewer.rework == null) {
                 val page = viewer.selectedPage!!.number
                 waitUntil(timeoutMillis = TIMEOUT) {
                     onAllNodesWithContentDescription("Page $page").fetchSemanticsNodes().size >= 2

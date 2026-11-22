@@ -33,11 +33,14 @@ import com.klaver.notes.desktop.main.WINDOW_WIDTH
 import com.klaver.notes.desktop.main.awaitCard
 import com.klaver.notes.desktop.main.showMainWindow
 import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.scan.DocumentSettings
 import com.klaver.notes.desktop.settings.DOCUMENT_QUALITY_TAG
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.scancore.ScanQuality
+import com.klaver.notes.scancore.WHOLE_IMAGE
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.PageColorMode
 import java.io.File
 import java.nio.file.Files
 import java.util.Locale
@@ -53,7 +56,7 @@ import org.junit.Test
  * `feat/document-scanning`): a card opens it to read, "Edit pages" and "Done", the text typed in
  * the panel saved, "Open with the default app" and "Export as PDF…" with the fakes of the default
  * application and of the file dialogs (never a real one), Ctrl+E, and the default quality in the
- * settings.
+ * settings. The tools of the pages and "Rework the page" (sous-étape 19).
  */
 @OptIn(ExperimentalTestApi::class)
 class DocumentViewerScreenTest {
@@ -88,8 +91,76 @@ class DocumentViewerScreenTest {
             fileOpener = opener,
             documentExports =
                 DocumentExports(data.storage, PrivateTemp(File(data.storage.dataDir, "t"))),
+            documentReworks = DocumentReworks(data.storage),
             setUp = { it.showType(NoteType.DOCUMENT) },
         )
+
+    private fun pages() = data.storage.documents.pages(lease)!!
+
+    /**
+     * The tools of the page in the bar of the edition mode and "Rework the page" in the tab
+     * (sous-étape 19, P2 É, P3 A), with the mouse and the keyboard: "Rotate right", Ctrl+Shift+←,
+     * Enter opens the rework, "Whole image" with B&W then "Apply", Escape cancels, Delete asks then
+     * deletes.
+     */
+    @Test
+    fun theToolsOfThePageAndTheReworkInTheTab() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = show()
+            val viewer = openLease(model)
+            onNodeWithTag(DOCUMENT_EDIT_TAG).performClick()
+            waitForIdle()
+            val first = pages()[0]
+
+            onNodeWithTag(DOCUMENT_ROTATE_RIGHT_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { pages()[0].settings!!.rotation == 90 }
+            onNodeWithTag(DOCUMENT_VIEWER_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) {
+                    withKeyDown(Key.ShiftLeft) { pressKey(Key.DirectionLeft) }
+                }
+            }
+            waitUntil(timeoutMillis = TIMEOUT) {
+                pages()[0].settings!!.rotation == 0 && viewer.working.value.isEmpty()
+            }
+            assertTrue(pages()[0].processed != first.processed)
+
+            // A page clicked in the strip, Enter: "Rework the page"; Escape: cancelled
+            onNodeWithTag(DOCUMENT_THUMB_TAG + 1).performClick()
+            onNodeWithTag(DOCUMENT_STRIP_TAG).performKeyInput { pressKey(Key.Enter) }
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.rework?.photo != null }
+            onNodeWithTag(REWORK_TAG).assertIsDisplayed()
+            val before = pages()[0]
+            onNodeWithTag(REWORK_LEFT_TAG).performClick()
+            onNodeWithTag(REWORK_TAG).performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+            assertEquals(null, viewer.rework)
+            assertEquals(before, pages()[0])
+
+            // The crop button of the bar; "Detect", B&W, "Apply"
+            onNodeWithTag(DOCUMENT_REWORK_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.rework?.photo != null }
+            onNodeWithTag(REWORK_DETECT_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) {
+                viewer.rework?.frame?.let { !it.detecting && it.quad != WHOLE_IMAGE } == true
+            }
+            onNodeWithTag(REWORK_COLOR_TAG + PageColorMode.BLACK_AND_WHITE.name).performClick()
+            onNodeWithTag(REWORK_APPLY_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) {
+                pages()[0].settings!!.colorMode == PageColorMode.BLACK_AND_WHITE
+            }
+            assertTrue(pages()[0].settings!!.quad != null)
+            assertTrue(pages()[0].needsText)
+            waitForIdle()
+            onNodeWithTag(DOCUMENT_STRIP_TAG).assertIsDisplayed()
+
+            // Delete: asked first
+            onNodeWithTag(DOCUMENT_THUMB_TAG + 1).performClick()
+            onNodeWithTag(DOCUMENT_STRIP_TAG).performKeyInput { pressKey(Key.Delete) }
+            waitForIdle()
+            assertEquals(viewer.pages[0], viewer.deleteRequest)
+            onNodeWithText("Supprimer").performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { pages().size == 1 }
+        }
 
     private fun ComposeUiTest.openLease(model: MainModel): DocumentViewerState {
         awaitCard(lease)

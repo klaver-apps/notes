@@ -14,9 +14,9 @@ import com.klaver.notes.data.document.scan.CaptureProcessor
 import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.ProcessedCapture
 import com.klaver.notes.data.document.scan.ScanJournal
-import com.klaver.notes.data.document.scan.awaitsProcessing
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.documentcrop.awaitsProcessing
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextOrigin

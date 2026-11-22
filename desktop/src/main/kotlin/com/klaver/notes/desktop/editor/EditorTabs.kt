@@ -104,12 +104,13 @@ class EditorTabs(
     private val awaitUnlisted: suspend (id: String) -> Unit = {},
     private val onEvent: (EditorEvent) -> Unit = {},
     /**
-     * The viewer of the tab of a document, made with its tab ([EditorTab.viewer]): its note, the
-     * scope of the tab.
+     * The viewer of the tab of a document, made with its tab ([EditorTab.viewer]): its note, its
+     * identity, the scope of the tab.
      */
-    private val documentViewer: (note: () -> Note, scope: CoroutineScope) -> DocumentViewerState =
-        { note, scope ->
-            DocumentViewerState(note, scope)
+    private val documentViewer:
+        (note: () -> Note, id: () -> String?, scope: CoroutineScope) -> DocumentViewerState =
+        { note, id, scope ->
+            DocumentViewerState(note, scope, noteId = id)
         },
 ) {
     private val lock = Any()
@@ -260,7 +261,7 @@ class EditorTabs(
                     onEvent = { event -> onTabEvent(tab, event) },
                 )
             },
-            viewerOf = { tab -> documentViewer({ tab.state.note }, tabScope) },
+            viewerOf = { tab -> documentViewer({ tab.state.note }, { tab.state.id }, tabScope) },
         )
     }
 

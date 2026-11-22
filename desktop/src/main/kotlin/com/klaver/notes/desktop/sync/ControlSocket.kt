@@ -25,9 +25,15 @@ import com.klaver.notes.desktop.data.statusJson
 import com.klaver.notes.desktop.integration.AppRequest
 import com.klaver.notes.desktop.scan.DocumentExportResult
 import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.scan.DocumentSettings
+import com.klaver.notes.documentcrop.toPageQuad
+import com.klaver.notes.scancore.WHOLE_IMAGE
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PagePoint
+import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
@@ -147,6 +153,11 @@ interface AppCommands {
  * document export <format> <folder> <id>
  *                               "Export…" of the note <id> in TXT, MD, HTML or JSON to <folder>,
  *                               a document with its PDF beside (D29); answers the files written
+ * document rework <id> <page> <change>…
+ *                               the page made again from its photo as "Rework the page" does
+ *                               (sous-étape 19), changes `left`, `right`, `color=auto|color|gray|
+ *                               bw`, `frame=detect|whole|<8 numbers>`; answers the result and the
+ *                               page (its new file, whether its text is to read again)
  * data search <text>            the titles of the notes found by the search, in JSON
  * backup password <text>        sets the password of the backups (nothing: none)
  * backup folder <path>          sets the folder of the automatic backups
@@ -386,8 +397,97 @@ class ControlSocket(
                         put("pdfsMissing", result.pdfsMissing)
                     }
             }
+            "rework" -> {
+                if (words.size < 4) return "error: document rework <id> <page> <change>…"
+                rework(storage, words[1], words[2], words[3])
+            }
             else -> throw unknown("document $command")
         }
+    }
+
+    /**
+     * A page worked again as "Rework the page" of the tab does it (sous-étape 19 of
+     * `feat/document-scanning`): from its photo, by the same code as the phone. [changes],
+     * separated by spaces: `left`, `right` (a quarter of a turn), `color=auto|color|gray|bw`,
+     * `frame=detect|whole|<x1>,<y1>,<x2>,<y2>,<x3>,<y3>,<x4>,<y4>` (from 0 to 1, before rotation).
+     * Answers the result and the page as it is then.
+     */
+    private fun rework(storage: NotesStorage, id: String, pageId: String, changes: String): String {
+        val reworks = DocumentReworks(storage)
+        val page =
+            storage.documents.pages(id)?.firstOrNull { it.id == pageId }
+                ?: return "error: unknown page"
+        var turns = 0
+        var color: PageColorMode? = null
+        var colorSet = false
+        var frame: PageQuad? = null
+        var frameSet = false
+        for (change in changes.split(' ').filter { it.isNotBlank() }) {
+            when {
+                change == "left" -> turns += 3
+                change == "right" -> turns += 1
+                change.startsWith("color=") -> {
+                    colorSet = true
+                    color =
+                        when (change.substringAfter('=')) {
+                            "auto" -> null
+                            "color" -> PageColorMode.COLOR
+                            "gray" -> PageColorMode.GRAYSCALE
+                            "bw" -> PageColorMode.BLACK_AND_WHITE
+                            else -> return "error: color: auto, color, gray or bw"
+                        }
+                }
+                change.startsWith("frame=") -> {
+                    frameSet = true
+                    frame =
+                        when (val value = change.substringAfter('=')) {
+                            "whole" -> WHOLE_IMAGE.toPageQuad()
+                            "detect" -> {
+                                val photo =
+                                    runBlocking { reworks.openPhoto(page) }
+                                        ?: return "error: no photo"
+                                photo.use { runBlocking { reworks.detect(it) } }
+                                    ?: return "error: no page found"
+                            }
+                            else -> {
+                                val numbers = value.split(',').map { it.toDoubleOrNull() }
+                                if (numbers.size != 8 || numbers.any { it == null }) {
+                                    return "error: frame: detect, whole or 8 numbers"
+                                }
+                                val n = numbers.map { it!! }
+                                PageQuad(
+                                    PagePoint(n[0], n[1]),
+                                    PagePoint(n[2], n[3]),
+                                    PagePoint(n[4], n[5]),
+                                    PagePoint(n[6], n[7]),
+                                )
+                            }
+                        }
+                }
+                else -> return "error: unknown change $change"
+            }
+        }
+        val result = runBlocking {
+            reworks.rework(id, pageId) { from ->
+                var settings = from
+                if (turns % 4 != 0) {
+                    settings =
+                        settings.copy(rotation = Math.floorMod(settings.rotation + turns * 90, 360))
+                }
+                if (colorSet) settings = settings.copy(colorMode = color)
+                if (frameSet) settings = settings.copy(quad = frame)
+                settings
+            }
+        }
+        val now = storage.documents.pages(id)?.firstOrNull { it.id == pageId }
+        return "ok\n" +
+            buildJsonObject {
+                put("result", result.name)
+                put("processed", now?.processed)
+                put("needsText", now?.needsText)
+                put("rotation", now?.settings?.rotation)
+                put("colorMode", now?.settings?.colorMode?.name)
+            }
     }
 
     /** The backups of the trials: what a user would do in the settings. */
@@ -731,6 +831,7 @@ class ControlSocket(
                 "page stale <id> <page>",
                 "document pdf <id> <quality> <file>",
                 "document export <format> <folder> <id>",
+                "document rework <id> <page> <change>…",
                 "data search <text>",
                 "backup password <text>",
                 "backup folder <path>",

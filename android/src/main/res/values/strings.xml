@@ -836,6 +836,24 @@
     <string name="desktop_default_export_quality_summary">For “Export as PDF” and “Open with the default app”</string>
     <string name="desktop_ask_export_quality">Ask for the quality at each export</string>
     <string name="desktop_ask_export_quality_summary">Otherwise, the default quality is used without a question</string>
+    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 19) : retravail des pages ; inutilisées sur le téléphone -->
+    <string name="desktop_rework_page">Rework the page…</string>
+    <string name="desktop_rework_title">Rework page %1$d</string>
+    <string name="desktop_rework_original">· original photo</string>
+    <string name="desktop_rework_frame">Frame</string>
+    <string name="desktop_rework_help">Drag the corners or the edges on the original photo; the loupe shows the detail under the pointer. Arrows: move the chosen corner by one pixel.</string>
+    <string name="desktop_rework_rotation">Rotation</string>
+    <string name="desktop_rework_result">Result</string>
+    <string name="desktop_move_to_first">Move to first</string>
+    <string name="desktop_delete_page">Delete the page</string>
+    <plurals name="desktop_delete_pdf_question">
+        <item quantity="one">Delete the PDF and its %1$d page?</item>
+        <item quantity="other">Delete the PDF and its %1$d pages?</item>
+    </plurals>
+    <string name="desktop_page_original_missing">The photo of this page is not on this computer yet: it comes with the synchronisation.</string>
+    <string name="desktop_page_being_reworked">Page %1$d being made again</string>
+    <string name="desktop_key_delete">Delete</string>
+    <string name="desktop_key_enter">Enter</string>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>

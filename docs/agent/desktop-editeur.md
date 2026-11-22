@@ -33,6 +33,12 @@ lecture (pages, zoom, « Modifier les pages », panneau de la note), puis mode �
 deux onglets) ; titre, texte, étiquettes, couleur, rappels restent ceux du `NoteEditorState` de l'onglet (mêmes règles
 d'enregistrement et de synchro). Menu ⋮ : exporter en PDF (Ctrl+E), pages en JPEG, ouvrir avec l'app par défaut (Ctrl+Maj+O),
 archiver, masquer, corbeille. Détail : [documents-scan](documents-scan.md), « Visionneuse et export sur le PC ».
+Retravail des pages (sous-étape 19) : outils de la page dans la barre du mode édition (pivoter, Ctrl+Maj+← / →,
+« Retravailler la page… », Entrée, couleur, supprimer, Suppr), menu du clic droit de la bande, ordre par glisser (Alt+↑ / ↓),
+« Retravailler la page » (P3 A) dans l'onglet à la place de la bande et de la page (`PageReworkView`, `PageReworkState`) ; les
+touches de la page (Entrée, Suppr) n'agissent que l'onglet ou la bande ayant le focus, jamais dans le titre ou le texte, et le
+retravail ouvert garde les siennes (flèches, Échap, Entrée). Détail : [documents-scan](documents-scan.md), « Retravail des pages
+sur le PC ».
 
 **Onglets** (`EditorTabs`, nouveau design, sous-étape 03) : plusieurs notes restent ouvertes, une par onglet (`EditorTab` : `key`,
 `state`, `noteId`, `note`). Le `NoteEditorState` de chaque onglet vit **hors de la composition**, dans `MainModel.editors`, tant que
