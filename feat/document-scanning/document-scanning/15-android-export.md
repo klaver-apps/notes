@@ -125,7 +125,8 @@ L'orchestrateur la présente et reprend ce sous-agent avec les résultats.
 **Vérification complète** (`./gradlew assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug --continue`, démons
 arrêtés d'abord) : 1196 tests, 4 échecs au premier passage : 3 images des réglages (nouvelle section Documents, réenregistrées)
 et `DocumentImportTest.anImageThatCantBeReadIsCountedAndTheOthersAdded` (13), qui a trouvé dans le dossier des images un
-fichier laissé par un autre test de la même JVM ; vert seul et avec les tests de 15 : instable selon l'ordre, à voir en 22.
+fichier laissé par un autre test de la même JVM ; vert seul et avec les tests de 15 : instable selon l'ordre, à voir en 22. Second passage complet après le commit : **vert**
+(BUILD SUCCESSFUL, 17 min 34).
 
 **Tests** (tous verts) : `DocumentExportsTest` (9), `DocumentPdfExportTest` (6), `DocumentExportScreenTest` (7 + 2 images
 Roborazzi, clair et sombre), `DocumentExportQualityTest` (3), `DocumentBehavioursTest` (test `offeredFor` remplacé par
