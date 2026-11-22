@@ -23,6 +23,7 @@ cette page à jour.
 | 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
 | 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
 | 13 Imports | Android : « Images de la galerie » (sélecteur de photos du système) et « Fichier PDF » (sélecteur de documents), sans permission de stockage ; images et PDF partagés à l'app (`SEND`, `SEND_MULTIPLE`, cible « Document Notes ») : un nouveau document. Une image est gardée telle quelle et traitée comme une photo de la caméra, puis la revue s'ouvre ; un PDF est copié à l'octet près, en un bloc, son texte extrait (pdfbox-android) pour la recherche, ses pages sans texte laissées à l'OCR. Pages des PDF dessinées (`PdfRenderer`) dans la bande, la page ouverte, la revue et la carte. |
+| 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
 
 ## Build Android (sous-étape 02)
 
@@ -287,8 +288,9 @@ entier, rien ne se glisse entre ses pages, la fusion ne peut pas le couper. Le n
   empreinte au moment d'écrire, dans la même transaction ; sinon il est jeté et la page reste à refaire (D25).
 - **Couche de texte du PDF (14)** : positionnée mot à mot seulement si `text.source` est l'empreinte de la page exportée.
   Pour une page retravaillée dont le texte n'est pas encore relu, les positions ne correspondent plus : l'ancien texte est mis
-  sans position (un bloc invisible sur toute la page : le PDF reste cherchable, la sélection n'est pas alignée). Un PDF importé
-  est repris tel quel (D4) : le texte lu par le téléphone pour ses pages sans texte ne sert qu'à la recherche (D36).
+  sans position (ligne après ligne depuis le haut de la page, invisible : le PDF reste cherchable, la sélection n'est pas sur
+  les mots). Un PDF importé est repris tel quel (D4) : le texte lu par le téléphone pour ses pages sans texte ne sert qu'à la
+  recherche (D36). Fait ainsi en 14 : voir « Fabrication du PDF ».
 
 ### Pourquoi le texte est dans un fichier
 
@@ -365,7 +367,8 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 - **Partager jusqu'à 15** : « Partager » donne le titre et le texte d'un document, sans le texte reconnu (`shareNote`) ; 15 le
   remplace par le partage du PDF.
 - **PDF à côté des exports jusqu'à 15 et 18** : les exports texte d'un document ont le texte de ses pages, pas encore le PDF à
-  côté (points d'ajout : voir « Comportements par type »).
+  côté (points d'ajout : voir « Comportements par type ») ; le PDF se fabrique depuis 14 (`DocumentPdfs` des deux apps, voir
+  « Fabrication du PDF »), reste à le brancher.
 
 ## Onglet et cartes sur Android (sous-étape 08)
 
@@ -966,6 +969,132 @@ export JAVA_HOME=~/android-studio/jbr
 - Images : `DocumentImportScreenshotTest` (éditeur avec un PDF dessiné, PDF ouvert ; clair et sombre),
   `DocumentsTabTest` (la carte du contrat montre la première page de son PDF).
 
+## Fabrication du PDF (sous-étape 14)
+
+> Dans le code depuis la sous-étape 14. Rien de visible : l'export d'Android (15) et le PC (18) l'appellent. Code : `:shared`
+> `model/DocumentPdfPlan.kt` (`pdfPlan`, `colorModeOfPage`) ; `:scan-core` `com.klaver.notes.scancore.pdf` (`PdfImages`,
+> `PdfPageSize.kt`, `PdfTextLayer`, `GlyphLessFont`, police `TesseractGlyphLessFont.ttf` dans ses ressources) ; l'écrivain
+> `scan-core/src/pdfbox/kotlin/com/klaver/notes/documentpdf/DocumentPdfWriter.kt` ; les alias de PDFBox
+> `android/src/main/java/com/klaver/notes/documentpdf/PdfBoxLibrary.kt` et `desktop/src/main/kotlin/com/klaver/notes/documentpdf/PdfBoxLibrary.kt` ;
+> les points d'entrée `DocumentPdfs` (Android `data/document/pdf/`, PC `desktop/…/scan/`). Repris de FairScan (en-têtes
+> gardés, adaptations dites en tête de chaque fichier) : `AndroidPdfWriter` (`OcrDocument`, CCITT G4, `constrainToMaxFormat`),
+> `ExportPreparation` (`estimatedDimensions`, réduction), `packBitonal`, `AndroidPdfWriterTest`.
+
+### Un seul code pour les deux apps
+
+Le PDF d'un même document doit être le même sur le téléphone et sur le PC (P9). Android a pdfbox-android
+(`com.tom_roush.pdfbox`, 2.0.27), le PC prend **Apache PDFBox 2.0.37** (`org.apache.pdfbox:pdfbox`, `libs.pdfbox`, ajouté à
+`:desktop`) : la même branche 2.0, la même API, des paquets différents. Choix :
+
+- **Ce qui ne dépend pas de PDFBox est commun et testé une fois** : les règles (`pdfPlan` de `:shared`, pur Kotlin, tests sur la
+  JVM et la cible Android de `:shared`) ; les images, la taille des pages et les opérateurs de la couche de texte (`:scan-core`,
+  OpenCV quand il le faut, testés par `:scan-core:test`).
+- **L'écrivain (ce qui appelle PDFBox) est un seul fichier source compilé par les deux apps** :
+  `scan-core/src/pdfbox/kotlin/` est un dossier de sources de `:android` (sur pdfbox-android) et de `:desktop` (sur Apache
+  PDFBox), **pas de `:scan-core`** (qui n'a pas PDFBox). Il nomme les classes de PDFBox sans les importer (`PDDocument`,
+  `COSName.DCT_DECODE`…) : chaque app les donne par des **alias de type** du paquet `com.klaver.notes.documentpdf`
+  (`PdfBoxLibrary.kt`, un par app). Règle : **jamais d'`import` d'une classe de PDFBox dans ce fichier** ; une classe de plus
+  s'ajoute aux deux fichiers d'alias.
+- **Ses tests aussi** : `scan-core/src/pdfboxTest/kotlin/` (`DocumentPdfWriterContract`, alias des tests dans
+  `android/src/pdfboxTest/` et `desktop/src/test/…/documentpdf/PdfBoxTestLibrary.kt`) est compilé par les tests JVM des deux
+  apps et par les tests instrumentés d'Android ; chaque app le lance par une classe à elle (`DocumentPdfWriterTest` des deux
+  côtés, `DocumentPdfWriterDeviceTest` sur le Pixel 7). Fixtures : `scan-core/src/pdfboxTest/assets/documentpdf/` (assets des
+  tests instrumentés).
+- **Comparaison** : `document-pdf.digest` (fixtures) décrit le PDF d'un document de référence (pages, tailles, contenus, images
+  et leurs octets, polices, liens, texte) ; les deux apps (et le Pixel 7) doivent retrouver exactement ce relevé. Constaté en 14 :
+  les PDF faits par les tests JVM des deux apps sont **identiques à l'octet près** (`android/build/test-pdf/` et
+  `desktop/build/test-pdf/`). Le relevé ne compare pas les octets du fichier entier : la compression (zlib) du téléphone peut
+  différer de celle du JDK sans rien changer au PDF.
+- Écartés : deux écrivains écrits à la main (ils divergeraient) ; Apache PDFBox sur Android (il tire `java.awt`) ;
+  pdfbox-android sur le PC (il tire `android.*`) ; une copie du fichier réécrite par Gradle pour le PC (plus fragile que les
+  alias, que le compilateur vérifie).
+
+### Ce que contient le PDF
+
+`DocumentPdfWriter.write(pages, files, quality, output, info, onPage)` suit `pages.pdfPlan()`, dans l'ordre du document :
+
+| Entrée | Dans le PDF |
+| --- | --- |
+| Page image traitée | `processed` à la qualité choisie ; en noir et blanc (mode de la page `BLACK_AND_WHITE`, `colorModeOfPage` : la règle de `reworkPage`), un bit par pixel, CCITT G4 ; sinon un JPEG (gris s'il est gris) |
+| Photo qui attend son traitement | son original tourné de la rotation de sa prise de vue (comme l'app le montre), en couleur, sans cadre |
+| Image gardée telle quelle | son original, ses pixels tels qu'ils sont rangés (jamais son EXIF) |
+| PDF importé | ses pages telles quelles (`PDFMergerUtility.appendDocument` : contenu, ressources, texte, liens externes et internes, signets, noms), sans couche de texte ajoutée (D4, D36) |
+| Document qui n'est qu'un PDF importé | **ce PDF, octet pour octet** (D4), quelle que soit la qualité, protections comprises |
+| Entrée sans aucun fichier | sautée (la restauration n'en garde pas) |
+
+- **Qualités (D31)** : `ScanQuality` de `:scan-core` (Basse 1 Mpx JPEG 60, Équilibrée 2 Mpx JPEG 75, Haute 4 Mpx JPEG 80 ; quatre
+  fois plus de pixels en noir et blanc). **Haute** prend la page gardée **telle quelle, sans codec ni OpenCV** : le JPEG tel
+  quel s'il tient dans 4 Mpx (en-tête lu par `jpegInfo`), le PNG gris du noir et blanc lu par un petit lecteur PNG pur
+  (`greyPng`, comparé à OpenCV dans les tests) puis compacté. Basse et Équilibrée refont l'image par OpenCV (réduite, JPEG de la
+  qualité ; noir et blanc réduit puis seuillé), comme une rotation ou un format que le PDF ne prend pas (PNG en couleur, WebP).
+  Ce qui n'est pas une image est refusé avant de charger OpenCV. La valeur par défaut de la qualité est un réglage de 15 et 18.
+- **Taille d'une page** : sa taille physique quand la photo la donne (cadre, focale, capteur, distance : `physicalPageSize`,
+  calée sur un format de papier), sinon une feuille A4 sur son plus grand côté ; dans les deux cas ramenée dans une feuille A4 et
+  une Letter (`constrainToMaxFormat`). Calculée sur l'image telle que l'app la montre, avant réduction : **la même taille de page
+  à toutes les qualités**.
+- **Couche de texte** (D11) : le fichier de texte de la page (`PageTextFile`, première `PageTextContent`). Mot à mot si
+  `textPlaced` (le texte a été lu sur le fichier mis dans le PDF, `text.source` = ce fichier, sans rotation) : chaque mot de
+  `words` (confiance > 50, 12) à sa boîte, ramenée de `width` × `height` (l'image lue, réduite à 4,2 Mpx) à la page, avec la
+  hauteur et le bas de sa ligne ; police sans glyphe de Tesseract, `Identity-H`, `ToUnicode` identité, mode de rendu 3
+  (invisible), comme FairScan. **Page retravaillée depuis la lecture (D25)** : texte sans places (`PdfTextLayer.unplaced`), ligne
+  après ligne depuis le coin haut gauche (marge de 5 %), lignes de 14 points au plus, chacune étirée sur la largeur : le PDF
+  reste cherchable, la sélection n'est pas sur les mots. Une page sans fichier de texte (pas encore reçu) n'a pas de couche.
+- **Propriétés** : titre du document, `Creator` « Notes », date ; rien d'un PDF importé (ses propriétés sont remplacées).
+  `/ID` tiré des pages, des fichiers, de la date et de la qualité : **le même document donne le même fichier**.
+- **Erreurs** : `MissingPageFilesException(files)` **avant d'écrire quoi que ce soit** quand des fichiers ne sont pas sur
+  l'appareil (pas encore reçus par la synchro) ; `UnreadablePageException(pageId)` pour une image ou un PDF illisible ;
+  `IllegalArgumentException` pour un document sans page. `onPage(n)` après chaque page (un PDF importé compte toutes ses
+  pages) ; il peut lever une exception pour arrêter (Android : `ensureActive()` de la coroutine).
+- Un PDF importé **chiffré par un mot de passe du propriétaire** (relevés de banque) : fusionné en clair (ses restrictions ne
+  suivent pas dans le PDF fusionné), gardé tel quel s'il est tout le document.
+
+### Fichiers, mémoire, PC
+
+- PDFBox garde en mémoire 64 Mo au plus, le reste dans un dossier de travail donné par l'app, vidé après chaque PDF :
+  **Android** `cacheDir/pdf-scratch/<uuid>` ; **PC** un dossier de `PrivateTemp` (mémoire de la session) : **aucun morceau
+  d'un document en clair ne va ailleurs**, `/tmp` compris (règle du chantier). Les fichiers du PC sont lus déchiffrés en flux
+  (`AttachmentStore.open`).
+- Le PDF n'est jamais gardé (D3) : `DocumentPdfs.write(pages, title, quality, output, onPage)` l'écrit dans le flux donné.
+  Android : fonction `suspend` sur `Dispatchers.IO`, OpenCV Android chargé seulement pour une qualité plus basse
+  (`ScanNatives`), `PDFBoxResourceLoader.init` fait. PC : bloquante (jamais sur le fil de l'interface), OpenCV par
+  `OpenCvNative.load()` au premier besoin.
+- **Pour 15** : partager, enregistrer par le SAF, ouvrir avec une autre app, PDF à côté des exports (`exportDocumentPdfBeside`),
+  `ExportMimeType.offeredFor` à rouvrir pour un document ; le fichier à partager ou à ouvrir va dans le cache (`cache/exported`,
+  FileProvider) et s'efface après. **Pour 18** : « Ouvrir avec l'app par défaut » (fichier de `PrivateTemp`, `xdg-open`),
+  exporter le PDF, PDF à côté (`NoteExport.exportToFolder(besideDocument = …)`).
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew :shared:jvmTest --tests '*DocumentPdfPlanTest*'          # règles communes (allTests : aussi la cible Android)
+./gradlew :scan-core:test --tests '*scancore.pdf*'                 # images, qualités, PNG gris, tailles, couche de texte
+./gradlew :desktop:test --tests '*documentpdf*' --tests '*scan.DocumentPdfsTest*'   # écrivain (PC), qualités, PrivateTemp
+./gradlew testDebugUnitTest --tests '*documentpdf*'                # le même écrivain et les mêmes tests sur Android
+# Relevé du PDF de référence, après un changement de ce que contient le PDF : l'enregistrer d'un côté, le vérifier de l'autre
+NOTES_RECORD_FIXTURES=1 ./gradlew :desktop:test --tests '*documentpdf.DocumentPdfWriterTest*'
+# Pixel 7 : sans effacer les données de l'app (pas d'orchestrateur), puis rien à remettre
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug installDebugAndroidTest
+adb -s $PIXEL7_SERIAL shell am instrument -w -e class \
+  com.klaver.notes.scan.DocumentPdfWriterDeviceTest,com.klaver.notes.scan.DocumentPdfInstrumentedTest \
+  com.klaver.notes.test/androidx.test.runner.AndroidJUnitRunner
+# Les PDF des tests JVM : android/build/test-pdf/, desktop/build/test-pdf/ (pdfinfo, pdftotext, mutool)
+```
+
+- `DocumentPdfWriterContract` (11 cas, tous en qualité haute, sans OpenCV : Robolectric ne le charge pas) : ordre et nombre de
+  pages, tailles, mots à leur place (positions relues par PDFBox), page retravaillée sans places, noir et blanc à un bit, JPEG
+  repris à l'octet, pages importées identiques (contenus, polices, texte, lien externe, lien interne vers la bonne page), PDF seul
+  à l'octet (chiffré compris), PDF chiffré fusionné en clair, fichiers manquants dits avant d'écrire, fichier illisible, mêmes
+  octets deux fois, relevé commun.
+- `DocumentPdfsTest` (PC) : fichiers lus dans le magasin chiffré, trois qualités (tailles croissantes, pixels dans les bornes,
+  mêmes tailles de pages), photo qui attend tournée, rien laissé dans `PrivateTemp`. `DocumentPdfInstrumentedTest` (Pixel 7) :
+  les trois qualités par OpenCV Android, durées dans le journal (`DocumentPdfTest`). Mesuré le 2026-11-22 (3 pages : 4 Mpx
+  en couleur, noir et blanc de 8 Mpx, photo tournée) : Basse 0,9 s, Équilibrée 1,6 s, Haute 2,0 s ; une page en noir et blanc de
+  16 Mpx en Haute : 2,1 s de lecture du PNG et de compactage (1,0 s par OpenCV), 1,9 s de codage CCITT G4.
+- Vérifié à la main sur les PDF des tests : `pdfinfo` (pages, tailles, titre), `pdftotext` (texte dans l'ordre, mots placés
+  avec `-bbox` aux boîtes de l'OCR), `mutool info` (images DCT, CCITT 1 bit, polices), `mutool draw` (noir et blanc rendu
+  noir sur blanc), Ghostscript (`gs -sDEVICE=nullpage` sans erreur).
+
 ## Synchronisation des documents (sous-étape 06)
 
 > Dans le code depuis la sous-étape 06. Code : `shared/…/merge/PagesMerge.kt` (`mergePages`), `SyncFormat` (format 3),
@@ -1155,7 +1284,7 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Où | Ce que fait un document |
 | --- | --- |
 | Exports TXT, Markdown, HTML, JSON (Android `exportPlainTextFile` et `BaseNote.toTxt` / `toMarkdown` / `toHtml` / `toJson` ; PC `NoteExport`, `BackupService.exportNote` / `exportNotes`) | le titre (nom du fichier, titre de la page HTML), le corps, puis une section par page qui a un texte : « --- Page 3 --- » (TXT), « ## Page 3 » (Markdown), `<h3>Page 3</h3>` et un paragraphe (HTML), avant les images jointes ; les numéros sont ceux des pages du document (un PDF compte toutes ses pages), une page sans texte est sautée. JSON : `body`, `spans` et `pageTexts` (le texte de chaque page, toutes les pages, vides comprises), pas les pages elles-mêmes. Même texte sur les deux apps (`DocumentExportText`). Le texte est lu dans les fichiers de texte (`textsByPage`), jamais dans l'index de la recherche, qui peut manquer une ligne. « Page » n'est pas traduit, comme « Attached Images » |
-| PDF à côté (D29) | points d'ajout prévus, vides : Android `exportDocumentPdfBeside` (appelé par `exportPlainTextFileFolder` pour chaque document, dans le dossier choisi), PC `NoteExport.exportToFolder(besideDocument = …)` (appelé après le fichier de chaque document) ; un export vers un seul fichier (Android : document SAF ; PC : `exportNote`) n'a pas de dossier : à décider en 15 et 18 |
+| PDF à côté (D29) | points d'ajout prévus, vides : Android `exportDocumentPdfBeside` (appelé par `exportPlainTextFileFolder` pour chaque document, dans le dossier choisi), PC `NoteExport.exportToFolder(besideDocument = …)` (appelé après le fichier de chaque document) ; un export vers un seul fichier (Android : document SAF ; PC : `exportNote`) n'a pas de dossier : à décider en 15 et 18. Le PDF lui-même se fait par `DocumentPdfs.write` (14, « Fabrication du PDF ») |
 | Export PDF d'une note (Android) | pas proposé pour un document : `ExportMimeType.offeredFor(types)` retire PDF dès qu'un document est en jeu (feuille « Exporter » de l'éditeur, sous-menu de la sélection, mis à jour à chaque changement de la sélection). Le PDF d'une note est sa page imprimée, celui d'un document sera fait de ses pages (14, 15) |
 | Import JSON (Android `String.toBaseNote`, PC `NotesImporter.jsonNote`) | un JSON de document revient en **note** (`importedFromJson`) dont le corps est le corps du document suivi du texte de ses pages, comme son export TXT : rien du texte ne se perd, et aucun document sans ses pages n'est créé (un JSON n'a pas les fichiers). La mise en forme reste sur le début du texte. Réimporté, c'est un doublon de la note importée |
 | « Convertir » (D27) | absent du menu d'un document : Android `MoreNoteBottomSheet.actionGroups(folder, hidden, type)`, PC `NoteEditorState.canConvert` (menu de l'éditeur) ; les fonctions de conversion ne font rien pour un document (04). Aucun menu « Convertir » ne propose Document |

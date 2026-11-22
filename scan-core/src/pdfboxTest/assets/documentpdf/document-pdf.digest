@@ -1,0 +1,28 @@
+pages 6
+page 0 595.18 841.89 rotation 0
+  contents e5bd6375d320d13e
+  image DCTDecode 620x877 8 DeviceRGB ff96ff28307c8422
+  font F1 Type0 GlyphLessFont
+  text 8f60676e690fc966
+page 1 595.00 842.00 rotation 0
+  contents 024e1a2429d6a48e
+  font F1 Type1 Helvetica
+  link uri https://example.org/bail
+  link page 2
+  text e52d1a013f732e96
+page 2 595.00 842.00 rotation 0
+  contents 8f54383914723b09
+  font F1 Type1 Helvetica
+  text 117a8ee1d9146774
+page 3 595.50 841.89 rotation 0
+  contents 0b5af681400f53cc
+  image CCITTFaxDecode 800x1131 1 DeviceGray 6a8ad99c872900bc
+  font F1 Type0 GlyphLessFont
+  text 65cc6773ffc83f74
+page 4 601.35 841.89 rotation 0
+  contents fad2840c43bd2799
+  image DCTDecode 500x700 8 DeviceGray fa2a6428e1fb7048
+  text e3b0c44298fc1c14
+page 5 612.00 792.00 rotation 0
+  contents 07b73f85c0de5029
+  text e3b0c44298fc1c14

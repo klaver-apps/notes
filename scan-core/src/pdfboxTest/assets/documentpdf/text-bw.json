@@ -1,0 +1,60 @@
+{
+ "source": "page-bw-before.png",
+ "engine": "tesseract",
+ "languages": "fra",
+ "timestamp": 1763800000000,
+ "pages": [
+  {
+   "text": "Quittance de loyer\nNovembre Mandragore",
+   "width": 1131,
+   "height": 800,
+   "words": [
+    {
+     "t": "Quittance",
+     "l": 60,
+     "u": 89,
+     "r": 220,
+     "b": 117,
+     "h": 35,
+     "e": 123
+    },
+    {
+     "t": "de",
+     "l": 238,
+     "u": 88,
+     "r": 280,
+     "b": 116,
+     "h": 35,
+     "e": 123
+    },
+    {
+     "t": "loyer",
+     "l": 298,
+     "u": 88,
+     "r": 379,
+     "b": 123,
+     "h": 35,
+     "e": 123
+    },
+    {
+     "t": "Novembre",
+     "l": 60,
+     "u": 158,
+     "r": 232,
+     "b": 186,
+     "h": 35,
+     "e": 193
+    },
+    {
+     "t": "Mandragore",
+     "l": 250,
+     "u": 158,
+     "r": 453,
+     "b": 193,
+     "h": 35,
+     "e": 193
+    }
+   ]
+  }
+ ]
+}

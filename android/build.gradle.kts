@@ -135,6 +135,23 @@ android {
         compose = true
     }
 
+    // PDF of a document (feat/document-scanning, sous-étape 14): one writer for both apps, compiled
+    // here over pdfbox-android (scan-core/src/pdfbox/, aliases in documentpdf/PdfBoxLibrary.kt),
+    // with its tests, the same as those of the PC, run by Robolectric and on the Pixel 7 (aliases
+    // of the tests in src/pdfboxTest/, the fixtures as assets of the instrumented tests)
+    sourceSets {
+        getByName("main") { kotlin.srcDir("../scan-core/src/pdfbox/kotlin") }
+        getByName("test") {
+            kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
+            kotlin.srcDir("src/pdfboxTest/kotlin")
+        }
+        getByName("androidTest") {
+            kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
+            kotlin.srcDir("src/pdfboxTest/kotlin")
+            assets.srcDir("../scan-core/src/pdfboxTest/assets")
+        }
+    }
+
     packaging {
         resources.excludes +=
             listOf(
