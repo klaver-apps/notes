@@ -804,6 +804,38 @@
         <item quantity="one">%1$d page added to “%2$s”</item>
         <item quantity="other">%1$d pages added to “%2$s”</item>
     </plurals>
+    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 18) : visionneuse, export ; inutilisées sur le téléphone -->
+    <string name="desktop_edit_pages">Edit pages</string>
+    <string name="desktop_add_pages">Add pages…</string>
+    <string name="desktop_zoom_in">Zoom in</string>
+    <string name="desktop_zoom_out">Zoom out</string>
+    <string name="desktop_fit_width">Fit to width</string>
+    <string name="desktop_open_with_default_app">Open with the default app</string>
+    <string name="desktop_export_pdf">Export as PDF…</string>
+    <string name="desktop_export_pdf_title">Export as PDF</string>
+    <string name="desktop_export_confirm">Export…</string>
+    <string name="desktop_save_pages_jpeg">Save the pages as JPEG…</string>
+    <string name="desktop_export_searchable">The text recognized by the phone is included: the PDF can be searched.</string>
+    <string name="desktop_export_missing_files">Some pages are not on this computer yet: they arrive with the synchronisation.</string>
+    <plurals name="desktop_document_pdfs_not_made">
+        <item quantity="one">The PDF of %1$d document could not be made: some of its pages are not on this computer yet, or cannot be read</item>
+        <item quantity="other">The PDFs of %1$d documents could not be made: some of their pages are not on this computer yet, or cannot be read</item>
+    </plurals>
+    <string name="desktop_size_kb">%1$s kB</string>
+    <string name="desktop_size_mb">%1$s MB</string>
+    <string name="desktop_document_text">Text of the document</string>
+    <string name="desktop_recognized_text_of_page">Recognized text · page %1$d</string>
+    <string name="desktop_no_recognized_text">No text read yet: the phone reads the pages in the background.</string>
+    <string name="desktop_copy_recognized_text">Copy the recognized text</string>
+    <string name="desktop_save_page_image">Save the image…</string>
+    <string name="desktop_scanned_pages">Scanned</string>
+    <string name="desktop_drop_pages_here">Drop images or PDFs here, or</string>
+    <string name="desktop_pages_arrive_by_sync">The pages scanned with the phone arrive here through the synchronisation.</string>
+    <string name="desktop_dates_and_pages">%1$s · %2$s</string>
+    <string name="desktop_page_strip">Pages of the document</string>
+    <string name="desktop_default_export_quality_summary">For “Export as PDF” and “Open with the default app”</string>
+    <string name="desktop_ask_export_quality">Ask for the quality at each export</string>
+    <string name="desktop_ask_export_quality_summary">Otherwise, the default quality is used without a question</string>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>

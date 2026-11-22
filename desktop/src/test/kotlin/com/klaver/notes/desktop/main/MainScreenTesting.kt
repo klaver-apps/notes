@@ -9,11 +9,14 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import com.klaver.notes.desktop.AppShortcuts
 import com.klaver.notes.desktop.NotesWindow
+import com.klaver.notes.desktop.attachments.FileOpener
 import com.klaver.notes.desktop.attachments.FilePicker
+import com.klaver.notes.desktop.attachments.LocalFileOpener
 import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.PickKind
 import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentImporter
 import com.klaver.notes.desktop.settings.DesktopIntegration
 import com.klaver.notes.desktop.settings.LocalBackups
@@ -47,6 +50,10 @@ internal fun ComposeUiTest.showMainWindow(
     thumbnails: Thumbnails = data.thumbnails(),
     /** The imports into the documents (sous-étape 17): none by default. */
     documentImporter: DocumentImporter? = null,
+    /** The exports of the documents and the files of their viewer (sous-étape 18): none. */
+    documentExports: DocumentExports? = null,
+    /** How files are opened with another application: never a real one. */
+    fileOpener: FileOpener = NoFileOpener,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -60,11 +67,13 @@ internal fun ComposeUiTest.showMainWindow(
                     lock = lock,
                     settings = settings,
                     documentImporter = documentImporter,
+                    documentExports = documentExports,
                 )
                 .also(setUp)
         }
         CompositionLocalProvider(
             LocalFilePicker provides (filePicker ?: NoFilePicker),
+            LocalFileOpener provides fileOpener,
             LocalDesktopIntegration provides desktop,
             LocalBackups provides backups,
         ) {
@@ -107,6 +116,11 @@ internal const val TIMEOUT = 10_000L
 
 /** The data folder the settings show in the tests (the real one changes each time). */
 internal val SHOWN_DATA_DIR = File("/home/utilisateur/.local/share/com.klaver.notes")
+
+/** Never opens a file with another application: a test that needs one gives its own. */
+private object NoFileOpener : FileOpener {
+    override suspend fun open(file: File): Boolean = error("Application inattendue : ${file.name}")
+}
 
 /** File dialogs that never open: a test that needs one gives its own. */
 private object NoFilePicker : FilePicker {

@@ -88,6 +88,19 @@ object SystemFormats {
         NumberFormat.getPercentInstance(numberLocale ?: Locale.getDefault())
             .format(percent / PERCENT)
 
+    /**
+     * [value] as the numbers of the session write it, with [fractionDigits] digits after the
+     * separator at most ("2,4" in French): the size of a file (sous-étape 18 of
+     * `feat/document-scanning`).
+     */
+    fun decimal(value: Double, fractionDigits: Int): String =
+        NumberFormat.getNumberInstance(numberLocale ?: Locale.getDefault())
+            .apply {
+                maximumFractionDigits = fractionDigits
+                minimumFractionDigits = 0
+            }
+            .format(value)
+
     /** Whether the times are written on 24 hours. */
     fun clockIs24Hours(): Boolean =
         !((timeFormat() as? SimpleDateFormat)?.toPattern()?.hasAmPm() ?: false)

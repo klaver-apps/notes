@@ -13,6 +13,7 @@ import com.klaver.notes.desktop.attachments.audio.readAll
 import com.klaver.notes.desktop.attachments.audio.toneStrength
 import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.backup.BackupSettings
+import com.klaver.notes.desktop.backup.ExportFormat
 import com.klaver.notes.desktop.backup.ImportSource
 import com.klaver.notes.desktop.backup.NotesImportResult
 import com.klaver.notes.desktop.backup.WrongBackupPasswordException
@@ -22,6 +23,9 @@ import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.data.dumpJson
 import com.klaver.notes.desktop.data.statusJson
 import com.klaver.notes.desktop.integration.AppRequest
+import com.klaver.notes.desktop.scan.DocumentExportResult
+import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.scan.DocumentSettings
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageSettings
@@ -137,6 +141,12 @@ interface AppCommands {
  *                               the import of a PDF does on the computer); answers WRITTEN,
  *                               CHANGED, HELD or MISSING
  * page stale <id> <page>        marks its text to read again
+ * document pdf <id> <quality> <file>
+ *                               "Export as PDF…" of the document <id> to <file>, in the quality
+ *                               low, balanced or high (sous-étape 18); answers its size
+ * document export <format> <folder> <id>
+ *                               "Export…" of the note <id> in TXT, MD, HTML or JSON to <folder>,
+ *                               a document with its PDF beside (D29); answers the files written
  * data search <text>            the titles of the notes found by the search, in JSON
  * backup password <text>        sets the password of the backups (nothing: none)
  * backup folder <path>          sets the folder of the automatic backups
@@ -309,6 +319,12 @@ class ControlSocket(
                 if (userData) return NOT_ON_USER_DATA
                 backup(backups, command.removePrefix("backup").trim())
             }
+            "document" -> {
+                val storage = storage ?: return "error: no database"
+                val temp = temp ?: return "error: no temporary folder"
+                if (userData) return NOT_ON_USER_DATA
+                document(storage, temp, command.removePrefix("document").trim())
+            }
             "data" -> {
                 val storage = storage ?: return "error: no database"
                 when (words.getOrNull(1)) {
@@ -327,6 +343,50 @@ class ControlSocket(
                 }
             }
             else -> throw unknown(command)
+        }
+    }
+
+    /**
+     * The exports of a document in the trials (sous-étape 18 of `feat/document-scanning`): what
+     * "Export as PDF…" and "Export…" of its tab do, to a file or a folder given.
+     */
+    private fun document(storage: NotesStorage, temp: PrivateTemp, command: String): String {
+        val words = command.split(' ', limit = 4)
+        fun stored(id: String): Note? = storage.database.readBlocking { note(id) }?.note
+        return when (words.getOrNull(0)) {
+            "pdf" -> {
+                if (words.size < 4) return "error: document pdf <id> <quality> <file>"
+                val note = stored(words[1]) ?: return "error: unknown note"
+                val quality =
+                    DocumentSettings.ExportQuality.decodeOrNull(JsonPrimitive(words[2]))
+                        ?: return "error: quality: low, balanced or high"
+                val target = File(words[3])
+                val result = runBlocking {
+                    DocumentExports(storage, temp).exportPdf(note, quality, target)
+                }
+                if (result is DocumentExportResult.Done) "ok\n" + target.length()
+                else "error: " + result.toString()
+            }
+            "export" -> {
+                val backups = backups ?: return "error: no backups"
+                if (words.size < 4) return "error: document export <format> <folder> <id>"
+                val format =
+                    ExportFormat.entries.firstOrNull { it.name == words[1].uppercase() }
+                        ?: return "error: format: TXT, MD, HTML or JSON"
+                val folder = File(words[2]).takeIf { it.isDirectory } ?: return "error: no folder"
+                val note = stored(words[3]) ?: return "error: unknown note"
+                val before = folder.list().orEmpty().toSet()
+                val result = runBlocking {
+                    backups.exportNotes(listOf(note), format, folder, "Note")
+                }
+                val written = folder.list().orEmpty().filter { it !in before }.sorted()
+                "ok\n" +
+                    buildJsonObject {
+                        put("files", JsonArray(written.map(::JsonPrimitive)))
+                        put("pdfsMissing", result.pdfsMissing)
+                    }
+            }
+            else -> throw unknown("document $command")
         }
     }
 
@@ -669,6 +729,8 @@ class ControlSocket(
                 "page rework <id> <page> <name> [<rotation>]",
                 "page text <id> <page> <text>",
                 "page stale <id> <page>",
+                "document pdf <id> <quality> <file>",
+                "document export <format> <folder> <id>",
                 "data search <text>",
                 "backup password <text>",
                 "backup folder <path>",

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -135,6 +136,15 @@ internal fun BodyField(
     onCopyLink: (StyleRun) -> Unit,
     onChangeNote: (StyleRun) -> Unit,
     modifier: Modifier = Modifier,
+    /** What the empty field shows: "Note" by default ("Text" for a document). */
+    hint: String? = null,
+    /** The margins around the field, those of the fields of the document by default. */
+    padding: PaddingValues =
+        PaddingValues(
+            start = ArdoiseDimens.space6,
+            end = ArdoiseDimens.space6,
+            top = ArdoiseDimens.space2,
+        ),
 ) {
     val style = ArdoiseTheme.textStyles.body.copy(color = ink)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -167,16 +177,7 @@ internal fun BodyField(
         }
     }
 
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(
-                    start = ArdoiseDimens.space6,
-                    end = ArdoiseDimens.space6,
-                    top = ArdoiseDimens.space2,
-                )
-    ) {
+    Box(modifier = modifier.fillMaxWidth().padding(padding)) {
         BasicTextField(
             value = state.body,
             onValueChange = state::onBodyChange,
@@ -230,7 +231,7 @@ internal fun BodyField(
                 Box {
                     if (state.body.text.isEmpty()) {
                         Text(
-                            text = stringResource(Res.string.note),
+                            text = hint ?: stringResource(Res.string.note),
                             style = style.copy(color = placeholder),
                         )
                     }
@@ -404,16 +405,17 @@ internal fun LabelTags(
     onRemove: (String) -> Unit = {},
     /** The colours of the window, for the menu of a chip (the chips have those of the note). */
     menuColors: ArdoiseColors = ArdoiseTheme.colors,
+    /** The margins around the labels, those of the fields of the document by default. */
+    padding: PaddingValues =
+        PaddingValues(
+            start = ArdoiseDimens.space6,
+            end = ArdoiseDimens.space6,
+            bottom = ArdoiseDimens.space8,
+        ),
 ) {
     if (labels.isEmpty() && !editable && reminder == null) return
     FlowRow(
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(
-                    start = ArdoiseDimens.space6,
-                    end = ArdoiseDimens.space6,
-                    bottom = ArdoiseDimens.space8,
-                ),
+        modifier = Modifier.fillMaxWidth().padding(padding),
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
         verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
     ) {
@@ -483,26 +485,34 @@ internal fun NoteDates(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val zone = ZoneId.systemDefault()
-    val modifiedDay = Instant.ofEpochMilli(modified).atZone(zone).toLocalDate()
-    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val modifiedText =
-        when {
-            now - modified < MINUTE_MILLIS -> stringResource(Res.string.modified_just_now)
-            modifiedDay == today ->
-                stringResource(
-                    Res.string.desktop_modified_at,
-                    SystemFormats.timeFormat().format(Date(modified)),
-                )
-            modifiedDay == today.minusDays(1) -> stringResource(Res.string.modified_yesterday)
-            else -> stringResource(Res.string.modified_on, shortDate(modified))
-        }
+    val modifiedText = modifiedLabel(modified, now)
     Text(
         text = stringResource(Res.string.note_dates, modifiedText, shortDate(created)),
         style = ArdoiseTheme.textStyles.subtext,
         color = color,
         modifier = modifier,
     )
+}
+
+/**
+ * When the note was [modified], as of [now]: "Modified just now", "Modified at 09:12" (today),
+ * "Modified yesterday", "Modified on Nov 7, 2026" (the first half of [NoteDates]).
+ */
+@Composable
+internal fun modifiedLabel(modified: Long, now: Long): String {
+    val zone = ZoneId.systemDefault()
+    val modifiedDay = Instant.ofEpochMilli(modified).atZone(zone).toLocalDate()
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    return when {
+        now - modified < MINUTE_MILLIS -> stringResource(Res.string.modified_just_now)
+        modifiedDay == today ->
+            stringResource(
+                Res.string.desktop_modified_at,
+                SystemFormats.timeFormat().format(Date(modified)),
+            )
+        modifiedDay == today.minusDays(1) -> stringResource(Res.string.modified_yesterday)
+        else -> stringResource(Res.string.modified_on, shortDate(modified))
+    }
 }
 
 /**

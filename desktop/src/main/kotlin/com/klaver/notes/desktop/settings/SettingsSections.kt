@@ -42,6 +42,7 @@ object SettingsSections {
     val all: List<SettingsSection> =
         listOf(
             AppearanceSettingsSection,
+            DocumentSettingsSection,
             BackupSettingsSection,
             SyncSettingsSection,
             SecuritySettingsSection,

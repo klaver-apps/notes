@@ -1,0 +1,216 @@
+package com.klaver.notes.desktop.editor.document
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.klaver.notes.desktop.APP_ROOT_TAG
+import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.lock.FakeAuthenticator
+import com.klaver.notes.desktop.lock.LockSettingsStore
+import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.main.MainModel
+import com.klaver.notes.desktop.main.MainTestData
+import com.klaver.notes.desktop.main.Screen
+import com.klaver.notes.desktop.main.TIMEOUT
+import com.klaver.notes.desktop.main.WINDOW_HEIGHT
+import com.klaver.notes.desktop.main.WINDOW_WIDTH
+import com.klaver.notes.desktop.main.showMainWindow
+import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.settings.AppSettings
+import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteType
+import io.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Images of the tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6,
+ * P7), on the sample documents, in French, light and dark (desktop/src/screenshots/
+ * DocumentViewer_*): the reading mode (pages, zoom, "Edit pages", the panel of the note), the edit
+ * button open, the recognized text unfolded, the edition mode (strip grouped PDF / Scanned, page in
+ * big, text in tabs), the dialog "Export as PDF", a narrow window, an empty document, a hidden one.
+ */
+@OptIn(ExperimentalTestApi::class)
+class DocumentViewerScreenshotTest {
+    private lateinit var defaultLocale: Locale
+    private lateinit var defaultZone: TimeZone
+    private lateinit var data: MainTestData
+
+    @Before
+    fun setUp() {
+        defaultLocale = Locale.getDefault()
+        defaultZone = TimeZone.getDefault()
+        Locale.setDefault(Locale.FRANCE)
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
+        data = MainTestData()
+    }
+
+    @After
+    fun tearDown() {
+        Locale.setDefault(defaultLocale)
+        TimeZone.setDefault(defaultZone)
+        data.close()
+    }
+
+    private val lease = MainTestData.id("Bail de l'appartement")
+    private val insurance = MainTestData.id("Contrat d'assurance")
+    private val health = MainTestData.id("Carnet de santé de Moka")
+
+    @Test fun readLight() = capture("DocumentViewer_read_light", lease, dark = false)
+
+    @Test fun readDark() = capture("DocumentViewer_read_dark", lease, dark = true)
+
+    /** The pointer on "Edit pages": the icon shows its words. */
+    @Test
+    fun editButtonLight() =
+        capture("DocumentViewer_edit_button_light", lease, dark = false) {
+            onNodeWithTag(DOCUMENT_EDIT_TAG).performMouseInput { moveTo(center) }
+        }
+
+    /** "Recognized text of the pages" unfolded, the zoom at 75 %. */
+    @Test
+    fun recognizedLight() =
+        capture("DocumentViewer_recognized_light", lease, dark = false) { viewer ->
+            runOnIdle {
+                viewer.toggleRecognized()
+                viewer.zoomOut(90)
+            }
+        }
+
+    /** The edition mode on the PDF imported then a page scanned: the strip grouped (P7). */
+    @Test
+    fun editLight() =
+        capture("DocumentViewer_edit_light", insurance, dark = false) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(1)
+            }
+        }
+
+    @Test
+    fun editDark() =
+        capture("DocumentViewer_edit_dark", insurance, dark = true) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(3)
+                viewer.showText(DocumentTextTab.RECOGNIZED)
+            }
+        }
+
+    /** The text read from the PDF, page 2, in its tab. */
+    @Test
+    fun editRecognizedLight() =
+        capture("DocumentViewer_edit_recognized_light", insurance, dark = false) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(1)
+                viewer.showText(DocumentTextTab.RECOGNIZED)
+            }
+        }
+
+    @Test
+    fun exportDialogLight() =
+        capture("DocumentViewer_export_light", lease, dark = false) { viewer ->
+            runOnIdle { viewer.openExportDialog() }
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.exportRequest?.sizes?.size == 3 }
+        }
+
+    @Test
+    fun exportDialogDark() =
+        capture("DocumentViewer_export_dark", insurance, dark = true) { viewer ->
+            runOnIdle { viewer.openExportDialog() }
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.exportRequest?.sizes?.size == 3 }
+        }
+
+    /** A narrow window (P6): the menu folded, the editor in place of the column. */
+    @Test
+    fun narrowLight() = capture("DocumentViewer_narrow_light", lease, dark = false, width = 780)
+
+    @Test
+    fun narrowEditLight() =
+        capture("DocumentViewer_narrow_edit_light", lease, dark = false, width = 780) { viewer ->
+            runOnIdle { viewer.startEditing() }
+        }
+
+    /** A document without pages (P7): the zone of the drop and "Import…". */
+    @Test
+    fun emptyLight() {
+        val empty = runBlocking {
+            data.database
+                .createNote(
+                    Note(
+                        type = NoteType.DOCUMENT,
+                        title = "Garantie du lave-linge",
+                        timestamp = data.now,
+                        modifiedTimestamp = data.now,
+                    )
+                )
+                .id
+        }
+        capture("DocumentViewer_empty_light", empty, dark = false, pages = 0)
+    }
+
+    /** A hidden document, opened among the hidden notes (P7). */
+    @Test
+    fun hiddenDark() {
+        val lock = NotesLock(FakeAuthenticator(), LockSettingsStore.inMemory())
+        capture("DocumentViewer_hidden_dark", health, dark = true, lock = lock, hidden = true)
+    }
+
+    private fun capture(
+        name: String,
+        id: String,
+        dark: Boolean,
+        width: Int = WINDOW_WIDTH,
+        pages: Int = 1,
+        lock: NotesLock = NotesLock.unavailable(),
+        hidden: Boolean = false,
+        then: ComposeUiTest.(DocumentViewerState) -> Unit = {},
+    ) =
+        runDesktopComposeUiTest(width, WINDOW_HEIGHT) {
+            val exports =
+                DocumentExports(data.storage, PrivateTemp(File(data.storage.dataDir, "temp")))
+            val model: MainModel =
+                showMainWindow(
+                    data,
+                    darkTheme = dark,
+                    lock = lock,
+                    documentExports = exports,
+                    setUp = {
+                        it.showType(NoteType.DOCUMENT)
+                        if (hidden)
+                            it.settings.set(AppSettings.HiddenOverviewTab, NoteType.DOCUMENT)
+                    },
+                )
+            if (hidden) {
+                runOnIdle { model.openHiddenNotes() }
+                waitUntil(timeoutMillis = TIMEOUT) { model.screen.value == Screen.HiddenNotes() }
+            }
+            runOnIdle { runBlocking { model.openNote(id) } }
+            waitUntil(timeoutMillis = TIMEOUT) { model.editors.active.value?.noteId == id }
+            val viewer = model.editors.active.value!!.viewer!!
+            if (pages > 0) {
+                waitUntil(timeoutMillis = TIMEOUT) {
+                    onAllNodesWithContentDescription("Page 1").fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            then(viewer)
+            waitForIdle()
+            if (viewer.shownMode == ViewerMode.EDIT) {
+                val page = viewer.selectedPage!!.number
+                waitUntil(timeoutMillis = TIMEOUT) {
+                    onAllNodesWithContentDescription("Page $page").fetchSemanticsNodes().size >= 2
+                }
+            }
+            waitForIdle()
+            onNodeWithTag(APP_ROOT_TAG).captureRoboImage("$name.png")
+        }
+}

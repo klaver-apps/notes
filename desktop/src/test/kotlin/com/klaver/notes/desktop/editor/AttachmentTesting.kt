@@ -36,6 +36,14 @@ internal class FakeFilePicker : FilePicker {
         asked += suggestedName to null
         return save.removeFirstOrNull()
     }
+
+    /** What the next "folder" dialogs give. */
+    val folders = ArrayDeque<File?>()
+
+    override suspend fun chooseFolder(title: String): File? {
+        asked += title to null
+        return folders.removeFirstOrNull()
+    }
 }
 
 /** Opens nothing on the desktop: keeps the name and the content of each file asked to be opened. */

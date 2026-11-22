@@ -10,7 +10,9 @@ pièces jointes (`Images/`, `Files/`, `Audios/`), celles des pages des documents
 automatiques (fréquence, nombre gardé, en quittant une note), mot de passe ; Restaurer : « Restaurer une sauvegarde… » (ZIP d'Android
 ou du PC, XML de Notally, base nue), « Importer des notes depuis une application externe » (Google Keep, Evernote, Quillpad, texte /
 Markdown, JSON ; sur Android, ce code existe mais n'a plus d'entrée dans les réglages). « Exporter… » (TXT, MD, HTML, JSON ; pas de
-PDF) dans le menu ⋮ de la sélection et de l'éditeur.
+PDF d'une note) dans le menu ⋮ de la sélection et de l'éditeur ; un document y a son PDF à côté de son fichier, en qualité par
+défaut (D29, `BackupService.exportNotes` / `exportNote`, `NotesExportResult.pdfsMissing` ; sous-étape 18, voir
+[documents-scan](documents-scan.md)).
 
 ```bash
 # Tests : format (base d'Android écrite et relue, anciennes bases), sauvegarde et restauration, identités, imports (fichiers des
