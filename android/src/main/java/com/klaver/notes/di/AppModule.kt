@@ -7,6 +7,7 @@ import com.klaver.notes.data.document.export.DocumentExports
 import com.klaver.notes.data.document.imports.AndroidPdfPageRenderer
 import com.klaver.notes.data.document.imports.PdfBoxReader
 import com.klaver.notes.data.document.imports.PdfPageRenderer
+import com.klaver.notes.data.document.ocr.OcrLanguageDownloader
 import com.klaver.notes.data.document.ocr.OcrLanguages
 import com.klaver.notes.data.document.ocr.PageTextReader
 import com.klaver.notes.data.document.ocr.PageTextWorker
@@ -38,6 +39,7 @@ import com.klaver.notes.presentation.viewmodel.main.fragment.DisplayLabelViewMod
 import com.klaver.notes.presentation.viewmodel.main.fragment.LabelsViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesFragmentViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel
+import com.klaver.notes.presentation.viewmodel.main.fragment.OcrLanguagesViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.RemindersViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.SettingsViewModel
 import com.klaver.notes.presentation.viewmodel.main.fragment.UnlabeledViewModel
@@ -139,6 +141,9 @@ val scanModule = module {
     // The reading of the text of the pages (sous-étape 12): Tesseract, French and English
     // embedded; in the background of the app, and by a job when it is not on screen
     single { OcrLanguages(androidContext()) }
+    // The languages downloaded on demand (sous-étape 16): only from their screen
+    single { OcrLanguageDownloader(get()) }
+    viewModel { OcrLanguagesViewModel(get(), get()) }
     single<TextRecognizer> { TesseractTextRecognizer(get()) }
     single {
         val context = androidContext() as ContextWrapper

@@ -98,4 +98,7 @@
     <item name="view_agenda" type="drawable">@drawable/ardoise_ic_view_agenda</item>
     <item name="visibility" type="drawable">@drawable/ardoise_ic_visibility</item>
     <item name="visibility_off" type="drawable">@drawable/ardoise_ic_visibility_off</item>
+    <!-- Documents, languages of the text recognition (sous-étape 16) -->
+    <item name="download" type="drawable">@drawable/ardoise_ic_download</item>
+    <item name="translate" type="drawable">@drawable/ardoise_ic_translate</item>
 </resources>

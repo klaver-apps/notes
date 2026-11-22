@@ -66,6 +66,12 @@
         android:name="com.klaver.notes.presentation.activity.main.fragment.DevicesFragment"
         android:label="@string/sync_devices" />
 
+    <!-- Langues de la reconnaissance du texte des documents (sous-étape 16), ouvert depuis les réglages -->
+    <fragment
+        android:id="@+id/OcrLanguages"
+        android:name="com.klaver.notes.presentation.activity.main.fragment.settings.OcrLanguagesFragment"
+        android:label="@string/ocr_languages_title" />
+
     <fragment
         android:id="@+id/Search"
         android:name="com.klaver.notes.presentation.activity.main.fragment.SearchFragment"

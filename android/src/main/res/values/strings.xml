@@ -554,6 +554,24 @@
     </plurals>
     <string name="no_app_to_open_export">No app to share or open it</string>
     <string name="default_export_quality">Default export quality</string>
+    <!-- Documents (feat/document-scanning, sous-étape 16): languages of the text recognition -->
+    <string name="ocr_languages">Text recognition languages</string>
+    <string name="ocr_languages_title">Recognition languages</string>
+    <string name="ocr_languages_intro">Text is recognized on the phone, offline. Other languages are downloaded on request.</string>
+    <string name="ocr_languages_in_app">In the app</string>
+    <string name="ocr_languages_downloaded">Downloaded</string>
+    <string name="ocr_languages_to_download">To download</string>
+    <string name="ocr_language_included">Included</string>
+    <string name="ocr_language_progress">%1$s of %2$s</string>
+    <string name="ocr_language_download">Download %1$s</string>
+    <string name="ocr_language_cancel">Cancel the download of %1$s</string>
+    <string name="ocr_language_options">Options for %1$s</string>
+    <string name="ocr_language_downloading">Downloading %1$s</string>
+    <string name="ocr_download_failed_network">Download failed. Check the connection, then try again.</string>
+    <string name="ocr_download_failed_file">The file received was not the right one: it was thrown away. Try again later.</string>
+    <string name="ocr_download_failed_storage">Not enough space on the phone.</string>
+    <string name="ocr_download_failed">%1$s could not be downloaded</string>
+    <string name="retry">Try again</string>
     <string name="show_as_list">List view</string>
     <string name="show_as_grid">Grid view</string>
     <plurals name="notes_selected">

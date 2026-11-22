@@ -109,13 +109,23 @@ If you use the [Linux app](./linux-app/installation.mdx), your notes are also st
 
 Notes synchronises your phone with the computers you pair with it, **directly on your local network**:
 
-- There is **no server** and no account. Nothing is sent to the Internet, and the phone never synchronises over the mobile network.
+- There is **no server** and no account. Nothing of your notes is sent to the Internet, and the phone never synchronises over the mobile network.
 - The phone only connects to devices you paired. Pairing shows the same six-digit code on both screens, which you compare and confirm on both devices.
 - Each connection is encrypted with TLS 1.3, and each device proves that it holds its own key. A device that is not paired gets nothing.
 - The computer listens on port 47231/tcp and announces itself with mDNS (5353/udp) on the local network. The phone never listens on the network and runs no background service: it connects when Notes is open, when you leave it, and every 15 minutes or so on Wi-Fi.
 - The content of the notes is never written to the logs.
 
 See [Pairing and Synchronisation](./linux-app/pairing-and-sync.mdx).
+
+### Text Recognition Languages
+
+The text of scanned documents is recognized **on the phone, offline**. French and English come with the app. Another language is downloaded only when you ask for it, in **Settings › Documents › Text recognition languages**:
+
+- It is the only time Notes reaches the Internet. The phone downloads one file, the language, from GitHub (`raw.githubusercontent.com`, the `tessdata_fast` models of the Tesseract project, at a fixed version), over HTTPS. GitHub sees what any website sees from a download: the IP address of your phone and the language asked for. Nothing else is sent: no note, no identifier, no account.
+- The file is checked (its SHA-256 fingerprint) before it is used. A file that is not the expected one is thrown away.
+- A download never starts on its own, in the background or when Notes starts. Leaving the screen cancels a download under way.
+- The languages downloaded stay in the storage of the app, outside of the backups and of the synchronisation: on another phone, download them again. You can delete them from the same screen; French and English can't be deleted.
+- The Linux app recognizes no text and downloads nothing.
 
 ### Permissions
 
@@ -126,13 +136,13 @@ Notes requires minimal permissions to function:
 - **Microphone**: Optional, used only when recording audio notes
 - **Alarms**: Optional, used only when setting time-based reminders
 - **Notifications**: Optional, used for reminder notifications and backup alerts
-- **Network** (Internet) and **local network access**: Used only to find and synchronise with the computers you paired, on your local network
+- **Network** (Internet) and **local network access**: Used to find and synchronise with the computers you paired, on your local network, and to download a text recognition language when you ask for it
 
 You can review and manage these permissions in your Android device's settings.
 
 ### Privacy Considerations
 
-Notes does not collect any personal data, analytics, or usage statistics. Your notes remain entirely private on your devices: they only go to the computers you paired, directly on your local network.
+Notes does not collect any personal data, analytics, or usage statistics. Your notes remain entirely private on your devices: they only go to the computers you paired, directly on your local network. The only request to the Internet is the download of a text recognition language, when you ask for it (see above).
 For the privacy policy of this fork, see `Privacy-Policy.md` at the root of its repository.
 
 ## Related Features

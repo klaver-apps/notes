@@ -25,6 +25,7 @@ cette page à jour.
 | 13 Imports | Android : « Images de la galerie » (sélecteur de photos du système) et « Fichier PDF » (sélecteur de documents), sans permission de stockage ; images et PDF partagés à l'app (`SEND`, `SEND_MULTIPLE`, cible « Document Notes ») : un nouveau document. Une image est gardée telle quelle et traitée comme une photo de la caméra, puis la revue s'ouvre ; un PDF est copié à l'octet près, en un bloc, son texte extrait (pdfbox-android) pour la recherche, ses pages sans texte laissées à l'OCR. Pages des PDF dessinées (`PdfRenderer`) dans la bande, la page ouverte, la revue et la carte. |
 | 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
 | 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
+| 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
 
 ## Build Android (sous-étape 02)
 
@@ -770,9 +771,9 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   sauvegarde de Notes, 07) et hors de la sauvegarde du système. Copiées de nouveau quand l'app est mise à jour (repère
   `embedded-version` : `longVersionCode` et `lastUpdateTime`) ou quand un fichier manque ; copie dans un fichier
   temporaire puis renommage.
-- Langues lues : toutes celles installées, **celle du téléphone d'abord** (Tesseract préfère sa première langue), puis les
-  autres par leur code : `fra+eng` sur un téléphone en français. **16** ajoute les langues téléchargées dans le même dossier
-  et le choix de l'utilisateur (`OcrLanguages.active`, par `NotesPreferences`).
+- Langues lues : toutes celles installées (embarquées et téléchargées en 16, seulement les codes que l'app connaît),
+  **celle du téléphone d'abord** (Tesseract préfère sa première langue), puis les autres par leur code : `fra+eng` sur un
+  téléphone en français. Pas de choix à part (design M7 A, voir « Langues téléchargées (sous-étape 16) »).
 
 ### Quelles pages, quand
 
@@ -1143,7 +1144,7 @@ la première image.
 énumérations des préférences), **Équilibrée** par défaut ; exportée et importée avec les réglages. Le PC (18) lit la même clé
 dans `settings.json`. Réglages › **Documents** › « Qualité d'export par défaut » : dialogue à choix unique (Basse, Équilibrée,
 Haute ; usage et poids d'une page, `DocumentExportQuality.bytesPerPage`, mesuré sur le Pixel 7). La ligne « Langues de
-reconnaissance du texte » vient en 16, dans la même section (`SectionDocuments`).
+reconnaissance du texte » est dans la même section (`SectionDocuments`, sous-étape 16).
 
 ### PDF à côté des exports de notes (D29)
 
@@ -1184,6 +1185,113 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.Docu
   (`sCache`), qui garde les dossiers de la première application de la JVM.
 - `DocumentExportInstrumentedTest` (Pixel 7) : JPEG des trois qualités par OpenCV Android et `PdfRenderer`, poids d'une page
   dans le PDF de chaque qualité (journal `DocumentExportTest`), fichier partagé relu par le FileProvider.
+
+## Langues téléchargées sur Android (sous-étape 16)
+
+> Dans le code depuis la sous-étape 16. Design : M7 A (trois groupes), M8 A (la ligne des réglages), M11 (langue non
+> téléchargée). Code : `data/document/ocr/` (`OcrLanguageCatalog` et `OcrLanguage`, repris d'`OcrLanguage.kt` de FairScan ;
+> `OcrLanguageDownloader`, repris de `downloadLanguage` d'`OcrLanguageRepository` ; `OcrLanguages.install`, `delete`,
+> `downloaded`, `downloadsDir`), écran `presentation/activity/main/fragment/settings/` (`OcrLanguagesFragment`, destination
+> `R.id.OcrLanguages` du graphe, `OcrLanguagesScreen`), `presentation/viewmodel/main/fragment/OcrLanguagesViewModel`, ligne
+> `OcrLanguagesHolder` de `SectionDocuments` (`SettingsFragment.setupDocuments`). Commons : `ArdoiseRowTrailing.Content`,
+> `ArdoiseListRow(error, below)`, icône `ardoise_ic_download` (reportés dans les composants du PC, `desktop/…/ardoise/`,
+> avec `ArdoiseMenuItem.supportingText` et `selected` de 15 ; `:desktop:updateArdoiseSources`).
+
+### Règle réseau (D12)
+
+- **Seule sortie de l'app hors du réseau local** : `OcrLanguageDownloader.download`, appelé seulement par l'écran des langues
+  (toucher de l'icône de téléchargement, de la ligne ou de « Réessayer ») et par le récepteur de debug (`ocr-download`,
+  builds de debug). Jamais automatique, ni en fond, ni au démarrage : un téléchargement appartient au `ViewModel` de
+  l'écran (`viewModelScope`), quitter l'écran l'annule (`OcrLanguagesViewModelTest.leavingTheScreenCancelsItsDownloads`).
+  L'ouverture de l'écran ne fait aucune requête (`nothingIsDownloadedUntilTheUserAsks`).
+- Une requête `GET https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/<commit>/<code>.traineddata`
+  (`OcrLanguageCatalog.BASE_URL`, commit `87416418…` : celui des langues embarquées, 02) ; HTTPS seulement
+  (`checkSecure` : `http` refusé avant toute connexion, sauf vers `127.0.0.1` pour le serveur des tests), redirection jamais
+  suivie, `Accept-Encoding: identity`, rien d'autre envoyé (ni cookie, ni identifiant). GitHub voit l'adresse IP et la langue :
+  `Privacy-Policy.md` et le site le disent (`security-privacy.mdx`, « Text Recognition Languages », `settings.mdx`, `faq.md`).
+- **Empreintes** : `OcrLanguageCatalog.DOWNLOADABLE`, la taille et le SHA-256 de chaque fichier au commit épinglé, faits par
+  `scripts/ocr-languages-table.sh <dossier>` (chaque fichier téléchargé une fois, jamais dans le dépôt ; les tailles et le
+  hachage Git de chaque fichier ont été comparés à l'arbre du commit sur GitHub). Changer de commit : relancer le script,
+  remplacer la table, changer `COMMIT` (et celui des langues embarquées dans `android/build.gradle.kts`).
+- **Langues proposées** : celles de FairScan v2.4.0 (120 codes), moins `fra` et `eng` : 118 (de 0,9 à 12 Mo). Les
+  variantes de `tessdata_fast` que FairScan ne propose pas (`osd`, `equ`, `deu_latf`, `frk`, `ita_old`, `spa_old`) n'y sont pas.
+
+### Téléchargement
+
+- Écrit dans `noBackupFilesDir/ocr/downloads/<code>-<nombre>.part` (un nom à lui : un téléchargement annulé peut encore finir
+  quand on le redemande), le SHA-256 calculé au fil de l'eau ; plus d'octets que la table : arrêté, `WRONG_FILE` ; moins
+  (transfert coupé, même sans erreur) : `NETWORK` ; empreinte différente : `WRONG_FILE` ; écriture impossible : `STORAGE`.
+  Fichier bon : mis en place en un renommage (`OcrLanguages.install`, sous le verrou de la copie des embarquées). Quoi qu'il
+  arrive, la partie écrite est effacée.
+- **Pas de reprise** : une coupure ou une annulation laisse rien, le téléchargement suivant repart du début (fichiers de
+  quelques Mo). Délais : connexion 15 s, lecture 30 s (`NETWORK` ensuite).
+- **Annulation** : la connexion est fermée (`disconnect`) par une coroutine sœur dès l'annulation ; sur le téléphone,
+  `HttpURLConnection` d'Android arrête alors la lecture en cours (mesuré : 8 ms au milieu d'un fichier de 12 Mo, 17 ms
+  pendant la connexion) ; celle de la JVM (tests) attend les octets suivants ou le délai : le test de la JVM vérifie donc
+  surtout que ce qui arrive après l'annulation n'est jamais gardé.
+- Plusieurs téléchargements peuvent tourner ensemble, chacun annulé seul. La progression (`OcrDownload.Running`) est
+  rapportée tous les 64 Kio.
+
+### Écran (M7 A, M11)
+
+- Fragment de `MainActivity` (barre du haut de l'app, titre « Langues de reconnaissance », sans recherche :
+  `ACTIVITES_WITHOUT_SEARCH`), contenu en Compose (D18) avec `ArdoiseListGroup` / `ArdoiseListRow` : description courte, puis
+  « Dans l'app » (français puis anglais, « Incluse », coche en accent), « Téléchargées » (taille, ⋮ › Supprimer, sans
+  confirmation : la langue se retélécharge), « À télécharger » (taille, icône `download`). En cours : « 0,9 Mo sur 2,0 Mo »,
+  barre sous le texte (`below`), croix pour annuler. Échec : icône `error` et message en `danger` sur la ligne (`error`),
+  bouton « Réessayer », et message en bas « Allemand n'a pas pu être téléchargé · Réessayer » (une fois par échec,
+  `OcrLanguagesViewModel.failures`). Noms des langues par `Locale` (ICU sur le téléphone), triés par `Collator`.
+- Réglages › Documents › « Langues de reconnaissance du texte » : les langues présentes (« Français, anglais, allemand » :
+  les embarquées d'abord ; écrites tout de suite, puis relues des fichiers à chaque retour sur l'écran).
+- Pas de `NotesPreferences` : rien à choisir (toutes les langues présentes servent, M7 A), rien à exporter avec les réglages.
+
+### OCR et suppression
+
+- Une langue téléchargée sert à la page suivante (`active()` relit le dossier, Tesseract est relancé quand la chaîne change) ;
+  les pages déjà lues ne sont pas relues. Supprimée pendant que Tesseract tourne : les modèles sont en mémoire, la lecture en
+  cours finit ; `TesseractTextRecognizer.api` laisse de côté une langue dont le fichier n'est plus là au moment de relancer
+  Tesseract (sinon `init` échouait et la page restait illisible jusqu'au prochain démarrage).
+- Hors des sauvegardes et de la synchro (07, `DocumentBackupTest`) : `noBackupFilesDir`, jamais nommé par une note.
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew testDebugUnitTest --tests '*OcrLanguage*' --tests '*OcrLanguagesViewModelTest*' --tests '*OcrLanguagesScreenTest*'
+./gradlew verifyRoborazziDebug --tests '*OcrLanguagesScreenTest*' --tests '*ScreenshotTests*'   # (record… : enregistrer)
+```
+
+- `FakeLanguageServer` (tests JVM) : un serveur HTTP sur `127.0.0.1` (`ServerSocket`), réponses `Ok`, `Status`, `Cut`,
+  `Stall`, `Pause` ; jamais le vrai réseau.
+- `OcrLanguageDownloaderTest` : téléchargement vérifié et lu (progression, une requête, en-têtes), empreinte fausse,
+  fichier trop long, coupure puis nouveau départ du début (pas de `Range`), 404 et redirection, serveur absent, réseau
+  muet (délai de lecture), annulation (rien gardé de ce qui arrive après), HTTPS seulement et URL épinglée.
+- `OcrLanguagesTest` (+3) : embarquées jamais supprimées, langue installée lue puis supprimée, fichier inconnu jamais lu.
+  `OcrLanguageCatalogTest` : 118 langues, empreintes et tailles, noms (repris du test de FairScan).
+- `OcrLanguagesViewModelTest` (Robolectric) : rien sans geste, progression, un seul téléchargement par langue, échec sur
+  la ligne et une fois en bas, « Réessayer », annulation, écran quitté, suppression.
+- `OcrLanguagesScreenTest` : images de l'écran seul (en cours et téléchargée, clair et sombre ; échec et message en bas, clair
+  et sombre ; en français), puis la ligne des réglages (« French, English, German ») qui ouvre l'écran, et l'écran dans
+  l'app. Images des réglages de `ScreenshotTests` refaites (ligne ajoutée).
+
+### Essai sur le téléphone
+
+Par le récepteur de debug (Notes n'a pas besoin d'être à l'écran ; une chaîne entre apostrophes pour le shell du
+téléphone) :
+
+```bash
+A="adb -s $PIXEL7_SERIAL"
+$A shell "am broadcast -n com.klaver.notes/.debug.SyncDebugReceiver -a com.klaver.notes.debug.SYNC --es do ocr-download --es language deu"
+$A shell run-as com.klaver.notes cat files/sync-debug/result.json   # outcome, received, millis, installed, leftovers
+# cancel-after 900 : annulé au milieu ; ocr-delete, ocr-languages ; page en allemand : document … --es paper true
+# --es paper-text 'Die Straßenbahn fährt|Größere Fußgänger grüßen' (lignes séparées par |)
+```
+
+Mesuré le 2026-11-22 (Pixel 7, Wi-Fi) : `deu` (1,5 Mo) en 0,8 s, SHA-256 du fichier sur le téléphone identique à la
+table ; `san` (12 Mo) annulé au milieu (6,8 Mo reçus) : fini 8 ms après, rien laissé ; Wi-Fi coupé
+(`svc wifi disable`) : `NETWORK` en 34 ms, rien laissé, Wi-Fi rallumé. Page allemande lue sans `deu` (`eng+fra`) :
+« GrôkRere FuRgänger grükRen » ; avec : « Größere Fußgänger grüßen höflich », trouvée par la recherche (« Größere »,
+« Grüße »). La première ligne reste lue par l'anglais (langue du téléphone en premier, choix de 12).
 
 ## Synchronisation des documents (sous-étape 06)
 
@@ -1294,8 +1402,8 @@ Le format ne change pas : c'est celui de Notes Android, lu et écrit par les deu
   seule règle dit où va un fichier (`AttachmentKind`), la restauration et la sauvegarde partielle « en quittant une note »
   n'ont rien de particulier à savoir.
 - **Les langues OCR téléchargées (16) n'y vont pas** : une sauvegarde ne prend que la base, `appearance.json` et les fichiers
-  que les notes nomment, jamais un dossier entier. Les langues se retéléchargent ; 16 les range dans les fichiers de l'app,
-  hors des dossiers des pièces jointes (un fichier posé là sans qu'une note le nomme n'irait de toute façon pas dans une
+  que les notes nomment, jamais un dossier entier. Les langues se retéléchargent ; 16 les range dans
+  `noBackupFilesDir/ocr/tessdata/`, hors des dossiers des pièces jointes (un fichier posé là sans qu'une note le nomme n'irait de toute façon pas dans une
   sauvegarde : `DocumentBackupTest`).
 - Android : `exportAsZip` (sauvegarde complète) et la sauvegarde partielle « en quittant une note » (`toBackupFiles` : les
   fichiers des pages de la note enregistrée, et ceux de toute page de la base qui manquent à la sauvegarde précédente : pages
