@@ -12,6 +12,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.ocr.PageTextWorker
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.sync.SyncWorker
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
@@ -49,6 +50,7 @@ class WorkersCreatedByWorkManagerTest {
                 CleanupMissingAttachmentsWorker::class.java.name to
                     CleanupMissingAttachmentsWorker::class.java,
                 SyncWorker::class.java.name to SyncWorker::class.java,
+                PageTextWorker::class.java.name to PageTextWorker::class.java,
                 "$LEGACY.utils.AutoRemoveDeletedNotesWorker" to
                     AutoRemoveDeletedNotesWorker::class.java,
                 "$LEGACY.utils.backup.AutoBackupWorker" to AutoBackupWorker::class.java,

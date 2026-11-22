@@ -578,6 +578,7 @@ dependencies {
     testImplementation(libs.androidx.test.espresso.contrib)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.androidx.work.testing)
 }
 
 // Garde-fous du suivi de Commons (BuildConfig.COMMONS_REV, checkCommonsClean, tagCommons)

@@ -458,6 +458,12 @@
     <string name="page_text_to_read_again">%1$d · text to read again</string>
     <string name="page_text_reading">%1$d · reading the text</string>
     <string name="page_processing">%1$d · processing…</string>
+    <!-- Documents (feat/document-scanning, sous-étape 12): reading of the text of the pages (OCR) -->
+    <plurals name="text_reading_progress">
+        <item quantity="one">Text: %1$d page of %2$d</item>
+        <item quantity="other">Text: %1$d pages of %2$d</item>
+    </plurals>
+    <string name="reading_text_of_pages">Reading the text of the pages</string>
     <string name="rotate_left">Left</string>
     <string name="rotate_right">Right</string>
     <string name="crop_page">Crop</string>

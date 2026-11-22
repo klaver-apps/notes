@@ -3,6 +3,7 @@ package com.klaver.notes.presentation.activity.note
 import android.app.Application
 import android.content.ContextWrapper
 import android.content.Intent
+import android.provider.Settings
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -10,12 +11,17 @@ import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.ocr.OcrImage
+import com.klaver.notes.data.document.ocr.PageTextReader
+import com.klaver.notes.data.document.ocr.TextReading
+import com.klaver.notes.data.document.ocr.TextRecognizer
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.sync.AndroidSyncStore
 import com.klaver.notes.data.sync.NotesBeingEdited
+import com.klaver.notes.di.scanModule
 import com.klaver.notes.presentation.view.note.document.PageStatus
 import com.klaver.notes.presentation.view.note.document.PageText
 import com.klaver.notes.presentation.view.note.document.PageWork
@@ -51,7 +57,9 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,6 +70,8 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -306,6 +316,84 @@ class DocumentEditorTest {
         close()
 
         assertEquals(Type.NOTE to "Pain", stored(id)!!.let { it.type to it.body })
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // The text of the pages read while the editor is open (sous-étape 12, design M10 B)
+    // ---------------------------------------------------------------------------------------
+
+    /** Lets the editor run until [condition] holds. */
+    private fun until(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (!condition()) {
+            check(System.nanoTime() < deadline) { "Timed out" }
+            idle(1)
+        }
+    }
+
+    @Test
+    fun `the text of the pages is read while the editor is open, what is typed is kept, Cancel stops it`() {
+        val pages = listOf(scan(1), scan(2))
+        val id = create(document("Facture"), pages)
+        // Tesseract is a fake: each page waits for a permit, then gives its words
+        val permits = Channel<Unit>(Channel.UNLIMITED)
+        val recognizer =
+            object : TextRecognizer {
+                override suspend fun recognize(image: OcrImage, languages: List<String>) =
+                    permits.receive().let {
+                        PageTextContent(text = "Total 120 €", width = 10, height = 14)
+                    }
+            }
+        // The wheel "reading the text" stands still: turning, it would keep the looper busy for
+        // ever
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+        val reader =
+            PageTextReader(
+                appContext,
+                NotesDatabase.getDatabase(appContext),
+                recognizer,
+                languages = { listOf("fra") },
+                settleMillis = 0,
+            )
+        loadKoinModules(module { single { reader } })
+        try {
+            val activity = open(id)
+            activity.body.text.insert(0, "Payée")
+            idle()
+            assertTrue("text not saved yet: held", id in NotesBeingEdited)
+
+            runBlocking { reader.look() }
+            until { activity.pageWork.value[pages[0].id] == PageWork.READING }
+            assertEquals(TextReading(0, 2), activity.textReading.value)
+
+            permits.trySend(Unit)
+            // Written on behalf of the editor while it holds the note, then shown by it
+            until { activity.noteModel.shownPages.value[0].text != null }
+            until { activity.pageWork.value[pages[1].id] == PageWork.READING }
+            assertEquals(TextReading(1, 2), activity.textReading.value)
+            assertEquals("Payée", activity.body.text.toString())
+
+            activity.cancelReading()
+            runBlocking { withTimeout(10_000) { reader.awaitIdle() } }
+            until { activity.textReading.value == null && activity.pageWork.value.isEmpty() }
+            close()
+
+            val saved = stored(id)!!
+            assertEquals("Payée", saved.body)
+            assertEquals("processed1.jpg", saved.pages[0].text?.source)
+            assertNull("cancelled: not read", saved.pages[1].text)
+        } finally {
+            loadKoinModules(scanModule)
+            Settings.Global.putFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }
     }
 
     // ---------------------------------------------------------------------------------------

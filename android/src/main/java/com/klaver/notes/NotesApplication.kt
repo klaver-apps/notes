@@ -21,6 +21,7 @@ import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.document.PageTexts
+import com.klaver.notes.data.document.ocr.PageTextReader
 import com.klaver.notes.data.sync.AttachmentHashes
 import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.tellForgottenBy
@@ -79,6 +80,9 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
     /** The synchronisation with the paired devices, in the process of the app only. */
     private var syncManager: SyncManager? = null
 
+    /** The reading of the text of the pages of the documents, in the process of the app only. */
+    private var pageTextReader: PageTextReader? = null
+
     override fun onCreate() {
         super.onCreate()
         if (GlobalContext.getOrNull() == null) {
@@ -125,6 +129,9 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
             // by jobs without notification otherwise
             val manager = GlobalContext.get().get<SyncManager>().also { it.start() }
             syncManager = manager
+            // The text of the pages of the documents is read as they change, in the background
+            // of the app, by a job without notification when it is not on screen (D25)
+            pageTextReader = GlobalContext.get().get<PageTextReader>().also { it.start() }
             // A paired device has forgotten this phone: said on whatever screen is shown, or on
             // the first one shown next (onActivityStarted) when Notes is not on screen
             applicationScope.launch {
@@ -345,7 +352,10 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityStarted(activity: Activity) {
-        if (startedActivities++ == 0) syncManager?.onForeground()
+        if (startedActivities++ == 0) {
+            syncManager?.onForeground()
+            pageTextReader?.onForeground()
+        }
         syncManager?.let { tellForgottenBy(it) }
     }
 
@@ -359,6 +369,7 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
         if (startedActivities == 0 && !activity.isChangingConfigurations) {
             HiddenNotes.onAppInBackground()
             syncManager?.onBackground()
+            pageTextReader?.onBackground()
         }
     }
 

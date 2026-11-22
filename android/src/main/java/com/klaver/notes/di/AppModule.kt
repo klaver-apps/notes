@@ -2,6 +2,11 @@ package com.klaver.notes.di
 
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.ocr.OcrLanguages
+import com.klaver.notes.data.document.ocr.PageTextReader
+import com.klaver.notes.data.document.ocr.PageTextWorker
+import com.klaver.notes.data.document.ocr.TesseractTextRecognizer
+import com.klaver.notes.data.document.ocr.TextRecognizer
 import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.FrameAnalyzer
 import com.klaver.notes.data.document.scan.ImageSegmentationService
@@ -71,6 +76,7 @@ private const val LEGACY_PACKAGE = "com.philkes.notallyx"
  */
 val workerModule = module {
     workerOf(::AutoRemoveDeletedNotesWorker)
+    workerOf(::PageTextWorker)
     worker(named("$LEGACY_PACKAGE.utils.AutoRemoveDeletedNotesWorker")) { params ->
         AutoRemoveDeletedNotesWorker(androidContext(), params.get(), get())
     }
@@ -100,8 +106,8 @@ val viewModelModule = module {
 
 /**
  * The scan of the documents (feat/document-scanning, sous-étape 10): the segmentation (LiteRT), the
- * pages taken and processed in the background, the camera of the phone. The tests replace the
- * natives (LiteRT, OpenCV, CameraX) with fakes.
+ * pages taken and processed in the background, the camera of the phone, the reading of their text
+ * (12). The tests replace the natives (LiteRT, OpenCV, CameraX, Tesseract) with fakes.
  */
 val scanModule = module {
     single { ImageSegmentationService(androidContext()) } bind PageSegmenter::class
@@ -116,6 +122,22 @@ val scanModule = module {
     }
     single<ScanCamera> { CameraXScanCamera }
     viewModel { CameraModel(get(), get()) }
+    // The reading of the text of the pages (sous-étape 12): Tesseract, French and English
+    // embedded; in the background of the app, and by a job when it is not on screen
+    single { OcrLanguages(androidContext()) }
+    single<TextRecognizer> { TesseractTextRecognizer(get()) }
+    single {
+        val context = androidContext() as ContextWrapper
+        val languages: OcrLanguages = get()
+        PageTextReader(
+            context,
+            NotesDatabase.getDatabase(context),
+            get(),
+            languages = { languages.active() },
+            busy = get<DocumentScanner>().processing,
+            scheduleBackground = { PageTextWorker.enqueue(context) },
+        )
+    }
 }
 
 val appModules = listOf(storageModule, syncModule, workerModule, viewModelModule, scanModule)

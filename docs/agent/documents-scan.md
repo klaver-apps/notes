@@ -21,6 +21,7 @@ cette page à jour.
 | 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) disent « Arrive dans une prochaine version » jusqu'à 11 et 13. |
 | 10 Caméra  | Android : « Scanner » ouvre la caméra sur l'éditeur (M2 C, toujours sombre) : aperçu CameraX, cadre de la page trouvé par la segmentation (LiteRT) et stabilisé, « Page détectée », déclencheur, torche, bande des pages prises, « Terminer · N » ; `CAMERA` demandée à l'ouverture de la caméra, refus selon M11. Chaque photo est une page du document dès qu'elle est prise (Q1), traitée en fond (« traitement… »), en haute qualité. La revue (M4) et le recadrage viennent en 11. |
 | 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
+| 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
 
 ## Build Android (sous-étape 02)
 
@@ -471,7 +472,8 @@ export JAVA_HOME=~/android-studio/jbr
   (confirmé). Ses outils de retravail sont grisés.
 - **Indicateurs (M10 B)** : sous la page, « N · texte à refaire » (texte lu sur une autre image de la page : `needsText` avec
   un texte, D25), « N · traitement… » et « N · lecture du texte » (roue) : ces deux-là viennent de
-  `EditDocumentActivity.setPageWork(pageId, PageWork)`, que 10 et 12 appelleront. Une page jamais lue ne dit rien.
+  `EditDocumentActivity.pageWork`, calculé à partir de `DocumentScanner.processing` (10) et de
+  `PageTextReader.readingPage` (12). Une page jamais lue ne dit rien.
 - **Document vide (M9)** : zone en pointillés « Aucune page », « Scanner » (`addPages(SCAN)`) et « Importer » (la feuille
   « Ajouter des pages »).
 - **Images** : décodées hors du fil principal, réduites à la taille montrée (`decodePage`, par flux : `BitmapFactory.decodeFile`
@@ -495,8 +497,9 @@ export JAVA_HOME=~/android-studio/jbr
 - `EditDocumentActivity.addPages(source: DocumentSource)` : feuille « Ajouter des pages », zone « Aucune page », et la source
   d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). `SCAN` ouvre la caméra depuis 10 ;
   `GALLERY` et `PDF` disent « Arrive dans une prochaine version de Notes » jusqu'à 13.
-- `changePages { … }` pour écrire les pages, `setPageWork` pour les indicateurs, `rotate` / `crop` / `setColorMode`
-  pour le retravail (faits en 11 : « Recadrage et revue sur Android »).
+- `changePages { … }` pour écrire les pages, `rotate` / `crop` / `setColorMode` pour le retravail (faits en 11 :
+  « Recadrage et revue sur Android ») ; les indicateurs viennent du scanner et du lecteur du texte (12 : « OCR sur
+  Android »).
 - **Sauvegarde « en quittant une note » (relevé de 07)** : pas de sauvegarde à chaque page ajoutée (un scan de 20 pages en
   lancerait 20). En quittant l'éditeur, `checkSave` lance de toute façon la sauvegarde partielle (`checkBackupOnSave`, même sans
   changement du texte), qui prend les fichiers des pages qui lui manquent (`toBackupFiles`).
@@ -710,8 +713,8 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   `extractDocument` et l'amélioration de ce mode. Mêmes réglages que la caméra = même page (`PageReworkTest`). Le
   recadrage d'une page sans cadre qui n'est que tournée garde `quad = null` (`PageCrop.change`).
 - **Texte reconnu (12)** : rien à appeler. Le texte reste (la recherche trouve toujours la page) et la page est « à
-  refaire » d'elle-même : son empreinte (`processed`) a changé (`NotePage.needsText`). 12 relit les pages dont
-  `needsText` est vrai (« N · texte à refaire » s'affiche d'ici là sous une page qui avait un texte).
+  refaire » d'elle-même : son empreinte (`processed`) a changé (`NotePage.needsText`). `PageTextReader` la relit dès que
+  le scanner l'a rendue (« N · texte à refaire » s'affiche d'ici là sous une page qui avait un texte).
 - Les réglages changés sont synchronisés avec la page (`processed` et `settings` vont ensemble, voir « Fusion des
   pages »).
 
@@ -743,6 +746,122 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   référence de FairScan (page refaite à l'identique, tournée, en N&B, « Détecter » ; environ 150 ms par page refaite,
   220 ms pour « Détecter »), puis la revue et le recadrage dans l'éditeur, une photo de référence ajoutée comme la caméra
   l'ajoute.
+
+## OCR sur Android (sous-étape 12)
+
+> Dans le code depuis la sous-étape 12. Design : M10 B (indicateurs sous la vignette, ligne « Texte : N page(s) sur M »,
+> « Annuler », barre). Code : `data/document/ocr/` (`PageTextReader`, `PageTextWorker`, `TextRecognizer`, `OcrImage`,
+> `TesseractTextRecognizer`, `OcrLanguages`), `DocumentPages.writeReadText`, `BaseNoteDao.getDocumentPages`,
+> `SyncDao.observeAttachmentCount`, `EditDocumentActivity` (`textReading`, `cancelReading`, `pageWork`),
+> `DocumentPagesHeader` (`TextReadingLine`). Repris de FairScan (en-têtes gardés, adaptations dites en tête de chaque
+> fichier) : `OcrService` (→ `TesseractTextRecognizer`) et `OcrLanguageRepository` (→ `OcrLanguages`, sans DataStore).
+
+### Langues (D12)
+
+- `fra` et `eng` sont dans l'APK (`assets/tessdata/`, téléchargés au build, 02) ; Tesseract lit des fichiers : elles sont
+  copiées une fois dans `noBackupFilesDir/ocr/tessdata/` (`OcrLanguages`), hors des pièces jointes (ni synchro, ni
+  sauvegarde de Notes, 07) et hors de la sauvegarde du système. Copiées de nouveau quand l'app est mise à jour (repère
+  `embedded-version` : `longVersionCode` et `lastUpdateTime`) ou quand un fichier manque ; copie dans un fichier
+  temporaire puis renommage.
+- Langues lues : toutes celles installées, **celle du téléphone d'abord** (Tesseract préfère sa première langue), puis les
+  autres par leur code : `fra+eng` sur un téléphone en français. **16** ajoute les langues téléchargées dans le même dossier
+  et le choix de l'utilisateur (`OcrLanguages.active`, par `NotesPreferences`).
+
+### Quelles pages, quand
+
+`PageTextReader` (Koin, `scanModule`, démarré par `NotesApplication` dans le processus de l'app, comme `SyncManager`) lit
+**toute page dont `needsText` est vrai** dans les documents hors de la corbeille (`BaseNoteDao.getDocumentPages`), une à la
+fois :
+
+- page traitée après la caméra (10), page retravaillée ici ou sur le PC (11, D25), deuxième image d'une page fusionnée
+  (06), image importée telle quelle (13), pages sans texte d'un PDF importé (D36, voir plus bas) ;
+- **jamais** une photo qui attend son traitement (`awaitsProcessing` : on ne lit pas l'original), ni une page sur laquelle
+  le scan travaille (`DocumentScanner.processing`, retravail compris) : lue dès qu'il a fini ;
+- seulement si le fichier montré est sur le téléphone (une page reçue avant ses fichiers est lue quand ils arrivent) ;
+- le document de l'éditeur ouvert passe en premier (`attach`).
+
+Le lecteur regarde de nouveau les pages à chaque changement des notes (`SyncDao.observeRevision`), à chaque fichier mis
+en place (`observeAttachmentCount`, compte de `AttachmentHash`) et quand le scan rend une page (`busy`), au plus une fois
+toutes les 300 ms. Une page enlevée ou changée pendant sa lecture, ou son document supprimé : la lecture est arrêtée
+(`TessBaseAPI.stop`, voir « Tesseract »). Rien n'est écrit dans le journal sur le contenu (seulement le nombre de mots).
+
+**En fond (D25)** : sans notification ni service de premier plan, la même règle que `SyncManager`. Tant que l'app vit, la
+lecture continue dans sa portée (comme le traitement de la caméra). Quand l'app n'est pas à l'écran et qu'il reste des
+pages (l'app quittée pendant une lecture, une page reçue par la synchro périodique), un travail WorkManager ordinaire
+`PageTextWorker` (nom unique `com.klaver.notes.PageText`, `KEEP`, contrainte « batterie pas faible », créé par Koin :
+`workerOf(::PageTextWorker)` dans `workerModule`) attend que tout soit lu, 9 min au plus, puis `retry` s'il en reste.
+Ce n'est pas un travail « expedited » (pas urgent). `NotesApplication.onActivityStarted` / `onActivityStopped` disent au
+lecteur si l'app est à l'écran.
+
+### Écriture
+
+- Le résultat est un `PageTextFile` (`engine = "tesseract"`, `languages = "fra+eng"`, une `PageTextContent` par page : le
+  texte, `width` et `height` de l'image lue, les mots et leur boîte), écrit par **`DocumentPages.writeReadText(noteId,
+  from, …)`** : seulement si la page a encore l'empreinte **et le texte** qu'elle avait quand la lecture a commencé. Sinon
+  (`CHANGED`) le résultat est jeté, son fichier supprimé, et la page est relue si elle doit l'être (nouvelle empreinte).
+  Un texte écrit entre-temps par un autre chemin (synchro, import d'un PDF en 13) n'est donc jamais écrasé.
+- Écrire le texte ne date pas le document (04). Le fichier de texte est indexé tout de suite (recherche) et part par la
+  synchro comme une pièce jointe (06).
+- **Note tenue par un éditeur** (`NotesBeingEdited`) : si c'est l'éditeur de ce document, ouvert dans l'app (`attach`
+  par `EditDocumentActivity`, jusqu'à `onDestroy`), le texte est écrit pour lui (`byEditor = true`) : l'éditeur le montre
+  par `storedSignals` et son enregistrement fusionne avec lui (`NoteModel.write`), comme les pages qu'il ajoute
+  lui-même. Sinon `HELD` : le résultat est gardé en mémoire et réécrit quand une note est rendue
+  (`NotesBeingEdited.addListener`), avec les mêmes conditions.
+- **PDF importé (D36)** : on lit seulement ses pages sans texte : celles dont la `PageTextContent` du fichier de texte a
+  `origin = NONE` (ou manque) ; toutes s'il n'a pas encore de texte. Rendu par `PdfRenderer` à 300 ppp (4,2 Mpx au plus),
+  sur fond blanc. Le texte pris dans le PDF est gardé tel quel, les pages lues ont `origin = OCR`, `partial` devient
+  faux. Le PDF lui-même ne change jamais (D4). **Règle pour 13** : écrire le texte extrait à l'import avec
+  `origin = NONE` (texte vide) pour chaque page sans texte, et `partial = true`.
+- Une page illisible (pas une image, natifs absents, mémoire) ou dont la lecture a été annulée n'est pas relue avant le
+  prochain démarrage de l'app, sauf si son image change (`skipped`, par page et empreinte). Sans langue installée, rien
+  n'est lu.
+
+### Tesseract
+
+- `TesseractTextRecognizer` : une seule `TessBaseAPI`, sur un fil à lui (`TessBaseAPI` n'est pas sûre entre fils),
+  gardée entre deux pages et libérée quand il n'y a plus rien à lire (`release`). Annulée, la lecture appelle
+  `TessBaseAPI.stop()` : la reconnaissance se lance par `getHOCRText(0)`, qui passe le moniteur que `stop()` annule
+  (`getUTF8Text` ne le passe pas), puis le texte et les mots sont lus sur le résultat.
+- Image donnée à Tesseract : 4,2 Mpx au plus (`inSampleSize` en puissance de 2) : une page en haute qualité (4 Mpx) entière,
+  une page en noir et blanc (16 Mpx) ou une photo à moitié de sa taille, comme FairScan pour le noir et blanc ; en
+  ARGB_8888. L'orientation EXIF n'est pas lue (la page montrée ne l'applique pas non plus).
+- Texte : `getUTF8Text()` entier (tous les mots, lignes et paragraphes de Tesseract) ; mots de la couche de texte :
+  ceux de confiance > 50, avec la boîte de leur ligne (règle de FairScan, `OcrTextBox`).
+- Mesures sur le Pixel 7 : voir les notes de la sous-étape 12 (`feat/document-scanning/document-scanning/12-android-ocr.md`).
+
+### Éditeur (M10 B)
+
+- `pageWork` de `EditDocumentActivity` est calculé : `PROCESSING` pour les pages de `DocumentScanner.processing`,
+  sinon `READING` pour la page que lit `PageTextReader` (`readingPage`) : « N · lecture du texte » et une roue. Une page
+  en attente de lecture qui avait un texte garde « N · texte à refaire » ; une page jamais lue ne dit rien. Pas de
+  message en plus pour « texte à refaire ».
+- Sous la bande, pendant la lecture des pages du document (`PageTextReader.progress`, `TextReading`) : « Texte : 1 page
+  sur 3 » (les pages d'un PDF comptent chacune, compte remis à zéro quand plus rien n'est à lire), « Annuler »
+  (`cancelReading` → `PageTextReader.cancel` : les pages de ce document ne sont plus lues avant le prochain démarrage,
+  sauf une page dont l'image change) et une barre (`ArdoiseProgressIndicator` linéaire).
+- `setPageWork` (point d'entrée de 09) est retiré : l'état vient du scanner et du lecteur.
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew testDebugUnitTest --tests '*PageTextReaderTest*' --tests '*OcrLanguagesTest*' --tests '*WorkerFactoryTest*' \
+  --tests '*DocumentEditorTest*' --tests '*TextReadingScreenshotTest*'
+./gradlew recordRoborazziDebug --tests '*TextReadingScreenshotTest*'   # (verifyRoborazziDebug : vérifier)
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.scan.PageTextInstrumentedTest
+```
+
+- Sur la JVM, Tesseract est un faux (`TextRecognizer`) : `PageTextReaderTest` (quelles pages, écriture conditionnée,
+  page changée ou enlevée pendant la lecture, éditeur qui tient la note, éditeur du document, PDF, annulation, travail
+  en fond par `work-testing`, après le scan), `DocumentEditorTest` (lecture pendant que l'éditeur est ouvert, texte tapé
+  gardé, « Annuler »), `TextReadingScreenshotTest` (bande et ligne de lecture, clair et sombre, composée seule).
+- `PageTextInstrumentedTest` (Pixel 7) : pages dessinées au texte connu, lues pour de vrai en français et en anglais,
+  place des mots comparée à l'endroit où ils ont été dessinés, page d'un PDF (`PdfDocument`), lecture annulée, et une
+  page lue par l'app d'elle-même puis trouvée par l'index de la recherche.
+- Dans les essais par le récepteur de debug, les pages « inventées » (octets au hasard) ne se décodent pas : leur
+  lecture échoue une fois (journalisée) et rien n'est écrit, les scénarios de `sync-e2e.sh` et `backup-e2e.sh` ne
+  changent pas ; avec `paper=true` (pages dessinées), la page est lue par l'app comme une vraie.
 
 ## Synchronisation des documents (sous-étape 06)
 
@@ -798,8 +917,9 @@ fait, de la même façon sur les deux appareils). Les entrées sont nommées par
 - Le PC retravaille une page : `processed` change, `text` reste. Reçue par le téléphone, la page est « à refaire »
   (`needsText`) sans que rien n'ait été transporté pour le dire ; l'ancien texte sert toujours à la recherche des deux
   côtés.
-- Le téléphone relit la page (12) et écrit le texte par `DocumentPages.writeText(…, source = l'empreinte de départ)` :
-  la note change (sans date de modification), le texte et son fichier reviennent au PC, qui l'indexe.
+- Le téléphone relit la page tout seul dès qu'elle et son fichier sont arrivés (12, `PageTextReader`, en fond) et écrit
+  le texte par `DocumentPages.writeReadText` (empreinte et texte de départ) : la note change (sans date de
+  modification), le texte et son fichier reviennent au PC, qui l'indexe.
 - Le PC change encore la page pendant l'OCR : si le changement est déjà arrivé, `writeText` rend `CHANGED` et le
   résultat est jeté ; s'il arrive après, la fusion garde la nouvelle image et le texte lu sur l'ancienne : la page
   reste à refaire, le téléphone la relit.

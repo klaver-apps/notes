@@ -357,6 +357,12 @@ abstract class SyncDao(private val database: NotesDatabase) {
     @Query("SELECT * FROM AttachmentHash")
     abstract suspend fun getAttachmentHashes(): List<AttachmentHash>
 
+    /**
+     * How many attachments have their fingerprint: changes when a file is put in place (received
+     * from another device, written by the app), for what waits for a file (`PageTextReader`).
+     */
+    @Query("SELECT COUNT(*) FROM AttachmentHash") abstract fun observeAttachmentCount(): Flow<Int>
+
     @Query("SELECT * FROM AttachmentHash WHERE sha256 = :sha256")
     abstract suspend fun getAttachmentHashesBySha256(sha256: String): List<AttachmentHash>
 
