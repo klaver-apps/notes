@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Notes / Lists selector of the overview (segmented button), in the app bar of activity_main
+    Notes / Lists / Documents selector of the overview (segmented button), in the app bar of activity_main
     (OverviewControls, above the filter chips): it is folded with the large title when the list
     scrolls, only the search bar stays, see MainActivity.onAppBarOffsetChanged().
+    The checked segment is told by its color, without check mark: three labels with their counts
+    and a mark don't fit the width of a phone (design M1 of the documents).
 -->
 <com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -18,6 +20,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:paddingStart="@dimen/ardoise_space_2"
+        android:paddingEnd="@dimen/ardoise_space_2"
         android:text="@string/notes" />
 
     <com.google.android.material.button.MaterialButton
@@ -26,5 +30,17 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:paddingStart="@dimen/ardoise_space_2"
+        android:paddingEnd="@dimen/ardoise_space_2"
         android:text="@string/lists" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/OverviewTabDocuments"
+        style="@style/Widget.Ardoise.Button.Segment"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingStart="@dimen/ardoise_space_2"
+        android:paddingEnd="@dimen/ardoise_space_2"
+        android:text="@string/documents" />
 </com.google.android.material.button.MaterialButtonToggleGroup>

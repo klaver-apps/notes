@@ -28,6 +28,9 @@
     <item name="delete" type="drawable">@drawable/ardoise_ic_delete</item>
     <item name="delete_all" type="drawable">@drawable/ardoise_ic_delete_sweep</item>
     <item name="document_scanner" type="drawable">@drawable/ardoise_ic_document_scanner</item>
+    <item name="document" type="drawable">@drawable/ardoise_ic_description</item>
+    <item name="photo_camera" type="drawable">@drawable/ardoise_ic_photo_camera</item>
+    <item name="picture_as_pdf" type="drawable">@drawable/ardoise_ic_picture_as_pdf</item>
     <item name="edit" type="drawable">@drawable/ardoise_ic_edit</item>
     <item name="edit_calendar" type="drawable">@drawable/ardoise_ic_edit_calendar</item>
     <item name="error" type="drawable">@drawable/ardoise_ic_error</item>

@@ -53,6 +53,7 @@ import com.klaver.notes.presentation.activity.main.fragment.DisplayLabelFragment
 import com.klaver.notes.presentation.activity.main.fragment.NotesFragment
 import com.klaver.notes.presentation.activity.main.fragment.NotesOverviewFragment
 import com.klaver.notes.presentation.activity.main.fragment.SearchFragment
+import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.NoteActionHandler
@@ -69,6 +70,8 @@ import com.klaver.notes.presentation.showKeyboard
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.tintIcons
 import com.klaver.notes.presentation.view.main.BaseNoteAdapter
+import com.klaver.notes.presentation.view.main.DocumentSource
+import com.klaver.notes.presentation.view.main.NewDocumentBottomSheet
 import com.klaver.notes.presentation.view.misc.AnchoredMenu
 import com.klaver.notes.presentation.view.misc.withArrowIcons
 import com.klaver.notes.presentation.view.note.action.LabelsBottomSheet
@@ -626,6 +629,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 isInHiddenNotes() -> R.string.search_hidden_notes
                 !searchesNotesOverview -> CommonsR.string.search
                 fabType == Type.LIST -> R.string.search_lists
+                fabType == Type.DOCUMENT -> R.string.search_documents
                 else -> R.string.search_notes
             }
         )
@@ -756,14 +760,21 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private fun setupFAB() {
         binding.TakeNote.apply {
             setOnClickListener { customFabAction?.invoke() ?: startNewNote(fabType) }
-            // Long press offers to create the other type of note
+            // Long press offers to create the other types of note
             setOnLongClickListener { view ->
                 if (customFabAction != null) return@setOnLongClickListener false
                 PopupMenu(this@MainActivity, view).apply {
                     menu.add(Menu.NONE, 0, 0, R.string.new_note).setIcon(R.drawable.edit)
                     menu.add(Menu.NONE, 1, 1, R.string.new_list).setIcon(R.drawable.checkbox)
+                    menu.add(Menu.NONE, 2, 2, R.string.new_document).setIcon(R.drawable.document)
                     setOnMenuItemClickListener { item ->
-                        startNewNote(if (item.itemId == 0) Type.NOTE else Type.LIST)
+                        startNewNote(
+                            when (item.itemId) {
+                                0 -> Type.NOTE
+                                1 -> Type.LIST
+                                else -> Type.DOCUMENT
+                            }
+                        )
                         true
                     }
                     show()
@@ -812,15 +823,18 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         updateFilterChips()
         binding.TakeNote.apply {
             when (type) {
-                // (the documents have no tab yet)
-                Type.NOTE,
-                Type.DOCUMENT -> {
+                Type.NOTE -> {
                     setText(R.string.new_note)
                     setIconResource(R.drawable.edit)
                 }
                 Type.LIST -> {
                     setText(R.string.new_list)
                     setIconResource(R.drawable.checkbox)
+                }
+                // Design M1, Q2: the sheet Scanner / Images of the gallery / PDF file
+                Type.DOCUMENT -> {
+                    setText(R.string.new_document)
+                    setIconResource(R.drawable.add)
                 }
             }
             contentDescription = text
@@ -857,12 +871,38 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private fun startNewNote(type: Type) {
         val activity =
             when (type) {
-                Type.NOTE,
-                Type.DOCUMENT -> EditNoteActivity::class.java
+                Type.NOTE -> EditNoteActivity::class.java
                 Type.LIST -> EditListActivity::class.java
+                Type.DOCUMENT -> {
+                    if (
+                        supportFragmentManager.findFragmentByTag(NewDocumentBottomSheet.TAG) == null
+                    ) {
+                        NewDocumentBottomSheet()
+                            .show(supportFragmentManager, NewDocumentBottomSheet.TAG)
+                    }
+                    return
+                }
             }
         val intent = prepareNewNoteIntent(Intent(this, activity))
         // A note created among the hidden notes is hidden
+        if (navController.currentDestination?.id == R.id.Hidden) {
+            intent.putExtra(HiddenNotes.EXTRA_HIDDEN, true)
+        }
+        startActivity(intent)
+    }
+
+    /**
+     * The one entry point of a new document, from a row of the sheet "New document" (design M1,
+     * Q2). Until the scan (sous-étapes 10, 11) and the imports (13) branch [source] here, and the
+     * editor of the documents (09) takes them, every source opens the editor of the notes on a new
+     * document: what is written there is saved as a document, an empty one is not kept.
+     */
+    internal fun startNewDocument(source: DocumentSource) {
+        val intent =
+            prepareNewNoteIntent(Intent(this, EditNoteActivity::class.java))
+                .putExtra(EditActivity.EXTRA_NEW_DOCUMENT, true)
+                .putExtra(EditActivity.EXTRA_DOCUMENT_SOURCE, source.name)
+        // A document created among the hidden notes is hidden
         if (navController.currentDestination?.id == R.id.Hidden) {
             intent.putExtra(HiddenNotes.EXTRA_HIDDEN, true)
         }

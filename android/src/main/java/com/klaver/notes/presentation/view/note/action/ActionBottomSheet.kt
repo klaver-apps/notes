@@ -3,6 +3,10 @@ package com.klaver.notes.presentation.view.note.action
 import android.app.Dialog
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -89,7 +93,8 @@ open class ActionBottomSheet(
             }
             val textView =
                 BottomSheetActionBinding.inflate(inflater, layout, false).root.apply {
-                    text = action.label ?: getString(action.labelResId!!)
+                    val label = action.label ?: getString(action.labelResId!!)
+                    text = action.summaryResId?.let { withSummary(label, getString(it)) } ?: label
                     val drawable =
                         action.drawableResId?.let { ContextCompat.getDrawable(context, it) }
                     setCompoundDrawablesWithIntrinsicBounds(drawable, null, null, null)
@@ -151,6 +156,24 @@ open class ActionBottomSheet(
         return dialog
     }
 
+    /** [label] above [summary], smaller and in the secondary color of the text. */
+    private fun withSummary(label: String, summary: String): CharSequence =
+        SpannableStringBuilder(label).apply {
+            append("\n")
+            val start = length
+            append(summary)
+            setSpan(RelativeSizeSpan(SUMMARY_SIZE), start, length, SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(
+                ForegroundColorSpan(
+                    requireContext()
+                        .getColorFromAttr(com.google.android.material.R.attr.colorOnSurfaceVariant)
+                ),
+                start,
+                length,
+                SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+
     /** Optional view displayed at the top of the sheet, below the drag handle. */
     protected open fun createHeaderView(inflater: LayoutInflater, parent: ViewGroup): View? = null
 
@@ -162,6 +185,11 @@ open class ActionBottomSheet(
         if (isAdded) {
             super.dismiss()
         }
+    }
+
+    private companion object {
+        /** Size of the summary of an action, relative to its label. */
+        const val SUMMARY_SIZE = 0.86f
     }
 }
 
@@ -178,6 +206,8 @@ fun BottomSheetDialog.setSheetColor(@ColorInt color: Int) {
 data class Action(
     val labelResId: Int,
     val drawableResId: Int? = null,
+    /** A line below the label, that tells more of the action. */
+    val summaryResId: Int? = null,
     val label: String? = null,
     val showDividerAbove: Boolean = false,
     val isSelected: Boolean = false,

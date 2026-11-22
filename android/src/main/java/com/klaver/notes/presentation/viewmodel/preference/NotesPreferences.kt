@@ -53,8 +53,12 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
     val notesSorting = NotesSortPreference(preferences)
     val startView =
         StringPreference("startView", preferences, START_VIEW_DEFAULT, R.string.start_view)
+    /**
+     * Tab of the overview: the name of its [Type] (`NOTE`, `LIST`, `DOCUMENT` since the documents),
+     * read by [com.klaver.notes.presentation.viewmodel.main.fragment.NotesViewModel].
+     */
     val overviewTab = StringPreference("overviewTab", preferences, Type.NOTE.name)
-    /** Tab of the hidden notes (Notes / Lists), apart from the one of the overview. */
+    /** Tab of the hidden notes (Notes / Lists / Documents), apart from the one of the overview. */
     val hiddenOverviewTab = StringPreference("hiddenOverviewTab", preferences, Type.NOTE.name)
     val listItemSorting =
         createEnumPreference(

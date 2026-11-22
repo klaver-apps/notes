@@ -39,7 +39,10 @@ class NotesViewModel(
     private val tabPreference =
         if (hidden) preferences.hiddenOverviewTab else preferences.overviewTab
 
-    /** Currently selected tab of the overview (either [Type.NOTE] or [Type.LIST]). */
+    /**
+     * Currently selected tab of the overview: [Type.NOTE], [Type.LIST] or [Type.DOCUMENT] (the name
+     * of the type is kept; a value not known, as an older or broken one, reads as the notes).
+     */
     val selectedType: StateFlow<Type> =
         tabPreference.flow
             .map { it.toOverviewType() }
@@ -50,7 +53,7 @@ class NotesViewModel(
             )
 
     /**
-     * All notes of the overview (both types), without the ones having a hidden label. The hidden
+     * All notes of the overview (all types), without the ones having a hidden label. The hidden
      * notes: all of them, they are not filtered by label.
      */
     @OptIn(ExperimentalCoroutinesApi::class)

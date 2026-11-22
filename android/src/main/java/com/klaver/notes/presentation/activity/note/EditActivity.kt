@@ -280,10 +280,17 @@ abstract class EditActivity(private val type: Type) :
         actionHandler.setupActivityResultLaunchers()
         inputMethodManager =
             ContextCompat.getSystemService(baseContext, InputMethodManager::class.java)
-        noteModel.type = type
+        // Recreated (rotation, theme) with its ViewModel kept, a document is not read again
+        // (setState): it stays a document, the editor of the notes would save it as a note
+        if (noteModel.type != Type.DOCUMENT) noteModel.type = type
         // A note opened (not created nor recreated): read while the screen is created
         val openedId = intent.getLongExtra(EXTRA_SELECTED_BASE_NOTE, 0L)
         if (savedInstanceState == null && openedId != 0L) noteModel.prefetch(openedId)
+        // A new document (sheet "New document" of the overview, MainActivity.startNewDocument):
+        // until its own editor (sous-étape 09), the editor of the notes writes it as a document
+        if (openedId == 0L && intent.getBooleanExtra(EXTRA_NEW_DOCUMENT, false)) {
+            noteModel.type = Type.DOCUMENT
+        }
         initialiseBinding()
 
         setContentView(binding.root)
@@ -1627,6 +1634,16 @@ abstract class EditActivity(private val type: Type) :
 
         const val EXTRA_SELECTED_BASE_NOTE = "notallyx.intent.extra.SELECTED_BASE_NOTE"
         const val EXTRA_NOTE_ID = "notallyx.intent.extra.NOTE_ID"
+        /**
+         * A new note of type [Type.DOCUMENT], see
+         * [com.klaver.notes.presentation.activity.main.MainActivity.startNewDocument].
+         */
+        const val EXTRA_NEW_DOCUMENT = "notes.intent.extra.NEW_DOCUMENT"
+        /**
+         * Where the new document starts from: the name of a
+         * [com.klaver.notes.presentation.view.main.DocumentSource].
+         */
+        const val EXTRA_DOCUMENT_SOURCE = "notes.intent.extra.DOCUMENT_SOURCE"
         const val EXTRA_FOLDER_FROM = "notallyx.intent.extra.FOLDER_FROM"
         const val EXTRA_FOLDER_TO = "notallyx.intent.extra.FOLDER_TO"
         /** The note has been hidden (`true`) or shown again (`false`) from its editor. */

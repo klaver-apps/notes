@@ -11,7 +11,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 /** Page of the notes overview displaying the notes of one [Type], see [NotesOverviewFragment]. */
 class OverviewPageFragment : NotesFragment() {
 
-    /** Shared by both pages, it belongs to the overview. */
+    /** Shared by the pages, it belongs to the overview. */
     private val notesViewModel: NotesViewModel by
         viewModel(ownerProducer = { requireParentFragment() })
 
@@ -30,18 +30,23 @@ class OverviewPageFragment : NotesFragment() {
 
     override fun getBackground() =
         when (type) {
-            Type.NOTE,
-            Type.DOCUMENT -> R.drawable.notebook
+            Type.NOTE -> R.drawable.notebook
             Type.LIST -> R.drawable.checkbox
+            Type.DOCUMENT -> R.drawable.document
         }
 
     override fun getEmptyTitle() =
         getString(
-            when {
-                showsHiddenNotes && type == Type.NOTE -> R.string.empty_hidden_notes_title
-                showsHiddenNotes -> R.string.empty_hidden_lists_title
-                type == Type.NOTE -> R.string.empty_notes_title
-                else -> R.string.empty_lists_title
+            when (type) {
+                Type.NOTE ->
+                    if (showsHiddenNotes) R.string.empty_hidden_notes_title
+                    else R.string.empty_notes_title
+                Type.LIST ->
+                    if (showsHiddenNotes) R.string.empty_hidden_lists_title
+                    else R.string.empty_lists_title
+                Type.DOCUMENT ->
+                    if (showsHiddenNotes) R.string.empty_hidden_documents_title
+                    else R.string.empty_documents_title
             }
         )
 
@@ -50,6 +55,7 @@ class OverviewPageFragment : NotesFragment() {
             when {
                 showsHiddenNotes -> R.string.empty_hidden_notes_message
                 type == Type.NOTE -> R.string.empty_notes_message
+                type == Type.DOCUMENT -> R.string.empty_documents_message
                 else -> R.string.empty_lists_message
             }
         )

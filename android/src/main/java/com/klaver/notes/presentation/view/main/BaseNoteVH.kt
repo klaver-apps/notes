@@ -60,6 +60,7 @@ import com.klaver.notes.presentation.withAlpha
 import com.klaver.notes.presentation.withAlphaOver
 import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
+import kotlinx.coroutines.Job
 
 data class BaseNoteVHPreferences(
     val textSize: Float,
@@ -87,6 +88,15 @@ class BaseNoteVH(
 ) : RecyclerView.ViewHolder(binding.root) {
 
     private var searchKeyword: String = ""
+
+    /** The id of the note shown. */
+    private var boundId = 0L
+
+    /** The text read from the pages of the document shown, being loaded ([DocumentCardTexts]). */
+    private var documentText: Job? = null
+
+    /** Whether the content shows the text read from the pages (dimmed), not the note's own. */
+    private var showsPagesText = false
 
     fun setSearchKeyword(keyword: String) {
         this.searchKeyword = keyword
@@ -184,10 +194,13 @@ class BaseNoteVH(
     ) {
         updateCheck(checked, baseNote.color, selectionActive)
 
+        boundId = baseNote.id
+        documentText?.cancel()
+        documentText = null
+        showsPagesText = false
         when (baseNote.type) {
-            // (the card of a document, with its first page, comes with their tab)
-            Type.NOTE,
-            Type.DOCUMENT -> bindNote(baseNote, searchKeyword)
+            Type.NOTE -> bindNote(baseNote, searchKeyword)
+            Type.DOCUMENT -> bindDocument(baseNote, searchKeyword)
             Type.LIST -> bindList(baseNote, searchKeyword)
         }
         val (date, datePrefixResId) =
@@ -203,7 +216,13 @@ class BaseNoteVH(
             } else visibility = GONE
         }
 
-        setImages(baseNote.images, imageRoot)
+        if (baseNote.type == Type.DOCUMENT) {
+            setPages(baseNote, imageRoot)
+        } else {
+            setImages(baseNote.images, imageRoot)
+            binding.PagesCount.visibility = GONE
+            binding.PdfBadge.visibility = GONE
+        }
         setFiles(baseNote.files)
 
         binding.Title.apply {
@@ -266,6 +285,69 @@ class BaseNoteVH(
                 showSearchSnippet(snippet)
             }
         }
+    }
+
+    /**
+     * A document: its own text as a note's, else the start of the text read from its pages, dimmed
+     * (design M1). In a search, the text of the page that holds the keyword when its own doesn't.
+     */
+    private fun bindDocument(baseNote: BaseNote, keyword: String) {
+        val ownTextFound = keyword.isBlank() || baseNote.body.contains(keyword, ignoreCase = true)
+        if (baseNote.body.isNotEmpty() && ownTextFound) {
+            bindNote(baseNote, keyword)
+            return
+        }
+        binding.LinearLayout.visibility = GONE
+        binding.ListProgressLayout.visibility = GONE
+        if (baseNote.body.isNotEmpty()) bindNote(baseNote.body, baseNote.spans, false)
+        else binding.Note.visibility = GONE
+        // "Title only" cards: the text is only shown when there is no title
+        if (preferences.maxLines < 1 && baseNote.title.isNotEmpty() && keyword.isBlank()) return
+        val id = baseNote.id
+        documentText =
+            DocumentCardTexts.load(
+                binding.root.context,
+                baseNote.pages,
+                keyword,
+                keep = !baseNote.hidden,
+            ) { text ->
+                // The card shows another note since
+                if (boundId == id) showPagesText(text, keyword, baseNote)
+            }
+    }
+
+    private fun showPagesText(text: String, keyword: String, baseNote: BaseNote) {
+        binding.Note.apply {
+            val snippet = if (keyword.isBlank()) null else extractSearchSnippet(text, keyword)
+            if (snippet != null) {
+                showSearchSnippet(snippet)
+            } else {
+                this.text = text
+                maxLines = if (preferences.maxLines < 1) 1 else preferences.maxLines
+                isVisible = true
+            }
+        }
+        showsPagesText = true
+        // A document without title nor text, but with pages, is not "empty"
+        binding.Title.isVisible = baseNote.title.isNotEmpty()
+        // The content directly follows the title, otherwise it starts at the top of the card
+        binding.Note.updatePadding(top = if (binding.Title.isVisible) 4.dp else 12.dp)
+        setPagesTextColor(baseNote.color)
+    }
+
+    /** The text read from the pages is dimmed: `ink_tertiary` of Ardoise, or the note's color. */
+    private fun setPagesTextColor(color: String) {
+        if (!showsPagesText) return
+        val context = binding.root.context
+        binding.Note.setTextColor(
+            if (color == BaseNote.COLOR_DEFAULT) {
+                context.getColorFromAttr(android.R.attr.textColorTertiary)
+            } else {
+                context
+                    .getContrastFontColor(context.extractColor(color))
+                    .withAlpha(PAGES_TEXT_ALPHA)
+            }
+        )
     }
 
     private fun bindNote(body: String, spans: List<SpanRepresentation>, isTitleEmpty: Boolean) {
@@ -431,11 +513,74 @@ class BaseNoteVH(
             }
             binding.Message.imageTintList = ColorStateList.valueOf(secondaryColor)
             binding.Message.backgroundTintList = null
+            // The place of the page of a document keeps its own color
+            binding.ImageView.backgroundTintList = null
+            // The badges of a document too, the one of the PDF in the colors of danger
+            binding.PagesCount.apply {
+                setTextColor(android.graphics.Color.WHITE)
+                setCompoundDrawableTint(android.graphics.Color.WHITE)
+                backgroundTintList = null
+            }
+            binding.PdfBadge.apply {
+                setTextColor(context.getColorFromAttr(MaterialR.attr.colorOnError))
+                backgroundTintList = null
+            }
+        }
+        setPagesTextColor(color)
+    }
+
+    /**
+     * The image of a document: the top of its first page (design M1, card A), loaded off the main
+     * thread as the images of the notes are, with the number of its pages and a "PDF" badge. A
+     * hidden document's image is not kept in memory.
+     */
+    private fun setPages(baseNote: BaseNote, mediaRoot: File?) {
+        binding.apply {
+            ImageViewMore.visibility = GONE
+            Message.visibility = GONE
+            val pages = baseNote.pages
+            if (pages.isEmpty() || preferences.hideImages) {
+                ImageLayout.visibility = GONE
+                ImageView.visibility = GONE
+                PagesCount.visibility = GONE
+                PdfBadge.visibility = GONE
+                Glide.with(ImageView.context).clear(ImageView)
+                return
+            }
+            ImageLayout.visibility = VISIBLE
+            ImageView.visibility = VISIBLE
+            val count = pages.pageCount
+            PagesCount.apply {
+                text = count.toString()
+                contentDescription = getQuantityString(R.plurals.pages_count, count)
+                visibility = VISIBLE
+            }
+            PdfBadge.isVisible = pages.hasPdf
+            // Behind the page while it loads, and in its place when there is none to draw
+            ImageView.setBackgroundColor(
+                ImageView.context.getColorFromAttr(MaterialR.attr.colorSurfaceContainerHighest)
+            )
+            val file = pages.cardImage()?.let { mediaRoot?.attachmentFileOrNull(it) }
+            if (file?.exists() == true) {
+                Glide.with(ImageView.context)
+                    .load(file)
+                    .transform(TopCrop())
+                    .transition(DrawableTransitionOptions.withCrossFade())
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .skipMemoryCache(baseNote.hidden)
+                    .into(ImageView)
+            } else {
+                // A PDF (its pages are drawn in sous-étape 13), or a file not received yet
+                Glide.with(ImageView.context).clear(ImageView)
+                ImageView.setImageDrawable(null)
+            }
         }
     }
 
     private fun setImages(images: List<FileAttachment>, mediaRoot: File?) {
         binding.apply {
+            // (the background of the page of a document, maybe shown by this card before)
+            ImageView.background = null
             if (images.isNotEmpty() && !preferences.hideImages) {
                 ImageLayout.visibility = VISIBLE
                 val image = images[0]
@@ -576,6 +721,8 @@ class BaseNoteVH(
         private const val ALPHA_NOT_SELECTED = 0.6f
         private const val CHECKED_ITEM_ALPHA = 0.6f
         private const val SECONDARY_ALPHA = 0.72f
+        /** The text read from the pages of a document, on a colored card. */
+        private const val PAGES_TEXT_ALPHA = 0.55f
     }
 }
 
