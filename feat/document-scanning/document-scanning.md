@@ -59,6 +59,11 @@ Notes pour l'orchestration :
   - Vérifications sur l'app PC (dossier d'essai) à la fin de 18 (avec 17) et de 19.
   - 21 : liste de vérifications finale.
   - À tout moment, déverrouiller le Pixel 7 ou accepter une autorisation sur le téléphone.
+- **Vérifications par l'utilisateur (consigne du 2026-11-22)** : l'utilisateur ne vérifie plus à la main en cours de route ; il
+  vérifiera tout à la fin (21). Les sous-étapes qui prévoyaient une liste de vérifications (11, 13, 15, 16, 18, 19) font leurs essais
+  elles-mêmes : Pixel 7 (installation, récepteur de debug, `logcat` filtré, tests instrumentés), app PC sur un dossier d'essai
+  (`--headless`, `--control`, `:desktop:captureWindow`), Roborazzi. Elles écrivent quand même la liste numérotée dans leur fichier,
+  pour l'essai final, et ne s'arrêtent pas pour elle.
 - **Réseau instable (consigne de l'utilisateur, 2026-11-22)** : le Wi-Fi du laptop perd la plupart de ses paquets sous charge (mesuré
   en 06). Un agent qui essaie la synchro ou les sauvegardes Pixel 7 ↔ PC ne creuse pas longtemps la piste d'un bug de l'app quand un
   essai traîne ou finit sur des délais : contrôle rapide du réseau (`ping` laptop → téléphone pendant le blocage), puis le câble
