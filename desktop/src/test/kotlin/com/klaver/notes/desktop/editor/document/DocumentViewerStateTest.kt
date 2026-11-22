@@ -80,9 +80,13 @@ class DocumentViewerStateTest {
         note: Note,
         settings: SettingsStore = SettingsStore.inMemory(),
     ): DocumentViewerState =
-        DocumentViewerState({ note }, scope, exports, settings) { kind, text ->
-            synchronized(messages) { messages += kind to text }
-        }
+        DocumentViewerState(
+            { note },
+            scope,
+            exports,
+            settings,
+            message = { kind, text -> synchronized(messages) { messages += kind to text } },
+        )
 
     private fun Job?.await() = runBlocking { withTimeout(TIMEOUT) { this@await?.join() } }
 

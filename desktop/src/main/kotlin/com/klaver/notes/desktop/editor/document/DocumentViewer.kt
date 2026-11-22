@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +47,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -63,9 +66,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
@@ -74,7 +79,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -86,6 +94,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
 import com.klaver.notes.desktop.ardoise.ArdoiseButton
 import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
 import com.klaver.notes.desktop.ardoise.ArdoiseColors
@@ -95,6 +105,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
 import com.klaver.notes.desktop.ardoise.ArdoisePillShape
+import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
@@ -148,13 +159,17 @@ import com.klaver.notes.desktop.resources.action_delete_forever
 import com.klaver.notes.desktop.resources.action_reminder
 import com.klaver.notes.desktop.resources.archive
 import com.klaver.notes.desktop.resources.change_color
+import com.klaver.notes.desktop.resources.color_mode
 import com.klaver.notes.desktop.resources.copy
 import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_note_forever
+import com.klaver.notes.desktop.resources.delete_page_question
 import com.klaver.notes.desktop.resources.desktop_add_pages
 import com.klaver.notes.desktop.resources.desktop_copy_recognized_text
 import com.klaver.notes.desktop.resources.desktop_dates_and_pages
+import com.klaver.notes.desktop.resources.desktop_delete_page
+import com.klaver.notes.desktop.resources.desktop_delete_pdf_question
 import com.klaver.notes.desktop.resources.desktop_document_text
 import com.klaver.notes.desktop.resources.desktop_drop_pages_here
 import com.klaver.notes.desktop.resources.desktop_edit_pages
@@ -162,10 +177,15 @@ import com.klaver.notes.desktop.resources.desktop_export_pdf
 import com.klaver.notes.desktop.resources.desktop_fit_width
 import com.klaver.notes.desktop.resources.desktop_import_documents
 import com.klaver.notes.desktop.resources.desktop_import_documents_title
+import com.klaver.notes.desktop.resources.desktop_key_delete
+import com.klaver.notes.desktop.resources.desktop_key_enter
+import com.klaver.notes.desktop.resources.desktop_move_to_first
 import com.klaver.notes.desktop.resources.desktop_no_recognized_text
 import com.klaver.notes.desktop.resources.desktop_open_with_default_app
+import com.klaver.notes.desktop.resources.desktop_page_being_reworked
 import com.klaver.notes.desktop.resources.desktop_pages_arrive_by_sync
 import com.klaver.notes.desktop.resources.desktop_recognized_text_of_page
+import com.klaver.notes.desktop.resources.desktop_rework_page
 import com.klaver.notes.desktop.resources.desktop_save_page_image
 import com.klaver.notes.desktop.resources.desktop_save_pages_jpeg
 import com.klaver.notes.desktop.resources.desktop_scanned_pages
@@ -181,6 +201,8 @@ import com.klaver.notes.desktop.resources.pin_note
 import com.klaver.notes.desktop.resources.recognized_text_of_pages
 import com.klaver.notes.desktop.resources.redo
 import com.klaver.notes.desktop.resources.restore
+import com.klaver.notes.desktop.resources.rotate_left_description
+import com.klaver.notes.desktop.resources.rotate_right_description
 import com.klaver.notes.desktop.resources.scan_done
 import com.klaver.notes.desktop.resources.text_copied
 import com.klaver.notes.desktop.resources.unarchive
@@ -215,6 +237,12 @@ const val DOCUMENT_RECOGNIZED_TAG = "document-recognized"
 const val DOCUMENT_RECOGNIZED_TEXT_TAG = "document-recognized-text"
 const val DOCUMENT_TEXT_TAB_TAG = "document-text-tab-"
 const val DOCUMENT_EMPTY_TAG = "document-empty"
+const val DOCUMENT_ROTATE_LEFT_TAG = "document-rotate-left"
+const val DOCUMENT_ROTATE_RIGHT_TAG = "document-rotate-right"
+const val DOCUMENT_REWORK_TAG = "document-rework-page"
+const val DOCUMENT_COLOR_TAG = "document-color"
+const val DOCUMENT_DELETE_PAGE_TAG = "document-delete-page"
+const val DOCUMENT_WORKING_TAG = "document-working-"
 
 /**
  * The tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6, P7): always
@@ -279,7 +307,11 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
     val titleFocus = remember { FocusRequester() }
     val bodyFocus = remember { FocusRequester() }
     var bodyFocused by remember { mutableStateOf(false) }
+    var titleFocused by remember { mutableStateOf(false) }
     var inField by remember { mutableStateOf(false) }
+    // Where the keys of the pages (Enter, Delete) act: the tab itself, or the strip of the pages
+    var rootFocused by remember { mutableStateOf(false) }
+    var stripFocused by remember { mutableStateOf(false) }
     var colorsOpen by remember { mutableStateOf(false) }
     var labelsDialog by remember { mutableStateOf(false) }
     var remindersDialog by remember { mutableStateOf(false) }
@@ -341,6 +373,16 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
         if (event.type != KeyEventType.KeyDown) return false
         val ctrl = event.isCtrlPressed
         val shift = event.isShiftPressed
+        val pageKeys =
+            viewer.shownMode == ViewerMode.EDIT &&
+                viewer.rework == null &&
+                !bodyFocused &&
+                !titleFocused &&
+                editable
+        // Enter and Delete only there: a button focused keeps them
+        val onPages = pageKeys && (rootFocused || stripFocused)
+        // "Rework the page" open: its keys are its own (arrows, Escape, Enter)
+        if (viewer.rework != null && !ctrl) return false
         return when {
             event.key == Key.Escape ->
                 when {
@@ -373,6 +415,23 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
             }
             ctrl && shift && event.key == Key.O -> {
                 viewer.openWithDefaultApp(opener)
+                true
+            }
+            // The tools of the page chosen (P2 É), outside of the texts
+            pageKeys && ctrl && shift && event.key == Key.DirectionLeft -> {
+                viewer.selectedPage?.let { viewer.rotate(it, clockwise = false) }
+                true
+            }
+            pageKeys && ctrl && shift && event.key == Key.DirectionRight -> {
+                viewer.selectedPage?.let { viewer.rotate(it, clockwise = true) }
+                true
+            }
+            onPages && !ctrl && (event.key == Key.Enter || event.key == Key.NumPadEnter) -> {
+                viewer.selectedPage?.let(viewer::startRework)
+                true
+            }
+            onPages && !ctrl && event.key == Key.Delete -> {
+                viewer.selectedPage?.let(viewer::requestDelete)
                 true
             }
             !bodyFocused -> false
@@ -440,6 +499,7 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
             titleFocus = titleFocus,
             bodyFocus = bodyFocus,
             onBodyFocused = { bodyFocused = it },
+            onTitleFocused = { titleFocused = it },
             onLabels = { labelsDialog = true },
             onReminders = { remindersDialog = true },
             onOpenLink = ::openLink,
@@ -469,10 +529,30 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
                         .background(background)
                         .onPreviewKeyEvent(::onKey)
                         .focusRequester(rootFocus)
-                        .onFocusChanged { inField = it.hasFocus && !it.isFocused }
+                        .onFocusChanged {
+                            inField = it.hasFocus && !it.isFocused
+                            rootFocused = it.isFocused
+                        }
                         .focusable()
                         .testTag(DOCUMENT_VIEWER_TAG)
             ) {
+                val rework = viewer.rework
+                if (rework != null && viewer.shownMode == ViewerMode.EDIT) {
+                    // "Rework the page" (P3 A): in the tab, in place of the strip and the page
+                    PageReworkView(
+                        rework = rework,
+                        onCancel = {
+                            viewer.cancelRework()
+                            focus(null)
+                        },
+                        onApply = {
+                            viewer.applyRework()
+                            focus(null)
+                        },
+                        modifier = Modifier.weight(1f).background(colors.bg),
+                    )
+                    return@Column
+                }
                 CompositionLocalProvider(LocalArdoiseColors provides noteColors) {
                     val openColor = openButtonColor(background, ink)
                     when (viewer.shownMode) {
@@ -530,6 +610,7 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
                         )
                     ViewerMode.EDIT ->
                         EditBody(
+                            onStripFocused = { stripFocused = it },
                             viewer = viewer,
                             images = images,
                             fields = fields,
@@ -627,6 +708,30 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
             },
         )
     }
+    viewer.deleteRequest?.let { page ->
+        val entry = viewer.entryOf(page)
+        val pdfPages = entry?.pageCount ?: 1
+        ArdoiseConfirmationDialog(
+            title =
+                if (page.kind == NotePageKind.PDF)
+                    pluralStringResource(
+                        Res.plurals.desktop_delete_pdf_question,
+                        pdfPages,
+                        pdfPages,
+                    )
+                else stringResource(Res.string.delete_page_question),
+            confirmLabel = stringResource(Res.string.delete),
+            onConfirm = {
+                viewer.confirmDelete()
+                focus(null)
+            },
+            onCancel = {
+                viewer.dismissDelete()
+                focus(null)
+            },
+            destructive = true,
+        )
+    }
     if (confirmDeleteForever) {
         ArdoiseConfirmationDialog(
             title = stringResource(Res.string.delete_note_forever),
@@ -659,6 +764,7 @@ private class NoteFields(
     val titleFocus: FocusRequester,
     val bodyFocus: FocusRequester,
     val onBodyFocused: (Boolean) -> Unit,
+    val onTitleFocused: (Boolean) -> Unit,
     val onLabels: () -> Unit,
     val onReminders: () -> Unit,
     val onOpenLink: (StyleRun) -> Unit,
@@ -682,6 +788,13 @@ private fun datesAndPages(fields: NoteFields, pageCount: Int): String {
 
 @Composable
 private fun DocumentTitle(fields: NoteFields, style: androidx.compose.ui.text.TextStyle) {
+    Box(Modifier.onFocusChanged { fields.onTitleFocused(it.hasFocus) }) {
+        DocumentTitleField(fields, style)
+    }
+}
+
+@Composable
+private fun DocumentTitleField(fields: NoteFields, style: androidx.compose.ui.text.TextStyle) {
     TitleField(
         state = fields.state,
         ink = fields.ink,
@@ -813,9 +926,7 @@ private fun ReadBar(
 
 /**
  * The bar of the edition mode (`ebar` of the maquette): undo, redo, then the tools of the page
- * chosen, then "Add pages…", "Done" and the menu. **The tools of a page (rotate left and right,
- * crop and colour, delete: design P2 É, P3) are the sous-étape 19**: they go in [PageTools], after
- * the separator, on [DocumentViewerState.selectedPage] (greyed for a page of a PDF, P7).
+ * chosen ([PageTools]), then "Add pages…", "Done" and the menu.
  */
 @Composable
 private fun EditBar(
@@ -831,7 +942,7 @@ private fun EditBar(
 ) {
     ArdoiseToolbar {
         HistoryButtons(state, onUndo, onRedo)
-        PageTools(viewer)
+        if (editable) PageTools(viewer, windowColors, openColor)
         Spacer(Modifier.weight(1f))
         if (editable) {
             ArdoiseButton(
@@ -856,10 +967,96 @@ private fun EditBar(
 }
 
 /**
- * The place of the tools of the page chosen in the bar of the edition mode: empty until the
- * sous-étape 19 (rework of the pages: order, deletion, rotation, colour, crop with a loupe).
+ * The tools of the page chosen in the bar of the edition mode (P2 É, sous-étape 19): rotate left
+ * and right (Ctrl+Shift+← / →), "Rework the page…" (the crop of P3, Enter), the colour mode (a menu
+ * Auto, Colour, Gray, B&W) and "Delete the page" (Delete, asked first). Turning, cropping and
+ * colouring are greyed on a page of an imported PDF (D4, P7), which can only be deleted, whole.
  */
-@Composable @Suppress("UNUSED_PARAMETER") private fun PageTools(viewer: DocumentViewerState) = Unit
+@Composable
+private fun RowScope.PageTools(
+    viewer: DocumentViewerState,
+    windowColors: ArdoiseColors,
+    openColor: Color,
+) {
+    val page = viewer.selectedPage
+    val image = viewer.canRework(page)
+    var colorMenu by remember { mutableStateOf(false) }
+    ArdoiseToolbarSeparator()
+    ArdoiseToolButton(
+        NotesIcons.RotateLeft,
+        withShortcut(
+            stringResource(Res.string.rotate_left_description),
+            shortcut("←", shift = true),
+        ),
+        { page?.let { viewer.rotate(it, clockwise = false) } },
+        enabled = image,
+        modifier = Modifier.testTag(DOCUMENT_ROTATE_LEFT_TAG),
+    )
+    ArdoiseToolButton(
+        NotesIcons.RotateRight,
+        withShortcut(
+            stringResource(Res.string.rotate_right_description),
+            shortcut("→", shift = true),
+        ),
+        { page?.let { viewer.rotate(it, clockwise = true) } },
+        enabled = image,
+        modifier = Modifier.testTag(DOCUMENT_ROTATE_RIGHT_TAG),
+    )
+    ArdoiseToolButton(
+        NotesIcons.Crop,
+        withShortcut(
+            stringResource(Res.string.desktop_rework_page),
+            stringResource(Res.string.desktop_key_enter),
+        ),
+        { page?.let(viewer::startRework) },
+        enabled = image,
+        modifier = Modifier.testTag(DOCUMENT_REWORK_TAG),
+    )
+    Box {
+        ArdoiseToolButton(
+            NotesIcons.AutoFix,
+            stringResource(Res.string.color_mode),
+            { colorMenu = true },
+            enabled = image,
+            open = colorMenu,
+            openColor = openColor,
+            modifier = Modifier.testTag(DOCUMENT_COLOR_TAG),
+        )
+        if (colorMenu && page != null) {
+            val current = viewer.colorModeOf(page)
+            CompositionLocalProvider(LocalArdoiseColors provides windowColors) {
+                ArdoiseDropdownMenu(
+                    expanded = true,
+                    onDismissRequest = { colorMenu = false },
+                    groups =
+                        listOf(
+                            PageReworkState.COLOR_MODES.map { mode ->
+                                ArdoiseMenuItem(
+                                    stringResource(colorModeLabel(mode)),
+                                    {
+                                        colorMenu = false
+                                        if (mode != current) viewer.setColorMode(page, mode)
+                                    },
+                                    checked = mode == current,
+                                )
+                            }
+                        ),
+                )
+            }
+        }
+    }
+    ArdoiseToolButton(
+        NotesIcons.Delete,
+        withShortcut(
+            stringResource(Res.string.desktop_delete_page),
+            stringResource(Res.string.desktop_key_delete),
+        ),
+        { page?.let(viewer::requestDelete) },
+        enabled = page != null && viewer.canChangePages,
+        modifier = Modifier.testTag(DOCUMENT_DELETE_PAGE_TAG),
+    )
+    ArdoiseToolbarSeparator()
+}
 
 @Composable
 private fun HistoryButtons(state: NoteEditorState, onUndo: () -> Unit, onRedo: () -> Unit) {
@@ -1434,6 +1631,7 @@ private fun Modifier.drawDashedBorder(color: Color, dash: Float): Modifier =
 
 @Composable
 private fun EditBody(
+    onStripFocused: (Boolean) -> Unit,
     viewer: DocumentViewerState,
     images: DocumentPageImages?,
     fields: NoteFields,
@@ -1469,7 +1667,7 @@ private fun EditBody(
         }
         Box(Modifier.fillMaxWidth().height(ArdoiseDimens.lineWidth).background(line))
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            PageStrip(viewer, images, fields.state.note, onCopy, onSaveImage)
+            PageStrip(viewer, images, fields.state.note, onCopy, onSaveImage, onStripFocused)
             Box(Modifier.width(ArdoiseDimens.lineWidth).fillMaxHeight().background(line))
             Stage(viewer, images, Modifier.weight(1f).background(colors.surfaceHigh))
         }
@@ -1480,8 +1678,9 @@ private fun EditBody(
 
 /**
  * The strip of the pages (`.vstrip`, 104 dp): a page chosen by a click (or the arrows), its menu by
- * a right click. Grouped "PDF" / "Scanned" when the document holds an imported PDF (P7). The order
- * by dragging comes with the sous-étape 19.
+ * a right click, its place by dragging it (Alt+↑ / ↓ too; an imported PDF moves whole, Q5). Grouped
+ * "PDF" / "Scanned" when the document holds an imported PDF (P7). A page being made again shows a
+ * spinner.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -1491,14 +1690,51 @@ private fun PageStrip(
     note: Note,
     onCopy: (String) -> Unit,
     onSaveImage: (ViewerPage) -> Unit,
+    onFocused: (Boolean) -> Unit,
 ) {
     val colors = ArdoiseTheme.colors
     val pages = viewer.pages
     val groups = pages.groups()
     val grouped = groups.any { it.kind == NotePageKind.PDF }
     val scroll = rememberScrollState()
+    val working by viewer.working.collectAsState()
     var menuOf by remember { mutableStateOf<ViewerPage?>(null) }
-    Box(modifier = Modifier.width(STRIP_WIDTH).fillMaxHeight().background(colors.surface)) {
+    // Dragging a page: which one, how far, and where each page of the strip is (in the strip)
+    var dragged by remember { mutableStateOf<ViewerPage?>(null) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    val bounds = remember { mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
+    var stripOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    // A page clicked: the keys of the strip (arrows, Enter, Delete) act on it at once
+    val stripFocus = remember { FocusRequester() }
+
+    fun choose(index: Int) {
+        viewer.select(index)
+        try {
+            stripFocus.requestFocus()
+        } catch (_: IllegalStateException) {
+            // Not laid out
+        }
+    }
+
+    /** The page the one dragged would go before (`null`: after the last), from where it is now. */
+    fun dropTarget(): ViewerPage? {
+        val page = dragged ?: return null
+        val box = bounds[page.key] ?: return null
+        val center = box.center.y + dragOffset
+        return pages.firstOrNull { other ->
+            other.entryId != page.entryId && bounds[other.key]?.let { center < it.center.y } == true
+        }
+    }
+
+    val target = if (dragged != null) dropTarget() else null
+    Box(
+        modifier =
+            Modifier.width(STRIP_WIDTH)
+                .fillMaxHeight()
+                .background(colors.surface)
+                .onGloballyPositioned { stripOrigin = it.positionInWindow() }
+                .onFocusChanged { onFocused(it.hasFocus) }
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxSize()
@@ -1506,18 +1742,29 @@ private fun PageStrip(
                     .padding(vertical = ArdoiseDimens.space3, horizontal = ArdoiseDimens.space3)
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (event.key) {
-                            Key.DirectionDown -> {
+                        val page = viewer.selectedPage
+                        when {
+                            event.isAltPressed && event.key == Key.DirectionDown -> {
+                                page?.let { viewer.moveBy(it, 1) }
+                                true
+                            }
+                            event.isAltPressed && event.key == Key.DirectionUp -> {
+                                page?.let { viewer.moveBy(it, -1) }
+                                true
+                            }
+                            event.key == Key.DirectionDown -> {
                                 viewer.selectNext(1)
                                 true
                             }
-                            Key.DirectionUp -> {
+                            event.key == Key.DirectionUp -> {
                                 viewer.selectNext(-1)
                                 true
                             }
                             else -> false
                         }
                     }
+                    .focusRequester(stripFocus)
+                    .focusable()
                     .testTag(DOCUMENT_STRIP_TAG),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
@@ -1526,20 +1773,67 @@ private fun PageStrip(
                 if (grouped) StripGroupHeader(group)
                 for (page in group.pages) {
                     val index = pages.indexOf(page)
-                    Box {
+                    val isDragged = dragged?.entryId == page.entryId
+                    if (target == page) DropLine()
+                    Box(
+                        modifier =
+                            Modifier.onGloballyPositioned {
+                                    bounds[page.key] =
+                                        androidx.compose.ui.geometry.Rect(
+                                            it.positionInWindow() - stripOrigin,
+                                            it.size.toSize(),
+                                        )
+                                }
+                                .zIndex(if (isDragged) 1f else 0f)
+                                .graphicsLayer {
+                                    if (isDragged) {
+                                        translationY = dragOffset
+                                        alpha = DRAGGED_ALPHA
+                                    }
+                                }
+                    ) {
                         StripPage(
                             page = page,
                             images = images,
                             selected = index == viewer.selected,
                             pdfTag = group.kind == NotePageKind.PDF,
-                            onClick = { viewer.select(index) },
+                            working = page.entryId in working,
+                            onClick = { choose(index) },
                             modifier =
                                 Modifier.onPointerEvent(PointerEventType.Press) { event ->
-                                    if (event.buttons.isSecondaryPressed) {
-                                        viewer.select(index)
-                                        menuOf = page
+                                        if (event.buttons.isSecondaryPressed) {
+                                            viewer.select(index)
+                                            menuOf = page
+                                        }
                                     }
-                                },
+                                    .then(
+                                        if (viewer.canChangePages && pages.size > 1)
+                                            Modifier.pointerInput(page.key) {
+                                                detectDragGestures(
+                                                    onDragStart = {
+                                                        choose(index)
+                                                        dragged = page
+                                                        dragOffset = 0f
+                                                    },
+                                                    onDrag = { change, amount ->
+                                                        change.consume()
+                                                        dragOffset += amount.y
+                                                    },
+                                                    onDragEnd = {
+                                                        val drop = dropTarget()
+                                                        val moved = dragged
+                                                        dragged = null
+                                                        dragOffset = 0f
+                                                        if (moved != null) viewer.drop(moved, drop)
+                                                    },
+                                                    onDragCancel = {
+                                                        dragged = null
+                                                        dragOffset = 0f
+                                                    },
+                                                )
+                                            }
+                                        else Modifier
+                                    ),
                         )
                         StripMenu(
                             page = page,
@@ -1553,12 +1847,24 @@ private fun PageStrip(
                     }
                 }
             }
+            if (dragged != null && target == null) DropLine()
         }
         ArdoiseVerticalScrollbar(
             rememberArdoiseScrollbarAdapter(scroll),
             Modifier.align(Alignment.CenterEnd),
         )
     }
+}
+
+/** Where a page dragged in the strip goes: a line in the accent. */
+@Composable
+private fun DropLine() {
+    Box(
+        Modifier.fillMaxWidth()
+            .height(DROP_LINE)
+            .clip(ArdoisePillShape)
+            .background(ArdoiseTheme.colors.accent)
+    )
 }
 
 /** The header of a run of the strip: "PDF" (and its name) or "Scanned". */
@@ -1595,6 +1901,7 @@ private fun StripPage(
     images: DocumentPageImages?,
     selected: Boolean,
     pdfTag: Boolean,
+    working: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1619,6 +1926,7 @@ private fun StripPage(
                 } else Modifier
         ) {
             PageImage(page, images, THUMB_WIDTH)
+            if (working) WorkingSpinner(page, Modifier.align(Alignment.Center))
             if (pdfTag) {
                 Text(
                     text = stringResource(Res.string.document_pdf_badge),
@@ -1642,8 +1950,9 @@ private fun StripPage(
 }
 
 /**
- * The menu of a page of the strip (right click, P2 É): "Copy the recognized text", "Save the
- * image…" (an image page). Rotate, rework, "Move to first", delete: the sous-étape 19.
+ * The menu of a page of the strip (right click, P2 É): rotate left and right, "Rework the page…",
+ * "Copy the recognized text"; "Move to first", "Save the image…" (an image page); "Delete the
+ * page". A page of an imported PDF can't be turned nor reworked (D4).
  */
 @Composable
 private fun StripMenu(
@@ -1658,28 +1967,98 @@ private fun StripMenu(
     if (!expanded) return
     val texts = rememberPageTexts(viewer, note)
     val text = texts?.getOrNull(page.number - 1)?.trim().orEmpty()
+    val image = viewer.canRework(page)
+    val first = viewer.entryOf(page)?.id == note.pages.firstOrNull()?.id
+    fun then(action: () -> Unit): () -> Unit = {
+        onDismiss()
+        action()
+    }
     ArdoiseDropdownMenu(
         expanded = true,
         onDismissRequest = onDismiss,
         groups =
             listOf(
-                listOfNotNull(
+                listOf(
+                    ArdoiseMenuItem(
+                        withShortcut(
+                            stringResource(Res.string.rotate_left_description),
+                            shortcut("←", shift = true),
+                        ),
+                        then { viewer.rotate(page, clockwise = false) },
+                        NotesIcons.RotateLeft,
+                        enabled = image,
+                    ),
+                    ArdoiseMenuItem(
+                        withShortcut(
+                            stringResource(Res.string.rotate_right_description),
+                            shortcut("→", shift = true),
+                        ),
+                        then { viewer.rotate(page, clockwise = true) },
+                        NotesIcons.RotateRight,
+                        enabled = image,
+                    ),
+                    ArdoiseMenuItem(
+                        withShortcut(
+                            stringResource(Res.string.desktop_rework_page),
+                            stringResource(Res.string.desktop_key_enter),
+                        ),
+                        then { viewer.startRework(page) },
+                        NotesIcons.Crop,
+                        enabled = image,
+                    ),
                     ArdoiseMenuItem(
                         stringResource(Res.string.desktop_copy_recognized_text),
-                        { onCopy(text) },
+                        then { onCopy(text) },
                         ArdoiseIcons.ContentCopy,
                         enabled = text.isNotEmpty(),
+                    ),
+                ),
+                listOfNotNull(
+                    ArdoiseMenuItem(
+                        stringResource(Res.string.desktop_move_to_first),
+                        then { viewer.moveToFirst(page) },
+                        NotesIcons.VerticalAlignTop,
+                        enabled = viewer.canChangePages && !first,
                     ),
                     if (page.kind == NotePageKind.IMAGE && viewer.exports != null) {
                         ArdoiseMenuItem(
                             stringResource(Res.string.desktop_save_page_image),
-                            { onSaveImage(page) },
+                            then { onSaveImage(page) },
                             ArdoiseIcons.Download,
                         )
                     } else null,
-                )
+                ),
+                listOf(
+                    ArdoiseMenuItem(
+                        withShortcut(
+                            stringResource(Res.string.desktop_delete_page),
+                            stringResource(Res.string.desktop_key_delete),
+                        ),
+                        then { viewer.requestDelete(page) },
+                        NotesIcons.Delete,
+                        destructive = true,
+                        enabled = viewer.canChangePages,
+                    )
+                ),
             ),
     )
+}
+
+/** A spinner over a page being made again. */
+@Composable
+private fun WorkingSpinner(page: ViewerPage, modifier: Modifier = Modifier) {
+    Box(
+        modifier =
+            modifier
+                .clip(ArdoisePillShape)
+                .background(ArdoiseTheme.colors.surfaceRaised)
+                .padding(ArdoiseDimens.space1)
+                .testTag(DOCUMENT_WORKING_TAG + page.number)
+    ) {
+        ArdoiseProgressIndicator(
+            stringResource(Res.string.desktop_page_being_reworked, page.number)
+        )
+    }
 }
 
 /**
@@ -1693,6 +2072,7 @@ private fun Stage(
     modifier: Modifier = Modifier,
 ) {
     val page = viewer.selectedPage ?: return
+    val working by viewer.working.collectAsState()
     BoxWithConstraints(modifier = modifier.fillMaxHeight().testTag(DOCUMENT_STAGE_TAG)) {
         val px = with(LocalDensity.current) { (maxWidth).roundToPx() }
         val result = images?.let { rememberPageImage(it, page, px) }
@@ -1716,6 +2096,7 @@ private fun Stage(
             contentAlignment = Alignment.Center,
         ) {
             PageImage(page, images, width, Modifier.testTag(DOCUMENT_PAGE_TAG + page.number))
+            if (page.entryId in working) WorkingSpinner(page)
         }
         ZoomControl(
             shown = shown,
@@ -1869,3 +2250,5 @@ private val TEXT_ZONE_HEIGHT = 168.dp
 private val TAB_UNDERLINE = 2.dp
 private val DASH = 8.dp
 private val EMPTY_TEXT_WIDTH = 440.dp
+private val DROP_LINE = 3.dp
+private const val DRAGGED_ALPHA = 0.85f

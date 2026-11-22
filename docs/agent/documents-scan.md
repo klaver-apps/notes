@@ -28,6 +28,7 @@ cette page à jour.
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
 | 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+E, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
+| 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; un PDF importé ne se supprime qu'entier), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
 
 ## Build Android (sous-étape 02)
 
@@ -147,9 +148,10 @@ bibliothèques que rien n'appelle : la taille montera quand les écrans s'en ser
 | PC      | `org.openpnp:opencv` (jar)    | 4.9.0-0  | seul artefact JVM avec la bibliothèque native de Linux ; openpnp n'a rien publié après 4.9.0  |
 
 **Pas alignées** : aligner Android sur 4.9.0 rendrait l'app inutilisable sur les téléphones à pages de 16 Kio ; aucun artefact JVM
-4.12 n'existe pour Linux. `:scan-core` compile contre l'API Java 4.9.0 et tourne sur 4.12 côté Android (test instrumenté vert). **À
-vérifier en 19** : même rendu des filtres et de la perspective des deux côtés (risque de la spec) ; si ça diffère, comparer une
-même image traitée par les deux.
+4.12 n'existe pour Linux. `:scan-core` compile contre l'API Java 4.9.0 et tourne sur 4.12 côté Android (test instrumenté vert).
+**Vérifié en 19** : même rendu des filtres et de la perspective des deux côtés, à une tolérance définie près (mêmes tailles,
+écart moyen de 0,0001 à 0,013 sur 255 mesuré sur le Pixel 7) : voir « Retravail des pages sur le PC », « Même page sur les deux
+apps ».
 
 ### Android
 
@@ -221,6 +223,16 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 ./gradlew :desktop:test --tests '*DocumentViewerStateTest*' --tests '*DocumentTabTest*' \
   --tests '*DocumentPdfBesideTest*' --tests '*backup.DocumentExportTest*' --tests '*DocumentViewerScreenTest*'
 ./gradlew :desktop:recordRoborazziJvm --tests '*DocumentViewerScreenshotTest*'   # (verifyRoborazziJvm : vérifier)
+# Retravail des pages sur le PC (19) : recadrage commun, détection classique, même page qu'Android, outils, écran, images
+./gradlew :scan-core:test --tests '*PageDetectionTest*' --tests '*PageReworkFixturesTest*' --tests '*PageReworkTest*'
+./gradlew :desktop:test --tests 'com.klaver.notes.documentcrop.*' --tests '*DocumentReworksTest*' \
+  --tests '*PageReworkStateTest*' --tests '*DocumentPageToolsTest*' --tests '*DocumentViewerScreenTest*'
+./gradlew testDebugUnitTest --tests 'com.klaver.notes.documentcrop.*' --tests '*document.crop.*'   # les mêmes, sur Android
+./gradlew :desktop:recordRoborazziJvm --tests '*DocumentViewerScreenshotTest*'   # DocumentViewer_rework_*, _edit_tools_*…
+NOTES_RECORD_FIXTURES=1 ./gradlew :scan-core:test --tests '*PageReworkFixturesTest*'   # pages de référence, après un changement
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug installDebugAndroidTest
+adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.PageReworkDeviceTest \
+  com.klaver.notes.test/androidx.test.runner.AndroidJUnitRunner && adb -s $PIXEL7_SERIAL logcat -d -s PageReworkDevice
 ```
 
 ## Modèle des documents (sous-étape 04)
@@ -673,8 +685,11 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 > Dans le code depuis la sous-étape 11. Design : M3 B (recadrage), M4 A (revue), Q1 (pas de reprise), Q3 (les mêmes outils
 > à la fin du scan et dans l'éditeur). Code : `:scan-core` `com.klaver.notes.scancore.PageRework.kt` (`reworkPage`,
 > `detectPage`, `WHOLE_IMAGE`) ; Android `data/document/scan/` (`DocumentScanner.rework` et `detect`, `ReworkResult`,
-> `PageReworker` et `OpenCvPageReworker` dans `ScanEngine.kt`, `Rotation.kt`), `DocumentPages.reworkProcessed`,
-> `presentation/view/note/document/` (`ScanReview.kt`, `PageTools` et `PageTool` dans `DocumentPageViewer.kt`, `crop/`),
+> `PageReworker` et `OpenCvPageReworker` dans `ScanEngine.kt`), `DocumentPages.reworkProcessed`,
+> `presentation/view/note/document/` (`ScanReview.kt`, `PageTools` et `PageTool` dans `DocumentPageViewer.kt`, `crop/` : l'écran,
+> la loupe, `PageCrop` ; depuis 19, ce qui n'est pas l'écran est commun avec le PC dans `scan-core/src/crop/` : `PageFrame`,
+> `QuadEditingHandler`, `QuadCoordinateUtils`, `CropScreenState`, `Rotation`, conversions des réglages, `reworkPhoto`,
+> `awaitsProcessing`),
 > `EditDocumentActivity` (`openReview`, `closeReview`, `rotate`, `setColorMode`, `crop`, `applyCrop`, `detectPage`,
 > `closeCrop`). Repris de FairScan (en-têtes gardés, adaptations dites en tête de chaque fichier) : `CropScreen`,
 > `CropScreenState`, `QuadEditingHandler`, `QuadOverlay`, `MagnifyingGlass`, `QuadCoordinateUtils`, `Rotation`, et
@@ -743,7 +758,7 @@ Aucune (Q1) : chaque photo est une page du document dès qu'elle est prise (10).
 export JAVA_HOME=~/android-studio/jbr
 ./gradlew :scan-core:test --tests '*PageReworkTest*' --tests '*PageCaptureTest*'   # la page refaite, commune aux deux apps
 ./gradlew testDebugUnitTest --tests '*DocumentScannerTest*' --tests '*DocumentReviewTest*' \
-  --tests '*document.crop.*' --tests '*RotationTest*' --tests '*ScanReviewScreenshotTest*' \
+  --tests '*document.crop.*' --tests 'com.klaver.notes.documentcrop.*' --tests '*ScanReviewScreenshotTest*' \
   --tests '*CropScreenScreenshotTest*'
 ./gradlew recordRoborazziDebug --tests '*ScanReviewScreenshotTest*' --tests '*CropScreenScreenshotTest*'   # (verify…)
 adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
@@ -752,11 +767,15 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 
 - Tests repris de FairScan : `EditPageScreenStateTest` (les deux tests des bords tiennent de nouveau un bord, FairScan les
   avait retirés), `QuadEditingHandlerTest` (et les milieux des bords), `QuadCoordinateUtilsTest`, `MagnifyingGlassTest`
-  (placement dans le coin opposé au lieu d'au-dessus du doigt), `RotationTest`.
+  (placement dans le coin opposé au lieu d'au-dessus du doigt), `RotationTest`. Depuis 19, tous sauf `MagnifyingGlassTest` sont
+  dans `scan-core/src/cropTest/` (paquet `com.klaver.notes.documentcrop`, avec `PageFrameTest`, l'ancien `PageCropTest`) et
+  tournent dans les tests des deux apps.
 - `DocumentReviewTest` (Robolectric, un seul éditeur pour toute l'histoire : un éditeur reste en mémoire jusqu'à la fin de
   la JVM) ; les images (`ScanReviewScreenshotTest`, `CropScreenScreenshotTest`) composent les écrans seuls.
 - `rememberPageBitmap` décode tout de suite en mode inspection (`LocalInspectionMode`, aperçus et images des tests) : un
   autre fil ne finirait pas avant la capture.
+- Photos de référence (`fairscan-img01.jpg`, `fairscan-img02.jpg`) : depuis 19 dans `scan-core/src/fixtures/scan/`, assets des
+  tests instrumentés (même chemin `scan/…`) et ressources des tests de `:scan-core` et du PC.
 - `DocumentReworkInstrumentedTest` (Pixel 7, déverrouillé ; sans caméra) : OpenCV et LiteRT réels sur une photo de
   référence de FairScan (page refaite à l'identique, tournée, en N&B, « Détecter » ; environ 150 ms par page refaite,
   220 ms pour « Détecter »), puis la revue et le recadrage dans l'éditeur, une photo de référence ajoutée comme la caméra
@@ -1541,7 +1560,7 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   tels quels ; un autre format que Skia décode (GIF, BMP…) écrit en JPEG 95 ; rotation = orientation EXIF d'un JPEG
   (`jpegExifRotation`, petit lecteur sans dépendance, comme `exifRotation` d'Android), comptée depuis les pixels. Traitée par
   `processCapture` de `:scan-core` **sans masque : image entière** (pas de TFLite sur le PC ; la détection OpenCV classique et
-  le recadrage viennent en 19), haute qualité : `processed` + `settings` (`quad = null`, `autoColorMode = COLOR`, taille de
+  le recadrage sont dans « Retravailler la page », 19), haute qualité : `processed` + `settings` (`quad = null`, `autoColorMode = COLOR`, taille de
   la photo), comme la caméra d'Android quand elle ne trouve pas de cadre. OpenCV absent : page gardée telle quelle, sa taille
   lue par Skia, `settings` sans `processed` (« attend son traitement » : le téléphone la traite). Pas de texte : la page est
   « à refaire » (`text == null`, D13).
@@ -1618,14 +1637,13 @@ export JAVA_HOME=~/android-studio/jbr
   déplié, le texte lu de chaque page sous « Page N », sélectionnable, et « Copier ». Document sans page (P7) : zone en pointillés
   « Aucune page », « Glissez ici des images ou des PDF, ou » et « Importer… », puis « Les pages scannées avec le téléphone
   arrivent ici par la synchronisation. » (le dépôt de 17 marche aussi sur cet onglet).
-- **Mode édition** (P2 É, l'onglet prend l'icône `edit`) : barre annuler, rétablir | **outils de la page (19 :
-  `PageTools`, vide ici)** | « Ajouter des pages… » (sélecteur du système, `PickKind.DOCUMENTS`, puis `MainModel.addToDocument`),
+- **Mode édition** (P2 É, l'onglet prend l'icône `edit`) : barre annuler, rétablir | outils de la page (`PageTools`, faits en
+  19 : voir « Retravail des pages sur le PC ») | « Ajouter des pages… » (sélecteur du système, `PickKind.DOCUMENTS`, puis `MainModel.addToDocument`),
   « Terminé », ⋮ ; sous la barre : titre, étiquettes, « N pages · Modifié … » ; bande des pages (104 dp, groupée « PDF » /
   « Scannées » quand le document contient un PDF, étiquette « PDF » sur ses pages ; clic ou flèches pour choisir ; clic droit :
   « Copier le texte reconnu », « Enregistrer l'image… » d'une page image) ; la page en grand, entière dans la scène puis au zoom
   choisi ; zone de texte à deux onglets, « Texte du document » (par défaut, modifiable) et « Texte reconnu · page N » (lecture
-  seule, sélectionnable, bouton copier). **Point d'entrée de 19** : `PageTools` (barre), `StripMenu` (menu de la bande : pivoter,
-  retravailler, placer en premier, supprimer), le glisser dans `PageStrip`, la page choisie `DocumentViewerState.selectedPage`.
+  seule, sélectionnable, bouton copier). Outils, menu complet de la bande et glisser : 19.
 - **Raccourcis** : Ctrl+E « Exporter en PDF… » (un document n'a pas de chasse fixe), Ctrl+Maj+O « Ouvrir avec l'app par
   défaut », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+Maj+X, Ctrl+M ; Échap sort du champ.
 
@@ -1690,6 +1708,141 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 - Images `DocumentViewer_*` (13) : lecture claire et sombre, bouton d'édition déplié, texte reconnu déplié et zoom, édition
   (claire, sombre, texte reconnu d'une page de PDF), dialogue d'export clair et sombre, fenêtre étroite en lecture et en édition,
   document vide, document masqué. Les images des paramètres montrent la nouvelle section.
+
+## Retravail des pages sur le PC (sous-étape 19)
+
+> Dans le code depuis la sous-étape 19. Design : P2 É (outils de la page), P3 A (retravail dans l'onglet), D10, D25 de
+> `feat/document-scanning/design/`. Code : `desktop/…/scan/DocumentReworks.kt` (`DocumentReworks`, `ReworkResult`,
+> `ReworkPhoto`), `desktop/…/editor/document/` (`PageReworkState`, `PageReworkView.kt`, `DocumentViewerState` : `rotate`,
+> `setColorMode`, `startRework`, `applyRework`, `requestDelete`, `moveToFirst`, `drop`, `moveBy` ; `DocumentViewer.kt` :
+> `PageTools`, `StripMenu`, glisser de `PageStrip`), `desktop/…/data/DocumentPages.reworkProcessed`, commande d'essai
+> `document rework` (`ControlSocket`) ; commun avec Android : `scan-core/src/crop/` (paquet `com.klaver.notes.documentcrop`)
+> et `findPageOnPhoto` de `:scan-core` (`PageDetection.kt`).
+
+### Outils de la page (P2 É)
+
+- **Barre du mode édition** : annuler, rétablir | pivoter à gauche, à droite (Ctrl+Maj+← / →), « Retravailler la page… »
+  (Entrée), couleur (`auto_fix` : menu Auto, Couleur, Gris, N&B, le mode de la page coché), supprimer la page (Suppr) |
+  « Ajouter des pages… », « Terminé », ⋮. Pivoter, recadrer et couleur sont grisés sur une page de PDF importé (D4, P7) ; dans la
+  corbeille, aucun outil (rien ne change les pages d'un document supprimé).
+- **Menu du clic droit de la bande** (P2 É) : pivoter à gauche, à droite, « Retravailler la page… », « Copier le texte reconnu » |
+  « Placer en premier », « Enregistrer l'image… » (page image) | « Supprimer la page ». Les raccourcis sont écrits dans les
+  libellés (`desktop_key_enter`, `desktop_key_delete`).
+- **Ordre** : glisser une page dans la bande (une ligne en accent montre où elle va), ou Alt+↑ / ↓ ; un PDF importé se déplace
+  entier et rien ne va entre ses pages (Q5 : déposée avant une page d'un PDF autre que la première, elle va après le PDF). La page
+  choisie suit sa page (sélection par clé, `DocumentViewerState.selected`).
+- **Supprimer** : toujours demandé (« Supprimer cette page ? », « Supprimer le PDF et ses N pages ? » pour un PDF importé, qui
+  part entier) ; fichiers supprimés par `DocumentPages.remove` comme sur Android.
+- **Touches** : Ctrl+Maj+← / → hors du titre et du texte ; Entrée et Suppr seulement quand l'onglet lui-même ou la bande a le
+  focus (un clic sur une page de la bande l'y met) : un bouton focalisé garde Entrée.
+- Une page en cours de traitement montre une roue sur sa vignette et sur la page en grand (`DocumentReworks.working`). « Page
+  « texte à refaire » » : aucun indicateur (P7).
+
+### « Retravailler la page » (P3 A)
+
+- Dans l'onglet, à la place de la barre, de la bande et de la page du mode édition (`DocumentViewerState.rework`,
+  `PageReworkView`) : barre « × », « Retravailler la page 2 », « · original de la photo », « Annuler », « Appliquer ».
+- **Photo d'origine** sur fond sombre quel que soit le thème (couleurs sombres d'Ardoise avec l'accent de l'utilisateur :
+  `LocalArdoiseAccent`, ajouté au thème du PC), réduite à 2048 px (comme le recadrage du téléphone), décodée par OpenCV sans son
+  EXIF (`decodeOriginal`), tournée comme la page. **Cadre** en accent, poignées aux coins et au milieu des bords (comme M3 B du
+  téléphone : un bord se tire en entier ; même `QuadEditingHandler`) ; la poignée prise ou choisie est plus grosse.
+- **Loupe près du pointeur** (P3 A ; le téléphone la met dans le coin opposé au doigt) : en haut à droite du pointeur, de l'autre
+  côté quand elle sortirait de la photo (`loupeCenterNearPointer`), × 3, réticule, cadre dedans ; seulement pendant qu'une poignée
+  est tenue.
+- **Clavier** : les flèches déplacent la poignée choisie (le premier coin par défaut) d'un pixel de la photo (dix avec Maj), un
+  bord perpendiculairement à lui-même ; Échap annule, Entrée applique.
+- **Panneau de 260 dp** : Cadre (« Détecter » `document_scanner`, « Image entière »), aide, Rotation (Gauche, Droite), Couleur
+  (Auto, Couleur, Gris, N&B, chacun avec son aperçu, le choisi sur l'accent), Résultat (l'aperçu du mode choisi). Les aperçus
+  sont faits comme la page le sera (`reworkPage` en qualité basse) depuis la photo réduite à 1024 px, 150 ms après le dernier
+  changement du cadre ou de la rotation (`PageReworkState.previewsUpToDate`).
+- **« Appliquer »** ferme le retravail et refait la page si le cadre, la rotation ou la couleur a changé (`PageFrame.change`, le
+  même que le téléphone : une page sans cadre en garde aucun tant que son cadre est la photo entière). « Annuler », « × », Échap :
+  rien ne change.
+- Une page qui attend son premier traitement (photo du téléphone pas encore traitée, `awaitsProcessing`) ne s'ouvre pas :
+  « Cette page est encore en traitement » ; photo pas encore sur ce PC : message dans la scène, « Appliquer » grisé.
+
+### Une page refaite depuis sa photo, sur le PC
+
+- `DocumentReworks.rework(noteId, pageId, change)` : **toujours depuis l'original** (déchiffré en mémoire, jamais sur le disque),
+  par `reworkPhoto` (commun, `reworkPage` de `:scan-core`, haute qualité D31) ; le nouveau fichier sous un nom neuf
+  (`AttachmentStore`), puis `DocumentPages.reworkProcessed` : écrit **seulement si la page est encore celle qui a été lue**
+  (même `processed`, mêmes `settings`), sinon le fichier est supprimé et tout recommence depuis la page telle qu'elle est (reçue
+  du téléphone entre-temps), trois fois au plus. Une à la fois, dans l'ordre demandé, dans la portée de `DocumentReworks` (une
+  page demandée est faite même si l'onglet se ferme).
+- Résultats (`ReworkResult`) : `DONE`, `UNCHANGED`, `GONE` (page, document disparus, ou PDF), `NO_ORIGINAL` (« La photo de cette
+  page n'est pas encore sur ce PC… »), `PROCESSING`, `FAILED` (« La page n'a pas pu être retravaillée », journal sans contenu).
+- **Texte (D25)** : rien à poser. Le texte reste (la recherche trouve toujours la page) et la page est « à refaire » d'elle-même
+  (`needsText` : son empreinte a changé). Le téléphone la relit en fond dès qu'elle et son fichier arrivent (12) et renvoie le
+  texte. Écrites tout de suite en base, les pages suivent l'onglet par sa note (`NoteEditorState`), comme un import.
+- Ordre et suppression : `DocumentReworks.move`, `remove` (sur `DocumentPages.move`, `remove`).
+
+### Code commun avec Android (`scan-core/src/crop/`)
+
+- Ce que fait le recadrage sans son écran, compilé par `:android` et par `:desktop` sur leur Compose (comme `src/pdfbox/`) :
+  `PageFrame` (le cadre et la rotation d'une page recadrée, `change`, `toShown`, `toOriginal` ; `PageCrop` d'Android l'étend
+  avec sa photo), `QuadEditingHandler`, `QuadCoordinateUtils`, `CropScreenState`, `Rotation`, conversions des réglages
+  (`toQuad`, `toPageQuad`, `toColorMode`…), `reworkPhoto` (la page refaite depuis les octets de la photo et ses réglages),
+  `detectPageClassically`, `awaitsProcessing`. Repris de FairScan pour la plupart (en-têtes gardés), déplacés d'Android.
+- Leurs tests (`scan-core/src/cropTest/`, repris de FairScan et `PageFrameTest`) tournent dans les tests des deux apps
+  (`testDebugUnitTest` et `:desktop:test`, paquet `com.klaver.notes.documentcrop` ; assertj ajouté aux tests du PC).
+- Propre à chaque app : l'écran (`CropScreen`, `MagnifyingGlass` dans le coin opposé au doigt sur Android ; `PageReworkView`,
+  loupe près du pointeur sur le PC), la détection (segmentation LiteRT puis `detectPage` sur Android ; `findPageOnPhoto` sur le
+  PC).
+
+### « Détecter » sans modèle (D10)
+
+`findPageOnPhoto` (`:scan-core`, `PageDetection.kt`, code de Notes) : la photo réduite à 512 px, ses bords (Canny, seuils tirés de
+la médiane) ; des cadres proposés par les régions que ferment les bords, par les parties claires (Otsu) et par les parties claires
+et peu colorées (papier : saturation basse, valeur haute), chacun le contour convexe d'une région ramené à quatre coins ; gardé :
+celui dont les quatre côtés tombent le mieux sur des bords de la photo (au moins 55 % du contour), assez grand (8 % de la photo),
+le plus grand à égalité. Aucun : « Aucune page trouvée sur la photo ». Sur les deux photos de référence de FairScan, le cadre du
+Pixel 7 (LiteRT) à 0,03 près (`PageDetectionTest`, cadres relevés par `PageReworkDeviceTest`) ; sur la photo d'exemple du PC, la
+feuille. Moins sûr que le modèle sur une photo difficile (papier sur fond clair, page coupée) : le cadre reste à ajuster à la main.
+
+### Même page sur les deux apps
+
+- **Contrat** (`scan-core/src/reworkContract/`, `PageReworkContract`) : 8 pages faites depuis les deux photos de référence avec
+  des réglages donnés (cadre du téléphone, rotations, Auto, Couleur, Gris, N&B, image entière, photo seule). Pages de référence :
+  celles du PC (OpenCV 4.9.0), dans `scan-core/src/fixtures/rework/` (`rework.digest` : taille, codage, SHA-256 ; `<cas>.png` :
+  copie réduite à 320 px, sans perte), refaites à l'identique par `PageReworkFixturesTest` (`NOTES_RECORD_FIXTURES=1` : les
+  enregistrer de nouveau) et par l'app PC elle-même (`DocumentReworksTest`, mêmes octets).
+- **Tolérance** (OpenCV 4.12.0 sur Android, autres codeurs JPEG) : même codage, même taille à 1 pixel près, et sur les copies
+  réduites un écart moyen d'au plus 1,0 sur 255 et au plus 0,5 % des pixels écartés de plus de 48. Elle refuse un autre mode de
+  couleur ou un autre cadre (`PageReworkFixturesTest`).
+- **Mesuré sur le Pixel 7** (2026-11-22, `PageReworkDeviceTest`) : mêmes tailles et codages pour les 8 cas ; écart moyen 0,0000 à
+  0,0001 en JPEG, 0,008 et 0,013 en noir et blanc (PNG), aucun pixel au-delà de 48 ; à l'octet près seulement pour la photo seule
+  et `img02-auto` : les octets des JPEG diffèrent (codeurs), pas l'image.
+
+### Essais
+
+```bash
+# Une page du téléphone retravaillée par le PC, OCR refait en fond sur le téléphone, recherche des deux côtés (Pixel 7 ↔ PC)
+NOTES_E2E_DIR=/tmp/notes-essai-19 scripts/sync-e2e.sh --build appairage document-retravail
+# À la main, sur un dossier d'essai : `document rework <id> <page> left|right color=auto|color|gray|bw frame=detect|whole|<8 nombres>`
+desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai-19 --control "document rework <id> <page> frame=detect color=gray right"
+```
+
+### Tests
+
+- `PageDetectionTest` (`:scan-core`, 5) : feuille de la photo synthétique, cadres du téléphone sur les deux photos de référence,
+  rien sur une photo unie ou du bruit, pas un cadre du seul texte d'une page qui remplit la photo. Images de contrôle :
+  `scan-core/build/test-images/detection/`.
+- `PageReworkFixturesTest` (`:scan-core`, 2) et `PageReworkDeviceTest` (Pixel 7, 2) : voir « Même page sur les deux apps ».
+- `DocumentReworksTest` (PC, 8) : page tournée refaite depuis sa photo (nouveau fichier, ancien supprimé, photo gardée, texte
+  gardé et « à refaire », trouvée par la recherche), N&B en PNG puis Auto, mêmes réglages : rien ; mêmes octets que les pages de
+  référence ; page changée entre-temps refaite depuis la page reçue (les deux changements, aucun fichier en trop) ; PDF, page
+  disparue, photo absente, photo en attente ; « Détecter » et aperçus ; photo absente ; ordre et suppression avec les fichiers.
+- `PageReworkStateTest` (PC, 7) : ouverture (photo, cadre, couleur, aperçus), rotation et aperçus tournés, « Détecter » et
+  « Image entière », flèches au pixel (coin, bord), couleur et résultat, photo absente, place de la loupe.
+- `DocumentPageToolsTest` (PC, 7) : rotation et couleur (texte gardé), retravail annulé puis appliqué (cadre, rotation, N&B),
+  « Appliquer » sans changement, suppression demandée puis faite (PDF entier, rien d'autre sur une page de PDF), ordre (placer
+  en premier, dépôt dans la bande, Alt+↓, la page choisie suit), corbeille, photo absente dite.
+- `DocumentViewerScreenTest.theToolsOfThePageAndTheReworkInTheTab` (hors écran) : « Pivoter à droite », Ctrl+Maj+←, Entrée dans
+  la bande, Échap, l'outil de recadrage, « Détecter », N&B, « Appliquer », Suppr puis « Supprimer ».
+- Images : `DocumentViewer_rework_light`, `_rework_dark` (tournée, en gris), `_rework_loupe_light`, `_edit_tools_light`,
+  `_delete_pdf_light` ; les images `DocumentViewer_edit_*` et `_narrow_edit_light` montrent les outils.
+- Les tests repris de FairScan du recadrage (`scan-core/src/cropTest/`) sur les deux apps ; `PageCropTest` d'Android est devenu
+  `PageFrameTest`.
 
 ## Comportements par type (sous-étape 05)
 

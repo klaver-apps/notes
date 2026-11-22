@@ -75,6 +75,28 @@ internal constructor(
         change(noteId) { it.withProcessed(pageId, processed, settings) } == PageTextWrite.WRITTEN
 
     /**
+     * Replaces the processed file and the settings of the image page [from] worked again on this
+     * computer (sous-étape 19 of `feat/document-scanning`: crop, rotation, colour), **only if the
+     * page is still the one that was read** (same processed file, same settings), as
+     * `DocumentPages.reworkProcessed` of Android: else nothing is written and
+     * [PageTextWrite.CHANGED] is returned (changed meanwhile, by the synchronisation for instance:
+     * the caller deletes [processed] and starts again from the page as it is now). The former file
+     * is deleted; the text stays, still searched, and is to read again by the phone (D25).
+     */
+    fun reworkProcessed(
+        noteId: String,
+        from: NotePage,
+        processed: String,
+        settings: PageSettings,
+    ): PageTextWrite =
+        change(noteId) { pages ->
+            val page = pages.firstOrNull { it.id == from.id }
+            if (page == null || page.processed != from.processed || page.settings != from.settings)
+                null
+            else pages.withProcessed(from.id, processed, settings)
+        }
+
+    /**
      * Writes [text] as the text of the entry [pageId], read from the page that had the fingerprint
      * [source] (`NotePage.fingerprint`, taken when the reading started): the text taken from a PDF
      * when it is imported, on the computer. As on Android:

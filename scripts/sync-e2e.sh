@@ -23,12 +23,15 @@
 #             rend très longs (« document-20-pages » nommé sur la ligne de commande est toujours fait)
 #   scénarios (tous par défaut, dans cet ordre) :
 #     appairage creation modification suppression listes deplacement conflit simultane etiquettes
-#     pieces-jointes fichier audio documents masquees editeur ouverte sauvegarde rappels
-#     arriere-plan reouverture periodique app-tuee coupure document-20-pages notifications
+#     pieces-jointes fichier audio documents document-retravail masquees editeur ouverte sauvegarde
+#     rappels arriere-plan reouverture periodique app-tuee coupure document-20-pages notifications
 #   (documents, feat/document-scanning : un document scanné sur le téléphone et un document importé
 #   sur le PC, avec les fichiers de leurs pages et le texte lu ; une page retravaillée sur le PC,
 #   « OCR à refaire », relue par le téléphone ; des pages changées des deux côtés, appareils
-#   séparés. document-20-pages : le temps de synchro d'un document de 20 pages, dans chaque sens)
+#   séparés. document-retravail (sous-étape 19) : une page du téléphone refaite par le PC depuis sa
+#   photo (« Détecter », gris, tournée), son texte relu par l'OCR en fond du téléphone, trouvée des
+#   deux côtés ; ordre et suppression sur le PC. document-20-pages : le temps de synchro d'un document
+#   de 20 pages, dans chaque sens)
 #   (audio, sous-étape 12 : un enregistrement fait par l'app PC, son micro remplacé par un son
 #   synthétique, lu par le lecteur d'Android ; un enregistrement fait par l'encodeur du téléphone,
 #   sans micro non plus, lu par le décodeur de l'app PC)
@@ -80,7 +83,7 @@ done
 EXPLICIT=0
 [ ${#SCENARIOS[@]} -gt 0 ] && EXPLICIT=1
 [ ${#SCENARIOS[@]} -gt 0 ] || SCENARIOS=(appairage creation modification suppression listes
-    deplacement conflit simultane etiquettes pieces-jointes fichier audio documents masquees editeur
+    deplacement conflit simultane etiquettes pieces-jointes fichier audio documents document-retravail masquees editeur
     ouverte sauvegarde rappels arriere-plan reouverture periodique app-tuee coupure
     document-20-pages notifications)
 
@@ -760,6 +763,62 @@ scenario_documents() {
 
     pc "note delete $pc_doc" >/dev/null
     wait_for 15 "document supprimé sur le PC supprimé sur le téléphone" phone_lacks "$pc_doc"
+    wait_for 30 "à jour des deux côtés" both_settled
+}
+
+# Une page faite sur le téléphone retravaillée sur le PC (sous-étape 19 de feat/document-scanning) : la
+# page refaite depuis sa photo par le PC (« Détecter », gris, un quart de tour), son texte gardé et « à
+# refaire » (D25), relue en fond par le téléphone, trouvée des deux côtés ; l'ordre et la suppression
+pc_finds_not() { [ "$(pc_ok "data search $1" | jq -r --arg t "$2" 'index($t) == null')" = true ]; }
+scenario_document-retravail() {
+    step "Page du téléphone retravaillée sur le PC (OCR refait en fond sur le téléphone)"
+    phone_open
+    local made id page1 old reworked answer
+    made=$(phone document title "Quittance du téléphone" pages 1 paper true \
+        paper-text 'Quittance de loyer|Montant réglé huit cents euros|Signature du bailleur')
+    id=$(jq -r .id <<<"$made")
+    page1=$(jq -r '.pages[0]' <<<"$made")
+    wait_for 30 "document du téléphone sur le PC" pc_has "$id" '"\(.type) \(.pages | length)"' "DOCUMENT 1"
+    old=$(pc_note "$id" | jq -r '.pages[0].processed')
+    wait_for 120 "texte lu par le téléphone revenu au PC" pc_has "$id" '.pages[0].text.source' "$old"
+    wait_for 15 "trouvé par la recherche du PC" pc_finds bailleur "Quittance du téléphone"
+    wait_for 60 "fichiers de la page sur le PC, mêmes empreintes" page_files_same "$id"
+
+    # Retravaillée sur le PC, depuis sa photo, comme « Retravailler la page » de l'onglet
+    answer=$(pc_ok "document rework $id $page1 frame=detect color=gray right")
+    if [ "$(jq -r .result <<<"$answer")" = DONE ] && [ "$(jq -r .needsText <<<"$answer")" = true ] &&
+        [ "$(jq -r .rotation <<<"$answer")" = 90 ] && [ "$(jq -r .colorMode <<<"$answer")" = GRAYSCALE ]; then
+        pass "page refaite sur le PC (cadre détecté, gris, tournée), texte « à refaire »"
+    else fail "page non refaite sur le PC : $answer"; fi
+    reworked=$(jq -r .processed <<<"$answer")
+    if pc_finds bailleur "Quittance du téléphone"; then pass "ancien texte encore trouvé par la recherche du PC"; else
+        fail "le PC ne trouve plus la page par son ancien texte"; fi
+    wait_for 60 "page retravaillée arrivée sur le téléphone" phone_has "$id" '.pages[0].processed' "$reworked"
+    if phone_finds bailleur "Quittance du téléphone"; then pass "ancien texte encore trouvé par le téléphone"; else
+        echo "  (texte déjà relu par le téléphone)"; fi
+    wait_for 60 "page refaite identique des deux côtés (mêmes fichiers, mêmes empreintes)" page_files_same "$id"
+    # Remise droite (une page tournée d'un quart se lit mal) : refaite encore, depuis la photo
+    answer=$(pc_ok "document rework $id $page1 left")
+    if [ "$(jq -r .result <<<"$answer")" = DONE ] && [ "$(jq -r .rotation <<<"$answer")" = 0 ] &&
+        [ "$(jq -r .colorMode <<<"$answer")" = GRAYSCALE ]; then
+        pass "page remise droite sur le PC, toujours en gris"
+    else fail "page non remise droite : $answer"; fi
+    reworked=$(jq -r .processed <<<"$answer")
+    wait_for 60 "page remise droite arrivée sur le téléphone" phone_has "$id" '.pages[0].processed' "$reworked"
+    wait_for 180 "texte relu en fond par le téléphone sur la page refaite, revenu au PC" \
+        pc_has "$id" '.pages[0].text.source' "$reworked"
+    wait_for 10 "plus « à refaire » sur le téléphone" phone_needs_text "$id" 0 false
+    wait_for 15 "texte relu trouvé par la recherche du PC" pc_finds loyer "Quittance du téléphone"
+    wait_for 15 "texte relu trouvé par la recherche du téléphone" phone_finds loyer "Quittance du téléphone"
+
+    # Ordre et suppression sur le PC (les fonctions des outils de l'onglet)
+    local added
+    added=$(phone page-add id "$id" pages 1 | jq -r '.pages[0]')
+    wait_for 30 "page ajoutée sur le téléphone arrivée sur le PC" pc_has "$id" '.pages | length' 2
+    pc "page move $id $added 0" >/dev/null
+    wait_for 30 "page placée en premier sur le PC, de même sur le téléphone" phone_has "$id" '.pages[0].id' "$added"
+    pc "page remove $id $page1" >/dev/null
+    wait_for 30 "page supprimée sur le PC, de même sur le téléphone" phone_has "$id" '.pages | length' 1
     wait_for 30 "à jour des deux côtés" both_settled
 }
 

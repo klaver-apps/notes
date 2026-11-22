@@ -138,6 +138,12 @@ val ArdoiseSheetShape: Shape =
     )
 
 /**
+ * L'accent du thème, pour une zone qui prend les couleurs sombres quel que soit le thème (la photo
+ * du recadrage, sous-étape 19 de `feat/document-scanning`) : `ardoiseColors(true, …, accent)`.
+ */
+val LocalArdoiseAccent = staticCompositionLocalOf { DefaultArdoiseAccent }
+
+/**
  * Le thème Ardoise : couleurs (clair, sombre, contraste élevé, accent), typographie Figtree, formes
  * et calques d'état. [darkTheme] suit par défaut le thème du système.
  */
@@ -158,6 +164,7 @@ fun ArdoiseTheme(
         LocalArdoiseColors provides colors,
         LocalArdoiseTextStyles provides textStyles,
         LocalArdoiseModeTokens provides mode,
+        LocalArdoiseAccent provides accent,
     ) {
         MaterialTheme(
             colorScheme = remember(colors) { ardoiseColorScheme(colors) },

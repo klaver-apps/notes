@@ -30,7 +30,8 @@ java {
     targetCompatibility = JavaVersion.toVersion(javaTarget)
 }
 
-// Photos of reference (FairScan) and the pages made from them, shared with the instrumented tests of
+// Photos of reference (FairScan) and the pages made from them, shared with the instrumented tests
+// of
 // :android (sous-étape 19: the same page on both apps), with the contract that compares them
 kotlin.sourceSets.named("test") { kotlin.srcDir("src/reworkContract/kotlin") }
 

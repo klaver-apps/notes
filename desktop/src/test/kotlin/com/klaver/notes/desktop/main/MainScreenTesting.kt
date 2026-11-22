@@ -18,6 +18,7 @@ import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentImporter
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.settings.DesktopIntegration
 import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.desktop.settings.LocalDesktopIntegration
@@ -52,6 +53,8 @@ internal fun ComposeUiTest.showMainWindow(
     documentImporter: DocumentImporter? = null,
     /** The exports of the documents and the files of their viewer (sous-étape 18): none. */
     documentExports: DocumentExports? = null,
+    /** The pages worked again (sous-étape 19): none by default, their tools do nothing. */
+    documentReworks: DocumentReworks? = null,
     /** How files are opened with another application: never a real one. */
     fileOpener: FileOpener = NoFileOpener,
     setUp: (MainModel) -> Unit = {},
@@ -68,6 +71,7 @@ internal fun ComposeUiTest.showMainWindow(
                     settings = settings,
                     documentImporter = documentImporter,
                     documentExports = documentExports,
+                    documentReworks = documentReworks,
                 )
                 .also(setUp)
         }

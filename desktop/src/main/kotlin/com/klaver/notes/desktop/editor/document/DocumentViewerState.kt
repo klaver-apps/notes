@@ -12,25 +12,39 @@ import com.klaver.notes.desktop.attachments.FileOpener
 import com.klaver.notes.desktop.attachments.FilePicker
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.resources.Res
+import com.klaver.notes.desktop.resources.crop_no_page_found
 import com.klaver.notes.desktop.resources.desktop_export_missing_files
+import com.klaver.notes.desktop.resources.desktop_page_original_missing
 import com.klaver.notes.desktop.resources.document_exported
 import com.klaver.notes.desktop.resources.document_images_saved
 import com.klaver.notes.desktop.resources.export_failed
 import com.klaver.notes.desktop.resources.export_no_pages
 import com.klaver.notes.desktop.resources.export_unreadable_page
+import com.klaver.notes.desktop.resources.page_rework_failed
+import com.klaver.notes.desktop.resources.page_still_processing
 import com.klaver.notes.desktop.scan.DocumentExportResult
 import com.klaver.notes.desktop.scan.DocumentExports
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.scan.DocumentSettings
+import com.klaver.notes.desktop.scan.ReworkResult
 import com.klaver.notes.desktop.settings.SettingsStore
+import com.klaver.notes.documentcrop.Rotation
+import com.klaver.notes.documentcrop.awaitsProcessing
 import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.shared.model.Note
+import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PdfEntry
 import com.klaver.notes.shared.model.pdfPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
@@ -39,7 +53,7 @@ enum class ViewerMode {
     /** The pages as in a reader of PDF, the note beside them: the mode a document opens in. */
     READ,
 
-    /** The strip of the pages and the page chosen in big (its tools come in 19). */
+    /** The strip of the pages and the page chosen in big, with the tools of the page. */
     EDIT,
 }
 
@@ -148,15 +162,18 @@ class ExportRequest(quality: ScanQuality) {
 }
 
 /**
- * The state of the tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6,
- * P7) apart from its note, which is the one of the editor ([com.klaver.notes.desktop.editor
- * .NoteEditorState]: title, text, labels, saves, merge): the mode (a document always opens to
- * read), the zoom of the pages, the page chosen, the folds and tabs of the texts, the export being
- * made. It lives in the tab, out of the composition, as its editor: a tab shown again is as it was
- * left.
+ * The state of the tab of a document (sous-étapes 18 and 19 of `feat/document-scanning`, design P2,
+ * P3, P5, P6, P7) apart from its note, which is the one of the editor
+ * ([com.klaver.notes.desktop.editor .NoteEditorState]: title, text, labels, saves, merge): the mode
+ * (a document always opens to read), the zoom of the pages, the page chosen, the folds and tabs of
+ * the texts, the export being made, the tools of the pages (rotation, colour, "Rework the page" and
+ * its crop, order, deletion: sous-étape 19). It lives in the tab, out of the composition, as its
+ * editor: a tab shown again is as it was left.
  *
- * Its functions are called on the thread of the interface; the exports run in [scope] (the one of
- * the tab), off it ([DocumentExports]).
+ * Its functions are called on the thread of the interface; the exports and the pages worked again
+ * run in [scope] (the one of the tab), off it ([DocumentExports], [DocumentReworks]). The pages are
+ * written to the database at once (as an import writes them): the tab follows them through its
+ * note.
  *
  * @param note the note of the tab now (it follows what the database receives: pages added, worked
  *   on the phone)
@@ -172,6 +189,13 @@ class DocumentViewerState(
     val exports: DocumentExports? = null,
     private val settings: SettingsStore = SettingsStore.inMemory(),
     private val message: (FeedbackKind, String) -> Unit = { _, _ -> },
+    /** The identity of the note of the tab (`null` while it is not in the database). */
+    private val noteId: () -> String? = { null },
+    /**
+     * The pages worked again (sous-étape 19): rotation, colour, crop, order, deletion; `null`: none
+     * (tests of other screens), the tools do nothing.
+     */
+    val reworks: DocumentReworks? = null,
 ) {
     /** Where the pages of the reading mode are scrolled, kept while another tab is shown. */
     val readerScroll = LazyListState()
@@ -191,9 +215,22 @@ class DocumentViewerState(
 
     private var selectedIndex by mutableIntStateOf(0)
 
-    /** The page chosen in the edition mode (its index in [pages]), within the pages there are. */
+    /** The page chosen, by its key: it stays chosen when the pages move (order, sync). */
+    private var selectedKey by mutableStateOf<String?>(null)
+
+    /**
+     * The page chosen in the edition mode (its index in [pages]): the page chosen wherever it went,
+     * else (removed) the one at its place, within the pages there are.
+     */
     val selected: Int
-        get() = selectedIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+        get() {
+            val key = selectedKey
+            if (key != null) {
+                val index = pages.indexOfFirst { it.key == key }
+                if (index >= 0) return index
+            }
+            return selectedIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+        }
 
     val selectedPage: ViewerPage?
         get() = pages.getOrNull(selected)
@@ -238,6 +275,7 @@ class DocumentViewerState(
     fun select(index: Int) {
         if (pages.isEmpty()) return
         selectedIndex = index.coerceIn(0, pages.lastIndex)
+        selectedKey = pages[selectedIndex].key
     }
 
     /** The page after the one chosen ([step] 1) or before it (-1), within the pages. */
@@ -266,6 +304,168 @@ class DocumentViewerState(
     /** A click on the value of the zoom: the pages fit the width again (P2). */
     fun fitWidth() {
         zoom = null
+    }
+
+    // --- Tools of the pages (sous-étape 19, P2 É, P3) ---
+
+    /** The pages being made again (spinners), from [reworks]. */
+    val working: StateFlow<Set<String>> = reworks?.working ?: MutableStateFlow(emptySet())
+
+    /** "Rework the page" open (P3 A), in place of the strip and the page; `null` when not. */
+    var rework by mutableStateOf<PageReworkState?>(null)
+        private set
+
+    /** The page whose deletion waits for its confirmation, `null` when none does. */
+    var deleteRequest by mutableStateOf<ViewerPage?>(null)
+        private set
+
+    /** The entry of [page] in the note (an imported PDF is one entry for all its pages). */
+    fun entryOf(page: ViewerPage): NotePage? = note().pages.firstOrNull { it.id == page.entryId }
+
+    /**
+     * Whether [page] can be turned, cropped and coloured: an image page, not a page of an imported
+     * PDF (D4, P7), nor in the bin.
+     */
+    fun canRework(page: ViewerPage?): Boolean =
+        page != null &&
+            page.kind == NotePageKind.IMAGE &&
+            reworks != null &&
+            note().folder != NoteFolder.DELETED
+
+    /** Whether the pages can be moved and deleted (not in the bin). */
+    val canChangePages: Boolean
+        get() = reworks != null && note().folder != NoteFolder.DELETED
+
+    /** The colour mode of [page] (`null`: automatic). */
+    fun colorModeOf(page: ViewerPage): PageColorMode? = entryOf(page)?.settings?.colorMode
+
+    /** "Rotate left", "Rotate right" (Ctrl+Shift+← / →): made again from the photo. */
+    fun rotate(page: ViewerPage, clockwise: Boolean): Job? {
+        if (!canRework(page)) return null
+        return launchRework(page.entryId) {
+            it.copy(rotation = Rotation.fromDegrees(it.rotation).turned(clockwise).degrees)
+        }
+    }
+
+    /** The colour mode [mode] (`null`: automatic), made again from the photo. */
+    fun setColorMode(page: ViewerPage, mode: PageColorMode?): Job? {
+        if (!canRework(page)) return null
+        return launchRework(page.entryId) { it.copy(colorMode = mode) }
+    }
+
+    /** "Rework the page…" (Enter): the photo with its frame, in the tab (P3 A). */
+    fun startRework(page: ViewerPage) {
+        val reworks = reworks ?: return
+        if (!canRework(page) || rework != null) return
+        val entry = entryOf(page) ?: return
+        if (entry.awaitsProcessing) {
+            tellLater(Res.string.page_still_processing)
+            return
+        }
+        rework =
+            PageReworkState(entry, page.number, reworks, scope) {
+                tellLater(Res.string.crop_no_page_found)
+            }
+    }
+
+    /** "Cancel" (or ×, Escape) of the rework: nothing changes. */
+    fun cancelRework() {
+        rework?.close()
+        rework = null
+    }
+
+    /**
+     * "Apply": the page made again with the frame, the rotation and the colour shown, if changed.
+     */
+    fun applyRework(): Job? {
+        val open = rework ?: return null
+        val change = open.frame.change()
+        val mode = open.colorMode
+        val colorChanged = mode != open.frame.settings.colorMode
+        cancelRework()
+        if (change == null && !colorChanged) return null
+        return launchRework(open.frame.page.id) { from ->
+            val framed = change?.applyTo(from) ?: from
+            if (colorChanged) framed.copy(colorMode = mode) else framed
+        }
+    }
+
+    /** "Delete the page" (Delete key): asks first. */
+    fun requestDelete(page: ViewerPage) {
+        if (canChangePages) deleteRequest = page
+    }
+
+    fun dismissDelete() {
+        deleteRequest = null
+    }
+
+    /** The deletion confirmed: the page (or the imported PDF whole) and its files go. */
+    fun confirmDelete(): Job? {
+        val page = deleteRequest ?: return null
+        deleteRequest = null
+        val reworks = reworks ?: return null
+        val id = noteId() ?: return null
+        return scope.launch { reworks.remove(id, page.entryId) }
+    }
+
+    /** "Move to first". */
+    fun moveToFirst(page: ViewerPage): Job? = moveEntry(page, 0)
+
+    /**
+     * The page [page] dropped before the page [before] of the strip (`null`: after the last one):
+     * its entry moves there (an imported PDF moves whole, and nothing goes between its pages, Q5).
+     */
+    fun drop(page: ViewerPage, before: ViewerPage?): Job? {
+        val entries = note().pages.map { it.id }.filter { it != page.entryId }
+        val index =
+            when {
+                before == null -> entries.size
+                before.entryId == page.entryId -> return null
+                // Within a PDF: after it
+                before.pdfIndex > 0 -> entries.indexOf(before.entryId) + 1
+                else -> entries.indexOf(before.entryId)
+            }
+        if (index < 0) return null
+        return moveEntry(page, index)
+    }
+
+    /** Alt+↑ / Alt+↓: the page (its entry) one place before or after. */
+    fun moveBy(page: ViewerPage, step: Int): Job? {
+        val entries = note().pages.map { it.id }
+        val at = entries.indexOf(page.entryId)
+        if (at < 0) return null
+        return moveEntry(page, (at + step).coerceIn(0, entries.lastIndex))
+    }
+
+    private fun moveEntry(page: ViewerPage, index: Int): Job? {
+        val reworks = reworks ?: return null
+        if (!canChangePages) return null
+        val id = noteId() ?: return null
+        val at = note().pages.indexOfFirst { it.id == page.entryId }
+        if (at < 0 || at == index) return null
+        selectedKey = page.key
+        return scope.launch { reworks.move(id, page.entryId, index) }
+    }
+
+    private fun launchRework(pageId: String, change: (PageSettings) -> PageSettings): Job? {
+        val reworks = reworks ?: return null
+        val id = noteId() ?: return null
+        return scope.launch {
+            when (reworks.rework(id, pageId, change)) {
+                ReworkResult.NO_ORIGINAL -> tell(Res.string.desktop_page_original_missing)
+                ReworkResult.PROCESSING -> tell(Res.string.page_still_processing)
+                ReworkResult.FAILED -> tell(Res.string.page_rework_failed)
+                ReworkResult.DONE,
+                ReworkResult.UNCHANGED,
+                ReworkResult.GONE -> Unit
+            }
+        }
+    }
+
+    private suspend fun tell(text: StringResource) = message(FeedbackKind.TEXT, getString(text))
+
+    private fun tellLater(text: StringResource) {
+        scope.launch { tell(text) }
     }
 
     // --- Exports (P5) ---

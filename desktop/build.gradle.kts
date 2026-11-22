@@ -330,7 +330,12 @@ kotlin.sourceSets.named("main") {
 kotlin.sourceSets.named("test") {
     kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
     kotlin.srcDir("../scan-core/src/cropTest/kotlin")
+    // Les pages de référence (photos de FairScan, pages du PC comparées sur le Pixel 7) : une page
+    // retravaillée par l'app PC est celle de ces relevés (DocumentReworksTest)
+    kotlin.srcDir("../scan-core/src/reworkContract/kotlin")
 }
+
+sourceSets.named("test") { resources.srcDir("../scan-core/src/fixtures") }
 
 compose.resources {
     packageOfResClass = resourcesPackage

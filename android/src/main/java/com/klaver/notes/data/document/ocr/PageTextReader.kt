@@ -5,8 +5,8 @@ import android.util.Log
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.document.PageTexts
-import com.klaver.notes.data.document.scan.awaitsProcessing
 import com.klaver.notes.data.sync.NotesBeingEdited
+import com.klaver.notes.documentcrop.awaitsProcessing
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextContent

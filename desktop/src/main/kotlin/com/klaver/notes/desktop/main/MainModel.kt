@@ -17,6 +17,7 @@ import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentImportResult
 import com.klaver.notes.desktop.scan.DocumentImporter
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.shared.model.Note
@@ -324,6 +325,12 @@ class MainModel(
      * nothing.
      */
     val documentExports: DocumentExports? = null,
+    /**
+     * The pages of the documents worked again (sous-étape 19 of `feat/document-scanning`: rotation,
+     * colour, crop, order, deletion); `null`: none (tests of other screens), the tools of the pages
+     * do nothing.
+     */
+    val documentReworks: DocumentReworks? = null,
 ) {
     /**
      * The images of each note hidden since: what keeps thumbnails in memory forgets them
@@ -1345,8 +1352,16 @@ class MainModel(
             hiddenNotesLocked = { lock.hiddenNotesLocked.value },
             awaitUnlisted = ::awaitUnlisted,
             onEvent = ::onEditorEvent,
-            documentViewer = { note, tabScope ->
-                DocumentViewerState(note, tabScope, documentExports, settings, ::showMessage)
+            documentViewer = { note, id, tabScope ->
+                DocumentViewerState(
+                    note,
+                    tabScope,
+                    documentExports,
+                    settings,
+                    ::showMessage,
+                    noteId = id,
+                    reworks = documentReworks,
+                )
             },
         )
 

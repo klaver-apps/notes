@@ -13,6 +13,7 @@ import com.klaver.notes.data.document.imports.MIME_PDF
 import com.klaver.notes.data.document.imports.PdfReader
 import com.klaver.notes.data.document.imports.UnreadablePdfException
 import com.klaver.notes.data.model.FileAttachment
+import com.klaver.notes.documentcrop.awaitsProcessing
 import com.klaver.notes.documentcrop.withOptics
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
@@ -75,14 +76,6 @@ enum class ReworkResult {
     /** The page could not be made again (logged, without content). */
     FAILED,
 }
-
-/**
- * Whether this page waits for its processed file: a photo of the camera or an image imported (13:
- * processed as a photo, it has its settings) not processed yet. An image kept as it is, never
- * processed, has no settings.
- */
-val NotePage.awaitsProcessing: Boolean
-    get() = kind == NotePageKind.IMAGE && processed == null && settings != null && original != null
 
 /**
  * The pages taken by the camera (sous-étape 10 of `feat/document-scanning`, decision Q1 of the

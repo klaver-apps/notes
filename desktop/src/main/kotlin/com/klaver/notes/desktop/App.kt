@@ -100,6 +100,7 @@ import com.klaver.notes.desktop.resources.shown_selected_notes
 import com.klaver.notes.desktop.resources.something_went_wrong
 import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentImporter
+import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.settings.AppLanguage
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsContext
@@ -193,6 +194,7 @@ fun NotesApp(
                     settings = settings ?: SettingsStore.inMemory(),
                     documentImporter = DocumentImporter(storage),
                     documentExports = DocumentExports(storage, privateTemp),
+                    documentReworks = DocumentReworks(storage),
                 )
                 .also {
                     // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y
