@@ -212,6 +212,9 @@ Notes « feat: documents, caméra du scan sur Android (sous-étape 10) » ; Comm
    (le test prend une photo de ce qu'il y a devant le téléphone ; elle reste dans l'app, n'est jamais regardée, et les données
    de l'app sont effacées après le test). Puis `ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug`.
 
+   **Réponse de l'utilisateur (2026-11-22)** : reporter à la fin. Le test instrumenté de la caméra se lance avec l'essai final
+   (21), une fois l'accès à l'appareil photo rétabli ; 10 passe à `done` sans lui (orchestrateur).
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 1. **La caméra est par-dessus l'éditeur, dans sa fenêtre**, pas une activité à part : verrou de l'app et notes masquées
