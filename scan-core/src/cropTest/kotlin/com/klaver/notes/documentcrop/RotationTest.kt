@@ -12,16 +12,16 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.klaver.notes.data.document.scan
+package com.klaver.notes.documentcrop
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5): `app/src/test/…/domain/RotationTest.kt`, with the
 // turns added by Notes (`turned`, `quarters`).
 
-import com.klaver.notes.data.document.scan.Rotation.Companion.fromDegrees
-import com.klaver.notes.data.document.scan.Rotation.R0
-import com.klaver.notes.data.document.scan.Rotation.R180
-import com.klaver.notes.data.document.scan.Rotation.R270
-import com.klaver.notes.data.document.scan.Rotation.R90
+import com.klaver.notes.documentcrop.Rotation.Companion.fromDegrees
+import com.klaver.notes.documentcrop.Rotation.R0
+import com.klaver.notes.documentcrop.Rotation.R180
+import com.klaver.notes.documentcrop.Rotation.R270
+import com.klaver.notes.documentcrop.Rotation.R90
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.Test

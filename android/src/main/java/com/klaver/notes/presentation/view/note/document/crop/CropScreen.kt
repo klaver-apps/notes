@@ -72,7 +72,10 @@ import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
 import com.klaver.commons.compose.components.ardoise.ardoiseTopAppBarColors
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
-import com.klaver.notes.data.document.scan.Rotation
+import com.klaver.notes.documentcrop.CropScreenState
+import com.klaver.notes.documentcrop.QuadCoordinateUtils
+import com.klaver.notes.documentcrop.QuadEditingHandler
+import com.klaver.notes.documentcrop.Rotation
 import com.klaver.notes.presentation.view.note.document.PageTool
 import com.klaver.notes.presentation.view.note.document.WorkIndicator
 import kotlinx.coroutines.delay

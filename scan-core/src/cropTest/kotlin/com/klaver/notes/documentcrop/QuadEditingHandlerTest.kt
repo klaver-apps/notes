@@ -12,7 +12,7 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.klaver.notes.presentation.view.note.document.crop
+package com.klaver.notes.documentcrop
 
 // Taken from FairScan v2.4.0 (commit 1f0fce5): `app/src/test/…/ui/screens/crop/
 // QuadEditingHandlerTest.kt`, with the tests of the handles in the middle of the edges (Notes,

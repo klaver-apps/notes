@@ -24,11 +24,11 @@ import com.klaver.notes.data.document.scan.FrameAnalyzer
 import com.klaver.notes.data.document.scan.PageReworker
 import com.klaver.notes.data.document.scan.ProcessedCapture
 import com.klaver.notes.data.document.scan.ScanJournal
-import com.klaver.notes.data.document.scan.toPageQuad
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.sync.NotesBeingEdited
 import com.klaver.notes.di.scanModule
+import com.klaver.notes.documentcrop.toPageQuad
 import com.klaver.notes.presentation.view.main.DocumentSource
 import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
 import com.klaver.notes.presentation.view.note.document.scan.ScanCameraControl

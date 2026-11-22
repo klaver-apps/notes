@@ -140,15 +140,25 @@ android {
     // with its tests, the same as those of the PC, run by Robolectric and on the Pixel 7 (aliases
     // of the tests in src/pdfboxTest/, the fixtures as assets of the instrumented tests)
     sourceSets {
-        getByName("main") { kotlin.srcDir("../scan-core/src/pdfbox/kotlin") }
+        getByName("main") {
+            kotlin.srcDir("../scan-core/src/pdfbox/kotlin")
+            // The crop of a page, the same on the PC (sous-étape 19): over Compose, so compiled
+            // by each app, as the PDF
+            kotlin.srcDir("../scan-core/src/crop/kotlin")
+        }
         getByName("test") {
             kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
             kotlin.srcDir("src/pdfboxTest/kotlin")
+            kotlin.srcDir("../scan-core/src/cropTest/kotlin")
         }
         getByName("androidTest") {
             kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin")
             kotlin.srcDir("src/pdfboxTest/kotlin")
             assets.srcDir("../scan-core/src/pdfboxTest/assets")
+            // Photos of reference and pages made from them on the computer (sous-étape 19): the
+            // same pages on both apps, compared by PageReworkDeviceTest
+            kotlin.srcDir("../scan-core/src/reworkContract/kotlin")
+            assets.srcDir("../scan-core/src/fixtures")
         }
     }
 

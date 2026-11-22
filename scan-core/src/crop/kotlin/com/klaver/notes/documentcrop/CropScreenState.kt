@@ -12,7 +12,7 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.klaver.notes.presentation.view.note.document.crop
+package com.klaver.notes.documentcrop
 
 // Adapted by Notes from FairScan v2.4.0 (commit 1f0fce5): `app/…/ui/screens/crop/
 // CropScreenState.kt`, without `CropInitState` (the crop of Notes reads its photo itself); the

@@ -1,4 +1,4 @@
-package com.klaver.notes.data.document.scan
+package com.klaver.notes.documentcrop
 
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PagePoint

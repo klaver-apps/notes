@@ -13,6 +13,7 @@ import com.klaver.notes.data.document.imports.MIME_PDF
 import com.klaver.notes.data.document.imports.PdfReader
 import com.klaver.notes.data.document.imports.UnreadablePdfException
 import com.klaver.notes.data.model.FileAttachment
+import com.klaver.notes.documentcrop.withOptics
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
