@@ -12,7 +12,7 @@ The Linux app works like Notes on your phone, with a mouse and a keyboard. This 
 
 The window has three zones: the **menu** on the left, the **column of the notes** in the middle and the **editor** on the right, where each open note has its own tab.
 
-- The **menu** lists **Notes**, **Lists** and, once a note has a reminder, **Reminders**, each with its count. Under **Labels** come your labels, one line each, with their count. At the bottom are **Archived**, **Bin**, **Hidden notes** and **Settings**, then one line for each paired phone, which says in a word whether it is up to date, synchronising (with the progress of a large file), not connected or to check. A click on that line opens the **Devices** screen. The line of the screen you are on is highlighted.
+- The **menu** lists **Notes**, **Lists**, **Documents** and, once a note has a reminder, **Reminders**, each with its count. Under **Labels** come your labels, one line each, with their count. At the bottom are **Archived**, **Bin**, **Hidden notes** and **Settings**, then one line for each paired phone, which says in a word whether it is up to date, synchronising (with the progress of a large file), not connected or to check. A click on that line opens the **Devices** screen. The line of the screen you are on is highlighted.
 - Next to **Labels**, the **+** button creates a label, the pencil opens the management of the labels and the arrow folds or unfolds the list of labels (the choice is kept). A right click on a label opens its menu: **Rename**, **Hide from home**, **Edit labels** and **Delete**; the Menu key or Shift+F10 opens it when the line has the focus.
 - The **column** shows the name of the screen, the **New note** button (or **New list**, on **Lists** and on the screen of a label), the search bar, the buttons that switch between the grid and the list, and the sort order, which are kept in the settings. The card of the note open in the editor is outlined.
 - **Select notes** with a right click or Ctrl+click; Shift+click selects a range. The selection menu pins, colors, labels, archives, deletes, hides or exports the selected notes.
@@ -27,9 +27,9 @@ The window opens at 1280 × 680 pixels. When it is narrower than about 1070 pixe
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+N | New note (Ctrl+Shift+N: the other type, list or note) |
+| Ctrl+N | New note (Ctrl+Shift+N: the other type, list or note); on **Documents**, **Import…** |
 | Ctrl+F | Search |
-| Ctrl+1 / Ctrl+2 | Notes / Lists |
+| Ctrl+1 / Ctrl+2 / Ctrl+3 | Notes / Lists / Documents |
 | Ctrl+A | Select all the notes of the screen |
 | Delete | Delete the selected notes |
 | Ctrl+Z | Undo the last action (while **Undo** is shown) |
@@ -103,11 +103,24 @@ The **Attach…** button of the editor adds images, files and audio recordings. 
 
 Attachments are stored encrypted. A file you open with another application is decrypted to a private folder in memory, which is emptied when Notes stops.
 
+## Documents
+
+The documents of your phone (scanned papers, images and PDFs, see [Documents](../features/documents.mdx)) are on the computer too. The computer doesn't scan and doesn't recognize text: pages are scanned on the phone, and the phone reads the text of every page, also of a page imported or worked again on the computer, then sends it back.
+
+- **Documents** in the menu (Ctrl+3) lists them. Elsewhere (labels, archive, bin, search), documents are mixed with the notes. The search finds a document by the text of its pages. **Hidden notes** have a **Documents** tab.
+- **Import…** (Ctrl+N on this screen) makes a new document of the images and PDFs you choose, named after the first file. Images are kept as they are; a PDF is kept byte for byte, and its text is taken from it. Files dropped on the window show two zones: **New document** on the column of the documents, and **Add to** on the tab of an open document.
+- A document opens in a **tab, to read**: its pages one under the other as in a PDF reader, the zoom at the bottom right (a click on the value fits the width), and the panel of the note on the right (title, labels, text, and the **Recognized text of the pages**, folded, which you can copy).
+- **Edit pages** (the pencil at the bottom left) shows the strip of the pages and the page in large, with its tools: rotate left and right (Ctrl+Shift+← / →), **Rework the page…** (Enter), the color mode (**Auto**, **Color**, **Gray**, **B&W**) and delete (Delete). Drag a page in the strip, or press Alt+↑ / Alt+↓, to change the order. The pages of an imported PDF stay together and are only deleted as a whole; they can't be rotated or cropped. **Done** goes back to reading.
+- **Rework the page…** shows the original photo with its frame: drag its corners or edges (a magnifying glass appears next to the pointer), or move the chosen handle with the arrow keys (Shift: ten pixels). **Detect** looks for the page on the photo (without the model of the phone: check the frame), **Whole image** takes the whole photo. **Apply** makes the page again from its photo; its text is kept for the search and read again by the phone.
+- The menu **⋮** has **Export as PDF…** (Ctrl+E, with the quality and the size of the file), **Save the pages as JPEG…** and **Open with the default app** (Ctrl+Shift+O). The PDF opened with another app is written to the private folder in memory of Notes, never to the disk. The recognized text is in the PDF, so that you can search it.
+- A page that is still on its way from the phone says so; a document can't be exported until all its pages have arrived.
+
 ## Settings
 
 **Settings**, at the bottom of the menu, has the settings of the phone that make sense on a computer:
 
 - **Appearance**: theme, accent color, and the language of the app (by default, the language of your session).
+- **Documents**: the default quality of the PDF and JPEG exports of a document, and whether to ask for it at each export.
 - **Backups**: see [Backups on the Linux App](./backups.mdx).
 - **Synchronisation**: the **Devices** screen, see [Pairing and Synchronisation](./pairing-and-sync.mdx).
 - **Security**: see [Hidden Notes and App Lock](./hidden-notes.mdx).
@@ -121,3 +134,4 @@ Attachments are stored encrypted. A file you open with another application is de
 - [Rich Text Formatting](../features/rich-text.mdx): Formatting works the same on both devices
 - [Task Lists and Subtasks](../features/task-lists.mdx): The rules of the lists
 - [Labels and Organization](../features/labels.mdx): Labels, colors and pins
+- [Documents](../features/documents.mdx): Scanning, text recognition and export on the phone

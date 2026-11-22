@@ -32,6 +32,8 @@ no account, no cloud, no ads.
 
 - **Notes and checklists**: write rich text (bold, italic, strikethrough, links) or tick off items,
   with subtasks and checked items tucked away at the bottom.
+- **Documents**: scan papers with the camera, or import images and PDFs; their text is recognised
+  on the phone, offline, so that the search finds them, and they export as searchable PDFs.
 - **Stay organised**: pin, colour and label your notes, sort them, and find anything with search.
 - **Reminders**: get notified at the right time, once or on a repeating schedule.
 - **Attachments**: add pictures, files and voice recordings to your notes.
@@ -80,8 +82,10 @@ contributions are welcome: see [TRANSLATIONS](TRANSLATIONS.md) and the
 Notes is a fork of [NotallyX](https://github.com/Crustack/NotallyX) by
 [Crustack](https://github.com/Crustack), itself based on [Notally](https://github.com/OmGodse/Notally)
 by [OmGodse](https://github.com/OmGodse). It uses a modified version of
-[Fossify Commons](https://github.com/FossifyOrg/Commons). Thanks to them and to all the
-[contributors and translators](CONTRIBUTORS.md).
+[Fossify Commons](https://github.com/FossifyOrg/Commons). The scan of documents comes from
+[FairScan](https://github.com/pynicolas/FairScan) by Pierre-Yves Nicolas, and the text is read by
+[Tesseract](https://github.com/tesseract-ocr/tesseract). Thanks to them and to all the
+[contributors and translators](CONTRIBUTORS.md), where the other components are listed.
 
 Notes is free software, released under the [GNU General Public License v3.0](LICENSE.md), like the
 projects it comes from. Please don't report bugs of Notes to NotallyX: the Linux app, the

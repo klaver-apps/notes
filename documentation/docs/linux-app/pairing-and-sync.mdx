@@ -54,6 +54,7 @@ Android counts some networks as metered, for example a hotspot shared by another
 - Notes and lists, with their formatting, checked items, subtasks and folded subtasks
 - Titles, colors, pins, labels (also renamed or deleted labels), archived and deleted notes, and notes deleted for good
 - Attachments: images, files and audio recordings (each file is sent once, and a transfer cut in the middle starts again where it stopped)
+- Documents, with their pages: the original photos, the pages as they are shown, the imported PDFs and the recognized text (see [Documents](../features/documents.mdx)). A page worked again on the computer is read again by the phone, which sends its new text back
 - Reminders (see [Reminders on the Linux app](./reminders.mdx))
 - Hidden notes, which stay hidden on both devices (see [Hidden Notes and App Lock](./hidden-notes.mdx))
 
@@ -67,6 +68,7 @@ Notes merges the changes of both devices line by line, so that **nothing you typ
 - If the same line was changed on both devices, both versions are kept, one under the other (for a title: `A / B`). Remove the one you don't want.
 - If a note became a list on one device and was changed on the other, the note keeps the latest version and the other one becomes a separate copy.
 - A note deleted on one device and changed on the other comes back.
+- In a document, pages added on both devices are all kept, and so is a page deleted on one device but worked again (cropped, rotated, color changed) on the other. A page worked again on both devices is kept twice, one after the other: delete the one you don't want.
 - A note open in the editor shows the changes made on the other device within a second or so, without being closed: they are merged with what you are writing, and your cursor stays where it is. While you type, the changes received wait a moment, until what you typed is saved (about a second after you stop on the computer, a few seconds on the phone), so that the text is never changed under your fingers. When the title, the text or the items change this way, Undo starts again from there.
 - When the same note is written on both devices at the very same moment, a line can come out twice. Nothing is lost: remove the copy.
 

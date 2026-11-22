@@ -7,6 +7,10 @@ le code de [FairScan](https://github.com/pynicolas/FairScan) v2.4.0 (commit `1f0
 sous-étape : `feat/document-scanning/document-scanning.md` et `feat/document-scanning/document-scanning/`. Chaque sous-étape met
 cette page à jour.
 
+La page suit l'ordre des sous-étapes, pas celui des sujets : build et module d'images (02, 03), modèle (04), écrans d'Android
+(08 à 16), synchro (06) et sauvegardes (07), PC (17 à 19), comportements par type (05, tableau de fin), crédits (20). Pour un
+sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit le code, les choix, les tests et les commandes.
+
 ## État
 
 | Sous-étape | Ce qui existe                                                                                                       |
@@ -29,6 +33,7 @@ cette page à jour.
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
 | 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+E, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
 | 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; un PDF importé ne se supprime qu'entier), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
+| 20 Crédits | Crédits de FairScan et licences dans `README.md` et `CONTRIBUTORS.md`, page Documents du site (`documentation/docs/features/documents.mdx`) et pages de l'app Linux à jour ; en-têtes de FairScan vérifiés. Pas d'écran « À propos » ni de licences : aucune des deux apps n'en a (voir « Crédits et licences »). |
 
 ## Build Android (sous-étape 02)
 
@@ -80,7 +85,7 @@ Autres réglages pour ces bibliothèques :
   namespace (`org.tensorflow.lite.support`) et la fusion des manifestes les refuse sinon (même réglage que FairScan).
 - `android/proguard-rules.pro` : règles de FairScan (`-dontwarn` de JPEG 2000 et Bouncy Castle pour `pdfbox-android`, `-keep` du
   support de LiteRT) ; celle d'OpenCV (`-keep class org.opencv.core.** { *; }`, de FairScan) depuis 03.
-- Pas de DataStore ni d'`aboutlibraries` (préférences par `NotesPreferences` ; crédits en 20). OpenCV : voir « Module de traitement
+- Pas de DataStore ni d'`aboutlibraries` (préférences par `NotesPreferences` ; crédits : voir « Crédits et licences »). OpenCV : voir « Module de traitement
   d'images ».
 
 ### Fichiers embarqués, téléchargés au build (D30)
@@ -100,7 +105,7 @@ chaque variante (`addGeneratedSourceDirectory`, sortie `android/build/generated/
   worktrees, il survit à `clean` ; le réseau ne sert qu'au premier build. Un build `--offline` sans le fichier en cache échoue avec
   un message clair. Pour forcer un nouveau téléchargement : effacer ce dossier.
 - Changer de version : nouvelle URL et nouvelle empreinte dans la tâche (le cache étant rangé par empreinte, l'ancien fichier n'est
-  jamais relu). Le modèle (GPL-3.0, comme Notes) et les langues (Apache-2.0) sont à citer dans les crédits (20).
+  jamais relu). Le modèle (GPL-3.0, comme Notes) et les langues (Apache-2.0) sont cités dans les crédits (`CONTRIBUTORS.md`).
 - Le modèle est rangé **sans compression** dans l'APK (règle par défaut d'AGP pour `.tflite`) : `FileUtil.loadMappedFile` peut le
   lire en mémoire projetée. Les `.traineddata` sont compressés ; Tesseract lit des fichiers : les copier hors des assets (12).
 
@@ -167,7 +172,7 @@ apps ».
 - `desktop/src/main/kotlin/com/klaver/notes/desktop/scan/OpenCvNative.kt` : `OpenCvNative.load()` charge une fois
   `System.load(<fichier>)` depuis la propriété système `notes.opencv.library`, et refuse un fichier absent ou du dossier temporaire
   (`java.io.tmpdir`, `/tmp`). **Jamais `nu.pattern.OpenCV.loadLocally()`** (extraction dans `/tmp` à chaque lancement). Chargée au
-  premier usage seulement (65 Mo) : rien ne l'appelle encore (19).
+  premier usage seulement (65 Mo), par l'import (17), le PDF et les exports (18) et le retravail des pages (19).
 - Lancement par Gradle : `:desktop:extractOpenCvNative` sort `nu/pattern/opencv/linux/x86_64/libopencv_java490.so` du jar vers
   `desktop/build/native/` ; `run`, `launcher`, `captureWindow` et `test` reçoivent `-Dnotes.opencv.library=<ce fichier>`.
 - Paquet : `packageInput` copie le jar d'openpnp **sans** `nu/pattern/opencv/` (370 Ko au lieu de 110 Mo) et met la bibliothèque
@@ -381,7 +386,7 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 - **Écrans** : sur Android, l'onglet, la carte (08) et l'éditeur (09) sont faits ; sur le PC, l'entrée, la colonne, la carte et
   l'import (17), puis la visionneuse d'un document dans son onglet (18 : « Visionneuse et export sur le PC ») ; son
   enregistrement garde son type et ses pages (`NoteEditorState` copie la note), un dépôt de fichiers sur son onglet les ajoute à
-  ses pages, pas en pièces jointes. Le retravail des pages sur le PC vient en 19. Jamais de conversion (D27 :
+  ses pages, pas en pièces jointes. Le retravail des pages sur le PC est fait en 19 (« Retravail des pages sur le PC »). Jamais de conversion (D27 :
   `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, les menus ne le
   proposent pas, et un éditeur garde le type de la note qu'il a lue : `NoteModel.setState`, voir « Éditeur de document sur
   Android »).
@@ -1880,3 +1885,42 @@ reste), `SyncDebugReceiver` (`open`). PC (18) : tous passent par `MainModel.open
 rappel via `App.kt`, commande `--control`, liens entre notes `note://<id>/DOCUMENT`), qui ouvre un onglet ; l'onglet d'un document
 a sa visionneuse (`EditorTab.viewer`, faite par `EditorTabs` pour une note de type `DOCUMENT`), que `EditorPane` montre à la
 place de `NoteEditor`.
+
+## Crédits et licences (sous-étape 20)
+
+> D20. Crédits dans `README.md` (« Credits and license » : FairScan, Tesseract), `CONTRIBUTORS.md` (« Documents and scan » :
+> code repris, commit de départ, modèle, langues, police, bibliothèques et leurs licences) et la page Documents du site
+> (`documentation/docs/features/documents.mdx`, « Credits »).
+
+- **Pas d'écran « À propos » ni de licences** : ni Android (retirés de Notes en `4c1a0f98`, et de Commons en `a0bc786f1`,
+  choix de l'utilisateur pour toutes ses apps) ni le PC n'en ont. D20 en demandait ; question posée à l'utilisateur en 20
+  (`feat/document-scanning/document-scanning/20-credits-documentation.md`). Tant qu'elle n'a pas de réponse, les crédits sont
+  dans les fichiers ci-dessus seulement.
+- **En-têtes** : chaque fichier repris de FairScan commence par son en-tête (« Copyright 2025-2026 The FairScan authors », GPL
+  v3), que `ktfmt` laisse. Un fichier de Notes ne prend jamais cet en-tête s'il n'est pas repris (un fichier qui n'appelle que
+  l'API de `org.fairscan.imageprocessing` est de Notes). Fichiers repris (47 au 2026-11-22) : `scan-core/src/main/…/org/fairscan/`
+  et ses tests, `scan-core/src/crop/` et `cropTest/` (sauf `PageFrame`, `PageReworks`, `PageSettingsConversions`,
+  `PageFrameTest`, de Notes), `PageCapture`, `PageRework`, `pdf/` de `scan-core` et `PdfPageSizeTest`, `DocumentPdfWriter`, et
+  sur Android `ocr/` (`OcrLanguageCatalog`, `OcrLanguageDownloader`, `OcrLanguages`, `TesseractTextRecognizer`),
+  `ImageSegmentation`, `crop/` (sauf `PageCrop`, de Notes) et `scan/` de `presentation/view/note/document/`,
+  `MagnifyingGlassTest`.
+- **Fichiers non Kotlin repris** : `TesseractGlyphLessFont.ttf` (Tesseract, Apache-2.0, identique à celui de FairScan) et les
+  deux photos de référence réduites (`scan-core/src/fixtures/scan/fairscan-img0{1,2}.jpg`), cités dans `CONTRIBUTORS.md`.
+- **Une dépendance de plus** pour les documents : l'ajouter au tableau « Libraries » de `CONTRIBUTORS.md` (et à la page Documents
+  du site si l'utilisateur la voit), avec sa licence (lue dans son POM :
+  `~/.gradle/caches/modules-2/files-2.1/<groupe>/…/*.pom`, ou son dépôt).
+
+Vérifier les en-têtes (dépôt de FairScan v2.4.0 dans `../not-our-apps/FairScan`) :
+
+```bash
+# 1. Les fichiers qui ont l'en-tête (47 au 2026-11-22), et ceux où il n'est pas en tête du fichier (aucun)
+git ls-files '*.kt' | xargs grep -l 'The FairScan authors' | while read f; do head -3 "$f" | grep -q 'FairScan authors' || echo "pas en tête : $f"; done
+# 2. Un fichier qui porte le nom d'un fichier de FairScan sans en avoir l'en-tête. Au 2026-11-22 : Color.kt, Type.kt,
+#    MainActivity.kt, SettingsViewModel.kt, SettingsScreen.kt (PC), OcrLanguagesScreen.kt : du code de Notes au même nom
+#    (OcrLanguagesScreen : écran M7 A écrit en 16, 7 lignes en commun avec celui de FairScan)
+find ../not-our-apps/FairScan -name '*.kt' -not -path '*/build/*' -printf '%f\n' | sort -u > /tmp/fairscan-names.txt
+git ls-files '*.kt' | while read f; do grep -qx "$(basename "$f")" /tmp/fairscan-names.txt && ! head -3 "$f" | grep -q 'FairScan authors' && echo "$f"; done
+```
+
+Une troisième vérification a été faite en 20 : les lignes de plus de 30 caractères communes avec le code de FairScan, pour chaque
+fichier sans en-tête ; aucun n'en a plus de 8, toutes des lignes ordinaires de Compose (modificateurs, imports exclus).
