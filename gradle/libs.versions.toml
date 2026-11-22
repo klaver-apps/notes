@@ -72,6 +72,9 @@ camerax = "1.6.2"
 litert = "1.4.1"
 # PDF (fabrication et lecture des PDF), sans Bouncy Castle (exclu à l'usage, comme FairScan)
 pdfboxAndroid = "2.0.27.0"
+# PDF des documents sur le PC (sous-étape 14) : Apache PDFBox de la même branche 2.0 que pdfbox-android,
+# pour que le même code (scan-core/src/pdfbox/) compile sur les deux
+pdfbox = "2.0.37"
 # Tesseract (OCR), variante OpenMP
 tesseract4android = "4.9.0"
 # Glisser des pages et zoom (Compose)
@@ -109,6 +112,7 @@ litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "
 litert-support = { group = "com.google.ai.edge.litert", name = "litert-support", version.ref = "litert" }
 litert-metadata = { group = "com.google.ai.edge.litert", name = "litert-metadata", version.ref = "litert" }
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
+pdfbox = { group = "org.apache.pdfbox", name = "pdfbox", version.ref = "pdfbox" }
 tesseract4android = { group = "cz.adaptech.tesseract4android", name = "tesseract4android-openmp", version.ref = "tesseract4android" }
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 zoomable = { group = "net.engawapg.lib", name = "zoomable", version.ref = "zoomable" }

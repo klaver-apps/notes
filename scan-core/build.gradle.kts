@@ -9,6 +9,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // OpenCV : ce module compile contre le jar d'openpnp (API Java et bibliothèques natives de tous les
 // systèmes). :android l'exclut et prend OpenCV Android ; :desktop le garde et charge la native de
 // Linux depuis un fichier (OpenCvNative), jamais extraite dans /tmp.
+//
+// PDF d'un document (sous-étape 14) : src/pdfbox/ (l'écrivain) et src/pdfboxTest/ (ses tests, ses
+// fixtures) ne sont pas compilés ici : :android les compile sur pdfbox-android, :desktop sur Apache
+// PDFBox (alias des classes de PDFBox dans chaque app, documentpdf/PdfBoxLibrary.kt). Ce qui ne
+// dépend pas de PDFBox (images, tailles, couche de texte) est ici, dans
+// com.klaver.notes.scancore.pdf.
 plugins {
     id("java-library")
     id("org.jetbrains.kotlin.jvm")

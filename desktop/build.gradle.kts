@@ -47,6 +47,9 @@ dependencies {
     // Traitement d'images des documents (feat/document-scanning, sous-étape 03), avec OpenCV JVM
     // (jar d'openpnp) ; la bibliothèque native est chargée par OpenCvNative, jamais depuis /tmp
     implementation(project(":scan-core"))
+    // PDF des documents (sous-étape 14) : Apache PDFBox 2.0, sous le même code qu'Android
+    // (scan-core/src/pdfbox/, alias dans documentpdf/PdfBoxLibrary.kt)
+    implementation(libs.pdfbox)
 
     testImplementation(libs.junit)
     testImplementation(libs.compose.desktop.ui.test.junit4)
@@ -312,6 +315,12 @@ val generateArdoise =
     }
 
 kotlin.sourceSets.named("main") { kotlin.srcDir(files(ardoiseKotlinDir).builtBy(generateArdoise)) }
+
+// PDF d'un document (feat/document-scanning, sous-étape 14) : le même code et les mêmes tests
+// qu'Android, compilés ici sur Apache PDFBox
+kotlin.sourceSets.named("main") { kotlin.srcDir("../scan-core/src/pdfbox/kotlin") }
+
+kotlin.sourceSets.named("test") { kotlin.srcDir("../scan-core/src/pdfboxTest/kotlin") }
 
 compose.resources {
     packageOfResClass = resourcesPackage
