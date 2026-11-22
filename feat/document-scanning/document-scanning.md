@@ -117,7 +117,9 @@ Notes pour l'orchestration :
   - Relevés par 21 : par `am instrument` (sans effacer l'app), les tests qui héritent de `UiTestBase` (`DataSchemaMigrationsTest`…)
     changent la vraie base et les vrais réglages : `DataSchemaMigrationsTest` a chiffré la base du Pixel 7 et activé le verrou
     biométrique (Q1 de 21). Les tests de `com.klaver.notes.scan` laissent des notes dans la vraie base (« Essai revue », « Essai
-    OCR ») : à faire ranger (22).
+    OCR ») : à faire ranger (22). Défaut de 06 trouvé par l'essai de D15 et corrigé (test rouge d'abord) : un `hello` au
+    format 2 n'écrit pas `version` ni `readableSince` (valeurs par défaut de son app), la nouvelle app y lisait les siennes et
+    son écran ne disait pas « mettez à jour » (`SyncFormat.decode`, à relire en 22).
 
 ## Objectif et critères d'acceptation globaux
 

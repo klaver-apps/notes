@@ -81,6 +81,119 @@ Le sous-agent s'arrête avec cette liste. L'orchestrateur la présente et repren
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+### Deuxième passage (2026-11-22, 22 h 50) : après la remise à neuf
+
+**Q1 répondue** : l'utilisateur a lancé lui-même `adb -s $PIXEL7_SERIAL shell pm clear com.klaver.notes` (« Success »).
+
+**État du téléphone vérifié sans capture** :
+- écran allumé et déverrouillé (`dumpsys power` : `Awake` ; `dumpsys trust` : `deviceLocked=0`) ;
+- Wi-Fi du laptop (`wlan0` en 192.0.2.30, laptop en 192.0.2.10) ;
+- **accès à l'appareil photo toujours coupé** (`dumpsys sensor_privacy` : capteur 2, `state_type=1`) : geste encore à faire
+  (point A de la liste).
+
+**Données remises** : `avant-21.zip` restaurée par le récepteur de debug (`backup-restore` : 8 notes ajoutées). Les deux
+« Migration Test Note », « Essai revue » et « Essai OCR » sont supprimées. Restent les quatre documents d'essai (« Essai13-image »
+1 entrée, « Essai13-mixte » 3, « Export essai 15 » 4, « Export essai 15b » 3). La base est de nouveau en clair (`SQLite format 3`),
+`dataSchemaId = 3`, sans verrou biométrique.
+
+**`scripts/backup-e2e.sh` : « Tout passe. »** (28 s, 21 vérifications, app PC d'essai sans fenêtre ni réseau, dossier effacé
+ensuite). Le téléphone retrouve ses 4 documents.
+
+**`scripts/backup-e2e.sh --reset-phone` : refusé par le garde-fou de l'environnement** (il fait `pm clear` sur le Pixel 7).
+Pas contourné : voir Q2. Ses parties (téléphone remis à neuf, jeu du PC avec mot de passe, aller-retour) ont passé en 07, et le
+code des sauvegardes n'a pas changé depuis.
+
+**Réseau ce soir : pas sain** (l'utilisateur signale aussi des lenteurs du réseau local).
+- Au repos : `ping` laptop → téléphone sans perte (20 sur 20).
+- Trois envois bruts de 88 Mo par `nc` (le téléphone écoute), avec un `ping` en parallèle :
+  - 1 : 3,3 s, sans perte ;
+  - 2 : 50,8 s, 48 % de `ping` perdus ;
+  - 3 : 12,0 s, 43 % perdus.
+- **La mesure des 20 pages en Wi-Fi n'est donc pas refaite** : elle reste « à refaire sur un réseau sain ». C'est la mesure par
+  le câble qui est donnée.
+
+**`scripts/sync-e2e.sh appairage documents document-retravail`, en Wi-Fi** :
+- Premier essai : l'appairage échoue (`SocketTimeoutException` vers 192.0.2.10:47231), alors que le port répond juste après à
+  un `nc` du téléphone.
+- Deuxième essai : **35 vérifications réussies, 8 en échec, toutes sur des délais dépassés** (fichiers des pages, recherches,
+  document du PC sur le téléphone). Pendant le blocage, `ping` laptop → téléphone perd 80 % des paquets (12 sur 15) : c'est le
+  réseau, pas l'app (consigne de la spec).
+- Le scénario `document-retravail` passe en entier, ensuite.
+
+Le câble a donc été pris, voir plus bas.
+
+**`NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb` (suite complète, par le câble) : 148 vérifications réussies, 0 en échec**,
+en 7 min 17 s. Les 27 scénarios y sont, dont `documents` et `document-retravail` (40 vérifications à eux deux) et
+`document-20-pages`. Mesure du document de 20 pages, par le câble (88 Mo) :
+
+```text
+  document fait sur le téléphone en 25.7 s (20 photos de 3500000 octets, 20 pages de 900000 octets, 20 textes)
+  ok    document de 20 pages du téléphone entier sur le PC (12 s)
+  MESURE téléphone → PC : 37.7 s, création comprise
+  ok    ses 60 fichiers sur le PC, mêmes empreintes (29 s)
+  ok    document de 20 pages du PC entier sur le téléphone (9 s)
+  MESURE PC → téléphone : 9.1 s
+  ok    ses 40 fichiers sur le téléphone, mêmes empreintes (21 s)
+```
+
+Soit 12 s de synchro téléphone → PC et 9 s PC → téléphone, comme en 06 (8 s et 15 s). **La mesure en Wi-Fi reste à refaire sur
+un réseau sain.** À la fin, le téléphone a ses 4 documents et n'a plus d'appareil appairé.
+
+**D15, ancienne app PC qui refuse : défaut trouvé, puis corrigé, et l'essai passe.** Fait par le câble (`d15.sh`, `adb reverse`
+sur 47231, `--no-discovery`), à cause du Wi-Fi.
+
+- **Premier essai, sur le code de `58ae378c`** : appairage réussi.
+  - L'ancienne app PC refuse bien : `problem = UPDATE_THIS_APP`, journal « Synchronisation impossible avec « Pixel 7 » :
+    UPDATE_THIS_APP ».
+  - Rien ne passe : les notes du téléphone ne sont pas sur le PC, celle du PC n'est pas sur le téléphone.
+  - Mais **le téléphone ne dit rien** : `problem = null` pendant 150 s, et un nouvel essai toutes les 5 s, au lieu d'espacer
+    jusqu'à 2 min. Sa trace (`NotesSyncTrace`) montre qu'il reçoit le `hello` du PC et continue la session (`> labels`).
+- **Cause** : une app n'écrit aucune valeur par défaut (`encodeDefaults = false`). Or les valeurs par défaut de
+  `SyncHello.version` et `readableSince` sont `SyncFormat.VERSION` et `READABLE_SINCE`, c'est-à-dire le format de l'app qui
+  écrit.
+  - L'app au format 2 (`49a77072`, vérifié dans son code) laisse donc les deux de côté : son `hello` ne dit sa version que par
+    `"format":2,"since":1`.
+  - La nouvelle app lisait à la place ses propres valeurs par défaut, 3 et 3, et `SyncFormat.compatible` disait oui.
+  - Les tests de 06 ne le voyaient pas : leur `hello` de l'app d'avant (`helloOfVersion`, et le texte de
+    `whatTheVersionsOfBeforeWroteIsStillRead`) écrivait `"version":2,"readableSince":1`, ce que l'app d'avant ne fait pas.
+  - Même défaut dans l'autre sens : un PC à jour face à un téléphone d'avant ne l'aurait pas dit non plus (code commun).
+- **Tests d'abord, rouges sur le code d'avant** (`./gradlew :shared:jvmTest --tests '*SyncFormatTest*' --tests
+  '*SyncDocumentsTest*'`) :
+  - `SyncFormatTest.theHelloOfAnAppOfBeforeTellsItsVersionAsThatAppWritesIt` (`expected:<2> but was:<3>`) : le texte d'un
+    `hello` au format 2 et au format 1, tel que ces apps l'écrivent ;
+  - `SyncDocumentsTest.aDeviceOfBeforeTheDocumentsIsRefusedWithTheHelloThatAppReallyWrites`
+    (`expected:<UPDATE_OTHER_APP> but was:<null>`) : la session du téléphone avec ce `hello`.
+- **Correction** (`SyncFormat.decode`, quelques lignes) : quand un `hello` ne les écrit pas, `version` et `readableSince` se
+  lisent dans `format` et `since`. Écrits, ils sont gardés.
+  - Une première version les prenait toujours dans l'enveloppe. Deux tests existants sont alors tombés
+    (`SyncFormatTest.messageOfANewerVersionThatThisOneWouldGetWrongIsRefused`,
+    `SyncSessionTest.deviceOfAVersionThatCanNotBeReadIsRefused`) : un `hello` peut être lisible par des apps plus anciennes
+    que le reste des messages de son auteur.
+  - Les tests de `sync` de `:shared` sont ensuite verts (les deux nouveaux compris), puis la commande complète (plus bas).
+  - Documenté dans `docs/agent/synchronisation.md` (« Refus “mettez à jour l'app” »).
+- **Deuxième essai, app du téléphone et lanceur du PC reconstruits avec la correction** :
+
+  ```text
+  after 2 s: phone sees 'UPDATE_OTHER_APP', old PC sees 'UPDATE_THIS_APP'
+  30 s later: phone 'UPDATE_OTHER_APP', PC 'UPDATE_THIS_APP'
+  PC has the phone note? error: unknown note      (rien n'est passé)
+  phone has the PC note? 0
+  == The PC app updated (new launcher, same data folder)
+  after 34 s: PC upToDate true, phone upToDate true, problem phone 'null', PC 'null'
+  phone document on the PC: {"title":"Document D15","type":"DOCUMENT","pages":2}
+  PC note on the phone: [{"title":"Note du PC d avant D15","body":"écrite sur l ancienne app PC"}]
+  ```
+
+  Les deux écrans « Appareils » disent donc « mettez à jour » (`sync_update_other_device` sur le téléphone,
+  `sync_update_this_device` sur le PC). Rien ne se perd. Une fois l'app PC mise à jour sur le même dossier, tout passe, document
+  et pages compris. Ensuite : PC oublié du téléphone, notes d'essai supprimées, dossier effacé.
+
+**Données de la liste** (`prepare.sh` dans le dossier de travail de l'agent) :
+- dossier d'essai du PC `/tmp/notes-essai-21`, avec `--sample-data`, appairé au Pixel 7 en Wi-Fi (adresse 192.0.2.10, port
+  47231), puis l'app arrêtée ;
+- « Bail essai 09 » fait sur le téléphone, synchronisé : 28 notes de chaque côté ;
+- app debug de la correction installée sur le Pixel 7.
+
 ### Premier passage (2026-11-22 au soir) : arrêté sur Q1, Notes du Pixel 7 à remettre à neuf
 
 **Statut** : `ongoing`. Fait : la commande « Tout vérifier », les tests instrumentés des documents, l'ancienne app PC construite,
@@ -182,16 +295,17 @@ avec le Commons d'aujourd'hui (pas besoin d'un worktree de Commons). L'app déma
 
 ### Liste de vérifications finale (pour l'utilisateur)
 
-**Brouillon : à faire seulement quand l'agent l'aura redonnée, à la reprise** (après Q1, les essais automatiques et la
-préparation des données). Rassemble les listes de 09 à 19 (sans doublons, mises à jour de ce qui a changé depuis : par exemple « Arrive dans une
+**Liste définitive (deuxième passage)**. Les essais automatiques sont faits et les données sont prêtes. Elle rassemble les listes de 09 à 19 (sans doublons, mises à jour de ce qui a changé depuis : par exemple « Arrive dans une
 prochaine version » n'existe plus) et les sept points demandés par ce fichier. Le Pixel 7 et la session du PC sont en
 anglais : les libellés sont donnés tels que l'app les affiche. Pour chaque point : l'action, puis « → » le résultat attendu.
 
 **Avant de commencer**
 
 - **A. Pixel 7 : rétablir l'accès à l'appareil photo** (réglages rapides › « Camera access », ou Settings › Security &
-  privacy › Privacy › « Camera access »), puis laisser le téléphone déverrouillé, branché, sur le Wi-Fi du laptop. Le dire à
-  l'orchestrateur : le test instrumenté de la caméra (`DocumentScanInstrumentedTest`) sera lancé par l'agent à la reprise.
+  privacy › Privacy › « Camera access ») : **toujours coupé** au deuxième passage (`dumpsys sensor_privacy`). Laisser le
+  téléphone déverrouillé, branché, sur le Wi-Fi du laptop. Le dire à l'orchestrateur : l'agent lancera à la reprise le test
+  instrumenté de la caméra (`DocumentScanInstrumentedTest`). Ce test prend une photo de ce qui est devant le téléphone : elle
+  reste dans l'app et n'est jamais regardée.
 - **B. App Notes installée sur le PC : fermée** pendant toute la liste (l'app d'essai écoute sur le port 47231).
 - **C. Lancer l'app PC d'essai** (dossier d'essai `/tmp/notes-essai-21`, déjà prêt : jeu d'exemple, appairé au Pixel 7) :
 
@@ -210,10 +324,14 @@ anglais : les libellés sont donnés tels que l'app les affiche. Pour chaque poi
   `essai13-scan.pdf`) et `Download/essai-notes-21/` (`seite-deutsch.jpg`, `page-paysage.jpg`,
   `rapport-60-pages-scanne.pdf`) ; sur le PC, `/tmp/notes-essai-21-fichiers/` (photo en portrait, page en paysage, PDF avec
   et sans texte, un fichier texte, un PDF abîmé, l'image allemande, le PDF de 60 pages).
-- Documents d'essai sur le téléphone (remis par l'agent à la reprise, après la remise à neuf de Notes, Q1) : « Bail essai
-  09 » (3 pages dessinées et un PDF de 4 pages, texte « Bail de location »), « Essai13-image », « Essai13-mixte »,
-  « Export essai 15 » (PDF factice : son export dit « page illisible »), « Export essai 15b ». Sur le PC : « Bail de l'appartement », « Contrat d'assurance » (PDF de 3 pages + une page scannée),
-  « Carnet de santé de Moka » (masqué), et les documents du téléphone, arrivés par la synchro.
+- Documents d'essai sur le téléphone :
+  - « Bail essai 09 » : 3 pages dessinées et un PDF de 4 pages, texte « Bail de location » ;
+  - « Essai13-image », « Essai13-mixte » ;
+  - « Export essai 15 » : PDF factice, son export dit « page illisible » ;
+  - « Export essai 15b ».
+- Sur le PC : le jeu d'exemple (20 notes, et « Bail de l'appartement », « Contrat d'assurance » (PDF de 3 pages et une page
+  scannée), « Carnet de santé de Moka », masqué). Les deux appareils sont synchronisés : 28 notes de chaque côté, le jeu
+  d'exemple compris, arrivé sur le téléphone.
 
 **Téléphone : onglet et éditeur (08, 09)**
 
@@ -482,8 +600,8 @@ anglais : les libellés sont donnés tels que l'app les affiche. Pour chaque poi
 
      → « Essai13-mixte » revient, entier (3 entrées, PDF dessinés, texte trouvé par la recherche « Zanzibar ») ; aucun autre
      document n'est ajouté en double.
-108. **Ancienne version de l'autre app (point 7)** : fait par l'agent (voir « Notes du sous-agent », D15) ; rien à faire, sauf
-     si l'agent le renvoie ici.
+108. **Ancienne version de l'autre app (point 7)** : fait par l'agent (deuxième passage, « D15 »). Il a trouvé et corrigé un
+     défaut : l'écran du téléphone ne disait rien face à l'ancienne app PC. Rien à faire ici.
 
 **Après la liste**
 
@@ -491,14 +609,29 @@ anglais : les libellés sont donnés tels que l'app les affiche. Pour chaque poi
 ! rm -rf /tmp/notes-essai-21 /tmp/notes-essai-21-restauration /tmp/notes-essai-21-fichiers /tmp/notes-essai-21-sauvegardes
 ```
 
-(l'app PC d'essai fermée d'abord ; le PC d'essai reste dans les appareils du téléphone : « Devices › Forget », ou l'agent
-le fera à la reprise.) Résultats à rendre : le numéro de chaque point qui ne va pas, avec ce qui a été vu.
+Fermer l'app PC d'essai d'abord. Le PC d'essai reste dans les appareils du téléphone : l'oublier (« Devices › Forget »),
+ou l'agent le fera à la reprise.
+
+Facultatif, après tout le reste (Q2) : les essais de `backup-e2e.sh` qui remettent Notes à neuf sur le Pixel 7. Il les
+remet ensuite dans l'état de départ, sans les appairages :
+
+```bash
+! cd ~/projects/android-apps/Notes && scripts/backup-e2e.sh --reset-phone
+```
+
+Résultats à rendre : le numéro de chaque point qui ne va pas, avec ce qui a été vu.
 
 ## Questions pour l'utilisateur
 
 <!-- rempli par le sous-agent ; l'orchestrateur les pose -->
 
-### Q1 (bloquante) : remettre à neuf Notes sur le Pixel 7 de test
+### Q2 (non bloquante) : `backup-e2e.sh --reset-phone`
+
+Le garde-fou de l'environnement refuse à l'agent `scripts/backup-e2e.sh --reset-phone`, qui fait `pm clear` sur le Pixel 7.
+Ces essais ont passé en 07, et le code des sauvegardes n'a pas changé depuis. Proposé : l'utilisateur les lance lui-même à la
+fin de sa liste (dernière commande de la liste), ou on s'en passe pour ce chantier.
+
+### Q1 (bloquante, **répondue** le 2026-11-22 : l'utilisateur a lancé `pm clear` lui-même, « Success ») : remettre à neuf Notes sur le Pixel 7 de test
 
 Un test instrumenté qui n'est pas du chantier (`DataSchemaMigrationsTest`) a chiffré la base de Notes sur le Pixel 7 et activé le
 verrou biométrique (voir « Notes du sous-agent », « Problème »). Les données du téléphone sont sauvées sur le PC
