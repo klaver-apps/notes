@@ -18,7 +18,8 @@ cette page à jour.
 | 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
 | 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
-| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages (scan, galerie, PDF) et retravailler une page (pivoter, recadrer, couleur) disent « Arrive dans une prochaine version » jusqu'à 10 à 13. |
+| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) disent « Arrive dans une prochaine version » jusqu'à 11 et 13. |
+| 10 Caméra  | Android : « Scanner » ouvre la caméra sur l'éditeur (M2 C, toujours sombre) : aperçu CameraX, cadre de la page trouvé par la segmentation (LiteRT) et stabilisé, « Page détectée », déclencheur, torche, bande des pages prises, « Terminer · N » ; `CAMERA` demandée à l'ouverture de la caméra, refus selon M11. Chaque photo est une page du document dès qu'elle est prise (Q1), traitée en fond (« traitement… »), en haute qualité. La revue (M4) et le recadrage viennent en 11. |
 
 ## Build Android (sous-étape 02)
 
@@ -491,8 +492,8 @@ export JAVA_HOME=~/android-studio/jbr
 ### Points d'entrée pour 10 à 13
 
 - `EditDocumentActivity.addPages(source: DocumentSource)` : feuille « Ajouter des pages », zone « Aucune page », et la source
-  d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). En 09 : « Arrive dans une prochaine
-  version de Notes ».
+  d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). `SCAN` ouvre la caméra depuis 10 ;
+  `GALLERY` et `PDF` disent « Arrive dans une prochaine version de Notes » jusqu'à 13.
 - `changePages { … }` pour écrire les pages, `setPageWork` pour les indicateurs, `rotate` / `crop` / `changeColor` pour le
   retravail (11).
 - **Sauvegarde « en quittant une note » (relevé de 07)** : pas de sauvegarde à chaque page ajoutée (un scan de 20 pages en
@@ -536,6 +537,125 @@ export JAVA_HOME=~/android-studio/jbr
   la suite complète). `koinOnThisApplication()` (`test/TestUtils.kt`) redémarre Koin sur l'application du test quand ce n'est
   pas elle : à appeler dans le `@Before` d'un test d'éditeur qui touche aux fichiers. Les images attendent aussi que les
   textes des pages soient lus (`EditDocumentActivity.pageTexts`).
+
+## Caméra sur Android (sous-étape 10)
+
+> Dans le code depuis la sous-étape 10. Design : M2 C (caméra), M11 (caméra refusée), M10 (« traitement… »), Q1. Code :
+> `data/document/scan/` (`DocumentScanner`, `ScanJournal`, `ScanEngine.kt`, `ImageSegmentation.kt`,
+> `PageSettingsConversions.kt`), `presentation/view/note/document/scan/` (`CameraScreen`, `CameraModel`, `CameraPreview`,
+> `CameraPermission`, `QuadStabilizer`), `EditDocumentActivity` (`openCamera`, `closeCamera`, `finishScan`) ; dans
+> `:scan-core`, `com.klaver.notes.scancore.PageCapture.kt` (`processCapture`, `decodeOriginal`, `ScanQuality`). Repris de
+> FairScan : `CameraScreen`, `CameraViewModel`, `CameraPreview`, `CameraPermission`, `QuadStabilizer`, `ImageSegmentation`,
+> `ImageProcessor` (en-têtes gardés, adaptations dites en tête de chaque fichier).
+
+### Flux
+
+1. « Scanner » (feuille « Ajouter des pages », zone « Aucune page », feuille « Nouveau document ») appelle
+   `EditDocumentActivity.addPages(SCAN)`, qui ouvre la caméra **par-dessus l'éditeur, dans sa fenêtre** (`ComposeView`
+   au-dessus de la page ouverte ; une note masquée reste hors des captures, le verrou de l'app reste celui de l'éditeur).
+   Toujours sombre : `AppTheme(systemBars = false, dark = true)` de Commons (paramètre `dark` ajouté en 10, les couleurs lues
+   dans un contexte de nuit) ; barres système claires sur fond sombre tant qu'elle est ouverte. Retour ferme la caméra, pas
+   l'éditeur.
+2. `CAMERA` est demandée **à l'ouverture de la caméra** (`rememberCameraPermissionState`), jamais avant (ni au démarrage, ni à
+   l'ouverture d'un document). En attendant la réponse : écran noir avec « fermer ». Refusée : M11 (« Pas d'accès à l'appareil
+   photo », « Autoriser l'accès », « Importer des images à la place ») ; refusée pour de bon (le système ne montre plus son
+   dialogue : `shouldShowRequestPermissionRationale` faux après un refus, `cameraAccessAfterAnswer`) : « Ouvrir les réglages »
+   (page de l'app dans les réglages du système). Relue au retour à l'écran. La caméra rouverte redemande (le système répond
+   tout de suite « non » quand le refus est définitif).
+3. Aperçu CameraX en 4:3 (`CameraXScanCamera`, liaisons de FairScan : aperçu, analyse RGBA, capture 4400 × 3300 au plus,
+   `MINIMIZE_LATENCY`), lié au cycle de vie de l'éditeur : arrêté quand l'éditeur s'arrête, rouvert à son retour, délié à la
+   fermeture de la caméra. Toucher l'aperçu fait la mise au point.
+4. **Analyse en direct** (`CameraModel.liveAnalysis`, `OpenCvFrameAnalyzer`) : chaque image de l'analyse passe par la
+   segmentation (LiteRT, `ImageSegmentationService`, modèle chargé à son premier usage) puis `detectDocumentQuad`
+   (`LIVE_ANALYSIS`) ; le cadre est tourné comme l'aperçu et montré quand il est resté en place trois images
+   (`QuadStabilizer`), avec « Page détectée ». Le cadre dessiné glisse vers le nouveau (comme FairScan) puis s'arrête.
+5. **Déclencheur** : l'aperçu est figé le temps de la photo (`CaptureState.Capturing`), une seule photo à la fois. La photo
+   est le **JPEG de la caméra tel quel** (`ImageProxy`, plan JPEG ; un autre format serait encodé en JPEG 95), avec sa rotation
+   (`imageInfo.rotationDegrees`) et les mesures optiques de FairScan (focale, capteur, distance de mise au point).
+6. **La photo devient une page tout de suite** (`DocumentScanner.addCapture`) : fichier `Images/<uuid>.jpg` parmi les pièces
+   jointes, page ajoutée à la fin du document par `DocumentPages.add`, **sans fichier traité** et avec ses réglages de prise
+   de vue (`PageSettings` : `rotation`, `sourceWidth`, `sourceHeight`, focale, capteur, distance). L'éditeur la montre par
+   `storedSignals` comme toute version écrite dans la base.
+7. **Traitement en fond**, une page à la fois, dans une portée de l'application (pas celle d'un écran : il continue caméra et
+   éditeur fermés, tant que l'app vit) : photo décodée **sans son orientation EXIF** (`decodeOriginal`), segmentation sur une
+   copie réduite (1024 px), `processCapture` de `:scan-core` (cadre, perspective, amélioration dans le mode de couleur
+   automatique, rotation), en **qualité haute** (`ScanQuality.HIGH` : 4 Mpx, JPEG 80, PNG en noir et blanc ; D31). Le
+   fichier traité est posé par `DocumentPages.finishProcessing` (seulement si la page est là et n'a pas encore de fichier
+   traité ; sinon il est supprimé), avec les réglages complétés : `quad` (normalisé, sur la photo, avant rotation ; `null`
+   si aucune page n'est trouvée : la page est la photo entière, réduite et tournée), `autoColorMode` ; `colorMode` reste
+   `null` (automatique). Pendant ce temps : « N · traitement… » sous la page dans l'éditeur (`pageWork`, suivi de
+   `DocumentScanner.processing`) et une roue sur la page dans la bande de la caméra.
+8. **« Terminer · N »** (N : pages prises depuis l'ouverture de la caméra) appelle `EditDocumentActivity.finishScan(pageIds)`
+   et ferme la caméra ; « Terminer » sans page la ferme aussi. Fermer (×) ou Retour : les pages prises restent (Q1).
+9. Le bouton d'import (`add_photo_alternate`) et « Importer des images à la place » appellent `addPages(GALLERY)`
+   (« Arrive dans une prochaine version » jusqu'à 13), la caméra restant ouverte.
+
+### Où vit un scan en cours, nettoyage
+
+- **Pas de session de scan** (Q1) : le scan en cours, c'est le document lui-même. Une page prise et pas encore traitée est
+  une page qui attend (`NotePage.awaitsProcessing` : image, `processed == null`, `settings != null`). **Règle à tenir par
+  13** : une image gardée telle quelle n'a **pas** de `settings` (sinon elle serait prise pour une page à traiter).
+- **Reprise** : une page qui attend (l'app arrêtée avant la fin de son traitement) est traitée de nouveau quand son document
+  s'ouvre (`DocumentScanner.resume`, appelé par l'éditeur à chaque changement des pages). Un traitement qui échoue (photo
+  illisible, mémoire, natifs) est journalisé sans contenu ; la page garde sa photo (montrée telle quelle) et n'est pas
+  retentée avant le redémarrage de l'app.
+- **Fichiers orphelins** : un fichier écrit avant qu'une page le nomme (photo avant `add`, page traitée avant
+  `finishProcessing`) est inscrit dans un petit journal (`ScanJournal`, `noBackupFilesDir/scan-journal.txt`, des noms
+  seulement) jusqu'à ce qu'une page le nomme ou qu'il soit supprimé. `DocumentScanner.cleanUp` (à la première photo de chaque
+  lancement de l'app) supprime ceux du journal qu'aucune note ne nomme (`deleteAttachments`, qui garde tout fichier nommé),
+  rien si la base n'est pas là. Écrire un fichier et le faire nommer se font sous un même verrou : le nettoyage ne voit
+  jamais un fichier en cours.
+- Un document supprimé pendant la prise : la photo n'est pas gardée (fichier supprimé, `addCapture` rend `null`, « La photo
+  n'a pas pu être prise »). Une page retirée pendant son traitement : le fichier traité est supprimé.
+
+### Orientation : jamais l'EXIF
+
+`PageSettings.rotation` se compte **depuis les pixels du fichier d'origine**. Selon le téléphone, la caméra écrit aussi son
+orientation dans l'EXIF du JPEG, ou tourne elle-même les pixels (`rotationDegrees` vaut alors 0) ; le test instrumenté
+journalise ce que fait le Pixel 7 (« EXIF orientation »). La photo se décode toujours
+**sans** l'appliquer (`decodeOriginal` de `:scan-core`, `IMREAD_IGNORE_ORIENTATION` ; `BitmapFactory` l'ignore déjà),
+sinon elle serait tournée deux fois. `decodeJpegOrPng` de FairScan, lui, l'applique : **ne pas** l'utiliser pour une photo
+d'origine (le PC en 19 non plus). La bande de la caméra montre une page en traitement tournée de `settings.rotation`.
+
+### Passage vers 11 (recadrage, revue)
+
+- `EditDocumentActivity.finishScan(pageIds)` : les pages prises depuis l'ouverture de la caméra, dans l'ordre ; c'est là que
+  11 ouvre la revue M4 (« Terminé » ferme la revue et montre le document). Une page de `pageIds` peut encore être en
+  traitement (`DocumentScanner.processing`) : la revue l'attend ou montre sa photo.
+- Chaque page a dans ses `settings` le cadre trouvé sur sa photo (`quad`, `null` : photo entière), sa rotation, son
+  `autoColorMode` et ses mesures optiques : le recadrage de 11 part de là. Conversions `PageQuad` ↔ `Quad`,
+  `PageColorMode` ↔ `ColorMode`, `opticalMeasures()` : `PageSettingsConversions.kt`.
+- Recalcul d'une page : à faire en 11 dans `:scan-core` (à côté de `processCapture`, même décodage `decodeOriginal`, même
+  `encodePage`, en `ScanQuality.HIGH`) pour que le PC (19) fasse la même page, puis `DocumentPages.replaceProcessed`. Une
+  page encore en traitement ne doit pas être retravaillée (`finishProcessing` ne pose pas son fichier sur une page qui en a
+  déjà un).
+- « Scanner encore » de M4 : `openCamera()`.
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew :scan-core:test --tests '*PageCaptureTest*'                    # la page d'une photo, commune aux deux apps
+./gradlew testDebugUnitTest --tests '*DocumentScannerTest*' --tests '*CameraModelTest*' --tests '*QuadStabilizerTest*' \
+  --tests '*CameraPermissionTest*' --tests '*DocumentCameraTest*' --tests '*CameraScreenScreenshotTest*'
+./gradlew recordRoborazziDebug --tests '*CameraScreenScreenshotTest*' --tests '*DocumentCameraTest*'   # (verify…)
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.klaver.notes.scan.DocumentScanInstrumentedTest
+```
+
+- Sur la JVM, LiteRT, OpenCV et CameraX sont des faux : `CaptureProcessor`, `FrameAnalyzer`, `ScanCamera` (et
+  `ScanCameraControl`) sont des interfaces, données par Koin (`scanModule`) ; `DocumentCameraTest` les remplace par
+  `loadKoinModules` et remet `scanModule` après chaque test. Ses scénarios tiennent dans peu d'éditeurs : un éditeur ouvert
+  sous Robolectric reste en mémoire jusqu'à la fin de la JVM (environ 9 Mo ; cause non trouvée, à chercher en 22) : la suite
+  complète dépassait le tas de 512 Mo par défaut, porté à 1 Go (`android/build.gradle.kts`, `unitTests.all`).
+- Les roues « traitement… » (`WorkIndicator`) restent immobiles quand les animations du téléphone sont coupées ; les tests
+  de la caméra les coupent (`ANIMATOR_DURATION_SCALE = 0`) : une roue qui tourne empêche le looper de Robolectric de se
+  vider (test bloqué sans fin).
+- `DocumentScanInstrumentedTest` (Pixel 7) : segmentation et traitement réels sur deux photos de référence de FairScan
+  (`android/src/androidTest/assets/scan/`, réduites à 1050 × 1400), analyse en direct sur une image tournée, et la caméra de
+  l'éditeur (ouverte, arrêtée puis reprise avec la torche, déclencheur pressé par UI Automator, page ajoutée puis traitée,
+  « Terminer »). La photo est ce qu'il y a devant le téléphone : elle reste dans l'app, personne ne la regarde, et les
+  données de l'app sont effacées après le test.
 
 ## Synchronisation des documents (sous-étape 06)
 

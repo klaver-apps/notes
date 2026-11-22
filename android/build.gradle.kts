@@ -150,6 +150,10 @@ android {
         // Robolectric en SDK 36 (minSdk de Commons) lit les descripteurs de fichiers internes du
         // JDK
         unitTests.all {
+            // Un éditeur ouvert sous Robolectric reste en mémoire jusqu'à la fin de la JVM (environ
+            // 9 Mo, voir docs/agent/documents-scan.md, sous-étape 10) : la suite dépassait le tas
+            // de 512 Mo par défaut de Gradle
+            it.maxHeapSize = "1g"
             it.jvmArgs(
                 "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
                 "--add-opens=java.base/java.io=ALL-UNNAMED",

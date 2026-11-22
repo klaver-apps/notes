@@ -2,11 +2,20 @@ package com.klaver.notes.di
 
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.scan.DocumentScanner
+import com.klaver.notes.data.document.scan.FrameAnalyzer
+import com.klaver.notes.data.document.scan.ImageSegmentationService
+import com.klaver.notes.data.document.scan.OpenCvCaptureProcessor
+import com.klaver.notes.data.document.scan.OpenCvFrameAnalyzer
+import com.klaver.notes.data.document.scan.PageSegmenter
 import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.transport.AndroidKeystoreIdentityStore
 import com.klaver.notes.data.sync.transport.DeviceDiscovery
 import com.klaver.notes.data.sync.transport.NsdDeviceDiscovery
 import com.klaver.notes.data.sync.transport.SyncDevices
+import com.klaver.notes.presentation.view.note.document.scan.CameraModel
+import com.klaver.notes.presentation.view.note.document.scan.CameraXScanCamera
+import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
 import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.edit.NoteModel
 import com.klaver.notes.presentation.viewmodel.main.MainActivityViewModel
@@ -31,6 +40,7 @@ import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val storageModule = module {
@@ -87,4 +97,23 @@ val viewModelModule = module {
     viewModel { DevicesViewModel(get(), manager = get()) }
 }
 
-val appModules = listOf(storageModule, syncModule, workerModule, viewModelModule)
+/**
+ * The scan of the documents (feat/document-scanning, sous-étape 10): the segmentation (LiteRT), the
+ * pages taken and processed in the background, the camera of the phone. The tests replace the
+ * natives (LiteRT, OpenCV, CameraX) with fakes.
+ */
+val scanModule = module {
+    single { ImageSegmentationService(androidContext()) } bind PageSegmenter::class
+    single<FrameAnalyzer> { OpenCvFrameAnalyzer(get()) }
+    single {
+        DocumentScanner(
+            androidContext() as ContextWrapper,
+            NotesDatabase.getDatabase(androidContext() as ContextWrapper),
+            OpenCvCaptureProcessor(get()),
+        )
+    }
+    single<ScanCamera> { CameraXScanCamera }
+    viewModel { CameraModel(get(), get()) }
+}
+
+val appModules = listOf(storageModule, syncModule, workerModule, viewModelModule, scanModule)

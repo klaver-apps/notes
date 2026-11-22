@@ -89,6 +89,24 @@ class DocumentPages(
         change(noteId) { it.withProcessed(pageId, processed, settings) } == PageTextWrite.WRITTEN
 
     /**
+     * Sets the first processed file of the image page [pageId], taken by the camera and processed
+     * in the background since (sous-étape 10): only while the page is there without a processed
+     * file, else nothing is written (the page was removed, or worked already) and `false` is
+     * returned, the caller deleting [processed].
+     */
+    suspend fun finishProcessing(
+        noteId: Long,
+        pageId: String,
+        processed: String,
+        settings: PageSettings,
+    ): Boolean =
+        change(noteId) { pages ->
+            val page = pages.firstOrNull { it.id == pageId }
+            if (page == null || page.processed != null) null
+            else pages.withProcessed(pageId, processed, settings)
+        } == PageTextWrite.WRITTEN
+
+    /**
      * Writes [text] as the text of the entry [pageId], read from the page that had the fingerprint
      * [source] (`NotePage.fingerprint`, taken when the reading started):
      * - [PageTextWrite.CHANGED] if the page is not that one any more (or is gone): the text is

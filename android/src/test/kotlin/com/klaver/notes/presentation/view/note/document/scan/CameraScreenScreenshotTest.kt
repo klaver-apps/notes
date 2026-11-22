@@ -1,0 +1,220 @@
+package com.klaver.notes.presentation.view.note.document.scan
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.provider.Settings
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.klaver.commons.compose.theme.AppTheme
+import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.test.FakeAndroidKeyStore
+import org.fairscan.imageprocessing.ImageSize
+import org.fairscan.imageprocessing.Point
+import org.fairscan.imageprocessing.Quad
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+
+/**
+ * Images of the camera of a document (sous-étape 10, design M2 C and M11), always dark: in the
+ * light theme of the phone as in the dark one. A page detected on a picture standing for the
+ * preview, three pages taken (the last one processed now); the first photo to take, the torch on;
+ * the access refused, once and for good.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+    sdk = [36],
+    shadows = [ShadowContextImplMedia::class],
+    qualifiers = RobolectricDeviceQualifiers.Pixel5,
+)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class CameraScreenScreenshotTest {
+
+    companion object {
+        private const val FOLDER = "CameraScreenScreenshotTest"
+
+        @JvmStatic
+        @BeforeClass
+        fun beforeClass() {
+            FakeAndroidKeyStore.setup
+        }
+
+        /** The sheet on the picture of the preview, from 0 to 1. */
+        private val SHEET =
+            listOf(Point(0.2, 0.13), Point(0.78, 0.17), Point(0.82, 0.86), Point(0.16, 0.83))
+
+        private val ANALYSIS_SIZE = ImageSize(300, 400)
+
+        private val DETECTED =
+            LiveAnalysisState(
+                ANALYSIS_SIZE,
+                SHEET.map { Point(it.x * 300, it.y * 400) }
+                    .let { Quad(it[0], it[1], it[2], it[3]) },
+            )
+    }
+
+    @Before
+    fun setUp() {
+        // The wheel of the page being processed stands still (it would turn for ever)
+        Settings.Global.putFloat(
+            ApplicationProvider.getApplicationContext<Context>().contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+    }
+
+    /** A sheet with lines on a wooden floor, as the camera would show it. */
+    @Composable
+    private fun FakePreview(modifier: Modifier) {
+        Canvas(modifier) {
+            drawRect(Color(0xFF6B4E39))
+            for (plank in 0 until 9) {
+                drawRect(
+                    Color(if (plank % 2 == 0) 0xFF5E4331 else 0xFF735540),
+                    topLeft = Offset(0f, size.height * plank / 9f),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height / 18f),
+                )
+            }
+            val corners = SHEET.map {
+                Offset(it.x.toFloat() * size.width, it.y.toFloat() * size.height)
+            }
+            val sheet =
+                Path().apply {
+                    moveTo(corners[0].x, corners[0].y)
+                    corners.drop(1).forEach { lineTo(it.x, it.y) }
+                    close()
+                }
+            drawPath(sheet, Color(0xFFF4F1EA))
+            for (line in 0 until 14) {
+                val t = 0.12f + line * 0.055f
+                val left = lerp(corners[0], corners[3], t)
+                val right = lerp(corners[1], corners[2], t)
+                drawLine(
+                    Color(0xFF55555C),
+                    lerp(left, right, 0.1f),
+                    lerp(left, right, if (line % 4 == 3) 0.55f else 0.9f),
+                    strokeWidth = 4f,
+                )
+            }
+        }
+    }
+
+    private fun lerp(a: Offset, b: Offset, t: Float) =
+        Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+
+    /** A page of paper, small, for the band. */
+    private fun paper(lines: Int): ImageBitmap {
+        val bitmap = Bitmap.createBitmap(84, 119, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply {
+            drawColor(android.graphics.Color.rgb(250, 249, 245))
+            val paint = Paint().apply { color = android.graphics.Color.rgb(70, 70, 78) }
+            drawRect(8f, 10f, 52f, 15f, paint)
+            for (line in 0 until lines) {
+                val top = 24f + line * 7f
+                drawRect(8f, top, if (line % 4 == 3) 44f else 76f, top + 2f, paint)
+            }
+        }
+        return bitmap.asImageBitmap()
+    }
+
+    private fun taken(id: String, processing: Boolean = false) =
+        TakenPage(
+            NotePage(
+                id.padEnd(32, '0'),
+                original = NoteFile("$id.jpg", "", "image/jpeg"),
+                processed = if (processing) null else "$id-page.jpg",
+                settings = PageSettings(rotation = 90),
+            ),
+            image = null,
+            processing = processing,
+        )
+
+    private fun capture(
+        name: String,
+        access: CameraAccessUi = CameraAccessUi.GRANTED,
+        analysis: LiveAnalysisState = DETECTED,
+        torch: Boolean = false,
+        pages: List<TakenPage> =
+            listOf(taken("one"), taken("two"), taken("three", processing = true)),
+    ) {
+        val images =
+            pages.mapIndexed { index, page -> page.page.id to paper(10 + index * 3) }.toMap()
+        captureRoboImage("$FOLDER/$name.png") {
+            AppTheme(systemBars = false, dark = true) {
+                CameraScreen(
+                    title = "Bail de l’appartement",
+                    access = access,
+                    liveAnalysis = analysis,
+                    captureState = CaptureState.Idle,
+                    cameraError = false,
+                    torch = torch,
+                    pages = pages,
+                    preview = { FakePreview(it.fillMaxSize()) },
+                    onClose = {},
+                    onTorch = {},
+                    onCapture = {},
+                    onFocus = {},
+                    onImport = {},
+                    onFinish = {},
+                    onAllow = {},
+                    onOpenSettings = {},
+                    bandImage = { images[it.page.id] },
+                )
+            }
+        }
+    }
+
+    @Test fun detectedLight() = capture("00_detected_light")
+
+    @Test @Config(qualifiers = "+night") fun detectedDark() = capture("01_detected_dark")
+
+    private fun firstPhoto(name: String) =
+        capture(
+            name,
+            analysis = LiveAnalysisState(ANALYSIS_SIZE, null),
+            torch = true,
+            pages = emptyList(),
+        )
+
+    @Test fun firstPhotoTorchLight() = firstPhoto("02_first_photo_torch_light")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun firstPhotoTorchDark() = firstPhoto("03_first_photo_torch_dark")
+
+    @Test fun refusedLight() = capture("04_refused_light", access = CameraAccessUi.REFUSED)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun refusedDark() = capture("05_refused_dark", access = CameraAccessUi.REFUSED)
+
+    @Test
+    fun refusedForGoodLight() =
+        capture("06_refused_for_good_light", access = CameraAccessUi.REFUSED_FOR_GOOD)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun refusedForGoodDark() =
+        capture("07_refused_for_good_dark", access = CameraAccessUi.REFUSED_FOR_GOOD)
+}
