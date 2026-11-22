@@ -73,7 +73,48 @@ Aucune : la vérification sur le téléphone de l'onglet et des cartes se fait a
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+**Fait** (détail : `docs/agent/documents-scan.md`, « Onglet et cartes sur Android ») :
+
+- **Segment « Documents »** (`overview_tabs.xml`, `OverviewTabDocuments`) dans la vue d'ensemble et dans l'écran des notes
+  masquées (`NotesOverviewFragment.TAB_TYPES`, `segmentOf`, `typeOf`, titre ; `OverviewPageFragment` : fond et textes de
+  l'état vide). Les préférences `overviewTab` / `hiddenOverviewTab` gardaient déjà le nom du type : `DOCUMENT` se lit et
+  s'écrit, `NOTE` et `LIST` se lisent comme avant, une valeur inconnue ouvre les notes (testé).
+- **Carte A** dans `BaseNoteVH` : haut de la page 1 (Glide, transformation `TopCrop`, hors du fil principal, pas gardé en
+  mémoire pour un document masqué), badge du nombre de pages (pages d'un PDF comptées), badge « PDF », texte du document ou
+  sinon début du texte reconnu en gris (`DocumentCardTexts`, lu dans `PageTextIndex` hors du fil principal). Mêmes cartes dans
+  les étiquettes, archives, corbeille et résultats de recherche (Q6), rien à faire de plus.
+- **Recherche** : les requêtes de 04 trouvaient déjà un document par son texte ; la carte montre maintenant l'extrait de la
+  page qui contient le mot, surligné.
+- **Bouton « Nouveau document »** (icône `add`) et sa feuille `NewDocumentBottomSheet` (Scanner, Images de la galerie,
+  Fichier PDF, avec une ligne d'aide : `Action.summaryResId` ajouté à `ActionBottomSheet`). Appui long du bouton : « Nouveau
+  document » en plus. Indication de recherche « Rechercher dans vos documents ».
+- **Point d'entrée unique** : `MainActivity.startNewDocument(source: DocumentSource)`. Aujourd'hui, les trois sources ouvrent
+  l'éditeur des notes sur un nouveau document (`EditActivity.EXTRA_NEW_DOCUMENT`, source dans `EXTRA_DOCUMENT_SOURCE`) : il
+  est enregistré comme document s'il a un contenu, oublié s'il reste vide.
+- **Défaut corrigé** (test rouge d'abord) : un document ouvert dans l'éditeur des notes devenait une **note** quand l'éditeur
+  était recréé (rotation, thème) puis enregistré : `EditActivity.onCreate` remettait `noteModel.type` au type de l'éditeur
+  alors que `setState` n'est pas rappelé. Test `DocumentsTabTest.a document stays a document when its editor is recreated` :
+  rouge avant (`expected:<DOCUMENT> but was:<NOTE>`), vert après.
+- Textes : `values/strings.xml` et `values-fr/strings.xml` (les autres langues du dépôt ne reçoivent pas les nouvelles clés,
+  comme pour les sous-étapes d'avant) ; « empty_hidden_notes_message » dit maintenant « notes, listes et documents ».
+  Icônes : alias `document`, `photo_camera`, `picture_as_pdf` (`ardoise_icon_aliases.xml`), `document_14.xml`,
+  `pdf_badge.xml`. Rien dans Commons.
+- Tests : `DocumentsTabTest` (12 : onglet et préférences, cartes, notes masquées, recherche, feuille, nouveau document,
+  document recréé) ; images `android/src/screenshots/DocumentsTabTest/` (onglet, notes masquées, recherche, feuille ; clair
+  et sombre). Les images existantes qui montrent le sélecteur ont été réenregistrées (troisième segment, plus de coche).
+
+**Ce que la suite doit savoir** :
+
+- **09** : brancher l'éditeur de document sur `MainActivity.startNewDocument` (aujourd'hui `EditNoteActivity` avec
+  `EXTRA_NEW_DOCUMENT`) et sur les points d'ouverture (`NotesFragment.onClick`, `openNote`…). Le correctif de
+  `EditActivity.onCreate` (type gardé à la recréation) est à reprendre si l'éditeur de document reste sur `EditActivity`.
+- **10, 11, 13** : la source choisie arrive dans `startNewDocument(source)` (`DocumentSource.SCAN`, `GALLERY`, `PDF`).
+- **13** : la carte d'un document dont la première entrée est un PDF n'a pas d'image (seulement la place grise et les
+  badges) : y dessiner la première page du PDF (`List<NotePage>.cardImage()` rend `null` pour un PDF).
+- **17** (PC) : mêmes règles de carte (badge des pages, « PDF », texte reconnu en gris) ; nouvelles chaînes réutilisables
+  (`documents`, `pages_count`, `search_documents`, `empty_documents_title`…).
+- Tests Robolectric qui chargent des images par Glide : `Glide.tearDown()` entre les tests et dossiers de l'application de
+  Koin (voir `docs/agent/documents-scan.md`).
 
 ## Questions pour l'utilisateur
 
@@ -82,3 +123,20 @@ Aucune : la vérification sur le téléphone de l'onglet et des cartes se fait a
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+
+1. **Plus de coche sur le segment choisi** (Notes, Listes et Documents, vue d'ensemble et notes masquées) : avec les comptes,
+   « Documents 4 » et la coche ne tenaient pas (libellé coupé en « Docume… » sur un Pixel 5). Le segment choisi se voit à sa
+   couleur, comme dans la maquette ; marges des segments réduites. À changer : `NotesOverviewFragment` (ancienne
+   `updateCheckedIcon`) et `overview_tabs.xml`.
+2. **Les trois lignes de la feuille « Nouveau document » ouvrent pour l'instant l'éditeur des notes sur un nouveau
+   document** (vide, enregistré comme document s'il a un contenu), en attendant 09 à 13. Autre choix possible : des lignes
+   grisées. À changer : `MainActivity.startNewDocument`.
+3. **Badge du nombre de pages sur le voile des badges d'images des notes** (`image_count_badge`, `ardoise_scrim`) : en thème
+   clair il est léger sur une page blanche (la maquette le montre plus sombre). Gardé pour rester comme les images des notes.
+4. **Indication de la barre de recherche dans l'onglet Documents** : « Rechercher dans vos documents » (comme « … vos
+   listes » dans l'onglet Listes), alors que la maquette garde « Rechercher dans les notes ». La recherche porte sur tous les
+   types dans les deux cas.
+5. **Appui long sur le bouton flottant** : propose « Nouveau document » en plus de « Nouvelle note » et « Nouvelle liste »
+   (ouvre la feuille).
+6. **Image d'un document masqué** : jamais gardée dans le cache mémoire de Glide (`skipMemoryCache`), son texte reconnu non
+   plus (`DocumentCardTexts`), par analogie avec la règle du PC. Les images des notes masquées ne sont pas touchées.

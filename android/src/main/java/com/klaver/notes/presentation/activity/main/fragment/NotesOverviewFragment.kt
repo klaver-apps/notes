@@ -8,7 +8,6 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
 import android.widget.FrameLayout
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.adapter.FragmentStateAdapter
@@ -33,9 +32,10 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
- * Notes overview: a page per tab of the Notes / Lists selector ([OverviewPageFragment]). Like the
- * tabs of the other apps, the pages slide side by side when a tab is selected ([TabSlider] of
- * Commons), without horizontal swipe. Each page keeps its own list and scroll position.
+ * Notes overview: a page per tab of the Notes / Lists / Documents selector
+ * ([OverviewPageFragment]). Like the tabs of the other apps, the pages slide side by side when a
+ * tab is selected ([TabSlider] of Commons), without horizontal swipe. Each page keeps its own list
+ * and scroll position.
  *
  * Also the hidden notes ([HiddenNotes.EXTRA_HIDDEN], argument of the screen), with the same tabs.
  */
@@ -119,6 +119,7 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
             tabs?.root?.clearOnButtonCheckedListeners()
             tabs?.OverviewTabNotes?.setOnClickListener(null)
             tabs?.OverviewTabLists?.setOnClickListener(null)
+            tabs?.OverviewTabDocuments?.setOnClickListener(null)
             tabs?.root?.tag = null
         }
         pager?.unregisterOnPageChangeCallback(pageChangeCallback)
@@ -128,8 +129,9 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
     }
 
     /**
-     * Notes / Lists selector, in the app bar of the activity so that it is folded with the large
-     * title when the list scrolls (its visibility follows the destination, see MainActivity).
+     * Notes / Lists / Documents selector, in the app bar of the activity so that it is folded with
+     * the large title when the list scrolls (its visibility follows the destination, see
+     * MainActivity).
      */
     private val tabs
         get() = (activity as? MainActivity)?.binding?.OverviewTabs
@@ -143,7 +145,6 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         tabs.clearOnButtonCheckedListeners()
         selectTab(currentType)
         tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            updateCheckedIcon(checkedId, isChecked)
             val pager = pager ?: return@addOnButtonCheckedListener
             val position = TAB_TYPES.indexOf(typeOf(checkedId))
             // Already displayed when the segment follows the displayed page
@@ -179,26 +180,19 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
         when (type) {
             Type.NOTE -> tabs?.OverviewTabNotes
             Type.LIST -> tabs?.OverviewTabLists
-            // (no tab of the documents yet)
-            Type.DOCUMENT -> null
+            Type.DOCUMENT -> tabs?.OverviewTabDocuments
         }
 
     private fun typeOf(segmentId: Int) =
-        if (segmentId == R.id.OverviewTabLists) Type.LIST else Type.NOTE
-
-    /** The checked segment displays a check mark, like Material 3 segmented buttons. */
-    private fun updateCheckedIcon(segmentId: Int, isChecked: Boolean) {
-        tabs?.root?.findViewById<MaterialButton>(segmentId)?.icon =
-            if (isChecked) ContextCompat.getDrawable(requireContext(), R.drawable.check) else null
-    }
+        when (segmentId) {
+            R.id.OverviewTabLists -> Type.LIST
+            R.id.OverviewTabDocuments -> Type.DOCUMENT
+            else -> Type.NOTE
+        }
 
     private fun selectTab(type: Type) {
         val segment = segmentOf(type) ?: return
-        if (!segment.isChecked) {
-            tabs?.root?.check(segment.id)
-        } else {
-            updateCheckedIcon(segment.id, true)
-        }
+        if (!segment.isChecked) tabs?.root?.check(segment.id)
     }
 
     /** Tab title followed by a discreet count of its notes. */
@@ -221,9 +215,9 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
 
     private fun Type.tabTitle() =
         when (this) {
-            Type.NOTE,
-            Type.DOCUMENT -> CommonsR.string.notes
+            Type.NOTE -> CommonsR.string.notes
             Type.LIST -> R.string.lists
+            Type.DOCUMENT -> R.string.documents
         }
 
     /** One page per tab. Tied to the view: the pages are restored with it (back navigation). */
@@ -236,8 +230,8 @@ class NotesOverviewFragment : Fragment(R.layout.fragment_notes_overview) {
     }
 
     companion object {
-        /** Tabs of the selector, in the order of the pages. */
-        private val TAB_TYPES = listOf(Type.NOTE, Type.LIST)
+        /** Tabs of the selector, in the order of the pages (D5: Documents to the right). */
+        private val TAB_TYPES = listOf(Type.NOTE, Type.LIST, Type.DOCUMENT)
         private const val ENTER_POSTPONE_TIMEOUT_MS = 300L
     }
 }

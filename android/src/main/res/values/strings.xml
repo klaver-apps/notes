@@ -422,6 +422,25 @@
     <string name="show_date_on_cards_hint">Displays the date at the bottom of the note cards. It is always visible in the editor.</string>
     <string name="search_notes">Search your notes</string>
     <string name="search_lists">Search your lists</string>
+    <!-- Documents (feat/document-scanning, sous-étape 08): tab of the overview, card, new document -->
+    <string name="documents">Documents</string>
+    <string name="new_document">New document</string>
+    <string name="search_documents">Search your documents</string>
+    <string name="empty_documents_title">No documents yet</string>
+    <string name="empty_documents_message">Tap “New document” to scan a paper or import images or a PDF.</string>
+    <string name="empty_hidden_documents_title">No hidden documents</string>
+    <string name="new_document_scan">Scan</string>
+    <string name="new_document_scan_summary">With the camera</string>
+    <string name="new_document_images">Images from the gallery</string>
+    <string name="new_document_images_summary">One page per image</string>
+    <string name="new_document_pdf">PDF file</string>
+    <string name="new_document_pdf_summary">Kept as it is, text and links included</string>
+    <string name="document_pdf_badge" translatable="false">PDF</string>
+    <string name="document_holds_pdf">Holds a PDF</string>
+    <plurals name="pages_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
     <string name="show_as_list">List view</string>
     <string name="show_as_grid">Grid view</string>
     <plurals name="notes_selected">
@@ -568,7 +587,7 @@
     <string name="screen_lock_required_message">Hidden notes open with the screen lock of your phone. Set a PIN, pattern or password in the settings.</string>
     <string name="empty_hidden_notes_title">No hidden notes</string>
     <string name="empty_hidden_lists_title">No hidden lists</string>
-    <string name="empty_hidden_notes_message">Notes and lists you hide appear here. They open with the screen lock of your phone.</string>
+    <string name="empty_hidden_notes_message">Notes, lists and documents you hide appear here. They open with the screen lock of your phone.</string>
     <string name="search_hidden_notes">Search hidden notes</string>
     <string name="hidden_note_notification">Tap to show it</string>
     <string name="archived_chip">Archived</string>

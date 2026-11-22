@@ -17,6 +17,7 @@ cette page à jour.
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
 | 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
+| 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF : chacune ouvre pour l'instant l'éditeur des notes sur un nouveau document). Premier écran visible du chantier. |
 
 ## Build Android (sous-étape 02)
 
@@ -350,8 +351,8 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 
 - **Synchro** : faite en 06, voir « Synchronisation des documents ».
 - **Sauvegardes** : faites en 07, voir « Sauvegardes des documents ».
-- **Écrans jusqu'à 08, 09, 17 et 18** : un document n'a ni onglet, ni carte, ni éditeur à lui. Là où les types sont mêlés
-  (étiquettes, archives, corbeille, recherche), sa carte est celle d'une note (titre et texte). L'ouvrir ouvre l'éditeur des
+- **Écrans jusqu'à 09, 17 et 18** : sur Android, l'onglet et la carte sont faits (08, « Onglet et cartes sur Android ») ;
+  sur le PC, un document n'a ni entrée ni carte à lui, sa carte est celle d'une note (titre et texte). L'ouvrir ouvre l'éditeur des
   notes sur son titre et son texte ; l'enregistrement garde son type et ses pages (Android : `NoteModel.setState` reprend le type
   `DOCUMENT` de la base et `NoteModel.pages` ; PC : `NoteEditorState` copie la note). Jamais de conversion (D27 :
   `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, et les menus
@@ -360,6 +361,71 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   remplace par le partage du PDF.
 - **PDF à côté des exports jusqu'à 15 et 18** : les exports texte d'un document ont le texte de ses pages, pas encore le PDF à
   côté (points d'ajout : voir « Comportements par type »).
+
+## Onglet et cartes sur Android (sous-étape 08)
+
+> Dans le code depuis la sous-étape 08. Design : M1 et M11 de `feat/document-scanning/design/`. Code :
+> `res/layout/overview_tabs.xml`, `NotesOverviewFragment`, `OverviewPageFragment`, `NotesViewModel`, `MainActivity`
+> (`setFabType`, `startNewNote`, `startNewDocument`), `presentation/view/main/` (`BaseNoteVH`, `DocumentCards.kt`,
+> `NewDocumentBottomSheet`), `res/layout/recycler_base_note.xml`. Test : `DocumentsTabTest` (images Roborazzi
+> `android/src/screenshots/DocumentsTabTest/`, en clair et en sombre).
+
+### Onglet
+
+- Troisième segment **Documents** (`OverviewTabDocuments`) à droite de Notes et Listes (D5), dans la vue d'ensemble et dans
+  l'écran des notes masquées (M11 : un document masqué n'est listé que là, dans son onglet Documents, sa recherche, ses
+  archives et sa corbeille). Chaque segment garde son compte.
+- **Plus de coche** sur le segment choisi : trois libellés avec leurs comptes et une coche ne tiennent pas dans la largeur
+  d'un téléphone ; le segment choisi se voit à sa couleur (comme dans la maquette). Marges des segments réduites à
+  `ardoise_space_2` dans `overview_tabs.xml`.
+- **Préférences** : `overviewTab` et `hiddenOverviewTab` gardent le nom du type (`NOTE`, `LIST`, et maintenant `DOCUMENT`) ;
+  les anciennes valeurs se lisent comme avant, une valeur inconnue ouvre les notes (`NotesViewModel.toOverviewType`).
+- Le bouton flottant suit l'onglet : **« Nouveau document »** (icône `add`) ouvre la feuille `NewDocumentBottomSheet`
+  (Scanner, Images de la galerie, Fichier PDF, avec leur ligne d'aide : `Action.summaryResId` d'`ActionBottomSheet`). L'appui
+  long du bouton propose aussi « Nouveau document ». Indication de la barre de recherche : « Rechercher dans vos documents »
+  (la recherche porte sur tous les types, comme pour les listes).
+- **Point d'entrée unique d'un nouveau document** : `MainActivity.startNewDocument(source: DocumentSource)` (`SCAN`,
+  `GALLERY`, `PDF`). **Pour l'instant**, chaque source ouvre l'éditeur des notes sur un nouveau document
+  (`EditActivity.EXTRA_NEW_DOCUMENT`, la source dans `EXTRA_DOCUMENT_SOURCE`, ignorée) : ce qui y est écrit est
+  enregistré comme un document, un document laissé vide n'est pas gardé (règle des notes vides). À brancher : l'éditeur
+  de document (09), le scan (10, 11), les imports d'images et de PDF (13), sur la source reçue.
+- Un document ouvert dans l'éditeur des notes reste un document quand l'éditeur est recréé (rotation, thème) :
+  `EditActivity.onCreate` ne remet plus le type de l'éditeur sur un `NoteModel` qui tient un document (défaut trouvé en
+  08, test rouge avant la correction).
+
+### Carte (M1, carte A)
+
+- `BaseNoteVH`, sans nouvelle vue : à la place de l'image d'une note, le **haut de la page 1** (16:9, `TopCrop`, une
+  transformation Glide qui garde le haut de l'image), chargé hors du fil principal par Glide comme les images des notes,
+  jamais gardé en mémoire pour un document masqué (`skipMemoryCache`). L'image est le fichier montré de la page
+  (`processed`, sinon `original` : `List<NotePage>.cardImage()`).
+- **Badges** : en bas à gauche, icône `description` et nombre de pages (`List<NotePage>.pageCount` : les pages d'un PDF
+  comptent chacune), sur le voile des badges d'images (`image_count_badge`) ; en bas à droite, « PDF » (`pdf_badge`, couleur
+  `colorError` / `colorOnError` d'Ardoise) si le document contient un PDF importé.
+- **PDF en première page** : pas encore d'image (le rendu des pages d'un PDF vient en 13) ; la place de la page reste
+  `colorSurfaceContainerHighest` avec ses badges. Même chose pour une page dont le fichier n'est pas encore arrivé.
+- **Texte** : celui du document s'il en a un ; sinon le début du texte reconnu des pages, en gris (`textColorTertiary`, ou la
+  couleur du texte de la note atténuée sur une note colorée). Lu dans l'index de la recherche (`PageTextIndex`), hors du fil
+  principal, par `DocumentCardTexts` ; gardé en mémoire (cache par noms des fichiers de texte, qui ne changent jamais), sauf
+  pour un document masqué.
+- **Recherche** : un document trouvé par le texte d'une page montre l'extrait de cette page autour du mot, surligné (comme le
+  corps d'une note). Requêtes de 04 (`BaseNoteDao.getByKeyword`), inchangées.
+- Les autres listes (étiquettes, archives, corbeille, résultats de recherche) montrent la même carte, mêlée aux notes et aux
+  listes (Q6). Les rappels gardent leurs lignes.
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew testDebugUnitTest --tests '*DocumentsTabTest*'
+./gradlew recordRoborazziDebug --tests '*DocumentsTabTest*'   # (verifyRoborazziDebug : vérifier)
+```
+
+- Glide et Koin sont des singletons d'une JVM de tests : `DocumentsTabTest` appelle `Glide.tearDown()` avant et après chaque
+  test, et écrit les images des pages dans les dossiers de l'application que tient Koin (celle du premier test), pas dans
+  ceux du contexte du test (sinon les cartes ne trouvent plus leurs pages à partir du deuxième test).
+- La transition en fondu des images ne commence qu'au premier dessin : le test dessine l'écran une fois, puis avance
+  l'horloge, avant la capture.
 
 ## Synchronisation des documents (sous-étape 06)
 
@@ -557,17 +623,17 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Doublons d'un import ou d'une restauration (Android `DuplicateNotes`, PC `NoteDuplicates`) | tout ce qui est comparé pour une note, plus les pages dans l'ordre (`PageDuplicates`) : genre, nombre de pages, réglages, nom d'origine et type du fichier d'origine, fichiers d'origine et traités comparés par leur contenu, texte lu de chaque page, « OCR à refaire » ou non. Pas comparés : identité des pages, noms des fichiers, détails des fichiers de texte (date, moteur, places des mots). Dans le doute (fichier absent), pas un doublon |
 | « Dupliquer » (Android, sélection et éditeur) | la copie a ses pages et ses fichiers (04) et son texte est indexé tout de suite (`PageTexts.index(context, pages)`) : la recherche la trouve comme l'original (rouge avant 05 : la copie n'était trouvée qu'au démarrage suivant). Le PC n'a pas de « Dupliquer » |
 | Rappels | comme une note : notification avec le titre et le corps (Android `createNotification`, PC `reminderNotification`), rien du document s'il est masqué ; l'écran des rappels du PC le liste comme une note |
-| Notes masquées | comme une note : requêtes de 04 ; masquer et ne plus masquer marchent pour un document des deux côtés (même action). Tant que l'onglet Documents n'existe pas (08, 17), un document masqué n'est listé dans aucun onglet de l'écran des notes masquées (filtre par type des onglets : `NotesViewModel`, `MainModel.hiddenNotesOf`), seulement dans sa recherche, ses étiquettes, archives et corbeille ; jamais hors de cet écran |
+| Notes masquées | comme une note : requêtes de 04 ; masquer et ne plus masquer marchent pour un document des deux côtés (même action). Android (08) : l'écran des notes masquées a son onglet Documents, qui le liste. PC, tant que l'entrée Documents n'existe pas (17) : un document masqué n'est listé dans aucun onglet de l'écran des notes masquées (filtre par type : `MainModel.hiddenNotesOf`), seulement dans sa recherche, ses étiquettes, archives et corbeille ; jamais hors de cet écran |
 | Corps trop long (Android `CommonDao.importBackup`, `NotesImporter`, `DataSchemaMigrations`, `NoteSplitUtils`) | jamais découpé en plusieurs notes (le découpage ne vaut que pour `NOTE`) : un document ne se coupe pas, ses pages iraient à une seule part. À la restauration, le corps d'un document plus long que la limite de l'app (393 216 caractères) est **coupé à la limite**, pages gardées (`CommonDao.withDocumentTextWithinLimit` ; la lecture d'une sauvegarde coupe déjà le corps de toute note, `readBaseNotes`). Aucun des deux éditeurs n'écrit un corps plus long |
 | Épingler dans les notifications (Android) | comme une note : son titre et son corps |
 | Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
 | Synchro | comme une note, avec ses pages et leurs fichiers (06 : « Synchronisation des documents ») |
 | Sauvegardes, restauration | comme une note, avec ses pages et leurs fichiers (07 : « Sauvegardes des documents ») |
-| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | une note pour l'instant ; 08, 09, 17, 18 |
+| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08 ; l'éditeur reste celui des notes (09). PC : une note pour l'instant ; 17, 18 |
 
 **Points qui ouvrent une note, à faire ouvrir l'éditeur de document (09 sur Android, 18 sur le PC).** Android : `openNote` et
 `getOpenNoteIntent` / `getOpenNotePendingIntent` (`AndroidExtensions.kt` : notifications de rappel et d'épinglage, écran
-verrouillé d'un widget), `NotesFragment` (clic sur une carte : `goToActivity`), `MainActivity` (`startNewNote`, classe d'éditeur
+verrouillé d'un widget), `NotesFragment` (clic sur une carte : `goToActivity`), `MainActivity` (`startNewDocument`, point d'entrée unique d'un nouveau document depuis sa feuille, 08 ; `startNewNote`, classe d'éditeur
 par type), `NoteActionHandler` (`convertTo` rouvre l'éditeur du nouveau type ; lien vers une note choisie, `EXTRA_PICKED_NOTE_TYPE`), les liens `note://<id>/DOCUMENT`
 (`getNoteTypeFromUrl`), `WidgetProvider.setOpenNoteIntent` (jamais pour un document, mais la branche existe),
 `SyncDebugReceiver` (essais). PC : `MainModel.openNote` (clic sur une carte, recherche, notification de rappel via `App.kt`,

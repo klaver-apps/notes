@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Note card: image, title, content (text or list items + progress), label tags and a metadata
-    row (reminder, attachments, optional date).
+    row (reminder, attachments, optional date). A document shows the top of its first page in the
+    place of the image, with the number of its pages and a "PDF" badge (design M1, card A).
 -->
 <com.google.android.material.card.MaterialCardView
     xmlns:tools="http://schemas.android.com/tools"
@@ -57,6 +58,53 @@
                 app:layout_constraintStart_toStartOf="@id/ImageView"
                 tools:text="3"
                 app:drawableTint="?attr/colorControlNormal"/>
+
+            <!-- Document: number of pages, at the place of the image count -->
+            <TextView
+                android:id="@+id/PagesCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/ardoise_space_2"
+                android:layout_marginBottom="@dimen/ardoise_space_2"
+                android:background="@drawable/image_count_badge"
+                android:drawablePadding="3dp"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical"
+                android:paddingStart="5dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="3dp"
+                android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+                android:textColor="@android:color/white"
+                android:textIsSelectable="false"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/document_14"
+                app:drawableTint="@android:color/white"
+                app:layout_constraintBottom_toBottomOf="@id/ImageView"
+                app:layout_constraintStart_toStartOf="@id/ImageView"
+                tools:text="3" />
+
+            <!-- Document holding an imported PDF -->
+            <TextView
+                android:id="@+id/PdfBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/ardoise_space_2"
+                android:layout_marginBottom="@dimen/ardoise_space_2"
+                android:background="@drawable/pdf_badge"
+                android:contentDescription="@string/document_holds_pdf"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:text="@string/document_pdf_badge"
+                android:textAppearance="@style/TextAppearance.Ardoise.Caption"
+                android:textColor="?attr/colorOnError"
+                android:textIsSelectable="false"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/ImageView"
+                app:layout_constraintEnd_toEndOf="@id/ImageView" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <!-- Displayed instead of the image if it can not be loaded -->

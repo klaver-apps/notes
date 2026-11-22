@@ -416,6 +416,24 @@
     <string name="show_date_on_cards_hint">Affiche la date en bas des cartes. Elle reste toujours visible dans l\'éditeur.</string>
     <string name="search_notes">Rechercher dans vos notes</string>
     <string name="search_lists">Rechercher dans vos listes</string>
+    <!-- Documents (feat/document-scanning, sous-étape 08) : onglet de la vue d'ensemble, carte, nouveau document -->
+    <string name="documents">Documents</string>
+    <string name="new_document">Nouveau document</string>
+    <string name="search_documents">Rechercher dans vos documents</string>
+    <string name="empty_documents_title">Aucun document pour l\'instant</string>
+    <string name="empty_documents_message">Touchez « Nouveau document » pour scanner un papier ou importer des images ou un PDF.</string>
+    <string name="empty_hidden_documents_title">Aucun document masqué</string>
+    <string name="new_document_scan">Scanner</string>
+    <string name="new_document_scan_summary">Avec l\'appareil photo</string>
+    <string name="new_document_images">Images de la galerie</string>
+    <string name="new_document_images_summary">Une page par image</string>
+    <string name="new_document_pdf">Fichier PDF</string>
+    <string name="new_document_pdf_summary">Gardé tel quel, texte et liens compris</string>
+    <string name="document_holds_pdf">Contient un PDF</string>
+    <plurals name="pages_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
     <string name="show_as_list">Affichage en liste</string>
     <string name="show_as_grid">Affichage en grille</string>
     <plurals name="notes_selected">
@@ -566,7 +584,7 @@
     <string name="screen_lock_required_message">Les notes masquées s\'ouvrent avec le verrouillage de ton téléphone. Définis un code, un schéma ou un mot de passe dans les réglages.</string>
     <string name="empty_hidden_notes_title">Aucune note masquée</string>
     <string name="empty_hidden_lists_title">Aucune liste masquée</string>
-    <string name="empty_hidden_notes_message">Les notes et listes que tu masques apparaissent ici. Elles s\'ouvrent avec le verrouillage de ton téléphone.</string>
+    <string name="empty_hidden_notes_message">Les notes, listes et documents que tu masques apparaissent ici. Ils s\'ouvrent avec le verrouillage de ton téléphone.</string>
     <string name="search_hidden_notes">Rechercher dans les notes masquées</string>
     <string name="hidden_note_notification">Touche pour l\'afficher</string>
     <string name="archived_chip">Archivées</string>
