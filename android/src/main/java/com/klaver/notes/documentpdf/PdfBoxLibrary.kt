@@ -42,3 +42,5 @@ typealias PDDeviceGray = com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceGra
 typealias PDDeviceRGB = com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 
 typealias PDImageXObject = com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+
+typealias PDFTextStripper = com.tom_roush.pdfbox.text.PDFTextStripper

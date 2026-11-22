@@ -2,6 +2,8 @@ package com.klaver.notes.desktop.data
 
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.hasPdf
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
@@ -28,11 +30,11 @@ class SampleDataTest {
 
     @Test
     fun theSetHasEveryKindOfNote() {
-        assertEquals(20, SampleData.fill(storage))
+        assertEquals(23, SampleData.fill(storage))
         val all = storage.database.readBlocking { allNotes() }.map { it.note }
 
-        assertEquals(20, all.size)
-        assertEquals(12, titles(NoteQuery()).size)
+        assertEquals(23, all.size)
+        assertEquals(14, titles(NoteQuery()).size)
         // The pinned notes first, the last created first
         assertEquals(
             listOf("Courses de la semaine", "Réunion d'équipe", ""),
@@ -41,7 +43,7 @@ class SampleDataTest {
         assertEquals(2, titles(NoteQuery(folders = setOf(NoteFolder.ARCHIVED))).size)
         assertEquals(2, titles(NoteQuery(folders = setOf(NoteFolder.DELETED))).size)
         assertEquals(
-            listOf("Idées de cadeaux", "Codes de la maison"),
+            listOf("Idées de cadeaux", "Carnet de santé de Moka", "Codes de la maison"),
             titles(NoteQuery(hidden = true)),
         )
         assertEquals(
@@ -58,6 +60,20 @@ class SampleDataTest {
         assertTrue(all.any { it.title.isEmpty() })
         assertTrue(all.any { it.reminders.any { reminder -> reminder.repetition != null } })
         assertTrue(all.any { it.body.lines().size >= 40 })
+        // The documents (sous-étape 17 of feat/document-scanning): image pages with their text,
+        // an imported PDF and a page after it, a hidden one; their files are all here and the
+        // text of their pages is searched
+        val documents = all.filter { it.type == NoteType.DOCUMENT }
+        assertEquals(3, documents.size)
+        assertTrue(documents.any { it.hidden })
+        assertTrue(documents.any { it.hasPdf && it.pages.size == 2 })
+        for (document in documents) {
+            for ((kind, name) in document.attachmentKeys()) {
+                assertTrue(name, storage.attachments.exists(kind, name))
+            }
+        }
+        assertEquals(listOf("Bail de l'appartement"), titles(NoteQuery(keyword = "garantie")))
+        assertEquals(listOf("Contrat d'assurance"), titles(NoteQuery(keyword = "Exclusions")))
         assertTrue(all.map { it.color }.toSet().size >= 8)
         // The formatting is on the text it names
         val meeting = all.single { it.title == "Réunion d'équipe" }

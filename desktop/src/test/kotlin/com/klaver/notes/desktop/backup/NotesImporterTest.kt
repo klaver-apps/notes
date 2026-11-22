@@ -264,6 +264,14 @@ class NotesImporterTest {
                 imported.getValue(
                     NoteExport.fileName(note, ExportFormat.JSON, "Note").removeSuffix(".json")
                 )
+            if (note.type == NoteType.DOCUMENT) {
+                // A document comes back as a note holding its text (05: `importedFromJson`), never
+                // as a document without its pages
+                assertEquals(NoteType.NOTE, back.type)
+                assertTrue(back.pages.isEmpty())
+                assertTrue(back.body.startsWith(note.body))
+                continue
+            }
             // The folder is not in the JSON of Android; the files don't come with a JSON file
             assertEquals(
                 note.copy(
@@ -277,7 +285,7 @@ class NotesImporterTest {
             )
             assertTrue(back.attachmentNames().isEmpty())
         }
-        assertEquals(4, imported.values.count { it.hidden })
+        assertEquals(5, imported.values.count { it.hidden })
     }
 
     @Test

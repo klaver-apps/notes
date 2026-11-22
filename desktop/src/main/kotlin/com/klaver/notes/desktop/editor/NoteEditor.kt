@@ -524,7 +524,12 @@ private fun NoteEditorScreen(
                         .onFocusChanged { inField = it.hasFocus && !it.isFocused }
                         .focusable()
                         .fileDropTarget(
-                            enabled = controller != null && editable,
+                            // A document takes files as pages: the zone of its tab (P4 A of
+                            // feat/document-scanning, `DocumentDropZones`), not as attachments
+                            enabled =
+                                controller != null &&
+                                    editable &&
+                                    state.note.type != NoteType.DOCUMENT,
                             onHover = { controller?.dropping = it },
                             onDrop = { controller?.drop(it) },
                         )

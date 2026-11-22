@@ -14,6 +14,7 @@ import com.klaver.notes.desktop.attachments.LocalFilePicker
 import com.klaver.notes.desktop.attachments.PickKind
 import com.klaver.notes.desktop.backup.BackupService
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.scan.DocumentImporter
 import com.klaver.notes.desktop.settings.DesktopIntegration
 import com.klaver.notes.desktop.settings.LocalBackups
 import com.klaver.notes.desktop.settings.LocalDesktopIntegration
@@ -44,13 +45,22 @@ internal fun ComposeUiTest.showMainWindow(
     backups: BackupService? = null,
     /** The images of the cards. */
     thumbnails: Thumbnails = data.thumbnails(),
+    /** The imports into the documents (sous-étape 17): none by default. */
+    documentImporter: DocumentImporter? = null,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
     setContent {
         val scope = rememberCoroutineScope()
         model = remember {
-            MainModel(data.database, scope, clock = { data.now }, lock = lock, settings = settings)
+            MainModel(
+                    data.database,
+                    scope,
+                    clock = { data.now },
+                    lock = lock,
+                    settings = settings,
+                    documentImporter = documentImporter,
+                )
                 .also(setUp)
         }
         CompositionLocalProvider(

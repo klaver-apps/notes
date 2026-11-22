@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,8 @@ import com.klaver.notes.desktop.ardoise.ArdoiseSearchBox
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.attachments.LocalFilePicker
+import com.klaver.notes.desktop.attachments.PickKind
 import com.klaver.notes.desktop.data.NoteSort
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.SortDirection
@@ -51,7 +55,10 @@ import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.archived_chip
 import com.klaver.notes.desktop.resources.color
 import com.klaver.notes.desktop.resources.deleted_chip
+import com.klaver.notes.desktop.resources.desktop_import_documents
+import com.klaver.notes.desktop.resources.desktop_import_documents_title
 import com.klaver.notes.desktop.resources.desktop_view_mode
+import com.klaver.notes.desktop.resources.documents
 import com.klaver.notes.desktop.resources.empty_bin
 import com.klaver.notes.desktop.resources.grid
 import com.klaver.notes.desktop.resources.hidden_notes
@@ -62,6 +69,7 @@ import com.klaver.notes.desktop.resources.new_note
 import com.klaver.notes.desktop.resources.notes
 import com.klaver.notes.desktop.resources.reminders
 import com.klaver.notes.desktop.resources.search
+import com.klaver.notes.desktop.resources.search_documents
 import com.klaver.notes.desktop.resources.search_hidden_notes
 import com.klaver.notes.desktop.resources.search_lists
 import com.klaver.notes.desktop.resources.search_notes
@@ -81,6 +89,7 @@ import com.klaver.notes.desktop.resources.sort_z_a
 import com.klaver.notes.desktop.resources.title
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteType
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -186,7 +195,11 @@ internal fun screenTitle(screen: Screen, overviewType: NoteType): String =
         is Screen.HiddenNotes -> stringResource(Res.string.hidden_notes)
         else ->
             stringResource(
-                if (overviewType == NoteType.LIST) Res.string.lists else Res.string.notes
+                when (overviewType) {
+                    NoteType.LIST -> Res.string.lists
+                    NoteType.DOCUMENT -> Res.string.documents
+                    NoteType.NOTE -> Res.string.notes
+                }
             )
     }
 
@@ -207,6 +220,11 @@ private fun ScreenButton(model: MainModel, screen: Screen, onEmptyBin: () -> Uni
                 Screen.HiddenNotes() -> hiddenType
                 else -> NoteType.NOTE
             }
+        // The computer doesn't scan (D23): the documents are imported (design P1)
+        if (type == NoteType.DOCUMENT) {
+            ImportButton(model)
+            return
+        }
         val label =
             stringResource(if (type == NoteType.LIST) Res.string.new_list else Res.string.new_note)
         ArdoiseButton(
@@ -229,6 +247,39 @@ private fun ScreenButton(model: MainModel, screen: Screen, onEmptyBin: () -> Uni
     }
 }
 
+/**
+ * "Import…" of the screens of the documents (design P1, P4): the file dialog of the system, then a
+ * new document of the files chosen ([MainModel.importDocument]). Ctrl+N asks it too
+ * ([MainModel.importRequests]).
+ */
+@Composable
+private fun ImportButton(model: MainModel) {
+    val picker = LocalFilePicker.current
+    val scope = rememberCoroutineScope()
+    val importing by model.importing.collectAsState()
+    val label = stringResource(Res.string.desktop_import_documents)
+    val title = stringResource(Res.string.desktop_import_documents_title)
+    val choose: () -> Unit = {
+        scope.launch {
+            val files = picker.openFiles(title, PickKind.DOCUMENTS)
+            if (files.isNotEmpty()) model.importDocument(files)
+        }
+    }
+    LaunchedEffect(model) { model.importRequests.collect { choose() } }
+    ArdoiseButton(
+        text = label,
+        tooltip = withShortcut(label, shortcut("N")),
+        onClick = choose,
+        icon = ArdoiseIcons.Upload,
+        loading = importing > 0,
+        compact = true,
+        modifier = Modifier.testTag(IMPORT_DOCUMENTS_TAG),
+    )
+}
+
+/** Tag of "Import…" of the screens of the documents, for the tests. */
+const val IMPORT_DOCUMENTS_TAG = "import-documents"
+
 /** The search field, the grid / list switch and the sort. */
 @Composable
 private fun RowScope.SearchLine(
@@ -245,6 +296,7 @@ private fun RowScope.SearchLine(
             screen is Screen.HiddenNotes -> stringResource(Res.string.search_hidden_notes)
             screen != Screen.Overview -> stringResource(Res.string.search)
             type == NoteType.LIST -> stringResource(Res.string.search_lists)
+            type == NoteType.DOCUMENT -> stringResource(Res.string.search_documents)
             else -> stringResource(Res.string.search_notes)
         }
     // The archived notes and the bin have no search of their own: typing in the field starts the

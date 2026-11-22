@@ -109,9 +109,9 @@ class DataHeadlessTest {
         // First launch: key in a file (a data folder of a trial), empty database, set of trial
         var app = started("--sample-data")
         var status = control("data status")
-        assertEquals(20, status.getValue("notes").jsonPrimitive.int)
+        assertEquals(23, status.getValue("notes").jsonPrimitive.int)
         assertEquals(6, status.getValue("labels").jsonPrimitive.int)
-        assertEquals(7, status.getValue("attachments").jsonPrimitive.int)
+        assertEquals(19, status.getValue("attachments").jsonPrimitive.int)
         assertEquals("FILE", status.getValue("key").jsonPrimitive.content)
         val databaseId = status.getValue("databaseId").jsonPrimitive.content
         val revision = status.getValue("revision").jsonPrimitive.long
@@ -125,7 +125,7 @@ class DataHeadlessTest {
         // needs it (sous-étape 07)
         assertEquals(0, dump.getValue("deletedNotes").jsonArray.size)
         assertTrue("clé créée, gardée dans : fichier master.key" in log)
-        assertTrue("Jeu de notes d'essai écrit : 20 notes" in log)
+        assertTrue("Jeu de notes d'essai écrit : 23 notes" in log)
 
         // A second app on the same data folder is refused
         assertEquals(EXIT_ALREADY_RUNNING, exitCode())
@@ -148,7 +148,7 @@ class DataHeadlessTest {
         // Second launch: the same database, nothing made again
         app = started("--sample-data")
         status = control("data status")
-        assertEquals(20, status.getValue("notes").jsonPrimitive.int)
+        assertEquals(23, status.getValue("notes").jsonPrimitive.int)
         assertEquals(databaseId, status.getValue("databaseId").jsonPrimitive.content)
         assertEquals(revision, status.getValue("revision").jsonPrimitive.long)
         assertTrue("--sample-data ignoré" in log)
@@ -167,7 +167,7 @@ class DataHeadlessTest {
 
         key.writeBytes(savedKey)
         app = started()
-        assertEquals(20, control("data status").getValue("notes").jsonPrimitive.int)
+        assertEquals(23, control("data status").getValue("notes").jsonPrimitive.int)
         stop(app)
     }
 

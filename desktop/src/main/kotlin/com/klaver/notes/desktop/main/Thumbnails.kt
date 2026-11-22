@@ -15,6 +15,8 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.rendering.PDFRenderer
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
@@ -105,23 +107,61 @@ class Thumbnails(
     fun forget(names: Collection<String>) {
         synchronized(cache) {
             for (name in names) {
-                cache.remove(name)
-                missingAt.remove(name)
+                for (key in listOf(name, pdfKey(name))) {
+                    cache.remove(key)
+                    missingAt.remove(key)
+                }
             }
         }
     }
 
     private fun read(name: String): Result =
+        if (name.startsWith(PDF_PREFIX)) readPdf(name.removePrefix(PDF_PREFIX))
+        else
+            try {
+                readImage(name)
+            } catch (e: IOException) {
+                // Never the content, only that the image could not be read
+                AppLog.warning("Image d'une carte illisible : ${e.javaClass.simpleName}")
+                Result.Missing
+            } catch (_: IllegalArgumentException) {
+                Result.Missing
+            }
+
+    private fun readImage(name: String): Result =
+        if (!attachments.exists(AttachmentKind.IMAGE, name)) Result.Missing
+        else
+            scaled(attachments.readBytes(AttachmentKind.IMAGE, name))?.let(Result::Loaded)
+                ?: Result.Missing
+
+    /**
+     * The first page of the PDF [name] (an imported PDF, the first page of a document: sous-étape
+     * 17 of `feat/document-scanning`), drawn by PDFBox from the decrypted bytes, in memory only,
+     * [maxWidth] pixels wide at most.
+     */
+    private fun readPdf(name: String): Result =
         try {
-            if (!attachments.exists(AttachmentKind.IMAGE, name)) Result.Missing
-            else
-                scaled(attachments.readBytes(AttachmentKind.IMAGE, name))?.let(Result::Loaded)
-                    ?: Result.Missing
+            if (
+                !AttachmentStore.isSafeName(name) || !attachments.exists(AttachmentKind.FILE, name)
+            ) {
+                Result.Missing
+            } else {
+                val bytes = attachments.readBytes(AttachmentKind.FILE, name)
+                PDDocument.load(bytes).use { document ->
+                    if (document.numberOfPages == 0) return Result.Missing
+                    val width = document.getPage(0).mediaBox.width.coerceAtLeast(1f)
+                    val scale = (maxWidth / width).coerceAtMost(MAX_PDF_SCALE)
+                    Result.Loaded(
+                        PDFRenderer(document).renderImage(0, scale).toComposeImageBitmap()
+                    )
+                }
+            }
         } catch (e: IOException) {
-            // Never the content, only that the image could not be read
-            AppLog.warning("Image d'une carte illisible : ${e.javaClass.simpleName}")
+            // Damaged, protected by a password: never the content, only that it could not be drawn
+            AppLog.warning("PDF d'une carte illisible : ${e.javaClass.simpleName}")
             Result.Missing
-        } catch (_: IllegalArgumentException) {
+        } catch (e: RuntimeException) {
+            AppLog.warning("PDF d'une carte illisible : ${e.javaClass.simpleName}")
             Result.Missing
         }
 
@@ -141,6 +181,17 @@ class Thumbnails(
     }
 
     companion object {
+        private const val PDF_PREFIX = "pdf:"
+
+        /** A PDF is drawn at twice its size at most (a small page of a PDF on a wide card). */
+        private const val MAX_PDF_SCALE = 2f
+
+        /**
+         * The name to give [load] and [rememberThumbnail] for the first page of the PDF [name] (a
+         * file of the attachments) rather than an image.
+         */
+        fun pdfKey(name: String): String = PDF_PREFIX + name
+
         private const val CAPACITY = 96
         private const val LOAD_FACTOR = 0.75f
         /** Wide enough for a card of the widest window. */

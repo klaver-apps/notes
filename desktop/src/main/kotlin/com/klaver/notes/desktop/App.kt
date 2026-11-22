@@ -62,6 +62,7 @@ import com.klaver.notes.desktop.lock.LockProblemDialog
 import com.klaver.notes.desktop.lock.LockScreen
 import com.klaver.notes.desktop.lock.NotesLock
 import com.klaver.notes.desktop.main.COMPACT_MENU_WIDTH
+import com.klaver.notes.desktop.main.DocumentDropZones
 import com.klaver.notes.desktop.main.Feedback
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.LabelsScreen
@@ -81,8 +82,11 @@ import com.klaver.notes.desktop.resources.copied_link
 import com.klaver.notes.desktop.resources.deleted_selected_notes
 import com.klaver.notes.desktop.resources.desktop_attachment_waiting
 import com.klaver.notes.desktop.resources.desktop_file_saved
+import com.klaver.notes.desktop.resources.desktop_pages_added
 import com.klaver.notes.desktop.resources.export_settings_failure
 import com.klaver.notes.desktop.resources.export_settings_success
+import com.klaver.notes.desktop.resources.files_not_for_document
+import com.klaver.notes.desktop.resources.files_not_imported
 import com.klaver.notes.desktop.resources.hidden_selected_notes
 import com.klaver.notes.desktop.resources.import_settings_failure
 import com.klaver.notes.desktop.resources.import_settings_success
@@ -94,6 +98,7 @@ import com.klaver.notes.desktop.resources.reset_settings_success
 import com.klaver.notes.desktop.resources.restored_selected_notes
 import com.klaver.notes.desktop.resources.shown_selected_notes
 import com.klaver.notes.desktop.resources.something_went_wrong
+import com.klaver.notes.desktop.scan.DocumentImporter
 import com.klaver.notes.desktop.settings.AppLanguage
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsContext
@@ -183,6 +188,7 @@ fun NotesApp(
                     writes = writes,
                     lock = lock,
                     settings = settings ?: SettingsStore.inMemory(),
+                    documentImporter = DocumentImporter(storage),
                 )
                 .also {
                     // L'écran des appareils s'ouvre au-dessus de la vue d'ensemble : « Retour » y
@@ -482,6 +488,8 @@ private fun NotesAndEditor(
             }
         }
     }
+    // Files dragged from the desktop: the zones where they can be dropped (design P4 A)
+    DocumentDropZones(model, listShown = listShown, editorShown = shown != null)
 }
 
 /** A screen in place of the list and of the editor: the settings, the devices, the labels. */
@@ -587,6 +595,12 @@ private suspend fun Feedback.message(): String =
         FeedbackKind.SETTINGS_IMPORT_FAILED -> getString(Res.string.import_settings_failure)
         FeedbackKind.SETTINGS_RESET -> getString(Res.string.reset_settings_success)
         FeedbackKind.TEXT -> argument
+        FeedbackKind.FILES_NOT_IMPORTED ->
+            getPluralString(Res.plurals.files_not_imported, count, count)
+        FeedbackKind.FILES_LEFT_OUT ->
+            getPluralString(Res.plurals.files_not_for_document, count, count)
+        FeedbackKind.PAGES_ADDED ->
+            getPluralString(Res.plurals.desktop_pages_added, count, count, argument)
     }
 
 /**
@@ -594,10 +608,10 @@ private suspend fun Feedback.message(): String =
  * nouvelle note (Ctrl+Maj+N l'autre type), Ctrl+W fermer l'onglet affiché (sans effet tant que
  * l'éditeur n'est pas à l'écran), Ctrl+Tab / Ctrl+Maj+Tab (ou Ctrl+Pg.Suiv / Ctrl+Pg.Préc) onglet
  * suivant / précédent, Ctrl+A tout sélectionner, Suppr supprimer la sélection, Ctrl+Z annuler la
- * dernière action, Ctrl+1 / Ctrl+2 Notes / Listes, Échap fermer la sélection, vider la recherche ou
- * revenir (il ne ferme jamais un onglet), Alt+← revenir. Ils viennent ici quand l'élément qui a le
- * focus ne les a pas pris : l'éditeur et un champ de texte gardent les touches qu'ils utilisent
- * (Échap, Ctrl+F dans l'éditeur).
+ * dernière action, Ctrl+1 / Ctrl+2 / Ctrl+3 Notes / Listes / Documents, Échap fermer la sélection,
+ * vider la recherche ou revenir (il ne ferme jamais un onglet), Alt+← revenir. Ils viennent ici
+ * quand l'élément qui a le focus ne les a pas pris : l'éditeur et un champ de texte gardent les
+ * touches qu'ils utilisent (Échap, Ctrl+F dans l'éditeur).
  *
  * @param listShown whether the list of the notes is on screen (not in a narrow window where the
  *   editor takes its place)
@@ -663,8 +677,14 @@ private fun handleShortcut(
                 true
             } else false
         }
-        event.isCtrlPressed && (event.key == Key.One || event.key == Key.Two) -> {
-            val type = if (event.key == Key.One) NoteType.NOTE else NoteType.LIST
+        event.isCtrlPressed &&
+            (event.key == Key.One || event.key == Key.Two || event.key == Key.Three) -> {
+            val type =
+                when (event.key) {
+                    Key.One -> NoteType.NOTE
+                    Key.Two -> NoteType.LIST
+                    else -> NoteType.DOCUMENT
+                }
             // The hidden notes have their own Notes / Lists; elsewhere, the entries of the menu
             if (screen == Screen.HiddenNotes()) model.selectType(type) else model.showType(type)
             true

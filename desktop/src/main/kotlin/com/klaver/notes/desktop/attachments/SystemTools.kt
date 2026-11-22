@@ -15,6 +15,8 @@ import kotlinx.coroutines.withContext
 enum class PickKind {
     IMAGES,
     FILES,
+    /** Images and PDFs, for a document (sous-étape 17 of `feat/document-scanning`). */
+    DOCUMENTS,
 }
 
 /**
@@ -91,7 +93,7 @@ class SystemFilePicker(private val environment: Map<String, String> = System.get
                             "--separate-output",
                             "--getopenfilename",
                             start.path,
-                            if (kind == PickKind.IMAGES) KDE_IMAGE_FILTER else "",
+                            kdeFilter(kind),
                         )
                     zenity != null ->
                         run(
@@ -102,7 +104,7 @@ class SystemFilePicker(private val environment: Map<String, String> = System.get
                                     "--multiple",
                                     "--separator=\n",
                                     "--filename=${start.path}/",
-                                    if (kind == PickKind.IMAGES) GNOME_IMAGE_FILTER else null,
+                                    gnomeFilter(kind),
                                 )
                                 .toTypedArray()
                         )
@@ -188,6 +190,9 @@ class SystemFilePicker(private val environment: Map<String, String> = System.get
         chooser.isMultiSelectionEnabled = true
         if (kind == PickKind.IMAGES) {
             chooser.fileFilter = FileNameExtensionFilter(title, "png", "jpg", "jpeg", "webp")
+        } else if (kind == PickKind.DOCUMENTS) {
+            chooser.fileFilter =
+                FileNameExtensionFilter(title, "png", "jpg", "jpeg", "webp", "gif", "bmp", "pdf")
         }
         return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
             chooser.selectedFiles.map { it.path }
@@ -205,6 +210,25 @@ class SystemFilePicker(private val environment: Map<String, String> = System.get
 
     private companion object {
         const val KDE_IMAGE_FILTER = "image/png image/jpeg image/webp"
+        const val KDE_DOCUMENT_FILTER =
+            "image/png image/jpeg image/webp image/gif image/bmp application/pdf"
+        const val GNOME_DOCUMENT_FILTER =
+            "--file-filter=*.png *.jpg *.jpeg *.webp *.gif *.bmp *.pdf *.PNG *.JPG *.JPEG *.PDF"
+
+        private fun kdeFilter(kind: PickKind): String =
+            when (kind) {
+                PickKind.IMAGES -> KDE_IMAGE_FILTER
+                PickKind.DOCUMENTS -> KDE_DOCUMENT_FILTER
+                PickKind.FILES -> ""
+            }
+
+        private fun gnomeFilter(kind: PickKind): String? =
+            when (kind) {
+                PickKind.IMAGES -> GNOME_IMAGE_FILTER
+                PickKind.DOCUMENTS -> GNOME_DOCUMENT_FILTER
+                PickKind.FILES -> null
+            }
+
         const val GNOME_IMAGE_FILTER = "--file-filter=*.png *.jpg *.jpeg *.webp *.PNG *.JPG *.JPEG"
     }
 }

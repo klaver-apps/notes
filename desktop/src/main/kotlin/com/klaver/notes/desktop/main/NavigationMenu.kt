@@ -52,6 +52,7 @@ import com.klaver.notes.desktop.resources.desktop_open_tabs
 import com.klaver.notes.desktop.resources.desktop_sync_status_check
 import com.klaver.notes.desktop.resources.desktop_sync_status_unavailable
 import com.klaver.notes.desktop.resources.desktop_unfold_labels
+import com.klaver.notes.desktop.resources.documents
 import com.klaver.notes.desktop.resources.edit_labels
 import com.klaver.notes.desktop.resources.hidden_notes
 import com.klaver.notes.desktop.resources.hide_in_navigation
@@ -81,6 +82,7 @@ object NavigationTags {
     const val TABS = "nav-tabs"
     const val NOTES = "nav-notes"
     const val LISTS = "nav-lists"
+    const val DOCUMENTS = "nav-documents"
     const val REMINDERS = "nav-reminders"
     const val LABEL_PREFIX = "nav-label-"
     const val EDIT_LABELS = "nav-edit-labels"
@@ -103,8 +105,8 @@ object NavigationTags {
 val COMPACT_MENU_WIDTH: Dp = ArdoiseDimens.navIndicatorWidth + ArdoiseDimens.space2 * 2
 
 /**
- * The menu of the window, on its left (nouveau design, maquette `.side`): Notes, Lists and
- * Reminders with their counts; the labels (those hidden from home left out, as on Android) with
+ * The menu of the window, on its left (nouveau design, maquette `.side`): Notes, Lists, Documents
+ * and Reminders with their counts; the labels (those hidden from home left out, as on Android) with
  * theirs and the way to their management; then the archived notes, the bin, the hidden notes, the
  * settings and one row a paired device, which opens the screen of the devices. The row of the
  * screen shown is selected.
@@ -194,6 +196,16 @@ fun NavigationMenu(
                     count = countText(summary.counts[NoteType.LIST]),
                     compact = compact,
                     modifier = Modifier.testTag(NavigationTags.LISTS),
+                )
+                // After Lists (D6 of feat/document-scanning)
+                ArdoiseNavRow(
+                    text = stringResource(Res.string.documents),
+                    icon = NotesIcons.Document,
+                    onClick = { model.showType(NoteType.DOCUMENT) },
+                    selected = overview && type == NoteType.DOCUMENT,
+                    count = countText(summary.counts[NoteType.DOCUMENT]),
+                    compact = compact,
+                    modifier = Modifier.testTag(NavigationTags.DOCUMENTS),
                 )
                 // As Android (MainActivity.rootFilters): the reminders stay discreet for those who
                 // don't use them, shown once a note has one (or while their screen is shown)

@@ -25,13 +25,13 @@ class BackupArchiveTest {
         SampleData.fill(source)
         val zip = File(dirs.out, "backup.zip")
         val stats = dirs.archive(source).export(zip)
-        assertEquals(20, stats.notes)
-        assertEquals(7, stats.attachments)
+        assertEquals(23, stats.notes)
+        assertEquals(19, stats.attachments)
         assertEquals(0, stats.missingAttachments)
 
         val target = dirs.storage("b")
         val (result, _) = dirs.archive(target).restore(zip)
-        assertEquals(NotesImportResult(inserted = 20, duplicates = 0, corrupted = 0), result)
+        assertEquals(NotesImportResult(inserted = 23, duplicates = 0, corrupted = 0), result)
         // Same notes under the same identities (hidden ones included), same files, same labels
         assertEquals(source.notesById(), target.notesById())
         assertEquals(source.fileContents(), target.fileContents())
@@ -50,7 +50,7 @@ class BackupArchiveTest {
         val before = source.notesById()
         val files = source.fileContents()
         val (result, _) = dirs.archive(source).restore(zip)
-        assertEquals(NotesImportResult(inserted = 0, duplicates = 20, corrupted = 0), result)
+        assertEquals(NotesImportResult(inserted = 0, duplicates = 23, corrupted = 0), result)
         assertEquals(before, source.notesById())
         assertEquals(files, source.fileContents())
     }
@@ -74,7 +74,7 @@ class BackupArchiveTest {
         assertThrows(WrongBackupPasswordException::class.java) { dirs.archive(target).restore(zip) }
         assertEquals(0, target.notesById().size)
         val (result, _) = dirs.archive(target).restore(zip, password = "s3cret")
-        assertEquals(20, result.inserted)
+        assertEquals(23, result.inserted)
         assertEquals(source.notesById(), target.notesById())
     }
 
@@ -132,16 +132,16 @@ class NotesRestoreTest {
         val before = storage.notesById()
         val files = storage.fileContents()
         val (result, _) = dirs.archive(storage).restore(zip, checkDuplicates = false)
-        assertEquals(20, result.inserted)
+        assertEquals(23, result.inserted)
         val after = storage.notesById()
-        assertEquals(40, after.size)
+        assertEquals(46, after.size)
         // The notes there were are untouched, under their identities
         assertEquals(before, after.filterKeys { it in before })
         // The copies have their own files, with the same content: no file is shared by two notes
         val names =
             storage.database.readBlocking { allNotes() }.flatMap { it.note.attachmentNames() }
         assertEquals(names.size, names.toSet().size)
-        assertEquals(14, names.size)
+        assertEquals(38, names.size)
         assertEquals(
             files.values.sortedBy { it.hashCode() },
             storage.fileContents().filterKeys { it !in files }.values.sortedBy { it.hashCode() },
@@ -162,8 +162,8 @@ class NotesRestoreTest {
         }
         val current = storage.notesById()
         val (result, _) = dirs.archive(storage).restore(zip)
-        // The 18 notes unchanged are duplicates; the note deleted and the note changed are added
-        assertEquals(NotesImportResult(inserted = 2, duplicates = 18, corrupted = 0), result)
+        // The 21 notes unchanged are duplicates; the note deleted and the note changed are added
+        assertEquals(NotesImportResult(inserted = 2, duplicates = 21, corrupted = 0), result)
         val after = storage.notesById()
         assertEquals(current, after.filterKeys { it in current })
         assertFalse(deleted in after)
@@ -237,7 +237,7 @@ class NotesRestoreTest {
         database.delete()
         val target = dirs.storage("b")
         val (result, _) = dirs.archive(target).restore(broken)
-        assertEquals(20, result.inserted)
+        assertEquals(23, result.inserted)
         val names =
             target.notesById().values.flatMap { it.attachmentNames().map { name -> name.second } }
         assertFalse(SampleData.IMAGE_BEACH in names)

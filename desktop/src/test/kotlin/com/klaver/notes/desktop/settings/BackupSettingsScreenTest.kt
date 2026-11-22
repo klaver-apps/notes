@@ -141,8 +141,8 @@ class BackupSettingsScreenTest {
             onNodeWithTag(RESTORE_PASSWORD_FIELD_TAG).assertIsDisplayed()
             onNodeWithText("Vérifier s'il y a des doublons").assertIsDisplayed()
             onNodeWithText("Importer une sauvegarde").performClick()
-            awaitText("0 note importée · 20 notes dupliquées")
-            assertEquals(20, notes().size)
+            awaitText("0 note importée · 23 notes dupliquées")
+            assertEquals(23, notes().size)
 
             // With another password: told, nothing restored
             password.set("autre")
@@ -151,7 +151,7 @@ class BackupSettingsScreenTest {
             onNodeWithTag(CHECK_DUPLICATES_TAG).performClick()
             onNodeWithText("Importer une sauvegarde").performClick()
             awaitText("Mot de passe incorrect")
-            assertEquals(20, notes().size)
+            assertEquals(23, notes().size)
 
             // A file that is not a backup
             val other = File(files, "autre.zip").apply { writeText("rien") }
@@ -226,7 +226,7 @@ class BackupSettingsScreenTest {
             awaitText("Google Takeout", substring = true)
             onNodeWithText("Importer").performClick()
             awaitText("8 notes importées")
-            assertEquals(28, notes().size)
+            assertEquals(31, notes().size)
 
             // Text files: a folder of them
             val folder = File(files, "textes").apply { mkdirs() }

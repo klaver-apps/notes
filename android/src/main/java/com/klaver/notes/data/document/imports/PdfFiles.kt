@@ -5,9 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.klaver.notes.documentpdf.PdfDocumentText
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
-import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import java.io.IOException
 
@@ -40,13 +39,13 @@ class PdfBoxReader(private val context: Context) : PdfReader {
 
     @Volatile private var initialized = false
 
-    private fun <T> read(file: File, block: (PDDocument) -> T): T {
+    private fun <T> read(block: () -> T): T {
         if (!initialized) {
             PDFBoxResourceLoader.init(context.applicationContext)
             initialized = true
         }
         return try {
-            PDDocument.load(file).use(block)
+            block()
         } catch (e: IOException) {
             throw UnreadablePdfException("The PDF can't be read", e)
         } catch (e: RuntimeException) {
@@ -57,17 +56,10 @@ class PdfBoxReader(private val context: Context) : PdfReader {
         }
     }
 
-    override fun pageCount(file: File): Int = read(file) { it.numberOfPages }
+    // The same reading as the computer (PdfDocumentText, one source for both apps)
+    override fun pageCount(file: File): Int = read { PdfDocumentText.pageCount(file) }
 
-    override fun pageTexts(file: File): List<String> =
-        read(file) { document ->
-            val stripper = PDFTextStripper()
-            (1..document.numberOfPages).map { number ->
-                stripper.startPage = number
-                stripper.endPage = number
-                stripper.getText(document).trim()
-            }
-        }
+    override fun pageTexts(file: File): List<String> = read { PdfDocumentText.pageTexts(file) }
 }
 
 /** Draws a page of a PDF. */
