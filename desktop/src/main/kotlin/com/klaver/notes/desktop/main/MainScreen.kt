@@ -60,12 +60,16 @@ import com.klaver.notes.desktop.resources.delete
 import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_notes_forever_title
 import com.klaver.notes.desktop.resources.deleted_chip
+import com.klaver.notes.desktop.resources.desktop_empty_documents_message
 import com.klaver.notes.desktop.resources.desktop_empty_hidden_notes_message
+import com.klaver.notes.desktop.resources.documents
 import com.klaver.notes.desktop.resources.elapsed
 import com.klaver.notes.desktop.resources.empty_archived_title
 import com.klaver.notes.desktop.resources.empty_bin_title
 import com.klaver.notes.desktop.resources.empty_deleted_message
 import com.klaver.notes.desktop.resources.empty_deleted_title
+import com.klaver.notes.desktop.resources.empty_documents_title
+import com.klaver.notes.desktop.resources.empty_hidden_documents_title
 import com.klaver.notes.desktop.resources.empty_hidden_lists_title
 import com.klaver.notes.desktop.resources.empty_hidden_notes_title
 import com.klaver.notes.desktop.resources.empty_label_title
@@ -105,6 +109,7 @@ const val FOLDER_CHIP_TAG = "folder-chip-"
 const val HIDDEN_FOLDER_CHIP_TAG = "hidden-folder-chip-"
 const val HIDDEN_NOTES_BAR_TAG = "hidden-notes-bar"
 const val REMINDER_FILTER_TAG = "reminder-filter"
+const val HIDDEN_TYPE_TABS_TAG = "hidden-type-tabs"
 
 /**
  * Where the column of the notes is scrolled, kept by the window (`App.kt`) while the column is not
@@ -410,6 +415,8 @@ private fun NotesList(
                                 entry.section,
                                 othersInfo,
                                 first = !hasFilters && entry == entries.first(),
+                                documents =
+                                    model.isDocumentsScreen(screen, overviewType, hiddenType),
                             )
                         is ListEntry.Card -> {
                             val stored = entry.note
@@ -435,6 +442,8 @@ private fun NotesList(
                                 },
                                 onSecondaryClick = { model.toggleSelection(stored.id) },
                                 now = now,
+                                view = display.view,
+                                documentTexts = model.documentTexts,
                             )
                         }
                     }
@@ -532,17 +541,20 @@ private fun HiddenFilters(model: MainModel, screen: Screen.HiddenNotes, searchin
             return@Column
         }
         if (screen.folder == NoteFolder.NOTES) {
-            val notesText = stringResource(Res.string.notes)
-            val listsText = stringResource(Res.string.lists)
+            // Their notes, lists and documents (design P7: a hidden document is listed only here)
+            val tabs =
+                listOf(
+                    NoteType.NOTE to stringResource(Res.string.notes),
+                    NoteType.LIST to stringResource(Res.string.lists),
+                    NoteType.DOCUMENT to stringResource(Res.string.documents),
+                )
             ArdoiseSegmentedControl(
                 options =
-                    listOf(
-                        tabText(notesText, summary.counts[NoteType.NOTE] ?: 0),
-                        tabText(listsText, summary.counts[NoteType.LIST] ?: 0),
-                    ),
-                selectedIndex = if (type == NoteType.LIST) 1 else 0,
-                onSelect = { model.selectType(if (it == 1) NoteType.LIST else NoteType.NOTE) },
-                label = "$notesText / $listsText",
+                    tabs.map { (tabType, text) -> tabText(text, summary.counts[tabType] ?: 0) },
+                selectedIndex = tabs.indexOfFirst { it.first == type }.coerceAtLeast(0),
+                onSelect = { model.selectType(tabs[it].first) },
+                label = tabs.joinToString(" / ") { it.second },
+                modifier = Modifier.testTag(HIDDEN_TYPE_TABS_TAG),
             )
         }
         val chips =
@@ -571,7 +583,12 @@ private fun tabText(title: String, count: Int) = if (count == 0) title else "$ti
 
 /** "Pinned", "Others · by title": the name of a section (`.cap`). */
 @Composable
-private fun SectionHeader(section: NoteSection, othersInfo: String?, first: Boolean) {
+private fun SectionHeader(
+    section: NoteSection,
+    othersInfo: String?,
+    first: Boolean,
+    documents: Boolean = false,
+) {
     val text =
         when (section) {
             NoteSection.PINNED -> stringResource(Res.string.pinned)
@@ -588,7 +605,7 @@ private fun SectionHeader(section: NoteSection, othersInfo: String?, first: Bool
     val icon =
         when (section) {
             NoteSection.PINNED -> ArdoiseIcons.Keep
-            NoteSection.OTHERS -> NotesIcons.Notebook
+            NoteSection.OTHERS -> if (documents) NotesIcons.Document else NotesIcons.Notebook
             NoteSection.ARCHIVED -> null
         }
     ArdoiseSectionCaption(
@@ -640,10 +657,19 @@ private fun EmptyNotes(model: MainModel, screen: Screen, searching: Boolean, key
                 Triple(
                     NotesIcons.VisibilityOff,
                     stringResource(
-                        if (type == NoteType.LIST) Res.string.empty_hidden_lists_title
-                        else Res.string.empty_hidden_notes_title
+                        when (type) {
+                            NoteType.LIST -> Res.string.empty_hidden_lists_title
+                            NoteType.DOCUMENT -> Res.string.empty_hidden_documents_title
+                            NoteType.NOTE -> Res.string.empty_hidden_notes_title
+                        }
                     ),
                     stringResource(Res.string.desktop_empty_hidden_notes_message),
+                )
+            screen == Screen.Overview && type == NoteType.DOCUMENT ->
+                Triple(
+                    NotesIcons.Document,
+                    stringResource(Res.string.empty_documents_title),
+                    stringResource(Res.string.desktop_empty_documents_message),
                 )
             screen == Screen.Overview && type == NoteType.LIST ->
                 Triple(

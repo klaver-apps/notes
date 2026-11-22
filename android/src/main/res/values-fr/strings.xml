@@ -790,6 +790,21 @@
         <item quantity="one">%1$d onglet ouvert</item>
         <item quantity="other">%1$d onglets ouverts</item>
     </plurals>
+    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 17), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_import_documents">Importer…</string>
+    <string name="desktop_import_documents_title">Importer des images et des PDF</string>
+    <string name="desktop_empty_documents_message">Importez des images ou des PDF, ou glissez-les ici. Les papiers scannés avec le téléphone arrivent ici par la synchronisation.</string>
+    <string name="desktop_drop_new_document_summary">Les images deviennent des pages, dans l\'ordre ; le PDF reste un bloc.</string>
+    <string name="desktop_drop_add_to">Ajouter à « %1$s »</string>
+    <string name="desktop_drop_add_to_summary">Les pages s\'ajoutent à la fin du document ouvert.</string>
+    <plurals name="desktop_drop_files">
+        <item quantity="one">%1$d fichier</item>
+        <item quantity="other">%1$d fichiers</item>
+    </plurals>
+    <plurals name="desktop_pages_added">
+        <item quantity="one">%1$d page ajoutée à « %2$s »</item>
+        <item quantity="other">%1$d pages ajoutées à « %2$s »</item>
+    </plurals>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modifié à %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>

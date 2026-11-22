@@ -18,10 +18,8 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
-import com.klaver.notes.shared.model.PageTextContent
-import com.klaver.notes.shared.model.PageTextFile
-import com.klaver.notes.shared.model.PageTextOrigin
 import com.klaver.notes.shared.model.PageTextWrite
+import com.klaver.notes.shared.model.pdfImportText
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.deleteAttachments
@@ -415,18 +413,14 @@ class DocumentScanner(
                 context.log(TAG, "Not enough memory to take the text out of a PDF", throwable = e)
                 return
             }
-        val contents =
-            List(entry.pageCount) { index ->
-                val text = texts.getOrNull(index).orEmpty()
-                if (text.isBlank()) PageTextContent(text = "", origin = PageTextOrigin.NONE)
-                else PageTextContent(text = text, origin = PageTextOrigin.PDF)
-            }
+        // The same text as the computer writes for a PDF it imports (D36)
+        val text = pdfImportText(texts, entry.pageCount, now())
         pages.writeText(
             noteId,
             entry.id,
             entry.fingerprint,
-            PageTextFile(engine = PDF_TEXT_ENGINE, timestamp = now(), pages = contents),
-            partial = contents.any { it.origin == PageTextOrigin.NONE },
+            text.file,
+            partial = text.partial,
             // Written as a page is added: an editor that holds the document merges it
             byEditor = true,
         )
@@ -691,7 +685,7 @@ class DocumentScanner(
         private const val MIME_JPEG = "image/jpeg"
         private const val PDF = "pdf"
         /** The engine of the text taken out of an imported PDF (`PageTextFile.engine`). */
-        const val PDF_TEXT_ENGINE = "pdf"
+        const val PDF_TEXT_ENGINE = com.klaver.notes.shared.model.PDF_TEXT_ENGINE
         /** The JPEG an image of another format is written as. */
         private const val CONVERTED_QUALITY = 95
         /** The images kept as they are, with the extension of their file: the others are JPEGs. */

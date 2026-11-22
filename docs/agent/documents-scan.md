@@ -26,6 +26,7 @@ cette page à jour.
 | 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
 | 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
+| 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). Un document s'ouvre encore dans l'éditeur des notes (visionneuse : 18). |
 
 ## Build Android (sous-étape 02)
 
@@ -360,9 +361,9 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
 
 - **Synchro** : faite en 06, voir « Synchronisation des documents ».
 - **Sauvegardes** : faites en 07, voir « Sauvegardes des documents ».
-- **Écrans jusqu'à 17 et 18** : sur Android, l'onglet, la carte (08) et l'éditeur (09) sont faits ; sur le PC, un document n'a
-  ni entrée ni carte à lui, sa carte est celle d'une note (titre et texte), et l'ouvrir ouvre l'éditeur des notes sur son titre et
-  son texte ; l'enregistrement garde son type et ses pages (`NoteEditorState` copie la note). Jamais de conversion (D27 :
+- **Écrans jusqu'à 18** : sur Android, l'onglet, la carte (08) et l'éditeur (09) sont faits ; sur le PC, l'entrée, la colonne, la
+  carte et l'import sont faits (17), mais ouvrir un document ouvre encore l'éditeur des notes sur son titre et son texte (ses
+  pages n'y sont pas montrées ; un dépôt de fichiers sur son onglet les ajoute à ses pages, pas en pièces jointes) ; l'enregistrement garde son type et ses pages (`NoteEditorState` copie la note). Jamais de conversion (D27 :
   `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, les menus ne le
   proposent pas, et un éditeur garde le type de la note qu'il a lue : `NoteModel.setState`, voir « Éditeur de document sur
   Android »).
@@ -1471,6 +1472,112 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   comparés par leurs empreintes, textes trouvés par la recherche des deux côtés ; un document changé sur le téléphone depuis
   la sauvegarde n'est pas écrasé.
 
+## Colonne, cartes et import sur le PC (sous-étape 17)
+
+> Dans le code depuis la sous-étape 17. Design : P1 (A en grille, C en liste), P4 A, P7, Q6 de
+> `feat/document-scanning/design/`. Code : `desktop/…/main/` (`NavigationMenu` : `NavigationTags.DOCUMENTS` ; `ColumnHeader` :
+> `ImportButton`, `IMPORT_DOCUMENTS_TAG` ; `MainScreen` : onglets des notes masquées `HIDDEN_TYPE_TABS_TAG`, état vide ;
+> `NoteCard` : `DocumentBanner`, `DocumentRow`, `DocumentText` ; `DocumentCards.kt` : `DocumentCardTexts`, `cardPage` ;
+> `DocumentDrop.kt` : `DocumentDropZones` ; `Thumbnails.pdfKey` ; `MainModel` : `importDocument`, `addToDocument`,
+> `dropZones`, `startDrag`, `hoverDrop`, `drop`, `isDocumentsScreen`, `importRequests`), `desktop/…/scan/DocumentImports.kt`
+> (`DocumentImporter`, `documentFileKind`, `jpegExifRotation`), `attachments/SystemTools.kt` (`PickKind.DOCUMENTS`), code commun
+> `shared/…/model/PdfImportText.kt` (`pdfImportText`, `PDF_TEXT_ENGINE`) et `scan-core/src/pdfbox/…/PdfDocumentText.kt` (nombre de
+> pages et texte d'un PDF, une source pour les deux apps : alias `PDFTextStripper` ajouté aux deux `PdfBoxLibrary.kt`).
+
+### Menu et colonne
+
+- Entrée **Documents** (icône `description`, `NotesIcons.Document`) après Listes, avec son compte (documents du dossier Notes,
+  non masqués, hors étiquettes masquées de l'accueil : `OverviewSummary.counts[DOCUMENT]`). C'est l'onglet `DOCUMENT` de la vue
+  d'ensemble (`MainModel.showType`, `overviewType`, réglage `overviewTab` qui prend déjà cette valeur, comme Android) ; Ctrl+3.
+- Colonne : titre « Documents », bouton plein **« Importer… »** (icône `upload`, `ArdoiseButton` avec `loading` pendant un
+  import) au lieu de « Nouvelle note » (le PC ne scanne pas, D23), recherche « Rechercher dans vos documents »
+  (`search_documents` d'Android ; la recherche porte sur tous les types, comme celle des listes), grille | liste, tri ; sections
+  Épinglés / Autres (icône `description`). État vide : `empty_documents_title` et `desktop_empty_documents_message`.
+- **Ctrl+N** sur l'écran des documents demande l'import (`importRequests`, le bouton ouvre le sélecteur comme au clic) ;
+  Ctrl+Maj+N une note.
+- Ailleurs (étiquettes, archives, corbeille, rappels, résultats de recherche), les documents sont **mêlés aux notes et listes**,
+  avec la même carte (Q6).
+- **Notes masquées** : trois onglets Notes | Listes | Documents (`HIDDEN_TYPE_TABS_TAG`, réglage `hiddenOverviewTab`) ; un
+  document importé là est masqué.
+
+### Carte
+
+- **Grille (carte A)** : bandeau de `cardImageHeight` en haut : le **haut de la page 1** (`ContentScale.Crop` aligné en haut),
+  sur `surfaceHigh` tant qu'elle n'est pas lue ; badge du nombre de pages en bas à gauche (`description` et le nombre, sur
+  `scrim`, comme le badge des images) ; « PDF » en bas à droite (`danger` / `onDanger`, comme `pdf_badge` d'Android) si le
+  document contient un PDF importé. Puis titre, texte, pastilles, étiquettes, comme une note.
+- **Liste (lignes C)** : à gauche la page 1 (46 dp de large, proportion A4), puis titre, une ligne de texte, étiquettes ; à
+  droite « N pages », « PDF », l'icône du rappel.
+- **Image de la page 1** (`List<NotePage>.cardPage()`) : le fichier montré d'une page image (`processed`, sinon `original`) ;
+  pour un PDF importé, sa première page dessinée par PDFBox (`PDFRenderer`) à partir des octets déchiffrés, en mémoire
+  seulement (`Thumbnails`, clé `Thumbnails.pdfKey(nom)`). Jamais gardée en mémoire pour un document masqué (`keep = false`,
+  `forget` oublie aussi la clé du PDF).
+- **Texte** : celui du document ; sinon le **texte reconnu des pages, en gris** (`TERTIARY_ALPHA`), lu dans l'index de la
+  recherche par `DocumentCardTexts` (hors du fil de l'interface, gardé par noms de fichiers de texte, jamais pour un document
+  masqué). Une recherche trouvée dans une page montre l'extrait de cette page, mot surligné. Tags de test :
+  `DOCUMENT_TEXT_TAG`, `RECOGNIZED_TEXT_TAG`, `DOCUMENT_PAGE_TAG`.
+
+### Import (`DocumentImporter`)
+
+- **Bouton « Importer… »** : `LocalFilePicker.openFiles(…, PickKind.DOCUMENTS)` (filtres images et PDF de `kdialog`, `zenity`
+  ou Swing), puis `MainModel.importDocument(files)` : **un nouveau document** des fichiers, dans leur ordre, **titré d'après le
+  premier fichier** (son nom sans extension), ouvert dans un onglet une fois fait. Le dialogue P4 B (un dépôt puis une
+  question) a été écarté au design : pas de question après le choix.
+- **Glisser-déposer (P4 A)** : `DocumentDropZones`, posé sur la colonne et l'éditeur de `NotesAndEditor` (`App.kt`). Les deux
+  zones apparaissent dès que des fichiers entrent dans la fenêtre (`onStarted` des cibles, `MainModel.startDrag`) :
+  **« Nouveau document »** sur la colonne d'un écran des documents (et seulement là), **« Ajouter à « titre » »** sur
+  l'éditeur quand l'onglet affiché est un document (pages ajoutées à la fin, snackbar « N pages ajoutées à « titre » »). La
+  zone sous le pointeur est en accent, l'autre atténuée ; un badge « N fichiers » suit le pointeur (position AWT de
+  l'événement ; pas de badge quand le bureau ne donne la liste qu'au dépôt). Aucune question après le dépôt. L'éditeur d'un
+  document ne prend plus les fichiers déposés en pièces jointes (`fileDropTarget` désactivé pour un document). Ce que fait un
+  dépôt est dans le modèle (`dropZones`, `hoverDrop`, `drop`), testé sans interface.
+- **Image** (D7, D10, D31) : reconnue à ses premiers octets (`documentFileKind`), jamais à son nom. JPEG, PNG, WebP gardés
+  tels quels ; un autre format que Skia décode (GIF, BMP…) écrit en JPEG 95 ; rotation = orientation EXIF d'un JPEG
+  (`jpegExifRotation`, petit lecteur sans dépendance, comme `exifRotation` d'Android), comptée depuis les pixels. Traitée par
+  `processCapture` de `:scan-core` **sans masque : image entière** (pas de TFLite sur le PC ; la détection OpenCV classique et
+  le recadrage viennent en 19), haute qualité : `processed` + `settings` (`quad = null`, `autoColorMode = COLOR`, taille de
+  la photo), comme la caméra d'Android quand elle ne trouve pas de cadre. OpenCV absent : page gardée telle quelle, sa taille
+  lue par Skia, `settings` sans `processed` (« attend son traitement » : le téléphone la traite). Pas de texte : la page est
+  « à refaire » (`text == null`, D13).
+- **PDF** (D4, D36, Q5) : compté par `PdfDocumentText.pageCount` (même code qu'Android), copié à l'octet dans `Files/`
+  (`AttachmentStore`, chiffré), une entrée de `pageCount` pages ; son texte extrait par `PdfDocumentText.pageTexts` et écrit
+  aussitôt (`pdfImportText` de `:shared` : `engine = "pdf"`, une page `PDF` ou `NONE`, `partial` ; même fonction qu'Android
+  depuis 17), par `DocumentPages.writeText(byEditor = true)`, indexé pour la recherche. Un PDF illisible (abîmé, mot de passe)
+  n'est pas ajouté.
+- **Ce qui ne va pas** : un fichier qui n'est ni une image ni un PDF est laissé de côté (« N fichiers laissés de côté : un
+  document prend des images et des PDF », `files_not_for_document`), un fichier illisible compté (`files_not_imported`).
+  Aucun document n'est créé quand aucun fichier n'a pu être ajouté ; les fichiers déjà écrits d'un import qui échoue sont
+  supprimés. Journal sans contenu.
+- Tout passe par `AttachmentStore` (chiffré) et `storage.documents` (`NotesWriter`) ; rien en clair sur le disque (les
+  fichiers de l'utilisateur sont lus là où ils sont). Hors du fil de l'interface (`Dispatchers.IO`).
+
+### Données d'essai
+
+`SampleData` (`--sample-data`, dossiers d'essai, tests) a trois documents : « Bail de l'appartement » (deux pages scannées, leur
+texte lu : la carte montre le texte reconnu en gris, la recherche « garantie » le trouve), « Contrat d'assurance » (PDF importé
+de trois pages, la troisième sans texte, puis une page scannée ; un texte à lui), « Carnet de santé de Moka » (masqué). Les
+comptes des tests qui comptaient le jeu (20 notes) passent à 23.
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew :shared:jvmTest --tests '*PdfImportTextTest*'
+./gradlew :desktop:test --tests '*scan.DocumentImportTest*' --tests '*DocumentsModelTest*' --tests '*DocumentsScreenTest*' \
+  --tests '*SampleDataTest*'
+./gradlew :desktop:recordRoborazziJvm --tests '*DocumentsScreenshotTest*'   # images Documents_* (verifyRoborazziJvm : vérifier)
+./gradlew testDebugUnitTest --tests '*DocumentImportTest*'                   # Android, lecture des PDF devenue commune
+```
+
+- `DocumentImportTest` (PC, 11) : image gardée à l'octet et traitée sur l'image entière, EXIF (6 → 90°, la page tournée), autres
+  orientations, PDF à l'octet avec son texte (`NONE` pour la page sans texte, `partial`, trouvé par la recherche), ordre des
+  fichiers, GIF écrit en JPEG, fichiers laissés de côté et illisibles comptés (rien ne reste), pas de document sans fichier,
+  ajout à la fin d'un document (masqué), document disparu, type d'un fichier par ses octets.
+- `DocumentsModelTest` (12) : compte du menu, liste, recherche par le texte des pages, texte des cartes (pas gardé pour un
+  masqué), documents masqués, import (titre, onglet, masqué), messages, Ctrl+N, zones du glisser, dépôts.
+- `DocumentsScreenTest` (3, hors écran) : menu, colonne, carte, « Importer… » avec le faux sélecteur. Images :
+  `Documents_grid`, `_list`, `_drop` (clair et sombre), `_search_light`, `_hidden` (clair et sombre).
+
 ## Comportements par type (sous-étape 05)
 
 > Dans le code depuis la sous-étape 05. Code commun : `shared/…/model/DocumentText.kt` (`textsByPage`, `DocumentExportText`,
@@ -1490,13 +1597,13 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Doublons d'un import ou d'une restauration (Android `DuplicateNotes`, PC `NoteDuplicates`) | tout ce qui est comparé pour une note, plus les pages dans l'ordre (`PageDuplicates`) : genre, nombre de pages, réglages, nom d'origine et type du fichier d'origine, fichiers d'origine et traités comparés par leur contenu, texte lu de chaque page, « OCR à refaire » ou non. Pas comparés : identité des pages, noms des fichiers, détails des fichiers de texte (date, moteur, places des mots). Dans le doute (fichier absent), pas un doublon |
 | « Dupliquer » (Android, sélection et éditeur) | la copie a ses pages et ses fichiers (04) et son texte est indexé tout de suite (`PageTexts.index(context, pages)`) : la recherche la trouve comme l'original (rouge avant 05 : la copie n'était trouvée qu'au démarrage suivant). Le PC n'a pas de « Dupliquer » |
 | Rappels | comme une note : notification avec le titre et le corps (Android `createNotification`, PC `reminderNotification`), rien du document s'il est masqué ; l'écran des rappels du PC le liste comme une note |
-| Notes masquées | comme une note : requêtes de 04 ; masquer et ne plus masquer marchent pour un document des deux côtés (même action). Android (08) : l'écran des notes masquées a son onglet Documents, qui le liste. PC, tant que l'entrée Documents n'existe pas (17) : un document masqué n'est listé dans aucun onglet de l'écran des notes masquées (filtre par type : `MainModel.hiddenNotesOf`), seulement dans sa recherche, ses étiquettes, archives et corbeille ; jamais hors de cet écran |
+| Notes masquées | comme une note : requêtes de 04 ; masquer et ne plus masquer marchent pour un document des deux côtés (même action). Android (08) et PC (17) : l'écran des notes masquées a son onglet Documents, qui le liste (ainsi que sa recherche, ses archives et sa corbeille) ; jamais hors de cet écran |
 | Corps trop long (Android `CommonDao.importBackup`, `NotesImporter`, `DataSchemaMigrations`, `NoteSplitUtils`) | jamais découpé en plusieurs notes (le découpage ne vaut que pour `NOTE`) : un document ne se coupe pas, ses pages iraient à une seule part. À la restauration, le corps d'un document plus long que la limite de l'app (393 216 caractères) est **coupé à la limite**, pages gardées (`CommonDao.withDocumentTextWithinLimit` ; la lecture d'une sauvegarde coupe déjà le corps de toute note, `readBaseNotes`). Aucun des deux éditeurs n'écrit un corps plus long |
 | Épingler dans les notifications (Android) | comme une note : son titre et son corps |
 | Importeurs d'autres apps (Keep, Evernote, Quillpad, texte, XML) | ne créent que des notes et des listes |
 | Synchro | comme une note, avec ses pages et leurs fichiers (06 : « Synchronisation des documents ») |
 | Sauvegardes, restauration | comme une note, avec ses pages et leurs fichiers (07 : « Sauvegardes des documents ») |
-| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08, éditeur de document en 09. PC : une note pour l'instant ; 17, 18 |
+| Écrans (onglet, cartes, éditeur, nouvelle note, raccourcis Ctrl+1/2/3 du PC, icône de l'onglet de l'éditeur du PC, aperçu des dialogues) | Android : onglet, carte et « Nouveau document » faits en 08, éditeur de document en 09. PC : entrée, colonne, carte, import, Ctrl+3 faits en 17 ; éditeur (visionneuse), icône de l'onglet, aperçu des dialogues : 18 |
 
 **Points qui ouvrent une note.** Android (09) : tous passent par `Type.editor` (`AndroidExtensions.kt` : `EditDocumentActivity`
 pour un document) : `openNote` et `getOpenNoteIntent` / `getOpenNotePendingIntent` (notifications de rappel et d'épinglage,

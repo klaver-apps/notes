@@ -84,7 +84,7 @@ class HiddenNotesModelTest {
 
     @Test
     fun lockedNoListSearchOrLabelShowsAHiddenNote() {
-        assertEquals(4, hiddenIds.size)
+        assertEquals(5, hiddenIds.size)
         fun check() = assertTrue(shown().none { it.id in hiddenIds })
         check()
         model.selectType(NoteType.LIST)
@@ -113,7 +113,7 @@ class HiddenNotesModelTest {
         assertFalse(runBlocking { model.openNote(MainTestData.id("Codes de la maison")) })
         // Nor counted in the tabs or the labels
         val summary = await(model.overview) { it.counts.isNotEmpty() }
-        assertEquals(12, summary.counts.values.sum())
+        assertEquals(14, summary.counts.values.sum())
         assertEquals(2, summary.labelCounts[SampleData.LABEL_HOME])
     }
 
@@ -122,7 +122,10 @@ class HiddenNotesModelTest {
         unlockAndOpen()
         awaitTitles(listOf("Codes de la maison"))
         val summary = await(model.hiddenSummary) { it.counts.isNotEmpty() }
-        assertEquals(mapOf(NoteType.NOTE to 1, NoteType.LIST to 1), summary.counts)
+        assertEquals(
+            mapOf(NoteType.NOTE to 1, NoteType.LIST to 1, NoteType.DOCUMENT to 1),
+            summary.counts,
+        )
         assertEquals(
             setOf(NoteFolder.NOTES, NoteFolder.ARCHIVED, NoteFolder.DELETED),
             summary.folders,

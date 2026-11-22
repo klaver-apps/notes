@@ -6,12 +6,21 @@ import com.klaver.notes.shared.model.NoteColor
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteItem
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteRepetition
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.NoteViewMode
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextContent
+import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.PageTextOrigin
+import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.RepetitionUnit
+import com.klaver.notes.shared.model.pdfImportText
 import com.klaver.notes.shared.sync.AttachmentKind
 import java.awt.Color
 import java.awt.RenderingHints
@@ -60,6 +69,33 @@ object SampleData {
     const val FILE_PDF = "00000000-0000-4000-8000-000000000012.pdf"
     const val AUDIO_MEMO = "00000000-0000-4000-8000-000000000021.wav"
 
+    // The files of the documents (sous-étape 17 of feat/document-scanning): photos of pages and
+    // the pages made of them, an imported PDF, the texts read from them
+    const val PAGE_LEASE_1 = "00000000-0000-4000-8000-000000000031.jpg"
+    const val PAGE_LEASE_1_DONE = "00000000-0000-4000-8000-000000000032.jpg"
+    const val PAGE_LEASE_2 = "00000000-0000-4000-8000-000000000033.jpg"
+    const val PAGE_LEASE_2_DONE = "00000000-0000-4000-8000-000000000034.jpg"
+    const val TEXT_LEASE_1 = "00000000-0000-4000-8000-000000000035.json"
+    const val TEXT_LEASE_2 = "00000000-0000-4000-8000-000000000036.json"
+    const val PDF_INSURANCE = "00000000-0000-4000-8000-000000000041.pdf"
+    const val TEXT_INSURANCE = "00000000-0000-4000-8000-000000000042.json"
+    const val PAGE_INSURANCE = "00000000-0000-4000-8000-000000000043.jpg"
+    const val PAGE_INSURANCE_DONE = "00000000-0000-4000-8000-000000000044.jpg"
+    const val PAGE_HEALTH = "00000000-0000-4000-8000-000000000051.jpg"
+    const val PAGE_HEALTH_DONE = "00000000-0000-4000-8000-000000000052.jpg"
+
+    /** The text read from the pages of the lease (made up), one text a page. */
+    val LEASE_TEXTS =
+        listOf(
+            "Contrat de location d'un appartement. Entre les soussignés, le bailleur et le " +
+                "locataire, il a été convenu ce qui suit.",
+            "Dépôt de garantie : 1 200 euros, rendu à la sortie après l'état des lieux.",
+        )
+
+    /** The text of the pages of the imported PDF (made up): its third page has none. */
+    val INSURANCE_TEXTS =
+        listOf("Conditions generales Article 1 Objet du contrat", "Article 4 Exclusions", "")
+
     val files: List<SampleFile> =
         listOf(
             SampleFile(AttachmentKind.IMAGE, IMAGE_BEACH) {
@@ -79,6 +115,57 @@ object SampleData {
             },
             SampleFile(AttachmentKind.FILE, FILE_PDF, ::pdf),
             SampleFile(AttachmentKind.AUDIO, AUDIO_MEMO) { wav(seconds = 2) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_LEASE_1) { page(1, photo = true) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_LEASE_1_DONE) { page(1) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_LEASE_2) { page(2, photo = true) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_LEASE_2_DONE) { page(2) },
+            SampleFile(AttachmentKind.FILE, TEXT_LEASE_1) {
+                pageText(PAGE_LEASE_1_DONE, LEASE_TEXTS[0])
+            },
+            SampleFile(AttachmentKind.FILE, TEXT_LEASE_2) {
+                pageText(PAGE_LEASE_2_DONE, LEASE_TEXTS[1])
+            },
+            SampleFile(AttachmentKind.FILE, PDF_INSURANCE) { documentPdf(INSURANCE_TEXTS) },
+            SampleFile(AttachmentKind.FILE, TEXT_INSURANCE) {
+                pdfImportText(INSURANCE_TEXTS, INSURANCE_TEXTS.size, NOW)
+                    .file
+                    .copy(source = PDF_INSURANCE)
+                    .encode()
+                    .toByteArray()
+            },
+            SampleFile(AttachmentKind.IMAGE, PAGE_INSURANCE) { page(3, photo = true) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_INSURANCE_DONE) { page(3) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_HEALTH) { page(4, photo = true) },
+            SampleFile(AttachmentKind.IMAGE, PAGE_HEALTH_DONE) { page(4) },
+        )
+
+    /** The texts of the pages, as the index of the search holds them: file and pages. */
+    private val pageTextIndex: List<Pair<String, List<String>>>
+        get() =
+            listOf(
+                TEXT_LEASE_1 to listOf(LEASE_TEXTS[0]),
+                TEXT_LEASE_2 to listOf(LEASE_TEXTS[1]),
+                TEXT_INSURANCE to INSURANCE_TEXTS,
+            )
+
+    /** An image page of a document: a photo, the page made of it, and its text (if read). */
+    private fun imagePage(
+        number: Int,
+        photo: String,
+        done: String,
+        text: String? = null,
+    ): NotePage =
+        NotePage(
+            id = "5a3b1e0000000000000000005a%06x".format(number),
+            original = NoteFile(photo, "IMG_20261103_$number.jpg", "image/jpeg"),
+            processed = done,
+            settings =
+                PageSettings(
+                    autoColorMode = PageColorMode.COLOR,
+                    sourceWidth = PAGE_WIDTH,
+                    sourceHeight = PAGE_HEIGHT,
+                ),
+            text = text?.let { PageTextRef(it, done) },
         )
 
     /** The identity of the note number [number] of the set (1 is the first of [notes]). */
@@ -357,6 +444,52 @@ object SampleData {
                     timestamp = now - 70 * DAY,
                     modifiedTimestamp = now - 2 * DAY,
                 ),
+                // The documents (sous-étape 17 of feat/document-scanning): two pages scanned by
+                // the phone, their text read; an imported PDF with a page scanned after it; a
+                // hidden document
+                Note(
+                    type = NoteType.DOCUMENT,
+                    title = "Bail de l'appartement",
+                    pages =
+                        listOf(
+                            imagePage(1, PAGE_LEASE_1, PAGE_LEASE_1_DONE, TEXT_LEASE_1),
+                            imagePage(2, PAGE_LEASE_2, PAGE_LEASE_2_DONE, TEXT_LEASE_2),
+                        ),
+                    timestamp = now - 19 * DAY,
+                    modifiedTimestamp = now - 3 * HOUR,
+                ),
+                Note(
+                    type = NoteType.DOCUMENT,
+                    title = "Contrat d'assurance",
+                    body = "Reçu par courrier le 2 novembre.",
+                    pages =
+                        listOf(
+                            NotePage(
+                                id = "5a3b1e0000000000000000005b000001",
+                                kind = NotePageKind.PDF,
+                                original =
+                                    NoteFile(
+                                        PDF_INSURANCE,
+                                        "contrat-assurance.pdf",
+                                        "application/pdf",
+                                    ),
+                                pageCount = INSURANCE_TEXTS.size,
+                                text = PageTextRef(TEXT_INSURANCE, PDF_INSURANCE, partial = true),
+                            ),
+                            imagePage(3, PAGE_INSURANCE, PAGE_INSURANCE_DONE),
+                        ),
+                    timestamp = now - 8 * DAY,
+                    modifiedTimestamp = now - 8 * DAY,
+                ),
+                Note(
+                    type = NoteType.DOCUMENT,
+                    hidden = true,
+                    title = "Carnet de santé de Moka",
+                    body = "Vaccin fait le 12 mars, rappel dans un an.",
+                    pages = listOf(imagePage(4, PAGE_HEALTH, PAGE_HEALTH_DONE)),
+                    timestamp = now - 30 * DAY,
+                    modifiedTimestamp = now - 30 * DAY,
+                ),
             )
         return notes.mapIndexed { index, note -> noteId(index + 1) to note }
     }
@@ -379,6 +512,7 @@ object SampleData {
             labels.forEachIndexed { index, value -> addLabel(value, labelId(index + 1)) }
             reorderLabels(labels)
             for ((id, note) in notes) putNote(id, note)
+            for ((name, texts) in pageTextIndex) putPageTexts(name, texts)
             putNote(deletedNoteId, Note(title = "Supprimée définitivement"))
             deleteNote(deletedNoteId)
         }
@@ -435,6 +569,89 @@ object SampleData {
     private const val WAV_HEADER_BYTES = 44
     private const val WAV_FORMAT_BYTES = 16
     private const val WAV_BITS: Short = 16
+
+    private const val PAGE_WIDTH = 620
+    private const val PAGE_HEIGHT = 877
+
+    /**
+     * A page of a document (made up): a white sheet with a title and lines of grey "text", a little
+     * different for each [number]; as a [photo], the sheet on a dark table.
+     */
+    private fun page(number: Int, photo: Boolean = false): ByteArray {
+        val image = BufferedImage(PAGE_WIDTH, PAGE_HEIGHT, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        graphics.color = if (photo) Color(0x3A, 0x33, 0x2E) else Color.WHITE
+        graphics.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT)
+        val margin = if (photo) PAGE_WIDTH / 12 else 0
+        graphics.color = Color(0xFA, 0xF8, 0xF2)
+        graphics.fillRect(margin, margin, PAGE_WIDTH - 2 * margin, PAGE_HEIGHT - 2 * margin)
+        val left = margin + PAGE_WIDTH / 10
+        val right = PAGE_WIDTH - margin - PAGE_WIDTH / 10
+        graphics.color = Color(0x2B, 0x2D, 0x42)
+        graphics.fillRect(left, margin + 70, (right - left) * 2 / 3, 22)
+        graphics.color = Color(0x9A, 0x9C, 0xA6)
+        var y = margin + 130
+        var line = 0
+        while (y < PAGE_HEIGHT - margin - 60) {
+            val width = (right - left) * (70 + (line * 7 + number * 13) % 30) / 100
+            graphics.fillRect(left, y, width, 9)
+            y += if ((line + number) % 6 == 5) 40 else 22
+            line++
+        }
+        graphics.dispose()
+        val out = ByteArrayOutputStream()
+        check(ImageIO.write(image, "jpg", out))
+        return out.toByteArray()
+    }
+
+    /** The file of the text read from the page [source] (made up, without the places of words). */
+    private fun pageText(source: String, text: String): ByteArray =
+        PageTextFile(
+                source = source,
+                engine = "tesseract",
+                languages = "fra",
+                timestamp = NOW,
+                pages = listOf(PageTextContent(text = text, origin = PageTextOrigin.OCR)),
+            )
+            .encode()
+            .toByteArray()
+
+    /**
+     * A PDF of A4 pages with a line of text on each ([texts]; an empty text: a page without text,
+     * as a page scanned elsewhere, a grey block in its place).
+     */
+    private fun documentPdf(texts: List<String>): ByteArray {
+        val objects = ArrayList<String>()
+        objects += "<< /Type /Catalog /Pages 2 0 R >>"
+        val kids = texts.indices.joinToString(" ") { "${3 + it * 2} 0 R" }
+        objects += "<< /Type /Pages /Kids [$kids] /Count ${texts.size} >>"
+        val font = 3 + texts.size * 2
+        texts.forEachIndexed { index, text ->
+            val content =
+                if (text.isEmpty()) "0.6 g 72 600 450 120 re f\n"
+                else
+                    "0.17 0.18 0.26 rg 72 760 300 16 re f\n0 g BT /F1 14 Tf 72 720 Td ($text) Tj ET\n" +
+                        "0.6 g 72 680 420 8 re f 72 660 380 8 re f 72 640 400 8 re f\n"
+            objects +=
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${4 + index * 2} 0 R " +
+                    "/Resources << /Font << /F1 $font 0 R >> >> >>"
+            objects += "<< /Length ${content.length} >>\nstream\n${content}endstream"
+        }
+        objects += "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        val out = StringBuilder("%PDF-1.4\n")
+        val offsets = ArrayList<Int>()
+        objects.forEachIndexed { index, body ->
+            offsets.add(out.length)
+            out.append("${index + 1} 0 obj\n$body\nendobj\n")
+        }
+        val xref = out.length
+        out.append("xref\n0 ${objects.size + 1}\n0000000000 65535 f \n")
+        for (offset in offsets) out.append("%010d 00000 n \n".format(offset))
+        out.append(
+            "trailer\n<< /Size ${objects.size + 1} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n"
+        )
+        return out.toString().toByteArray(Charsets.US_ASCII)
+    }
 
     /** A one-page PDF with one line of text. */
     private fun pdf(): ByteArray {

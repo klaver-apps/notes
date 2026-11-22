@@ -83,7 +83,10 @@ class MainModelTest {
         awaitTitles(titlesOfLists())
         assertEquals(3, titles().size)
         val summary = await(model.overview) { it.counts.isNotEmpty() }
-        assertEquals(mapOf(NoteType.NOTE to 9, NoteType.LIST to 3), summary.counts)
+        assertEquals(
+            mapOf(NoteType.NOTE to 9, NoteType.LIST to 3, NoteType.DOCUMENT to 2),
+            summary.counts,
+        )
     }
 
     private fun titlesOfLists(): List<String> = runBlocking {
@@ -387,7 +390,7 @@ class MainModelTest {
             .filter { it.note.hidden }
             .map { it.id }
             .toSet()
-        assertEquals(4, hidden.size)
+        assertEquals(5, hidden.size)
         fun check() = assertTrue(displayed().none { it.id in hidden })
         check()
         model.selectType(NoteType.LIST)
@@ -406,7 +409,7 @@ class MainModelTest {
         await(model.notes) { notes -> notes?.all { it.note.folder == NoteFolder.ARCHIVED } == true }
         check()
         val summary = await(model.overview) { it.counts.isNotEmpty() }
-        assertEquals(12, summary.counts.values.sum())
+        assertEquals(14, summary.counts.values.sum())
     }
 
     @Test
@@ -479,7 +482,7 @@ class MainModelTest {
             assertEquals(id, model.saveNote(id, draft.copy(title = "Idée !")))
             assertEquals("Idée !", data.database.note(id)!!.note.title)
         }
-        assertEquals(13, runBlocking { data.database.read { notes(NoteQuery()).size } })
+        assertEquals(15, runBlocking { data.database.read { notes(NoteQuery()).size } })
         // Its tab closed: the screen of the label, which stayed beside it
         assertTrue(model.editors.closeActive())
         assertNull(model.editors.active.value)

@@ -789,6 +789,21 @@
         <item quantity="one">%1$d open tab</item>
         <item quantity="other">%1$d open tabs</item>
     </plurals>
+    <!-- Documents de l'app PC (desktop, feat/document-scanning, sous-étape 17), chaînes générées pour le PC, inutilisées sur le téléphone -->
+    <string name="desktop_import_documents">Import…</string>
+    <string name="desktop_import_documents_title">Import images and PDFs</string>
+    <string name="desktop_empty_documents_message">Import images or PDFs, or drop them here. The papers scanned with the phone arrive here through the synchronisation.</string>
+    <string name="desktop_drop_new_document_summary">The images become pages, in order; the PDF stays one block.</string>
+    <string name="desktop_drop_add_to">Add to “%1$s”</string>
+    <string name="desktop_drop_add_to_summary">The pages are added at the end of the open document.</string>
+    <plurals name="desktop_drop_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="desktop_pages_added">
+        <item quantity="one">%1$d page added to “%2$s”</item>
+        <item quantity="other">%1$d pages added to “%2$s”</item>
+    </plurals>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>

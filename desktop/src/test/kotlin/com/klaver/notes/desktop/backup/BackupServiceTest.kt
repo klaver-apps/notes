@@ -61,7 +61,7 @@ class BackupServiceTest {
         // Each one is a whole backup, restored by this app
         val other = dirs.storage("other")
         val (result, _) = dirs.archive(other).restore(File(folder, backups().last()))
-        assertEquals(20, result.inserted)
+        assertEquals(23, result.inserted)
         assertNull(service.activity.value.automaticFailure)
     }
 
@@ -143,7 +143,7 @@ class BackupServiceTest {
         settings.set(AppSettings.Accent, ArdoiseAccent.Coral)
         val zip = File(dirs.out, "Notes Backup.zip")
         val stats = runBlocking { service.backupNow(zip) }
-        assertEquals(20, stats.notes)
+        assertEquals(23, stats.notes)
         assertTrue(runBlocking { service.asksPassword(zip) })
 
         val otherStorage = dirs.storage("other")
@@ -152,7 +152,7 @@ class BackupServiceTest {
             BackupService(otherStorage, otherSettings, dirs.temp, BackupPasswordStore.InMemory())
         try {
             val result = runBlocking { other.restore(zip, "mot de passe", checkDuplicates = true) }
-            assertEquals(20, result.inserted)
+            assertEquals(23, result.inserted)
             assertEquals(storage.notesById(), otherStorage.notesById())
             // As Android: the theme and the accent of the backup come with the notes
             assertEquals(ArdoiseThemeMode.Dark, otherSettings[AppSettings.ThemeMode])
@@ -182,7 +182,7 @@ class BackupServiceTest {
             )
         try {
             val result = runBlocking { other.restore(database, "", checkDuplicates = true) }
-            assertEquals(20, result.inserted)
+            assertEquals(23, result.inserted)
             // Without the files of the attachments: the notes lose them, nothing else
             assertTrue(
                 otherStorage.notesById().values.all { it.images.isEmpty() && it.audios.isEmpty() }
@@ -249,16 +249,16 @@ class BackupServiceTest {
         val zip = File(dirs.out, "essai.zip")
         assertEquals("ok", control.execute("backup password s3cret"))
         assertEquals(
-            "ok\n{\"notes\":20,\"attachments\":7,\"missing\":0}",
+            "ok\n{\"notes\":23,\"attachments\":19,\"missing\":0}",
             control.execute("backup export ${zip.path}"),
         )
         assertEquals("error: wrong password", control.execute("backup restore ${zip.path}"))
         assertEquals(
-            "ok\n{\"inserted\":0,\"duplicates\":20,\"corrupted\":0}",
+            "ok\n{\"inserted\":0,\"duplicates\":23,\"corrupted\":0}",
             control.execute("backup restore ${zip.path}\ts3cret"),
         )
         assertEquals(
-            "ok\n{\"inserted\":20,\"duplicates\":0,\"corrupted\":0}",
+            "ok\n{\"inserted\":23,\"duplicates\":0,\"corrupted\":0}",
             control.execute("backup restore-all ${zip.path}\ts3cret"),
         )
         val takeout = File("../android/src/test/resources/imports/google_keep/Takeout.zip")

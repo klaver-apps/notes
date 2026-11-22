@@ -14,17 +14,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -78,6 +81,8 @@ import com.klaver.notes.desktop.resources.audio_recordings
 import com.klaver.notes.desktop.resources.cant_load_image
 import com.klaver.notes.desktop.resources.checked_items_progress
 import com.klaver.notes.desktop.resources.creation_date
+import com.klaver.notes.desktop.resources.document_holds_pdf
+import com.klaver.notes.desktop.resources.document_pdf_badge
 import com.klaver.notes.desktop.resources.empty_list
 import com.klaver.notes.desktop.resources.empty_note
 import com.klaver.notes.desktop.resources.images_count
@@ -87,12 +92,15 @@ import com.klaver.notes.desktop.resources.item_unchecked_description
 import com.klaver.notes.desktop.resources.modified_date
 import com.klaver.notes.desktop.resources.more_items
 import com.klaver.notes.desktop.resources.more_labels
+import com.klaver.notes.desktop.resources.pages_count
 import com.klaver.notes.desktop.resources.reminder_on
 import com.klaver.notes.desktop.resources.selected
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteItem
 import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.hasPdf
+import com.klaver.notes.shared.model.pageCount
 import com.klaver.notes.shared.model.shownInProgressSince
 import com.klaver.notes.shared.reminder.ReminderTimes
 import java.text.DateFormat
@@ -136,6 +144,10 @@ fun NoteCard(
     maxThumbs: Int = GRID_THUMBS,
     /** The time the reminder of the card is seen at (sous-étape 17): past, it is struck through. */
     now: Long = System.currentTimeMillis(),
+    /** Grid or list: a document is a row of its own in a list (design P1, lines C). */
+    view: NotesView = NotesView.GRID,
+    /** The text read from the pages of the documents (`null`: their cards don't show it). */
+    documentTexts: DocumentCardTexts? = null,
 ) {
     val note = stored.note
     val colors = ArdoiseTheme.colors
@@ -152,7 +164,11 @@ fun NoteCard(
             colors.isHighContrast -> BorderStroke(ArdoiseDimens.lineWidth, colors.surfaceEdge)
             else -> null
         }
-    val withImages = note.images.isNotEmpty() && !options.hideImages && thumbnails != null
+    val document = note.type == NoteType.DOCUMENT
+    val withImages =
+        !document && note.images.isNotEmpty() && !options.hideImages && thumbnails != null
+    val cardPage = if (document && !options.hideImages) note.pages.cardPage() else null
+    val recognized = if (document) recognizedText(note, documentTexts) else ""
     Box(
         modifier =
             modifier
@@ -178,18 +194,28 @@ fun NoteCard(
                     onClick = onClick,
                 )
     ) {
-        Column {
-            if (withImages && thumbnails != null) CardThumbs(note, thumbnails, ink, maxThumbs)
-            Column(
-                modifier =
-                    Modifier.padding(horizontal = ArdoiseDimens.space4)
-                        .padding(
-                            top = if (withImages) ArdoiseDimens.space2 else ArdoiseDimens.space3,
-                            bottom = ArdoiseDimens.space3,
-                        ),
-                verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
-            ) {
-                CardContent(note, options, sortBy, keyword, ink, now)
+        if (document && view == NotesView.LIST) {
+            DocumentRow(note, cardPage, thumbnails, keyword, recognized, ink, now)
+        } else {
+            val banner = cardPage != null && thumbnails != null
+            Column {
+                if (withImages && thumbnails != null) CardThumbs(note, thumbnails, ink, maxThumbs)
+                if (banner && cardPage != null && thumbnails != null) {
+                    DocumentBanner(note, cardPage, thumbnails, ink)
+                }
+                Column(
+                    modifier =
+                        Modifier.padding(horizontal = ArdoiseDimens.space4)
+                            .padding(
+                                top =
+                                    if (withImages || banner) ArdoiseDimens.space2
+                                    else ArdoiseDimens.space3,
+                                bottom = ArdoiseDimens.space3,
+                            ),
+                    verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+                ) {
+                    CardContent(note, options, sortBy, keyword, ink, now, recognized)
+                }
             }
         }
         // Over the thumbnails: the outline is not covered by them
@@ -245,7 +271,13 @@ private fun CardThumbs(note: Note, thumbnails: Thumbnails, ink: Color, maxThumbs
 }
 
 @Composable
-private fun CardThumb(thumbnails: Thumbnails, name: String, hidden: Boolean, ink: Color) {
+private fun CardThumb(
+    thumbnails: Thumbnails,
+    name: String,
+    hidden: Boolean,
+    ink: Color,
+    alignment: Alignment = Alignment.Center,
+) {
     // The image of a hidden note is never kept by the cache: nothing of it stays in memory once
     // its card is gone (they are locked again)
     when (val result = rememberThumbnail(thumbnails, name, keep = !hidden)) {
@@ -254,6 +286,7 @@ private fun CardThumb(thumbnails: Thumbnails, name: String, hidden: Boolean, ink
                 bitmap = result.image,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                alignment = alignment,
                 modifier = Modifier.fillMaxSize().testTag(CARD_IMAGE_TAG),
             )
         Thumbnails.Result.Missing ->
@@ -302,13 +335,16 @@ private fun CardContent(
     keyword: String,
     ink: Color,
     now: Long,
+    /** The text read from the pages of a document (empty: none, or not a document). */
+    recognized: String = "",
 ) {
     val styles = ArdoiseTheme.textStyles
     val titleSize = options.textSize.sp
     val bodySize = (options.textSize - BODY_SIZE_OFFSET).sp
     val metaSize = (options.textSize - META_SIZE_OFFSET).coerceAtLeast(MIN_META_SIZE).sp
     val secondary = ink.copy(alpha = SECONDARY_ALPHA)
-    val empty = note.title.isBlank() && note.body.isEmpty() && note.items.isEmpty()
+    val empty =
+        note.title.isBlank() && note.body.isEmpty() && note.items.isEmpty() && note.pages.isEmpty()
     val title =
         when {
             empty && note.images.isEmpty() ->
@@ -328,9 +364,8 @@ private fun CardContent(
         )
     }
     when (note.type) {
-        // (the card of a document, with its first page, comes with their screen)
-        NoteType.NOTE,
-        NoteType.DOCUMENT ->
+        NoteType.DOCUMENT -> DocumentText(note, keyword, recognized, options, hasTitle, ink)
+        NoteType.NOTE ->
             if (note.body.isNotEmpty() && (options.maxLines > 0 || !hasTitle)) {
                 val snippet = searchSnippet(note.body, keyword)
                 val text =
@@ -370,6 +405,228 @@ private fun CardContent(
         )
     }
     if (!options.hideLabels && note.labels.isNotEmpty()) CardLabels(note, ink)
+}
+
+/**
+ * The text read from the pages of [note] (a document), from [texts]; empty while it is read, and
+ * when no page has a text yet.
+ */
+@Composable
+private fun recognizedText(note: Note, texts: DocumentCardTexts?): String {
+    if (texts == null || note.pages.isEmpty()) return ""
+    val text by
+        produceState(texts.peek(note) ?: "", texts, note.pages, note.hidden) {
+            value = texts.of(note)
+        }
+    return text
+}
+
+/**
+ * The text of the card of a document (design P1, carte A): its own text, else the beginning of the
+ * text read from its pages, in grey; a search shows the part that has the word, of its text or of a
+ * page.
+ */
+@Composable
+private fun DocumentText(
+    note: Note,
+    keyword: String,
+    recognized: String,
+    options: CardOptions,
+    hasTitle: Boolean,
+    ink: Color,
+) {
+    val styles = ArdoiseTheme.textStyles
+    val bodySize = (options.textSize - BODY_SIZE_OFFSET).sp
+    val bodySnippet = searchSnippet(note.body, keyword)
+    val pageSnippet = if (bodySnippet == null) searchSnippet(recognized, keyword) else null
+    val ownText = note.body.isNotEmpty() && pageSnippet == null
+    val text =
+        when {
+            bodySnippet != null -> highlighted(bodySnippet.text, keyword)
+            pageSnippet != null -> highlighted(pageSnippet.text, keyword)
+            ownText -> formatted(note.body, note.spans)
+            recognized.isNotBlank() -> AnnotatedString(recognized)
+            else -> return
+        }
+    if (options.maxLines < 1 && hasTitle) return
+    Text(
+        text = text,
+        style =
+            styles.subtext.copy(
+                fontSize = bodySize,
+                lineHeight = styles.subtext.lineHeight * BODY_LINE_SPACING,
+            ),
+        // The text read from the pages, in grey (`ink_tertiary` of Android)
+        color = if (ownText || bodySnippet != null) ink else ink.copy(alpha = TERTIARY_ALPHA),
+        maxLines = if (options.maxLines < 1) 1 else options.maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.testTag(if (ownText) DOCUMENT_TEXT_TAG else RECOGNIZED_TEXT_TAG),
+    )
+}
+
+/** The text of a document on its card: its own, or read from its pages (tests). */
+const val DOCUMENT_TEXT_TAG = "document-text"
+const val RECOGNIZED_TEXT_TAG = "recognized-text"
+
+/** The first page of a document on its card (tests). */
+const val DOCUMENT_PAGE_TAG = "document-page"
+
+/**
+ * The top of the card of a document (design P1, carte A): the top of its first page, the number of
+ * its pages at the bottom left and "PDF" at the bottom right when it holds an imported PDF.
+ */
+@Composable
+private fun DocumentBanner(note: Note, page: CardPage, thumbnails: Thumbnails, ink: Color) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(ArdoiseDimens.cardImageHeight)
+                .background(ArdoiseTheme.colors.surfaceHigh)
+                .testTag(DOCUMENT_PAGE_TAG)
+    ) {
+        DocumentPageImage(page, thumbnails, hidden = note.hidden, ink)
+        PageCountBadge(note.pageCount, Modifier.align(Alignment.BottomStart))
+        if (note.hasPdf) PdfBadge(Modifier.align(Alignment.BottomEnd).padding(ArdoiseDimens.space2))
+    }
+}
+
+/** The first page of a document, from its top, the place kept while it is read. */
+@Composable
+private fun DocumentPageImage(page: CardPage, thumbnails: Thumbnails, hidden: Boolean, ink: Color) {
+    val name = if (page.pdf) Thumbnails.pdfKey(page.name) else page.name
+    // Never kept for a hidden document (sous-étape 21: nothing of it stays in memory)
+    CardThumb(thumbnails, name, hidden = hidden, ink, alignment = Alignment.TopCenter)
+}
+
+/** "3" pages, on the first page of a document, always light on dark, as the count of images. */
+@Composable
+private fun PageCountBadge(count: Int, modifier: Modifier) {
+    val description = pluralStringResource(Res.plurals.pages_count, count, count)
+    Row(
+        modifier =
+            modifier
+                .padding(ArdoiseDimens.space2)
+                .background(ArdoiseTheme.colors.scrim, ArdoiseShapes.small)
+                .padding(horizontal = BADGE_PADDING_H, vertical = BADGE_PADDING_V)
+                .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BADGE_GAP),
+    ) {
+        Icon(
+            NotesIcons.Document,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(BADGE_ICON),
+        )
+        Text(text = count.toString(), style = ArdoiseTheme.textStyles.caption, color = Color.White)
+    }
+}
+
+/** "PDF": the document holds an imported PDF (as `pdf_badge` of Android). */
+@Composable
+private fun PdfBadge(modifier: Modifier = Modifier) {
+    val description = stringResource(Res.string.document_holds_pdf)
+    Text(
+        text = stringResource(Res.string.document_pdf_badge),
+        style = ArdoiseTheme.textStyles.caption.copy(fontWeight = FontWeight.Bold),
+        color = ArdoiseTheme.colors.onDanger,
+        modifier =
+            modifier
+                .background(ArdoiseTheme.colors.danger, ArdoiseShapes.small)
+                .padding(horizontal = BADGE_PADDING_H, vertical = PDF_BADGE_PADDING_V)
+                .semantics { contentDescription = description },
+    )
+}
+
+/**
+ * A document in a list of rows (design P1, lines C): the first page at the left, then its title,
+ * the beginning of its text and its labels; at the right its number of pages, "PDF" and the
+ * reminder.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DocumentRow(
+    note: Note,
+    page: CardPage?,
+    thumbnails: Thumbnails?,
+    keyword: String,
+    recognized: String,
+    ink: Color,
+    now: Long,
+) {
+    val styles = ArdoiseTheme.textStyles
+    val secondary = ink.copy(alpha = SECONDARY_ALPHA)
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = ArdoiseDimens.space2,
+                    end = ArdoiseDimens.space4,
+                    top = ArdoiseDimens.space2,
+                    bottom = ArdoiseDimens.space2,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
+    ) {
+        Box(
+            modifier =
+                Modifier.width(ROW_PAGE_WIDTH)
+                    .aspectRatio(PAGE_RATIO)
+                    .clip(ArdoiseShapes.small)
+                    .background(ArdoiseTheme.colors.surfaceHigh)
+                    .testTag(DOCUMENT_PAGE_TAG)
+        ) {
+            if (page != null && thumbnails != null) {
+                DocumentPageImage(page, thumbnails, hidden = note.hidden, ink)
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+        ) {
+            if (note.title.isNotBlank()) {
+                Text(
+                    text = highlighted(note.title, keyword),
+                    style = styles.bodyEmphasis,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            DocumentText(
+                note,
+                keyword,
+                recognized,
+                CardOptions(maxLines = 1),
+                hasTitle = false,
+                ink,
+            )
+            if (note.labels.isNotEmpty()) CardLabels(note, ink)
+        }
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+        ) {
+            Text(
+                text =
+                    pluralStringResource(Res.plurals.pages_count, note.pageCount, note.pageCount),
+                style = styles.caption,
+                color = secondary,
+                maxLines = 1,
+            )
+            if (note.hasPdf) PdfBadge()
+            if (note.reminders.isNotEmpty()) {
+                val next = ReminderTimes.nextOf(note.reminders, now)
+                val text = formatReminderDate(next ?: note.reminders.maxOf { it.dateTime })
+                Icon(
+                    NotesIcons.Notifications,
+                    contentDescription = stringResource(Res.string.reminder_on, text),
+                    tint = secondary,
+                    modifier = Modifier.size(ArdoiseDimens.iconXs),
+                )
+            }
+        }
+    }
 }
 
 /** The background and the text of the pills and labels of a note of a colour of its own. */
@@ -656,6 +913,8 @@ private fun formatDate(timestamp: Long): String =
 private const val ALPHA_NOT_SELECTED = 0.6f
 private const val CHECKED_ALPHA = 0.6f
 private const val SECONDARY_ALPHA = 0.72f
+/** The text read from the pages of a document, in grey on its card. */
+private const val TERTIARY_ALPHA = 0.5f
 private const val PROGRESS_ALPHA = 0.75f
 private const val TRACK_ALPHA = 0.14f
 private const val TAG_ALPHA = 0.1f
@@ -677,6 +936,11 @@ private val BADGE_ICON = 14.dp
 private val BADGE_GAP = 3.dp
 private val BADGE_PADDING_H = 6.dp
 private val BADGE_PADDING_V = 3.dp
+private val PDF_BADGE_PADDING_V = 2.dp
+
+/** The first page of a document in a list of rows (`.crow .pgw` of the maquette), A4 high. */
+private val ROW_PAGE_WIDTH = 46.dp
+private const val PAGE_RATIO = 210f / 297f
 
 /** The text of an item in progress, as Android. */
 private const val IN_PROGRESS_WEIGHT = 600

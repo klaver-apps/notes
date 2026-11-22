@@ -13,12 +13,15 @@ import com.klaver.notes.desktop.editor.EditorStore
 import com.klaver.notes.desktop.editor.EditorTab
 import com.klaver.notes.desktop.editor.EditorTabs
 import com.klaver.notes.desktop.lock.NotesLock
+import com.klaver.notes.desktop.scan.DocumentImportResult
+import com.klaver.notes.desktop.scan.DocumentImporter
 import com.klaver.notes.desktop.settings.AppSettings
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
+import java.io.File
 import java.sql.SQLException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -225,7 +229,33 @@ enum class FeedbackKind {
     SETTINGS_RESET,
     /** A message already in words ([Feedback.argument]), for the sections of the settings. */
     TEXT,
+    /** Images or PDFs that could not be imported into a document ([Feedback.count]). */
+    FILES_NOT_IMPORTED,
+    /** Files a document doesn't take (neither an image nor a PDF), left out ([Feedback.count]). */
+    FILES_LEFT_OUT,
+    /** Pages added to the document [Feedback.argument] (its title) by a drop ([Feedback.count]). */
+    PAGES_ADDED,
 }
+
+/**
+ * Where files dragged over the window can be dropped (design P4 A, sous-étape 17 of
+ * `feat/document-scanning`): on the column of a screen of the documents, a new document; on the tab
+ * of a document shown, its pages.
+ */
+enum class DropZone {
+    NEW_DOCUMENT,
+    OPEN_DOCUMENT,
+}
+
+/**
+ * Files dragged over the window: the zones they can be dropped on, the one under the pointer, and
+ * how many files they are (`null` when the desktop doesn't say it before the drop).
+ */
+data class FileDrag(
+    val zones: Set<DropZone>,
+    val over: DropZone? = null,
+    val count: Int? = null,
+)
 
 /**
  * Writes that end even when the window closes (the last save of each tab of the editor, which is
@@ -280,6 +310,12 @@ class MainModel(
      * keeps them in its preferences.
      */
     val settings: SettingsStore = SettingsStore.inMemory(),
+    /**
+     * The imports of images and PDFs into the documents (sous-étape 17 of
+     * `feat/document-scanning`); `null`: none (tests of other screens), "Import…" and the drop do
+     * nothing.
+     */
+    private val documentImporter: DocumentImporter? = null,
 ) {
     /**
      * The images of each note hidden since: what keeps thumbnails in memory forgets them
@@ -1034,9 +1070,166 @@ class MainModel(
     fun newNoteFromShortcut(other: Boolean) {
         if (!hasNewNote(screen.value)) back()
         val type = if (hasNewNote(screen.value)) fabType() else NoteType.NOTE
+        // The documents have "Import…" for button: Ctrl+N imports, Ctrl+Shift+N makes a note
+        if (type == NoteType.DOCUMENT) {
+            if (other) newNote(NoteType.NOTE) else _importRequests.tryEmit(Unit)
+            return
+        }
         val another = if (type == NoteType.NOTE) NoteType.LIST else NoteType.NOTE
         newNote(if (other) another else type)
     }
+
+    // --- Documents (sous-étape 17 of feat/document-scanning) ---
+
+    private val _importRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * "Import…" asked by the keyboard (Ctrl+N on a screen of the documents): the button of the
+     * column opens the file dialog, as when it is clicked.
+     */
+    val importRequests: SharedFlow<Unit> = _importRequests.asSharedFlow()
+
+    private val _importing = MutableStateFlow(0)
+
+    /** Imports on their way (the button "Import…" waits for them). */
+    val importing: StateFlow<Int> = _importing.asStateFlow()
+
+    /**
+     * Whether [screen] shows the documents: the documents of the overview, or those of the hidden
+     * notes (their own tab).
+     */
+    fun isDocumentsScreen(
+        screen: Screen = this.screen.value,
+        overview: NoteType = overviewType.value,
+        hidden: NoteType = hiddenType.value,
+    ): Boolean =
+        when (screen) {
+            Screen.Overview -> overview == NoteType.DOCUMENT
+            Screen.HiddenNotes() -> hidden == NoteType.DOCUMENT
+            else -> false
+        }
+
+    /**
+     * Makes a new document of [files] (the button "Import…", a drop on the column), in their order:
+     * the images as pages, each PDF as one block; titled after the first file, hidden when it is
+     * made among the hidden notes. It opens in a tab once made; the files that could not be read or
+     * that a document doesn't take are said.
+     */
+    fun importDocument(files: List<File>): Job {
+        val importer = documentImporter
+        val hidden = screen.value is Screen.HiddenNotes
+        val title = files.firstOrNull()?.nameWithoutExtension.orEmpty()
+        return scope.launch {
+            if (importer == null || files.isEmpty()) return@launch
+            _importing.update { it + 1 }
+            try {
+                val result =
+                    withContext(Dispatchers.IO) { importer.create(files, title, hidden = hidden) }
+                tellImport(result)
+                val id = result.noteId ?: return@launch
+                // Not among the hidden notes locked meanwhile: it is not even shown
+                val stored = database.note(id) ?: return@launch
+                if (stored.note.hidden && lock.hiddenNotesLocked.value) return@launch
+                openNote(stored)
+            } finally {
+                _importing.update { it - 1 }
+            }
+        }
+    }
+
+    /**
+     * Adds [files] at the end of the document [noteId] (a drop on its tab), in their order; says
+     * how many pages were added.
+     */
+    fun addToDocument(noteId: String, files: List<File>): Job = scope.launch {
+        val importer = documentImporter ?: return@launch
+        if (files.isEmpty()) return@launch
+        _importing.update { it + 1 }
+        try {
+            val result = withContext(Dispatchers.IO) { importer.add(noteId, files) }
+            tellImport(result)
+            if (result.pages.isNotEmpty()) {
+                val title = database.note(noteId)?.note?.title.orEmpty()
+                val pages = result.pages.sumOf { it.pageCount }
+                _feedback.emit(Feedback(FeedbackKind.PAGES_ADDED, pages, title, undo = null))
+            }
+        } finally {
+            _importing.update { it - 1 }
+        }
+    }
+
+    private suspend fun tellImport(result: DocumentImportResult) {
+        if (result.failed > 0) {
+            _feedback.emit(Feedback(FeedbackKind.FILES_NOT_IMPORTED, result.failed, undo = null))
+        }
+        if (result.leftOut > 0) {
+            _feedback.emit(Feedback(FeedbackKind.FILES_LEFT_OUT, result.leftOut, undo = null))
+        }
+    }
+
+    private val _drag = MutableStateFlow<FileDrag?>(null)
+
+    /** Files dragged over the window from the desktop, `null` while none are. */
+    val drag: StateFlow<FileDrag?> = _drag.asStateFlow()
+
+    /**
+     * Where files dragged now could be dropped: a new document on a screen of the documents whose
+     * list is shown ([listShown]); the pages of the document of the tab shown ([editorShown]).
+     */
+    fun dropZones(listShown: Boolean = true, editorShown: Boolean = true): Set<DropZone> =
+        buildSet {
+            if (documentImporter == null) return@buildSet
+            if (listShown && isDocumentsScreen()) add(DropZone.NEW_DOCUMENT)
+            val tab = editors.active.value
+            if (editorShown && tab?.noteId != null && tab.note.type == NoteType.DOCUMENT) {
+                add(DropZone.OPEN_DOCUMENT)
+            }
+        }
+
+    /** Files are dragged over the window: the zones show (none: nothing shows). */
+    fun startDrag(zones: Set<DropZone>, count: Int?) {
+        _drag.value = if (zones.isEmpty()) null else FileDrag(zones, count = count)
+    }
+
+    /** The pointer came over [zone], or left it ([over] `false`). */
+    fun hoverDrop(zone: DropZone, over: Boolean) {
+        _drag.update { drag ->
+            when {
+                drag == null || zone !in drag.zones -> drag
+                over -> drag.copy(over = zone)
+                drag.over == zone -> drag.copy(over = null)
+                else -> drag
+            }
+        }
+    }
+
+    /** The drag ended (dropped, or left the window): the zones go. */
+    fun endDrag() {
+        _drag.value = null
+    }
+
+    /**
+     * [files] dropped on [zone]: a new document, or pages added to the document of the tab shown.
+     * Nothing for a zone that was not offered. No question after the drop (P4 A).
+     */
+    fun drop(zone: DropZone, files: List<File>): Job? {
+        val zones = _drag.value?.zones ?: dropZones()
+        endDrag()
+        if (zone !in zones || files.isEmpty()) return null
+        return when (zone) {
+            DropZone.NEW_DOCUMENT -> importDocument(files)
+            DropZone.OPEN_DOCUMENT -> {
+                val id = editors.active.value?.noteId ?: return null
+                addToDocument(id, files)
+            }
+        }
+    }
+
+    /**
+     * The text read from the pages of the documents, for their cards (the text of the document when
+     * it has none, the part found by a search).
+     */
+    val documentTexts = DocumentCardTexts(database)
 
     /**
      * Shows the tab [step] places after the one shown (-1: before it), around the ends (Ctrl+Tab,
@@ -1308,7 +1501,10 @@ class MainModel(
             else -> NoteType.NOTE
         }
 
-    /** Whether "New note" is offered on [screen]: the root screens and the hidden notes. */
+    /**
+     * Whether "New note" (or "Import…" on the documents) is offered on [screen]: the root screens
+     * and the hidden notes.
+     */
     fun hasNewNote(screen: Screen): Boolean = screen.isRoot || screen == Screen.HiddenNotes()
 
     init {

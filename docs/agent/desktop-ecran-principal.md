@@ -29,7 +29,8 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   éditeur tiennent côte à côte (`tabsRow`). Tests : `MainFrameTest`, images `Main_narrow_tabs_light`,
   `Main_narrow_tabs_editor_dark`. Fenêtre de 1 280 × 680 dp à l'ouverture (`Main.kt`, et `WINDOW_WIDTH` des tests).
 - **Menu** (`NavigationMenu`, composants `ArdoiseNavRow` / `ArdoiseDeviceRow` / `ArdoiseNavSectionHeader`, tags
-  `NavigationTags`) : Notes, Listes (compteurs `OverviewSummary.counts`), Rappels (`reminderCount`) ; « Libellés » avec trois
+  `NavigationTags`) : Notes, Listes, Documents (compteurs `OverviewSummary.counts` ; Documents depuis la sous-étape 17 de
+  `feat/document-scanning`, voir [documents-scan](documents-scan.md), « Colonne, cartes et import sur le PC »), Rappels (`reminderCount`) ; « Libellés » avec trois
   boutons (« Nouveau libellé » : dialogue de `LabelDialogs`, partagé avec `LabelsScreen` ; « Modifier les libellés » :
   `Screen.Labels` ; replier / déplier : `AppSettings.LabelsFolded`, clé `desktopLabelsFolded` propre au PC, non exportée, la
   ligne de l'écran affiché reste visible) puis une ligne par étiquette (compteur `labelCounts` ; clic droit ou Maj+F10 / touche
@@ -48,7 +49,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   Onglets et carte ouverte : `tab.note` et `editors.activeNoteId` (voir [desktop-editeur.md](desktop-editeur.md)). Une
   nouvelle donnée du cadre se lit par un flux de la base ou de `SyncService.state`, jamais par une lecture faite une fois.
 - **Navigation** (`Screen`, pile dans `MainModel.backStack`) : `navigate(screen)` (une entrée du menu : pile `[Overview,
-  écran]`), `showType(type)` (Notes / Listes), `open(screen)` (au-dessus de l'écran affiché : appareils et pages ouverts depuis
+  écran]`), `showType(type)` (Notes / Listes / Documents), `open(screen)` (au-dessus de l'écran affiché : appareils et pages ouverts depuis
   les réglages), `back()` (Alt+←, Échap en dernier recours ; ne touche jamais aux onglets). Écrans de notes
   (`Screen.hasNoteList`) : racines (vue d'ensemble Notes / Listes, une étiquette, rappels `Screen.Reminders`), archives, corbeille,
   notes masquées (`Screen.HiddenNotes`), toutes avec le même en-tête de colonne (voir « Colonne des notes »). Pas
@@ -59,7 +60,7 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   `NoteCard.kt`, `SelectionBar.kt`). **En-tête fixe** (`ColumnHeader`, plus de grand titre repliable) : ligne 1 = nom de
   l'écran (`screenTitle` : Notes, Listes, l'étiquette, Rappels, Archivées, Corbeille, Notes masquées) et le bouton de l'écran
   (`NEW_NOTE_TAG` : « Nouvelle note » / « Nouvelle liste » selon `MainModel.fabType()`, donc une note qui a l'étiquette sur un
-  écran d'étiquette, et « Vider la corbeille… » `EMPTY_BIN_TAG` dans la corbeille, aucun dans les archives) ; ligne 2 = champ de
+  écran d'étiquette, « Importer… » `IMPORT_DOCUMENTS_TAG` sur les documents, et « Vider la corbeille… » `EMPTY_BIN_TAG` dans la corbeille, aucun dans les archives) ; ligne 2 = champ de
   recherche (`ArdoiseSearchBox`, `SEARCH_FIELD_TAG`), bascule grille / liste (`ArdoiseIconSegmented`, `VIEW_SWITCH_TAG`, écrit
   `DisplayOptions.view`) et tri (`VIEW_MENU_TAG`, menu de tri seul : critère puis sens). Archivées et Corbeille n'ont pas de
   recherche propre : taper dans leur champ lance la recherche de leur dossier dans la vue d'ensemble (`startSearch`, focus
@@ -91,8 +92,8 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
 - **Raccourcis** (`App.kt`, `handleShortcut` ; l'éditeur et les champs gardent ceux qu'ils utilisent) : Ctrl+F, Ctrl+N
   (Ctrl+Maj+N : l'autre type ; `MainModel.newNoteFromShortcut`), **Ctrl+W** (ferme l'onglet affiché ; sans effet quand la liste est devant l'éditeur dans une fenêtre étroite, `editorShown`), **Ctrl+Tab / Ctrl+Maj+Tab**
   ou **Ctrl+Pg.Suiv / Ctrl+Pg.Préc** (onglet suivant / précédent, en faisant le tour : `MainModel.showTab`) sur un écran de
-  notes qui a un onglet, Ctrl+A, Suppr, Ctrl+Z (« Annuler » du snackbar), Ctrl+1 / Ctrl+2 (Notes / Listes, depuis tout écran ;
-  dans les notes masquées, les leurs), Échap (sélection, puis recherche, puis `back()` ; **jamais un onglet**), Alt+←,
+  notes qui a un onglet, Ctrl+A, Suppr, Ctrl+Z (« Annuler » du snackbar), Ctrl+1 / Ctrl+2 / Ctrl+3 (Notes / Listes / Documents, depuis tout écran ;
+  dans les notes masquées, les leurs ; Ctrl+N sur les documents : « Importer… »), Échap (sélection, puis recherche, puis `back()` ; **jamais un onglet**), Alt+←,
   Ctrl+Q (quitter, `Main.kt`). Souris : clic droit ou Ctrl+clic sélectionne, Maj+clic sélectionne une plage, clic du milieu sur
   un onglet le ferme. Les infobulles disent le raccourci (« Nouvelle note (Ctrl+N) », « Fermer « titre » (Ctrl+W) » sur
   l'onglet affiché).
@@ -101,6 +102,9 @@ principal d'Android) ; `NotesWindow(darkTheme, model, thumbnails)` pour les test
   un écran sans liste de notes (réglages, appareils, étiquettes) cède la place à la vue d'ensemble (`showNotes`, les onglets
   ouverts restent), un écran racine (une étiquette) est gardé ; la note d'un rappel masquée demande le mot de passe puis
   s'ouvre sur l'écran des notes masquées.
+- **Documents** (sous-étape 17 de `feat/document-scanning`) : carte A en grille (haut de la page 1, pages, « PDF », texte
+  reconnu en gris), lignes C en liste, mêlés aux notes ailleurs ; glisser-déposer de fichiers à deux zones
+  (`DocumentDropZones`, posé par `NotesAndEditor`). Détail : [documents-scan](documents-scan.md).
 - Notes masquées jamais affichées (requêtes sans `hidden = true`) ; images des cartes déchiffrées et réduites hors du fil de
   l'interface (`Thumbnails`) ; celles d'une note masquée ne sont jamais gardées en mémoire (oubliées dès que la note est masquée,
   `NotesDatabase.hiddenImages`). Détails : `archive/app-linux-synchro/09-desktop-ecran-principal.md`.

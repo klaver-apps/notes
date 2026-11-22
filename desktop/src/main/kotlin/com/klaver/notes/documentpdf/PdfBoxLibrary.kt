@@ -42,3 +42,5 @@ typealias PDDeviceGray = org.apache.pdfbox.pdmodel.graphics.color.PDDeviceGray
 typealias PDDeviceRGB = org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 
 typealias PDImageXObject = org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
+
+typealias PDFTextStripper = org.apache.pdfbox.text.PDFTextStripper

@@ -34,6 +34,10 @@ internal class MainTestData(empty: Boolean = false) : AutoCloseable {
                         SampleData.IMAGE_MAP,
                         SampleData.IMAGE_PHOTO,
                         SampleData.IMAGE_HIDDEN,
+                        // The first pages of the documents (sous-étape 17)
+                        SampleData.PAGE_LEASE_1_DONE,
+                        SampleData.PAGE_INSURANCE_DONE,
+                        Thumbnails.pdfKey(SampleData.PDF_INSURANCE),
                     )
                     .forEach { thumbnails.load(it) }
             }

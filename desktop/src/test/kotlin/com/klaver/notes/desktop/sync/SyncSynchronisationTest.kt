@@ -188,15 +188,15 @@ class SyncSynchronisationTest {
         session.settle()
 
         assertEquals(computer.notes(), phone.notes())
-        assertEquals(21, phone.notes().size)
+        assertEquals(24, phone.notes().size)
         assertEquals(computer.labels(), phone.labels())
         assertNotNull(computer.notes()[written.id])
         // Hidden notes, the bin and the archive are synchronised like the rest
-        assertEquals(4, phone.notes().values.count { it.hidden })
+        assertEquals(5, phone.notes().values.count { it.hidden })
         assertTrue(phone.notes().values.any { it.folder == NoteFolder.DELETED })
         // The files of the notes came, with the same content, and are encrypted on the phone too
         val files = computer.database.readBlocking { attachments() }
-        assertEquals(7, files.size)
+        assertEquals(19, files.size)
         for (file in files) {
             assertArrayEquals(
                 file.name,
@@ -888,10 +888,10 @@ class SyncSynchronisationTest {
         session.settle()
         assertEquals(computer.notes(), phone.notes())
         val before = phone.notes()
-        assertEquals(20, before.size)
+        assertEquals(23, before.size)
 
         val (result, _) = archive(computer, computerDir).restore(backup)
-        assertEquals(NotesImportResult(inserted = 2, duplicates = 18, corrupted = 0), result)
+        assertEquals(NotesImportResult(inserted = 2, duplicates = 21, corrupted = 0), result)
         session.settle()
 
         val after = phone.notes()
@@ -940,13 +940,13 @@ class SyncSynchronisationTest {
         phone.database.writeBlocking { createNote(Note(title = "Depuis la sauvegarde")) }
 
         val (result, _) = archive(computer, computerDir).restore(backup)
-        assertEquals(20, result.inserted)
+        assertEquals(23, result.inserted)
         val paired = pair()
         val session = connect(paired)
         session.settle()
 
         assertEquals(phone.notes(), computer.notes())
-        assertEquals(21, computer.notes().size)
+        assertEquals(24, computer.notes().size)
         assertEquals(
             phone.labels().map { it.first to it.second }.toSet(),
             computer.labels().map { it.first to it.second }.toSet(),
@@ -954,7 +954,7 @@ class SyncSynchronisationTest {
         // No attachment twice in a note: the files kept their names
         val attachments = computer.notes().values.flatMap { it.images + it.files }
         assertEquals(6, attachments.size)
-        assertEquals(7, computer.database.readBlocking { referencedAttachments() }.size)
+        assertEquals(19, computer.database.readBlocking { referencedAttachments() }.size)
         assertEquals(emptyList<Any>(), phoneStore.pendingAttachments())
     }
 
