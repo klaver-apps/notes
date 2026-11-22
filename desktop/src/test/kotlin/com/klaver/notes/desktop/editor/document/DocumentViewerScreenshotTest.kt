@@ -3,6 +3,7 @@ package com.klaver.notes.desktop.editor.document
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -208,6 +209,18 @@ class DocumentViewerScreenshotTest {
                 val page = viewer.selectedPage!!.number
                 waitUntil(timeoutMillis = TIMEOUT) {
                     onAllNodesWithContentDescription("Page $page").fetchSemanticsNodes().size >= 2
+                }
+            }
+            // Every page on screen drawn (not only the first one): stable images
+            waitForIdle()
+            waitUntil(timeoutMillis = TIMEOUT) {
+                viewer.pages.all { page ->
+                    onAllNodesWithTag(DOCUMENT_PAGE_TAG + page.number)
+                        .fetchSemanticsNodes()
+                        .isEmpty() ||
+                        onAllNodesWithContentDescription("Page ${page.number}")
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
                 }
             }
             waitForIdle()

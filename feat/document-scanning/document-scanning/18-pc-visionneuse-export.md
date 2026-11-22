@@ -162,11 +162,14 @@ Exclusions ») ; `document export MD` : `Contrat d'assurance.md` et `.pdf` (4 pa
 PDF importé dessinées, panneau de la note, zoom « 44% », bouton d'édition. Aucun vrai dialogue, aucune application ouverte,
 aucune capture du système.
 
-**Reste à faire** (au commit intermédiaire) : tout le code, les tests et la documentation sont faits et verts pris un à un ;
-`./gradlew :shared:allTests :desktop:verifyRoborazziJvm :desktop:check ktfmtCheck assembleDebug --continue` a donné un seul
-rouge, `DocumentTabTest.aVersionReceivedIsShownAtOnce`, vert seul trois fois de suite (attente portée à 30 s avec un message
-qui dit l'état : la suite complète `:desktop:test` est relancée pour voir s'il revient). Restent : ce résultat, puis le
-statut dans le tableau de la spec et « Fin de la sous-étape ».
+**Fin** : statut `done`. Commits sur `main`, non poussés : `3067df8b` (intermédiaire : code, tests, images, documentation),
+puis le commit de fin (attente du test de l'onglet, notes, statut). Le seul rouge vu en route,
+`DocumentTabTest.aVersionReceivedIsShownAtOnce` dans la suite complète (vert seul trois fois), a son attente portée à 30 s avec
+un message qui dit l'état ; la suite complète `:desktop:test` est ensuite verte (1064 tests), puis `:desktop:verifyRoborazziJvm
+:desktop:check ktfmtCheck` (vert ; une image, `DocumentViewer_narrow_light`, était prise une fois avant que la page 2 soit
+dessinée : le test attend maintenant toutes les pages à l'écran). `assembleDebug` et `:shared:allTests` verts dans le passage
+complet. Si ce test retombe, chercher
+une vraie course dans `EditorTabs.watch` / `NoteEditorState.onStored` avant d'allonger l'attente (relevé pour 22).
 
 **Écarts** :
 
