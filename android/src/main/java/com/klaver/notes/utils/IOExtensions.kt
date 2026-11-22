@@ -12,6 +12,7 @@ import androidx.core.net.toUri
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
 import com.klaver.notes.data.dao.BaseNoteDao
+import com.klaver.notes.data.document.export.DocumentExports
 import com.klaver.notes.data.imports.NotesImporter
 import com.klaver.notes.data.model.Attachment
 import com.klaver.notes.data.model.Audio
@@ -665,6 +666,9 @@ fun Context.getExportedPath(): File = File(cacheDir, EXPORTED_FOLDER).apply { mk
 
 private const val EXPORTED_FOLDER = "exported"
 
+/** The working folders of the PDFs of the documents (`DocumentPdfs`). */
+private const val PDF_SCRATCH_FOLDER = "pdf-scratch"
+
 /** Name of the temporary file shared by all imports of a folder before BUG-8-01. */
 private const val LEGACY_IMPORT_TEMP_FILE = "Temp"
 
@@ -755,6 +759,13 @@ fun ContextWrapper.deleteOrphanTemporaryFiles(
         deleteCacheLeftovers(
             minOf(startedBefore, System.currentTimeMillis() - CACHE_LEFTOVER_AGE_MS)
         )
+    // The copies of documents shared or opened by an export (sous-étape 15 of
+    // feat/document-scanning), and the working folders of their PDFs, left by the app stopped:
+    // none of them is used by this process yet
+    listOf(DocumentExports.sharedFolder(this), File(cacheDir, PDF_SCRATCH_FOLDER))
+        .flatMap { it.listFiles()?.toList() ?: emptyList() }
+        .filter { it.lastModifiedNoFollow() < startedBefore }
+        .forEach { if (it.deleteRecursivelyNoFollow()) deleted++ }
     if (deleted > 0) {
         Log.i(TAG, "Deleted $deleted temporary files left")
     }

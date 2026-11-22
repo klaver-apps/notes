@@ -53,7 +53,7 @@ import org.robolectric.annotation.SQLiteMode
 
 /**
  * What a document does where the app treats the notes by their type (sous-étape 05): exports with
- * the text of its pages (D29), no PDF that is not the document, no conversion (D27), no widget
+ * the text of its pages (D29), to a folder for its PDF beside, no conversion (D27), no widget
  * (D28), the check for duplicates, the copy, the notification of a reminder.
  */
 @RunWith(AndroidJUnit4::class)
@@ -225,14 +225,16 @@ class DocumentBehavioursTest {
     }
 
     @Test
-    fun `a document is never exported to a PDF that is not the document`() {
-        assertTrue(ExportMimeType.PDF in ExportMimeType.offeredFor(listOf(Type.NOTE, Type.LIST)))
-        val offered = ExportMimeType.offeredFor(setOf(Type.NOTE, Type.DOCUMENT))
-        assertFalse(ExportMimeType.PDF in offered)
-        assertEquals(
-            listOf(ExportMimeType.TXT, ExportMimeType.MD, ExportMimeType.JSON, ExportMimeType.HTML),
-            offered,
-        )
+    fun `a document exported in a text format goes to a folder, for its PDF beside its file`() {
+        val document = note("Facture")
+        val plain = note("Courses", type = Type.NOTE)
+        // D29 (sous-étape 15): the PDF of the document beside its file, in the folder chosen
+        assertTrue(ExportMimeType.MD.needsFolder(listOf(document)))
+        assertTrue(ExportMimeType.TXT.needsFolder(listOf(document)))
+        // Its PDF alone is a file, as the PDF of a note (the PDF of the document, sous-étape 15)
+        assertFalse(ExportMimeType.PDF.needsFolder(listOf(document)))
+        assertFalse(ExportMimeType.MD.needsFolder(listOf(plain)))
+        assertTrue(ExportMimeType.PDF.needsFolder(listOf(plain, document)))
     }
 
     @Test

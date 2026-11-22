@@ -109,7 +109,28 @@ class SettingsFragment : Fragment() {
             setupSettings(binding)
         }
         setupDevices(binding)
+        setupDocuments(binding)
         return binding.root
+    }
+
+    /**
+     * "Documents" (design M8 A): the quality of the export by default (D31), a dialog with one
+     * choice, each with its use and its weight a page.
+     */
+    private fun setupDocuments(binding: FragmentSettingsBinding) {
+        val quality = model.preferences.documentExportQuality
+        viewLifecycleOwnerLiveData.observe(this) { owner ->
+            owner?.repeatOnLifecycleScope {
+                quality.flow.collect { value ->
+                    binding.DocumentExportQuality.setText(value.textResId)
+                }
+            }
+        }
+        binding.DocumentExportQualityHolder.setOnClickListener {
+            showDocumentExportQualityDialog(requireContext(), quality.value) { chosen ->
+                model.savePreference(quality, chosen)
+            }
+        }
     }
 
     /** "Devices": the paired devices, named in the row; the screen pairs and forgets them. */

@@ -23,10 +23,12 @@ import com.klaver.notes.presentation.viewmodel.executeAsyncWithCallback
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.utils.backup.exportPdfFile
 import com.klaver.notes.utils.backup.exportPlainTextFile
+import com.klaver.notes.utils.backup.exportPlainTextFileFolder
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.toReadablePath
 import com.klaver.notes.utils.viewFile
 import com.klaver.notes.utils.withCopiedAttachmentFiles
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -74,6 +76,7 @@ class EditActivityViewModel(
                         app,
                         note,
                         DocumentFile.fromSingleUri(app, fileUri)!!,
+                        scope = viewModelScope,
                         pdfPrintListener =
                             object : PdfPrintListener {
                                 override fun onSuccess(file: DocumentFile) {
@@ -106,6 +109,34 @@ class EditActivityViewModel(
                         selectedExportMimeType,
                     )
                 }
+            }
+        }
+    }
+
+    /**
+     * Exports the document [note] in a text format to the folder [folderUri], its PDF beside its
+     * file (D29, sous-étape 15 of `feat/document-scanning`).
+     */
+    fun exportNoteToFolder(folderUri: Uri, note: BaseNote, snackbarView: View) {
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            app.log(TAG, throwable = throwable)
+            app.showToast(R.string.something_went_wrong)
+        }
+        viewModelScope.launch(exceptionHandler) {
+            val pdfFailures = AtomicInteger(0)
+            exportPlainTextFileFolder(
+                app,
+                note,
+                selectedExportMimeType,
+                DocumentFile.fromTreeUri(app, folderUri)!!,
+                counter = AtomicInteger(0),
+                total = 1,
+                pdfFailures = pdfFailures,
+            )
+            val message = app.getQuantityString(R.plurals.exported_notes, 1)
+            snackbarView.showSnackbar("$message to '${app.toReadablePath(folderUri)}'")
+            if (pdfFailures.get() > 0) {
+                app.showToast(app.getQuantityString(R.plurals.document_pdfs_not_made, 1))
             }
         }
     }

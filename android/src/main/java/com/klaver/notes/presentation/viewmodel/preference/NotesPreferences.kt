@@ -60,6 +60,18 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
     val overviewTab = StringPreference("overviewTab", preferences, Type.NOTE.name)
     /** Tab of the hidden notes (Notes / Lists / Documents), apart from the one of the overview. */
     val hiddenOverviewTab = StringPreference("hiddenOverviewTab", preferences, Type.NOTE.name)
+    /**
+     * The quality of the export of a document by default (D31, setting "Documents", design M8 A):
+     * chosen again at each export (M6 B2), the default of the PDF beside the exports of notes
+     * (D29).
+     */
+    val documentExportQuality =
+        createEnumPreference(
+            preferences,
+            DOCUMENT_EXPORT_QUALITY_KEY,
+            DocumentExportQuality.BALANCED,
+            R.string.default_export_quality,
+        )
     val listItemSorting =
         createEnumPreference(
             preferences,
@@ -438,6 +450,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 startView,
                 overviewTab,
                 hiddenOverviewTab,
+                documentExportQuality,
                 listItemSorting,
                 maxItems,
                 maxLines,
@@ -527,6 +540,7 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
                 notesSorting,
                 overviewTab,
                 hiddenOverviewTab,
+                documentExportQuality,
                 listItemSorting,
                 maxItems,
                 maxLines,
@@ -553,6 +567,9 @@ class NotesPreferences private constructor(private val context: ContextWrapper) 
     companion object {
         private const val TAG = "NotesPreferences"
         const val EMPTY_PATH = "emptyPath"
+
+        /** [documentExportQuality]: the same key in `settings.json` of the PC (sous-étape 18). */
+        const val DOCUMENT_EXPORT_QUALITY_KEY = "documentExportQuality"
         const val START_VIEW_DEFAULT = ""
         const val START_VIEW_UNLABELED = "com.philkes.notallyx.startview.UNLABELED"
 

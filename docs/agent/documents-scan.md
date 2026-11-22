@@ -24,6 +24,7 @@ cette page à jour.
 | 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
 | 13 Imports | Android : « Images de la galerie » (sélecteur de photos du système) et « Fichier PDF » (sélecteur de documents), sans permission de stockage ; images et PDF partagés à l'app (`SEND`, `SEND_MULTIPLE`, cible « Document Notes ») : un nouveau document. Une image est gardée telle quelle et traitée comme une photo de la caméra, puis la revue s'ouvre ; un PDF est copié à l'octet près, en un bloc, son texte extrait (pdfbox-android) pour la recherche, ses pages sans texte laissées à l'OCR. Pages des PDF dessinées (`PdfRenderer`) dans la bande, la page ouverte, la revue et la carte. |
 | 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
+| 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
 
 ## Build Android (sous-étape 02)
 
@@ -364,11 +365,10 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   `NoteModel.convertTo`, `NoteActionHandler.convertTo` et `NoteEditorState.convert` ne font rien pour un document, les menus ne le
   proposent pas, et un éditeur garde le type de la note qu'il a lue : `NoteModel.setState`, voir « Éditeur de document sur
   Android »).
-- **Partager jusqu'à 15** : « Partager » donne le titre et le texte d'un document, sans le texte reconnu (`shareNote`) ; 15 le
-  remplace par le partage du PDF.
-- **PDF à côté des exports jusqu'à 15 et 18** : les exports texte d'un document ont le texte de ses pages, pas encore le PDF à
-  côté (points d'ajout : voir « Comportements par type ») ; le PDF se fabrique depuis 14 (`DocumentPdfs` des deux apps, voir
-  « Fabrication du PDF »), reste à le brancher.
+- **Partager** : depuis 15 sur Android, « Partager » d'un document ouvre son écran « Exporter » (PDF ou images), voir
+  « Export sur Android ».
+- **PDF à côté des exports jusqu'à 18** : fait sur Android en 15 (voir « Export sur Android ») ; sur le PC, les exports texte
+  d'un document ont le texte de ses pages, pas encore le PDF à côté (point d'ajout : voir « Comportements par type »).
 
 ## Onglet et cartes sur Android (sous-étape 08)
 
@@ -1058,10 +1058,9 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
   Android : fonction `suspend` sur `Dispatchers.IO`, OpenCV Android chargé seulement pour une qualité plus basse
   (`ScanNatives`), `PDFBoxResourceLoader.init` fait. PC : bloquante (jamais sur le fil de l'interface), OpenCV par
   `OpenCvNative.load()` au premier besoin.
-- **Pour 15** : partager, enregistrer par le SAF, ouvrir avec une autre app, PDF à côté des exports (`exportDocumentPdfBeside`),
-  `ExportMimeType.offeredFor` à rouvrir pour un document ; le fichier à partager ou à ouvrir va dans le cache (`cache/exported`,
-  FileProvider) et s'efface après. **Pour 18** : « Ouvrir avec l'app par défaut » (fichier de `PrivateTemp`, `xdg-open`),
-  exporter le PDF, PDF à côté (`NoteExport.exportToFolder(besideDocument = …)`).
+- **Android (15)** : voir « Export sur Android ». **Pour 18** : « Ouvrir avec l'app par défaut » (fichier de `PrivateTemp`,
+  `xdg-open`), exporter le PDF, PDF à côté (`NoteExport.exportToFolder(besideDocument = …)`), qualité par défaut lue sous la
+  clé `documentExportQuality` de `settings.json`.
 
 ### Tests
 
@@ -1094,6 +1093,97 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class \
 - Vérifié à la main sur les PDF des tests : `pdfinfo` (pages, tailles, titre), `pdftotext` (texte dans l'ordre, mots placés
   avec `-bbox` aux boîtes de l'OCR), `mutool info` (images DCT, CCITT 1 bit, polices), `mutool draw` (noir et blanc rendu
   noir sur blanc), Ghostscript (`gs -sDEVICE=nullpage` sans erreur).
+
+## Export sur Android (sous-étape 15)
+
+> Dans le code depuis la sous-étape 15. Code : `data/document/export/DocumentExports.kt` (`DocumentExports` de Koin,
+> `AndroidPageJpegs`, intents `documentShareIntent` / `documentViewIntent`) ; écran `presentation/view/note/document/`
+> (`DocumentExportScreen`, `DocumentExportModel`), branché dans `EditDocumentActivity` (`openExport`, `exportAction`) ;
+> réglage `DocumentExportQuality` (`Preference.kt`), `NotesPreferences.documentExportQuality`, dialogue
+> `DocumentExportQualityDialog.kt` ; exports de notes `utils/backup/ExportExtensions.kt` (`exportDocumentPdfBeside`,
+> `writeDocumentPdf`, `exportPdfFile`), `ExportMimeType.needsFolder`.
+
+### Écran « Exporter » (M6 B2)
+
+- Ouvert par l'icône « partager » de la barre du haut de l'éditeur (et « Partager » de son menu ⋮), et par « Partager » de la
+  sélection d'une liste : `shareNote` ouvre l'éditeur du document avec `EXTRA_OPEN_EXPORT`. Un document sans page n'a rien à
+  exporter (« Ajoutez des pages… »). C'est un calque Compose de l'éditeur, comme la page ouverte et la revue (même fenêtre :
+  un document masqué reste hors des captures).
+- De haut en bas : aperçu (première page, « 4 pages · texte reconnu inclus », « ≈ 2,4 Mo »), nom du fichier (sans extension ;
+  sous le champ, le nom écrit : `Bail.pdf`, ou `Bail - 01.jpg à Bail - 04.jpg`), format PDF | Images JPEG (sélecteur à
+  segments), qualité sur une ligne (« Équilibrée · ≈ 2,4 Mo ») dont le menu montre Basse, Équilibrée, Haute avec la taille et
+  l'usage de chacune (élément de menu de Commons à deux lignes : `ArdoiseMenuItem.supportingText`, `selected`), puis
+  « Partager » (plein), « Enregistrer », « Ouvrir avec une autre app ».
+- **Qualité** : celle du réglage d'abord (D31), changée pour cet export seulement. **Taille** : mesurée en écrivant l'export
+  sans le garder (`DocumentExports.size`, flux qui compte), la qualité choisie d'abord puis les deux autres, en fond, arrêtée
+  pendant une action et à la fermeture ; « Mesure de la taille… » tant qu'elle n'est pas connue.
+- **Partager** : `SEND` (`SEND_MULTIPLE` pour plusieurs images), type `application/pdf` ou `image/jpeg`, lecture seule
+  (`FLAG_GRANT_READ_URI_PERMISSION`, `ClipData`), dans le sélecteur du système. **Ouvrir avec** : `VIEW` du PDF, ou de l'image
+  d'un document d'une page ; caché pour plusieurs images (une autre app n'ouvre qu'un fichier). **Enregistrer** :
+  `ACTION_CREATE_DOCUMENT` (PDF, ou image d'une seule page) puis le fichier choisi écrit (effacé si l'export échoue) ;
+  plusieurs images : `ACTION_OPEN_DOCUMENT_TREE`, une image par page (`Bail - 01.jpg`…), jamais par-dessus un fichier là.
+- **Fichiers partagés ou ouverts** : copies dans `cache/exported/documents/<uuid>/<nom>.pdf` (servies par le FileProvider de
+  l'app, chemin `exported`, sous le nom de l'export), gardées tant que l'écran est ouvert (l'autre app peut les lire plus
+  tard), effacées à sa fermeture (`closeExport`, `deleteShared`) et quand l'éditeur se ferme ; celles laissées par l'app
+  arrêtée (et les dossiers `cache/pdf-scratch/` de 14) le sont au démarrage suivant (`deleteOrphanTemporaryFiles`).
+- **Erreurs** : pages pas encore reçues par la synchro (`MissingPageFilesException`) : dites sur l'écran, boutons grisés ;
+  page illisible, stockage plein, aucune app : un message court.
+
+### Pages en JPEG (D8)
+
+`AndroidPageJpegs` suit `pdfPlan()` : une page image est l'image du PDF de cette qualité (`PdfImages.image`, toujours en JPEG :
+une page en noir et blanc est en gris, jamais à un bit par pixel ; en Haute, la page gardée telle quelle si c'est un JPEG dans
+4 Mpx) ; une page d'un PDF importé est dessinée sur blanc par `PdfPageRenderer` (côté le plus long :
+`sqrt(pixels de la qualité × 297/210)`, soit 1189, 1681, 2378 px) puis codée en JPEG de la qualité. Fichiers cherchés avant
+la première image.
+
+### Qualité par défaut (M8 A, D31)
+
+`NotesPreferences.documentExportQuality` : clé **`documentExportQuality`**, valeurs `low`, `balanced`, `high` (casse des
+énumérations des préférences), **Équilibrée** par défaut ; exportée et importée avec les réglages. Le PC (18) lit la même clé
+dans `settings.json`. Réglages › **Documents** › « Qualité d'export par défaut » : dialogue à choix unique (Basse, Équilibrée,
+Haute ; usage et poids d'une page, `DocumentExportQuality.bytesPerPage`, mesuré sur le Pixel 7). La ligne « Langues de
+reconnaissance du texte » vient en 16, dans la même section (`SectionDocuments`).
+
+### PDF à côté des exports de notes (D29)
+
+- TXT, Markdown, HTML, JSON d'un document : `<nom>.pdf` à côté de `<nom>.md` dans le dossier choisi
+  (`exportDocumentPdfBeside`), à la qualité par défaut ; un nom libre pour les deux fichiers (`Bail (1).md` et
+  `Bail (1).pdf` si `Bail.pdf` est déjà là). Un PDF qui ne peut pas se faire (pages pas reçues, illisibles) est laissé de côté,
+  le texte est exporté, un message le dit (`document_pdfs_not_made`).
+- Un document seul exporté dans un format texte demande un **dossier**, pas un fichier (`ExportMimeType.needsFolder` :
+  éditeur et sélection), pour que le PDF ait sa place à côté. Android n'exporte pas les notes en archive.
+- **Export « PDF »** d'une note : pour un document, c'est le PDF de ses pages (`exportPdfFile` → `writeDocumentPdf`), jamais
+  son texte imprimé ; PDF proposé à nouveau pour un document (plus de `ExportMimeType.offeredFor`).
+
+### Tests
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew testDebugUnitTest --tests '*DocumentExportsTest*' --tests '*DocumentPdfExportTest*' \
+  --tests '*DocumentExportScreenTest*' --tests '*DocumentBehavioursTest*' --tests '*DocumentExportQualityTest*'
+./gradlew verifyRoborazziDebug --tests '*DocumentExportScreenTest*'   # 2 images, clair et sombre (pas de menu ouvert : voir plus bas)
+# Pixel 7, sans effacer les données de l'app (comme 14)
+adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug installDebugAndroidTest
+adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.DocumentExportInstrumentedTest \
+  com.klaver.notes.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+- `DocumentExportsTest` : JPEG en Haute (page gardée à l'octet), pages de PDF dessinées à la taille de la qualité, OpenCV pour
+  une qualité plus basse, fichiers manquants dits avant la première image, taille = octets écrits, copies partagées dans le
+  cache sous le nom de l'export, servies par le FileProvider puis effacées, rien laissé par un export qui échoue, restes
+  effacés au démarrage, JPEG de plusieurs pages dans un dossier, intents (`SEND`, `SEND_MULTIPLE`, `VIEW`, lecture seule).
+- `DocumentPdfExportTest` : Markdown avec le PDF à côté (texte de l'OCR dans le PDF), noms libres pour les deux, rien pour une
+  note, PDF impossible laissé de côté et compté, export « PDF » d'un document = son PDF (l'impression jamais appelée), échec
+  sans fichier laissé.
+- `DocumentExportScreenTest` (éditeur sous Robolectric) : qualité du réglage d'abord, mesurée d'abord ; partager (PDF, puis
+  copie effacée à la fermeture), images partagées une par page, ouvrir avec, enregistrer (sélecteur puis fichier écrit ;
+  dossier pour plusieurs images), pages manquantes, « Partager » d'une liste ; images Roborazzi de l'écran. Pas d'image du menu
+  de la qualité ouvert : sous Robolectric, un popup de Compose (`DropdownMenu`) demande des images sans fin et la capture ne
+  revient jamais (15 minutes avant d'être coupée) ; le test oublie aussi le cache statique du FileProvider
+  (`sCache`), qui garde les dossiers de la première application de la JVM.
+- `DocumentExportInstrumentedTest` (Pixel 7) : JPEG des trois qualités par OpenCV Android et `PdfRenderer`, poids d'une page
+  dans le PDF de chaque qualité (journal `DocumentExportTest`), fichier partagé relu par le FileProvider.
 
 ## Synchronisation des documents (sous-étape 06)
 
@@ -1284,8 +1374,8 @@ Chaque endroit qui traite les notes selon leur type, et ce qu'y fait un document
 | Où | Ce que fait un document |
 | --- | --- |
 | Exports TXT, Markdown, HTML, JSON (Android `exportPlainTextFile` et `BaseNote.toTxt` / `toMarkdown` / `toHtml` / `toJson` ; PC `NoteExport`, `BackupService.exportNote` / `exportNotes`) | le titre (nom du fichier, titre de la page HTML), le corps, puis une section par page qui a un texte : « --- Page 3 --- » (TXT), « ## Page 3 » (Markdown), `<h3>Page 3</h3>` et un paragraphe (HTML), avant les images jointes ; les numéros sont ceux des pages du document (un PDF compte toutes ses pages), une page sans texte est sautée. JSON : `body`, `spans` et `pageTexts` (le texte de chaque page, toutes les pages, vides comprises), pas les pages elles-mêmes. Même texte sur les deux apps (`DocumentExportText`). Le texte est lu dans les fichiers de texte (`textsByPage`), jamais dans l'index de la recherche, qui peut manquer une ligne. « Page » n'est pas traduit, comme « Attached Images » |
-| PDF à côté (D29) | points d'ajout prévus, vides : Android `exportDocumentPdfBeside` (appelé par `exportPlainTextFileFolder` pour chaque document, dans le dossier choisi), PC `NoteExport.exportToFolder(besideDocument = …)` (appelé après le fichier de chaque document) ; un export vers un seul fichier (Android : document SAF ; PC : `exportNote`) n'a pas de dossier : à décider en 15 et 18. Le PDF lui-même se fait par `DocumentPdfs.write` (14, « Fabrication du PDF ») |
-| Export PDF d'une note (Android) | pas proposé pour un document : `ExportMimeType.offeredFor(types)` retire PDF dès qu'un document est en jeu (feuille « Exporter » de l'éditeur, sous-menu de la sélection, mis à jour à chaque changement de la sélection). Le PDF d'une note est sa page imprimée, celui d'un document sera fait de ses pages (14, 15) |
+| PDF à côté (D29) | Android (15) : `exportDocumentPdfBeside` écrit `<nom>.pdf` à côté du fichier de chaque document, dans le dossier choisi ; un document seul dans un format texte demande un dossier (`ExportMimeType.needsFolder`). Voir « Export sur Android ». PC : point d'ajout `NoteExport.exportToFolder(besideDocument = …)`, vide jusqu'à 18 ; `exportNote` vers un seul fichier : à décider en 18 |
+| Export PDF d'une note (Android) | pour un document, le PDF de ses pages (15, `exportPdfFile` → `writeDocumentPdf`), jamais son texte imprimé ; proposé dans la feuille « Exporter » de l'éditeur et le sous-menu de la sélection comme pour une note |
 | Import JSON (Android `String.toBaseNote`, PC `NotesImporter.jsonNote`) | un JSON de document revient en **note** (`importedFromJson`) dont le corps est le corps du document suivi du texte de ses pages, comme son export TXT : rien du texte ne se perd, et aucun document sans ses pages n'est créé (un JSON n'a pas les fichiers). La mise en forme reste sur le début du texte. Réimporté, c'est un doublon de la note importée |
 | « Convertir » (D27) | absent du menu d'un document : Android `MoreNoteBottomSheet.actionGroups(folder, hidden, type)`, PC `NoteEditorState.canConvert` (menu de l'éditeur) ; les fonctions de conversion ne font rien pour un document (04). Aucun menu « Convertir » ne propose Document |
 | Widgets (D28) | jamais proposés ni montrés : `ConfigureWidgetActivity` (`documentsPickable = false`, `PickNoteActivity.canPick`), `WidgetProvider.canShow(type)`. Un widget qui nommerait un document (il ne peut pas en choisir, et une note ne devient jamais un document) le traite comme une note disparue : `updateWidget` (par `BaseNoteDao.getTypeOfNote`) oublie le widget et propose d'en choisir une autre, `WidgetFactory` ne montre rien. Un lien vers une note peut viser un document (`PickNoteActivity` des liens) |

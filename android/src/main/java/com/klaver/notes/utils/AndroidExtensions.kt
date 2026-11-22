@@ -41,6 +41,7 @@ import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.activity.note.EditListActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.alertDialogBuilder
+import com.klaver.notes.presentation.findActivity
 import com.klaver.notes.presentation.getQuantityString
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
@@ -335,7 +336,20 @@ fun Context.viewFile(uri: Uri, mimeType: String) {
     startActivity(intent)
 }
 
+/**
+ * Shares [note]: its title, its text and its images. A document opens on its screen "Export"
+ * instead (sous-étape 15 of `feat/document-scanning`, design M6 B2): its PDF or its pages.
+ */
 fun ContextWrapper.shareNote(note: BaseNote) {
+    if (note.type == Type.DOCUMENT) {
+        startActivity(
+            Intent(this, EditDocumentActivity::class.java)
+                .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, note.id)
+                .putExtra(EditDocumentActivity.EXTRA_OPEN_EXPORT, true)
+                .apply { if (findActivity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        )
+        return
+    }
     val body =
         when (note.type) {
             Type.NOTE,

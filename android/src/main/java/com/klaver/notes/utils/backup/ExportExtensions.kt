@@ -34,6 +34,7 @@ import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.NotesDatabase.Companion.DATABASE_NAME
 import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.document.PageTexts
+import com.klaver.notes.data.document.pdf.DocumentPdfs
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Converters
 import com.klaver.notes.data.model.FileAttachment
@@ -98,8 +99,11 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -1252,6 +1256,7 @@ fun exportPdfFileFolder(
     total: Int? = null,
     duplicateFileCount: Int = 1,
     failed: AtomicInteger? = null,
+    scope: CoroutineScope? = null,
 ) {
     val outputFile =
         try {
@@ -1275,6 +1280,7 @@ fun exportPdfFileFolder(
                     total,
                     duplicateFileCount + 1,
                     failed,
+                    scope,
                 )
             }
             folder.createFileSafe(
@@ -1307,6 +1313,7 @@ fun exportPdfFileFolder(
         failed,
         // Created for this export: no empty or partial PDF left in the folder (BUG-9-08)
         deleteOnFailure = true,
+        scope = scope,
     )
 }
 
@@ -1317,6 +1324,10 @@ fun exportPdfFileFolder(
  *
  * Several notes exported at once share [progress], [counter], [total] and [failed]: the export ends
  * once the last note ends, as [endPdfExportOfNote] tells.
+ *
+ * The PDF of a document is the one made of its pages (D3, sous-étape 15 of
+ * `feat/document-scanning`), in the quality of the export by default (D31), never its text printed:
+ * made in [scope] (the one of the screen that asks, else a scope of its own).
  *
  * @param deleteOnFailure whether [outputFile], created for this export, is deleted if it fails
  */
@@ -1330,6 +1341,7 @@ fun exportPdfFile(
     pdfPrintListener: PdfPrintListener? = null,
     failed: AtomicInteger? = null,
     deleteOnFailure: Boolean = false,
+    scope: CoroutineScope? = null,
 ) {
     val ended = AtomicBoolean(false)
     // Once: an error thrown while the export ends must not end it a second time
@@ -1343,6 +1355,26 @@ fun exportPdfFile(
             }
         }
         endPdfExportOfNote(outputFile, error, progress, counter, total, failed, pdfPrintListener)
+    }
+
+    if (note.type == Type.DOCUMENT) {
+        (scope ?: MainScope()).launch {
+            end(
+                try {
+                    writeDocumentPdf(app, note, outputFile.uri)
+                    null
+                } catch (e: CancellationException) {
+                    end(e.toFailureMessage())
+                    throw e
+                } catch (e: Exception) {
+                    // Files of pages not received yet, a page that can't be read, a document
+                    // without page, a document provider that refuses
+                    Log.e(TAG, "Writing the PDF of the document to '${outputFile.uri}' failed", e)
+                    e.toFailureMessage()
+                }
+            )
+        }
+        return
     }
 
     // The PDF of this export only: the print is asynchronous, so the notes exported at once (or
@@ -1464,11 +1496,16 @@ suspend fun exportPlainTextFileFolder(
     counter: AtomicInteger? = null,
     total: Int? = null,
     duplicateFileCount: Int = 1,
+    pdfFailures: AtomicInteger? = null,
 ): DocumentFile? {
     val validFileName = fileName.ifBlank { app.getString(R.string.note) }
-    if (folder.findFile("$validFileName.${exportType.fileExtension}")?.exists() == true) {
-        val duplicateFileName =
-            findFreeDuplicateFileName(folder, validFileName, exportType.fileExtension)
+    // A document has its PDF beside its file, under the same name: both names free
+    val extensions =
+        if (note.type == Type.DOCUMENT)
+            listOf(exportType.fileExtension, ExportMimeType.PDF.fileExtension)
+        else listOf(exportType.fileExtension)
+    if (extensions.any { folder.findFile("$validFileName.$it")?.exists() == true }) {
+        val duplicateFileName = findFreeDuplicateFileName(folder, validFileName, extensions)
         return exportPlainTextFileFolder(
             app,
             note,
@@ -1479,6 +1516,7 @@ suspend fun exportPlainTextFileFolder(
             counter,
             total,
             duplicateFileCount + 1,
+            pdfFailures,
         )
     }
     return withContext(Dispatchers.IO) {
@@ -1489,24 +1527,72 @@ suspend fun exportPlainTextFileFolder(
                     exportPlainTextFile(app, note, it, exportType)
                     it
                 }
-        if (note.type == Type.DOCUMENT) exportDocumentPdfBeside(app, note, folder, validFileName)
+        if (
+            note.type == Type.DOCUMENT && !exportDocumentPdfBeside(app, note, folder, validFileName)
+        ) {
+            pdfFailures?.incrementAndGet()
+        }
         progress?.value = BackupProgress(current = counter!!.incrementAndGet(), total = total!!)
         return@withContext file
     }
 }
 
 /**
- * The PDF of the document [note] beside its file exported to [folder] as [fileName] (D29): made by
- * the sous-étape 15, which writes `<fileName>.pdf` there. Until then, nothing: the export of a
- * document is its text and the text of its pages.
+ * The PDF of the document [note] beside its file exported to [folder] as [fileName] (D29):
+ * `<fileName>.pdf`, made of its pages in the quality of the export by default (D31). A PDF that
+ * can't be made (files of pages not received yet, a page that can't be read, no page) is left out,
+ * nothing of it in the folder: the text of the document is exported all the same.
+ *
+ * @return whether the PDF was written
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun exportDocumentPdfBeside(
+internal suspend fun exportDocumentPdfBeside(
     app: ContextWrapper,
     note: BaseNote,
     folder: DocumentFile,
     fileName: String,
-) {}
+): Boolean {
+    if (note.pages.isEmpty()) return true
+    val file =
+        try {
+            withContext(Dispatchers.IO) {
+                folder.createFileSafe(
+                    ExportMimeType.PDF.mimeType,
+                    fileName,
+                    ".${ExportMimeType.PDF.fileExtension}",
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Creating the PDF of the document in '${folder.uri}' failed", e)
+            return false
+        }
+    return try {
+        writeDocumentPdf(app, note, file.uri)
+        true
+    } catch (e: CancellationException) {
+        withContext(Dispatchers.IO + NonCancellable) { file.delete() }
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Writing the PDF of the document beside its export failed", e)
+        withContext(Dispatchers.IO) {
+            try {
+                file.delete()
+            } catch (_: Exception) {}
+        }
+        false
+    }
+}
+
+/**
+ * Writes the PDF of the document [note] to [uri], in the quality of the export by default (D31).
+ * See `DocumentPdfs.write` for what it throws.
+ */
+internal suspend fun writeDocumentPdf(app: ContextWrapper, note: BaseNote, uri: Uri) {
+    val quality = NotesPreferences.getInstance(app).documentExportQuality.value.scanQuality
+    withContext(Dispatchers.IO) {
+        (app.contentResolver.openOutputStream(uri) ?: throw IOException("Can not open '$uri'"))
+            .use { output -> DocumentPdfs(app).write(note.pages, note.title, quality, output) }
+    }
+}
 
 fun exportPlainTextFile(
     app: ContextWrapper,
@@ -1549,17 +1635,22 @@ private fun findFreeDuplicateFileName(
     folder: DocumentFile,
     fileName: String,
     fileExtension: String,
+): String = findFreeDuplicateFileName(folder, fileName, listOf(fileExtension))
+
+/** The first of [fileName], "[fileName] (1)"… free in [folder] with each of [fileExtensions]. */
+private fun findFreeDuplicateFileName(
+    folder: DocumentFile,
+    fileName: String,
+    fileExtensions: List<String>,
 ): String {
     val existingNames = folder.listFiles().mapNotNull { it.name }.toSet()
-    if ("$fileName.$fileExtension" !in existingNames) return fileName
+    fun free(name: String) = fileExtensions.none { "$name.$it" in existingNames }
+    if (free(fileName)) return fileName
 
     var index = 0
-    var newName: String
-
     do {
         index++
-        newName = "$fileName ($index).$fileExtension"
-    } while (newName in existingNames)
+    } while (!free("$fileName ($index)"))
 
     return "$fileName ($index)"
 }
@@ -1662,17 +1753,20 @@ fun MainActivity.exportNotes(
     exportToFileResultLauncher: ActivityResultLauncher<Intent>,
     exportToFolderResultLauncher: ActivityResultLauncher<Intent>,
 ) {
-    if (notes.size == 1) {
+    if (!mimeType.needsFolder(notes)) {
         exportNote(notes.first(), mimeType, exportToFileResultLauncher)
     } else {
-        lifecycleScope.launch {
-            val intent =
-                Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                    .apply { addCategory(Intent.CATEGORY_DEFAULT) }
-                    .wrapWithChooser(this@exportNotes)
-            exportToFolderResultLauncher.launch(intent)
-        }
+        lifecycleScope.launch { exportToFolder(exportToFolderResultLauncher) }
     }
+}
+
+/** Opens the selector of a folder of the system, for an export to [launcher]. */
+fun Activity.exportToFolder(launcher: ActivityResultLauncher<Intent>) {
+    val intent =
+        Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            .apply { addCategory(Intent.CATEGORY_DEFAULT) }
+            .wrapWithChooser(this)
+    launcher.launch(intent)
 }
 
 fun Activity.exportNote(

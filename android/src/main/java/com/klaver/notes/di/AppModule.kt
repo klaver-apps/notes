@@ -2,6 +2,8 @@ package com.klaver.notes.di
 
 import android.content.ContextWrapper
 import com.klaver.notes.data.NotesDatabase
+import com.klaver.notes.data.document.export.AndroidPageJpegs
+import com.klaver.notes.data.document.export.DocumentExports
 import com.klaver.notes.data.document.imports.AndroidPdfPageRenderer
 import com.klaver.notes.data.document.imports.PdfBoxReader
 import com.klaver.notes.data.document.imports.PdfPageRenderer
@@ -10,6 +12,7 @@ import com.klaver.notes.data.document.ocr.PageTextReader
 import com.klaver.notes.data.document.ocr.PageTextWorker
 import com.klaver.notes.data.document.ocr.TesseractTextRecognizer
 import com.klaver.notes.data.document.ocr.TextRecognizer
+import com.klaver.notes.data.document.pdf.DocumentPdfs
 import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.FrameAnalyzer
 import com.klaver.notes.data.document.scan.ImageSegmentationService
@@ -126,6 +129,11 @@ val scanModule = module {
     }
     // The pages of the imported PDFs drawn (sous-étape 13): editor, cards
     single<PdfPageRenderer> { AndroidPdfPageRenderer }
+    // The exports of a document (sous-étape 15): its PDF, the JPEG of its pages
+    single {
+        val context = androidContext() as ContextWrapper
+        DocumentExports(context, DocumentPdfs(context), AndroidPageJpegs(context, get()))
+    }
     single<ScanCamera> { CameraXScanCamera }
     viewModel { CameraModel(get(), get()) }
     // The reading of the text of the pages (sous-étape 12): Tesseract, French and English

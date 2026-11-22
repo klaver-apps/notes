@@ -42,6 +42,7 @@ import com.klaver.notes.presentation.viewmodel.edit.EditActivityViewModel
 import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.utils.PinnedNotificationManager
 import com.klaver.notes.utils.backup.exportNote
+import com.klaver.notes.utils.backup.exportToFolder
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.editor
 import com.klaver.notes.utils.openNote
@@ -63,6 +64,8 @@ class NoteActionHandler(
     lateinit var playAudioActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var attachFilesActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var exportFileActivityResultLauncher: ActivityResultLauncher<Intent>
+    /** The folder of the export of a document in a text format, its PDF beside its file (D29). */
+    lateinit var exportFolderActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var pickNoteNewActivityResultLauncher: ActivityResultLauncher<Intent>
     lateinit var pickNoteUpdateActivityResultLauncher: ActivityResultLauncher<Intent>
 
@@ -155,6 +158,19 @@ class NoteActionHandler(
                     }
                 }
             }
+        exportFolderActivityResultLauncher =
+            activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                result ->
+                if (result.resultCode == AppCompatActivity.RESULT_OK) {
+                    result.data?.data?.let { uri ->
+                        noteModel.exportNoteToFolder(
+                            uri,
+                            noteModel.getBaseNote(),
+                            activity.binding.root,
+                        )
+                    }
+                }
+            }
         pickNoteNewActivityResultLauncher =
             activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                 result ->
@@ -218,11 +234,7 @@ class NoteActionHandler(
             EditAction.CHANGE_COLOR -> changeColor()
             EditAction.DUPLICATE -> duplicate()
             EditAction.EXPORT -> {
-                ExportBottomSheet(
-                        activity.colorInt,
-                        ExportMimeType.offeredFor(listOf(noteModel.type)),
-                        ::export,
-                    )
+                ExportBottomSheet(activity.colorInt, ExportMimeType.entries, ::export)
                     .show(activity.supportFragmentManager, ExportBottomSheet.TAG)
             }
             EditAction.SHARE -> share()
@@ -350,14 +362,23 @@ class NoteActionHandler(
         }
     }
 
+    /** A document: its screen "Export" (design M6 B2), its PDF or its pages, not its text. */
     private fun share() {
-        activity.shareNote(noteModel.getBaseNote())
+        val documentEditor = activity as? EditDocumentActivity
+        if (documentEditor != null) documentEditor.openExport()
+        else activity.shareNote(noteModel.getBaseNote())
     }
 
     private fun export(mimeType: ExportMimeType) {
         // Read when the picker answers: the file written in this format (BUG-10-06)
         noteModel.selectedExportMimeType = mimeType
-        activity.exportNote(noteModel.getBaseNote(), mimeType, exportFileActivityResultLauncher)
+        val note = noteModel.getBaseNote()
+        if (mimeType.needsFolder(listOf(note))) {
+            // A document in a text format: a folder, its PDF beside its file (D29)
+            activity.exportToFolder(exportFolderActivityResultLauncher)
+        } else {
+            activity.exportNote(note, mimeType, exportFileActivityResultLauncher)
+        }
     }
 
     private fun delete() {

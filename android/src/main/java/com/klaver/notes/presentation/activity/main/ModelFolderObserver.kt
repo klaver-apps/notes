@@ -214,27 +214,16 @@ class ModelFolderObserver(
         return add(CommonsR.string.share, R.drawable.share, showAsAction) { share() }
     }
 
-    /** The formats of the export, each shown when it is offered for the notes selected. */
-    private var exportFormats: Map<ExportMimeType, MenuItem> = emptyMap()
-
     private fun Menu.addExportMenu(showAsAction: Int = MenuItem.SHOW_AS_ACTION_IF_ROOM): MenuItem {
         return addSubMenu(R.string.export)
             .apply {
                 setIcon(R.drawable.export)
                 item.setShowAsAction(showAsAction)
-                exportFormats =
-                    ExportMimeType.entries.associateWith {
-                        add(it.name).apply { onClick { activity.exportSelectedNotes(it) } }
-                    }
+                ExportMimeType.entries.forEach {
+                    add(it.name).apply { onClick { activity.exportSelectedNotes(it) } }
+                }
             }
             .item
-    }
-
-    /** No PDF for a document selected ([ExportMimeType.offeredFor]). */
-    private fun updateExportFormats() {
-        val offered =
-            ExportMimeType.offeredFor(model.actionMode.selectedNotes.values.map { it.type }.toSet())
-        exportFormats.forEach { (format, item) -> item.isVisible = format in offered }
     }
 
     fun MenuItem.onClick(function: () -> Unit) {
@@ -260,7 +249,6 @@ class ModelFolderObserver(
             }
             onCountChange?.invoke(count)
             share.isVisible = count == 1
-            updateExportFormats()
         }
     }
 
