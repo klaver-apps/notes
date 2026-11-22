@@ -188,6 +188,13 @@ sur 47231, `--no-discovery`), à cause du Wi-Fi.
   `sync_update_this_device` sur le PC). Rien ne se perd. Une fois l'app PC mise à jour sur le même dossier, tout passe, document
   et pages compris. Ensuite : PC oublié du téléphone, notes d'essai supprimées, dossier effacé.
 
+**Vérification complète après la correction : pas finie.** La commande « Tout vérifier » relancée après la correction a été
+arrêtée par Claude Code, faute de mémoire sur la machine (un démon Gradle d'un autre projet tenait 5 Go). Avant l'arrêt,
+`:desktop:test` (1143 tests), `:desktop:verifyRoborazziJvm` et `:desktop:check` étaient passés, verts. Restent
+`testDebugUnitTest`, `verifyRoborazziDebug` et `:shared:allTests` complet (seuls les tests de `sync` de `:shared` JVM ont tourné,
+90, verts). À relancer à la reprise, quand la mémoire le permet. L'app debug installée sur le Pixel 7 a compilé avec la
+correction.
+
 **Données de la liste** (`prepare.sh` dans le dossier de travail de l'agent) :
 - dossier d'essai du PC `/tmp/notes-essai-21`, avec `--sample-data`, appairé au Pixel 7 en Wi-Fi (adresse 192.0.2.10, port
   47231), puis l'app arrêtée ;
@@ -606,7 +613,7 @@ anglais : les libellés sont donnés tels que l'app les affiche. Pour chaque poi
 **Après la liste**
 
 ```bash
-! rm -rf /tmp/notes-essai-21 /tmp/notes-essai-21-restauration /tmp/notes-essai-21-fichiers /tmp/notes-essai-21-sauvegardes
+! rm -rf /tmp/notes-essai-21 /tmp/notes-essai-21.log /tmp/notes-essai-21-restauration /tmp/notes-essai-21-fichiers /tmp/notes-essai-21-sauvegardes
 ```
 
 Fermer l'app PC d'essai d'abord. Le PC d'essai reste dans les appareils du téléphone : l'oublier (« Devices › Forget »),
