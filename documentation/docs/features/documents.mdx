@@ -1,0 +1,89 @@
+---
+title: 📄 Documents
+description: Scan papers with your phone, import images and PDFs, find them by their text and export them as PDF
+sidebar_position: 3.5
+---
+
+# Documents
+
+A **document** is the third kind of note, next to text notes and lists: scanned papers, images and PDFs, kept with a title and a text of your own. A document has everything a note has (labels, color, pin, reminders, archive, bin, hidden notes, search) and its **pages**.
+
+On the phone, documents have their own tab, **Documents**, next to **Notes** and **Lists**, in the overview and in the hidden notes. On the Linux app, they have their own line in the menu (see [On the Linux app](#on-the-linux-app)).
+
+## Create a document
+
+Tap **New document** on the **Documents** tab, then choose:
+
+- **Scan**: the camera opens. Notes finds the page on the photo and outlines it (**Page detected**). Take a photo of each page; each one becomes a page of the document at once and is straightened and enhanced in the background (**processing…**). Tap **Finish** to review the pages.
+- **Images from the gallery**: one page per image. Each image is kept as it is and processed like a photo of the camera, then the review opens.
+- **PDF file**: the PDF is kept **as it is**, byte for byte, text and links included. Its pages stay together: they move and are deleted as one block.
+
+You can also **share** images or PDFs to Notes from another app and choose **Notes document**: they become a new document.
+
+The camera is only asked for the first time you scan. Images and PDFs are chosen with the picker of the system: Notes doesn't need the permission to read your storage.
+
+## Review and edit the pages
+
+After a scan, the review shows each page in large, with **Left** and **Right** (rotate), **Crop**, **Color** and delete, the strip of all the pages to reorder them, **Scan again** and **Done**.
+
+- **Crop** shows the original photo with a frame: drag its corners or its edges, with a magnifying glass to place them precisely. **Detect** finds the page again, **Whole image** takes the whole photo.
+- **Color**: **Auto**, **Color**, **Gray** or **B&W** (black and white, the lightest PDF).
+- A page is always made again from its original photo, so you can crop it again later without losing anything.
+
+In the editor of a document, the pages are at the top: touch and hold a page, then drag it to change the order. Tap a page to open it in large, with the same tools, and its recognized text. **Add pages** scans or imports more pages.
+
+## Recognized text and search
+
+Notes reads the text of the pages **on the phone, offline** (Tesseract), in the background, as soon as a page is ready: after a scan, after a page is worked again (also on the computer), or when a PDF without text is imported. The editor shows **reading the text** under the page being read.
+
+- The search of Notes finds a document by the text of its pages; its card shows the passage found.
+- The recognized text is shown under the pages, and can be copied.
+- The text of an imported PDF is taken from the PDF itself; only its pages without text are read.
+- A page worked again keeps its old text until it is read again (**text to read again**): the search still finds it meanwhile.
+
+French and English are included. Other languages can be downloaded in **Settings › Documents › Text recognition languages**, only when you tap one: see [Settings](../settings.mdx#documents-settings) and [Security and Privacy](../security-privacy.mdx#text-recognition-languages).
+
+## Export
+
+The PDF of a document is not stored: Notes makes it when you export or open the document. The **share** icon of the editor opens the **Export** screen:
+
+- **Format**: **PDF**, or **JPEG images** (one image per page).
+- **Quality**: **Low** (light, for e-mail), **Balanced** (sharp on screen) or **High** (all the sharpness of the scan), with the size of the file. The quality chosen first is the one of **Settings › Documents › Default export quality**.
+- **Share**, **Save** (in a folder you choose) or **Open with another app**.
+
+The PDF has the recognized text in an invisible layer, on its words: you can search it and select its text in a PDF reader. The pages of an imported PDF are put in as they are, text and links included; a document that is only one imported PDF is exported as that very PDF.
+
+When you export notes as TXT, Markdown, HTML or JSON, a document gives a file with its title, its text and the recognized text of its pages, and **its PDF next to it**.
+
+A document is never converted into a note or a list (and the other way round), and a widget never shows a document.
+
+## On the Linux app
+
+The Linux app shows the same documents, synchronised with your phone. It doesn't scan and doesn't recognize text: the pages are scanned and read on the phone. See [Documents on the Linux app](../linux-app/using-the-app.mdx#documents).
+
+- **Documents** in the menu (Ctrl+3) lists them; **Import…** makes a new document of images and PDFs, and files dropped on the window are added too.
+- A document opens in a tab, to read, like in a PDF reader. **Edit pages** reorders, rotates, crops and deletes the pages, and changes their color mode; **Detect** looks for the page on the photo without the model of the phone, so check the frame.
+- The menu **⋮** exports the PDF or the JPEG images, or opens the PDF with the default app of your desktop.
+
+## Synchronisation and backups
+
+- **Synchronisation**: documents are synchronised like notes, with their pages: the original photos, the pages as they are shown, the imported PDFs and the recognized text. A page worked again on the computer is read again by the phone, which sends the new text back. See [What is synchronised](../linux-app/pairing-and-sync.mdx#what-is-synchronised).
+- **Both apps need the version with documents**: an older version of Notes on the other device refuses to synchronise and each **Devices** screen says which app to update. Nothing is lost meanwhile.
+- **Backups** hold the documents whole (pages, photos, PDFs, recognized text), on both apps, and restore them. See [Backups](./backups.mdx#documents).
+
+## What goes on the network
+
+- The pages only travel between your paired devices, on your local network, encrypted, like the rest of your notes.
+- The only request to the Internet is the download of a text recognition language, when you tap it. See [Security and Privacy](../security-privacy.mdx#text-recognition-languages).
+
+## Credits
+
+The scan of Notes comes from [FairScan](https://github.com/pynicolas/FairScan) by Pierre-Yves Nicolas (GNU GPL v3), version 2.4.0: the detection of the page, its straightening and enhancement, the crop and the PDF. The page is found by the [FairScan segmentation model](https://github.com/pynicolas/fairscan-segmentation-model) (GNU GPL v3), and the text is read by [Tesseract](https://github.com/tesseract-ocr/tesseract) with its [`tessdata_fast`](https://github.com/tesseract-ocr/tessdata_fast) languages (Apache License 2.0). Thanks to them.
+
+The documents also use [OpenCV](https://opencv.org/), [LiteRT](https://github.com/google-ai-edge/LiteRT), [CameraX](https://developer.android.com/jetpack/androidx/releases/camera), [Tesseract4Android](https://github.com/adaptech-cz/Tesseract4Android), [Apache PDFBox](https://pdfbox.apache.org/) and [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android), [Reorderable](https://github.com/Calvin-LL/Reorderable) and [Zoomable](https://github.com/usuiat/Zoomable), all under the Apache License 2.0. The full list is in the file `CONTRIBUTORS.md` of the source code.
+
+## Related Features
+
+- [Settings](../settings.mdx#documents-settings): Default export quality and text recognition languages
+- [Using the Linux App](../linux-app/using-the-app.mdx#documents): Documents on your computer
+- [Pairing and Synchronisation](../linux-app/pairing-and-sync.mdx): Keep your documents in sync

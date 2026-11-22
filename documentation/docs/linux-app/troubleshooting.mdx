@@ -56,6 +56,12 @@ Another program uses the port of the synchronisation, often another copy of Note
 - A **large attachment** takes time on a slow Wi-Fi. The **Devices** screens show how much of the current file is sent; if the connection is cut, the file is taken up again where it stopped.
 - A network that **loses packets** (for example a phone shared as a hotspot, or a weak Wi-Fi signal) can stall the connection: a connection on which nothing moves for 45 seconds is closed and opened again. Check the network with `ping` between the two devices before anything else.
 
+## "Some pages are not on this computer yet"
+
+The pages of a document (photos, PDFs, recognized text) are files, sent after the document itself: a large document scanned on the phone takes a while to arrive, and can't be exported or reworked until its files are there. Keep Notes open on the phone until the **Devices** screens say **Up to date** (see above for a slow network).
+
+The recognized text of a page imported or reworked on the computer comes later too: the phone reads it in the background, then sends it back.
+
 ## Hidden notes don't open
 
 - **"The polkit action of Notes is not installed on this computer"**: install Notes from its package, which installs `/usr/share/polkit-1/actions/com.klaver.notes.policy`.

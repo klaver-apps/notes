@@ -19,6 +19,7 @@ Whether you need to jot down quick thoughts, create detailed task lists, or orga
 
 - **Rich Text Notes**: Create notes with support for bold, italics, mono space, and strike-through formatting
 - **Task Lists**: Organize your to-dos with subtasks and automatic sorting of completed items
+- **Documents**: Scan papers with the camera, import images and PDFs, find them by their text and export them as PDF
 - **Reminders**: Set notifications for important notes
 - **File Attachments**: Add pictures, PDFs, and other files to your notes
 - **Organization Tools**: Sort, color, pin, and label your notes for quick access
@@ -55,6 +56,12 @@ Create structured to-do lists and checklists:
 - Checkboxes for marking items as complete
 - Hierarchical organization with subtasks
 - Automatic sorting of completed items
+
+### Documents
+Keep your papers with your notes:
+- Scan pages with the camera, or import images and PDFs
+- Text recognized on the phone, offline, and found by the search
+- Export as a searchable PDF or as JPEG images
 
 
 ## Organization Features
@@ -149,6 +156,7 @@ Never forget important information:
 For more detailed information about specific features, check out the following pages:
 - ✏️ [Rich Text Formatting](features/rich-text.mdx)
 - 📋 [Task Lists and Subtasks](features/task-lists.mdx)
+- 📄 [Documents](features/documents.mdx)
 - 🏷️ [Labels and Organization](features/labels.mdx)
 - 🔔 [Reminders](features/reminders.mdx)
 - 💾 [Backups](features/backups.mdx)
