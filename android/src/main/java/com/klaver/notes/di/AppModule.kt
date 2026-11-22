@@ -7,6 +7,7 @@ import com.klaver.notes.data.document.scan.FrameAnalyzer
 import com.klaver.notes.data.document.scan.ImageSegmentationService
 import com.klaver.notes.data.document.scan.OpenCvCaptureProcessor
 import com.klaver.notes.data.document.scan.OpenCvFrameAnalyzer
+import com.klaver.notes.data.document.scan.OpenCvPageReworker
 import com.klaver.notes.data.document.scan.PageSegmenter
 import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.transport.AndroidKeystoreIdentityStore
@@ -110,6 +111,7 @@ val scanModule = module {
             androidContext() as ContextWrapper,
             NotesDatabase.getDatabase(androidContext() as ContextWrapper),
             OpenCvCaptureProcessor(get()),
+            reworker = OpenCvPageReworker(get()),
         )
     }
     single<ScanCamera> { CameraXScanCamera }

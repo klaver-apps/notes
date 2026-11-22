@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -27,6 +28,10 @@ import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
 import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.document.scan.DocumentScanner
+import com.klaver.notes.data.document.scan.ReworkResult
+import com.klaver.notes.data.document.scan.Rotation
+import com.klaver.notes.data.document.scan.awaitsProcessing
+import com.klaver.notes.data.document.scan.toQuad
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.alertDialogBuilder
@@ -45,7 +50,12 @@ import com.klaver.notes.presentation.view.note.document.PageImages
 import com.klaver.notes.presentation.view.note.document.PageViewerActions
 import com.klaver.notes.presentation.view.note.document.PageWork
 import com.klaver.notes.presentation.view.note.document.RecognizedTextSection
+import com.klaver.notes.presentation.view.note.document.ScanReview
+import com.klaver.notes.presentation.view.note.document.crop.PageCrop
+import com.klaver.notes.presentation.view.note.document.crop.PageCropScreen
+import com.klaver.notes.presentation.view.note.document.decodePage
 import com.klaver.notes.presentation.view.note.document.documentInk
+import com.klaver.notes.presentation.view.note.document.firstPageNumbers
 import com.klaver.notes.presentation.view.note.document.recognizedTexts
 import com.klaver.notes.presentation.view.note.document.scan.CameraModel
 import com.klaver.notes.presentation.view.note.document.scan.DocumentCamera
@@ -53,6 +63,8 @@ import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
 import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.copyToClipBoard
@@ -83,9 +95,11 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * any version written in the database.
  *
  * The pages come in by [addPages], where the scan (sous-étapes 10, 11) and the imports (13) are
- * branched; the tools of a page opened (rotation, crop, color) are those of 11. The camera (10,
- * design M2) is shown over the editor, in its window: each photo is a page of the document at once
- * ([DocumentScanner]), processed in the background ("processing…", [pageWork]).
+ * branched. The camera (10, design M2) is shown over the editor, in its window: each photo is a
+ * page of the document at once ([DocumentScanner]), processed in the background ("processing…",
+ * [pageWork]). "Finish" opens the review of the pages (11, design M4 A, [finishScan]); the tools of
+ * a page (rotation, crop with its loupe, colour mode: 11, design M3 B) are the same there and on a
+ * page opened in the editor (Q3): the page is made again from its photo ([DocumentScanner.rework]).
  */
 class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions {
 
@@ -137,6 +151,32 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     /** The title the camera shows, read when it opens. */
     private val cameraTitle = MutableStateFlow("")
 
+    /**
+     * The page the review of the scan (design M4 A) starts on, `null` while it is closed; and the
+     * title it shows.
+     */
+    internal val reviewStart: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
+
+    private val reviewTitle = MutableStateFlow("")
+
+    /** The crop of a page (design M3 B), `null` while none is open. */
+    internal val pageCrop: StateFlow<PageCrop?>
+        field = MutableStateFlow<PageCrop?>(null)
+
+    private lateinit var reviewView: ComposeView
+    private lateinit var cropView: ComposeView
+
+    private val reviewBack =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = closeReview()
+        }
+
+    private val cropBack =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = closeCrop()
+        }
+
     private val cameraBack =
         object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = closeCamera()
@@ -169,6 +209,11 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             noteModel.shownPages.collect { pages ->
                 // The last page deleted (here, or on another device): nothing left to show
                 if (pages.isEmpty() && openedPage.value != null) close()
+                if (pages.isEmpty() && reviewStart.value != null) closeReview()
+                // The page cropped gone
+                pageCrop.value?.let { crop ->
+                    if (pages.none { it.id == crop.page.id }) closeCrop()
+                }
                 // A photo taken while the app was stopped before its page was processed
                 if (noteModel.id != 0L) scanner.resume(noteModel.id, pages)
             }
@@ -189,9 +234,12 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     override fun initEditor() {
         super.initEditor()
-        // Registered after those of the editor of the notes: the page opened closes first, the
-        // camera (over it) before
+        // Registered after those of the editor of the notes, in the order they are shown one over
+        // the other: the camera (over everything) closes first, then the crop, the review, the
+        // page opened
         onBackPressedDispatcher.addCallback(this, pageViewerBack)
+        onBackPressedDispatcher.addCallback(this, reviewBack)
+        onBackPressedDispatcher.addCallback(this, cropBack)
         onBackPressedDispatcher.addCallback(this, cameraBack)
     }
 
@@ -254,21 +302,49 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     /**
      * "Finish" of the camera, with the pages taken since it opened, in order ([pageIds], each with
-     * the frame found on its photo in its settings): the camera closes. The review of these pages
-     * (design M4, sous-étape 11) starts from here.
+     * the frame found on its photo in its settings): the camera closes and the review of the pages
+     * opens on the first one (design M4 A). Without a page, the camera only closes.
      */
     fun finishScan(pageIds: List<String>) {
         closeCamera()
+        pageIds.firstOrNull()?.let(::openReview)
+    }
+
+    /** Opens the review of the pages (design M4 A) on the page [pageId]. */
+    fun openReview(pageId: String) {
+        reviewTitle.value =
+            binding.EnterTitle.text?.toString()?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.new_document)
+        reviewStart.value = pageId
+        reviewView.isVisible = true
+        reviewBack.isEnabled = true
+        updateBars()
+    }
+
+    /** "Done" of the review: the pages are in the document already (Q1), it shows them. */
+    fun closeReview() {
+        reviewStart.value = null
+        reviewView.isVisible = false
+        reviewBack.isEnabled = false
+        updateBars()
     }
 
     private fun showCamera(open: Boolean) {
         if (!::cameraView.isInitialized) return
         cameraView.isVisible = open
         cameraBack.isEnabled = open
+        updateBars()
+    }
+
+    /**
+     * The bars of the system on what is shown on top: always dark on the camera and the crop, on
+     * the background of the app on the review and a page opened, on the color of the note else.
+     */
+    private fun updateBars() {
         window.setLightStatusAndNavBar(
             when {
-                open -> false
-                openedPage.value != null -> !isNightMode()
+                cameraModel.isOpen.value || pageCrop.value != null -> false
+                reviewStart.value != null || openedPage.value != null -> !isNightMode()
                 else -> colorInt.isLightColor()
             }
         )
@@ -292,14 +368,14 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         pageViewer.isVisible = true
         pageViewerBack.isEnabled = true
         // The page is on the background of the app, not on the color of the note
-        window.setLightStatusAndNavBar(!isNightMode())
+        updateBars()
     }
 
     override fun close() {
         openedPage.value = null
         pageViewer.isVisible = false
         pageViewerBack.isEnabled = false
-        window.setLightStatusAndNavBar(colorInt.isLightColor())
+        updateBars()
     }
 
     override fun share(page: NotePage) {
@@ -312,15 +388,96 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         startActivity(intent.wrapWithChooser(this))
     }
 
-    /** Sous-étape 11: the page worked again from its original. */
+    /** Turns the page by a quarter of a turn: made again from its photo. */
     override fun rotate(page: NotePage, clockwise: Boolean) =
-        showToast(R.string.coming_in_later_version)
+        reworkPage(page.id) {
+            it.copy(rotation = Rotation.fromDegrees(it.rotation).turned(clockwise).degrees)
+        }
 
-    /** Sous-étape 11. */
-    override fun crop(page: NotePage) = showToast(R.string.coming_in_later_version)
+    /** Works the page again in the colour mode [mode] (`null`: automatic), from its photo. */
+    override fun setColorMode(page: NotePage, mode: PageColorMode?) =
+        reworkPage(page.id) { it.copy(colorMode = mode) }
 
-    /** Sous-étape 11. */
-    override fun changeColor(page: NotePage) = showToast(R.string.coming_in_later_version)
+    /**
+     * Opens the crop of the page (design M3 B) on its photo, read off the main thread. A photo just
+     * taken is processed first (its frame is found then), and a photo not on the phone yet can't be
+     * cropped: said so.
+     */
+    override fun crop(page: NotePage) {
+        if (page.kind != NotePageKind.IMAGE || page.original == null) return
+        if (page.awaitsProcessing || page.id in scanner.processing.value) {
+            showToast(R.string.page_still_processing)
+            return
+        }
+        val file = originalOf(page)?.takeIf { it.exists() }
+        if (file == null) {
+            showToast(R.string.page_original_missing)
+            return
+        }
+        val pages = noteModel.shownPages.value
+        val number =
+            pages.firstPageNumbers().getOrElse(pages.indexOfFirst { it.id == page.id }) { 1 }
+        val crop = PageCrop(page, number)
+        pageCrop.value = crop
+        cropView.isVisible = true
+        cropBack.isEnabled = true
+        updateBars()
+        lifecycleScope.launch {
+            val photo =
+                withContext(Dispatchers.IO) { decodePage(file, CROP_PHOTO_SIDE)?.asAndroidBitmap() }
+            if (photo == null) {
+                showToast(R.string.page_rework_failed)
+                if (pageCrop.value === crop) closeCrop()
+            } else crop.photo = photo
+        }
+    }
+
+    /** "Cancel" of the crop, or Back: nothing changes. */
+    fun closeCrop() {
+        pageCrop.value = null
+        cropView.isVisible = false
+        cropBack.isEnabled = false
+        updateBars()
+    }
+
+    /** "Apply" of the crop: the page is made again with its frame and its rotation, if changed. */
+    fun applyCrop() {
+        val crop = pageCrop.value ?: return
+        val change = crop.change()
+        closeCrop()
+        if (change != null) reworkPage(crop.page.id) { change.applyTo(it) }
+    }
+
+    /** "Detect" of the crop: the frame of the page found on its photo, else said so. */
+    fun detectPage() {
+        val crop = pageCrop.value ?: return
+        if (crop.detecting) return
+        crop.detecting = true
+        lifecycleScope.launch {
+            val quad = scanner.detect(crop.page)
+            crop.detecting = false
+            if (quad == null) showToast(R.string.crop_no_page_found)
+            else crop.setQuad(quad.toQuad())
+        }
+    }
+
+    /**
+     * Makes the page [pageId] again from its photo, with the settings [change] gives (in the
+     * background of the app: it goes on when the editor is left), then shows it.
+     */
+    private fun reworkPage(pageId: String, change: (PageSettings) -> PageSettings) {
+        if (noteModel.id == 0L) return
+        val noteId = noteModel.id
+        lifecycleScope.launch {
+            when (scanner.rework(noteId, pageId, change)) {
+                ReworkResult.DONE -> showStoredChange()
+                ReworkResult.NO_ORIGINAL -> showToast(R.string.page_original_missing)
+                ReworkResult.FAILED -> showToast(R.string.page_rework_failed)
+                ReworkResult.UNCHANGED,
+                ReworkResult.GONE -> Unit
+            }
+        }
+    }
 
     /**
      * Deletes the page, or the whole PDF (an imported PDF is one block, Q5), once confirmed: its
@@ -348,6 +505,13 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     override fun copy(text: String) {
         copyToClipBoard(text)
         showToast(R.string.text_copied)
+    }
+
+    /** The file of the photo of [page], `null` when it isn't an image page. */
+    private fun originalOf(page: NotePage): File? {
+        if (page.kind != NotePageKind.IMAGE) return null
+        val name = page.original?.localName ?: return null
+        return noteModel.imageRoot?.attachmentFileOrNull(name)
     }
 
     private fun imageOf(page: NotePage): File? {
@@ -409,6 +573,26 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                     elevation = 24.dp.toFloat()
                 }
         binding.root.addView(pageViewer, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        reviewView =
+            composeView { Review() }
+                .apply {
+                    isVisible = false
+                    // Over the page opened
+                    elevation = 26.dp.toFloat()
+                }
+        binding.root.addView(reviewView, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        cropView =
+            ComposeView(this).apply {
+                setViewCompositionStrategy(
+                    ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                )
+                // Always dark, whatever the theme (design M3)
+                setContent { AppTheme(systemBars = false, dark = true) { Crop() } }
+                isVisible = false
+                // Over the review and the page opened
+                elevation = 30.dp.toFloat()
+            }
+        binding.root.addView(cropView, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         cameraView =
             ComposeView(this).apply {
                 setViewCompositionStrategy(
@@ -417,7 +601,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                 // Always dark, whatever the theme (design M2)
                 setContent { AppTheme(systemBars = false, dark = true) { Camera() } }
                 isVisible = false
-                // Over the page opened
+                // Over everything else
                 elevation = 32.dp.toFloat()
             }
         binding.root.addView(cameraView, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -496,6 +680,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         val opened by openedPage.collectAsState()
         val pages by noteModel.shownPages.collectAsState()
         val texts by pageTexts.collectAsState()
+        val work by pageWork.collectAsState()
         val id = opened ?: return
         // Every touch stays on the page opened, none goes to the editor under it
         Box(
@@ -503,11 +688,66 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                 awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
             }
         ) {
-            key(id) { DocumentPageViewer(pages, texts, id, images, this@EditDocumentActivity) }
+            key(id) {
+                DocumentPageViewer(pages, texts, id, images, this@EditDocumentActivity, work)
+            }
+        }
+    }
+
+    @Composable
+    private fun Review() {
+        val start by reviewStart.collectAsState()
+        val pages by noteModel.shownPages.collectAsState()
+        val work by pageWork.collectAsState()
+        val title by reviewTitle.collectAsState()
+        val id = start ?: return
+        // Every touch stays on the review, none goes to the editor under it
+        Box(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+            }
+        ) {
+            key(id) {
+                ScanReview(
+                    title = title,
+                    pages = pages,
+                    startPageId = id,
+                    work = work,
+                    images = images,
+                    actions = this@EditDocumentActivity,
+                    onMove = ::movePage,
+                    onAdd = ::openAddBottomSheet,
+                    onScanAgain = ::openCamera,
+                    onDone = ::closeReview,
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun Crop() {
+        val shown by pageCrop.collectAsState()
+        val crop = shown ?: return
+        // Every touch stays on the crop, none goes to what is under it
+        Box(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+            }
+        ) {
+            PageCropScreen(
+                crop = crop,
+                title = getString(R.string.crop_title, crop.number),
+                onDetect = ::detectPage,
+                onCancel = ::closeCrop,
+                onApply = ::applyCrop,
+            )
         }
     }
 
     companion object {
+        /** The longer side of the photo the crop shows (and its loupe magnifies). */
+        private const val CROP_PHOTO_SIDE = 2048
+
         /** Back, pin, export ("share" until the export of 15), more options (design M5 B). */
         private val DOCUMENT_TOP_ACTIONS = listOf(EditAction.PIN, EditAction.SHARE)
     }

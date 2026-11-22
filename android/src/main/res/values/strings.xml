@@ -484,6 +484,25 @@
     <string name="camera_allow">Allow access</string>
     <string name="camera_open_settings">Open the settings</string>
     <string name="camera_import_instead">Import images instead</string>
+    <!-- Documents (feat/document-scanning, sous-étape 11): crop, review of the scan, colour modes -->
+    <string name="rotate">Rotate</string>
+    <string name="rotate_left_description">Rotate left</string>
+    <string name="rotate_right_description">Rotate right</string>
+    <string name="crop_title">Crop page %1$d</string>
+    <string name="crop_detect">Detect</string>
+    <string name="crop_whole_image">Whole image</string>
+    <string name="crop_no_page_found">No page found on the photo</string>
+    <string name="color_mode">Color mode</string>
+    <string name="color_mode_auto">Auto</string>
+    <string name="color_mode_color">Color</string>
+    <string name="color_mode_gray">Gray</string>
+    <string name="color_mode_black_and_white">B&amp;W</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_done">Done</string>
+    <string name="choose_page">Choose the page</string>
+    <string name="page_still_processing">This page is still being processed</string>
+    <string name="page_original_missing">The photo of this page is not on this phone yet</string>
+    <string name="page_rework_failed">The page could not be worked again</string>
     <string name="show_as_list">List view</string>
     <string name="show_as_grid">Grid view</string>
     <plurals name="notes_selected">

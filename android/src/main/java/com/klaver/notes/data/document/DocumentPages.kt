@@ -89,6 +89,27 @@ class DocumentPages(
         change(noteId) { it.withProcessed(pageId, processed, settings) } == PageTextWrite.WRITTEN
 
     /**
+     * Replaces the processed file and the settings of the image page [from], worked again from its
+     * photo (crop, rotation, colour: sous-étape 11), only while the page is still [from] as it was
+     * read (same processed file, same settings): else nothing is written and
+     * [PageTextWrite.CHANGED] is returned (changed meanwhile, by the synchronisation for instance:
+     * the caller deletes [processed] and starts again from the page as it is now). The former file
+     * is deleted; the text stays and is to read again.
+     */
+    suspend fun reworkProcessed(
+        noteId: Long,
+        from: NotePage,
+        processed: String,
+        settings: PageSettings,
+    ): PageTextWrite =
+        change(noteId) { pages ->
+            val page = pages.firstOrNull { it.id == from.id }
+            if (page == null || page.processed != from.processed || page.settings != from.settings)
+                null
+            else pages.withProcessed(from.id, processed, settings)
+        }
+
+    /**
      * Sets the first processed file of the image page [pageId], taken by the camera and processed
      * in the background since (sous-étape 10): only while the page is there without a processed
      * file, else nothing is written (the page was removed, or worked already) and `false` is
