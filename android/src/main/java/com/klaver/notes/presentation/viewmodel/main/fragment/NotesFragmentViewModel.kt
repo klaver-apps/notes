@@ -385,6 +385,7 @@ class NotesFragmentViewModel(
                         app,
                         note,
                         DocumentFile.fromSingleUri(app, fileUri)!!,
+                        scope = viewModelScope,
                         pdfPrintListener =
                             object : PdfPrintListener {
                                 override fun onSuccess(file: DocumentFile) {
@@ -480,10 +481,13 @@ class NotesFragmentViewModel(
                             total = notes.size,
                             failed = failed,
                             pdfPrintListener = listener,
+                            scope = viewModelScope,
                         )
                     }
                 }
                 else -> {
+                    // The PDF of a document beside its file (D29) not made: the text is there
+                    val pdfFailures = AtomicInteger(0)
                     for (note in notes) {
                         exportPlainTextFileFolder(
                             app,
@@ -493,12 +497,21 @@ class NotesFragmentViewModel(
                             progress = progress,
                             counter = counter,
                             total = notes.size,
+                            pdfFailures = pdfFailures,
                         )
                     }
                     actionMode.close(true)
                     progress.value = ExportNotesProgress(inProgress = false)
                     val message = app.getQuantityString(R.plurals.exported_notes, counter.get())
                     snackbarView.showSnackbar("$message to '${app.toReadablePath(folderUri)}'")
+                    if (pdfFailures.get() > 0) {
+                        app.showToast(
+                            app.getQuantityString(
+                                R.plurals.document_pdfs_not_made,
+                                pdfFailures.get(),
+                            )
+                        )
+                    }
                 }
             }
         }

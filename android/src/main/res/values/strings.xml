@@ -519,6 +519,41 @@
         <item quantity="one">%1$d file left out: a document takes images and PDFs</item>
         <item quantity="other">%1$d files left out: a document takes images and PDFs</item>
     </plurals>
+    <!-- Documents (feat/document-scanning, sous-étape 15): export of a document, default quality -->
+    <string name="export_file_name">File name</string>
+    <string name="export_jpeg_names">%1$s to %2$s</string>
+    <string name="export_format">Format</string>
+    <string name="export_format_jpeg">JPEG images</string>
+    <string name="export_quality">Quality</string>
+    <string name="export_quality_low">Low</string>
+    <string name="export_quality_balanced">Balanced</string>
+    <string name="export_quality_high">High</string>
+    <string name="export_quality_low_summary">Light, for e-mail</string>
+    <string name="export_quality_balanced_summary">Sharp on screen</string>
+    <string name="export_quality_high_summary">All the sharpness of the scan</string>
+    <string name="export_quality_line">%1$s · ≈ %2$s</string>
+    <string name="export_quality_menu_line">≈ %1$s · %2$s</string>
+    <string name="export_quality_per_page">%1$s · ≈ %2$s a page</string>
+    <string name="export_text_included">%1$s · recognized text included</string>
+    <string name="export_size">≈ %1$s</string>
+    <string name="export_size_unknown">Measuring the size…</string>
+    <string name="export_save">Save</string>
+    <string name="export_open_with">Open with another app</string>
+    <string name="export_missing_files">Some pages are not on this phone yet: they arrive with the synchronisation.</string>
+    <string name="export_unreadable_page">A page could not be read: nothing was exported</string>
+    <string name="export_failed">The export failed</string>
+    <string name="export_no_pages">Add pages to export the document</string>
+    <string name="document_exported">Exported to “%1$s”</string>
+    <plurals name="document_images_saved">
+        <item quantity="one">%1$d image saved</item>
+        <item quantity="other">%1$d images saved</item>
+    </plurals>
+    <plurals name="document_pdfs_not_made">
+        <item quantity="one">The PDF of %1$d document could not be made: some of its pages are not on this phone yet, or cannot be read</item>
+        <item quantity="other">The PDFs of %1$d documents could not be made: some of their pages are not on this phone yet, or cannot be read</item>
+    </plurals>
+    <string name="no_app_to_open_export">No app to share or open it</string>
+    <string name="default_export_quality">Default export quality</string>
     <string name="show_as_list">List view</string>
     <string name="show_as_grid">Grid view</string>
     <plurals name="notes_selected">

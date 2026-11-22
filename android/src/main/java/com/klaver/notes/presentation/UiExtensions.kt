@@ -1061,7 +1061,7 @@ fun @receiver:ColorInt Int.getSlightContrastColor(): Int {
 fun Context.alertDialogBuilder(): AlertDialog.Builder =
     requireNotNull(findActivity()) { "Dialogs need an activity context" }.getAlertDialogBuilder()
 
-private tailrec fun Context.findActivity(): Activity? =
+internal tailrec fun Context.findActivity(): Activity? =
     when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()

@@ -12,6 +12,7 @@ import com.klaver.notes.presentation.format
 import com.klaver.notes.presentation.view.note.listitem.adapter.CheckedListItemAdapter
 import com.klaver.notes.presentation.view.note.listitem.sorting.ListItemCheckedTimestampSortCallback
 import com.klaver.notes.presentation.view.note.listitem.sorting.ListItemParentSortCallback
+import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.utils.deserializeEnums
 import com.klaver.notes.utils.fromCamelCaseToEnumName
 import com.klaver.notes.utils.serializeEnums
@@ -445,6 +446,37 @@ class EncryptedPassphrasePreference(
 enum class NotesView(override val textResId: Int) : StaticTextProvider {
     LIST(CommonsR.string.list),
     GRID(CommonsR.string.grid),
+}
+
+/**
+ * The quality of the export of a document (D31, design M6 B2 and M8 A): Low, Balanced, High, each a
+ * [ScanQuality] of the PDF and of the JPEG of its pages. Kept by
+ * [NotesPreferences.documentExportQuality] as `low`, `balanced`, `high` (key
+ * `documentExportQuality`, the one the PC reads too).
+ *
+ * @property summaryResId what it is for (dialog M8 A, menu M6 B2)
+ * @property bytesPerPage about what a scanned page weighs in a PDF of this quality (measured on the
+ *   Pixel 7, sous-étape 15), told by the dialog M8 A
+ */
+enum class DocumentExportQuality(
+    override val textResId: Int,
+    val summaryResId: Int,
+    val scanQuality: ScanQuality,
+    val bytesPerPage: Long,
+) : StaticTextProvider {
+    LOW(R.string.export_quality_low, R.string.export_quality_low_summary, ScanQuality.LOW, 200_000),
+    BALANCED(
+        R.string.export_quality_balanced,
+        R.string.export_quality_balanced_summary,
+        ScanQuality.BALANCED,
+        400_000,
+    ),
+    HIGH(
+        R.string.export_quality_high,
+        R.string.export_quality_high_summary,
+        ScanQuality.HIGH,
+        800_000,
+    ),
 }
 
 class ThreadLocalDateFormat(private val format: String, private val locale: Locale) {

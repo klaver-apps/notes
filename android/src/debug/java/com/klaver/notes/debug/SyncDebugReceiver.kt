@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.export.DocumentExports
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.data.model.Folder
@@ -29,6 +30,7 @@ import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
+import com.klaver.notes.presentation.viewmodel.preference.DocumentExportQuality
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
@@ -534,9 +536,39 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                     app.startActivity(
                         Intent(app, stored.type.editor)
                             .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, stored.id)
+                            // A document on its screen "Export" (sous-étape 15)
+                            .putExtra(
+                                EditDocumentActivity.EXTRA_OPEN_EXPORT,
+                                text("export") == "true",
+                            )
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 }
+            "export" -> {
+                // The export of a document (sous-étape 15), to a file of files/sync-debug/
+                // (pulled by adb): `format` pdf or jpeg (the JPEG of the pages one after the
+                // other: `file` then `-N.jpg`), `quality` low, balanced or high
+                val stored = note()
+                val exports: DocumentExports by inject()
+                val quality =
+                    DocumentExportQuality.valueOf((text("quality") ?: "balanced").uppercase())
+                        .scanQuality
+                val name = text("file") ?: error("file")
+                if (text("format") == "jpeg") {
+                    var count = 0
+                    exports.writeJpegs(stored.pages, quality) { number, jpeg ->
+                        debugFile(app, "$name-$number.jpg").writeBytes(jpeg)
+                        count++
+                    }
+                    ok("images" to count.toString())
+                } else {
+                    val file = debugFile(app, name)
+                    file.outputStream().use {
+                        exports.writePdf(stored.pages, stored.title, quality, it)
+                    }
+                    ok("bytes" to file.length().toString())
+                }
+            }
             "share" ->
                 ok().also {
                     // As another app shares files to the document of Notes (sous-étape 13):

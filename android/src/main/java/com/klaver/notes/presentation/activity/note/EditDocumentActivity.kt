@@ -27,11 +27,17 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.export.DocumentExportFormat
+import com.klaver.notes.data.document.export.DocumentExports
+import com.klaver.notes.data.document.export.documentShareIntent
+import com.klaver.notes.data.document.export.documentViewIntent
+import com.klaver.notes.data.document.export.sharedUris
 import com.klaver.notes.data.document.imports.ImportFile
 import com.klaver.notes.data.document.imports.ImportKind
 import com.klaver.notes.data.document.imports.ImportSource
@@ -50,6 +56,8 @@ import com.klaver.notes.data.document.scan.toQuad
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.SharedNote
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.documentpdf.MissingPageFilesException
+import com.klaver.notes.documentpdf.UnreadablePageException
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.getContrastFontColor
@@ -60,8 +68,11 @@ import com.klaver.notes.presentation.setOnNextAction
 import com.klaver.notes.presentation.showToast
 import com.klaver.notes.presentation.view.main.DocumentSource
 import com.klaver.notes.presentation.view.note.action.AddPagesBottomSheet
+import com.klaver.notes.presentation.view.note.document.DocumentExportModel
+import com.klaver.notes.presentation.view.note.document.DocumentExportScreen
 import com.klaver.notes.presentation.view.note.document.DocumentPageViewer
 import com.klaver.notes.presentation.view.note.document.DocumentPagesHeader
+import com.klaver.notes.presentation.view.note.document.ExportAction
 import com.klaver.notes.presentation.view.note.document.PageImages
 import com.klaver.notes.presentation.view.note.document.PageViewerActions
 import com.klaver.notes.presentation.view.note.document.PageWork
@@ -87,15 +98,20 @@ import com.klaver.notes.utils.copyToClipBoard
 import com.klaver.notes.utils.getFileName
 import com.klaver.notes.utils.getMimeType
 import com.klaver.notes.utils.getUriForFile
+import com.klaver.notes.utils.log
 import com.klaver.notes.utils.wrapWithChooser
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -214,6 +230,33 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     private val pdfRenderer: PdfPageRenderer by inject()
 
+    private val exports: DocumentExports by inject()
+
+    /** The screen "Export" (sous-étape 15, design M6 B2), over the editor while open. */
+    internal val exportModel by lazy { DocumentExportModel(exports, lifecycleScope) }
+
+    private lateinit var exportView: ComposeView
+
+    private val exportBack =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = closeExport()
+        }
+
+    /** Opened from "Share" of a document selected in a list: the screen "Export" at once. */
+    private var exportOnStart = false
+
+    /** "Save" of a PDF, or of a single image: a new file chosen in the selector of the system. */
+    private val saveFile =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            result.data?.data?.takeIf { result.resultCode == RESULT_OK }?.let(::saveTo)
+        }
+
+    /** "Save" of the images of several pages: a folder chosen in the selector of the system. */
+    private val saveFolder =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            uri?.let(::saveJpegsTo)
+        }
+
     private val images =
         object : PageImages {
             override fun image(page: NotePage) = imageOf(page)
@@ -262,9 +305,27 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                 }
         searchedWords =
             intent.getStringExtra(EXTRA_INITIAL_SEARCH_QUERY)?.takeIf { it.isNotBlank() }
+        exportOnStart =
+            savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_EXPORT, false)
         addDocumentParts()
         binding.EnterBody.setHint(R.string.document_text_hint)
+        if (exportOnStart) {
+            exportOnStart = false
+            // Once the pages of the document are read
+            lifecycleScope.launch {
+                withTimeoutOrNull(OPEN_EXPORT_WAIT_MILLIS) {
+                    noteModel.shownPages.first { it.isNotEmpty() }
+                }
+                openExport()
+            }
+        }
         lifecycleScope.launch { noteModel.shownPages.collect { readTexts(it) } }
+        lifecycleScope.launch {
+            noteModel.shownPages.collect { pages ->
+                // The export takes the pages as they are now; nothing left to export: closed
+                if (pages.isEmpty()) closeExport() else exportModel.updatePages(pages)
+            }
+        }
         lifecycleScope.launch {
             noteModel.shownPages.collect { pages ->
                 // The last page deleted (here, or on another device): nothing left to show
@@ -313,6 +374,9 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     override fun onDestroy() {
         if (attachedId != 0L) textReader.detach(attachedId)
         attachedId = 0L
+        // The copies shared or opened, once the editor is left (kept while it is only recreated:
+        // the other app may not have read them yet)
+        if (isFinishing) exports.deleteShared()
         super.onDestroy()
     }
 
@@ -328,6 +392,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         // page opened
         onBackPressedDispatcher.addCallback(this, pageViewerBack)
         onBackPressedDispatcher.addCallback(this, reviewBack)
+        onBackPressedDispatcher.addCallback(this, exportBack)
         onBackPressedDispatcher.addCallback(this, cropBack)
         onBackPressedDispatcher.addCallback(this, cameraBack)
     }
@@ -506,7 +571,9 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         window.setLightStatusAndNavBar(
             when {
                 cameraModel.isOpen.value || pageCrop.value != null -> false
-                reviewStart.value != null || openedPage.value != null -> !isNightMode()
+                reviewStart.value != null ||
+                    openedPage.value != null ||
+                    exportModel.state.value != null -> !isNightMode()
                 else -> colorInt.isLightColor()
             }
         )
@@ -549,6 +616,165 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(intent.wrapWithChooser(this))
     }
+
+    /**
+     * Opens the screen "Export" of the document (design M6 B2): its pages as the editor shows them,
+     * the title being typed, the quality of the export by default (D31, design M8 A). Without page,
+     * nothing to export: said so.
+     */
+    fun openExport() {
+        val pages = noteModel.shownPages.value
+        if (pages.isEmpty()) {
+            showToast(R.string.export_no_pages)
+            return
+        }
+        exportModel.open(
+            pages,
+            binding.EnterTitle.text?.toString().orEmpty().trim(),
+            preferences.documentExportQuality.value,
+        )
+        exportView.isVisible = true
+        exportBack.isEnabled = true
+        updateBars()
+    }
+
+    /** Back, or the arrow of the screen "Export": the copies shared or opened are deleted. */
+    fun closeExport() {
+        if (exportModel.state.value == null) return
+        exportModel.close()
+        exports.deleteShared()
+        exportView.isVisible = false
+        exportBack.isEnabled = false
+        updateBars()
+    }
+
+    /** A button of the screen "Export" (design M6 B2). */
+    internal fun exportAction(action: ExportAction) {
+        val state = exportModel.state.value ?: return
+        when (action) {
+            ExportAction.SHARE,
+            ExportAction.OPEN ->
+                runExport(action) { export ->
+                    val files =
+                        exports.sharedFiles(
+                            export.pages,
+                            export.name,
+                            export.title,
+                            export.format,
+                            export.quality.scanQuality,
+                        )
+                    val uris = sharedUris(files)
+                    startActivity(
+                        if (action == ExportAction.SHARE)
+                            documentShareIntent(uris, export.format, export.title)
+                        else documentViewIntent(uris.first(), export.format)
+                    )
+                }
+            ExportAction.SAVE -> {
+                val name = DocumentExports.fileName(state.fileName, fallback = state.title)
+                try {
+                    if (state.format == DocumentExportFormat.JPEG && state.pageCount > 1) {
+                        saveFolder.launch(null)
+                    } else {
+                        val intent =
+                            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType(state.format.mimeType)
+                                .putExtra(Intent.EXTRA_TITLE, "$name.${state.format.extension}")
+                        saveFile.launch(intent)
+                    }
+                } catch (_: ActivityNotFoundException) {
+                    showToast(R.string.no_app_to_pick_files)
+                }
+            }
+        }
+    }
+
+    /** "Save" of a PDF or of a single image: written to the file [uri] chosen. */
+    internal fun saveTo(uri: Uri) =
+        runExport(ExportAction.SAVE, cleanUp = { deleteDocument(uri) }) { export ->
+            withContext(Dispatchers.IO) {
+                (contentResolver.openOutputStream(uri) ?: throw IOException("Can not open $uri"))
+                    .use { output ->
+                        when (export.format) {
+                            DocumentExportFormat.PDF ->
+                                exports.writePdf(
+                                    export.pages,
+                                    export.title,
+                                    export.quality.scanQuality,
+                                    output,
+                                )
+                            DocumentExportFormat.JPEG ->
+                                exports.writeJpegs(export.pages, export.quality.scanQuality) {
+                                    _,
+                                    jpeg ->
+                                    output.write(jpeg)
+                                }
+                        }
+                    }
+            }
+            val name = DocumentFile.fromSingleUri(this, uri)?.name ?: export.fileName
+            showToast(getString(R.string.document_exported, name))
+        }
+
+    /** "Save" of the images of several pages: one file a page in the folder [uri] chosen. */
+    internal fun saveJpegsTo(uri: Uri) =
+        runExport(ExportAction.SAVE) { export ->
+            val folder =
+                DocumentFile.fromTreeUri(this, uri) ?: throw IOException("Not a folder: $uri")
+            val saved =
+                exports.saveJpegs(export.pages, export.name, export.quality.scanQuality, folder)
+            showToast(resources.getQuantityString(R.plurals.document_images_saved, saved, saved))
+        }
+
+    /**
+     * Runs the export [block] for [action], what fails said by a short message; [cleanUp] after a
+     * failure (the file chosen, left empty).
+     */
+    private fun runExport(
+        action: ExportAction,
+        cleanUp: suspend () -> Unit = {},
+        block: suspend (DocumentExportModel.Export) -> Unit,
+    ) {
+        lifecycleScope.launch {
+            val message =
+                try {
+                    exportModel.run(action, block)
+                    null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ActivityNotFoundException) {
+                    R.string.no_app_to_open_export
+                } catch (e: MissingPageFilesException) {
+                    R.string.export_missing_files
+                } catch (e: UnreadablePageException) {
+                    log(TAG, "A page of the export can't be read", e)
+                    R.string.export_unreadable_page
+                } catch (e: IllegalArgumentException) {
+                    R.string.export_no_pages
+                } catch (e: Exception) {
+                    // Storage full, the provider of the file chosen that refuses
+                    log(TAG, "The export of the document failed", e)
+                    R.string.export_failed
+                }
+            if (message != null) {
+                cleanUp()
+                showToast(message)
+            }
+        }
+    }
+
+    /**
+     * Deletes the document [uri] created by the selector of the system for an export that failed.
+     */
+    private suspend fun deleteDocument(uri: Uri) =
+        withContext(Dispatchers.IO) {
+            try {
+                DocumentFile.fromSingleUri(this@EditDocumentActivity, uri)?.delete()
+            } catch (e: Exception) {
+                log(TAG, "The file left by the export can't be deleted", e)
+            }
+        }
 
     /** Turns the page by a quarter of a turn: made again from its photo. */
     override fun rotate(page: NotePage, clockwise: Boolean) =
@@ -750,6 +976,14 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                     elevation = 26.dp.toFloat()
                 }
         binding.root.addView(reviewView, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        exportView =
+            composeView { Export() }
+                .apply {
+                    isVisible = false
+                    // Over the review and the page opened
+                    elevation = 28.dp.toFloat()
+                }
+        binding.root.addView(exportView, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         cropView =
             ComposeView(this).apply {
                 setViewCompositionStrategy(
@@ -897,6 +1131,31 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     }
 
     @Composable
+    private fun Export() {
+        val shown by exportModel.state.collectAsState()
+        val state = shown ?: return
+        val pages by noteModel.shownPages.collectAsState()
+        // Every touch stays on the export, none goes to the editor under it
+        Box(
+            Modifier.pointerInput(Unit) {
+                awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
+            }
+        ) {
+            DocumentExportScreen(
+                state = state,
+                firstPage = pages.firstOrNull(),
+                images = images,
+                onBack = ::closeExport,
+                onFileName = exportModel::setFileName,
+                onFormat = exportModel::setFormat,
+                onQuality = exportModel::setQuality,
+                onQualityMenu = exportModel::showQualityMenu,
+                onAction = ::exportAction,
+            )
+        }
+    }
+
+    @Composable
     private fun Crop() {
         val shown by pageCrop.collectAsState()
         val crop = shown ?: return
@@ -917,13 +1176,23 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     }
 
     companion object {
+        private const val TAG = "EditDocumentActivity"
+
+        /** How long "Share" of a list waits for the pages of the document, at most. */
+        private const val OPEN_EXPORT_WAIT_MILLIS = 5_000L
+
+        /** Opens the screen "Export" once the document is shown ("Share" of a list). */
+        const val EXTRA_OPEN_EXPORT = "com.klaver.notes.EXTRA_OPEN_EXPORT"
+
         /** The type of an image picked whose type the system doesn't say. */
         private const val MIME_IMAGE = "image/*"
 
         /** The longer side of the photo the crop shows (and its loupe magnifies). */
         private const val CROP_PHOTO_SIDE = 2048
 
-        /** Back, pin, export ("share" until the export of 15), more options (design M5 B). */
+        /**
+         * Back, pin, export (the icon "share": the screen "Export"), more options (design M5 B).
+         */
         private val DOCUMENT_TOP_ACTIONS = listOf(EditAction.PIN, EditAction.SHARE)
     }
 }

@@ -4,7 +4,7 @@ import androidx.annotation.ColorInt
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.preference.EditAction
 
-/** The formats a note is exported to, [formats] in their order ([ExportMimeType.offeredFor]). */
+/** The formats a note is exported to, [formats] in their order. */
 class ExportBottomSheet(
     @ColorInt color: Int?,
     formats: List<ExportMimeType>,

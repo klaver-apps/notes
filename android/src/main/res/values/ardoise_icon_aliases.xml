@@ -41,6 +41,9 @@
     <!-- Documents, camera (sous-étape 10) -->
     <item name="flash_on" type="drawable">@drawable/ardoise_ic_flash_on</item>
     <item name="arrow_back" type="drawable">@drawable/ardoise_ic_arrow_back</item>
+    <!-- Documents, export (sous-étape 15) -->
+    <item name="export_folder" type="drawable">@drawable/ardoise_ic_folder</item>
+    <item name="open_in_new" type="drawable">@drawable/ardoise_ic_open_in_new</item>
     <item name="edit" type="drawable">@drawable/ardoise_ic_edit</item>
     <item name="edit_calendar" type="drawable">@drawable/ardoise_ic_edit_calendar</item>
     <item name="error" type="drawable">@drawable/ardoise_ic_error</item>

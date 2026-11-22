@@ -42,6 +42,41 @@
 
         </LinearLayout>
 
+        <!-- ============ Documents (design M8 A) ============ -->
+        <TextView
+            style="@style/SettingsSectionLabelStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/documents" />
+        <LinearLayout
+            android:id="@+id/SectionDocuments"
+            style="@style/Widget.Ardoise.SettingsGroup.Divided"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <RelativeLayout
+                android:id="@+id/DocumentExportQualityHolder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.klaver.commons.views.MyTextView
+                    android:id="@+id/DocumentExportQualityLabel"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/default_export_quality" />
+
+                <TextView
+                    android:id="@+id/DocumentExportQuality"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/DocumentExportQualityLabel"
+                    android:text="@string/export_quality_balanced" />
+            </RelativeLayout>
+
+        </LinearLayout>
+
         <!-- ============ Backups ============ -->
         <LinearLayout
             android:id="@+id/SectionBackups"
