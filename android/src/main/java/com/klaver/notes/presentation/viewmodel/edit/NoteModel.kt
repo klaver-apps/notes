@@ -20,6 +20,8 @@ import androidx.room.withTransaction
 import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.BaseNoteDao
+import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.imports.txt.extractListItems
 import com.klaver.notes.data.imports.txt.findListSyntaxRegex
 import com.klaver.notes.data.model.Audio
@@ -48,10 +50,12 @@ import com.klaver.notes.presentation.widget.WidgetProvider
 import com.klaver.notes.shared.merge.canonical
 import com.klaver.notes.shared.merge.mergeNote
 import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.isSameAs
 import com.klaver.notes.utils.DatabaseNotConnectedException
 import com.klaver.notes.utils.Event
 import com.klaver.notes.utils.FileError
+import com.klaver.notes.utils.asAttachments
 import com.klaver.notes.utils.backup.checkBackupOnSave
 import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importFile
@@ -219,9 +223,29 @@ open class NoteModel(
      * The pages of a document ([BaseNote.pages]), as the database holds them: the editor saves the
      * note whole, they are saved with it. Changed through
      * [com.klaver.notes.data.document.DocumentPages] only, and followed here when the editor shows
-     * a version written in the database ([takeMerged]).
+     * a version written in the database ([takeMerged]). Observed by the editor of a document
+     * ([shownPages]).
      */
-    var pages: List<NotePage> = emptyList()
+    var pages: List<NotePage>
+        get() = shownPages.value
+        set(value) {
+            shownPages.value = value
+        }
+
+    /** [pages], as the editor of a document shows them (sous-étape 09). */
+    val shownPages: StateFlow<List<NotePage>>
+        field = MutableStateFlow<List<NotePage>>(emptyList())
+
+    /**
+     * What writes the pages of the document ([pages]) in the database, in the files of the app the
+     * editor reads; `null` while the database is not there.
+     */
+    val documentPages: DocumentPages?
+        get() = database.value?.let { DocumentPages(app, it) }
+
+    /** The file of the text of a page [name], read in the files of the app; off the main thread. */
+    fun readPageText(name: String): PageTextFile? = PageTexts.read(app, name)
+
     var timestamp = System.currentTimeMillis()
     var modifiedTimestamp = System.currentTimeMillis()
 
@@ -473,8 +497,9 @@ open class NoteModel(
                 hidden = baseNote.hidden
                 pages = baseNote.pages
                 // A document stays one whatever editor opened it: saved with the type of the
-                // editor of the notes, it would become a note that hides its pages
-                if (baseNote.type == Type.DOCUMENT) type = Type.DOCUMENT
+                // editor of the notes, it would become a note that hides its pages. And a note
+                // opened in the editor of the documents stays a note (never converted, D27)
+                if (baseNote.type == Type.DOCUMENT || type == Type.DOCUMENT) type = baseNote.type
             } else {
                 setBase(createBaseNote(createInDb))
                 app.showToast(R.string.cant_find_note)
@@ -499,18 +524,25 @@ open class NoteModel(
         // Under the lock of the saves: a save that is writing the note ends first, and the note is
         // marked deleted, a save that waits or comes after doesn't write it again (BUG-7-03). Its
         // id read there: a new note inserted by a save meanwhile is the one deleted
-        val id =
+        val (id, stored) =
             withContext(Dispatchers.IO) {
                 attachmentMutex.withLock {
                     note.deleted = true
-                    baseNoteDao?.delete(note.id) ?: throw DatabaseNotConnectedException()
-                    note.id
+                    val dao = baseNoteDao ?: throw DatabaseNotConnectedException()
+                    // The pages as the database holds them: a page added meanwhile (DocumentPages)
+                    // goes with the document, its files too
+                    val stored = dao.get(note.id)
+                    dao.delete(note.id)
+                    note.id to stored
                 }
             }
         release()
         app.cancelPinAndReminders(id, reminders.value)
         WidgetProvider.sendBroadcast(app, longArrayOf(id))
-        val attachments = ArrayList(images.value + files.value + audios.value)
+        // The files of the pages of a document, as those of its attachments (a file another note
+        // names is kept: deleteAttachments)
+        val pageFiles = (pages + stored?.pages.orEmpty()).distinct().asAttachments()
+        val attachments = ArrayList(images.value + files.value + audios.value + pageFiles)
         if (attachments.isNotEmpty()) {
             withContext(Dispatchers.IO) { app.deleteAttachments(attachments) }
         }

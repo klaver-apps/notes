@@ -27,8 +27,6 @@ import com.klaver.notes.data.sync.SyncWorker
 import com.klaver.notes.data.sync.toNote
 import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.presentation.activity.note.EditActivity
-import com.klaver.notes.presentation.activity.note.EditListActivity
-import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
@@ -52,6 +50,7 @@ import com.klaver.notes.utils.backup.importAudio
 import com.klaver.notes.utils.backup.importZip
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.deleteAttachments
+import com.klaver.notes.utils.editor
 import com.klaver.notes.utils.getBackupDir
 import com.klaver.notes.utils.getCurrentAudioDirectory
 import com.klaver.notes.utils.getCurrentFilesDirectory
@@ -112,17 +111,18 @@ import org.koin.core.component.inject
  * Documents (`feat/document-scanning`), written through `DocumentPages` as the screens of the
  * documents will: `document` (a document: `title`, `body`, `pages` = how many pages, 1 by default;
  * each page has a photo of `original-bytes` bytes and a page made from it of `processed-bytes`
- * bytes, made up here, never the same twice; `text` = words read from each page, followed by "page
- * N"; `pdf` = the pages of an imported PDF of `pdf-bytes` bytes added after them as one entry, with
- * its text when `text` is given; `hidden`, `folder`; answers its `id` and the identities of its
- * `pages`), `page-add` (`id`, `pages`, optional `index`), `page-remove` (`id`, `page` = the
- * identity of a page), `page-move` (`id`, `page`, `index`), `page-rework` (`id`, `page`: the page
- * worked again, a new file turned by `rotation`), `page-read` (`id`, `page`, `text`: what the OCR
- * would write for the page, read from the page as it is now or from the fingerprint `source`;
- * answers `result` = WRITTEN, CHANGED, HELD or MISSING), `page-stale` (`id`, `page`: its text
- * marked to read again) and `search` (`keyword`: the titles of the notes the search of the app
- * finds). `dump` gives, for each note, the files of its pages with their fingerprints (`pageFiles`)
- * and whether each page is to read again (`needsText`).
+ * bytes, made up here, never the same twice, or with `paper` = true a photo and a page drawn as
+ * sheets of paper, that the screens show (sous-étape 09); `text` = words read from each page,
+ * followed by "page N"; `pdf` = the pages of an imported PDF of `pdf-bytes` bytes added after them
+ * as one entry, with its text when `text` is given; `hidden`, `folder`; answers its `id` and the
+ * identities of its `pages`), `page-add` (`id`, `pages`, optional `index`), `page-remove` (`id`,
+ * `page` = the identity of a page), `page-move` (`id`, `page`, `index`), `page-rework` (`id`,
+ * `page`: the page worked again, a new file turned by `rotation`, drawn with `paper` = true),
+ * `page-read` (`id`, `page`, `text`: what the OCR would write for the page, read from the page as
+ * it is now or from the fingerprint `source`; answers `result` = WRITTEN, CHANGED, HELD or
+ * MISSING), `page-stale` (`id`, `page`: its text marked to read again) and `search` (`keyword`: the
+ * titles of the notes the search of the app finds). `dump` gives, for each note, the files of its
+ * pages with their fingerprints (`pageFiles`) and whether each page is to read again (`needsText`).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -181,8 +181,16 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         /** Pages made up: for each, a photo and the page made from it, two files of their own. */
         suspend fun scan(count: Int): List<NotePage> =
             (1..count).map {
-                val original = madeUpImage(app, text("original-bytes")?.toIntOrNull() ?: 300_000)
-                val processed = madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
+                // `paper`: pages drawn as sheets of paper, that the screens show (the editor of
+                // the documents, the cards); else bytes made up, that only the synchronisation
+                // reads
+                val paper = text("paper") == "true"
+                val original =
+                    if (paper) paperImage(app, it, text("title").orEmpty(), photo = true)
+                    else madeUpImage(app, text("original-bytes")?.toIntOrNull() ?: 300_000)
+                val processed =
+                    if (paper) paperImage(app, it, text("title").orEmpty(), photo = false)
+                    else madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
                 NotePage(
                     id = UUID.randomUUID().toString().replace("-", ""),
                     original = NoteFile(original, "IMG_$it.jpg", "image/jpeg"),
@@ -300,7 +308,10 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                     put("ok", documents.move(note().id, text("page") ?: error("page"), index))
                 }
             "page-rework" -> {
-                val processed = madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
+                val processed =
+                    if (text("paper") == "true") {
+                        paperImage(app, 0, text("title") ?: "Page worked again", photo = false)
+                    } else madeUpImage(app, text("processed-bytes")?.toIntOrNull() ?: 120_000)
                 val settings = PageSettings(rotation = text("rotation")?.toIntOrNull() ?: 90)
                 val done =
                     documents.replaceProcessed(
@@ -517,14 +528,8 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
             "open" ->
                 ok().also {
                     val stored = note()
-                    val editor =
-                        when (stored.type) {
-                            Type.NOTE,
-                            Type.DOCUMENT -> EditNoteActivity::class.java
-                            Type.LIST -> EditListActivity::class.java
-                        }
                     app.startActivity(
-                        Intent(app, editor)
+                        Intent(app, stored.type.editor)
                             .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, stored.id)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
@@ -738,6 +743,62 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         Random.nextBytes(content)
         JPEG_START.copyInto(content)
         File(app.getCurrentImagesDirectory(), name).writeBytes(content)
+        AttachmentHashes.of(app, SUBFOLDER_IMAGES, name)
+        return name
+    }
+
+    /**
+     * A page of paper drawn as a JPEG among the images of the app (the page [number] of [title]:
+     * its title, lines of text, its number at the bottom); returns its name. The [photo] is the
+     * page on a table, as the camera takes it; else the page alone, as the processing gives it.
+     */
+    private suspend fun paperImage(
+        app: ContextWrapper,
+        number: Int,
+        title: String,
+        photo: Boolean,
+    ): String {
+        val name = "${UUID.randomUUID()}.jpg"
+        val width = 1240
+        val height = 1754
+        val bitmap =
+            android.graphics.Bitmap.createBitmap(
+                if (photo) width + 240 else width,
+                if (photo) height + 320 else height,
+                android.graphics.Bitmap.Config.ARGB_8888,
+            )
+        android.graphics.Canvas(bitmap).apply {
+            if (photo) {
+                drawColor(android.graphics.Color.rgb(120, 98, 78))
+                translate(120f, 160f)
+            }
+            drawRect(
+                0f,
+                0f,
+                width.toFloat(),
+                height.toFloat(),
+                android.graphics.Paint().apply {
+                    color = android.graphics.Color.rgb(250, 249, 245)
+                },
+            )
+            val ink =
+                android.graphics.Paint().apply {
+                    color = android.graphics.Color.rgb(60, 60, 70)
+                    isAntiAlias = true
+                }
+            drawText(title.ifEmpty { "Document" }, 110f, 200f, ink.apply { textSize = 72f })
+            val line =
+                android.graphics.Paint().apply { color = android.graphics.Color.rgb(150, 150, 158) }
+            for (row in 0 until 28) {
+                val top = 320f + row * 46f
+                drawRect(110f, top, if (row % 5 == 4) 760f else 1130f, top + 14f, line)
+            }
+            drawText("$number", width / 2f - 20f, height - 90f, ink.apply { textSize = 48f })
+        }
+        File(app.getCurrentImagesDirectory(), name).outputStream().use {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it)
+        }
+        bitmap.recycle()
         AttachmentHashes.of(app, SUBFOLDER_IMAGES, name)
         return name
     }

@@ -441,6 +441,33 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
+    <!-- Documents (feat/document-scanning, sous-étape 09): editor of a document -->
+    <string name="document_text_hint">Text</string>
+    <string name="add_pages">Add pages</string>
+    <string name="no_pages">No pages</string>
+    <string name="no_pages_message">Scan papers, or import images and PDFs.</string>
+    <string name="page_position">%1$d / %2$d</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="pdf_pages_range">%1$s · pages %2$d to %3$d</string>
+    <string name="pdf_page">%1$s, page %2$d</string>
+    <string name="recognized_text">Recognized text</string>
+    <string name="recognized_text_of_pages">Recognized text of the pages</string>
+    <string name="text_of_pdf">Text of the PDF</string>
+    <string name="recognized_on">recognized on %1$s</string>
+    <string name="page_text_to_read_again">%1$d · text to read again</string>
+    <string name="page_text_reading">%1$d · reading the text</string>
+    <string name="page_processing">%1$d · processing…</string>
+    <string name="rotate_left">Left</string>
+    <string name="rotate_right">Right</string>
+    <string name="crop_page">Crop</string>
+    <string name="page_color">Color</string>
+    <string name="delete_page_question">Delete this page?</string>
+    <string name="delete_pdf_question">Delete the whole PDF “%1$s”?</string>
+    <string name="text_copied">Text copied</string>
+    <string name="coming_in_later_version">Coming in a later version of Notes</string>
+    <string name="open_page">Open the page</string>
+    <string name="move_page_hint">Touch and hold, then drag to change the order</string>
     <string name="show_as_list">List view</string>
     <string name="show_as_grid">Grid view</string>
     <plurals name="notes_selected">

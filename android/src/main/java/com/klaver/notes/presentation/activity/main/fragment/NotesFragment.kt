@@ -22,7 +22,6 @@ import com.klaver.notes.R
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.Item
-import com.klaver.notes.data.model.Type
 import com.klaver.notes.databinding.FragmentNotesBinding
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.note.EditActivity
@@ -33,8 +32,6 @@ import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_EDITED
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_NOTE_ID
 import com.klaver.notes.presentation.activity.note.EditActivity.Companion.EXTRA_SELECTED_BASE_NOTE
-import com.klaver.notes.presentation.activity.note.EditListActivity
-import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.activity.note.reminders.RemindersActivity
 import com.klaver.notes.presentation.addFastScroll
 import com.klaver.notes.presentation.getQuantityString
@@ -53,6 +50,7 @@ import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.presentation.viewmodel.preference.TimeFormat
 import com.klaver.notes.presentation.viewmodel.preference.cardDate
 import com.klaver.notes.utils.Probe
+import com.klaver.notes.utils.editor
 import com.klaver.notes.utils.security.HiddenNotes
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
@@ -263,12 +261,7 @@ abstract class NotesFragment : Fragment(), ItemListener {
                     if (model.actionMode.isEnabled()) {
                         handleNoteSelection(item.id, position, item)
                     } else {
-                        when (item.type) {
-                            // (a document: see Activity.openNote)
-                            Type.NOTE,
-                            Type.DOCUMENT -> goToActivity(EditNoteActivity::class.java, item)
-                            Type.LIST -> goToActivity(EditListActivity::class.java, item)
-                        }
+                        goToActivity(item.type.editor, item)
                     }
                 }
             }

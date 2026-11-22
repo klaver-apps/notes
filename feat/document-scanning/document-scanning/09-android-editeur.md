@@ -102,7 +102,74 @@ L'orchestrateur la présente et reprend ce sous-agent avec les résultats.
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+**Fait** (détail : `docs/agent/documents-scan.md`, « Éditeur de document sur Android ») :
+
+- **Choix D18** : `EditDocumentActivity` étend l'éditeur des notes (`EditNoteActivity` ouvert, `EditActivity(Type.DOCUMENT)`),
+  avec les pages en Compose dans des `ComposeView` : bande des pages en tête de `NoteHeader`, « Texte reconnu des pages » sous le
+  texte, page ouverte par-dessus l'éditeur dans la même fenêtre. Titre, texte mis en forme, étiquettes, couleur, rappels,
+  épinglage, archive, corbeille, masquage, recherche, « Annuler » et toutes les règles de la synchro sont ceux des notes, sans
+  copie. Commons : `AppTheme(systemBars = false)` (les barres suivent la couleur de la note) et quatre icônes
+  (`rotate_left`, `rotate_right`, `crop`, `auto_fix_high`), commit à part sur `klaver` (`a3a5936c2`).
+- **Design** : M5 B (barres de l'éditeur des notes ; en haut retour, épingler, partager, ⋮ ; bande des pages, « 1 / N »,
+  « Ajouter des pages » ; titre, étiquettes, texte ; texte reconnu repliable), R2 (appui long puis glisser, écrit au lâcher),
+  M5 D (page ouverte : « Page 2 sur 4 », zoom, glisser vers la page suivante, Gauche / Droite / Recadrer / Couleur /
+  Supprimer, panneau « Texte reconnu » copiable avec langues et date), M5 E (feuille « Ajouter des pages »), M9 (zone
+  « Aucune page » avec Scanner et Importer ; PDF nommé au-dessus de la bande, étiquette « PDF », bloc), M10 B (ligne sous la
+  page : « texte à refaire », et « traitement… » / « lecture du texte » par `setPageWork` pour 10 et 12).
+- **Points d'ouverture** : `Type.editor` (`AndroidExtensions.kt`) pour tous : `openNote`, `getOpenNoteIntent` (rappels,
+  épinglage, widget verrouillé), carte et recherche (`NotesFragment`), `startNewDocument` (source passée à `addPages`),
+  « Dupliquer », liens `note://…/DOCUMENT`, `convertTo`, `SyncDebugReceiver open`. `EXTRA_NEW_DOCUMENT` de 08 retiré
+  (l'éditeur de document est de type `DOCUMENT`).
+- **Enregistrement et synchro** : les pages s'écrivent tout de suite par `DocumentPages` (`NoteModel.documentPages`), puis
+  `showStoredChange` les fusionne avec ce que montre l'éditeur ; l'enregistrement du texte fusionne avec elles
+  (`NoteModel.write`). `NoteModel.pages` est porté par un `StateFlow` (`shownPages`). Une version reçue, le texte lu en fond,
+  une page retravaillée ailleurs s'affichent comme toute version écrite dans la base.
+- **Corrections, test rouge d'abord** :
+  1. « Supprimer définitivement » depuis l'éditeur laissait les fichiers des pages (`NoteModel.deleteBaseNote`) : rouge avant
+     (`DocumentEditorTest`, fichier de la page toujours là), vert après.
+  2. Garde-fous du nouvel éditeur, chacun rouge sans sa partie : un document fermé juste après l'ajout d'une page n'est pas pris
+     pour un document vide (`checkSave` relit la base d'abord) ; une note ouverte dans l'éditeur de document reste une note
+     (`NoteModel.setState`, et `EditActivity.onCreate` ne donne le type de l'éditeur que tant qu'aucune note n'est lue).
+- **Sauvegarde « en quittant une note » (question de 07)** : pas de sauvegarde à chaque page ajoutée ; en quittant l'éditeur,
+  `checkSave` lance de toute façon la sauvegarde partielle, qui prend les fichiers des pages qui lui manquent.
+- **Document changé sur le PC pendant que l'éditeur est ouvert (06)** : sans changement en cours, montré tout de suite (pages,
+  titre) ; avec un texte en cours d'écriture, la version attend (note tenue) puis est fusionnée à l'enregistrement : testé.
+- **Récepteur de debug** : `document` et `page-rework` acceptent `paper=true` (vraies pages dessinées, que l'éditeur montre).
+- **Tests** : `DocumentEditorTest` (18 : ouverture par type, pages et texte, note qui reste une note, page déplacée / supprimée
+  écrite tout de suite avec le texte gardé, enregistrement qui fusionne avec des pages écrites entre-temps, nouveau document
+  fermé juste après une page, document vide pas gardé, version reçue montrée, version reçue pendant l'écriture fusionnée des
+  deux côtés, texte lu en fond montré, archive, corbeille, masquage, document masqué ouvert, suppression définitive, numéros,
+  textes, langues, lignes d'état) ; `DocumentEditorScreenshotTest` (10 images : vide, avec pages, masqué, page ouverte,
+  feuille « Ajouter des pages », clair et sombre) ; `DocumentsTabTest` mis à jour (la feuille ouvre `EditDocumentActivity`).
+
+**Statut (premier passage)** : en partie : code, tests et documentation faits et commités ; app installée sur le Pixel 7 avec
+le document d'essai « Bail essai 09 » (3 pages dessinées, texte reconnu, PDF de 4 pages, page 2 retravaillée : « texte à
+refaire ») ; en attente des vérifications de l'utilisateur. Vérifications : `DocumentEditorTest`, `DocumentEditorScreenshotTest`,
+`DocumentsTabTest` verts (dans les deux ordres de Koin) ; première suite complète `testDebugUnitTest` : 1001 tests, 3 en échec,
+tous de cette sous-étape et corrigés depuis (Koin) ; la seconde suite complète a été arrêtée par le système (mémoire basse), pas
+relancée ; `assembleDebug`, `ktfmtCheck` verts.
+
+**Problèmes et trouvailles** :
+
+- `BitmapFactory.decodeFile` sur un fil d'arrière-plan fait tomber la JVM de Robolectric en natif (« Class not found:
+  java/nio/ShortBuffer ») ; décodage par flux (`decodeStream`), qui passe.
+- Une image d'une page ouverte demande deux `idle()` : le panneau du texte n'apparaît qu'au second passage.
+- Dans la suite complète, Koin tient l'application d'un autre test (celle de `WorkerFactoryTest`, qui le redémarre) : les
+  modèles des éditeurs supprimaient alors les fichiers par ses ombres (« Cannot cast ShadowContextImpl to
+  ShadowContextImplMedia ») et les images dépendaient de l'ordre des tests. `koinOnThisApplication()` (`test/TestUtils.kt`)
+  redémarre Koin sur l'application du test ; vérifié dans les deux ordres (avec et sans `WorkerFactoryTest` avant).
+- Roborazzi de `ScreenshotTests/editNote` (relevé par 08) : je n'ai réenregistré que mes images.
+
+**Ce que la suite doit savoir** :
+
+- **10, 11, 13** : brancher `EditDocumentActivity.addPages(source)` ; écrire les pages par `changePages { add(it, pages) }`
+  (une page dès la photo prise, Q1) ; `setPageWork(page, PROCESSING)` pendant le traitement ; 11 : `rotate`, `crop`,
+  `changeColor` (`PageViewerActions`) et `DocumentPages.replaceProcessed`.
+- **12** : `setPageWork(page, READING)`, puis `writeText(…, byEditor = true)` si l'éditeur tient la note ; la ligne « Texte :
+  1 page sur 3 · Annuler » et sa barre (M10) restent à faire.
+- **13** : un PDF n'a qu'une place dans la bande (pas dessiné) : y dessiner ses pages (`PageSheet`, `PdfRenderer`) ; l'image
+  d'origine n'est pas tournée selon son EXIF (`decodePage`), à voir pour une image importée gardée telle quelle.
+- **15** : remplacer « partager » de la barre du haut par l'export (M6), et « partager » de la page ouverte au besoin.
 
 ## Questions pour l'utilisateur
 
@@ -110,4 +177,17 @@ L'orchestrateur la présente et reprend ce sous-agent avec les résultats.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seul, avec leur raison et où les changer -->
+1. **Ajouter des pages et retravailler une page disent « Arrive dans une prochaine version de Notes »** (message court) jusqu'à
+   10 à 13, plutôt que des boutons grisés ou cachés : le design est montré entier. Où : `EditDocumentActivity.addPages`,
+   `rotate`, `crop`, `changeColor`.
+2. **Un nouveau document ouvert depuis la feuille « Nouveau document » passe tout de suite la source choisie à `addPages`** (donc
+   ce message dès l'ouverture, en attendant 10 à 13) et n'ouvre pas le clavier.
+3. **Un PDF importé a une seule place dans la bande** (icône PDF, étiquette « PDF »), son nom et ses pages au-dessus
+   (« contrat.pdf · pages 3 à 14 ») ; la maquette montre chacune de ses pages : à faire avec leur rendu en 13.
+4. **« Importer » de la zone « Aucune page » ouvre la feuille « Ajouter des pages »** (Scanner y est aussi), faute d'un choix
+   Images / PDF à part.
+5. **Page ouverte** : « partager » partage l'image de la page ; pas de menu ⋮ (rien à y mettre avant 15). Supprimer demande
+   confirmation (les fichiers partent tout de suite, pas d'« Annuler »).
+6. **« Texte reconnu des pages » compte aussi les pages au texte tiré d'un PDF** (« 14 pages · Français ») ; il s'intitule
+   « Texte du PDF » quand tout vient du PDF. Ouvert depuis une recherche dont les mots sont dans ce texte, il est déplié.
+7. **Indication du texte** : « Texte » (maquette) au lieu de « Note ».

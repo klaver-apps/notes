@@ -434,6 +434,33 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
+    <!-- Documents (feat/document-scanning, sous-étape 09) : éditeur d'un document -->
+    <string name="document_text_hint">Texte</string>
+    <string name="add_pages">Ajouter des pages</string>
+    <string name="no_pages">Aucune page</string>
+    <string name="no_pages_message">Scannez des papiers, ou importez des images et des PDF.</string>
+    <string name="page_position">%1$d / %2$d</string>
+    <string name="page_of">Page %1$d sur %2$d</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="pdf_pages_range">%1$s · pages %2$d à %3$d</string>
+    <string name="pdf_page">%1$s, page %2$d</string>
+    <string name="recognized_text">Texte reconnu</string>
+    <string name="recognized_text_of_pages">Texte reconnu des pages</string>
+    <string name="text_of_pdf">Texte du PDF</string>
+    <string name="recognized_on">reconnu le %1$s</string>
+    <string name="page_text_to_read_again">%1$d · texte à refaire</string>
+    <string name="page_text_reading">%1$d · lecture du texte</string>
+    <string name="page_processing">%1$d · traitement…</string>
+    <string name="rotate_left">Gauche</string>
+    <string name="rotate_right">Droite</string>
+    <string name="crop_page">Recadrer</string>
+    <string name="page_color">Couleur</string>
+    <string name="delete_page_question">Supprimer cette page ?</string>
+    <string name="delete_pdf_question">Supprimer le PDF « %1$s » en entier ?</string>
+    <string name="text_copied">Texte copié</string>
+    <string name="coming_in_later_version">Arrive dans une prochaine version de Notes</string>
+    <string name="open_page">Ouvrir la page</string>
+    <string name="move_page_hint">Maintenez puis faites glisser pour changer l’ordre</string>
     <string name="show_as_list">Affichage en liste</string>
     <string name="show_as_grid">Affichage en grille</string>
     <plurals name="notes_selected">

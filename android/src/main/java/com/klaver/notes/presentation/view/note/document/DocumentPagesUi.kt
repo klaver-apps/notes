@@ -1,0 +1,623 @@
+package com.klaver.notes.presentation.view.note.document
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import com.klaver.commons.compose.components.ardoise.ArdoiseButton
+import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
+import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
+import com.klaver.notes.R
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.PageTextFile
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+/*
+ * The parts of the editor of a document drawn in Compose (D18), around the title and the text of
+ * the editor of the notes (Views): the band of the pages at the top (design M5 B, M9, M10) and the
+ * text read from the pages at the bottom.
+ */
+
+/**
+ * The colors of the parts of the editor on the note: those of Ardoise on a note without color, else
+ * the ink of the note ([DocumentEditorActivity] gives it), as the controls of the editor of the
+ * notes.
+ */
+@Immutable
+data class DocumentInk(
+    val ink: Color,
+    val inkSecondary: Color,
+    val line: Color,
+    val well: Color,
+)
+
+/** [DocumentInk] on a note of the color [noteInk] (its text), Ardoise when `null`. */
+@Composable
+fun documentInk(noteInk: Color?): DocumentInk {
+    val colors = ArdoiseTheme.colors
+    return if (noteInk == null) {
+        DocumentInk(colors.ink, colors.inkSecondary, colors.lineStrong, colors.surfaceHigh)
+    } else {
+        DocumentInk(
+            noteInk,
+            noteInk.copy(alpha = 0.72f),
+            noteInk.copy(alpha = 0.28f),
+            noteInk.copy(alpha = 0.08f),
+        )
+    }
+}
+
+/** The image of a page shown by the editor: its processed file, else its original. */
+fun interface PageImages {
+    fun image(page: NotePage): File?
+}
+
+/**
+ * The image of [file], at most [maxSide] pixels on its longer side, read off the main thread. Never
+ * kept anywhere else than in the composition (a hidden document leaves nothing behind it).
+ */
+@Composable
+fun rememberPageBitmap(file: File?, maxSide: Int): ImageBitmap? {
+    val bitmap by
+        produceState<ImageBitmap?>(null, file?.path, maxSide) {
+            value = file?.let { withContext(Dispatchers.IO) { decodePage(it, maxSide) } }
+        }
+    return bitmap
+}
+
+/** [file] decoded at the smallest size that keeps [maxSide] pixels, `null` if it isn't an image. */
+fun decodePage(file: File, maxSide: Int): ImageBitmap? =
+    try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        file.inputStream().buffered().use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            null
+        } else {
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            file
+                .inputStream()
+                .buffered()
+                .use { BitmapFactory.decodeStream(it, null, options) }
+                ?.asImageBitmap()
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+/** The ratio of a sheet of paper (A4), the place of a page whose image is not there. */
+private const val PAPER_RATIO = 210f / 297f
+
+/**
+ * The band of the pages, at the top of the editor (design M5 B): the pages in large, "1 / N" and
+ * "Add pages"; a touch opens a page (M5 D), a long touch then a drag changes their order (R2). The
+ * imported PDFs are named above it (M9), the state of a page is under it (M10 B). Without pages,
+ * the zone "No pages" (M9).
+ */
+@Composable
+fun DocumentPagesHeader(
+    pages: List<NotePage>,
+    work: Map<String, PageWork>,
+    images: PageImages,
+    ink: DocumentInk,
+    onOpen: (NotePage) -> Unit,
+    onMove: (pageId: String, index: Int) -> Unit,
+    onAddPages: () -> Unit,
+    onScan: () -> Unit,
+    onImport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (pages.isEmpty()) {
+        NoPages(ink, onScan, onImport, modifier)
+        return
+    }
+    Column(modifier.fillMaxWidth().padding(top = ArdoiseTheme.spacing.s1)) {
+        val numbers = pages.firstPageNumbers()
+        pages.forEachIndexed { index, page ->
+            if (page.kind == NotePageKind.PDF) {
+                PdfName(page, numbers[index], ink)
+            }
+        }
+        PagesBand(pages, numbers, work, images, ink, onOpen, onMove, onAddPages)
+    }
+}
+
+@Composable
+private fun PdfName(page: NotePage, first: Int, ink: DocumentInk) {
+    val last = first + page.pageCount.coerceAtLeast(1) - 1
+    Row(
+        Modifier.fillMaxWidth()
+            .padding(
+                horizontal = ArdoiseTheme.spacing.screen,
+                vertical = ArdoiseTheme.spacing.s1,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.picture_as_pdf),
+            contentDescription = null,
+            tint = ink.inkSecondary,
+            modifier = Modifier.size(ArdoiseTheme.sizes.iconSmall),
+        )
+        Text(
+            stringResource(R.string.pdf_pages_range, pdfName(page), first, last),
+            style = ArdoiseTheme.textStyles.subtext,
+            fontWeight = FontWeight.SemiBold,
+            color = ink.inkSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The name of an imported PDF, as the user knows it. */
+@Composable
+internal fun pdfName(page: NotePage): String =
+    page.original?.originalName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.document_pdf_badge)
+
+@Composable
+private fun PagesBand(
+    pages: List<NotePage>,
+    numbers: List<Int>,
+    work: Map<String, PageWork>,
+    images: PageImages,
+    ink: DocumentInk,
+    onOpen: (NotePage) -> Unit,
+    onMove: (pageId: String, index: Int) -> Unit,
+    onAddPages: () -> Unit,
+) {
+    // The order shown while a page is dragged: the database takes it when the page is dropped
+    var order by remember { mutableStateOf(pages) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(pages) { if (!dragging) order = pages }
+    val listState = rememberLazyListState()
+    val reorderState =
+        rememberReorderableLazyListState(listState) { from, to ->
+            order = order.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        }
+    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
+    val orderNumbers = remember(order) { order.firstPageNumbers() }
+    val total = pages.sumOf { it.pageCount.coerceAtLeast(1) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val pageWidth = min(maxWidth * 0.56f, 280.dp)
+        val pixels = with(LocalDensity.current) { pageWidth.roundToPx() }
+        Column {
+            LazyRow(
+                state = listState,
+                contentPadding = PaddingValues(horizontal = ArdoiseTheme.spacing.screen),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(order, key = { it.id }) { page ->
+                    ReorderableItem(reorderState, key = page.id) { _ ->
+                        val number = orderNumbers.getOrElse(order.indexOf(page)) { 1 }
+                        PageThumbnail(
+                            page = page,
+                            number = number,
+                            image = images.image(page),
+                            maxSide = pixels * 3 / 2,
+                            width = pageWidth,
+                            status = pageStatus(page, work[page.id]),
+                            ink = ink,
+                            modifier =
+                                Modifier.longPressDraggableHandle(
+                                        onDragStarted = {
+                                            dragging = true
+                                            // The scroll view of the editor would take the gesture
+                                            view.parent?.requestDisallowInterceptTouchEvent(true)
+                                            haptics.performHapticFeedback(
+                                                HapticFeedbackType.LongPress
+                                            )
+                                        },
+                                        onDragStopped = {
+                                            dragging = false
+                                            val before = pages.indexOfFirst { it.id == page.id }
+                                            val after = order.indexOfFirst { it.id == page.id }
+                                            if (after >= 0 && after != before) {
+                                                onMove(page.id, after)
+                                            }
+                                        },
+                                    )
+                                    .clickable(onClickLabel = stringResource(R.string.open_page)) {
+                                        onOpen(page)
+                                    },
+                        )
+                    }
+                }
+            }
+            val shown by remember {
+                derivedStateOf { listState.firstVisibleItemIndex.coerceIn(0, numbers.size - 1) }
+            }
+            PagesCounter(numbers.getOrElse(shown) { 1 }, total, ink, onAddPages)
+        }
+    }
+}
+
+@Composable
+private fun PagesCounter(shown: Int, total: Int, ink: DocumentInk, onAddPages: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .padding(start = ArdoiseTheme.spacing.screen, end = ArdoiseTheme.spacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.page_position, shown, total),
+            style = ArdoiseTheme.textStyles.caption,
+            color = ink.inkSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        AddPagesButton(onAddPages)
+    }
+}
+
+@Composable
+private fun PageThumbnail(
+    page: NotePage,
+    number: Int,
+    image: File?,
+    maxSide: Int,
+    width: androidx.compose.ui.unit.Dp,
+    status: PageStatus?,
+    ink: DocumentInk,
+    modifier: Modifier,
+) {
+    val description =
+        if (page.kind == NotePageKind.PDF) stringResource(R.string.pdf_page, pdfName(page), number)
+        else stringResource(R.string.page_number, number)
+    Column(
+        Modifier.width(width),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PageSheet(
+            page = page,
+            image = image,
+            maxSide = maxSide,
+            ink = ink,
+            contentScale = ContentScale.Crop,
+            modifier =
+                modifier.fillMaxWidth().aspectRatio(PAPER_RATIO).semantics {
+                    contentDescription = description
+                },
+        )
+        status?.let { PageStatusLine(it, number, ink) }
+    }
+}
+
+/** A page as a sheet of paper: its image, or the place of a PDF not drawn yet (sous-étape 13). */
+@Composable
+internal fun PageSheet(
+    page: NotePage,
+    image: File?,
+    maxSide: Int,
+    ink: DocumentInk,
+    contentScale: ContentScale,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
+    Box(
+        modifier.clip(shape).background(ink.well).border(1.dp, ink.line.copy(alpha = 0.5f), shape)
+    ) {
+        val bitmap =
+            if (page.kind == NotePageKind.IMAGE) rememberPageBitmap(image, maxSide) else null
+        if (bitmap != null) {
+            Image(
+                bitmap,
+                contentDescription = null,
+                contentScale = contentScale,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                painterResource(
+                    if (page.kind == NotePageKind.PDF) R.drawable.picture_as_pdf
+                    else R.drawable.image
+                ),
+                contentDescription = null,
+                tint = ink.inkSecondary,
+                modifier = Modifier.align(Alignment.Center).size(ArdoiseTheme.sizes.iconEmpty),
+            )
+        }
+        if (page.kind == NotePageKind.PDF) {
+            Text(
+                stringResource(R.string.document_pdf_badge),
+                style = ArdoiseTheme.textStyles.caption,
+                fontWeight = FontWeight.Bold,
+                color = ArdoiseTheme.colors.onDanger,
+                modifier =
+                    Modifier.align(Alignment.TopStart)
+                        .padding(ArdoiseTheme.spacing.s2)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(ArdoiseTheme.colors.danger)
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+/** The line under a page (design M10 B). */
+@Composable
+private fun PageStatusLine(status: PageStatus, number: Int, ink: DocumentInk) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val color =
+            if (status == PageStatus.TEXT_TO_READ_AGAIN) ArdoiseTheme.colors.warning
+            else ink.inkSecondary
+        if (status == PageStatus.TEXT_TO_READ_AGAIN) {
+            Icon(
+                painterResource(R.drawable.replay),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(14.dp),
+            )
+        } else {
+            CircularProgressIndicator(
+                modifier = Modifier.size(11.dp),
+                strokeWidth = 2.dp,
+                color = ArdoiseTheme.colors.accent,
+            )
+        }
+        Text(
+            stringResource(
+                when (status) {
+                    PageStatus.PROCESSING -> R.string.page_processing
+                    PageStatus.READING -> R.string.page_text_reading
+                    PageStatus.TEXT_TO_READ_AGAIN -> R.string.page_text_to_read_again
+                },
+                number,
+            ),
+            style = ArdoiseTheme.textStyles.caption,
+            fontWeight = FontWeight.SemiBold,
+            color = color,
+        )
+    }
+}
+
+/** A document without pages (design M9): "No pages", with "Scan" and "Import". */
+@Composable
+private fun NoPages(
+    ink: DocumentInk,
+    onScan: () -> Unit,
+    onImport: () -> Unit,
+    modifier: Modifier,
+) {
+    val radius = with(LocalDensity.current) { 18.dp.toPx() }
+    val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
+    val dash = with(LocalDensity.current) { 6.dp.toPx() }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = ArdoiseTheme.spacing.screen, vertical = ArdoiseTheme.spacing.s2)
+            .drawBehind {
+                drawRoundRect(
+                    color = ink.line,
+                    cornerRadius = CornerRadius(radius, radius),
+                    style =
+                        Stroke(
+                            width = stroke,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                        ),
+                )
+            }
+            .padding(
+                horizontal = ArdoiseTheme.spacing.s4,
+                vertical = ArdoiseTheme.spacing.s6,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.document_scanner),
+            contentDescription = null,
+            tint = ink.inkSecondary,
+            modifier = Modifier.size(ArdoiseTheme.sizes.iconEmpty),
+        )
+        Text(
+            stringResource(R.string.no_pages),
+            style = ArdoiseTheme.textStyles.headline,
+            color = ink.ink,
+        )
+        Text(
+            stringResource(R.string.no_pages_message),
+            style = ArdoiseTheme.textStyles.subtext,
+            color = ink.inkSecondary,
+            textAlign = TextAlign.Center,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s2),
+            modifier = Modifier.padding(top = ArdoiseTheme.spacing.s1),
+        ) {
+            ArdoiseButton(
+                text = stringResource(R.string.new_document_scan),
+                onClick = onScan,
+                icon = painterResource(R.drawable.photo_camera),
+            )
+            ArdoiseButton(
+                text = stringResource(R.string.import_action),
+                onClick = onImport,
+                variant = ArdoiseButtonVariant.Secondary,
+            )
+        }
+    }
+}
+
+/** "Add pages", under the band of the pages, at its right (design M5 B). */
+@Composable
+private fun AddPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ArdoiseButton(
+        text = stringResource(R.string.add_pages),
+        onClick = onClick,
+        variant = ArdoiseButtonVariant.Plain,
+        icon = painterResource(R.drawable.add),
+        modifier = modifier,
+    )
+}
+
+/**
+ * "Text read from the pages", folded under the text of the document (design M5 B): the number of
+ * pages read and their languages; unfolded, the text of each page, read-only and copyable (Q4).
+ * Nothing when no page has a text.
+ */
+@Composable
+fun RecognizedTextSection(
+    pages: List<NotePage>,
+    texts: Map<String, PageTextFile>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    ink: DocumentInk,
+    modifier: Modifier = Modifier,
+) {
+    val read = remember(pages, texts) { pages.recognizedTexts(texts) }
+    if (read.isEmpty()) return
+    val languages = remember(pages, texts) { pages.recognizedLanguages(texts) }
+    val onlyPdf = read.all { it.origin == com.klaver.notes.shared.model.PageTextOrigin.PDF }
+    Column(modifier.fillMaxWidth().animateContentSize()) {
+        Spacer(
+            Modifier.fillMaxWidth()
+                .padding(top = ArdoiseTheme.spacing.s2)
+                .heightIn(min = 1.dp, max = 1.dp)
+                .background(ink.line.copy(alpha = 0.5f))
+        )
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .heightIn(min = ArdoiseTheme.sizes.rowMinTwoLine)
+                .padding(horizontal = ArdoiseTheme.spacing.screen),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s4),
+        ) {
+            Icon(
+                painterResource(R.drawable.recognized_text),
+                contentDescription = null,
+                tint = ink.inkSecondary,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(
+                        if (onlyPdf) R.string.text_of_pdf else R.string.recognized_text_of_pages
+                    ),
+                    style = ArdoiseTheme.textStyles.body,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ink.ink,
+                )
+                val count = read.size
+                Text(
+                    (listOf(pluralStringResource(R.plurals.pages_count, count, count)) + languages)
+                        .joinToString(" · "),
+                    style = ArdoiseTheme.textStyles.subtext,
+                    color = ink.inkSecondary,
+                )
+            }
+            val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
+            Icon(
+                painterResource(R.drawable.expand_more),
+                contentDescription = null,
+                tint = ink.inkSecondary,
+                modifier = Modifier.rotate(turn),
+            )
+        }
+        if (expanded) {
+            SelectionContainer {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .padding(
+                            start = ArdoiseTheme.spacing.screen,
+                            end = ArdoiseTheme.spacing.screen,
+                            bottom = ArdoiseTheme.spacing.s4,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
+                ) {
+                    read.forEach { page ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                stringResource(R.string.page_number, page.number),
+                                style = ArdoiseTheme.textStyles.caption,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ink.inkSecondary,
+                            )
+                            Text(
+                                page.text,
+                                style = ArdoiseTheme.textStyles.body,
+                                color = ink.ink,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
