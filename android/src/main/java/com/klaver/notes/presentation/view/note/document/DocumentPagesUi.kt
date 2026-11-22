@@ -65,11 +65,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
+import com.klaver.commons.compose.components.ardoise.ArdoiseProgressIndicator
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.commons.compose.theme.ardoise.LocalReduceMotion
 import com.klaver.notes.R
+import com.klaver.notes.data.document.ocr.TextReading
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextFile
@@ -181,6 +184,8 @@ fun DocumentPagesHeader(
     onScan: () -> Unit,
     onImport: () -> Unit,
     modifier: Modifier = Modifier,
+    reading: TextReading? = null,
+    onCancelReading: () -> Unit = {},
 ) {
     if (pages.isEmpty()) {
         NoPages(ink, onScan, onImport, modifier)
@@ -194,6 +199,48 @@ fun DocumentPagesHeader(
             }
         }
         PagesBand(pages, numbers, work, images, ink, onOpen, onMove, onAddPages)
+        reading?.let { TextReadingLine(it, ink, onCancelReading) }
+    }
+}
+
+/**
+ * While the text of the pages is read (design M10 B): "Text: 1 page of 3", "Cancel" and a bar,
+ * under the band of the pages.
+ */
+@Composable
+private fun TextReadingLine(reading: TextReading, ink: DocumentInk, onCancel: () -> Unit) {
+    val label = stringResource(R.string.reading_text_of_pages)
+    Column(Modifier.fillMaxWidth().padding(bottom = ArdoiseTheme.spacing.s2)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .padding(start = ArdoiseTheme.spacing.screen, end = ArdoiseTheme.spacing.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                pluralStringResource(
+                    R.plurals.text_reading_progress,
+                    reading.done,
+                    reading.done,
+                    reading.total,
+                ),
+                style = ArdoiseTheme.textStyles.caption,
+                color = ink.inkSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            ArdoiseButton(
+                text = stringResource(CommonsR.string.cancel),
+                onClick = onCancel,
+                variant = ArdoiseButtonVariant.Plain,
+            )
+        }
+        ArdoiseProgressIndicator(
+            label = label,
+            linear = true,
+            progress = {
+                if (reading.total <= 0) 0f else reading.done.toFloat() / reading.total.toFloat()
+            },
+            modifier = Modifier.padding(horizontal = ArdoiseTheme.spacing.screen),
+        )
     }
 }
 

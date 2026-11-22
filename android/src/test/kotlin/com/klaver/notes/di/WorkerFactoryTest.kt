@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.impl.WorkManagerImpl
 import com.klaver.notes.NotesApplication
+import com.klaver.notes.data.document.ocr.PageTextWorker
 import com.klaver.notes.data.sync.SyncWorker
 import com.klaver.notes.utils.AutoRemoveDeletedNotesWorker
 import com.klaver.notes.utils.backup.AutoBackupWorker
@@ -70,6 +71,8 @@ class WorkerFactoryTest {
                 CleanupMissingAttachmentsWorker::class.java.name to
                     CleanupMissingAttachmentsWorker::class.java,
                 SyncWorker::class.java.name to SyncWorker::class.java,
+                // The reading of the text of the pages (feat/document-scanning, sous-étape 12)
+                PageTextWorker::class.java.name to PageTextWorker::class.java,
                 "$LEGACY.utils.AutoRemoveDeletedNotesWorker" to
                     AutoRemoveDeletedNotesWorker::class.java,
                 "$LEGACY.utils.backup.AutoBackupWorker" to AutoBackupWorker::class.java,

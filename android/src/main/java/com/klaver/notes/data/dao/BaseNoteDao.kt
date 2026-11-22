@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.map
 
 data class NoteIdReminder(val id: Long, val reminders: List<Reminder>)
 
+/** The pages of a document, with its id. */
+data class NoteIdPages(val id: Long, val pages: List<NotePage>)
+
 data class NoteReminder(
     val id: Long,
     val title: String,
@@ -216,6 +219,16 @@ interface BaseNoteDao {
 
     @Query("SELECT pages FROM BaseNote WHERE id IN (:ids) AND pages != '[]'")
     fun getPages(ids: LongArray): List<String>
+
+    /**
+     * The documents out of the bin that have pages, with their pages: those whose text the phone
+     * reads (`PageTextReader`).
+     */
+    @Query(
+        "SELECT id, pages FROM BaseNote WHERE type = 'DOCUMENT' AND folder != 'DELETED' " +
+            "AND pages != '[]'"
+    )
+    suspend fun getDocumentPages(): List<NoteIdPages>
 
     @Query("SELECT pages FROM BaseNote WHERE folder = 'DELETED' AND hidden = :hidden")
     suspend fun getDeletedNotePages(hidden: Boolean): List<String>

@@ -149,6 +149,34 @@ class DocumentPages(
         text: PageTextFile,
         partial: Boolean = false,
         byEditor: Boolean = false,
+    ): PageTextWrite = writeTextIf(noteId, pageId, source, text, partial, byEditor) { true }
+
+    /**
+     * Writes [text], read from the entry [from] as it was when the reading started, as its text: as
+     * [writeText] from the fingerprint of [from], and only while the entry still has the text it
+     * had then ([PageTextWrite.CHANGED] else): a text written meanwhile (received from another
+     * device, taken from an imported PDF) is never written over by the OCR of the phone (sous-étape
+     * 12).
+     */
+    suspend fun writeReadText(
+        noteId: Long,
+        from: NotePage,
+        text: PageTextFile,
+        partial: Boolean = false,
+        byEditor: Boolean = false,
+    ): PageTextWrite =
+        writeTextIf(noteId, from.id, from.fingerprint, text, partial, byEditor) { page ->
+            page.text == from.text
+        }
+
+    private suspend fun writeTextIf(
+        noteId: Long,
+        pageId: String,
+        source: String,
+        text: PageTextFile,
+        partial: Boolean,
+        byEditor: Boolean,
+        still: (NotePage) -> Boolean,
     ): PageTextWrite =
         withContext(Dispatchers.IO) {
             val name = "${UUID.randomUUID()}.${PageTextFile.EXTENSION}"
@@ -167,8 +195,10 @@ class DocumentPages(
                 return@withContext PageTextWrite.MISSING
             }
             val result =
-                change(noteId, dated = false, background = !byEditor) {
-                    it.withText(pageId, source, PageTextRef(name, source, partial))
+                change(noteId, dated = false, background = !byEditor) { pages ->
+                    val page = pages.firstOrNull { it.id == pageId }
+                    if (page == null || !still(page)) null
+                    else pages.withText(pageId, source, PageTextRef(name, source, partial))
                 }
             if (result == PageTextWrite.WRITTEN) {
                 dao.insertPageTexts(PageTexts.rows(name, content))

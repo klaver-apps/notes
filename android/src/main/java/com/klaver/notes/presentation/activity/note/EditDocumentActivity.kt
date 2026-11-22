@@ -27,6 +27,8 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.ocr.PageTextReader
+import com.klaver.notes.data.document.ocr.TextReading
 import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.ReworkResult
 import com.klaver.notes.data.document.scan.Rotation
@@ -75,6 +77,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
@@ -100,21 +103,18 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * [pageWork]). "Finish" opens the review of the pages (11, design M4 A, [finishScan]); the tools of
  * a page (rotation, crop with its loupe, colour mode: 11, design M3 B) are the same there and on a
  * page opened in the editor (Q3): the page is made again from its photo ([DocumentScanner.rework]).
+ * The text of the pages is read in the background (12, [PageTextReader]), its pages first and on
+ * its behalf while it is open: "reading the text" under the page, "Text: 1 page of 3", "Cancel" and
+ * a bar under the band (design M10 B).
  */
 class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions {
 
     /**
-     * What the phone does on each page now (design M10 B): processed (10), its text read (12), by
-     * the identity of the page.
+     * What the phone does on each page now (design M10 B), by the identity of the page: processed
+     * (10, `DocumentScanner.processing`), its text read (12, `PageTextReader.readingPage`).
      */
     val pageWork: StateFlow<Map<String, PageWork>>
         field = MutableStateFlow<Map<String, PageWork>>(emptyMap())
-
-    /** Tells what the phone does on the page [pageId] now (`null`: nothing), see [pageWork]. */
-    fun setPageWork(pageId: String, work: PageWork?) {
-        pageWork.value =
-            if (work == null) pageWork.value - pageId else pageWork.value + (pageId to work)
-    }
 
     /**
      * The words of the search that opened the document (a result of the search of the app): the
@@ -146,6 +146,14 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     internal val cameraModel: CameraModel by viewModel()
     private val scanner: DocumentScanner by inject()
+    private val textReader: PageTextReader by inject()
+
+    /** The document whose pages [textReader] reads on behalf of this editor, 0 for none. */
+    private var attachedId = 0L
+
+    /** How far the reading of the text of the pages of this document is (design M10 B). */
+    internal val textReading: StateFlow<TextReading?>
+        field = MutableStateFlow<TextReading?>(null)
     private val scanCamera: ScanCamera by inject()
 
     /** The title the camera shows, read when it opens. */
@@ -216,20 +224,49 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                 }
                 // A photo taken while the app was stopped before its page was processed
                 if (noteModel.id != 0L) scanner.resume(noteModel.id, pages)
+                // The text of its pages is read on behalf of the editor, its pages first
+                attachReading(noteModel.id)
             }
         }
         lifecycleScope.launch {
-            combine(scanner.processing, noteModel.shownPages) { processing, pages ->
+            combine(scanner.processing, textReader.readingPage, noteModel.shownPages) {
+                    processing,
+                    reading,
+                    pages ->
                     val ids = pages.mapTo(HashSet()) { it.id }
-                    processing.filterTo(HashSet()) { it in ids }
+                    val work = HashMap<String, PageWork>()
+                    reading?.takeIf { it in ids }?.let { work[it] = PageWork.READING }
+                    processing.filter { it in ids }.forEach { work[it] = PageWork.PROCESSING }
+                    work
                 }
-                .collect { processed ->
-                    pageWork.value =
-                        pageWork.value.filterValues { it != PageWork.PROCESSING } +
-                            processed.associateWith { PageWork.PROCESSING }
+                .collect { pageWork.value = it }
+        }
+        lifecycleScope.launch {
+            combine(textReader.progress, noteModel.shownPages.map { noteModel.id }) { progress, id
+                    ->
+                    progress[id]
                 }
+                .collect { textReading.value = it }
         }
         lifecycleScope.launch { cameraModel.isOpen.collect(::showCamera) }
+    }
+
+    private fun attachReading(noteId: Long) {
+        if (noteId == attachedId) return
+        if (attachedId != 0L) textReader.detach(attachedId)
+        attachedId = noteId
+        textReader.attach(noteId)
+    }
+
+    override fun onDestroy() {
+        if (attachedId != 0L) textReader.detach(attachedId)
+        attachedId = 0L
+        super.onDestroy()
+    }
+
+    /** "Cancel" of the reading of the text (design M10 B): its pages are not read for now. */
+    fun cancelReading() {
+        if (noteModel.id != 0L) textReader.cancel(noteModel.id)
     }
 
     override fun initEditor() {
@@ -646,10 +683,13 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     private fun PagesHeader() {
         val pages by noteModel.shownPages.collectAsState()
         val work by pageWork.collectAsState()
+        val reading by textReading.collectAsState()
         val ink by noteInk.collectAsState()
         DocumentPagesHeader(
             pages = pages,
             work = work,
+            reading = reading,
+            onCancelReading = ::cancelReading,
             images = images,
             ink = documentInk(ink),
             onOpen = { openPage(it.id) },
