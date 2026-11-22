@@ -1,24 +1,38 @@
 package com.klaver.notes.data.document.scan
 
 import android.content.ContextWrapper
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.media.ExifInterface
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.imports.ImportFile
+import com.klaver.notes.data.document.imports.ImportKind
+import com.klaver.notes.data.document.imports.MIME_PDF
+import com.klaver.notes.data.document.imports.PdfReader
+import com.klaver.notes.data.document.imports.UnreadablePdfException
 import com.klaver.notes.data.model.FileAttachment
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextContent
+import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.PageTextOrigin
 import com.klaver.notes.shared.model.PageTextWrite
+import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.deleteAttachments
+import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.newPageId
 import com.klaver.notes.utils.resolveAttachmentFile
 import java.io.File
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +60,9 @@ class CapturedPhoto(
     val optics: OpticalMeasures? = null,
 )
 
+/** What [DocumentScanner.addImages] added: the pages, and how many images could not be read. */
+class ImportResult(val pages: List<NotePage>, val failed: Int)
+
 /** What [DocumentScanner.rework] did. */
 enum class ReworkResult {
     /** The page was made again from its photo and written. */
@@ -61,8 +78,9 @@ enum class ReworkResult {
 }
 
 /**
- * Whether this page waits for its processed file: a photo of the camera (it has its settings) not
- * processed yet. An image kept as it is (imports, 13) has no settings.
+ * Whether this page waits for its processed file: a photo of the camera or an image imported (13:
+ * processed as a photo, it has its settings) not processed yet. An image kept as it is, never
+ * processed, has no settings.
  */
 val NotePage.awaitsProcessing: Boolean
     get() = kind == NotePageKind.IMAGE && processed == null && settings != null && original != null
@@ -88,6 +106,10 @@ val NotePage.awaitsProcessing: Boolean
  * A page is worked again (sous-étape 11: crop, rotation, colour mode) by [rework], from its photo
  * and its settings, one page at a time, in the same scope (a page left while it is worked again is
  * still written).
+ *
+ * The imports come in here too (sous-étape 13): an image of the gallery or shared to the app is a
+ * photo of the camera ([addImages]: kept as it is, then processed the same way), a PDF is kept as
+ * it is with its text ([addPdf]), said "processing" while its text is taken out of it.
  */
 class DocumentScanner(
     private val context: ContextWrapper,
@@ -96,6 +118,8 @@ class DocumentScanner(
     private val journal: ScanJournal = ScanJournal(File(context.noBackupFilesDir, JOURNAL)),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val reworker: PageReworker? = null,
+    private val pdfReader: PdfReader? = null,
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private class Pending(val noteId: Long, val pageId: String)
 
@@ -174,6 +198,260 @@ class DocumentScanner(
                 } ?: return@withContext null
             push(Pending(noteId, page.id))
             page
+        }
+
+    /**
+     * Imports [files] into the document [noteId], at its end and in their order (sous-étape 13):
+     * the images by [addImages] (those that follow each other at once), each PDF by [addPdf]. In
+     * the scope of the scanner: it goes on when the caller is gone. Returns the pages added and how
+     * many files could not be read.
+     */
+    suspend fun import(noteId: Long, files: List<ImportFile>): ImportResult =
+        scope
+            .async {
+                val added = ArrayList<NotePage>()
+                var failed = 0
+                var at = 0
+                while (at < files.size) {
+                    if (files[at].kind == ImportKind.PDF) {
+                        val entry = addPdf(noteId, files[at])
+                        if (entry == null) failed++ else added += entry
+                        at++
+                    } else {
+                        val run = files.drop(at).takeWhile { it.kind == ImportKind.IMAGE }
+                        val result = addImages(noteId, run)
+                        added += result.pages
+                        failed += result.failed
+                        at += run.size
+                    }
+                }
+                ImportResult(added, failed)
+            }
+            .await()
+
+    /**
+     * Adds [images] (of the gallery, or shared to the app) to the document [noteId] as new pages,
+     * at its end, in their order, then queues their processing: each is a photo of the camera, its
+     * file kept as it is (D31; a format other than JPEG, PNG and WebP is written as a JPEG),
+     * upright by the rotation of its EXIF (counted from its pixels, as a photo of the camera).
+     * Returns the pages added and how many images could not be read; no page when the document is
+     * gone.
+     */
+    suspend fun addImages(noteId: Long, images: List<ImportFile>): ImportResult =
+        withContext(Dispatchers.IO) {
+            val database = database.value ?: return@withContext ImportResult(emptyList(), 0)
+            var failed = 0
+            val pages = files.withLock {
+                if (!cleaned) {
+                    cleaned = true
+                    cleanUpLocked()
+                }
+                val written = ArrayList<Pair<NotePage, File>>(images.size)
+                images.forEach { image ->
+                    val page = writeImage(image)
+                    if (page == null) failed++ else written += page
+                }
+                if (written.isEmpty()) return@withLock emptyList()
+                val pages = written.map { it.first }
+                // Said "processing" before the editor sees the pages, then queued
+                processing.update { busy -> busy + pages.map { it.id } }
+                val added =
+                    try {
+                        DocumentPages(context, database).add(noteId, pages)
+                    } catch (e: RuntimeException) {
+                        context.log(TAG, "Could not add imported pages", throwable = e)
+                        false
+                    }
+                if (!added) {
+                    written.forEach { it.second.delete() }
+                    processing.update { busy -> busy - pages.mapTo(HashSet()) { it.id } }
+                }
+                written.forEach { journal.remove(it.second.name) }
+                if (added) pages else emptyList()
+            }
+            pages.forEach { push(Pending(noteId, it.id)) }
+            ImportResult(pages, failed)
+        }
+
+    /**
+     * Writes [image] among the images, listed in the journal; returns its page (not added yet) and
+     * its file, `null` when it can't be read (logged without its content).
+     */
+    private fun writeImage(image: ImportFile): Pair<NotePage, File>? {
+        val type = image.mimeType.lowercase()
+        val kept = type in KEPT_IMAGES
+        val extension = KEPT_IMAGES[type] ?: JPEG
+        val name = "${UUID.randomUUID()}.$extension"
+        val file = File(context.getCurrentImagesDirectory(), name)
+        journal.add(name)
+        try {
+            if (kept) {
+                val input = image.open() ?: throw IOException("The image can't be opened")
+                input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
+            } else {
+                // HEIC, AVIF, GIF…: decoded (upright, as the system shows it) then written as a
+                // JPEG, which both apps and OpenCV read
+                val bytes =
+                    image.open()?.use { it.readBytes() }
+                        ?: throw IOException("The image can't be opened")
+                val bitmap =
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) {
+                        decoder,
+                        _,
+                        _ ->
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                file.outputStream().use {
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, CONVERTED_QUALITY, it)
+                }
+                bitmap.recycle()
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                throw IOException("Not an image")
+            }
+            val page =
+                NotePage(
+                    id = newPageId(),
+                    original =
+                        NoteFile(
+                            name,
+                            image.name.orEmpty(),
+                            if (kept) type else MIME_JPEG,
+                        ),
+                    settings =
+                        PageSettings(
+                            rotation = if (kept) exifRotation(file) else 0,
+                            sourceWidth = bounds.outWidth,
+                            sourceHeight = bounds.outHeight,
+                        ),
+                )
+            return page to file
+        } catch (e: Exception) {
+            context.log(TAG, "Could not import an image", throwable = e)
+        } catch (e: OutOfMemoryError) {
+            context.log(TAG, "Not enough memory to import an image", throwable = e)
+        }
+        file.delete()
+        journal.remove(name)
+        return null
+    }
+
+    /**
+     * Adds the PDF [pdf] to the document [noteId] as one entry, at its end (one block, Q5), its
+     * bytes kept as they are (D4), then writes the text of each of its pages taken out of it (D36):
+     * a page without text is left to the OCR of the phone (its text empty, `origin = NONE`, the
+     * text of the PDF `partial`), for the search only. While its text is taken, the entry is said
+     * "processing" ([processing]): the OCR doesn't read it meanwhile. Returns the entry, `null`
+     * when the PDF can't be read or the document is gone.
+     */
+    suspend fun addPdf(noteId: Long, pdf: ImportFile): NotePage? =
+        withContext(Dispatchers.IO) {
+            val reader = pdfReader ?: return@withContext null
+            val database = database.value ?: return@withContext null
+            val pages = DocumentPages(context, database)
+            val entry =
+                files.withLock {
+                    val name = "${UUID.randomUUID()}.$PDF"
+                    val file = File(context.getCurrentFilesDirectory(), name)
+                    journal.add(name)
+                    try {
+                        val input = pdf.open() ?: throw IOException("The PDF can't be opened")
+                        input.use { stream -> file.outputStream().use { stream.copyTo(it) } }
+                        val count = reader.pageCount(file)
+                        if (count <= 0) throw UnreadablePdfException("A PDF without pages")
+                        val entry =
+                            NotePage(
+                                id = newPageId(),
+                                kind = NotePageKind.PDF,
+                                original = NoteFile(name, pdf.name.orEmpty(), MIME_PDF),
+                                pageCount = count,
+                            )
+                        processing.update { it + entry.id }
+                        if (pages.add(noteId, listOf(entry))) entry
+                        else {
+                            processing.update { it - entry.id }
+                            file.delete()
+                            null
+                        }
+                    } catch (e: IOException) {
+                        context.log(TAG, "Could not import a PDF", throwable = e)
+                        file.delete()
+                        null
+                    } catch (e: RuntimeException) {
+                        context.log(TAG, "Could not import a PDF", throwable = e)
+                        file.delete()
+                        null
+                    } finally {
+                        journal.remove(name)
+                    }
+                } ?: return@withContext null
+            try {
+                writePdfText(noteId, entry, reader, pages)
+            } finally {
+                processing.update { it - entry.id }
+            }
+            entry
+        }
+
+    /** The text taken out of the PDF [entry], written as its text (D36). */
+    private suspend fun writePdfText(
+        noteId: Long,
+        entry: NotePage,
+        reader: PdfReader,
+        pages: DocumentPages,
+    ) {
+        val file =
+            context.resolveAttachmentFile(SUBFOLDER_FILES, entry.original!!.localName) ?: return
+        val texts =
+            try {
+                reader.pageTexts(file)
+            } catch (e: UnreadablePdfException) {
+                // Its pages are all left to the OCR
+                context.log(TAG, "Could not take the text out of a PDF", throwable = e)
+                return
+            } catch (e: OutOfMemoryError) {
+                context.log(TAG, "Not enough memory to take the text out of a PDF", throwable = e)
+                return
+            }
+        val contents =
+            List(entry.pageCount) { index ->
+                val text = texts.getOrNull(index).orEmpty()
+                if (text.isBlank()) PageTextContent(text = "", origin = PageTextOrigin.NONE)
+                else PageTextContent(text = text, origin = PageTextOrigin.PDF)
+            }
+        pages.writeText(
+            noteId,
+            entry.id,
+            entry.fingerprint,
+            PageTextFile(engine = PDF_TEXT_ENGINE, timestamp = now(), pages = contents),
+            partial = contents.any { it.origin == PageTextOrigin.NONE },
+            // Written as a page is added: an editor that holds the document merges it
+            byEditor = true,
+        )
+    }
+
+    /** The rotation that makes the image of [file] upright, from its EXIF orientation. */
+    private fun exifRotation(file: File): Int =
+        try {
+            when (
+                ExifInterface(file.path)
+                    .getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL,
+                    )
+            ) {
+                ExifInterface.ORIENTATION_ROTATE_90,
+                ExifInterface.ORIENTATION_TRANSPOSE -> 90
+                ExifInterface.ORIENTATION_ROTATE_180,
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180
+                ExifInterface.ORIENTATION_ROTATE_270,
+                ExifInterface.ORIENTATION_TRANSVERSE -> 270
+                else -> 0
+            }
+        } catch (_: IOException) {
+            0
         }
 
     /**
@@ -411,5 +689,13 @@ class DocumentScanner(
         private const val JOURNAL = "scan-journal.txt"
         private const val JPEG = "jpg"
         private const val MIME_JPEG = "image/jpeg"
+        private const val PDF = "pdf"
+        /** The engine of the text taken out of an imported PDF (`PageTextFile.engine`). */
+        const val PDF_TEXT_ENGINE = "pdf"
+        /** The JPEG an image of another format is written as. */
+        private const val CONVERTED_QUALITY = 95
+        /** The images kept as they are, with the extension of their file: the others are JPEGs. */
+        private val KEPT_IMAGES =
+            mapOf("image/jpeg" to JPEG, "image/png" to "png", "image/webp" to "webp")
     }
 }

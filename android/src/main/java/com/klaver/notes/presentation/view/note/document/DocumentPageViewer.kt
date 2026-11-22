@@ -1,11 +1,16 @@
 package com.klaver.notes.presentation.view.note.document
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,10 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -169,6 +178,10 @@ internal fun ZoomablePage(
     ink: DocumentInk,
     working: Boolean = false,
 ) {
+    if (page.kind == NotePageKind.PDF) {
+        PdfPagesColumn(page, images, ink, working)
+        return
+    }
     BoxWithConstraints(
         Modifier.fillMaxSize().padding(ArdoiseTheme.spacing.s4),
         contentAlignment = Alignment.Center,
@@ -198,6 +211,75 @@ internal fun ZoomablePage(
                         scrollGesturePropagation = ScrollGesturePropagation.NotZoomed,
                     ),
         )
+        if (working) {
+            WorkIndicator(
+                Modifier.align(Alignment.TopEnd)
+                    .padding(ArdoiseTheme.spacing.s2)
+                    .background(ArdoiseTheme.colors.surfaceRaised, CircleShape)
+                    .padding(6.dp)
+                    .size(18.dp)
+            )
+        }
+    }
+}
+
+/**
+ * The pages of an imported PDF, one under the other (it is one block, Q5: one entry of the
+ * document), each drawn from the PDF when it comes on screen (sous-étape 13) and zoomed with two
+ * fingers; [working]: its text is taken out of it, a wheel in the corner.
+ */
+@Composable
+private fun PdfPagesColumn(page: NotePage, images: PageImages, ink: DocumentInk, working: Boolean) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }
+        val name = pdfName(page)
+        LazyColumn(
+            contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(page.pageCount.coerceAtLeast(1)) { index ->
+                val bitmap = rememberPdfPageBitmap(images, page, index, side)
+                val zoom = rememberZoomState(maxScale = 5f)
+                LaunchedEffect(bitmap) {
+                    bitmap?.let {
+                        zoom.setContentSize(Size(it.width.toFloat(), it.height.toFloat()))
+                    }
+                }
+                val ratio = bitmap?.let { it.width.toFloat() / it.height } ?: (210f / 297f)
+                val description = stringResource(R.string.pdf_page, name, index + 1)
+                val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
+                Box(
+                    Modifier.fillMaxWidth()
+                        .aspectRatio(ratio)
+                        .clip(shape)
+                        .background(ink.well)
+                        .border(1.dp, ink.line.copy(alpha = 0.5f), shape)
+                        .semantics { contentDescription = description }
+                        .zoomable(
+                            zoom,
+                            scrollGesturePropagation = ScrollGesturePropagation.NotZoomed,
+                        )
+                ) {
+                    if (bitmap != null) {
+                        Image(
+                            bitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Icon(
+                            painterResource(R.drawable.picture_as_pdf),
+                            contentDescription = null,
+                            tint = ink.inkSecondary,
+                            modifier =
+                                Modifier.align(Alignment.Center).size(ArdoiseTheme.sizes.iconEmpty),
+                        )
+                    }
+                }
+            }
+        }
         if (working) {
             WorkIndicator(
                 Modifier.align(Alignment.TopEnd)
@@ -320,7 +402,11 @@ private fun PageTextPanel(
         } else file.pages.firstOrNull()?.text?.trim().orEmpty()
     if (text.isBlank()) return
     val colors = ArdoiseTheme.colors
-    val fromPdf = file.pages.all { it.origin == PageTextOrigin.PDF }
+    // (its pages without text, left to the OCR, left out)
+    val fromPdf =
+        file.pages
+            .filter { it.origin != PageTextOrigin.NONE }
+            .all { it.origin == PageTextOrigin.PDF }
     Column(
         Modifier.fillMaxWidth()
             .background(colors.surfaceRaised)

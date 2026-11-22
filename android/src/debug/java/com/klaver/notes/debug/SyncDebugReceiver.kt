@@ -27,6 +27,7 @@ import com.klaver.notes.data.sync.SyncWorker
 import com.klaver.notes.data.sync.toNote
 import com.klaver.notes.data.sync.transport.SyncDevices
 import com.klaver.notes.presentation.activity.note.EditActivity
+import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.viewmodel.preference.Constants.PASSWORD_EMPTY
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
@@ -121,8 +122,10 @@ import org.koin.core.component.inject
  * `page-read` (`id`, `page`, `text`: what the OCR would write for the page, read from the page as
  * it is now or from the fingerprint `source`; answers `result` = WRITTEN, CHANGED, HELD or
  * MISSING), `page-stale` (`id`, `page`: its text marked to read again) and `search` (`keyword`: the
- * titles of the notes the search of the app finds). `dump` gives, for each note, the files of its
- * pages with their fingerprints (`pageFiles`) and whether each page is to read again (`needsText`).
+ * titles of the notes the search of the app finds), `share` (`uris`, separated by commas, `type`,
+ * `subject`: the files shared to a new document as another app does, `SEND` or `SEND_MULTIPLE`;
+ * Notes must be on screen). `dump` gives, for each note, the files of its pages with their
+ * fingerprints (`pageFiles`) and whether each page is to read again (`needsText`).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -532,6 +535,34 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                         Intent(app, stored.type.editor)
                             .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, stored.id)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            "share" ->
+                ok().also {
+                    // As another app shares files to the document of Notes (sous-étape 13):
+                    // `uris` (separated by commas, content URIs Notes can read), `type`, `subject`
+                    val uris =
+                        text("uris")
+                            .orEmpty()
+                            .split(',')
+                            .filter { it.isNotBlank() }
+                            .map { android.net.Uri.parse(it.trim()) }
+                    val share =
+                        if (uris.size == 1) {
+                            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+                        } else {
+                            Intent(Intent.ACTION_SEND_MULTIPLE)
+                                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+                        }
+                    app.startActivity(
+                        share
+                            .setType(text("type") ?: "*/*")
+                            .putExtra(Intent.EXTRA_SUBJECT, text("subject"))
+                            .setClass(app, EditDocumentActivity::class.java)
+                            .addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
                     )
                 }
             "pair" -> {

@@ -26,12 +26,15 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.imports.PdfPageRenderer
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Color
 import com.klaver.notes.data.model.Type
 import com.klaver.notes.data.model.toColorString
+import com.klaver.notes.di.scanModule
 import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
+import com.klaver.notes.presentation.activity.note.DocumentImportScreenshotTest
 import com.klaver.notes.presentation.activity.note.EditActivity
 import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
@@ -66,6 +69,8 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
+import org.koin.core.context.loadKoinModules
+import org.koin.dsl.module
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -119,11 +124,23 @@ class DocumentsTabTest {
     @Before
     fun setUp() {
         Glide.tearDown()
+        // The first page of an imported PDF on its card (sous-étape 13): PdfRenderer has no
+        // natives on the JVM, a fake draws the page
+        loadKoinModules(
+            module {
+                single<PdfPageRenderer> {
+                    PdfPageRenderer { _, index, maxSide ->
+                        DocumentImportScreenshotTest.pdfPage(index, maxSide)
+                    }
+                }
+            }
+        )
     }
 
     @After
     fun tearDown() {
         Glide.tearDown()
+        loadKoinModules(scanModule)
         runBlocking(Dispatchers.IO) {
             database.clearAllTables()
             preferences.overviewTab.save(Type.NOTE.name)
@@ -363,7 +380,7 @@ class DocumentsTabTest {
                 assertTrue(activity.segment(R.id.OverviewTabLists).isChecked)
                 activity.segment(R.id.OverviewTabDocuments).performClick()
             }
-            settle(scenario) { it.pagesShown(3) && "EDF" in it.shownTexts().joinToString() }
+            settle(scenario) { it.pagesShown(4) && "EDF" in it.shownTexts().joinToString() }
             onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
             scenario.onActivity { activity ->
                 assertTrue(activity.segment(R.id.OverviewTabDocuments).isChecked)

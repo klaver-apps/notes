@@ -464,7 +464,6 @@
     <string name="delete_page_question">Supprimer cette page ?</string>
     <string name="delete_pdf_question">Supprimer le PDF « %1$s » en entier ?</string>
     <string name="text_copied">Texte copié</string>
-    <string name="coming_in_later_version">Arrive dans une prochaine version de Notes</string>
     <string name="open_page">Ouvrir la page</string>
     <string name="move_page_hint">Maintenez puis faites glisser pour changer l’ordre</string>
     <!-- Documents (feat/document-scanning, sous-étape 10) : caméra du scan -->
@@ -502,6 +501,19 @@
     <string name="page_still_processing">Cette page est encore en traitement</string>
     <string name="page_original_missing">La photo de cette page n’est pas encore sur ce téléphone</string>
     <string name="page_rework_failed">La page n’a pas pu être retravaillée</string>
+    <!-- Documents (feat/document-scanning, sous-étape 13) : imports d'images et de PDF, partages -->
+    <string name="share_as_document">Document Notes</string>
+    <string name="no_app_to_pick_files">Aucune app pour choisir les fichiers</string>
+    <plurals name="files_not_imported">
+        <item quantity="one">%1$d fichier n’a pas pu être importé</item>
+        <item quantity="many">%1$d fichiers n’ont pas pu être importés</item>
+        <item quantity="other">%1$d fichiers n’ont pas pu être importés</item>
+    </plurals>
+    <plurals name="files_not_for_document">
+        <item quantity="one">%1$d fichier laissé de côté : un document prend des images et des PDF</item>
+        <item quantity="many">%1$d fichiers laissés de côté : un document prend des images et des PDF</item>
+        <item quantity="other">%1$d fichiers laissés de côté : un document prend des images et des PDF</item>
+    </plurals>
     <string name="show_as_list">Affichage en liste</string>
     <string name="show_as_grid">Affichage en grille</string>
     <plurals name="notes_selected">

@@ -58,6 +58,7 @@ import com.klaver.notes.presentation.viewmodel.preference.displayMetaSize
 import com.klaver.notes.presentation.viewmodel.preference.displayTitleSize
 import com.klaver.notes.presentation.withAlpha
 import com.klaver.notes.presentation.withAlphaOver
+import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.attachmentFileOrNull
 import java.io.File
 import kotlinx.coroutines.Job
@@ -561,16 +562,31 @@ class BaseNoteVH(
                 ImageView.context.getColorFromAttr(MaterialR.attr.colorSurfaceContainerHighest)
             )
             val file = pages.cardImage()?.let { mediaRoot?.attachmentFileOrNull(it) }
-            if (file?.exists() == true) {
-                Glide.with(ImageView.context)
-                    .load(file)
+            // An imported PDF first: its first page, drawn (sous-étape 13); the PDFs are among the
+            // files, next to the images
+            val pdf =
+                pages.cardPdf()?.let { name ->
+                    mediaRoot
+                        ?.parentFile
+                        ?.let { File(it, SUBFOLDER_FILES) }
+                        ?.attachmentFileOrNull(name)
+                }
+            val model: Any? =
+                when {
+                    file?.exists() == true -> file
+                    pdf?.exists() == true -> PdfPageModel(pdf)
+                    else -> null
+                }
+            if (model != null) {
+                PdfCardImages.with(ImageView.context)
+                    .load(model)
                     .transform(TopCrop())
                     .transition(DrawableTransitionOptions.withCrossFade())
                     .diskCacheStrategy(DiskCacheStrategy.NONE)
                     .skipMemoryCache(baseNote.hidden)
                     .into(ImageView)
             } else {
-                // A PDF (its pages are drawn in sous-étape 13), or a file not received yet
+                // A file not received yet
                 Glide.with(ImageView.context).clear(ImageView)
                 ImageView.setImageDrawable(null)
             }
