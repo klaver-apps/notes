@@ -429,6 +429,31 @@ class SyncDocumentsTest {
     }
 
     @Test
+    fun aDeviceOfBeforeTheDocumentsIsRefusedWithTheHelloThatAppReallyWrites() {
+        val link = Link()
+        link.phone.put(noteId(1), Note(title = "A note"))
+        val hello = helloOf(Link::computerSends, link, link.toPhone)
+
+        // The computer still has the app of before the documents. It writes no default value, and
+        // the version and "readableSince" of its hello are its defaults (2 and 1): only "format"
+        // and "since" say them. Before, the phone read the defaults of its own version (3 and 3),
+        // went on with the session, and its screen said nothing (seen on the Pixel 7, sub-step 21)
+        val text =
+            SyncFormat.encode(hello)
+                .replace("\"format\":${SyncFormat.VERSION}", "\"format\":2")
+                .replace("\"since\":${SyncFormat.READABLE_SINCE}", "\"since\":1")
+        assertTrue("\"version\"" !in text && "\"readableSince\"" !in text)
+        link.onPhone.receive(text)
+
+        assertEquals(SyncFailure.UPDATE_OTHER_APP, link.onPhone.failure)
+        // Its hello and nothing else: no labels, no notes for an app that would lose the pages
+        val parting = assertNotNull(link.onPhone.nextOutgoing())
+        assertTrue("\"type\":\"hello\"" in parting.text)
+        assertNull(link.onPhone.nextOutgoing())
+        assertNull(link.phone.peerState(Link.COMPUTER))
+    }
+
+    @Test
     fun aDeviceOfANewerFormatThatThisOneCanNotReadIsRefusedAndToldSo() {
         val link = Link()
         link.phone.put(noteId(1), Note(title = "A note"))

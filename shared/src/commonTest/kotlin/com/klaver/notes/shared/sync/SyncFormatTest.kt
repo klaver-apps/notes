@@ -245,6 +245,34 @@ class SyncFormatTest {
     }
 
     @Test
+    fun theHelloOfAnAppOfBeforeTellsItsVersionAsThatAppWritesIt() {
+        // An app writes no default value, and the defaults of the version and of "readableSince"
+        // of its hello are its own format: an app of the version 2 leaves both out. Only "format"
+        // and "since" tell them (seen on the Pixel 7 with an app of the computer built from the
+        // commit before the documents, sub-step 21)
+        val second =
+            """{"type":"hello","format":2,"since":1,"device":"pc-1","database":"db-1","revision":4}"""
+        val hello =
+            assertIs<SyncHello>(assertIs<SyncDecoded.Message>(SyncFormat.decode(second)).message)
+        assertEquals(2, hello.version)
+        assertEquals(1, hello.readableSince)
+        assertFalse(SyncFormat.compatible(hello.version, hello.readableSince))
+        // The version 1 had no "since": readable since its own version
+        val first = """{"type":"hello","format":1,"device":"pc-1","database":"db-1"}"""
+        val oldest =
+            assertIs<SyncHello>(assertIs<SyncDecoded.Message>(SyncFormat.decode(first)).message)
+        assertEquals(1, oldest.version)
+        assertEquals(1, oldest.readableSince)
+        // This version writes its hello the same way, and is read back as it is
+        val own = SyncFormat.encode(SyncHello("phone-1", "db-2"))
+        assertFalse("\"version\"" in own)
+        val read =
+            assertIs<SyncHello>(assertIs<SyncDecoded.Message>(SyncFormat.decode(own)).message)
+        assertEquals(SyncFormat.VERSION, read.version)
+        assertEquals(SyncFormat.READABLE_SINCE, read.readableSince)
+    }
+
+    @Test
     fun whatTheVersionsOfBeforeWroteIsStillRead() {
         // A message of the version 2, and one of the version 1 (no "since", no marks)
         val second =

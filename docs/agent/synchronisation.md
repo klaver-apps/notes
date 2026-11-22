@@ -92,7 +92,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     Pour que **les deux** écrans le disent quel que soit le message arrivé le premier, une session qui échoue sur les
     versions envoie quand même son `hello`, et lui seul (`SyncSession.partingHello`, `SyncRunner`). Le message reste
     affiché tant qu'une session n'a pas démarré (`SyncProblem.isVersion` : il n'est plus effacé à chaque nouvel essai),
-    et le téléphone réessaie de moins en moins souvent (`Outcome.INCOMPATIBLE`, jusqu'à 2 min). Les anciens formats se
+    et le téléphone réessaie de moins en moins souvent (`Outcome.INCOMPATIBLE`, jusqu'à 2 min). La version d'un `hello`
+    se lit dans `format` et `since` quand il ne l'écrit pas : une app n'écrit aucune valeur par défaut, et celles de
+    `SyncHello.version` et `readableSince` sont son propre format (une app au format 2 les laisse de côté). Avant la
+    sous-étape 21, la nouvelle app y lisait ses propres valeurs (3 et 3), continuait la session avec l'app d'avant et son
+    écran ne disait rien (vu sur le Pixel 7 face à une app PC construite au commit d'avant 06 ; tests
+    `SyncFormatTest.theHelloOfAnAppOfBefore…`, `SyncDocumentsTest.aDeviceOfBeforeTheDocumentsIsRefusedWithTheHello…`). Les anciens formats se
     lisent toujours (`OLDEST_READ = 1` : messages, bases des fusions, notes du PC). Tests : `SyncFormatTest`,
     `SyncDocumentsTest` (`aDeviceOfBeforeTheDocuments…`, `aDeviceOfANewerFormat…`), `SyncManagerTest` (« a computer
     whose app is of before the documents… »), `SyncSynchronisationTest.aPhoneOfBeforeTheDocuments…`.

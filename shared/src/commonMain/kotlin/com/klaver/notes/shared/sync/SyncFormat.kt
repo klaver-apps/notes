@@ -54,6 +54,8 @@ object SyncFormat {
     private const val KEY_TYPE = "type"
     private const val KEY_FORMAT = "format"
     private const val KEY_SINCE = "since"
+    private const val KEY_HELLO_VERSION = "version"
+    private const val KEY_HELLO_SINCE = "readableSince"
 
     /**
      * Default values are not written, unknown properties are ignored, an unknown value of an
@@ -102,8 +104,23 @@ object SyncFormat {
         if (format < OLDEST_READ) return SyncDecoded.TooOld(format)
         if (type !in types) return SyncDecoded.Unknown(type, format)
         return try {
+            val message = json.decodeFromJsonElement(SyncMessage.serializer(), content)
             SyncDecoded.Message(
-                json.decodeFromJsonElement(SyncMessage.serializer(), content),
+                // A hello leaves out its version and the version it is readable since when they
+                // are the defaults of its writer, which are the writer's own format: left out, they
+                // are read from "format" and "since", never from the defaults of this version (an
+                // app of the version 2 would be read as one of this version, and never told to
+                // update). Written, they are kept (a hello may be readable by older apps than the
+                // rest of the messages of its writer)
+                if (message is SyncHello) {
+                    message.copy(
+                        version = if (KEY_HELLO_VERSION in content) message.version else format,
+                        readableSince =
+                            if (KEY_HELLO_SINCE in content) message.readableSince else since,
+                    )
+                } else {
+                    message
+                },
                 format,
             )
         } catch (e: SerializationException) {
