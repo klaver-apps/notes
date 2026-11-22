@@ -114,6 +114,11 @@ Notes pour l'orchestration :
     entière (19) ; position du badge « N fichiers » du glisser (point AWT × densité de Compose) à vérifier à l'échelle 1,15 de
     l'utilisateur (21).
 
+  - Relevés par 21 : par `am instrument` (sans effacer l'app), les tests qui héritent de `UiTestBase` (`DataSchemaMigrationsTest`…)
+    changent la vraie base et les vrais réglages : `DataSchemaMigrationsTest` a chiffré la base du Pixel 7 et activé le verrou
+    biométrique (Q1 de 21). Les tests de `com.klaver.notes.scan` laissent des notes dans la vraie base (« Essai revue », « Essai
+    OCR ») : à faire ranger (22).
+
 ## Objectif et critères d'acceptation globaux
 
 - Un document est une note de type `DOCUMENT` sur les deux apps, avec tout ce qu'a une note (D1, D2) et des pages (D3, D4). On le crée
