@@ -110,26 +110,158 @@ Aucune pendant la boucle, sauf les `question` qui bloquent. À la fin : les poin
 
 <!-- rempli par les tours d'essai : un point par ligne, « [x] 12 : … », « [~] 30 : … (ce qui manque) », « [c] 20 : caméra » -->
 
+Tour d'essai 1 (2026-11-28, Pixel 7, app en anglais, thème sombre puis clair pour 32). Les numéros sont ceux de la liste de 21.
+
+- [x] 1 : carte « Bail essai 09 » : haut de la page 1, badge 7, « PDF ». Le texte gris (texte reconnu) est visible sur la carte du document manuscrit ; « Bail essai 09 » a un texte propre (« Signé le 3 octobre »), donc rien en gris.
+- [x] 2 : bande, « 1 / 7 », ligne « import.pdf · pages 4 to 7 », « Add pages », « Recognized text of the pages » replié. Les pages du PDF de ce document (PDF factice du récepteur de debug) s'affichent en tuile « PDF » grise, pas dessinées (voir 35 avec un vrai PDF). La ligne « text to read again » n'a pas été vue (passagère).
+- [x] 3 : « N / 7 » suit (le bloc PDF compte pour une tuile, son numéro est celui de sa première page) ; glisser une page après appui long la déplace, l'ordre reste après réouverture (remis ensuite).
+- [x] 4 : « Page 1 of 7 », glisser vers la suivante, « Recognized text » (date ; langues quand elles sont connues), « Copy », Retour ferme. Le zoom à deux doigts ne peut pas se faire avec `input` : essayé au double toucher (zoom et retour). Voir A1.
+- [x] 5 : « Delete this page? » puis page enlevée, la visionneuse reste sur la suivante (« Page 1 of 5 ») ; sur un PDF : « Delete the whole PDF “import.pdf”? », le PDF part ; Left, Right, Crop, Color grisés sur le PDF.
+- [x] 6 : gras gardé après sortie et réouverture ; « Page 1 », « Page 2 » dans le texte déplié. La sélection du texte reconnu n'a pas été essayée.
+- [x] 7 : label « Travail », couleur « Storm » (barres de haut en bas suivent), rappel à 15:15 : notification « Essai 21b A » / « Texte Ae2 » au bout de 4 minutes ; son toucher ouvre `EditDocumentActivity` sur le document.
+- [x] 8 : Archive (carte disparue, présente dans Archived), Unarchive ; corbeille (sans confirmation), Restore : pages comprises.
+- [x] 9 : recherche « location » : carte « Bail essai 09 » avec l'extrait ; ouvert, le texte reconnu est déplié. Voir A2.
+- [x] 10 : « New document » › Scan : écran sombre, la caméra s'ouvre, Android demande l'accès (permission révoquée avec `pm revoke` pour l'essai). La caméra du Pixel 7 fonctionne en ce moment (témoin vert, `dumpsys media.camera` : client Notes), aperçu noir parce que le téléphone est posé.
+- [x] 11 : « Don't allow » : « No access to the camera », « Allow access » (redemande), « Import images instead » ; deuxième refus : « Open the settings », qui ouvre la page de Notes (Permissions › Camera, accordée, retour : l'aperçu s'affiche). Sans remise à zéro des drapeaux (`pm clear-permission-flags`), le premier refus donne tout de suite « Open the settings » : c'est le comportement d'Android après `pm revoke`.
+- [~] 12 : la torche bascule (libellé « Turn on / off the torch ») ; la lumière n'a pas pu être vérifiée.
+- [c] 13 : cadre « Page detected », suivi de la feuille, carré de mise au point : caméra.
+- [c] 14 : déclencheur, roue, « Finish · N », deuxième et troisième photos : caméra.
+- [x] 15 : revue atteinte par l'import d'images (pas par la caméra) : « 1 / N », page en grand, Left / Right / Crop / Color / Delete, bande et « + », « Scan again », « Done » ; glisser la grande page change de page et entoure la vignette ; toucher une vignette l'affiche. Conforme à M4 A.
+- [x] 16 : « Right » puis « Left » deux fois : la page tourne de chaque côté.
+- [x] 17 : Auto | Color | Gray | B&W (Auto choisi), la page se refait à chaque choix ; la ligne disparaît au second toucher de « Color ». Sur du texte noir sur blanc les trois modes sont indiscernables.
+- [x] 18 : « Crop page N » sombre, photo d'origine, cadre, ronds aux coins, carrés au milieu des bords ; loupe dans le coin opposé, disparaît après le lâcher ; le cadre ne se croise pas (le coin est limité). Voir A4 (croix de la loupe invisible sur du blanc).
+- [x] 19 : « Rotate » (droite) : photo et cadre tournent ensemble ; « Whole image » : cadre sur toute la photo ; « Detect » : le cadre revient ; sur une photo sans feuille (une photo d'un écran projeté) : toast « No page found on the photo ».
+- [x] 20 : « Cancel » : rien ne change ; « Whole image » puis « Apply » : la page refaite, conservant la rotation déjà choisie.
+- [x] 21 : appui long puis glisser dans la bande de la revue : l'ordre change ; « Delete » : confirmation, la page part, le compteur suit (« 2 / 2 »).
+- [~] 22 : « + » : feuille « Add pages » ; « Scan again » : caméra par-dessus la revue ; Retour : la revue ; « Done » : le document. La photo puis « Finish · 1 » demande une vraie page : caméra.
+- [~] 23 : « Text: N pages of 60 », « Cancel » et une barre (« Reading the text of the pages ») vus sur un PDF de 60 pages sans texte, puis plus rien à la fin ; texte reconnu (« 60 pages · English · French »). Les lignes « N · processing… » / « N · reading the text » sous les vignettes n'ont pas été attrapées (lecture trop rapide sur ces images).
+- [x] 24 : recherche d'un mot qui n'est que sur la page (« Pamplemousse ») : le document est trouvé, extrait surligné.
+- [x] 25 : « Right » puis « Left » sur une page ouverte : le texte reconnu est relu aussitôt (illisible tourné d'un quart, retrouvé après « Left »).
+- [x] 26 : page tournée puis sortie immédiate (4 × Retour) : la page est tournée à la réouverture.
+- [c] 27 : prendre une photo et fermer aussitôt : caméra (le comportement « photo d'une surface sans feuille = la photo entière » est vu en 19 par l'import).
+- [x] 28 : caméra ouverte, Accueil puis retour : le client caméra de Notes se reconnecte ; Retour : la caméra se ferme, l'éditeur reste.
+- [x] 29 : « Cancel » pendant la lecture : la ligne disparaît, les 60 pages non lues ne sont plus lues ; après `am force-stop` et réouverture elles sont lues (« Text: 51 pages of 60 » puis « 120 pages · English · French »).
+- [~] 30 : texte tapé pendant la lecture (« tapedpendantlalecture ») : gardé, le texte lu arrive. Supprimer une page pendant sa lecture : non essayé.
+- [x] 31 : « New document » › Scan, fermer la caméra sans photo : « No pages », « Scan », « Import », sans clavier ; Retour : aucun document gardé (le compte ne change pas). Voir A5 pour un document vide qui reste après la mort du processus.
+- [x] 32 : thème clair du téléphone : la revue suit le thème (claire) ; la caméra et le recadrage restent sombres dans les deux thèmes. Thème sombre rétabli ensuite.
+- [~] 33 : « Images from the gallery » : sélecteur de photos du système (sans permission), la revue s'ouvre sur « 1 / 1 », la photo de loyer est droite. Sur cette image sans bords de feuille, la page détectée est un cadre autour du texte qui coupe les premières lettres (voir Q1) ; « Crop » : photo d'origine droite, « Whole image » puis « Apply » donne la page entière. Recherche « Quittance » non refaite (la page a été supprimée en 21). « processing… » non vu.
+- [x] 34 : picker annulé : document vide « No pages » ; Retour : rien n'est gardé.
+- [x] 35 : « PDF file » : sélecteur de documents filtré sur les PDF ; `essai13-texte.pdf` : bloc « essai13-texte.pdf · pages 1 to 2 », première page dessinée, badge « PDF », pas de revue ; le toucher : deux pages l'une sous l'autre, Left / Right / Crop / Color grisés, « Text of the PDF » ; recherche « Zanzibar » : trouvé.
+- [x] 36 : `essai13-scan.pdf` : pages dessinées, texte lu (« Mandragore » sur la carte et dans la recherche) ; export de ce document seul en PDF : fichier identique octet pour octet à `essai13-scan.pdf` (SHA-256 égal).
+- [x] 37 : deux PDF choisis d'un coup (l'ordre du choix est gardé, chaque PDF un bloc) ; appui long sur le premier PDF puis glisser avant la page : il se déplace en un bloc (« pages 1 to 2 »).
+- [x] 38 : carte d'un document qui commence par un PDF : haut de la page 1, « PDF », nombre de pages.
+- [~] 39 : une image partagée à `EditDocumentActivity` (intent `SEND`) : nouveau document, la revue s'ouvre ; la cible « Notes document » apparaît dans la feuille de partage (vue depuis l'écran Export). Le partage depuis l'app Fichiers ou Photos n'a pas été fait.
+- [~] 40 : trois fichiers (PDF, image, texte) partagés par le récepteur de debug : un document, le PDF puis l'image dans l'ordre ; le message « 1 file left out… » n'a pas été attrapé (toast). Partage d'un PDF vers « Notes » (note) non essayé.
+- [x] 41 : bouton d'import de la caméra : sélecteur de photos ; une image : la caméra se ferme sur la revue.
+- [~] 42 : PDF de 60 pages sans texte : lu page à page (« Text: N pages of 60 »), reprise après arrêt forcé (voir 29) ; la recherche de « Hippocampe42 » n'a pas été faite.
+- [x] 43 : écran Export : aperçu de la page 1, « 2 pages · recognized text included », « ≈ 94 kB » après un instant, nom, PDF choisi, qualité du réglage. Document sans titre : voir A6.
+- [x] 44 : « Quality » : Low (≈ 62 kB · Light, for e-mail), Balanced en gras (≈ 94 kB), High (≈ 102 kB) ; le choix met à jour la ligne et l'aperçu.
+- [~] 45 : « Share » : feuille de partage avec « Document.pdf » ; Gmail et Drive ne sont pas sur ce téléphone, rien n'a été envoyé.
+- [~] 46 : « Open with another app » ouvre le lecteur PDF installé (GrapheneOS PDF Viewer) ; texte sélectionnable et cherchable non vérifié.
+- [x] 47 : « Save » : le sélecteur propose « <nom>.pdf », enregistré dans le dossier choisi (identique à l'original en 36), le nom changé est repris. Voir A6.
+- [x] 48 : « JPEG images » : « Open with another app » disparaît pour deux pages ; noms « Document - 01.jpg… » ; « Save » demande un dossier et écrit une image par page. Le cas d'une page en JPEG avec « Open with another app » n'a pas été essayé.
+- [x] 49 : Settings › Documents › « Default export quality » : Low / Balanced / High avec usage et poids d'une page ; High : la ligne dit « High », l'écran Export suivant part de High. Remis sur Balanced ensuite.
+- [x] 50 : Retour depuis Export : l'éditeur ; liste, appui long › ⋮ › Share : l'éditeur s'ouvre sur Export.
+- [~] 51 : sélection (document sans titre, document titré, note) › Export › MD, dossier choisi : « Note.md » et « Note.pdf » (document sans titre), « Essai 21b B.md » (sans PDF : son PDF est factice, message en toast), « Déclaration d'impôts 2025.md ». Le second export (« (1) ») et ⋮ › Export › Markdown de l'éditeur n'ont pas été refaits. Voir A6, A8.
+- [x] 52 : l'écran Export (« Save ») dit « A page could not be read: nothing was exported ». Mais ⋮ › Export… › PDF de l'éditeur et la sélection de la liste › Export › PDF disent « Something went wrong. Please try again. » et laissent un fichier vide : voir A7.
+- [x] 53 : `cache/exported` vide après avoir quitté l'éditeur (pas de dossier `documents`).
+- [x] 54 : « Text recognition languages » dit « French, English » (l'ordre des langues incluses est celui du code : français puis anglais, comme dans `docs/agent/documents-scan.md` ; la liste de 21 dit « English, French », c'est la liste qui est inexacte) ; l'écran : flèche de retour, pas de loupe, description, « In the app » : French et English, « Included », une coche.
+- [x] 55 : « To download » par ordre alphabétique avec la taille et l'icône ; rien ne se télécharge sans toucher.
+- [~] 56 : German : le téléchargement est fini en moins d'une seconde (1,5 Mo, Wi-Fi) : la barre n'a pas pu être vue ; German dans « Downloaded » avec ⋮, et la ligne des réglages dit « French, English, German ».
+- [~] 57 : Sanskrit (12 Mo) fini en moins d'une seconde aussi : ni la croix ni le retour aux réglages pendant la barre n'ont pu être essayés à la main (le récepteur de debug `ocr-download` avec `cancel-after` le permet, non fait). Sanskrit supprimé ensuite par ⋮ › Delete.
+- [x] 58 : mode avion, Spanish : icône rouge, « Download failed. Check the connection, then try again. », « Try again » ; en bas « Spanish could not be downloaded » et « Try again » ; Wi-Fi rétabli, « Try again » : Spanish se télécharge.
+- [x] 59 : avec German installé, image allemande + « Crop › Whole image › Apply » : « Rechnung Nr. 2026-117 / Die Straßenbahn fährt um acht Uhr. / Größere Fußgänger grüßen höflich. … » avec ä, ö, ü, ß ; recherche « Straßenbahn » trouvée. Sans « Whole image », la page détectée est déformée et la lecture est mauvaise (voir Q1).
+- [x] 60 : German › ⋮ › Delete : plus dans « Downloaded », la ligne des réglages ne le nomme plus (Spanish aussi supprimé).
+- [x] 61 : l'écran des langues et la barre du bas lisibles en sombre ; message du bas (snackbar) lisible.
+- [~] 104 (partie téléphone) : « Hide » sur « Bail essai 09 » : plus dans Documents ni dans la recherche ; dans Hidden notes › Documents (code de l'écran), avec « Carnet de santé de Moka » et « New document » ; l'éditeur du document masqué a le drapeau `SECURE` (pas d'aperçu des récents) ; « Unhide » : « 1 note visible again », de retour dans la liste. Scan dans un document masqué non essayé.
+- [~] 105 (partie téléphone) : Settings › Export settings : le JSON contient `"documentExportQuality": "high"` ; réimporté (« Import settings ») : la qualité par défaut repasse à High. Partie PC non faite.
+- [~] 106 (partie téléphone) : « Back up now… » vers un dossier de Download : un zip de 13 Mo (200 entrées dont 112 images et 85 fichiers). Restauration sur le PC non faite.
+- [~] 107 (version téléphone seul) : « Essai13-mixte » supprimé pour de bon, puis « Restore a backup… » avec le zip du téléphone et « Check for duplicates » : « Essai13-mixte » revient (5 pages) et la recherche « Zanzibar » le trouve, aucun autre document n'est ajouté en double. Sauvegarde du PC non essayée.
+
 ## Anomalies
 
 <!-- rempli par les tours : « A1 · point 14 · importante · ouverte : titre » puis les détails ; statuts : ouverte, corrigée (commit),
 vérifiée, pas un défaut (raison), question -->
 
+**A1 · point 4 · mineure · ouverte : la page zoomée de la visionneuse recouvre le titre de la barre du haut**
+- Reproduire : ouvrir un document, toucher une page (« Page N of M »), double toucher sur la page (`adb -s $PIXEL7_SERIAL shell input tap 540 1000` deux fois).
+- Attendu : la page zoomée reste dans sa zone, sous la barre (« Page 2 of 7 », flèche de retour, partage).
+- Observé : la page agrandie dépasse vers le haut et cache la moitié basse du titre et de la flèche de retour (elle est coupée en bas par les outils, pas en haut). Captures : `s10.png`, `s10d.png` (scratchpad de l'agent).
+
+**A2 · point 9 · mineure · ouverte (à classer `question` si c'est un choix) : la recherche dans le document ne compte ni ne surligne le texte reconnu**
+- Reproduire : liste Documents, rechercher « location », ouvrir « Bail essai 09 » (le texte reconnu est déplié et contient « Bail de location page 1 »).
+- Attendu : la barre de recherche de l'éditeur compte et surligne les occurrences, ou, si le texte reconnu est volontairement hors de la recherche de l'éditeur, que le texte déplié ne laisse pas croire le contraire.
+- Observé : compteur « 0 », flèches grisées, aucun surlignage ; même chose avec « Pamplemousse » (mot lu sur une page) et « bail » (présent dans le texte reconnu de « Bail de l'appartement »). Le titre n'est pas compté non plus (comme dans une note ?). La carte de résultat, elle, surligne l'extrait. Captures : `s26c.png`.
+
+**A3 · points 4 et 10 · mineure · ouverte : le clavier reste ouvert par-dessus la visionneuse d'une page et par-dessus la caméra**
+- Reproduire : ouvrir un document, toucher « Text » (le clavier apparaît), puis toucher une page de la bande (`input tap 300 600`) : la visionneuse s'ouvre avec le clavier toujours là, la page réduite à une petite vignette. Même chose pour « Scan » depuis l'éditeur d'un document vide quand le clavier est ouvert (caméra sombre avec le clavier dessus).
+- Attendu : le clavier se ferme quand l'écran plein de la visionneuse ou de la caméra s'ouvre.
+- Observé : clavier présent. Captures : `s69c.png`, `s34.png`.
+
+**A4 · point 18 · mineure · ouverte : la croix de la loupe du recadrage est invisible sur une page blanche**
+- Reproduire : « Crop » sur une page claire (photo de loyer), tenir un coin du cadre (`input motionevent DOWN` sur un rond puis `MOVE`).
+- Attendu (M3 B, point 18) : « la loupe dans le coin opposé avec la croix sur le coin tenu ».
+- Observé : la loupe est au bon endroit et suit ; la croix est blanche, donc invisible sur du papier blanc (on ne voit que les traits verts du cadre). Capture : `s42c.png`.
+
+**A5 · point 31 · mineure · ouverte (peut être `question`) : un document vide reste dans la liste quand le processus est tué avec l'éditeur « No pages » ouvert**
+- Reproduire : « New document » › Scan, refuser/fermer la caméra (éditeur « No pages »), puis `adb -s $PIXEL7_SERIAL shell am force-stop com.klaver.notes`, relancer.
+- Attendu : aucun document gardé (comme avec Retour).
+- Observé : une carte « Empty note » (0 page) reste dans la liste. Avec Retour, rien ne reste (vérifié deux fois).
+
+**A6 · points 43 et 47 · mineure · ouverte : le nom d'un document sans titre n'est pas le même dans l'écran Export, dans « Save » et dans l'export de la sélection**
+- Reproduire : un document sans titre, icône « partager » : l'en-tête dit « New document », le champ « File name » montre « Document » en gris, « Share » envoie « Document.pdf », JPEG donne « Document - 01.jpg ». « Save » (PDF) propose « .pdf » (nom vide). La sélection de la liste › Export › MD écrit « Note.md » et « Note.pdf ».
+- Attendu : un seul nom par défaut, et jamais « .pdf » seul.
+- Observé : trois noms différents (« Document », « Note », rien). Captures : `s77.png`, sélecteur de fichiers (`dump` : champ `.pdf`).
+
+**A7 · point 52 · mineure · ouverte : l'export PDF d'un document à page illisible dit « Something went wrong » et laisse un fichier vide, par deux chemins sur trois**
+- Reproduire : un document dont une page est illisible (« Essai 21b B », fait avec le récepteur de debug : PDF factice). Chemin 1 (ok) : icône « partager » › Export › Save : toast « A page could not be read: nothing was exported », rien d'écrit. Chemin 2 : ⋮ › « Export… » › PDF › Save dans le sélecteur. Chemin 3 : liste, sélection › Export › PDF.
+- Attendu : le message « A page could not be read: nothing was exported » et aucun fichier.
+- Observé (chemins 2 et 3) : toast « Something went wrong. Please try again. » et un fichier « Essai 21b B.pdf » de 0 octet dans le dossier choisi. `logcat` : `UnreadablePageException` (« A page can't be read ») dans `ExportExtensions` : l'exception existe, seul `EditDocumentActivity.runExport` la traite.
+
+**A8 · point 51 · mineure · ouverte : le toast « The PDF of 1 document could not be made… » est tronqué et recouvre le message d'export**
+- Reproduire : exporter en Markdown un document dont le PDF ne peut pas se faire (« Essai 21b B »).
+- Observé : toast « The PDF of 1 document could not be made: some of its pages are not on thi… » coupé à deux lignes, posé par-dessus le snackbar « Exported 1 Note to… ». Capture : `s95c.png`.
+
+**A9 · points 33 et 59 · mineure · question : une image importée dont la page remplit toute la photo est traitée comme une photo de caméra, et la page détectée la déforme**
+- Reproduire : « Images from the gallery » › `seite-deutsch.jpg` (page droite, texte noir sur blanc, aucune bordure) › « Done » sans toucher à « Crop ».
+- Observé : le cadre détecté entoure les lignes de texte (premières lettres coupées, titre coupé), la page est redressée de travers (lignes inclinées) et la lecture est mauvaise (« Die Straßenbahn fahrt um zent UN », même avec German installé). Avec « Crop › Whole image › Apply » : lecture parfaite. C'est le comportement décrit en 13 (une image est traitée comme une photo de la caméra) et la liste de 21 le prévoit (« Whole image puis Apply »). Question : faut-il, pour un import, proposer l'image entière quand aucune feuille n'est détectée avec confiance ? Captures : `s91c.png`, `s92c.png`.
+
+**A10 · points 9 et 22 · mineure · question : une page en paysage est rognée au centre dans la bande de l'éditeur**
+- Reproduire : importer une image en paysage, « Done » : la tuile portrait de la bande montre le milieu de la page (« ricité » pour « Facture d'électricité »).
+- Observé : l'image remplit la tuile (recadrée au centre), on ne voit jamais la page entière dans la bande (seulement en l'ouvrant). Les vignettes de la revue montrent la page entière. Question de design : remplir ou contenir. Capture : `s103c.png`.
+
 ## Tours
 
 <!-- « Tour d'essai 1, 2026-11-28, commit testé xxxx : points faits, anomalies ouvertes » ; « Tour de correction 1 : … » -->
+
+- **Tour d'essai 1**, 2026-11-28, commit testé `04de9321` (dernier commit de code : `4f3106be`), Pixel 7, `installDebug` fait. Points téléphone 1 à 61 parcourus (hors caméra : 13, 14, 27) plus la partie téléphone de 104 à 107. Anomalies ouvertes : 10 (A1 à A8 mineures dont A2 et A5 à classer `question` si ce sont des choix ; A9 et A10 `question`).
 
 ## Notes du sous-agent
 
 <!-- rempli par chaque tour : ce qui a été fait, fichiers, commandes, problèmes, écarts -->
 
+**Tour d'essai 1**
+- Outils utilisés (hors dépôt, dans le scratchpad) : `screencap` + lecture d'image, `uiautomator dump` filtré, `input tap/swipe/text/keyevent`, `input motionevent DOWN/MOVE/UP` pour les appuis longs et les glisser (`draganddrop` ne déclenche pas l'appui long), `cmd uimode night`, `cmd connectivity airplane-mode`, `cmd statusbar expand-notifications`, `pm revoke` et `pm clear-permission-flags` (jamais `pm clear`, jamais `am instrument`), récepteur de debug (`document`, `dump`, `delete`, `share`) pour fabriquer et enlever des documents.
+- État du téléphone rétabli : thème sombre, mode avion coupé, qualité d'export par défaut Balanced, langues téléchargées supprimées (German, Sanskrit, Spanish), fichiers d'essai effacés de `Pictures/` et `Download/`, `cache/exported` vidé, documents d'essai supprimés avec le récepteur de debug (les 8 documents de 21 sont là, plus « Carnet de santé de Moka » masqué). Un mauvais clic de ma part a archivé un lot de documents d'essai (supprimés ensuite) ; l'app « Klaver Home » a reçu quelques touchers perdus quand Retour a quitté Notes (rien d'autre n'a été touché).
+- Photos du téléphone : un essai de sélecteur de photos a importé par erreur une capture d'écran de calendrier du téléphone ; elle a été supprimée aussitôt de Notes (document supprimé pour de bon), le contenu n'est pas cité ici.
+- Caméra : au tour 1, l'accès à l'appareil photo du Pixel 7 fonctionne (la liste de 21 le disait coupé) : l'aperçu s'ouvre, noir parce que le téléphone est posé. Les points 13, 14, 22 (photo), 27 restent à la caméra, sans feuille à viser.
+- Restes de la liste de 21 constatés inexacts (pas des défauts de l'app) : 54 dit « English, French », l'app dit « French, English » (ordre du code et de `docs/agent/documents-scan.md`) ; la barre de progression des langues (56, 57) ne se voit pas à la main sur ce Wi-Fi.
+- Autres observations sans anomalie : la ligne « Last backup: 10 February 2027 at 00:01 » des réglages vient d'une sauvegarde automatique datée de février 2027 (traces de `backup-e2e.sh`, horloge simulée), à ignorer ; le dialogue « Delete this page? » a un grand vide entre le titre et les boutons ; pendant l'écran de recadrage, l'arbre d'accessibilité contient encore les nœuds de la revue et de l'éditeur dessous (à regarder avec TalkBack si l'accessibilité compte).
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par les tours ; l'orchestrateur les pose -->
 
+- **Q1 (A9, non bloquante)** : pour une image importée (galerie, partage), faut-il garder le traitement « comme une photo de la caméra » (détection de la feuille, redressement), ou proposer la photo entière quand la détection n'est pas sûre ? Sur une page qui remplit toute l'image, la détection la déforme et l'OCR devient mauvais tant qu'on n'a pas fait « Crop › Whole image › Apply ».
+- **Q2 (A10, non bloquante)** : dans la bande de l'éditeur, une page en paysage doit-elle être montrée entière (barres sur les côtés) ou rognée au centre comme aujourd'hui ?
+- **Q3 (A2, non bloquante)** : la recherche de la barre d'un document (compteur, surlignage) doit-elle porter sur le texte reconnu des pages ?
+
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
 <!-- rempli par les tours : choix mineurs tranchés seuls -->
+
+- Gravités : toutes les anomalies trouvées sont notées `mineure` (aucune ne bloque un point de la liste) ; A7 pourrait être `importante` (fichier vide laissé dans un dossier de l'utilisateur). Les A2, A5, A9, A10 sont notées comme des questions possibles.
+- Un point dont la mesure ne peut pas se faire à la main (barre de téléchargement, torche, lecture rapide) est `[~]` plutôt que `[x]`.
 
 ## Ce qui reste à l'utilisateur
 
