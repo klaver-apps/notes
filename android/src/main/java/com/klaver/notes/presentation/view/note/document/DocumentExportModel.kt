@@ -27,7 +27,9 @@ enum class ExportAction {
  * @property title the title of the document (the title of the PDF)
  * @property pageCount the pages of the export: the pages of an imported PDF count each
  * @property hasText whether a page has a text (read by the OCR, or of a PDF), put in the PDF
- * @property fileName the name of the export, without its extension
+ * @property fileName the name of the export typed, without its extension
+ * @property defaultName the name of the export when none is typed: the title, or the name of a
+ *   document without title (A6 of sous-étape 21b: the same everywhere)
  * @property sizes the bytes of the export in each quality, by format, as they are known
  * @property missingFiles files of pages not on the phone yet (not received by the synchronisation):
  *   nothing can be exported, said so
@@ -41,11 +43,18 @@ data class DocumentExportState(
     val fileName: String,
     val format: DocumentExportFormat,
     val quality: DocumentExportQuality,
+    val defaultName: String = DocumentExports.fileName(title),
     val sizes: Map<DocumentExportFormat, Map<DocumentExportQuality, Long>> = emptyMap(),
     val missingFiles: Boolean = false,
     val busy: ExportAction? = null,
     val qualityMenuOpen: Boolean = false,
 ) {
+    /**
+     * The name of the files of the export, without extension: the one typed, else [defaultName].
+     */
+    val name: String
+        get() = DocumentExports.fileName(fileName, fallback = defaultName)
+
     /** The bytes of the export as chosen, `null` while not known. */
     val size: Long?
         get() = sizes[format]?.get(quality)
@@ -81,8 +90,16 @@ class DocumentExportModel(private val exports: DocumentExports, private val scop
     private var pages: List<NotePage> = emptyList()
     private var measure: Job? = null
 
-    /** Opens the screen on the document of [pages] and [title], in [quality]. */
-    fun open(pages: List<NotePage>, title: String, quality: DocumentExportQuality) {
+    /**
+     * Opens the screen on the document of [pages] and [title], in [quality]; [untitledName] is the
+     * name of the files of a document without title.
+     */
+    fun open(
+        pages: List<NotePage>,
+        title: String,
+        quality: DocumentExportQuality,
+        untitledName: String,
+    ) {
         this.pages = pages
         state.value =
             DocumentExportState(
@@ -92,6 +109,7 @@ class DocumentExportModel(private val exports: DocumentExports, private val scop
                 fileName = DocumentExports.fileName(title, fallback = ""),
                 format = DocumentExportFormat.PDF,
                 quality = quality,
+                defaultName = DocumentExports.fileName(title, fallback = untitledName),
             )
         measureSizes()
     }
@@ -150,7 +168,7 @@ class DocumentExportModel(private val exports: DocumentExports, private val scop
                 Export(
                     pages = pages,
                     title = shown.title,
-                    name = DocumentExports.fileName(shown.fileName, fallback = shown.title),
+                    name = shown.name,
                     format = shown.format,
                     quality = shown.quality,
                 )

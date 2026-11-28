@@ -1165,16 +1165,26 @@ fun View.showSnackbar(
     msgResId: Int,
     actionResId: Int? = null,
     onActionListener: View.OnClickListener? = null,
-) = showSnackbar(getString(msgResId), actionResId, onActionListener)
+) = showSnackbar(getString(msgResId), actionResId, onActionListener = onActionListener)
 
+/**
+ * A snackbar of [message]; [maxLines] for a message longer than the two lines of a snackbar (the
+ * result of an export and what it left out, in one message: never a toast over it).
+ */
 fun View.showSnackbar(
     message: String,
     actionResId: Int? = null,
+    maxLines: Int? = null,
     onActionListener: View.OnClickListener? = null,
 ) =
     Snackbar.make(this, message, Snackbar.LENGTH_LONG)
         .apply {
             actionResId?.let { setAction(it, onActionListener) }
+            maxLines?.let {
+                view
+                    .findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
+                    ?.maxLines = it
+            }
             // Snackbar Ardoise de Commons (inverse-surface, radius-md)
             context.findActivity()?.let { applyArdoiseStyle(it) }
         }

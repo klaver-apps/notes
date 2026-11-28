@@ -15,7 +15,9 @@ import android.print.PdfPrintListener
 import android.print.printPdf
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.View
 import androidx.activity.result.ActivityResultLauncher
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -43,9 +45,12 @@ import com.klaver.notes.data.model.toHtml
 import com.klaver.notes.data.model.toJson
 import com.klaver.notes.data.model.toMarkdown
 import com.klaver.notes.data.model.toTxt
+import com.klaver.notes.documentpdf.MissingPageFilesException
+import com.klaver.notes.documentpdf.UnreadablePageException
 import com.klaver.notes.presentation.activity.main.MainActivity
 import com.klaver.notes.presentation.activity.main.fragment.settings.SettingsFragment
 import com.klaver.notes.presentation.getQuantityString
+import com.klaver.notes.presentation.showSnackbar
 import com.klaver.notes.presentation.view.misc.Progress
 import com.klaver.notes.presentation.viewmodel.ExportMimeType
 import com.klaver.notes.presentation.viewmodel.edit.BackupFile
@@ -1257,10 +1262,11 @@ fun exportPdfFileFolder(
     duplicateFileCount: Int = 1,
     failed: AtomicInteger? = null,
     scope: CoroutineScope? = null,
+    documentFailures: AtomicInteger? = null,
 ) {
     val outputFile =
         try {
-            val validFileName = fileName.ifBlank { app.getString(R.string.note) }
+            val validFileName = fileName.ifBlank { app.untitledExportName(note) }
             val filePath = "$validFileName.${ExportMimeType.PDF.fileExtension}"
             if (folder.findFile(filePath)?.exists() == true) {
                 val duplicateFileName =
@@ -1281,6 +1287,7 @@ fun exportPdfFileFolder(
                     duplicateFileCount + 1,
                     failed,
                     scope,
+                    documentFailures,
                 )
             }
             folder.createFileSafe(
@@ -1299,6 +1306,7 @@ fun exportPdfFileFolder(
                 total,
                 failed,
                 pdfPrintListener,
+                documentFailures,
             )
             return
         }
@@ -1314,6 +1322,7 @@ fun exportPdfFileFolder(
         // Created for this export: no empty or partial PDF left in the folder (BUG-9-08)
         deleteOnFailure = true,
         scope = scope,
+        documentFailures = documentFailures,
     )
 }
 
@@ -1329,7 +1338,11 @@ fun exportPdfFileFolder(
  * `feat/document-scanning`), in the quality of the export by default (D31), never its text printed:
  * made in [scope] (the one of the screen that asks, else a scope of its own).
  *
- * @param deleteOnFailure whether [outputFile], created for this export, is deleted if it fails
+ * A PDF of a document that can't be made ends the export with a [DocumentPdfFailure], counted in
+ * [documentFailures] too: the user is told why, as the screen "Export" of the document tells it.
+ *
+ * @param deleteOnFailure whether [outputFile], created for this export (by the picker of the system
+ *   too), is deleted if it fails
  */
 fun exportPdfFile(
     app: ContextWrapper,
@@ -1342,6 +1355,7 @@ fun exportPdfFile(
     failed: AtomicInteger? = null,
     deleteOnFailure: Boolean = false,
     scope: CoroutineScope? = null,
+    documentFailures: AtomicInteger? = null,
 ) {
     val ended = AtomicBoolean(false)
     // Once: an error thrown while the export ends must not end it a second time
@@ -1354,7 +1368,16 @@ fun exportPdfFile(
                 Log.w(TAG, "Deleting the PDF file not written '${outputFile.uri}' failed", e)
             }
         }
-        endPdfExportOfNote(outputFile, error, progress, counter, total, failed, pdfPrintListener)
+        endPdfExportOfNote(
+            outputFile,
+            error,
+            progress,
+            counter,
+            total,
+            failed,
+            pdfPrintListener,
+            documentFailures,
+        )
     }
 
     if (note.type == Type.DOCUMENT) {
@@ -1370,7 +1393,7 @@ fun exportPdfFile(
                     // Files of pages not received yet, a page that can't be read, a document
                     // without page, a document provider that refuses
                     Log.e(TAG, "Writing the PDF of the document to '${outputFile.uri}' failed", e)
-                    e.toFailureMessage()
+                    e.toDocumentPdfFailure()
                 }
             )
         }
@@ -1445,6 +1468,61 @@ private fun copyPdf(app: ContextWrapper, printed: DocumentFile, outputFile: Docu
 private fun Exception.toFailureMessage(): String = message ?: javaClass.name
 
 /**
+ * The end of an export to PDF of a document whose PDF can't be made: [text] for the log, and the
+ * message the user is told ([userMessage]), the one of the screen "Export" of the document.
+ */
+class DocumentPdfFailure(private val text: String, @param:StringRes val userMessage: Int) :
+    CharSequence by text {
+    override fun toString() = text
+}
+
+/** What the user is told when the export of one note to PDF ends with [message]. */
+@StringRes
+fun pdfExportFailureMessage(message: CharSequence?): Int =
+    (message as? DocumentPdfFailure)?.userMessage ?: R.string.something_went_wrong
+
+/**
+ * The name of the files exported of [note] without title: "Document" for a document, as on its
+ * screen "Export" (A6 of sous-étape 21b), else "Note".
+ */
+fun Context.untitledExportName(note: BaseNote): String =
+    getString(if (note.type == Type.DOCUMENT) R.string.document_file_name else R.string.note)
+
+/**
+ * The snackbar of an export ([exported]; `null` when nothing was) and of the [pdfsNotMade]
+ * documents whose PDF could not be made, in one message: a toast of these, over the snackbar, was
+ * cut (A8 of sous-étape 21b of `feat/document-scanning`).
+ */
+fun View.showExportedSnackbar(exported: String?, pdfsNotMade: Int) {
+    val notMade =
+        if (pdfsNotMade > 0) {
+            context.getQuantityString(R.plurals.document_pdfs_not_made, pdfsNotMade)
+        } else null
+    showSnackbar(
+        listOfNotNull(exported, notMade).joinToString("\n"),
+        maxLines = if (notMade != null) EXPORT_SNACKBAR_LINES else null,
+    )
+}
+
+/** Lines of the snackbar of an export with the documents left out: none of them cut. */
+private const val EXPORT_SNACKBAR_LINES = 6
+
+/** The failure of the PDF of a document, as the screen "Export" tells it. */
+private fun Exception.toDocumentPdfFailure(): CharSequence =
+    when (this) {
+        // Files of pages not received yet
+        is MissingPageFilesException ->
+            DocumentPdfFailure(toFailureMessage(), R.string.export_missing_files)
+        is UnreadablePageException ->
+            DocumentPdfFailure(toFailureMessage(), R.string.export_unreadable_page)
+        // A document without page
+        is IllegalArgumentException ->
+            DocumentPdfFailure(toFailureMessage(), R.string.export_no_pages)
+        // A document provider that refuses, storage full
+        else -> toFailureMessage()
+    }
+
+/**
  * The end of the export of one note to PDF, printed (no [error]) or failed. Exported alone, it ends
  * the export, through [listener].
  *
@@ -1462,7 +1540,9 @@ private fun endPdfExportOfNote(
     total: Int?,
     failed: AtomicInteger?,
     listener: PdfPrintListener?,
+    documentFailures: AtomicInteger? = null,
 ) {
+    if (error is DocumentPdfFailure) documentFailures?.incrementAndGet()
     if (progress == null || counter == null || total == null) {
         if (error == null && outputFile != null) {
             listener?.onSuccess(outputFile)
@@ -1498,7 +1578,7 @@ suspend fun exportPlainTextFileFolder(
     duplicateFileCount: Int = 1,
     pdfFailures: AtomicInteger? = null,
 ): DocumentFile? {
-    val validFileName = fileName.ifBlank { app.getString(R.string.note) }
+    val validFileName = fileName.ifBlank { app.untitledExportName(note) }
     // A document has its PDF beside its file, under the same name: both names free
     val extensions =
         if (note.type == Type.DOCUMENT)
@@ -1775,7 +1855,7 @@ fun Activity.exportNote(
     exportToFileResultLauncher: ActivityResultLauncher<Intent>,
 ) {
     val suggestedName =
-        (note.title.ifBlank { getString(R.string.note) }) + "." + mimeType.fileExtension
+        note.title.ifBlank { untitledExportName(note) } + "." + mimeType.fileExtension
     val intent =
         Intent(Intent.ACTION_CREATE_DOCUMENT)
             .apply {

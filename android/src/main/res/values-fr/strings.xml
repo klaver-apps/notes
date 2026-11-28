@@ -419,6 +419,8 @@
     <!-- Documents (feat/document-scanning, sous-étape 08) : onglet de la vue d'ensemble, carte, nouveau document -->
     <string name="documents">Documents</string>
     <string name="new_document">Nouveau document</string>
+    <!-- Le nom des fichiers exportés d'un document sans titre -->
+    <string name="document_file_name">Document</string>
     <string name="search_documents">Rechercher dans vos documents</string>
     <string name="empty_documents_title">Aucun document pour l\'instant</string>
     <string name="empty_documents_message">Touchez « Nouveau document » pour scanner un papier ou importer des images ou un PDF.</string>

@@ -1160,6 +1160,10 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class \
   arrêtée (et les dossiers `cache/pdf-scratch/` de 14) le sont au démarrage suivant (`deleteOrphanTemporaryFiles`).
 - **Erreurs** : pages pas encore reçues par la synchro (`MissingPageFilesException`) : dites sur l'écran, boutons grisés ;
   page illisible, stockage plein, aucune app : un message court.
+- **Nom d'un document sans titre** (A6 de 21b) : « Document » partout (`document_file_name`) : dans le champ (en gris,
+  `DocumentExportState.defaultName`), pour partager, ouvrir, enregistrer (`DocumentExportState.name`), en JPEG, et dans les
+  exports de la liste et du menu ⋮ (`untitledExportName` : `Document.md` et `Document.pdf` ; une note reste « Note »). L'en-tête
+  de l'écran dit « Nouveau document », comme la caméra et la revue.
 
 ### Pages en JPEG (D8)
 
@@ -1187,12 +1191,18 @@ reconnaissance du texte » est dans la même section (`SectionDocuments`, sous-�
   éditeur et sélection), pour que le PDF ait sa place à côté. Android n'exporte pas les notes en archive.
 - **Export « PDF »** d'une note : pour un document, c'est le PDF de ses pages (`exportPdfFile` → `writeDocumentPdf`), jamais
   son texte imprimé ; PDF proposé à nouveau pour un document (plus de `ExportMimeType.offeredFor`).
+- **PDF qui ne peut pas se faire**, par le menu ⋮ de l'éditeur ou la sélection d'une liste (A7 de 21b) : le même message que
+  l'écran « Exporter » (`DocumentPdfFailure`, `pdfExportFailureMessage` : page illisible, pages pas reçues, aucune page), et
+  le fichier créé par le sélecteur est effacé (`deleteOnFailure`), jamais un fichier vide laissé. Plusieurs notes vers un
+  dossier : les documents laissés de côté sont comptés (`documentFailures`) et dits par `document_pdfs_not_made`.
+- **Message d'un export avec des PDF laissés de côté** (A8 de 21b) : un seul snackbar (`showExportedSnackbar` : « 1 note
+  exportée vers … » puis le message des PDF, jusqu'à 6 lignes), plus de toast coupé posé dessus.
 
 ### Tests
 
 ```bash
 export JAVA_HOME=~/android-studio/jbr
-./gradlew testDebugUnitTest --tests '*DocumentExportsTest*' --tests '*DocumentPdfExportTest*' \
+./gradlew testDebugUnitTest --tests '*DocumentExportsTest*' --tests '*DocumentPdfExport*Test*' \
   --tests '*DocumentExportScreenTest*' --tests '*DocumentBehavioursTest*' --tests '*DocumentExportQualityTest*'
 ./gradlew verifyRoborazziDebug --tests '*DocumentExportScreenTest*'   # 2 images, clair et sombre (pas de menu ouvert : voir plus bas)
 # Pixel 7, sans effacer les données de l'app (comme 14)
@@ -1207,10 +1217,12 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.Docu
   effacés au démarrage, JPEG de plusieurs pages dans un dossier, intents (`SEND`, `SEND_MULTIPLE`, `VIEW`, lecture seule).
 - `DocumentPdfExportTest` : Markdown avec le PDF à côté (texte de l'OCR dans le PDF), noms libres pour les deux, rien pour une
   note, PDF impossible laissé de côté et compté, export « PDF » d'un document = son PDF (l'impression jamais appelée), échec
-  sans fichier laissé.
+  sans fichier laissé, « Document » pour un document sans titre (A6).
+- `DocumentPdfExportFailureTest` (A7, A8 de 21b) : menu ⋮ et sélection d'une liste vers un fichier (message de la page
+  illisible, fichier effacé), plusieurs documents vers un dossier, Markdown sans son PDF (un seul snackbar, sans toast).
 - `DocumentExportScreenTest` (éditeur sous Robolectric) : qualité du réglage d'abord, mesurée d'abord ; partager (PDF, puis
   copie effacée à la fermeture), images partagées une par page, ouvrir avec, enregistrer (sélecteur puis fichier écrit ;
-  dossier pour plusieurs images), pages manquantes, « Partager » d'une liste ; images Roborazzi de l'écran. Pas d'image du menu
+  dossier pour plusieurs images), document sans titre (« Document.pdf » pour enregistrer et partager), pages manquantes, « Partager » d'une liste ; images Roborazzi de l'écran. Pas d'image du menu
   de la qualité ouvert : sous Robolectric, un popup de Compose (`DropdownMenu`) demande des images sans fin et la capture ne
   revient jamais (15 minutes avant d'être coupée) ; le test oublie aussi le cache statique du FileProvider
   (`sCache`), qui garde les dossiers de la première application de la JVM.

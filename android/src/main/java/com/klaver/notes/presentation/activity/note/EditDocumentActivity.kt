@@ -632,6 +632,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             pages,
             binding.EnterTitle.text?.toString().orEmpty().trim(),
             preferences.documentExportQuality.value,
+            getString(R.string.document_file_name),
         )
         exportView.isVisible = true
         exportBack.isEnabled = true
@@ -671,7 +672,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                     )
                 }
             ExportAction.SAVE -> {
-                val name = DocumentExports.fileName(state.fileName, fallback = state.title)
+                val name = state.name
                 try {
                     if (state.format == DocumentExportFormat.JPEG && state.pageCount > 1) {
                         saveFolder.launch(null)

@@ -425,6 +425,8 @@
     <!-- Documents (feat/document-scanning, sous-étape 08): tab of the overview, card, new document -->
     <string name="documents">Documents</string>
     <string name="new_document">New document</string>
+    <!-- The name of the files exported of a document without title -->
+    <string name="document_file_name">Document</string>
     <string name="search_documents">Search your documents</string>
     <string name="empty_documents_title">No documents yet</string>
     <string name="empty_documents_message">Tap “New document” to scan a paper or import images or a PDF.</string>
