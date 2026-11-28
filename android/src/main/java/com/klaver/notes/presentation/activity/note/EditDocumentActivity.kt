@@ -61,6 +61,7 @@ import com.klaver.notes.documentpdf.UnreadablePageException
 import com.klaver.notes.presentation.alertDialogBuilder
 import com.klaver.notes.presentation.dp
 import com.klaver.notes.presentation.getContrastFontColor
+import com.klaver.notes.presentation.hideKeyboard
 import com.klaver.notes.presentation.isLightColor
 import com.klaver.notes.presentation.setCancelButton
 import com.klaver.notes.presentation.setLightStatusAndNavBar
@@ -520,8 +521,17 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
      * camera is asked then, at the first scan.
      */
     fun openCamera() {
+        hideKeyboardUnder()
         cameraTitle.value = binding.EnterTitle.text?.toString().orEmpty()
         cameraModel.open()
+    }
+
+    /**
+     * Hides the keyboard of the title or the text before a screen opens over them (the page opened,
+     * the camera, the review, the crop): it stayed over them (A3 of sous-étape 21b).
+     */
+    private fun hideKeyboardUnder() {
+        hideKeyboard(currentFocus ?: window.decorView)
     }
 
     /** Closes the camera: the pages taken are already in the document (Q1). */
@@ -539,6 +549,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     /** Opens the review of the pages (design M4 A) on the page [pageId]. */
     fun openReview(pageId: String) {
+        hideKeyboardUnder()
         reviewTitle.value =
             binding.EnterTitle.text?.toString()?.takeIf { it.isNotBlank() }
                 ?: getString(R.string.new_document)
@@ -593,6 +604,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     /** Opens the page [pageId] in large (design M5 D). */
     fun openPage(pageId: String) {
+        hideKeyboardUnder()
         openedPage.value = pageId
         pageViewer.isVisible = true
         pageViewerBack.isEnabled = true
@@ -807,6 +819,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         val number =
             pages.firstPageNumbers().getOrElse(pages.indexOfFirst { it.id == page.id }) { 1 }
         val crop = PageCrop(page, number)
+        hideKeyboardUnder()
         pageCrop.value = crop
         cropView.isVisible = true
         cropBack.isEnabled = true

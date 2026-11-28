@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -61,6 +62,7 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
@@ -254,6 +256,41 @@ class DocumentReviewTest {
             other.corners().any { b -> abs(a.x - b.x) < 1e-6 && abs(a.y - b.y) < 1e-6 }
         }
     }
+
+    /**
+     * A3 of 21b: the keyboard of the text stayed open over the page opened and over the camera: it
+     * closes when they open.
+     */
+    @Test
+    fun theKeyboardClosesWhenAPageOrTheCameraOpens() {
+        val id = document()
+        val intent =
+            Intent(context, EditDocumentActivity::class.java)
+                .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
+        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+            idle()
+            fun EditDocumentActivity.typing() {
+                val body = binding.EnterBody
+                body.requestFocus()
+                getSystemService(InputMethodManager::class.java).showSoftInput(body, 0)
+                assertThat(keyboardShown()).isTrue()
+            }
+            scenario.onActivity { activity ->
+                activity.typing()
+                activity.openPage("page".padEnd(32, '0'))
+                assertThat(activity.keyboardShown()).describedAs("over the page").isFalse()
+                activity.close()
+                activity.typing()
+                activity.openCamera()
+                assertThat(activity.keyboardShown()).describedAs("over the camera").isFalse()
+                activity.closeCamera()
+            }
+            idle()
+        }
+    }
+
+    private fun EditDocumentActivity.keyboardShown() =
+        shadowOf(getSystemService(InputMethodManager::class.java)).isSoftInputVisible
 
     /**
      * A scan from its first photo to "Done", then a page opened in the editor. One editor for the
