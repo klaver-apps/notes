@@ -257,6 +257,74 @@ class DocumentEditorScreenshotTest {
 
     @Test @Config(qualifiers = "+night") fun pageOpenDark() = pageOpen("07_page_open_dark")
 
+    /**
+     * A1 of 21b: a page opened and zoomed (a double touch) covered the title and the arrow of the
+     * bar above it: it stays in its place, under the bar.
+     */
+    @Test
+    @Config(qualifiers = "+night")
+    fun aZoomedPageStaysUnderTheBar() =
+        open(lease()) { scenario ->
+            scenario.onActivity { it.openPage(it.noteModel.shownPages.value.first().id) }
+            idle()
+            idle()
+            var before: Bitmap? = null
+            scenario.onActivity { before = it.window.decorView.drawn() }
+            scenario.onActivity { activity ->
+                val decor = activity.window.decorView
+                val density = activity.resources.displayMetrics.density
+                // In the page: under the bar and the margin of the page
+                doubleTap(decor, decor.width / 2f, 64 * density + 200 * density)
+            }
+            idle()
+            idle()
+            scenario.onActivity { activity ->
+                val after = activity.window.decorView.drawn()
+                val density = activity.resources.displayMetrics.density
+                // The bar: the window insets, then the 64 dp of the bar, less a margin
+                val barBottom = (56 * density).toInt()
+                val changed =
+                    (0 until barBottom).sumOf { y ->
+                        (0 until after.width).count { x ->
+                            after.getPixel(x, y) != before!!.getPixel(x, y)
+                        }
+                    }
+                assertEquals("pixels of the bar changed by the zoom", 0, changed)
+                // The page was zoomed: the place of the page changed
+                val page =
+                    (barBottom + 40 * density).toInt() until (barBottom + 400 * density).toInt()
+                assert(
+                    page.any { y ->
+                        after.getPixel(after.width / 4, y) != before!!.getPixel(after.width / 4, y)
+                    }
+                ) {
+                    "the page was not zoomed"
+                }
+            }
+        }
+
+    private fun android.view.View.drawn(): Bitmap =
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+
+    /**
+     * Two touches at ([x], [y]), as a finger: 100 ms apart (more than the least of a double tap).
+     */
+    private fun doubleTap(view: android.view.View, x: Float, y: Float) {
+        val start = android.os.SystemClock.uptimeMillis()
+        for (tap in 0..1) {
+            val down = start + tap * 150L
+            listOf(
+                    android.view.MotionEvent.ACTION_DOWN to down,
+                    android.view.MotionEvent.ACTION_UP to down + 50,
+                )
+                .forEach { (action, time) ->
+                    val event = android.view.MotionEvent.obtain(down, time, action, x, y, 0)
+                    view.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+        }
+    }
+
     private fun addPagesSheet(name: String) =
         open(lease()) { scenario ->
             scenario.onActivity { it.openAddBottomSheet() }

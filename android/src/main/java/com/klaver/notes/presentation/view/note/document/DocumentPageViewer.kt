@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -158,7 +159,8 @@ fun DocumentPageViewer(
         HorizontalPager(
             state = pager,
             key = { pages[it].id },
-            modifier = Modifier.weight(1f).fillMaxWidth().background(colors.surface),
+            // A page zoomed stays in its place: it covered the bar above it (A1 of 21b)
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().background(colors.surface),
         ) { index ->
             ZoomablePage(pages[index], images, ink, working = work[pages[index].id] != null)
         }
