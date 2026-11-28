@@ -178,34 +178,58 @@ Tour d'essai 1 (2026-11-28, Pixel 7, app en anglais, thème sombre puis clair po
 - [~] 106 (partie téléphone) : « Back up now… » vers un dossier de Download : un zip de 13 Mo (200 entrées dont 112 images et 85 fichiers). Restauration sur le PC non faite.
 - [~] 107 (version téléphone seul) : « Essai13-mixte » supprimé pour de bon, puis « Restore a backup… » avec le zip du téléphone et « Check for duplicates » : « Essai13-mixte » revient (5 pages) et la recherche « Zanzibar » le trouve, aucun autre document n'est ajouté en double. Sauvegarde du PC non essayée.
 
+**Tour d'essai 2** (2026-11-28, Pixel 7, app en anglais, thème sombre, commit `6951dec3`). Ce qui change par rapport au tour 1 (les lignes ci-dessus restent l'historique) :
+
+- [x] 15 : la revue est aussi atteinte par la caméra (trois photos de l'obscurité, « Finish · 3 » : « 1 / 3 », page en grand, Left / Right / Crop / Color / Delete, bande, « Scan again », « Done »).
+- [~] 12 : la torche : la requête de la caméra passe de `flash.mode OFF` à `TORCH` puis revient (`dumpsys media.camera`), le libellé suit (« Turn on / off the torch ») ; la lumière elle-même n'a pas été vue.
+- [~] 14 : le déclencheur, la vignette dans la bande, « Finish · 1 », puis « Finish · 3 » : vus avec des photos de l'obscurité (téléphone posé). Le cadre « Page detected », la roue sur la vignette (traitement trop rapide pour la capture) et la page redressée d'une vraie feuille restent à la caméra.
+- [x] 22 : « + » › « Scan again » : caméra par-dessus la revue, une photo, « Finish · 1 » : la revue revient sur la nouvelle page (« 4 / 4 ») ; « Scan again » puis Retour : la revue ; « Done » : le document, quatre pages.
+- [~] 23 : « 2 · reading the text » vu sous une tuile, « Text: 0 pages of 2 », « Cancel » et la barre ; « N · processing… » toujours trop rapide pour être attrapé.
+- [~] 27 : photo puis fermeture aussitôt (×) : la page est dans le document (« 1 / 5 »), « Text: 0 pages of 1 » puis lue ; une photo d'une surface sans feuille (obscurité) devient une page entière. « processing… » non attrapé.
+- [x] 30 : suppression pendant la lecture : PDF de 60 pages importé, lecture à « 8 pages of 60 », « Delete » › « Delete the whole PDF » : l'éditeur passe à « No pages », la lecture s'arrête, aucun plantage (le texte tapé pendant la lecture est gardé : tour 1).
+- [~] 33 : par la galerie, `essai13-quittance.jpg` : revue « 1 / 1 » droite ; la recherche « Quittance » trouve un document qui la contient (page 4) ; « processing… » non vu (voir A12 pour la carte).
+- [x] 39 : app Fichiers, `Download/essai-notes-13/`, appui long sur `essai13-quittance.jpg`, Partager : la feuille propose « Notes » et « Notes document » ; ce dernier ouvre un nouveau document, la revue « 1 / 1 », titre « essai13-quittance.jpg » (voir A14).
+- [~] 40 : trois fichiers (PDF, image, texte) envoyés par le récepteur de debug : toast « 1 file left out: a document takes images and PDFs », document « a.pdf · pages 1 to 2 » puis l'image, dans l'ordre (voir A13 pour la tuile du PDF dans la revue). Le partage d'un PDF vers « Notes » (note) n'a pas été essayé.
+- [x] 42 : PDF de 60 pages sans texte, lu en une dizaine de secondes (« 60 pages · English · French ») ; « Hippocampe42 » trouve le document (voir A12 pour la carte).
+- [x] 46 : « Open with another app » sur le PDF ouvre GrapheneOS PDF Viewer ; un appui long sur un mot du PDF le sélectionne (« Copy », « Share », « Select all »), donc le texte invisible est en place ; ce lecteur n'a pas de recherche. Une première ouverture a dit « Error encountered while opening file » (une fois, juste après un changement de format ; trois essais suivants sans erreur).
+- [x] 48 : une page, « JPEG images » : « Open with another app » ouvre la galerie du système (`com.android.gallery3d`) sur l'image.
+- [x] 51 : le second export du même nom donne `Document (1).md` / `Document (1).pdf` ; ⋮ › Export… › MD de l'éditeur : fait (A6) ; sélection d'un document au PDF factice : A8.
+- [~] 56, 57 : inchangés : le téléchargement (1,5 Mo, 12 Mo) finit en moins d'une seconde sur ce Wi-Fi, ni la barre ni la croix ne peuvent se toucher à la main.
+- [~] 104 (partie téléphone) : « Hide » d'un document puis Réglages › « Hidden notes » (déverrouillage de l'écran) : l'écran des notes masquées est `FLAG_SECURE` (capture noire, `uiautomator dump` refusé), un scan dans un document masqué ne peut donc pas être regardé par un agent ; document remis en ordre ensuite (supprimé).
+- [~] 45, 105, 106, 107 : inchangés (pas de Gmail ni de Drive, pas de PC).
+
 ## Anomalies
 
 <!-- rempli par les tours : « A1 · point 14 · importante · ouverte : titre » puis les détails ; statuts : ouverte, corrigée (commit),
 vérifiée, pas un défaut (raison), question -->
 
-**A1 · point 4 · mineure · corrigée (`40adde62`) : la page zoomée de la visionneuse recouvre le titre de la barre du haut**
+**A1 · point 4 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`40adde62`) : la page zoomée de la visionneuse recouvre le titre de la barre du haut**
 - Reproduire : ouvrir un document, toucher une page (« Page N of M »), double toucher sur la page (`adb -s $PIXEL7_SERIAL shell input tap 540 1000` deux fois).
 - Attendu : la page zoomée reste dans sa zone, sous la barre (« Page 2 of 7 », flèche de retour, partage).
 - Observé : la page agrandie dépasse vers le haut et cache la moitié basse du titre et de la flèche de retour (elle est coupée en bas par les outils, pas en haut). Captures : `s10.png`, `s10d.png` (scratchpad de l'agent).
 - Correction (tour 1) : le `HorizontalPager` de la page ouverte et celui de la revue coupent ce qui dépasse (`clipToBounds`). Test `DocumentEditorScreenshotTest.aZoomedPageStaysUnderTheBar` (double toucher, pixels de la barre comparés) : rouge avant, vert après.
+- Revérifié (tour d'essai 2) : « Bail essai 09 », une page, double toucher : la page zoomée reste sous « Page 1 of 7 », la flèche et le bouton partager restent visibles ; second double toucher : retour. Captures `a1_1.png`.
 
-**A2 · point 9 · mineure · corrigée (`983055d6`, Q3 répondue) : la recherche dans le document ne compte ni ne surligne le texte reconnu**
+**A2 · point 9 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`983055d6`, Q3 répondue) : la recherche dans le document ne compte ni ne surligne le texte reconnu**
 - Reproduire : liste Documents, rechercher « location », ouvrir « Bail essai 09 » (le texte reconnu est déplié et contient « Bail de location page 1 »).
 - Attendu : la barre de recherche de l'éditeur compte et surligne les occurrences, ou, si le texte reconnu est volontairement hors de la recherche de l'éditeur, que le texte déplié ne laisse pas croire le contraire.
 - Observé : compteur « 0 », flèches grisées, aucun surlignage ; même chose avec « Pamplemousse » (mot lu sur une page) et « bail » (présent dans le texte reconnu de « Bail de l'appartement »). Le titre n'est pas compté non plus (comme dans une note ?). La carte de résultat, elle, surligne l'extrait. Captures : `s26c.png`.
 - Correction (tour 1, réponse Q3) : la recherche de la barre compte et surligne aussi le texte reconnu, après les résultats du texte du document ; la section se déplie dès qu'elle contient les mots, le résultat choisi y est surligné en plein et l'éditeur défile jusqu'à lui. Le titre reste hors de la recherche, comme dans une note. Test `DocumentEditorTest` « the search of a document finds the text read from its pages » : rouge avant (`1/1` au lieu de `1/3`), vert après ; images `10_search_in_pages_*`.
+- Revérifié (tour d'essai 2) : « location » dans « Bail essai 09 » : `1/7`, la section se déplie, les sept occurrences sont surlignées, la flèche du bas passe de 1/7 à 7/7 et le surlignage plein suit ; « page 1 » donne `1/2`, « bail » `1/7` (le titre n'est pas compté) ; « Montant » (page 4 d'un document de quatre pages) : `1/1` et surligné. Une réserve, voir A11 (clavier ouvert qui cache le résultat). Captures `a2_0.png`, `a2_1.png`, `r2.png`.
 
-**A3 · points 4 et 10 · mineure · corrigée (`5d828f47`) : le clavier reste ouvert par-dessus la visionneuse d'une page et par-dessus la caméra**
+**A3 · points 4 et 10 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`5d828f47`) : le clavier reste ouvert par-dessus la visionneuse d'une page et par-dessus la caméra**
 - Reproduire : ouvrir un document, toucher « Text » (le clavier apparaît), puis toucher une page de la bande (`input tap 300 600`) : la visionneuse s'ouvre avec le clavier toujours là, la page réduite à une petite vignette. Même chose pour « Scan » depuis l'éditeur d'un document vide quand le clavier est ouvert (caméra sombre avec le clavier dessus).
 - Attendu : le clavier se ferme quand l'écran plein de la visionneuse ou de la caméra s'ouvre.
 - Observé : clavier présent. Captures : `s69c.png`, `s34.png`.
 - Correction (tour 1) : le clavier se ferme à l'ouverture de la page, de la caméra, de la revue et du recadrage (`hideKeyboardUnder`). Test `DocumentReviewTest.theKeyboardClosesWhenAPageOrTheCameraOpens` : rouge avant (page, puis caméra avec la seule page corrigée), vert après.
+- Revérifié (tour d'essai 2) : clavier ouvert dans le texte du document, toucher une page de la bande : visionneuse sans clavier (`mInputShown=false`) ; éditeur vide, clavier ouvert, « Scan » : caméra sans clavier. Captures `a3_2.png`, `n3.png`.
 
-**A4 · point 18 · mineure · corrigée (`fafdbd49`, images `3d52e2b4`) : la croix de la loupe du recadrage est invisible sur une page blanche**
+**A4 · point 18 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`fafdbd49`, images `3d52e2b4`) : la croix de la loupe du recadrage est invisible sur une page blanche**
 - Reproduire : « Crop » sur une page claire (photo de loyer), tenir un coin du cadre (`input motionevent DOWN` sur un rond puis `MOVE`).
 - Attendu (M3 B, point 18) : « la loupe dans le coin opposé avec la croix sur le coin tenu ».
 - Observé : la loupe est au bon endroit et suit ; la croix est blanche, donc invisible sur du papier blanc (on ne voit que les traits verts du cadre). Capture : `s42c.png`.
 - Correction (tour 1) : croix blanche de 1,5 dp sur un contour sombre de 3,5 dp (`drawReticle`). Test `LoupeReticleTest` (sur blanc : rouge avant, vert après ; sur noir : vert) ; images `CropScreenScreenshotTest/02_corner_held_*` refaites.
+- Revérifié (tour d'essai 2) : « Crop » sur la quittance (page blanche), coin haut gauche tenu avec `input motionevent` : la loupe est dans le coin opposé et la croix noire cernée de blanc se voit sur le papier. Capture `l2.png`.
 
 **A5 · point 31 · mineure · pas un défaut (comportement de l'éditeur des notes, voir plus bas) : un document vide reste dans la liste quand le processus est tué avec l'éditeur « No pages » ouvert**
 - Reproduire : « New document » › Scan, refuser/fermer la caméra (éditeur « No pages »), puis `adb -s $PIXEL7_SERIAL shell am force-stop com.klaver.notes`, relancer.
@@ -213,32 +237,60 @@ vérifiée, pas un défaut (raison), question -->
 - Observé : une carte « Empty note » (0 page) reste dans la liste. Avec Retour, rien ne reste (vérifié deux fois).
 - Classement (tour 1) : **pas un défaut** du chantier. L'éditeur des notes crée toute nouvelle note dans la base à son ouverture (`EditActivity.createsNoteInDatabase`, `setState(createInDb = true)`), pour la retrouver après la mort du processus ; seule la fermeture (`checkSave`) supprime une note restée vide. Essayé sur le Pixel 7 : une nouvelle **note** vide (`EditNoteActivity` sans extra) puis `am force-stop` laisse aussi une note vide (39 → 40 notes). Un document fait comme une note et une liste. Une amélioration commune (nettoyer au démarrage les notes vides créées par un éditeur tué) touche l'éditeur des trois types : proposée à la revue finale (22), voir « Choix à vérifier ».
 
-**A6 · points 43 et 47 · mineure · corrigée (`b1390010`) : le nom d'un document sans titre n'est pas le même dans l'écran Export, dans « Save » et dans l'export de la sélection**
+**A6 · points 43 et 47 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`b1390010`) : le nom d'un document sans titre n'est pas le même dans l'écran Export, dans « Save » et dans l'export de la sélection**
 - Reproduire : un document sans titre, icône « partager » : l'en-tête dit « New document », le champ « File name » montre « Document » en gris, « Share » envoie « Document.pdf », JPEG donne « Document - 01.jpg ». « Save » (PDF) propose « .pdf » (nom vide). La sélection de la liste › Export › MD écrit « Note.md » et « Note.pdf ».
 - Attendu : un seul nom par défaut, et jamais « .pdf » seul.
 - Observé : trois noms différents (« Document », « Note », rien). Captures : `s77.png`, sélecteur de fichiers (`dump` : champ `.pdf`).
 - Correction (tour 1) : « Document » partout pour un document sans titre (`document_file_name`) : champ, partager, ouvrir, enregistrer, JPEG, exports de la liste et du menu ⋮ (`Document.md`, `Document.pdf`) ; une note reste « Note ». L'en-tête de l'écran garde « Nouveau document » (comme la caméra et la revue). Tests `DocumentExportScreenTest.aDocumentWithoutTitleHasOneNameEverywhere` (rouge avant : `.pdf`), `DocumentPdfExportTest.aDocumentWithoutTitleIsNamedDocument` et `theExportPdfOfADocumentWithoutTitleIsNamedDocument` (rouges avant : `Note.*`) ; verts après.
+- Revérifié (tour d'essai 2) : écran « Export » d'un document sans titre : en-tête « New document », champ « Document », « Document.pdf » ; « Save » propose « Document.pdf » ; ⋮ › Export… › MD du même document : `Document (1).md` et `Document (1).pdf` (« (1) » parce que `Document.pdf` existait déjà). Captures `x1.png`, `x2.png`.
 
-**A7 · point 52 · mineure · corrigée (`b1390010`) : l'export PDF d'un document à page illisible dit « Something went wrong » et laisse un fichier vide, par deux chemins sur trois**
+**A7 · point 52 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`b1390010`) : l'export PDF d'un document à page illisible dit « Something went wrong » et laisse un fichier vide, par deux chemins sur trois**
 - Reproduire : un document dont une page est illisible (« Essai 21b B », fait avec le récepteur de debug : PDF factice). Chemin 1 (ok) : icône « partager » › Export › Save : toast « A page could not be read: nothing was exported », rien d'écrit. Chemin 2 : ⋮ › « Export… » › PDF › Save dans le sélecteur. Chemin 3 : liste, sélection › Export › PDF.
 - Attendu : le message « A page could not be read: nothing was exported » et aucun fichier.
 - Observé (chemins 2 et 3) : toast « Something went wrong. Please try again. » et un fichier « Essai 21b B.pdf » de 0 octet dans le dossier choisi. `logcat` : `UnreadablePageException` (« A page can't be read ») dans `ExportExtensions` : l'exception existe, seul `EditDocumentActivity.runExport` la traite.
 - Correction (tour 1) : l'échec du PDF d'un document porte le message de l'écran « Exporter » (`DocumentPdfFailure`, `pdfExportFailureMessage` : page illisible, pages pas reçues, aucune page) et le fichier créé par le sélecteur est effacé (`deleteOnFailure`) ; plusieurs notes vers un dossier : les PDF laissés de côté sont comptés et dits (`document_pdfs_not_made`). Tests `DocumentPdfExportFailureTest` (menu ⋮, sélection, dossier) : rouges avant (message, puis fichier laissé avec le seul message corrigé), verts après.
+- Revérifié (tour d'essai 2) sur « Export essai 15 » (PDF factice) : ⋮ › Export… › PDF › Save : toast « A page could not be read: nothing was exported », aucun fichier créé ; liste, sélection › Export › PDF : même message, aucun fichier. Captures `t2c.png` (menu), `z3.png` et `t2.png` (sélection).
 
-**A8 · point 51 · mineure · corrigée (`b1390010`) : le toast « The PDF of 1 document could not be made… » est tronqué et recouvre le message d'export**
+**A8 · point 51 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`b1390010`) : le toast « The PDF of 1 document could not be made… » est tronqué et recouvre le message d'export**
 - Reproduire : exporter en Markdown un document dont le PDF ne peut pas se faire (« Essai 21b B »).
 - Observé : toast « The PDF of 1 document could not be made: some of its pages are not on thi… » coupé à deux lignes, posé par-dessus le snackbar « Exported 1 Note to… ». Capture : `s95c.png`.
 - Correction (tour 1) : un seul snackbar dit l'export puis les PDF laissés de côté, jusqu'à 6 lignes (`showExportedSnackbar`), sans toast. Test `DocumentPdfExportFailureTest.theMarkdownOfADocumentWithoutItsPdfSaysBothInOneSnackbar` : rouge avant (toast), vert après.
+- Revérifié (tour d'essai 2) : sélection › Export › MD vers `essai-notes-13` : un seul snackbar sur quatre lignes (« Exported 1 Note to … The PDF of 1 document could not be made: some of its pages are not on this phone yet, or cannot be read »), pas de toast ; `Export essai 15.md` écrit. Captures `t2.png`, `z3.png`.
 
-**A9 · points 33 et 59 · mineure · corrigée (`07895ce8`, Q1 répondue) : une image importée dont la page remplit toute la photo est traitée comme une photo de caméra, et la page détectée la déforme**
+**A9 · points 33 et 59 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`07895ce8`, Q1 répondue) : une image importée dont la page remplit toute la photo est traitée comme une photo de caméra, et la page détectée la déforme**
 - Reproduire : « Images from the gallery » › `seite-deutsch.jpg` (page droite, texte noir sur blanc, aucune bordure) › « Done » sans toucher à « Crop ».
 - Correction (tour 1, réponse Q1) : pour une image importée, le cadre n'est gardé que s'il est sûr : trouvé comme FairScan le fait pour un import (`Mode.IMPORT`), au plus 85 % de l'image, la segmentation sûre dedans (≥ 0,8) et dehors (≤ 0,2), et au moins 60 % de son contour sur des bords de l'image ; sinon l'image entière (`importedPageQuad`, `scan-core/…/ImportedPage.kt`). Mesuré sur le Pixel 7 avec le vrai modèle : `seite-deutsch.jpg` donnait un cadre « sûr » pour la segmentation (0,92 dedans, 0,004 dehors, 17 % de l'image) mais à 22 % sur des bords (quittance : 13 %), contre 84 et 91 % pour les photos d'une feuille sur une table (`scan-core/src/fixtures/scan/`, cadre gardé). La caméra garde son cadre comme avant. Tests `PageCaptureTest` (`anImportedPage…` : rouges avant, verts après ; le critère des bords retiré, le test de la page sans bordure repasse au rouge) et `DocumentImportTest.anImageImportedIsProcessedAsAnImportAndAPhotoOfTheCameraAsAPhoto` (rouge avant, vert après).
 - Observé : le cadre détecté entoure les lignes de texte (premières lettres coupées, titre coupé), la page est redressée de travers (lignes inclinées) et la lecture est mauvaise (« Die Straßenbahn fahrt um zent UN », même avec German installé). Avec « Crop › Whole image › Apply » : lecture parfaite. C'est le comportement décrit en 13 (une image est traitée comme une photo de la caméra) et la liste de 21 le prévoit (« Whole image puis Apply »). Question : faut-il, pour un import, proposer l'image entière quand aucune feuille n'est détectée avec confiance ? Captures : `s91c.png`, `s92c.png`.
+- Revérifié (tour d'essai 2) : `seite-deutsch.jpg` et `essai13-quittance.jpg` (galerie ou partage depuis l'app Fichiers) : la revue montre la page entière et droite, sans « Crop » ; `fairscan-img01.jpg` (photo d'une feuille sur un parquet, poussée dans `Download/`, retirée ensuite) : la feuille est trouvée, redressée et recadrée. Captures `i1.png`, `k1.png`, `k2.png`.
 
-**A10 · points 9 et 22 · mineure · corrigée (`5a4cb3dd`, Q2 répondue) : une page en paysage est rognée au centre dans la bande de l'éditeur**
+**A10 · points 9 et 22 · mineure · vérifiée (tour d'essai 2, `6951dec3`) (`5a4cb3dd`, Q2 répondue) : une page en paysage est rognée au centre dans la bande de l'éditeur**
 - Reproduire : importer une image en paysage, « Done » : la tuile portrait de la bande montre le milieu de la page (« ricité » pour « Facture d'électricité »).
 - Observé : l'image remplit la tuile (recadrée au centre), on ne voit jamais la page entière dans la bande (seulement en l'ouvrant). Les vignettes de la revue montrent la page entière. Question de design : remplir ou contenir. Capture : `s103c.png`.
 - Correction (tour 1, réponse Q2) : une page en paysage est entière dans sa tuile, centrée avec des marges (`PageSheet` : bande de l'éditeur et bande de la revue) ; une page en portrait remplit toujours la tuile depuis son haut. Test `DocumentEditorScreenshotTest.aPageInLandscapeIsWholeInTheBand` (bords rouge et bleu de la page cherchés à l'écran) : rouge avant, vert après ; image `12_landscape_page_light`.
+
+**A11 · points 9 et 24 (suite d'A2) · mineure · ouverte : le résultat de la recherche, tout en bas d'un long texte reconnu, est caché par le clavier quand le document s'ouvre depuis une recherche de la liste**
+- Reproduire : un document de quatre pages dont la page 3 est un long texte et la page 4 dit « Montant 640 euros » (importer par la galerie `page-paysage.jpg`, `seite-deutsch.jpg`, `fairscan-img01.jpg` — la photo d'une feuille de `scan-core/src/fixtures/scan/`, poussée dans `Download/` — puis `essai13-quittance.jpg`, dans cet ordre ; attendre la fin de la lecture). Liste : rechercher « Montant » (`input text Montant`, Entrée), toucher la carte du document.
+- Attendu : le document s'ouvre avec la barre de recherche (« Montant », `1/1`), le texte reconnu déplié et le résultat visible (A2 : « l'éditeur défile jusqu'à lui »).
+- Observé (deux essais sur deux) : barre « Montant » `1/1`, texte déplié, mais l'écran montre la fin de la page 3 et le clavier est ouvert : « Page 4 » et « Montant 640 euros » sont derrière le clavier ; il faut fermer le clavier pour voir le surlignage. Quand on ouvre la recherche de l'éditeur à la main (⋮ › Search, taper « Montant »), le résultat est bien visible avec le clavier ouvert. Captures `r1.png`, `r2.png`, `r6.png`, `r4.png` (cas qui marche).
+- Piste : le défilement est calculé avant que le clavier réduise la zone visible, quand l'éditeur est ouvert avec le mot déjà saisi (`PageTextSearch` / défilement de `EditDocumentActivity`).
+
+**A12 · points 9, 24 et 42 · mineure · ouverte : la carte d'un document sans titre ni texte, trouvé par un mot d'une page, montre le début de la page 1, sans l'extrait de la page trouvée ni surlignage**
+- Reproduire : le même document de quatre pages, sans titre. Liste, rechercher « Montant » (mot seulement sur la page 4) ; puis « Pamplemousse » (mot de la page 1). Avec le PDF de 60 pages sans titre : « Hippocampe42 » (mot de la page 42 ; la page 1 dit « Hippocampe10 »).
+- Attendu (`docs/agent/documents-scan.md`, carte : « une recherche trouvée dans une page montre l'extrait de cette page, mot surligné »), comme « location » sur « Bail essai 09 » (titre et texte : extrait surligné, vu) et « Quittance » sur « Export essai 15b » (extrait « Quittance Zanzibar page 1 » surligné).
+- Observé : la carte du document sans titre montre toujours le même texte gris (début de la page 1 : « Facture d électricité … Pamplemousse », ou « Rapport annuel, page 10 … Hippocampel0 »), sans surlignage, même quand le mot est dans ce texte (« Pamplemousse »). Après `am force-stop` et relance : pareil. Captures `q1.png`, `q3.png`, `q5.png`, `q6.png`, `h42.png`.
+- Piste : `BaseNoteVH.bindDocument` (retour anticipé quand le corps est vide ?) ou `DocumentCardTexts.read` (texte de la page qui contient le mot) pour une carte sans titre.
+
+**A13 · point 40 (revue d'un PDF partagé) · mineure · ouverte : la tuile d'un PDF dans la bande de la revue affiche « PD / F » en énorme sur deux lignes**
+- Reproduire : une seule commande envoie un PDF et une image à `EditDocumentActivity` (récepteur de debug, `--es do share --es uris '$P/a.pdf,$P/b.jpg' --es type '*/*'`, avec les fichiers dans `cache/exported`, voir `docs/agent/documents-scan.md` § 13), la revue s'ouvre.
+- Attendu : la pastille « PDF » petite, en haut à gauche de la tuile, comme dans la bande de l'éditeur (vue juste après « Done »).
+- Observé : dans la bande de la revue, la tuile de la première page du PDF porte une pastille rouge « PD » / « F » qui couvre la moitié de la vignette (120 dp de large). Captures `s3.png`, `s3z.png`.
+- Piste : `DocumentPagesUi.kt` (pastille « PDF », autour de la ligne 498) réutilisée avec la taille de la grande bande.
+
+**A14 · points 39 et 43 · mineure · question : un fichier partagé à l'app donne un document dont le titre garde l'extension (« essai13-quittance.jpg »), et l'export propose « essai13-quittance.jpg.pdf »**
+- Reproduire : app Fichiers, `Download/essai-notes-13/`, appui long sur `essai13-quittance.jpg`, Partager › « Notes document », « Done », icône « partager ».
+- Observé : titre du document « essai13-quittance.jpg » ; écran Export : champ « essai13-quittance.jpg », nom proposé « essai13-quittance.jpg.pdf ». Un PDF partagé donne sans doute « nom.pdf » puis « nom.pdf.pdf ». Captures `sh2.png`, `dd1.png`.
+- Question de design (voir Q4) : retirer l'extension du titre (et du nom de fichier proposé) ?
+
 
 ## Tours
 
@@ -246,6 +298,7 @@ vérifiée, pas un défaut (raison), question -->
 
 - **Tour d'essai 1**, 2026-11-28, commit testé `04de9321` (dernier commit de code : `4f3106be`), Pixel 7, `installDebug` fait. Points téléphone 1 à 61 parcourus (hors caméra : 13, 14, 27) plus la partie téléphone de 104 à 107. Anomalies ouvertes : 10 (A1 à A8 mineures dont A2 et A5 à classer `question` si ce sont des choix ; A9 et A10 `question`).
 - **Tour de correction 1**, 2026-11-28 (`opus` / `high`), sur `dc363587`, réponses de l'utilisateur à Q1, Q2, Q3 prises : 9 anomalies `corrigée` (A1 `40adde62`, A2 `983055d6`, A3 `5d828f47`, A4 `fafdbd49` et `3d52e2b4`, A6 A7 A8 `b1390010`, A9 `07895ce8`, A10 `5a4cb3dd`), A5 `pas un défaut`. Chaque correction a son test, rouge avant et vert après. Vérifié vert : `verifyRoborazziDebug` (1 316 tests JVM et images, après une première tentative coupée par un plantage du compilateur JIT du JBR, sans lien), `:scan-core:test`, `assembleDebugAndroidTest`, `:desktop:classes`, `ktfmtCheck`. `installDebug` sur le Pixel 7 et vérification à l'écran de chaque correction (voir « Notes du sous-agent »). Dernier commit de code : `5a4cb3dd`.
+- **Tour d'essai 2**, 2026-11-28 (`sonnet` / `high`), commit testé `6951dec3` (dernier commit de code : `5a4cb3dd`), Pixel 7, `installDebug` fait. Les neuf anomalies `corrigée` (A1 à A4, A6 à A10) sont `vérifiée` à l'écran ; deux points `[~]` passent à `[x]` (22, 30) et sept autres avancent (voir « Points vérifiés »). Passage sur les écrans touchés (éditeur, bande, recherche du document et de la liste, revue, recadrage, export, imports galerie, Fichiers, partage) : quatre nouvelles anomalies, toutes mineures : A11, A12, A13 `ouverte`, A14 `question` (Q4).
 
 ## Notes du sous-agent
 
@@ -267,6 +320,14 @@ vérifiée, pas un défaut (raison), question -->
 - Vérification à l'écran après `installDebug` (Pixel 7, thème sombre, anglais) : A9 `seite-deutsch.jpg` partagée : revue sur la page entière et droite ; A4 la croix se voit sur le papier blanc ; A3 « Text » puis une page : clavier fermé (`mInputShown=false`) ; A1 double toucher : la page zoomée reste sous « Page 1 of 1 » ; A2 « Betrag » (seulement dans le texte lu) : `1/1`, texte reconnu déplié et surligné ; A6 écran « Export » : « Document », « Document.pdf », sélecteur « Document.pdf » ; A7 ⋮ › Export… › PDF › Save d'un document au PDF factice : « A page could not be read: nothing was exported », aucun fichier ; A8 › MD : un seul snackbar sur quatre lignes, sans toast ; A10 `page-paysage.jpg` : page entière dans la bande, avec des marges.
 - Pour l'essai suivant : un tour d'essai revérifie A1 à A4, A6 à A10 (`corrigée`) et peut reprendre les points `[~]`.
 
+**Tour d'essai 2**
+- Outils : ceux du tour 1, plus `dumpsys media.camera` (requête de la torche), `dumpsys input_method` (`mInputShown`), des `screencap` pris dans le même `adb shell` que le toucher (`input tap …; sleep 0.8; screencap`) pour attraper les toasts, et l'app Fichiers (`am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary`) pour le partage.
+- Sélecteur de photos : album « Downloads » seulement (`essai-notes-21` et `essai-notes-13` y sont) ; une photo de référence de `:scan-core` (`fairscan-img01.jpg`) a été poussée dans `Download/essai-notes-21b/` pour voir une feuille sur une table, puis retirée.
+- La caméra du Pixel 7 sert : posé sur la table, l'aperçu est noir, les photos sont noires (rien de personnel). Pas de feuille donc pas de cadre.
+- `uiautomator dump` plante (« no element found ») sur l'écran des notes masquées et sur quelques écrans en transition : c'est `uiautomator` qui s'arrête (journal `crash`), pas Notes (aucune ligne `FATAL` de `com.klaver.notes`).
+- État du téléphone rétabli : thème sombre, mode avion coupé, documents d'essai du tour 2 supprimés par le récepteur de debug (huit documents de 21 + « Carnet de santé de Moka » + les quatre documents sans titre laissés par le tour de correction 1, qui y étaient déjà), `Download/essai-notes-21b/`, `cache/exported/`, `/data/local/tmp/` et les exports d'essai de `essai-notes-13/` nettoyés. Accès SAF accordé de nouveau au dossier `essai-notes-13`. Un toucher de trop m'a fait quitter Notes une fois : quelques touchers perdus dans l'app Météo (rien changé).
+- Les quatre documents sans titre (une page chacun) trouvés au départ ne sont pas de moi : ils datent du tour de correction 1 (vérifications de A9 et A10) ; laissés tels quels.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par les tours ; l'orchestrateur les pose -->
@@ -274,6 +335,7 @@ vérifiée, pas un défaut (raison), question -->
 - **Q1 (A9, non bloquante)** : pour une image importée (galerie, partage), faut-il garder le traitement « comme une photo de la caméra » (détection de la feuille, redressement), ou proposer la photo entière quand la détection n'est pas sûre ? Sur une page qui remplit toute l'image, la détection la déforme et l'OCR devient mauvais tant qu'on n'a pas fait « Crop › Whole image › Apply ».
 - **Q2 (A10, non bloquante)** : dans la bande de l'éditeur, une page en paysage doit-elle être montrée entière (barres sur les côtés) ou rognée au centre comme aujourd'hui ?
 - **Q3 (A2, non bloquante)** : la recherche de la barre d'un document (compteur, surlignage) doit-elle porter sur le texte reconnu des pages ?
+- **Q4 (A14, non bloquante)** : quand une image ou un PDF est partagé à l'app, le titre du document est le nom du fichier avec son extension (« essai13-quittance.jpg ») et l'export propose « essai13-quittance.jpg.pdf ». Faut-il retirer l'extension du titre ?
 
 **Réponses de l'utilisateur (2026-11-28, données au tour de correction 1)** :
 - Q1 / A9 : pour une image importée, garder la détection de la feuille seulement quand elle est sûre (cadre net, nettement plus petit que l'image) ; sinon prendre l'image entière.
@@ -300,3 +362,4 @@ Tour de correction 1 :
 ## Ce qui reste à l'utilisateur
 
 <!-- rempli à la fin de la boucle : points caméra, scan réel, jugement du design, points [~] -->
+- Revérifié (tour d'essai 2) : `page-paysage.jpg` : la revue et la bande de l'éditeur montrent la page entière, centrée, avec des marges haut et bas ; la carte de la liste garde le haut de la page. Captures `h1.png`, `h2.png`, `m1.png`.
