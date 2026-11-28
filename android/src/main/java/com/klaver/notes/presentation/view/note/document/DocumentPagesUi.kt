@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
@@ -465,7 +465,7 @@ internal fun PageSheet(
     pdfIndex: Int = 0,
 ) {
     val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
-    Box(
+    BoxWithConstraints(
         modifier.clip(shape).background(ink.well).border(1.dp, ink.line.copy(alpha = 0.5f), shape)
     ) {
         val bitmap =
@@ -494,21 +494,31 @@ internal fun PageSheet(
             )
         }
         if (page.kind == NotePageKind.PDF) {
+            // The narrow tiles of the band of the review (46 dp) take a smaller badge: the one of
+            // the editor's wrapped on two lines over half of the tile (A13 of 21b)
+            val narrow = maxWidth < NARROW_SHEET
             Text(
                 stringResource(R.string.document_pdf_badge),
-                style = ArdoiseTheme.textStyles.caption,
+                style =
+                    if (narrow) ArdoiseTheme.textStyles.caption.copy(fontSize = 9.sp)
+                    else ArdoiseTheme.textStyles.caption,
                 fontWeight = FontWeight.Bold,
                 color = ArdoiseTheme.colors.onDanger,
+                maxLines = 1,
+                softWrap = false,
                 modifier =
                     Modifier.align(Alignment.TopStart)
-                        .padding(ArdoiseTheme.spacing.s2)
-                        .clip(RoundedCornerShape(4.dp))
+                        .padding(if (narrow) 3.dp else ArdoiseTheme.spacing.s2)
+                        .clip(RoundedCornerShape(if (narrow) 3.dp else 4.dp))
                         .background(ArdoiseTheme.colors.danger)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                        .padding(horizontal = if (narrow) 3.dp else 6.dp, vertical = 1.dp),
             )
         }
     }
 }
+
+/** Below this width, a sheet takes the small badge "PDF". */
+private val NARROW_SHEET = 72.dp
 
 /** The line under a page (design M10 B). */
 @Composable

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +16,7 @@ import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.test.FakeAndroidKeyStore
@@ -110,13 +112,23 @@ class ScanReviewScreenshotTest {
             override fun copy(text: String) = Unit
         }
 
-    private fun capture(name: String, colorModes: Boolean = false) {
+    /** An imported PDF of two pages, drawn as a page of paper. */
+    private val pdf =
+        NotePage(
+            id = "pdf".padEnd(32, '0'),
+            kind = NotePageKind.PDF,
+            original = NoteFile("a.pdf", "a.pdf", "application/pdf"),
+            pageCount = 2,
+        )
+
+    private fun capture(name: String, colorModes: Boolean = false, withPdf: Boolean = false) {
         val pages =
-            listOf(
-                page("one", 16),
-                page("two", 12, PageColorMode.GRAYSCALE),
-                page("three", 9),
-            )
+            (if (withPdf) listOf(pdf) else emptyList()) +
+                listOf(
+                    page("one", 16),
+                    page("two", 12, PageColorMode.GRAYSCALE),
+                    page("three", 9),
+                )
         captureRoboImage("$FOLDER/$name.png") {
             // The images of the pages are read at once (no other thread to wait for)
             CompositionLocalProvider(LocalInspectionMode provides true) {
@@ -124,9 +136,19 @@ class ScanReviewScreenshotTest {
                     ScanReview(
                         title = "Bail de l’appartement",
                         pages = pages,
-                        startPageId = pages[1].id,
-                        work = mapOf(pages[2].id to PageWork.PROCESSING),
-                        images = { page -> page.processed?.let { File(folder, it) } },
+                        startPageId = pages[pages.size - 2].id,
+                        work = mapOf(pages.last().id to PageWork.PROCESSING),
+                        images =
+                            object : PageImages {
+                                override fun image(page: NotePage) =
+                                    page.processed?.let { File(folder, it) }
+
+                                override fun pdfPage(page: NotePage, index: Int, maxSide: Int) =
+                                    paper("pdf-$index.png", 6).let { file ->
+                                        android.graphics.BitmapFactory.decodeFile(file.path)
+                                            .asImageBitmap()
+                                    }
+                            },
                         actions = actions,
                         onMove = { _, _ -> },
                         onAdd = {},
@@ -142,6 +164,13 @@ class ScanReviewScreenshotTest {
     @Test fun reviewLight() = capture("00_review_light")
 
     @Test @Config(qualifiers = "+night") fun reviewDark() = capture("01_review_dark")
+
+    /** A13 of 21b: the small badge "PDF" in the corner of the tile of an imported PDF. */
+    @Test fun reviewWithAPdfLight() = capture("04_review_pdf_light", withPdf = true)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun reviewWithAPdfDark() = capture("05_review_pdf_dark", withPdf = true)
 
     @Test fun colorModesLight() = capture("02_color_modes_light", colorModes = true)
 
