@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
@@ -216,8 +217,7 @@ fun MagnifyingGlass(
 
         // The reticle, on the point held
         val center = Offset(configPx.loupeRadius, configPx.loupeRadius)
-        drawLine(Color.White, center - Offset(reticle, 0f), center + Offset(reticle, 0f), 1.5f)
-        drawLine(Color.White, center - Offset(0f, reticle), center + Offset(0f, reticle), 1.5f)
+        drawReticle(center, reticle)
 
         // Border
         drawCircle(
@@ -245,3 +245,21 @@ internal fun loupeCenterInCorner(
     val y = if (fingerPosition.y < height / 2) height - inset else inset
     return Offset(x, y)
 }
+
+/**
+ * The reticle of the loupe: a cross of arms of [arm] pixels on [center], the point held. White on a
+ * dark outline, seen on a white sheet as on a dark table (A4 of sous-étape 21b: white only, it
+ * could not be seen on paper).
+ */
+internal fun DrawScope.drawReticle(center: Offset, arm: Float) {
+    val outline = (density * RETICLE_OUTLINE_DP).coerceAtLeast(3f)
+    val line = (density * RETICLE_LINE_DP).coerceAtLeast(1.5f)
+    for ((color, width) in listOf(RETICLE_OUTLINE to outline, Color.White to line)) {
+        drawLine(color, center - Offset(arm, 0f), center + Offset(arm, 0f), width)
+        drawLine(color, center - Offset(0f, arm), center + Offset(0f, arm), width)
+    }
+}
+
+private val RETICLE_OUTLINE = Color.Black.copy(alpha = 0.7f)
+private const val RETICLE_OUTLINE_DP = 3.5f
+private const val RETICLE_LINE_DP = 1.5f
