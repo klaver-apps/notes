@@ -42,6 +42,15 @@ class SearchResult(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _keyword = MutableStateFlow("")
+
+    /**
+     * The keyword of the results last given. Another keyword may give the same list, which
+     * [results] does not give again: the cards that show where the keyword is (the text of the
+     * pages of a document) follow this one (21b, A12).
+     */
+    val keyword: StateFlow<String> = _keyword.asStateFlow()
+
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     private val resultFlow: Flow<List<Item>> =
         searchParams
@@ -56,7 +65,10 @@ class SearchResult(
                     baseNoteDao
                         .getByKeyword(params.keyword, params.folder, params.label, params.hidden)
                         .map { transform(it) }
-                        .onEach { _isLoading.value = false }
+                        .onEach {
+                            _keyword.value = params.keyword
+                            _isLoading.value = false
+                        }
                         .catch {
                             _isLoading.value = false
                             context.log(TAG, throwable = it)

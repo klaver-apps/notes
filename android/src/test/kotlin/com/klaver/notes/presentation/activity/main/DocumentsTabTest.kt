@@ -40,6 +40,7 @@ import com.klaver.notes.presentation.activity.note.EditDocumentActivity
 import com.klaver.notes.presentation.activity.note.EditNoteActivity
 import com.klaver.notes.presentation.view.main.DocumentCardTexts
 import com.klaver.notes.presentation.view.main.NewDocumentBottomSheet
+import com.klaver.notes.presentation.view.misc.highlightableview.HighlightSpan
 import com.klaver.notes.presentation.viewmodel.preference.NotesView
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
@@ -514,6 +515,55 @@ class DocumentsTabTest {
     @Test fun searchLight() = search("04_search_light")
 
     @Test @Config(qualifiers = "+night") fun searchDark() = search("05_search_dark")
+
+    /** The words highlighted on the cards shown. */
+    private fun MainActivity.highlightedWords(): List<String> =
+        shownDescendants(window.decorView).filterIsInstance<TextView>().flatMap { view ->
+            val text = view.text as? android.text.Spanned ?: return@flatMap emptyList()
+            text.getSpans(0, text.length, HighlightSpan::class.java).map {
+                text.subSequence(text.getSpanStart(it), text.getSpanEnd(it)).toString()
+            }
+        }
+
+    /**
+     * 21b, A12: the search opens on all the notes, the card of a document without title nor text
+     * showing the start of its first page; the word typed then is only on its pages. The card, kept
+     * by the list, shows the page that holds it, word highlighted.
+     */
+    @Test
+    fun `the card of a document without title nor text found by a word of a page shows it highlighted`() {
+        val first = imagePage("first", paper("first.png", white, ink))
+        val last = imagePage("last", paper("last.png", white, ink))
+        document(
+            note(""),
+            listOf(first, last),
+            mapOf(
+                first to listOf("Facture d’électricité · relevé de mars · Pamplemousse"),
+                last to listOf("Quittance de loyer · Montant 640 euros"),
+            ),
+        )
+        runBlocking(Dispatchers.IO) {
+            database.getBaseNoteDao().insert(createBaseNote(title = "Courses", body = "Pain"))
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.EnterSearchKeyword).performClick()
+            }
+            settle(scenario) { activity ->
+                activity.shownTexts().any { it.startsWith("Facture d’électricité") }
+            }
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("Montant")
+            }
+            settle(scenario) { activity -> "Montant" in activity.highlightedWords() }
+            scenario.onActivity { activity ->
+                assertTrue(activity.shownTexts().any { "Montant 640 euros" in it })
+                activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("Pamplemousse")
+            }
+            settle(scenario) { activity -> "Pamplemousse" in activity.highlightedWords() }
+        }
+    }
 
     /** Design M1, Q2: "New document" opens its sheet; a row opens a new document. */
     private fun newDocumentSheet(name: String) {
