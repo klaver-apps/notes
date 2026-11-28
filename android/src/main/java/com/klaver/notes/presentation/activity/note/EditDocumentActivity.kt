@@ -98,6 +98,7 @@ import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextFile
+import com.klaver.notes.shared.model.documentTitleOf
 import com.klaver.notes.utils.attachmentFileOrNull
 import com.klaver.notes.utils.copyToClipBoard
 import com.klaver.notes.utils.getFileName
@@ -507,10 +508,18 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     /**
      * Shared to the app (`SEND`, `SEND_MULTIPLE` of images and PDFs): its text and its subject are
      * those of the document, its files become its pages ([import], once the document is created),
-     * never attachments.
+     * never attachments. A title that ends with the extension of an image or a PDF loses it, as on
+     * the computer (A14 of 21b): the app Files gives the file as the data of the intent too, whose
+     * name is the title.
      */
     override fun handleSharedNote(baseNote: SharedNote) {
-        super.handleSharedNote(baseNote.copy(images = emptyList(), files = emptyList()))
+        super.handleSharedNote(
+            baseNote.copy(
+                title = documentTitleOf(baseNote.title),
+                images = emptyList(),
+                files = emptyList(),
+            )
+        )
         pendingShare = intent.sharedFiles(::mimeTypeOf)
     }
 

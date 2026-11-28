@@ -936,6 +936,9 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   donc cette cible à côté de celle d'une note (`EditNoteActivity`, `*/*`, qui garde son comportement : pièces jointes). Un
   partage fait **un nouveau document** (le design ne prévoit pas de choisir un document existant). Son sujet et son texte
   sont ceux du document (`handleSharedNote` sans les fichiers), ses fichiers deviennent des pages (`Intent.sharedFiles`),
+  un titre qui finit par l'extension d'une image ou d'un PDF la perd (l'app Fichiers donne le fichier en `data` aussi, dont
+  le nom fait le titre ; `documentTitleOf` de `:shared`, commun avec
+  l'import du PC : « essai13-quittance.jpg » donne « essai13-quittance », exporté en « essai13-quittance.pdf », A14 de 21b),
   jamais des pièces jointes. Les fichiers qu'un document ne prend pas (vidéo, texte, SVG) sont laissés de côté et comptés
   (« 1 fichier laissé de côté : un document prend des images et des PDF »). Type d'un fichier : le content resolver, sinon
   le type de l'intent (s'il n'est pas `x/*`), sinon le nom du fichier.
@@ -1587,7 +1590,8 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
 
 - **Bouton « Importer… »** : `LocalFilePicker.openFiles(…, PickKind.DOCUMENTS)` (filtres images et PDF de `kdialog`, `zenity`
   ou Swing), puis `MainModel.importDocument(files)` : **un nouveau document** des fichiers, dans leur ordre, **titré d'après le
-  premier fichier** (son nom sans extension), ouvert dans un onglet une fois fait. Le dialogue P4 B (un dépôt puis une
+  premier fichier** (son nom sans l'extension d'une image ou d'un PDF, `documentTitleOf` de `:shared`, comme un fichier
+  partagé au téléphone), ouvert dans un onglet une fois fait. Le dialogue P4 B (un dépôt puis une
   question) a été écarté au design : pas de question après le choix.
 - **Glisser-déposer (P4 A)** : `DocumentDropZones`, posé sur la colonne et l'éditeur de `NotesAndEditor` (`App.kt`). Les deux
   zones apparaissent dès que des fichiers entrent dans la fenêtre (`onStarted` des cibles, `MainModel.startDrag`) :

@@ -337,6 +337,44 @@ class DocumentImportEditorTest {
         }
     }
 
+    /**
+     * 21b, A14 (Q4): a file shared with its name as title (the app Files gives it); the document is
+     * titled without its extension, so that its PDF is not named "essai13-quittance.jpg.pdf".
+     */
+    @Test
+    fun aFileSharedTitlesTheDocumentWithoutItsExtension() {
+        fun share(subject: String, file: Uri): String {
+            val intent =
+                Intent(context, EditDocumentActivity::class.java)
+                    .setAction(Intent.ACTION_SEND)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_SUBJECT, subject)
+                    .putExtra(Intent.EXTRA_STREAM, file)
+            lateinit var title: String
+            ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+                idle()
+                until(scenario) { it.noteModel.shownPages.value.size == 1 }
+                scenario.onActivity {
+                    title = it.noteModel.title
+                    assertThat(
+                            it.findViewById<android.widget.EditText>(R.id.EnterTitle)
+                                .text
+                                .toString()
+                        )
+                        .isEqualTo(title)
+                }
+                runBlocking { scanner.awaitProcessed() }
+            }
+            return title
+        }
+        assertThat(share("essai13-quittance.jpg", jpeg("essai13-quittance.jpg")))
+            .isEqualTo("essai13-quittance")
+        assertThat(share("contrat-assurance.pdf", pdf("contrat-assurance.pdf", "Article 1")))
+            .isEqualTo("contrat-assurance")
+        // A subject that is no name of a file stays as it is
+        assertThat(share("Contrat v2.0", jpeg("photo.jpg"))).isEqualTo("Contrat v2.0")
+    }
+
     @Test
     fun aNewDocumentFromTheGalleryOpensThePickerAtOnce() {
         val intent =

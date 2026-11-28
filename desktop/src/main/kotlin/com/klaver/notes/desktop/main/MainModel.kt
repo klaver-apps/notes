@@ -24,6 +24,7 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
+import com.klaver.notes.shared.model.documentTitleOf
 import java.io.File
 import java.sql.SQLException
 import kotlinx.coroutines.CoroutineScope
@@ -1133,7 +1134,8 @@ class MainModel(
     fun importDocument(files: List<File>): Job {
         val importer = documentImporter
         val hidden = screen.value is Screen.HiddenNotes
-        val title = files.firstOrNull()?.nameWithoutExtension.orEmpty()
+        // As on the phone (A14 of 21b): without the extension of an image or a PDF
+        val title = files.firstOrNull()?.name?.let(::documentTitleOf).orEmpty()
         return scope.launch {
             if (importer == null || files.isEmpty()) return@launch
             _importing.update { it + 1 }
