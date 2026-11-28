@@ -47,6 +47,56 @@ private const val SAMPLES_PER_SIDE = 48
  */
 fun findPageOnPhoto(photo: Mat): Quad? {
     if (photo.empty()) return null
+    return lookedAt(photo) { small, blurred, edges, reach ->
+        val width = small.width().toDouble()
+        val height = small.height().toDouble()
+        val candidates =
+            edgeFrames(edges, width, height) + brightFrames(blurred, small, width, height)
+        val best =
+            candidates
+                .map { it to edgeSupport(it, reach) }
+                .filter { (_, support) -> support >= MIN_EDGE_SUPPORT }
+                // The outline best on edges; of two as good, the larger (the sheet, not its text)
+                .maxWithOrNull(
+                    compareBy<Pair<Quad, Double>> { (_, support) -> (support * 20).roundToInt() }
+                        .thenBy { (quad, _) -> area(quad) }
+                )
+                ?.first
+        best?.let { normalized(it, width, height) }
+    }
+}
+
+/**
+ * The part of the outline of [frame] (each point from 0 to 1) that lies on edges of [photo] (BGR,
+ * before rotation): a sheet has a border all around, a frame drawn across a page has not (A9 of
+ * sous-étape 21b: the frame of an imported image is kept only when it is sure).
+ */
+fun edgeSupportOnPhoto(photo: Mat, frame: Quad): Double {
+    if (photo.empty()) return 0.0
+    return lookedAt(photo) { small, _, _, reach ->
+        val width = small.width().toDouble()
+        val height = small.height().toDouble()
+        fun Point.scaled() = Point(x * width, y * height)
+        edgeSupport(
+            Quad(
+                frame.topLeft.scaled(),
+                frame.topRight.scaled(),
+                frame.bottomRight.scaled(),
+                frame.bottomLeft.scaled(),
+            ),
+            reach,
+        )
+    }
+}
+
+/**
+ * Runs [look] on [photo] reduced to [WORK_SIDE], with its grey blurred, its edges and its edges
+ * thickened by [EDGE_REACH].
+ */
+private fun <T> lookedAt(
+    photo: Mat,
+    look: (small: Mat, blurred: Mat, edges: Mat, reach: Mat) -> T,
+): T {
     val scale = minOf(1.0, WORK_SIDE / max(photo.width(), photo.height()))
     val small = Mat()
     Imgproc.resize(
@@ -63,37 +113,19 @@ fun findPageOnPhoto(photo: Mat): Quad? {
     val blurred = Mat()
     Imgproc.GaussianBlur(gray, blurred, Size(5.0, 5.0), 0.0)
     val edges = edgesOf(blurred)
+    val reach = Mat()
+    Imgproc.dilate(
+        edges,
+        reach,
+        Imgproc.getStructuringElement(
+            Imgproc.MORPH_RECT,
+            Size(EDGE_REACH * 2 + 1.0, EDGE_REACH * 2 + 1.0),
+        ),
+    )
     try {
-        val width = small.width().toDouble()
-        val height = small.height().toDouble()
-        val candidates =
-            edgeFrames(edges, width, height) + brightFrames(blurred, small, width, height)
-        val reach = Mat()
-        Imgproc.dilate(
-            edges,
-            reach,
-            Imgproc.getStructuringElement(
-                Imgproc.MORPH_RECT,
-                Size(EDGE_REACH * 2 + 1.0, EDGE_REACH * 2 + 1.0),
-            ),
-        )
-        val best =
-            candidates
-                .map { it to edgeSupport(it, reach) }
-                .filter { (_, support) -> support >= MIN_EDGE_SUPPORT }
-                // The outline best on edges; of two as good, the larger (the sheet, not its text)
-                .maxWithOrNull(
-                    compareBy<Pair<Quad, Double>> { (_, support) -> (support * 20).roundToInt() }
-                        .thenBy { (quad, _) -> area(quad) }
-                )
-                ?.first
-        reach.release()
-        return best?.let { normalized(it, width, height) }
+        return look(small, blurred, edges, reach)
     } finally {
-        small.release()
-        gray.release()
-        blurred.release()
-        edges.release()
+        listOf(small, gray, blurred, edges, reach).forEach(Mat::release)
     }
 }
 

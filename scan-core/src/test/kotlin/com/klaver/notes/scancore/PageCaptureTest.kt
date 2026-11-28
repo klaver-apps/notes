@@ -4,11 +4,15 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import org.assertj.core.api.Assertions.assertThat
 import org.fairscan.imageprocessing.ImageEncoding
+import org.fairscan.imageprocessing.Mode
 import org.fairscan.imageprocessing.decodeJpegOrPng
 import org.fairscan.imageprocessing.encodeJpeg
 import org.junit.BeforeClass
 import org.junit.Test
+import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.Point
+import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 
 /**
@@ -53,6 +57,96 @@ class PageCaptureTest {
         val image = decodeJpegOrPng(page.page.bytes)
         assertThat(image.width()).isEqualTo(PHOTO_HEIGHT)
         assertThat(image.height()).isEqualTo(PHOTO_WIDTH)
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // An imported image (A9 of sous-étape 21b, Q1 answered): its frame kept only when it is sure,
+    // sharp and clearly smaller than the image, else the whole image
+    // ---------------------------------------------------------------------------------------
+
+    /** A page that fills the image, without a border: text from top to bottom. */
+    private fun pageFillingTheImage(): Mat {
+        val image = Mat(PHOTO_HEIGHT, PHOTO_WIDTH, CvType.CV_8UC3, Scalar(245.0, 245.0, 245.0))
+        for (line in 0 until 24) {
+            val y = PHOTO_HEIGHT * (0.08 + line * 0.035)
+            Imgproc.line(
+                image,
+                Point(PHOTO_WIDTH * 0.06, y),
+                Point(PHOTO_WIDTH * 0.9, y),
+                Scalar(30.0, 30.0, 30.0),
+                3,
+            )
+        }
+        return image
+    }
+
+    /** What the segmentation gave on such an image: the block of text, unsure, the margins half. */
+    private val textBlock =
+        listOf(Point(0.12, 0.1), Point(0.86, 0.12), Point(0.85, 0.9), Point(0.1, 0.88))
+
+    @Test
+    fun anImportedPageWithoutASureFrameIsTheWholeImage() {
+        val mask = ProbabilityTestMask(textBlock, inside = 0.7, outside = 0.4)
+
+        val page =
+            processCapture(pageFillingTheImage(), mask, rotationDegrees = 0, mode = Mode.IMPORT)
+
+        assertThat(page.quad).isNull()
+        val image = decodeJpegOrPng(page.page.bytes)
+        assertThat(image.width()).isEqualTo(PHOTO_WIDTH)
+        assertThat(image.height()).isEqualTo(PHOTO_HEIGHT)
+    }
+
+    /**
+     * What the segmentation of the phone gave on a page alone (`seite-deutsch.jpg` of 21b): a part
+     * of the page, sure of itself (0.92 in it, 0.004 out of it, 17 % of the image), its outline
+     * drawn across the paper and the text (22 % on edges, against 84 and 91 % for photos of a sheet
+     * on a table).
+     */
+    @Test
+    fun anImportedPageWhoseSureFrameHasNoBorderIsTheWholeImage() {
+        val part = listOf(Point(0.09, 0.1), Point(0.73, 0.1), Point(0.47, 0.46), Point(0.06, 0.35))
+        val mask = ProbabilityTestMask(part, inside = 0.92, outside = 0.004)
+
+        val page =
+            processCapture(pageFillingTheImage(), mask, rotationDegrees = 0, mode = Mode.IMPORT)
+
+        assertThat(page.quad).isNull()
+    }
+
+    @Test
+    fun anImportedPageWhoseFrameIsAlmostTheWholeImageIsTheWholeImage() {
+        val almostAll =
+            listOf(Point(0.02, 0.02), Point(0.98, 0.03), Point(0.97, 0.98), Point(0.03, 0.97))
+        val mask = ProbabilityTestMask(almostAll, inside = 0.99, outside = 0.01)
+
+        val page = processCapture(sheetPhoto(), mask, rotationDegrees = 0, mode = Mode.IMPORT)
+
+        assertThat(page.quad).isNull()
+    }
+
+    @Test
+    fun anImportedPhotoOfASheetKeepsItsSureFrame() {
+        val mask = ProbabilityTestMask(SHEET, inside = 0.98, outside = 0.02)
+
+        val page = processCapture(sheetPhoto(), mask, rotationDegrees = 0, mode = Mode.IMPORT)
+
+        val quad = requireNotNull(page.quad)
+        listOf(quad.topLeft, quad.topRight, quad.bottomRight, quad.bottomLeft).zip(SHEET).forEach {
+            (point, expected) ->
+            assertThat(abs(point.x - expected.x)).isLessThan(0.03)
+            assertThat(abs(point.y - expected.y)).isLessThan(0.03)
+        }
+    }
+
+    @Test
+    fun aPhotoOfTheCameraKeepsItsFrameAsBefore() {
+        // The camera: the frame found on the same unsure mask is kept (the user frames the sheet)
+        val mask = ProbabilityTestMask(textBlock, inside = 0.7, outside = 0.4)
+
+        val page = processCapture(pageFillingTheImage(), mask, rotationDegrees = 0)
+
+        assertThat(page.quad).isNotNull()
     }
 
     @Test

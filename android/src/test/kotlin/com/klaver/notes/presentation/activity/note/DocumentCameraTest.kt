@@ -162,7 +162,7 @@ class DocumentCameraTest {
             DocumentScanner(
                 appContext,
                 databaseFlow,
-                { original, settings ->
+                { original, settings, _ ->
                     gate.await()
                     ProcessedCapture(original, "jpg", settings)
                 },

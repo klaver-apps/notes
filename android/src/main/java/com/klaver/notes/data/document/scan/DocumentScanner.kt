@@ -309,7 +309,10 @@ class DocumentScanner(
                     original =
                         NoteFile(
                             name,
-                            image.name.orEmpty(),
+                            // Never empty: it tells an image imported from a photo of the
+                            // camera (its frame kept only when it is sure, A9 of 21b)
+                            image.name?.takeIf { it.isNotBlank() }
+                                ?: "image.${name.substringAfterLast('.')}",
                             if (kept) type else MIME_JPEG,
                         ),
                     settings =
@@ -644,7 +647,9 @@ class DocumentScanner(
                     ?.takeIf { it.isFile }
                     ?.readBytes()
             } ?: throw IOException("The photo of the page is missing")
-        val result = processor.process(original, page.settings!!)
+        // An image imported has the name of its file; a photo of the camera has none
+        val imported = page.original!!.originalName.isNotEmpty()
+        val result = processor.process(original, page.settings!!, imported)
         withContext(Dispatchers.IO) {
             files.withLock {
                 val name = "${UUID.randomUUID()}.${result.extension}"

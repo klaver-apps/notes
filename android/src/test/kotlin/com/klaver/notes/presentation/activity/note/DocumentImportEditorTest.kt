@@ -123,7 +123,7 @@ class DocumentImportEditorTest {
             DocumentScanner(
                 appContext,
                 databaseFlow,
-                { original, settings -> ProcessedCapture(original, "jpg", settings) },
+                { original, settings, _ -> ProcessedCapture(original, "jpg", settings) },
                 ScanJournal(journal),
                 pdfReader = PdfBoxReader(appContext),
             )

@@ -46,3 +46,34 @@ class SheetMask(override val width: Int = 256, override val height: Int = 256) :
         return mat
     }
 }
+
+/**
+ * A mask of the segmentation with its probabilities: [inside] in the frame [corners] (from 0 to 1),
+ * [outside] elsewhere.
+ */
+class ProbabilityTestMask(
+    private val corners: List<Point>,
+    private val inside: Double,
+    private val outside: Double,
+    override val width: Int = 256,
+    override val height: Int = 256,
+) : ProbabilityMask {
+    override fun probabilities(): Mat {
+        val mat = Mat(height, width, CvType.CV_32FC1, Scalar(outside))
+        val points = corners.map { Point(it.x * width, it.y * height) }
+        Imgproc.fillConvexPoly(mat, MatOfPoint(*points.toTypedArray()), Scalar(inside))
+        return mat
+    }
+
+    /** As the segmentation of the phone: page where the probability is at least 0.5. */
+    override fun toMat(): Mat {
+        val probabilities = probabilities()
+        val mask = Mat()
+        Imgproc.threshold(probabilities, mask, 0.5, 255.0, Imgproc.THRESH_BINARY)
+        probabilities.release()
+        val bytes = Mat()
+        mask.convertTo(bytes, CvType.CV_8UC1)
+        mask.release()
+        return bytes
+    }
+}

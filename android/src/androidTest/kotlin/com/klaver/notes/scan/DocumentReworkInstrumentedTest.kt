@@ -71,7 +71,7 @@ class DocumentReworkInstrumentedTest {
         val processor = OpenCvCaptureProcessor(segmentation)
         val reworker = OpenCvPageReworker(segmentation)
         val photo = reference("fairscan-img01.jpg")
-        val captured = processor.process(photo, PageSettings(rotation = 0))
+        val captured = processor.process(photo, PageSettings(rotation = 0), imported = false)
         val made = decode(captured.bytes)
 
         // The settings of the camera: the same page

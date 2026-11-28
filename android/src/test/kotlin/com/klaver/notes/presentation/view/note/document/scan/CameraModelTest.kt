@@ -70,7 +70,7 @@ class CameraModelTest {
         DocumentScanner(
             context,
             NotesDatabase.getDatabase(context),
-            { original, settings -> ProcessedCapture(original, "jpg", settings) },
+            { original, settings, _ -> ProcessedCapture(original, "jpg", settings) },
             ScanJournal(journal),
         )
 

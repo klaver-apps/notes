@@ -50,13 +50,19 @@ fun interface FrameAnalyzer {
 /** A photo processed: the file of the page and the settings that made it from the photo. */
 class ProcessedCapture(val bytes: ByteArray, val extension: String, val settings: PageSettings)
 
-/** Makes the page of a photo of the camera. */
+/** Makes the page of a photo of the camera, or of an image imported. */
 fun interface CaptureProcessor {
     /**
      * The page of the photo [original] (the bytes of its file), whose [settings] say the rotation,
-     * the size and the optical measures of the shot. Long: never on the main thread.
+     * the size and the optical measures of the shot; [imported]: an image of the gallery or shared
+     * to the app, whose frame is kept only when it is sure (A9 of 21b). Long: never on the main
+     * thread.
      */
-    suspend fun process(original: ByteArray, settings: PageSettings): ProcessedCapture
+    suspend fun process(
+        original: ByteArray,
+        settings: PageSettings,
+        imported: Boolean,
+    ): ProcessedCapture
 }
 
 /**
@@ -102,7 +108,11 @@ class OpenCvFrameAnalyzer(private val segmenter: PageSegmenter) : FrameAnalyzer 
  * copy, the page found, straightened, enhanced and turned, in high quality (D31).
  */
 class OpenCvCaptureProcessor(private val segmenter: PageSegmenter) : CaptureProcessor {
-    override suspend fun process(original: ByteArray, settings: PageSettings): ProcessedCapture {
+    override suspend fun process(
+        original: ByteArray,
+        settings: PageSettings,
+        imported: Boolean,
+    ): ProcessedCapture {
         ScanNatives.load()
         val photo = decodeOriginal(original)
         try {
@@ -114,6 +124,7 @@ class OpenCvCaptureProcessor(private val segmenter: PageSegmenter) : CaptureProc
                     settings.rotation,
                     ScanQuality.HIGH,
                     settings.opticalMeasures(),
+                    if (imported) Mode.IMPORT else Mode.CAPTURE,
                 )
             return ProcessedCapture(
                 captured.page.bytes,
