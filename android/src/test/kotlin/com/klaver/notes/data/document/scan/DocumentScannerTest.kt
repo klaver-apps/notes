@@ -94,7 +94,7 @@ class DocumentScannerTest {
     private var gate: CompletableDeferred<Unit>? = null
     private var failing = false
 
-    private val processor = CaptureProcessor { original, settings ->
+    private val processor = CaptureProcessor { original, settings, _ ->
         gate?.await()
         if (failing) throw IOException("Not an image")
         processed += settings

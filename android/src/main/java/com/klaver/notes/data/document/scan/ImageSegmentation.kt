@@ -24,6 +24,7 @@ import android.graphics.Bitmap.createBitmap
 import android.graphics.Color
 import android.os.SystemClock
 import android.util.Log
+import com.klaver.notes.scancore.ProbabilityMask
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.sync.Mutex
@@ -111,8 +112,11 @@ class ImageSegmentationService(private val context: Context) : PageSegmenter {
         private val probmap: FloatArray,
         override val width: Int,
         override val height: Int,
-    ) : Mask {
+    ) : ProbabilityMask {
         fun get(x: Int, y: Int): Float = probmap[y * width + x]
+
+        override fun probabilities(): Mat =
+            Mat(height, width, CvType.CV_32FC1).also { it.put(0, 0, probmap) }
 
         fun toBinaryMask(): Bitmap {
             val bmp = createBitmap(width, height, Bitmap.Config.ARGB_8888)

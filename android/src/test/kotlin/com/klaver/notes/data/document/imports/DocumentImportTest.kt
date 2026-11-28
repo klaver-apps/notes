@@ -11,6 +11,7 @@ import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.document.scan.CaptureProcessor
+import com.klaver.notes.data.document.scan.CapturedPhoto
 import com.klaver.notes.data.document.scan.DocumentScanner
 import com.klaver.notes.data.document.scan.ProcessedCapture
 import com.klaver.notes.data.document.scan.ScanJournal
@@ -88,8 +89,12 @@ class DocumentImportTest {
     private val processed: MutableList<ByteArray> =
         java.util.Collections.synchronizedList(ArrayList())
 
-    private val processor = CaptureProcessor { original, settings ->
+    /** Whether each photo given to the processing was an image imported. */
+    private val imported: MutableList<Boolean> = java.util.Collections.synchronizedList(ArrayList())
+
+    private val processor = CaptureProcessor { original, settings, isImported ->
         processed += original
+        imported += isImported
         ProcessedCapture(original.reversedArray(), "jpg", settings)
     }
 
@@ -430,6 +435,37 @@ class DocumentImportTest {
         runBlocking { withTimeout(10_000) { scanner.processing.first { it.isEmpty() } } }
         assertThat(pagesOf(id).all { it.processed != null }).isTrue()
         assertThat(processed).hasSize(2)
+    }
+
+    /**
+     * A9 of 21b: an image imported keeps the frame found on it only when it is sure (`Mode.IMPORT`
+     * of `processCapture`), a photo of the camera keeps it as before. Told to the processing, even
+     * for an image whose name is not known.
+     */
+    @Test
+    fun anImageImportedIsProcessedAsAnImportAndAPhotoOfTheCameraAsAPhoto() {
+        val id = document()
+        val scanner = scanner()
+
+        runBlocking {
+            scanner.addImages(
+                id,
+                listOf(
+                    importFile(jpeg("IMG_3.jpg"), ImportKind.IMAGE, "image/jpeg"),
+                    importFile(jpeg("other.jpg"), ImportKind.IMAGE, "image/jpeg", name = null),
+                ),
+            )
+            withTimeout(10_000) { scanner.processing.first { it.isEmpty() } }
+        }
+        assertThat(imported).containsExactly(true, true)
+        assertThat(pagesOf(id).map { it.original!!.originalName })
+            .containsExactly("IMG_3.jpg", "image.jpg")
+
+        runBlocking {
+            scanner.addCapture(id, CapturedPhoto(jpeg("camera.jpg").readBytes(), 90))
+            withTimeout(10_000) { scanner.processing.first { it.isEmpty() } }
+        }
+        assertThat(imported).containsExactly(true, true, false)
     }
 
     @Test

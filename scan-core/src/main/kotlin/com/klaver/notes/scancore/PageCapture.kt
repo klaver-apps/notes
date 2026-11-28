@@ -93,6 +93,8 @@ fun decodeOriginal(bytes: ByteArray): Mat {
  * 90, 180, 270, clockwise). Without a frame, the page is the whole photo, only reduced and turned.
  *
  * @param quality [ScanQuality.HIGH] for the page kept in a document (D31)
+ * @param mode [Mode.IMPORT] for an image imported (of the gallery, shared to the app): its frame is
+ *   kept only when it is sure ([importedPageQuad]), else the page is the whole image
  */
 fun processCapture(
     original: Mat,
@@ -100,10 +102,14 @@ fun processCapture(
     rotationDegrees: Int,
     quality: ScanQuality = ScanQuality.HIGH,
     opticalMeasures: OpticalMeasures? = null,
+    mode: Mode = Mode.CAPTURE,
 ): CapturedPage {
     val width = original.width()
     val height = original.height()
-    val quadInMask = mask?.let { detectDocumentQuad(it, ImageSize(width, height), Mode.CAPTURE) }
+    val quadInMask = mask?.let {
+        if (mode == Mode.IMPORT) importedPageQuad(it, original)
+        else detectDocumentQuad(it, ImageSize(width, height), Mode.CAPTURE)
+    }
     if (mask == null || quadInMask == null) {
         // No document detected
         val resized = resizeForMaxPixels(original, quality.maxPixels(ColorMode.COLOR).toDouble())

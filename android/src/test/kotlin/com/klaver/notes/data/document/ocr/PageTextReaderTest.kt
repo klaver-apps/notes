@@ -441,7 +441,7 @@ class PageTextReaderTest {
     fun aPageIsReadAfterTheScanProcessedIt() {
         val id = document()
         val gate = CompletableDeferred<Unit>()
-        val processor = CaptureProcessor { original, settings ->
+        val processor = CaptureProcessor { original, settings, _ ->
             gate.await()
             ProcessedCapture(original.reversedArray(), "jpg", settings)
         }

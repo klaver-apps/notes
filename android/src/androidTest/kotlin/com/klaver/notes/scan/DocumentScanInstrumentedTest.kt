@@ -69,7 +69,7 @@ class DocumentScanInstrumentedTest {
             val photo = reference(name)
             val start = SystemClock.uptimeMillis()
 
-            val result = processor.process(photo, PageSettings(rotation = 0))
+            val result = processor.process(photo, PageSettings(rotation = 0), imported = false)
 
             Log.i(TAG, "$name processed in ${SystemClock.uptimeMillis() - start} ms")
             val quad = result.settings.quad
