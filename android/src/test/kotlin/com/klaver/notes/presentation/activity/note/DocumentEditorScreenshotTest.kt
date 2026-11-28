@@ -258,6 +258,36 @@ class DocumentEditorScreenshotTest {
     @Test @Config(qualifiers = "+night") fun pageOpenDark() = pageOpen("07_page_open_dark")
 
     /**
+     * A2 of 21b: the search of the bar in the text read from the pages, unfolded, its first result
+     * selected (the second one lighter).
+     */
+    private fun searchInPages(name: String) =
+        open(lease()) { scenario ->
+            scenario.onActivity { activity ->
+                activity.startSearch()
+                activity
+                    .findViewById<android.widget.EditText>(com.klaver.notes.R.id.EnterSearchKeyword)
+                    .setText("bail")
+            }
+            idle()
+            scenario.onActivity { it.hideKeyboardForCapture() }
+            idle()
+            idle()
+            onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
+        }
+
+    private fun EditDocumentActivity.hideKeyboardForCapture() {
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .hideSoftInputFromWindow(window.decorView.windowToken, 0)
+    }
+
+    @Test fun searchInPagesLight() = searchInPages("10_search_in_pages_light")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun searchInPagesDark() = searchInPages("11_search_in_pages_dark")
+
+    /**
      * A1 of 21b: a page opened and zoomed (a double touch) covered the title and the arrow of the
      * bar above it: it stays in its place, under the bar.
      */

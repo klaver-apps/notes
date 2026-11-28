@@ -34,6 +34,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,6 +52,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -60,6 +63,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +84,7 @@ import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextFile
 import java.io.File
 import java.io.IOException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
@@ -620,6 +627,10 @@ private fun AddPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * "Text read from the pages", folded under the text of the document (design M5 B): the number of
  * pages read and their languages; unfolded, the text of each page, read-only and copyable (Q4).
  * Nothing when no page has a text.
+ *
+ * The [search] of the bar of the editor highlights its occurrences in [highlight] (the one selected
+ * in full, the others lightly, as in the text of the document); [onSelectedShown] gets the top of
+ * the line of the one selected in this section, to scroll to it (A2 of sous-étape 21b).
  */
 @Composable
 fun RecognizedTextSection(
@@ -629,8 +640,15 @@ fun RecognizedTextSection(
     onToggle: () -> Unit,
     ink: DocumentInk,
     modifier: Modifier = Modifier,
+    search: PageTextSearch? = null,
+    highlight: Color = Color.Unspecified,
+    onSelectedShown: (top: Int) -> Unit = {},
 ) {
     val read = remember(pages, texts) { pages.recognizedTexts(texts) }
+    val occurrences =
+        remember(read, search?.query) {
+            search?.query?.takeIf { it.isNotEmpty() }?.let { read.occurrencesOf(it) }
+        }
     if (read.isEmpty()) return
     val languages = remember(pages, texts) { pages.recognizedLanguages(texts) }
     val onlyPdf = read.all { it.origin == com.klaver.notes.shared.model.PageTextOrigin.PDF }
@@ -690,7 +708,12 @@ fun RecognizedTextSection(
                         ),
                     verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
                 ) {
-                    read.forEach { page ->
+                    var before = 0
+                    read.forEachIndexed { index, page ->
+                        val found = occurrences?.getOrNull(index).orEmpty()
+                        val selected =
+                            search?.selected?.minus(before)?.takeIf { it in found.indices }
+                        before += found.size
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 stringResource(R.string.page_number, page.number),
@@ -698,14 +721,61 @@ fun RecognizedTextSection(
                                 fontWeight = FontWeight.SemiBold,
                                 color = ink.inkSecondary,
                             )
-                            Text(
+                            FoundText(
                                 page.text,
-                                style = ArdoiseTheme.textStyles.body,
-                                color = ink.ink,
+                                found,
+                                selected,
+                                highlight,
+                                ink.ink,
+                                onSelectedShown,
                             )
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The text read from a page, its occurrences [found] of the search highlighted ([selected] in
+ * full); the top of the line of the one selected, in the root of the composition, given to
+ * [onSelectedShown].
+ */
+@Composable
+private fun FoundText(
+    text: String,
+    found: List<Pair<Int, Int>>,
+    selected: Int?,
+    highlight: Color,
+    color: Color,
+    onSelectedShown: (top: Int) -> Unit,
+) {
+    val shown =
+        remember(text, found, selected, highlight) {
+            buildAnnotatedString {
+                append(text)
+                found.forEachIndexed { index, (start, end) ->
+                    val background =
+                        if (index == selected) highlight else highlight.copy(alpha = 0.1f)
+                    addStyle(SpanStyle(background = background), start, end)
+                }
+            }
+        }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var top by remember { mutableFloatStateOf(0f) }
+    Text(
+        shown,
+        style = ArdoiseTheme.textStyles.body,
+        color = color,
+        onTextLayout = { layout = it },
+        modifier = Modifier.onGloballyPositioned { top = it.positionInRoot().y },
+    )
+    val start = selected?.let { found[it].first }
+    if (start != null) {
+        LaunchedEffect(start, layout, top) {
+            layout?.let {
+                onSelectedShown((top + it.getLineTop(it.getLineForOffset(start))).roundToInt())
             }
         }
     }

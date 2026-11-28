@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
@@ -75,6 +76,7 @@ import com.klaver.notes.presentation.view.note.document.DocumentPageViewer
 import com.klaver.notes.presentation.view.note.document.DocumentPagesHeader
 import com.klaver.notes.presentation.view.note.document.ExportAction
 import com.klaver.notes.presentation.view.note.document.PageImages
+import com.klaver.notes.presentation.view.note.document.PageTextSearch
 import com.klaver.notes.presentation.view.note.document.PageViewerActions
 import com.klaver.notes.presentation.view.note.document.PageWork
 import com.klaver.notes.presentation.view.note.document.RecognizedTextSection
@@ -84,6 +86,7 @@ import com.klaver.notes.presentation.view.note.document.crop.PageCropScreen
 import com.klaver.notes.presentation.view.note.document.decodePage
 import com.klaver.notes.presentation.view.note.document.documentInk
 import com.klaver.notes.presentation.view.note.document.firstPageNumbers
+import com.klaver.notes.presentation.view.note.document.occurrencesOf
 import com.klaver.notes.presentation.view.note.document.recognizedTexts
 import com.klaver.notes.presentation.view.note.document.scan.CameraModel
 import com.klaver.notes.presentation.view.note.document.scan.DocumentCamera
@@ -110,6 +113,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -152,8 +156,8 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     /**
      * The words of the search that opened the document (a result of the search of the app): the
-     * text read from the pages is unfolded when they are there, the search in the editor only looks
-     * in the text of the document.
+     * text read from the pages is unfolded when they are there, once read (the search of the bar
+     * looks in it too, A2 of 21b).
      */
     private var searchedWords: String? = null
 
@@ -165,7 +169,78 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     internal val openedPage: StateFlow<String?>
         field = MutableStateFlow<String?>(null)
 
-    private val recognizedTextUnfolded = MutableStateFlow(false)
+    internal val recognizedTextUnfolded = MutableStateFlow(false)
+
+    /** The search of the bar in the text read from the pages, `null` without search (A2 of 21b). */
+    internal val pageTextSearch: StateFlow<PageTextSearch?>
+        field = MutableStateFlow<PageTextSearch?>(null)
+
+    /** The results of the search in the text of the document, before those of the pages. */
+    private var bodyResults = 0
+
+    private lateinit var recognizedTextView: View
+
+    /**
+     * The search of the bar looks in the text of the document, then in the text read from its pages
+     * (A2 of sous-étape 21b, Q3), unfolded when the words are there.
+     */
+    override suspend fun highlightSearchResults(search: String): Int {
+        bodyResults = super.highlightSearchResults(search)
+        if (search.isEmpty()) {
+            recognizedTextScroll = null
+            pageTextSearch.value = null
+            return bodyResults
+        }
+        val read = noteModel.shownPages.value.recognizedTexts(pageTexts.value)
+        val inPages =
+            withContext(Dispatchers.Default) { read.occurrencesOf(search).sumOf { it.size } }
+        if (inPages > 0) recognizedTextUnfolded.value = true
+        pageTextSearch.value = PageTextSearch(search)
+        return bodyResults + inPages
+    }
+
+    override fun selectSearchResult(resultPos: Int) {
+        recognizedTextScroll = null
+        val inPages = resultPos - bodyResults
+        if (resultPos < 0 || inPages < 0) {
+            super.selectSearchResult(resultPos)
+            pageTextSearch.update { it?.copy(selected = null) }
+            return
+        }
+        super.selectSearchResult(-1)
+        // Folded again by hand meanwhile: unfolded to show it
+        recognizedTextUnfolded.value = true
+        pageTextSearch.update { it?.copy(selected = inPages) }
+    }
+
+    /**
+     * Where the editor scrolls to show the result selected in the text read from the pages, kept
+     * while the section unfolds (its size grows, the editor can't scroll that far yet).
+     */
+    private var recognizedTextScroll: Int? = null
+
+    /**
+     * Scrolls the editor to [top], a line of the text read from the pages (in its view), a third of
+     * the screen below the top.
+     */
+    private fun scrollToRecognizedText(top: Int) {
+        var y = top
+        var view: View = recognizedTextView
+        while (true) {
+            y += view.top
+            val parent = view.parent as? View ?: break
+            if (parent === binding.ScrollView) break
+            view = parent
+        }
+        recognizedTextScroll = (y - binding.ScrollView.height / 3).coerceAtLeast(0)
+        applyRecognizedTextScroll()
+    }
+
+    private fun applyRecognizedTextScroll() {
+        val target = recognizedTextScroll ?: return
+        binding.ScrollView.scrollTo(0, target)
+        if (binding.ScrollView.scrollY >= target) recognizedTextScroll = null
+    }
 
     /** The ink of the note on its color, `null` for a note without color (Ardoise). */
     private val noteInk = MutableStateFlow<Color?>(null)
@@ -950,6 +1025,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                     }
                     .toMap()
         pageTexts.value = known.filterKeys { it in names } + read
+        if (read.isNotEmpty() && isInSearchMode()) updateSearchResults(search.query)
         searchedWords?.let { words ->
             if (pages.recognizedTexts(pageTexts.value).any { it.text.contains(words, true) }) {
                 recognizedTextUnfolded.value = true
@@ -969,8 +1045,16 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             0,
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
         )
+        recognizedTextView =
+            composeView { RecognizedText() }
+                .apply {
+                    // Unfolded by the search: scrolled to its result as it grows
+                    addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                        if (bottom - top != oldBottom - oldTop) applyRecognizedTextScroll()
+                    }
+                }
         binding.ContentLayout.addView(
-            composeView { RecognizedText() },
+            recognizedTextView,
             binding.ContentLayout.indexOfChild(binding.EnterBody) + 1,
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
         )
@@ -1086,12 +1170,16 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         val texts by pageTexts.collectAsState()
         val unfolded by recognizedTextUnfolded.collectAsState()
         val ink by noteInk.collectAsState()
+        val search by pageTextSearch.collectAsState()
         RecognizedTextSection(
             pages = pages,
             texts = texts,
             expanded = unfolded,
             onToggle = { recognizedTextUnfolded.value = !unfolded },
             ink = documentInk(ink),
+            search = search,
+            highlight = Color(binding.EnterBody.highlightColor),
+            onSelectedShown = ::scrollToRecognizedText,
         )
     }
 
