@@ -1,0 +1,4 @@
+This software is based in part on the work of the Independent JPEG Group.
+
+libjpeg 9f: copyright (C) 1991-2024, Thomas G. Lane, Guido Vollbeding.
+All Rights Reserved except as specified in the license below.

@@ -690,10 +690,17 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /** Couleurs : Réglages › Apparence de Commons, comme dans les autres apps Klaver. */
+    /**
+     * Couleurs : Réglages › Apparence de Commons, comme dans les autres apps Klaver ; et « Crédits
+     * et licences », un écran de Commons aussi.
+     */
     private fun setupAppearance(binding: FragmentSettingsBinding) {
         binding.AppearanceHolder.setOnClickListener {
             (activity as? BaseSimpleActivity)?.startCustomizationActivity()
+        }
+        // Crédits et licences : l'écran de Commons, rempli par NotesApplication (notesCredits)
+        binding.CreditsHolder.setOnClickListener {
+            (activity as? BaseSimpleActivity)?.startCreditsActivity()
         }
     }
 

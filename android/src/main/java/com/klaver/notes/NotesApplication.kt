@@ -17,6 +17,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import com.klaver.commons.KlaverApp
+import com.klaver.commons.credits.CreditsInfo
+import com.klaver.commons.credits.CreditsProvider
 import com.klaver.notes.NotesApplication.Companion.AUTO_REMOVE_DELETED_NOTES
 import com.klaver.notes.NotesApplication.Companion.TAG
 import com.klaver.notes.data.NotesDatabase
@@ -26,6 +28,7 @@ import com.klaver.notes.data.sync.AttachmentHashes
 import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.tellForgottenBy
 import com.klaver.notes.di.appModules
+import com.klaver.notes.presentation.activity.main.fragment.settings.notesCredits
 import com.klaver.notes.presentation.activity.note.EditTextPlainActivity
 import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.viewmodel.preference.BiometricLock
@@ -66,7 +69,7 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 
-class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
+class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks, CreditsProvider {
 
     private val applicationScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private lateinit var preferences: NotesPreferences
@@ -82,6 +85,9 @@ class NotesApplication : KlaverApp(), Application.ActivityLifecycleCallbacks {
 
     /** The reading of the text of the pages of the documents, in the process of the app only. */
     private var pageTextReader: PageTextReader? = null
+
+    /** The screen "Credits and licenses" of Commons (Settings, sous-étape 20b). */
+    override fun credits(context: Context): CreditsInfo = notesCredits(context)
 
     override fun onCreate() {
         super.onCreate()

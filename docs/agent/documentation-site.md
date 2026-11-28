@@ -5,8 +5,8 @@
 Site Docusaurus dans `documentation/` (en anglais) : guide de l'app Android, et de l'app Linux dans `docs/linux-app/`
 (installation, appairage et synchro, utilisation, notes masquées, sauvegardes, rappels, dépannage). Les documents ont leur page,
 `docs/features/documents.mdx` (scan, import, partage, texte reconnu, export, PC, synchro, sauvegardes, réseau, crédits de
-FairScan), et une section dans les pages du PC et des sauvegardes. `README.md`, `CONTRIBUTORS.md` (crédits et licences des
-composants des documents) et `Privacy-Policy.md` à la racine. Node par nvm (`~/.nvm`).
+FairScan), et une section dans les pages du PC et des sauvegardes. `README.md`, `CONTRIBUTORS.md` (crédits ; son tableau
+« Components » est écrit depuis `Credits` de `:shared` par `CreditsTest`, ne pas le changer à la main) et `Privacy-Policy.md` à la racine. Node par nvm (`~/.nvm`).
 
 `README.md` (en anglais) présente le produit sans technique ; téléchargement par les Releases du dépôt (liens relatifs
 `../../releases/latest`), pas de store ni de F-Droid. Ses images sont des références Roborazzi sur des notes d'exemple en

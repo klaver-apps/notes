@@ -1,0 +1,2 @@
+Copyright (c) 2015, Atlassian Pty Ltd
+All rights reserved.

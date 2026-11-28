@@ -40,6 +40,9 @@ enum class SettingsSlot {
 
     /** Settings: export, import, reset. */
     SETTINGS,
+
+    /** Credits and licenses, at the end (sous-étape 20b of `feat/document-scanning`). */
+    CREDITS,
 }
 
 /**

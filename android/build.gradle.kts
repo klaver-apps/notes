@@ -9,6 +9,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.apache.commons.configuration2.PropertiesConfiguration
 import org.apache.commons.configuration2.io.FileHandler
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 plugins {
     alias(commonsLibs.plugins.android)
@@ -181,6 +182,8 @@ android {
             // 9 Mo, voir docs/agent/documents-scan.md, sous-étape 10) : la suite dépassait le tas
             // de 512 Mo par défaut de Gradle
             it.maxHeapSize = "1g"
+            // The modules of the APK, for CreditsModulesTest (each one is in the credits)
+            it.jvmArgumentProviders.add(runtimeModules("debugRuntimeClasspath"))
             it.jvmArgs(
                 "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
                 "--add-opens=java.base/java.io=ALL-UNNAMED",
@@ -366,6 +369,66 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(
             downloadScanAssets,
             DownloadVerifiedFilesTask::outputDirectory,
+        )
+    }
+}
+
+/**
+ * `-Dnotes.runtimeModules=group:artifact,…`: the Maven modules of the [configuration] (the APK),
+ * read when the tests start. CreditsModulesTest checks that the credits of `:shared` cover them.
+ */
+fun runtimeModules(configuration: String) = CommandLineArgumentProvider {
+    val modules =
+        configurations
+            .getByName(configuration)
+            .incoming
+            .resolutionResult
+            .allComponents
+            .mapNotNull { it.id as? ModuleComponentIdentifier }
+            .map { "${it.group}:${it.module}" }
+            .distinct()
+            .sorted()
+    listOf("-Dnotes.runtimeModules=" + modules.joinToString(","))
+}
+
+/**
+ * The texts of the screen "Credits and licenses" (sous-étape 20b of feat/document-scanning), in the
+ * assets under `credits/`: the licenses and notices of `shared/credits/`, the GPL v3 from the
+ * `LICENSE.md` of the repository. The same texts as the Linux app (desktop/build.gradle.kts).
+ */
+abstract class CreditTextsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val texts: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val appLicense: RegularFileProperty
+
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val output = outputDirectory.get().asFile
+        output.deleteRecursively()
+        val credits = File(output, "credits")
+        texts.get().asFile.copyRecursively(credits)
+        appLicense.get().asFile.copyTo(File(credits, "licenses/GPL-3.0.txt"))
+    }
+}
+
+val creditTexts =
+    tasks.register<CreditTextsTask>("creditTexts") {
+        texts.set(rootProject.layout.projectDirectory.dir("shared/credits"))
+        appLicense.set(rootProject.layout.projectDirectory.file("LICENSE.md"))
+        outputDirectory.set(layout.buildDirectory.dir("generated/creditTexts"))
+    }
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            creditTexts,
+            CreditTextsTask::outputDirectory,
         )
     }
 }

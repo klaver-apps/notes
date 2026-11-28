@@ -76,12 +76,95 @@ Aucune pendant la sous-étape. Plus tard, avant de publier : remplir l'URL du d�
 
 ## Notes du sous-agent
 
-<!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
+**État** : fait. Les deux apps ont l'écran « Crédits et licences », ouvert par une ligne à la fin des réglages, avec tout le
+contenu de la tâche 2, tiré d'une seule source.
+
+**Source unique (tâche 1)** :
+
+- `shared/src/commonMain/kotlin/com/klaver/notes/shared/credits/Credits.kt` : 59 composants (`CreditedComponent` : nom,
+  auteur, adresse, licences `CreditLicense`, apps `CreditApp`, modules Maven couverts, avis), la licence de Notes et
+  `SOURCE_URL` (vide).
+- Textes : `shared/credits/licenses/` (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, OFL-1.1, GPL-2.0 avec exception
+  Classpath, libpng-2.0, IJG, CC0-1.0) et `shared/credits/notices/` (23 fichiers : NOTICE des artefacts, fichiers de licence
+  des projets avec leurs lignes de copyright). La GPL v3 est `LICENSE.md`, copiée par les builds (tâches `creditTexts`
+  d'Android, assets, et du PC, ressources, sous `credits/`).
+- Provenance des textes : `/usr/share/common-licenses` (Apache-2.0, CC0-1.0, OFL-1.1), JBR d'Android Studio
+  (`legal/java.base/LICENSE`), artefacts du cache Gradle (`unzip -p`, NOTICE de PDFBox, Commons Logging, Joda-Time, Jackson,
+  Jakarta Inject, LICENSE.zentus de sqlite-jdbc, texte MIT de jsoup, BSD-2 de commonmark, LICENSE de LiteRT pour la partie
+  Caffe, LICENSES de vinnie), `curl` des fichiers officiels (SPDX pour BSD-3, IJG, libpng-2.0 ; NOTICE de PdfBox-Android ;
+  COPYRIGHT d'OpenCV ; LICENSE de Glide, zstd-jni et Zstandard, ez-vcard, SQLite3MultipleCiphers, Leptonica, Skia, OFL de
+  Figtree, licence de SQLCipher). Trois avis courts écrits à la main : Tesseract4Android (une ligne de son README), libjpeg
+  (la phrase exigée par l'IJG et la ligne de copyright de la 9f), JBR (où sont les licences du runtime dans le paquet).
+- `CONTRIBUTORS.md` : les deux tableaux de « Documents and scan » sont remplacés par la section « Components », dont le
+  tableau est écrit depuis `Credits` par `CreditsTest` (`NOTES_RECORD_FIXTURES=1`) entre `<!-- credits:start -->` et
+  `<!-- credits:end -->`.
+- Relevé des composants : arbres `debugRuntimeClasspath` (Android) et `runtimeClasspath` (PC), licences lues dans les POM
+  du cache, fichiers NOTICE et LICENSE cherchés dans chaque jar et aar. Garde-fou : `CreditsModulesTest` des deux apps
+  (chaque module Maven du build, passé par `-Dnotes.runtimeModules`, est couvert par un composant de son app ; aucun préfixe
+  en trop).
+
+**Android (tâche 3)** : Commons (commit à part, `klaver`) : `credits/CreditsInfo.kt` (modèle, `CreditsProvider`),
+`compose/screens/CreditsScreen.kt` (`CreditsScreen`, `CreditsTextScreen`), `activities/CreditsActivity.kt` (navigation
+liste ↔ page gardée à la recréation, textes lus des assets hors du fil de l'interface), entrée du manifeste,
+`BaseSimpleActivity.startCreditsActivity()`, 8 chaînes `credits_*` en anglais et en français, sample (bouton et contenu
+d'exemple). Une app dont l'`Application` n'est pas un `CreditsProvider` n'a pas l'écran (l'activité se ferme). Notes :
+ligne `CreditsHolder` à la fin de `fragment_settings.xml`, `NotesApplication : CreditsProvider`, `NotesCredits.kt`, chaînes
+`credits_copyright` et `credits_origin` (en, fr).
+
+**PC (tâche 4)** : `CreditsSettingsSection` (emplacement `SettingsSlot.CREDITS`, dernier), pages `credits`,
+`credits/license`, `credits/<composant>` ; la ligne « Code source » passe par `LocalLinkOpener` (testée avec une adresse
+d'essai et le faux). Aucune chaîne propre au PC : celles de Commons (`credits_*`, `website`, `loading_progress`) et de Notes
+(`app_name`, `credits_copyright`, `credits_origin`), tirées par `generateArdoise`.
+
+**Tests (tâche 5)** :
+
+- `:shared` : `CreditsTest` (accord avec `CONTRIBUTORS.md`, identités, fichiers présents et tous nommés, licences toutes
+  servies, règles de `uncovered` et `unused`).
+- Android : `CreditsScreenTest` (contenu = composants Android de `Credits`, textes des assets identiques aux fichiers du
+  dépôt, la ligne des réglages lance `CreditsActivity`, l'activité de Commons s'ouvre avec le contenu de Notes ; 7 images :
+  liste claire, sombre, en français, composant clair et sombre, licence, activité) ; `CreditsModulesTest`.
+- PC : `CreditsScreenTest` (la ligne ouvre la page, seuls les composants du PC, pas de ligne des sources, licence lue en
+  entier et « Retour », page d'un composant avec avis et licence, textes des ressources identiques au dépôt, ligne des
+  sources ouverte par le faux ; 4 images `Credits_*` claires et sombres) ; `CreditsModulesTest`.
+- La vérification à la main par le Pixel 7 n'a pas été faite (réservé à l'utilisateur) : Roborazzi et Robolectric seulement.
+
+**Documentation (tâche 6)** : `docs/agent/documents-scan.md` (ligne 20b du tableau, section « Crédits et licences » réécrite :
+source, écrans, ajouter un composant, tests, commandes), `AGENTS.md` (section « Credits and licenses », règle « NO Dependency
+Without Its Credits », ligne de `:scan-core`), `docs/agent/desktop-reglages.md`, `docs/agent/documentation-site.md`,
+`CONTRIBUTORS.md`, site (`settings.mdx` : section « Credits and Licenses » ; `features/documents.mdx`), build du site vert.
+D20 de la spec est déjà juste (mise à jour du 2026-11-28).
+
+**Pour la suite** : remplir `Credits.SOURCE_URL` avant de publier (la ligne « Code source » apparaît alors sur les deux
+écrans) ; toute nouvelle dépendance fait échouer `CreditsModulesTest` tant qu'elle n'est pas dans `Credits.kt`.
 
 ## Questions pour l'utilisateur
 
-<!-- rempli par le sous-agent ; l'orchestrateur les pose -->
+Aucune bloquante.
+
+1. **Titulaire du copyright** : l'écran dit « Copyright © 2020–2026 les auteurs de Notes, NotallyX et Notally », sans nom.
+   Voulez-vous votre nom (ou un pseudonyme) à la place de « les auteurs de Notes » ? Où changer : `credits_copyright` dans
+   `android/src/main/res/values*/strings.xml`.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
-<!-- rempli par le sous-agent : choix mineurs tranchés seuls -->
+1. **Place de la ligne** : à la fin des réglages, dans un groupe sans en-tête (Android et PC), plutôt que sous un en-tête
+   « À propos » (pour ne pas rappeler l'écran retiré). Où changer : `fragment_settings.xml`, `CreditsSettingsSection`.
+2. **Écran Android dans une activité de Commons** (`CreditsActivity`, comme `AppearanceActivity`), avec sa propre barre, et
+   non un fragment sous la barre de Notes : réutilisable par les autres apps. Elle n'est pas verrouillée par le verrou de
+   l'app (rien de privé), comme l'écran Apparence.
+3. **Adresses des composants en texte**, pas en liens (règle « pas de liens externes » des apps Klaver) ; seule la ligne
+   « Code source » ouvrira un lien, quand `SOURCE_URL` sera rempli.
+4. **Avis = fichier du projet** : pour les composants sous BSD, MIT, OFL, l'avis montré est le fichier de licence du projet
+   (avec ses lignes de copyright), suivi du texte de référence de la licence : le texte paraît deux fois, mais rien n'est
+   recopié à la main.
+5. **Textes de référence et années** : BSD-3-Clause, IJG et libpng-2.0 sont les textes SPDX (le texte libpng porte les
+   années de 2018, celui de l'IJG la ligne de la 6b) ; libjpeg 9f, Leptonica 1.85 et libpng 1.6.48 sont les versions que
+   cite le README de Tesseract4Android, sans lien explicite avec sa 4.9.0. L'avis libjpeg (phrase exigée et ligne de la 9f) et
+   celui de Tesseract4Android sont écrits à la main. À relire avant de publier (pas un avis juridique).
+6. **Regroupements** : AndroidX (toutes les bibliothèques `androidx.*`), Kotlin et kotlinx, Compose Multiplatform et Skiko,
+   les bibliothèques Java de Google (Guava, Dagger, Tink, Gson…) ont chacun une ligne. Les composants de Commons (Joda-Time,
+   Gson, ez-vcard, RxJava…) sont dans la liste de Notes, puisqu'ils sont dans l'APK.
+7. **Copyright de l'app** : « 2020–2026 les auteurs de Notes, NotallyX et Notally » (voir la question 1).
+8. **SQLite** (domaine public) et **CC0** (Reactive Streams) sont listés, sans texte de licence pour SQLite.
+9. **JetBrains Runtime** : listé sur le PC avec la GPL v2 et l'exception Classpath ; son avis renvoie au dossier `legal/` du
+   runtime du paquet (`/usr/lib/notes-desktop/lib/runtime/legal/`), que jlink garde.
