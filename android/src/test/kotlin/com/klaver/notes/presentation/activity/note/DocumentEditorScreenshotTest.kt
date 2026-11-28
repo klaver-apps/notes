@@ -258,6 +258,54 @@ class DocumentEditorScreenshotTest {
     @Test @Config(qualifiers = "+night") fun pageOpenDark() = pageOpen("07_page_open_dark")
 
     /**
+     * A10 of 21b (Q2 answered): a page in landscape is shown whole in the band of the editor, with
+     * margins, as in the review; it was cut in the middle of the page (its edges never seen).
+     */
+    @Test
+    fun aPageInLandscapeIsWholeInTheBand() {
+        val bitmap = Bitmap.createBitmap(594, 420, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).apply {
+            drawColor(white)
+            drawRect(0f, 0f, 40f, 420f, Paint().apply { color = android.graphics.Color.RED })
+            drawRect(554f, 0f, 594f, 420f, Paint().apply { color = android.graphics.Color.BLUE })
+        }
+        File(images, "landscape.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        val page =
+            NotePage(
+                id = "landscape".padEnd(32, '0'),
+                original = NoteFile("landscape-original.png", "facture.png", "image/png"),
+                processed = "landscape.png",
+            )
+        val id = runBlocking {
+            DocumentPages(appContext, database)
+                .create(
+                    createBaseNote(type = Type.DOCUMENT, title = "Facture")
+                        .copy(pages = listOf(page))
+                )
+        }
+        open(id) { scenario ->
+            scenario.onActivity { activity ->
+                val shown = activity.window.decorView.drawn()
+                fun seen(red: Boolean) =
+                    (0 until shown.height step 2).any { y ->
+                        (0 until shown.width step 2).any { x ->
+                            val pixel = shown.getPixel(x, y)
+                            val r = android.graphics.Color.red(pixel)
+                            val b = android.graphics.Color.blue(pixel)
+                            val g = android.graphics.Color.green(pixel)
+                            if (red) r > 200 && g < 60 && b < 60 else b > 200 && r < 60 && g < 60
+                        }
+                    }
+                assertEquals("left edge of the page shown", true, seen(red = true))
+                assertEquals("right edge of the page shown", true, seen(red = false))
+            }
+            onView(isRoot()).captureRoboImage("$FOLDER/12_landscape_page_light.png")
+        }
+    }
+
+    /**
      * A2 of 21b: the search of the bar in the text read from the pages, unfolded, its first result
      * selected (the second one lighter).
      */

@@ -494,7 +494,8 @@ export JAVA_HOME=~/android-studio/jbr
   jamais. `NoteModel.pages` est porté par `NoteModel.shownPages` (`StateFlow`), que les parties Compose observent.
 - **Fermeture** : `checkSave` relit d'abord la base (`showStoredChange`) : un document fermé juste après l'ajout d'une page
   n'est jamais pris pour un document vide (supprimé). Testé : rouge sans cette relecture.
-- **Bande (M5 B)** : pages en grand (56 % de la largeur, au plus 280 dp, format A4, haut de la page), « 1 / N » (les pages d'un
+- **Bande (M5 B)** : pages en grand (56 % de la largeur, au plus 280 dp, format A4, haut de la page ; une page en paysage
+  entière, avec des marges, A10 de 21b, comme dans la bande de la revue : `PageSheet`), « 1 / N » (les pages d'un
   PDF comptent chacune : `firstPageNumbers`) et « Ajouter des pages ». Toucher une page l'ouvre ; **appui long puis glisser**
   change l'ordre (R2, `reorderable`) : l'ordre est écrit au lâcher (`DocumentPages.move`) ; au début du glisser,
   `requestDisallowInterceptTouchEvent` empêche la vue qui défile de prendre le geste.
@@ -946,6 +947,15 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   son traitement (`awaitsProcessing`) et passe par le même traitement que la caméra (segmentation, cadre, perspective,
   amélioration, `processCapture`). L'éditeur ouvre ensuite **la revue** (M4 A) sur la première image importée, comme après
   un scan : Recadrer (« Image entière » si le cadre trouvé ne convient pas), Gauche, Droite, Couleur.
+- **Cadre d'une image importée** (A9 de 21b, Q1 de l'utilisateur) : gardé seulement s'il est sûr, sinon la page est l'image
+  entière (`processCapture(mode = Mode.IMPORT)` → `importedPageQuad`, `scan-core/…/ImportedPage.kt`) : cadre trouvé comme
+  FairScan le fait pour un import (un seuil, pas de rectangle par défaut), puis `FrameConfidence` : au plus 85 % de l'image,
+  probabilité moyenne de la page au moins 0,8 dedans et au plus 0,2 dehors (`ProbabilityMask`, les probabilités de la
+  segmentation), et au moins 60 % de son contour sur des bords de l'image (`edgeSupportOnPhoto`, le même calcul que
+  « Détecter » du PC). Mesuré sur le Pixel 7 : `seite-deutsch.jpg` (page seule) 22 % sur des bords, la quittance 13 % ;
+  les photos d'une feuille sur une table de `scan-core/src/fixtures/scan/` 84 et 91 %. Une image importée se reconnaît à
+  son nom (`originalName`, jamais vide pour un import : « image.jpg » sans nom connu ; vide pour une photo de la caméra) ;
+  la caméra garde son cadre comme avant (l'utilisateur le voit en visant).
 - **PDF** (D4, Q5) : copié à l'octet près dans `Files/` (`<uuid>.pdf`, `originalName` = le nom montré), compté par
   pdfbox-android, ajouté en **une entrée** de `pageCount` pages. Pendant que son texte est extrait (pdfbox-android,
   `PDFTextStripper` page par page), l'entrée est dans `DocumentScanner.processing` : « traitement… » sous elle, et le

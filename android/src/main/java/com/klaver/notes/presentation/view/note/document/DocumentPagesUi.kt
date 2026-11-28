@@ -472,11 +472,14 @@ internal fun PageSheet(
             if (page.kind == NotePageKind.IMAGE) rememberPageBitmap(image, maxSide)
             else rememberPdfPageBitmap(images, page, pdfIndex, maxSide)
         if (bitmap != null) {
+            // A page in landscape is whole in a tile, with margins (A10 of 21b, Q2): filled, only
+            // its middle was seen; a page in portrait fills it from its top
+            val landscape = contentScale == ContentScale.Crop && bitmap.width > bitmap.height
             Image(
                 bitmap,
                 contentDescription = null,
-                contentScale = contentScale,
-                alignment = Alignment.TopCenter,
+                contentScale = if (landscape) ContentScale.Fit else contentScale,
+                alignment = if (landscape) Alignment.Center else Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
