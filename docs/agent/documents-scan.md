@@ -520,7 +520,12 @@ export JAVA_HOME=~/android-studio/jbr
 - **Texte reconnu des pages** (M5 B, sous le texte) : replié, le nombre de pages lues et les langues (codes de Tesseract
   traduits par `languageNames`) ; déplié, le texte de chaque page (« Page 3 »), en lecture seule et sélectionnable (Q4).
   Absent quand aucune page n'a de texte. Ouvert depuis un résultat de recherche dont les mots sont dans ce texte, il est
-  déplié. Les fichiers de texte sont lus une fois (`NoteModel.readPageText`, ils ne changent jamais) ; un fichier pas encore arrivé
+  déplié.
+- **Recherche de la barre** (A2 de 21b, Q3) : elle compte et surligne aussi le texte reconnu des pages, après les résultats
+  du texte du document (`EditDocumentActivity.highlightSearchResults`, `PageTextSearch`, `occurrencesOf`) ; le texte reconnu
+  se déplie dès qu'il contient les mots, le résultat choisi y est surligné en plein (les autres en léger, comme dans le texte)
+  et l'éditeur défile jusqu'à lui (`scrollToRecognizedText`, refait tant que la section se déplie). Le titre n'est pas compté,
+  comme dans une note. Image `10_search_in_pages_*`. Les fichiers de texte sont lus une fois (`NoteModel.readPageText`, ils ne changent jamais) ; un fichier pas encore arrivé
   par la synchro est relu au changement suivant des pages.
 
 ### Points d'entrée pour 10 à 13

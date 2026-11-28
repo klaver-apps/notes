@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.Settings
 import android.widget.EditText
+import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.klaver.notes.R
@@ -24,6 +25,7 @@ import com.klaver.notes.data.sync.NotesBeingEdited
 import com.klaver.notes.di.scanModule
 import com.klaver.notes.presentation.view.note.document.PageStatus
 import com.klaver.notes.presentation.view.note.document.PageText
+import com.klaver.notes.presentation.view.note.document.PageTextSearch
 import com.klaver.notes.presentation.view.note.document.PageWork
 import com.klaver.notes.presentation.view.note.document.firstPageNumbers
 import com.klaver.notes.presentation.view.note.document.languageNames
@@ -577,6 +579,49 @@ class DocumentEditorTest {
         val shown = activity.noteModel.shownPages.value.single()
         assertEquals(page.fingerprint, shown.text?.source)
         assertFalse(shown.needsText)
+    }
+
+    /**
+     * A2 of 21b (Q3 answered: yes): the search of the bar of a document counts and highlights the
+     * text read from its pages too, unfolded, after the results of its text.
+     */
+    @Test
+    fun `the search of a document finds the text read from its pages`() {
+        val first = scan(1)
+        val second = scan(2)
+        val id = create(document("Bail", "Bail de location"), listOf(first, second))
+        runBlocking {
+            documents.writeText(id, first.id, first.fingerprint, text("Location meublée"))
+            documents.writeText(id, second.id, second.fingerprint, text("Pamplemousse, location"))
+        }
+        val activity = open(id)
+        until { activity.pageTexts.value.size == 2 }
+        assertFalse(activity.recognizedTextUnfolded.value)
+
+        activity.startSearch()
+        activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("location")
+        idle()
+
+        assertEquals("1/3", activity.findViewById<TextView>(R.id.SearchResults).text.toString())
+        assertTrue(activity.recognizedTextUnfolded.value)
+        // The first result is in the text of the document
+        assertEquals(PageTextSearch("location", selected = null), activity.pageTextSearch.value)
+        // The two next ones in the text read from the pages, in their order
+        activity.selectSearchResult(1)
+        assertEquals(0, activity.pageTextSearch.value?.selected)
+        activity.selectSearchResult(2)
+        assertEquals(1, activity.pageTextSearch.value?.selected)
+
+        // A word only on a page
+        activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("pamplemousse")
+        idle()
+        assertEquals("1/1", activity.findViewById<TextView>(R.id.SearchResults).text.toString())
+        assertEquals(0, activity.pageTextSearch.value?.selected)
+
+        // The search ended: nothing highlighted
+        activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("")
+        idle()
+        assertNull(activity.pageTextSearch.value)
     }
 
     // ---------------------------------------------------------------------------------------

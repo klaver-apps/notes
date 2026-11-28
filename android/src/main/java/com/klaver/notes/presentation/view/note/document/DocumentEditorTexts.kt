@@ -4,6 +4,7 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
+import com.klaver.notes.utils.findAllOccurrences
 import java.util.Locale
 
 /*
@@ -52,6 +53,21 @@ fun List<NotePage>.firstPageNumbers(): List<Int> {
         next += page.pageCount.coerceAtLeast(1)
         first
     }
+}
+
+/**
+ * The search of the bar of the editor in the text read from the pages (A2 of sous-étape 21b, Q3):
+ * [query], and the occurrence selected among those of all the pages, in their order ([selected]:
+ * `null` when the one selected is in the text of the document).
+ */
+data class PageTextSearch(val query: String, val selected: Int? = null)
+
+/**
+ * The occurrences of [query] in the text of each page (start, end), ignoring the case, as the
+ * search in the text of a note: those of all the pages, in their order, follow those of the text.
+ */
+fun List<PageText>.occurrencesOf(query: String): List<List<Pair<Int, Int>>> = map {
+    it.text.findAllOccurrences(query)
 }
 
 /** The text read from a page of the document, with its number. */
