@@ -340,6 +340,29 @@ class DocumentImportEditorTest {
     }
 
     /**
+     * 21b, A16: a text shared alone (no file) to the target "Notes document" keeps its subject and
+     * its text, and says nothing about files left out, since none was.
+     */
+    @Test
+    fun aTextSharedAloneSaysNoFileWasLeftOut() {
+        val intent =
+            Intent(context, EditDocumentActivity::class.java)
+                .setAction(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Sujet doc")
+                .putExtra(Intent.EXTRA_TEXT, "Texte partage doc")
+        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+            idle()
+            scenario.onActivity {
+                assertThat(it.noteModel.title).isEqualTo("Sujet doc")
+                assertThat(it.noteModel.body.toString()).isEqualTo("Texte partage doc")
+                assertThat(it.noteModel.shownPages.value).isEmpty()
+            }
+            assertThat(ShadowToast.shownToastCount()).isEqualTo(0)
+        }
+    }
+
+    /**
      * 21b, A14 (Q4): a file shared with its name as title (the app Files gives it); the document is
      * titled without its extension, so that its PDF is not named "essai13-quittance.jpg.pdf".
      */

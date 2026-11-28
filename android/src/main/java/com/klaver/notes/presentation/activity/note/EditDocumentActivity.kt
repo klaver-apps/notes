@@ -492,12 +492,13 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         }
         pendingShare?.let { shared ->
             pendingShare = null
-            if (shared.refused > 0 || shared.sources.isEmpty()) {
+            // Only when a file was left out: a text shared alone has none (A16 of 21b)
+            if (shared.refused > 0) {
                 showToast(
                     resources.getQuantityString(
                         R.plurals.files_not_for_document,
-                        shared.refused.coerceAtLeast(1),
-                        shared.refused.coerceAtLeast(1),
+                        shared.refused,
+                        shared.refused,
                     )
                 )
             }
