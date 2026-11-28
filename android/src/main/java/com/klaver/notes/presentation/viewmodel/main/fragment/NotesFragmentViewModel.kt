@@ -37,8 +37,11 @@ import com.klaver.notes.utils.backup.exportPdfFile
 import com.klaver.notes.utils.backup.exportPdfFileFolder
 import com.klaver.notes.utils.backup.exportPlainTextFile
 import com.klaver.notes.utils.backup.exportPlainTextFileFolder
+import com.klaver.notes.utils.backup.pdfExportFailureMessage
+import com.klaver.notes.utils.backup.showExportedSnackbar
 import com.klaver.notes.utils.cancelPinAndReminders
 import com.klaver.notes.utils.getCurrentImagesDirectory
+import com.klaver.notes.utils.getDocumentFolder
 import com.klaver.notes.utils.log
 import com.klaver.notes.utils.toReadablePath
 import com.klaver.notes.utils.viewFile
@@ -384,8 +387,12 @@ class NotesFragmentViewModel(
                     exportPdfFile(
                         app,
                         note,
-                        DocumentFile.fromSingleUri(app, fileUri)!!,
+                        // A file of the app too (tests): deleted if the export fails
+                        app.getDocumentFolder(fileUri)
+                            ?: DocumentFile.fromSingleUri(app, fileUri)!!,
                         scope = viewModelScope,
+                        // Created by the picker for this export: no empty file left (A7 of 21b)
+                        deleteOnFailure = true,
                         pdfPrintListener =
                             object : PdfPrintListener {
                                 override fun onSuccess(file: DocumentFile) {
@@ -401,7 +408,7 @@ class NotesFragmentViewModel(
                                 override fun onFailure(message: CharSequence?) {
                                     app.log(TAG, stackTrace = message?.toString())
                                     actionMode.close(true)
-                                    app.showToast(R.string.something_went_wrong)
+                                    app.showToast(pdfExportFailureMessage(message))
                                 }
                             },
                     )
@@ -442,10 +449,12 @@ class NotesFragmentViewModel(
             progress.value = ExportNotesProgress(total = notes.size)
             when (selectedExportMimeType) {
                 ExportMimeType.PDF -> {
-                    val folder = DocumentFile.fromTreeUri(app, folderUri)!!
+                    val folder = app.getDocumentFolder(folderUri)!!
                     // The notes failed: counter counts the notes ended, printed or failed. The
                     // export ends once, at the end of the last note (BUG-9-06)
                     val failed = AtomicInteger(0)
+                    // Among them, the documents whose PDF can't be made (A7 of 21b)
+                    val documentFailures = AtomicInteger(0)
                     val listener =
                         object : PdfPrintListener {
                             override fun onSuccess(file: DocumentFile) {
@@ -463,11 +472,20 @@ class NotesFragmentViewModel(
                                 actionMode.close(true)
                                 progress.value = ExportNotesProgress(inProgress = false)
                                 val exported = counter.get() - failed.get()
-                                if (exported > 0) {
-                                    snackbarView.showSnackbar(
-                                        app.getQuantityString(R.plurals.exported_notes, exported)
+                                val exportedMessage =
+                                    app.getQuantityString(R.plurals.exported_notes, exported)
+                                if (documentFailures.get() == failed.get()) {
+                                    // Only documents whose PDF can't be made: told why, as the
+                                    // exports to text tell it
+                                    snackbarView.showExportedSnackbar(
+                                        if (exported > 0)
+                                            "$exportedMessage to '${app.toReadablePath(folderUri)}'"
+                                        else null,
+                                        failed.get(),
                                     )
+                                    return
                                 }
+                                if (exported > 0) snackbarView.showSnackbar(exportedMessage)
                                 app.showToast(R.string.something_went_wrong)
                             }
                         }
@@ -482,6 +500,7 @@ class NotesFragmentViewModel(
                             failed = failed,
                             pdfPrintListener = listener,
                             scope = viewModelScope,
+                            documentFailures = documentFailures,
                         )
                     }
                 }
@@ -493,7 +512,7 @@ class NotesFragmentViewModel(
                             app,
                             note,
                             selectedExportMimeType,
-                            DocumentFile.fromTreeUri(app, folderUri)!!,
+                            app.getDocumentFolder(folderUri)!!,
                             progress = progress,
                             counter = counter,
                             total = notes.size,
@@ -503,15 +522,10 @@ class NotesFragmentViewModel(
                     actionMode.close(true)
                     progress.value = ExportNotesProgress(inProgress = false)
                     val message = app.getQuantityString(R.plurals.exported_notes, counter.get())
-                    snackbarView.showSnackbar("$message to '${app.toReadablePath(folderUri)}'")
-                    if (pdfFailures.get() > 0) {
-                        app.showToast(
-                            app.getQuantityString(
-                                R.plurals.document_pdfs_not_made,
-                                pdfFailures.get(),
-                            )
-                        )
-                    }
+                    snackbarView.showExportedSnackbar(
+                        "$message to '${app.toReadablePath(folderUri)}'",
+                        pdfFailures.get(),
+                    )
                 }
             }
         }

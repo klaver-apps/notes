@@ -159,6 +159,42 @@ class DocumentPdfExportTest {
         assertThat(File(folder, "Bail.pdf").readText()).isEqualTo("a PDF there before")
     }
 
+    /**
+     * A6 of 21b: a document without title is "Document" in the exports of the list, as on its
+     * screen.
+     */
+    @Test
+    fun aDocumentWithoutTitleIsNamedDocument() {
+        exportMarkdown(document().copy(title = ""))
+
+        assertThat(folder.list()!!.toList())
+            .containsExactlyInAnyOrder("Document.md", "Document.pdf")
+    }
+
+    @Test
+    fun theExportPdfOfADocumentWithoutTitleIsNamedDocument() {
+        val ended = ArrayList<CharSequence?>()
+        exportPdfFileFolder(
+            application,
+            document().copy(title = ""),
+            DocumentFile.fromFile(folder),
+            pdfPrintListener =
+                object : PdfPrintListener {
+                    override fun onSuccess(file: DocumentFile) {
+                        ended += null
+                    }
+
+                    override fun onFailure(message: CharSequence?) {
+                        ended += (message ?: "failed")
+                    }
+                },
+        )
+        waitFor { ended.isNotEmpty() }
+
+        assertThat(ended).containsExactly(null)
+        assertThat(folder.list()!!.toList()).containsExactly("Document.pdf")
+    }
+
     @Test
     fun aNoteHasNoPdfBesideIt() {
         exportMarkdown(note(Type.NOTE))

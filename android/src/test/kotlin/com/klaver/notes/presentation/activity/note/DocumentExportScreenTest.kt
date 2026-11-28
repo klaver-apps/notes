@@ -408,6 +408,28 @@ class DocumentExportScreenTest {
         }
     }
 
+    /**
+     * A6 of 21b: a document without title was "Document" in the field and to share, "" to save (the
+     * selector proposed ".pdf") and "Note" in the exports of the list: one name everywhere.
+     */
+    @Test
+    fun aDocumentWithoutTitleHasOneNameEverywhere() {
+        NotesPreferences.getInstance(appContext)
+            .documentExportQuality
+            .save(DocumentExportQuality.HIGH)
+        open(document("", listOf(scanned("a"), scanned("b")))) { scenario ->
+            scenario.onActivity { it.openExport() }
+            idle()
+            scenario.onActivity { it.exportAction(ExportAction.SAVE) }
+            val create = scenario.startedActivity()
+            assertThat(create.getStringExtra(Intent.EXTRA_TITLE)).isEqualTo("Document.pdf")
+
+            scenario.onActivity { it.exportAction(ExportAction.SHARE) }
+            assertThat(scenario.startedActivity().target().stream().lastPathSegment)
+                .isEqualTo("Document.pdf")
+        }
+    }
+
     @Test
     fun pagesNotOnThePhoneYetAreSaidAndNothingIsExported() {
         val gone = NotePage(id = "gone".padEnd(32, '0'), original = NoteFile("gone.jpg"))

@@ -112,7 +112,7 @@ fun DocumentExportScreen(
                 value = state.fileName,
                 onValueChange = onFileName,
                 label = stringResource(R.string.export_file_name),
-                placeholder = DocumentExports.fileName(state.title),
+                placeholder = state.defaultName,
                 helper = exportedNames(state),
                 modifier = Modifier.padding(horizontal = spacing.screen),
             )
@@ -150,7 +150,7 @@ fun DocumentExportScreen(
 /** The names of the files of the export, under the field of the name. */
 @Composable
 private fun exportedNames(state: DocumentExportState): String {
-    val name = DocumentExports.fileName(state.fileName, fallback = state.title)
+    val name = state.name
     return when {
         state.format == DocumentExportFormat.PDF -> "$name.pdf"
         state.pageCount <= 1 -> "$name.jpg"
