@@ -943,7 +943,8 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   c'est un fichier texte (`text/…`, JSON, XML : `isTextMimeType`) : une image ou un PDF partagé depuis Fichiers ne met pas ses
   octets dans le texte du document ni d'une note ; un fichier texte partagé à une note donne toujours son texte, en plus de la
   pièce jointe (A15 de 21b). Un fichier ouvert avec l'app (`VIEW`) est lu comme avant. Les fichiers qu'un document ne prend pas (vidéo, texte, SVG) sont laissés de côté et comptés
-  (« 1 fichier laissé de côté : un document prend des images et des PDF »). Type d'un fichier : le content resolver, sinon
+  (« 1 fichier laissé de côté : un document prend des images et des PDF ») ; un partage sans fichier (texte seul) ne dit rien
+  (A16 de 21b). Type d'un fichier : le content resolver, sinon
   le type de l'intent (s'il n'est pas `x/*`), sinon le nom du fichier.
 - Un nouveau document ouvert par « Nouveau document › Images » ou « › Fichier PDF » ouvre le sélecteur tout de suite ;
   les fichiers s'importent dans le document créé.
