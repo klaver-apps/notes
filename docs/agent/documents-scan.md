@@ -972,7 +972,9 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 - `PdfPageRenderer` (Koin, `scanModule` : `AndroidPdfPageRenderer`, le `PdfRenderer` du système, page dessinée sur
   blanc, jamais sur le fil principal) ; `PageImages.pdfPage` le passe aux écrans en Compose (`rememberPdfPageBitmap`,
   gardé seulement dans la composition comme les images des pages).
-- **Bande** de l'éditeur et de la revue : l'entrée du PDF montre sa première page (badge « PDF »). **Page ouverte** (et
+- **Bande** de l'éditeur et de la revue : l'entrée du PDF montre sa première page (badge « PDF » ; plus petit sur une
+  tuile de moins de 72 dp, celle de la bande de la revue, 46 dp, où il passait sur deux lignes : A13 de 21b,
+  `PdfBadgeTest`, images `ScanReviewScreenshotTest/04_review_pdf_*`). **Page ouverte** (et
   grande page de la revue) : les pages du PDF l'une sous l'autre (`PdfPagesColumn`, dessinées en arrivant à l'écran,
   zoom à deux doigts chacune) ; outils de retravail grisés (Q5). **Carte** : voir « Onglet et cartes ».
 - Sous Robolectric, `PdfRenderer` n'a pas de natifs : `AndroidPdfPageRenderer` rend `null` (place grise), les tests qui
