@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ContextWrapper
 import android.content.Intent
 import android.provider.Settings
+import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -622,6 +623,78 @@ class DocumentEditorTest {
         activity.findViewById<EditText>(R.id.EnterSearchKeyword).setText("")
         idle()
         assertNull(activity.pageTextSearch.value)
+    }
+
+    /**
+     * 21b, A11: opened from a search of the list, the editor scrolls to the result at the very end
+     * of the text read from the pages, as far as it can; the keyboard of the search then opens and
+     * shrinks the screen: the result, under the keyboard, is scrolled back into view.
+     */
+    @Test
+    fun `opened from a search, the result at the end of the pages stays in view when the keyboard opens`() {
+        val first = scan(1)
+        val last = scan(2)
+        val id = create(document(""), listOf(first, last))
+        runBlocking {
+            val long = (1..60).joinToString("\n") { "Ligne $it de la page trois, sans le mot." }
+            documents.writeText(id, first.id, first.fingerprint, text(long))
+            documents.writeText(id, last.id, last.fingerprint, text("Montant 640 euros"))
+        }
+        val controller =
+            Robolectric.buildActivity(
+                    EditDocumentActivity::class.java,
+                    Intent(context, EditDocumentActivity::class.java)
+                        .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
+                        .putExtra(EditActivity.EXTRA_INITIAL_SEARCH_QUERY, "Montant"),
+                )
+                .setup()
+        editor = controller
+        val activity = controller.get()
+        until { activity.pageTextSearch.value?.selected == 0 }
+        idle()
+        val scroll = activity.findViewById<View>(R.id.ScrollView)
+        assertFalse("at the end before the keyboard", scroll.canScrollVertically(1))
+
+        // The keyboard opens: the bottom bar pads itself with it (as it does with the insets of
+        // the window, which Robolectric doesn't give), the content ends above the bar
+        activity.findViewById<View>(R.id.BottomAppBarLayout).apply {
+            setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom + 900)
+        }
+        idle()
+        assertTrue("the screen shrank", scroll.canScrollVertically(-1))
+        assertFalse(
+            "the end of the pages, under the keyboard, is scrolled back into view",
+            scroll.canScrollVertically(1),
+        )
+
+        // The user scrolls back to the top, then the keyboard closes: the editor stays there
+        val now = android.os.SystemClock.uptimeMillis()
+        activity.dispatchTouchEvent(
+            android.view.MotionEvent.obtain(
+                now,
+                now,
+                android.view.MotionEvent.ACTION_DOWN,
+                500f,
+                900f,
+                0,
+            )
+        )
+        activity.dispatchTouchEvent(
+            android.view.MotionEvent.obtain(
+                now,
+                now + 50,
+                android.view.MotionEvent.ACTION_CANCEL,
+                500f,
+                900f,
+                0,
+            )
+        )
+        scroll.scrollTo(0, 0)
+        activity.findViewById<View>(R.id.BottomAppBarLayout).apply {
+            setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom - 900)
+        }
+        idle()
+        assertEquals("left where the user scrolled", 0, scroll.scrollY)
     }
 
     // ---------------------------------------------------------------------------------------
