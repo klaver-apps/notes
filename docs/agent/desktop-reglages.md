@@ -8,7 +8,8 @@ la place de la liste et de l'éditeur, sans « Retour »), comme l'écran des r�
 sous la clé d'Android `documentExportQuality`, « Demander la qualité à chaque export » `desktopAskExportQuality` ; sous-étape 18 de
 `feat/document-scanning`, `DocumentSettingsSection`), Sauvegardes, Synchronisation
 (Appareils, si la synchro tourne), Sécurité, Rappels, Bureau, Avancé (dossier des données), Paramètres (exporter, importer,
-réinitialiser).
+réinitialiser), puis une ligne « Crédits et licences » sans en-tête (`CreditsSettingsSection`, `SettingsSlot.CREDITS`,
+sous-étape 20b : pages des crédits, de la licence et de chaque composant ; voir `documents-scan.md`, « Crédits et licences »).
 
 ```bash
 # Fenêtre ouverte sur les réglages (dossier d'essai) ; capture de la vraie fenêtre sur les réglages

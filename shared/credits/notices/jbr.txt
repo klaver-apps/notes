@@ -1,0 +1,3 @@
+The runtime embedded in the package of the Linux app is a reduced copy of the
+JetBrains Runtime. The licenses and notices of the code it holds are in its
+legal folder: /usr/lib/notes-desktop/lib/runtime/legal/

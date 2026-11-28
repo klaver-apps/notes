@@ -9,6 +9,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // App Linux (Compose Desktop). Options de lancement : voir LaunchOptions.kt et
@@ -137,6 +138,23 @@ tasks.test {
         testDataDir.get().asFile.mkdirs()
         testConfigDir.get().asFile.mkdirs()
     }
+    // Les modules de l'app, pour CreditsModulesTest (chacun est dans les crédits de :shared)
+    val runtimeClasspath = configurations.runtimeClasspath
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            val modules =
+                runtimeClasspath
+                    .get()
+                    .incoming
+                    .resolutionResult
+                    .allComponents
+                    .mapNotNull { it.id as? ModuleComponentIdentifier }
+                    .map { "${it.group}:${it.module}" }
+                    .distinct()
+                    .sorted()
+            listOf("-Dnotes.runtimeModules=" + modules.joinToString(","))
+        }
+    )
     // Schéma de la base (sous-étape 06) : -Pnotes.schema.record enregistre
     // desktop/schemas/<version>.sql
     if (providers.gradleProperty("notes.schema.record").isPresent) {
@@ -336,6 +354,25 @@ kotlin.sourceSets.named("test") {
 }
 
 sourceSets.named("test") { resources.srcDir("../scan-core/src/fixtures") }
+
+// Textes de « Crédits et licences » (sous-étape 20b de feat/document-scanning) : licences et
+// mentions de shared/credits/, et la GPL v3 depuis LICENSE.md, dans les ressources sous credits/
+// (les mêmes textes que l'app Android, tâche creditTexts d'android/build.gradle.kts)
+val creditTexts =
+    tasks.register<Sync>("creditTexts") {
+        into(layout.buildDirectory.dir("generated/creditTexts"))
+        into("credits") {
+            from(rootProject.layout.projectDirectory.dir("shared/credits"))
+            from(rootProject.layout.projectDirectory.file("LICENSE.md")) {
+                into("licenses")
+                rename { "GPL-3.0.txt" }
+            }
+        }
+    }
+
+sourceSets.named("main") {
+    resources.srcDir(files(layout.buildDirectory.dir("generated/creditTexts")).builtBy(creditTexts))
+}
 
 compose.resources {
     packageOfResClass = resourcesPackage

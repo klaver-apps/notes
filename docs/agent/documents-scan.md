@@ -33,7 +33,8 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
 | 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+E, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
 | 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; un PDF importé ne se supprime qu'entier), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
-| 20 Crédits | Crédits de FairScan et licences dans `README.md` et `CONTRIBUTORS.md`, page Documents du site (`documentation/docs/features/documents.mdx`) et pages de l'app Linux à jour ; en-têtes de FairScan vérifiés. Pas d'écran « À propos » ni de licences : aucune des deux apps n'en a (voir « Crédits et licences »). |
+| 20 Crédits | Crédits de FairScan et licences dans `README.md` et `CONTRIBUTORS.md`, page Documents du site (`documentation/docs/features/documents.mdx`) et pages de l'app Linux à jour ; en-têtes de FairScan vérifiés. Écrans de licences : voir 20b. |
+| 20b Crédits et licences | Écran « Crédits et licences » dans les réglages des deux apps (Android : `CreditsActivity` de Commons ; PC : `CreditsSettingsSection`), contenu tiré d'une seule source, `Credits` de `:shared`, et textes de `shared/credits/` ; tableau « Components » de `CONTRIBUTORS.md` écrit par `CreditsTest` ; chaque module Maven des deux apps couvert (`CreditsModulesTest`). Voir « Crédits et licences ». |
 
 ## Build Android (sous-étape 02)
 
@@ -105,7 +106,7 @@ chaque variante (`addGeneratedSourceDirectory`, sortie `android/build/generated/
   worktrees, il survit à `clean` ; le réseau ne sert qu'au premier build. Un build `--offline` sans le fichier en cache échoue avec
   un message clair. Pour forcer un nouveau téléchargement : effacer ce dossier.
 - Changer de version : nouvelle URL et nouvelle empreinte dans la tâche (le cache étant rangé par empreinte, l'ancien fichier n'est
-  jamais relu). Le modèle (GPL-3.0, comme Notes) et les langues (Apache-2.0) sont cités dans les crédits (`CONTRIBUTORS.md`).
+  jamais relu). Le modèle (GPL-3.0, comme Notes) et les langues (Apache-2.0) sont cités dans les crédits (`Credits` de `:shared`, `CONTRIBUTORS.md`).
 - Le modèle est rangé **sans compression** dans l'APK (règle par défaut d'AGP pour `.tflite`) : `FileUtil.loadMappedFile` peut le
   lire en mémoire projetée. Les `.traineddata` sont compressés ; Tesseract lit des fichiers : les copier hors des assets (12).
 
@@ -1930,16 +1931,47 @@ rappel via `App.kt`, commande `--control`, liens entre notes `note://<id>/DOCUME
 a sa visionneuse (`EditorTab.viewer`, faite par `EditorTabs` pour une note de type `DOCUMENT`), que `EditorPane` montre à la
 place de `NoteEditor`.
 
-## Crédits et licences (sous-étape 20)
+## Crédits et licences (sous-étapes 20 et 20b)
 
 > D20. Crédits dans `README.md` (« Credits and license » : FairScan, Tesseract), `CONTRIBUTORS.md` (« Documents and scan » :
-> code repris, commit de départ, modèle, langues, police, bibliothèques et leurs licences) et la page Documents du site
-> (`documentation/docs/features/documents.mdx`, « Credits »).
+> code repris, commit de départ ; « Components » : tableau écrit depuis `Credits`), la page Documents du site
+> (`documentation/docs/features/documents.mdx`, « Credits ») et l'écran « Crédits et licences » des deux apps (20b).
 
-- **Pas d'écran « À propos » ni de licences** : ni Android (retirés de Notes en `4c1a0f98`, et de Commons en `a0bc786f1`,
-  choix de l'utilisateur pour toutes ses apps) ni le PC n'en ont. D20 en demandait ; question posée à l'utilisateur en 20
-  (`feat/document-scanning/document-scanning/20-credits-documentation.md`). Tant qu'elle n'a pas de réponse, les crédits sont
-  dans les fichiers ci-dessus seulement.
+- **Une seule source** : `shared/src/commonMain/kotlin/com/klaver/notes/shared/credits/Credits.kt` (`Credits.components` :
+  nom, auteur, adresse, licences `CreditLicense`, apps `CreditApp`, modules Maven couverts, avis), `Credits.SOURCE_URL`
+  (adresse des sources publiques, **vide** : pas de ligne « Code source » tant qu'elle l'est ; à remplir avant de publier,
+  GPL v3 §6). Les textes sont des fichiers : `shared/credits/licenses/<id>.txt` (une licence, texte de référence) et
+  `shared/credits/notices/<composant>.txt` (le NOTICE d'un composant sous Apache 2.0, ou son fichier de licence avec ses lignes
+  de copyright pour une licence BSD, MIT, OFL…). Le texte de la GPL v3 de Notes est `LICENSE.md`, copié par les builds. Les
+  builds les mettent sous `credits/` : assets d'Android (tâche `creditTexts`, `android/build.gradle.kts`), ressources du PC
+  (tâche `creditTexts`, `desktop/build.gradle.kts`).
+- **Android** : ligne `CreditsHolder` à la fin des réglages (`fragment_settings.xml`, sans en-tête) → `startCreditsActivity()`
+  de Commons → `CreditsActivity` (Compose, Ardoise), remplie par `NotesApplication` (`CreditsProvider`, `notesCredits` dans
+  `presentation/…/settings/NotesCredits.kt`). L'écran est dans Commons (`credits/CreditsInfo.kt`,
+  `compose/screens/CreditsScreen.kt`, `activities/CreditsActivity.kt`) : une app Klaver qui ne l'implémente pas n'a rien de
+  plus. Les textes ne se lisent qu'à l'ouverture d'une page ; les adresses des composants sont du texte, pas des liens.
+- **PC** : section `CreditsSettingsSection` (emplacement `SettingsSlot.CREDITS`, à la fin), pages `credits`, `credits/license`
+  et `credits/<composant>` ; la ligne « Code source » ouvre l'adresse par `LocalLinkOpener`. Chaînes : celles de Commons
+  (`credits_*`) et de Notes (`credits_copyright`, `credits_origin`), aucune propre au PC.
+- **Ajouter un composant** (toute nouvelle dépendance, d'Android, du PC ou de Commons) : une entrée de `Credits.components`,
+  avec ses `modules` (préfixes `group:artifact`), sa licence (une nouvelle licence : valeur de `CreditLicense` et son texte
+  dans `shared/credits/licenses/`), et `hasNotice = true` avec son fichier dans `shared/credits/notices/` s'il a un NOTICE ou
+  des lignes de copyright à reproduire (prendre le fichier du projet : `unzip -p <jar> META-INF/NOTICE`, ou `curl` de son
+  dépôt ; ne pas le recopier à la main). Puis réécrire le tableau de `CONTRIBUTORS.md` :
+  `NOTES_RECORD_FIXTURES=1 ./gradlew :shared:jvmTest --tests '*CreditsTest*'`.
+- **Tests** : `CreditsTest` (`:shared`, accord avec `CONTRIBUTORS.md`, fichiers présents et tous nommés) ;
+  `CreditsModulesTest` (Android et PC : chaque module Maven de l'APK, `debugRuntimeClasspath`, et de l'app PC,
+  `runtimeClasspath`, est couvert par un composant de son app, et aucun préfixe n'est en trop ; la liste vient du build,
+  `-Dnotes.runtimeModules`) ; `CreditsScreenTest` (Android : contenu, textes des assets, ligne des réglages, activité, images
+  `android/src/screenshots/CreditsScreenTest/` ; PC : ligne, page, textes des ressources, ligne des sources, images
+  `desktop/src/screenshots/Credits_*`).
+
+```bash
+./gradlew :shared:jvmTest --tests '*CreditsTest*'
+./gradlew :android:testDebugUnitTest --tests '*Credits*' && ./gradlew :android:verifyRoborazziDebug --tests '*CreditsScreenTest*'
+./gradlew :desktop:test --tests '*Credits*' && ./gradlew :desktop:verifyRoborazziJvm --tests '*CreditsScreenTest*'
+```
+
 - **En-têtes** : chaque fichier repris de FairScan commence par son en-tête (« Copyright 2025-2026 The FairScan authors », GPL
   v3), que `ktfmt` laisse. Un fichier de Notes ne prend jamais cet en-tête s'il n'est pas repris (un fichier qui n'appelle que
   l'API de `org.fairscan.imageprocessing` est de Notes). Fichiers repris (47 au 2026-11-22) : `scan-core/src/main/…/org/fairscan/`
@@ -1950,9 +1982,7 @@ place de `NoteEditor`.
   `MagnifyingGlassTest`.
 - **Fichiers non Kotlin repris** : `TesseractGlyphLessFont.ttf` (Tesseract, Apache-2.0, identique à celui de FairScan) et les
   deux photos de référence réduites (`scan-core/src/fixtures/scan/fairscan-img0{1,2}.jpg`), cités dans `CONTRIBUTORS.md`.
-- **Une dépendance de plus** pour les documents : l'ajouter au tableau « Libraries » de `CONTRIBUTORS.md` (et à la page Documents
-  du site si l'utilisateur la voit), avec sa licence (lue dans son POM :
-  `~/.gradle/caches/modules-2/files-2.1/<groupe>/…/*.pom`, ou son dépôt).
+- **Une dépendance de plus** : voir « Ajouter un composant » ci-dessus.
 
 Vérifier les en-têtes (dépôt de FairScan v2.4.0 dans `../not-our-apps/FairScan`) :
 

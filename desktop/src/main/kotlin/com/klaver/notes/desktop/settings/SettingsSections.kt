@@ -50,6 +50,7 @@ object SettingsSections {
             DesktopIntegrationSettingsSection,
             AdvancedSettingsSection,
             ManageSettingsSection,
+            CreditsSettingsSection,
         )
 }
 

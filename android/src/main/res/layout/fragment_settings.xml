@@ -472,6 +472,27 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- ============ Credits and licenses (sous-étape 20b, CreditsActivity of Commons) ============ -->
+        <LinearLayout
+            style="@style/Widget.Ardoise.SettingsGroup.Divided"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/ardoise_space_6">
+            <RelativeLayout
+                android:id="@+id/CreditsHolder"
+                style="@style/SettingsHolderTextViewOneLinerStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.klaver.commons.views.MyTextView
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/credits_and_licenses" />
+            </RelativeLayout>
+
+        </LinearLayout>
+
     </LinearLayout>
 
 </androidx.core.widget.NestedScrollView>
