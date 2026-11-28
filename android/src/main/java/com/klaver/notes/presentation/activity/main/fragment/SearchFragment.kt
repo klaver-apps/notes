@@ -73,6 +73,14 @@ class SearchFragment : NotesFragment() {
                 }
             }
             launch {
+                // The results of another keyword may be the same list, not given again: the cards
+                // of the documents found by the text of their pages show the new one all the same
+                // (21b, A12)
+                model.searchResults?.keyword?.collect {
+                    notesAdapter?.setSearchKeyword(model.keyword)
+                }
+            }
+            launch {
                 model.searchResults?.isLoading?.collect { isLoading ->
                     // Leaving the search: its view fades out as it is, without its empty state
                     if (isRemoving) return@collect

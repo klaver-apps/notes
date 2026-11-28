@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.SortedListAdapterCallback
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.Header
 import com.klaver.notes.data.model.Item
+import com.klaver.notes.data.model.Type
 import com.klaver.notes.databinding.RecyclerBaseNoteBinding
 import com.klaver.notes.databinding.RecyclerHeaderBinding
 import com.klaver.notes.databinding.RecyclerReminderRowBinding
@@ -116,7 +117,9 @@ class BaseNoteAdapter(
                 return true
             }
         }
-        return false
+        // The text read from the pages of a document is not in the note: its card, which may show
+        // it, is bound again (21b, A12)
+        return baseNote.type == Type.DOCUMENT && baseNote.pages.isNotEmpty()
     }
 
     override fun onBindViewHolder(

@@ -443,7 +443,11 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   principal, par `DocumentCardTexts` ; gardé en mémoire (cache par noms des fichiers de texte, qui ne changent jamais), sauf
   pour un document masqué.
 - **Recherche** : un document trouvé par le texte d'une page montre l'extrait de cette page autour du mot, surligné (comme le
-  corps d'une note). Requêtes de 04 (`BaseNoteDao.getByKeyword`), inchangées.
+  corps d'une note). Requêtes de 04 (`BaseNoteDao.getByKeyword`), inchangées. La carte d'un document qui a des pages est
+  refaite à chaque mot (`BaseNoteAdapter.matchesKeyword` : le texte des pages n'est pas dans la note), même quand le mot
+  donne la même liste de résultats, que `SearchResult.results` ne redonne pas (`SearchResult.keyword`, suivi par
+  `SearchFragment`) : sans quoi une carte sans titre ni texte, liée avant le mot, gardait le début de la page 1 (A12 de
+  21b, `DocumentsTabTest` « …without title nor text… »).
 - Les autres listes (étiquettes, archives, corbeille, résultats de recherche) montrent la même carte, mêlée aux notes et aux
   listes (Q6). Les rappels gardent leurs lignes.
 
