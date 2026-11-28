@@ -529,7 +529,10 @@ export JAVA_HOME=~/android-studio/jbr
 - **Recherche de la barre** (A2 de 21b, Q3) : elle compte et surligne aussi le texte reconnu des pages, après les résultats
   du texte du document (`EditDocumentActivity.highlightSearchResults`, `PageTextSearch`, `occurrencesOf`) ; le texte reconnu
   se déplie dès qu'il contient les mots, le résultat choisi y est surligné en plein (les autres en léger, comme dans le texte)
-  et l'éditeur défile jusqu'à lui (`scrollToRecognizedText`, refait tant que la section se déplie). Le titre n'est pas compté,
+  et l'éditeur défile jusqu'à lui (`scrollToRecognizedText`, refait tant que la section se déplie, et quand l'écran change
+  de hauteur tant que l'éditeur n'a pas pu défiler jusque-là : un résultat à la fin des pages, ouvert depuis la recherche de
+  la liste, reste visible quand le clavier de la recherche s'ouvre ensuite, A11 de 21b ; oublié dès que l'utilisateur touche
+  l'écran). Le titre n'est pas compté,
   comme dans une note. Image `10_search_in_pages_*`. Les fichiers de texte sont lus une fois (`NoteModel.readPageText`, ils ne changent jamais) ; un fichier pas encore arrivé
   par la synchro est relu au changement suivant des pages.
 

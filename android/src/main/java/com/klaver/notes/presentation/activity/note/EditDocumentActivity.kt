@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -215,9 +216,17 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
 
     /**
      * Where the editor scrolls to show the result selected in the text read from the pages, kept
-     * while the section unfolds (its size grows, the editor can't scroll that far yet).
+     * while the section unfolds (its size grows, the editor can't scroll that far yet), and while
+     * the editor can't scroll that far: a result at the end of the pages, shown at the bottom of
+     * the screen, is scrolled to again when the keyboard of the search opens and shrinks it (A11 of
+     * 21b). Forgotten when the user touches the screen.
      */
     private var recognizedTextScroll: Int? = null
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) recognizedTextScroll = null
+        return super.dispatchTouchEvent(event)
+    }
 
     /**
      * Scrolls the editor to [top], a line of the text read from the pages (in its view), a third of
@@ -1053,6 +1062,11 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                         if (bottom - top != oldBottom - oldTop) applyRecognizedTextScroll()
                     }
                 }
+        // The keyboard opens or closes: the screen shrinks or grows
+        binding.ScrollView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom
+            ->
+            if (bottom - top != oldBottom - oldTop) applyRecognizedTextScroll()
+        }
         binding.ContentLayout.addView(
             recognizedTextView,
             binding.ContentLayout.indexOfChild(binding.EnterBody) + 1,
