@@ -34,7 +34,7 @@ class PlainTextImporter : ExternalImporter {
                 }
 
                 file.isFile -> {
-                    if (file.type?.isTextMimeType() == false) {
+                    if (file.type?.isTextMimeType == false) {
                         return
                     }
                     val fileNameWithoutExtension = file.name?.substringBeforeLast(".") ?: ""
@@ -103,10 +103,6 @@ class PlainTextImporter : ExternalImporter {
         return Pair(notes, null)
     }
 
-    private fun String.isTextMimeType(): Boolean {
-        return startsWith("text/") || this in APPLICATION_TEXT_MIME_TYPES
-    }
-
     private fun DocumentFile.isMarkdownFile(): Boolean {
         return (type?.equals(ExportMimeType.MD.mimeType, ignoreCase = true) == true) ||
             (name
@@ -127,3 +123,7 @@ val APPLICATION_TEXT_MIME_TYPES =
         "application/xhtml+xml",
         "application/yaml",
     )
+
+/** A type of file whose content is a text: `text/...`, or one of [APPLICATION_TEXT_MIME_TYPES]. */
+val String.isTextMimeType: Boolean
+    get() = startsWith("text/") || this in APPLICATION_TEXT_MIME_TYPES

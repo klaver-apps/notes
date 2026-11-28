@@ -939,7 +939,10 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   un titre qui finit par l'extension d'une image ou d'un PDF la perd (l'app Fichiers donne le fichier en `data` aussi, dont
   le nom fait le titre ; `documentTitleOf` de `:shared`, commun avec
   l'import du PC : « essai13-quittance.jpg » donne « essai13-quittance », exporté en « essai13-quittance.pdf », A14 de 21b),
-  jamais des pièces jointes. Les fichiers qu'un document ne prend pas (vidéo, texte, SVG) sont laissés de côté et comptés
+  jamais des pièces jointes. Ce `data` d'un `SEND` / `SEND_MULTIPLE` n'est lu comme texte (`Intent.generateBaseNote`) que si
+  c'est un fichier texte (`text/…`, JSON, XML : `isTextMimeType`) : une image ou un PDF partagé depuis Fichiers ne met pas ses
+  octets dans le texte du document ni d'une note ; un fichier texte partagé à une note donne toujours son texte, en plus de la
+  pièce jointe (A15 de 21b). Un fichier ouvert avec l'app (`VIEW`) est lu comme avant. Les fichiers qu'un document ne prend pas (vidéo, texte, SVG) sont laissés de côté et comptés
   (« 1 fichier laissé de côté : un document prend des images et des PDF »). Type d'un fichier : le content resolver, sinon
   le type de l'intent (s'il n'est pas `x/*`), sinon le nom du fichier.
 - Un nouveau document ouvert par « Nouveau document › Images » ou « › Fichier PDF » ouvre le sélecteur tout de suite ;

@@ -30,7 +30,9 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
+import com.klaver.notes.test.FakeFilesAppProvider
 import com.klaver.notes.test.context
+import com.klaver.notes.test.filesAppShare
 import com.klaver.notes.test.koinOnThisApplication
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
@@ -373,6 +375,52 @@ class DocumentImportEditorTest {
             .isEqualTo("contrat-assurance")
         // A subject that is no name of a file stays as it is
         assertThat(share("Contrat v2.0", jpeg("photo.jpg"))).isEqualTo("Contrat v2.0")
+    }
+
+    /**
+     * 21b, A15: an image or a PDF shared from the app Files, which gives the file as the data of
+     * the intent too (besides `EXTRA_STREAM`). The data is no text to read: the document has its
+     * page, and no text (it read the bytes of the file as its text).
+     */
+    @Test
+    fun aFileSharedFromTheAppFilesGivesAPageAndNoText() {
+        FakeFilesAppProvider.setUp()
+        val folder = FakeFilesAppProvider.folder(appContext)
+        val files =
+            listOf(
+                File(jpeg("essai13-quittance.jpg").path)
+                    .copyTo(
+                        File(folder, "essai13-quittance.jpg"),
+                        overwrite = true,
+                    ),
+                File(pdf("essai13-texte.pdf", "Zanzibar").path)
+                    .copyTo(
+                        File(folder, "essai13-texte.pdf"),
+                        overwrite = true,
+                    ),
+            )
+        val shown = files.map { file ->
+            val intent = filesAppShare(Intent(context, EditDocumentActivity::class.java), file)
+            ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+                idle()
+                until(scenario) { it.noteModel.shownPages.value.size == 1 }
+                lateinit var result: String
+                scenario.onActivity {
+                    val body = it.findViewById<android.widget.EditText>(R.id.EnterBody)
+                    result =
+                        "${it.noteModel.title} | text '${it.noteModel.body}' " +
+                            "shown '${body.text}' | ${it.noteModel.shownPages.value.size} page"
+                }
+                runBlocking { scanner.awaitProcessed() }
+                result
+            }
+        }
+        folder.deleteRecursively()
+        assertThat(shown)
+            .containsExactly(
+                "essai13-quittance | text '' shown '' | 1 page",
+                "essai13-texte | text '' shown '' | 1 page",
+            )
     }
 
     @Test
