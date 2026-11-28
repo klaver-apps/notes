@@ -304,3 +304,27 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
 - **Base 16** et limites connues de la synchro (voir Contexte).
 - **Rendu identique Android / PC** des filtres et de la perspective (versions d'OpenCV différentes : 4.12 sur Android, 4.9 sur JVM).
 - **Nombre d'arrêts** pour l'utilisateur (environ dix) : le chantier avance au rythme de ses vérifications.
+
+## Reprise de l'orchestration (2026-11-28)
+
+État pour reprendre avec `/orchestrateur feat/document-scanning/document-scanning.md` dans une nouvelle session :
+
+- **Faites** : 01 à 20 (`done`). **En cours** : 21, deuxième passage fini (commits `4f3106be`, `295302a2`) ; essais automatiques
+  faits (`backup-e2e.sh` vert, `sync-e2e.sh --usb` 148/148, D15 passé après la correction de `SyncFormat.decode`). **À faire** : 22.
+- **L'utilisateur fait la liste finale** de `21-essais-bout-en-bout.md` (« Liste de vérifications finale », 108 points). Données
+  prêtes : `/tmp/notes-essai-21` (PC, appairé au Pixel 7), « Bail essai 09 » et fichiers dans `Download/essai-notes-21/` et
+  `essai-notes-13/` sur le Pixel 7. Il répond par les numéros qui diffèrent.
+- **À la réponse** : reprendre 21 (agent neuf `opus` / `high` si l'ancien n'est plus joignable ; tout est dans son fichier) avec ses
+  résultats : relancer « Tout vérifier » (coupée faute de mémoire après la correction ; `./gradlew --stop` d'abord), lancer
+  `DocumentScanInstrumentedTest#theCameraOfADocument` (l'utilisateur doit avoir rétabli l'accès à l'appareil photo du Pixel 7),
+  oublier le PC d'essai sur le téléphone, corriger ce que la liste révèle (test rouge d'abord), documenter, 21 à `done`. Puis 22.
+- **Question en attente** : Q1 de 20 (crédits D20 : écrans « À propos » et licences). Recommandation donnée : A, pas d'écran tant que
+  les apps restent personnelles (la GPL v3 §5(d) et Apache 2.0 §4 ne s'appliquent qu'à une distribution) ; si l'app est un jour
+  distribuée, ajouter « Crédits et licences » (option B). Corriger D20 dans la spec selon la réponse.
+- **Q2 de 21** (non bloquante) : `scripts/backup-e2e.sh --reset-phone`, refusé à l'agent par le garde-fou (`pm clear`), à lancer par
+  l'utilisateur s'il le souhaite.
+- **Consignes de l'utilisateur en vigueur** : sous-agents autonomes, qui testent eux-mêmes (pas d'arrêt pour des vérifications à la
+  main) ; réseau instable (câble) ; un sous-agent ne relance jamais une commande refusée par le garde-fou ; `ktfmtFormat` avant
+  `git commit -- <chemins>` ; jamais `am instrument` sur une classe `UiTestBase` (21 a abîmé les données du Pixel 7 ainsi).
+- **Pour 22** : la revue reprend aussi les « Points relevés en route » ci-dessus et les « Choix à vérifier » de chaque sous-étape,
+  à présenter à l'utilisateur.
