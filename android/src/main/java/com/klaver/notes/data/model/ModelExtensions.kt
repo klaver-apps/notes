@@ -12,6 +12,7 @@ import com.klaver.notes.R
 import com.klaver.notes.data.dao.BaseNoteDao.Companion.MAX_BODY_CHAR_LENGTH
 import com.klaver.notes.data.dao.NoteIdReminder
 import com.klaver.notes.data.imports.markdown.createMarkdownFromBodyAndSpans
+import com.klaver.notes.data.imports.txt.isTextMimeType
 import com.klaver.notes.data.model.BaseNote.Companion.COLOR_DEFAULT
 import com.klaver.notes.presentation.applySpans
 import com.klaver.notes.presentation.getQuantityStringPlain
@@ -776,8 +777,15 @@ fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
             ?: IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java)?.let {
                 listOf(it)
             }
-    val fileText = data?.let { uri -> context.readTextUpToNoteLimit(uri) }
-    val fileUnreadable = data != null && fileText == null
+    // The file opened with the app (VIEW) is a text to read. A file shared (SEND) is in
+    // EXTRA_STREAM, but the app Files gives it as the data too: read only if it is a text (a text
+    // file shared gives its text, as one opened), else its bytes would become the text (A15 of
+    // 21b). Its name is the title all the same.
+    val textFile = data?.takeIf { uri ->
+        action !in SHARE_ACTIONS || (context.getMimeType(uri) ?: type)?.isTextMimeType == true
+    }
+    val fileText = textFile?.let { uri -> context.readTextUpToNoteLimit(uri) }
+    val fileUnreadable = textFile != null && fileText == null
     if (fileUnreadable) {
         context.showToast(R.string.cant_load_file)
     }
@@ -812,6 +820,8 @@ fun Intent.generateBaseNote(context: ContextWrapper): SharedNote {
         } ?: Pair(listOf(), listOf())
     return SharedNote(title, text, images, files = files, fileUnreadable, truncated)
 }
+
+private val SHARE_ACTIONS = setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)
 
 /**
  * The text of the file at [uri], read up to one character more than a note can hold (to know if it
