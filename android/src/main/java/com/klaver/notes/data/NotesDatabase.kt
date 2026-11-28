@@ -308,12 +308,18 @@ abstract class NotesDatabase : RoomDatabase() {
             // made again, or every test after it failed with "Database is closed")
             return testInstance?.takeIf { it.isOpen }
                 ?: synchronized(this) {
-                    testInstance =
-                        Room.inMemoryDatabaseBuilder(context, NotesDatabase::class.java)
+                    testInstance?.takeIf { it.isOpen }
+                        ?: Room.inMemoryDatabaseBuilder(context, NotesDatabase::class.java)
                             .openHelperFactory(TextBindingOpenHelperFactory())
                             .allowMainThreadQueries()
                             .build()
-                    return testInstance!!
+                            .also { database ->
+                                // Opened at once: a Room database is not open before its first
+                                // query, and one taken by the app but not used yet was made
+                                // again, the app and the test then each having their own (21b)
+                                database.openHelper.writableDatabase
+                                testInstance = database
+                            }
                 }
         }
 
