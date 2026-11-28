@@ -330,3 +330,8 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
   `git commit -- <chemins>` ; jamais `am instrument` sur une classe `UiTestBase` (21 a abîmé les données du Pixel 7 ainsi).
 - **Pour 22** : la revue reprend aussi les « Points relevés en route » ci-dessus et les « Choix à vérifier » de chaque sous-étape,
   à présenter à l'utilisateur.
+- **Demande de l'utilisateur (2026-11-28)** : à la fin, un nouveau document `.md` des **tests manuels qu'il doit faire**
+  (`feat/document-scanning/tests-manuels.md`), autonome et ordonné : la liste « Ce qui reste à l'utilisateur » de 21b (téléphone,
+  caméra, scan réel, design), la partie PC de la liste de 21 (points 62 à 96, sauf ce qu'une éventuelle boucle d'agents sur le PC aura
+  couvert), la partie « les deux appareils » (97 à 107) non couverte par les scripts, les commandes `! …` pour lancer l'app PC d'essai
+  et effacer les dossiers, et la façon de répondre (numéros qui diffèrent). À confier au sous-agent qui finit 21, après 20b.
