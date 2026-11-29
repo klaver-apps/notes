@@ -134,6 +134,25 @@ Without Its Credits », ligne de `:scan-core`), `docs/agent/desktop-reglages.md`
 `CONTRIBUTORS.md`, site (`settings.mdx` : section « Credits and Licenses » ; `features/documents.mdx`), build du site vert.
 D20 de la spec est déjà juste (mise à jour du 2026-11-28).
 
+**Vérifications** (2026-11-28/29) :
+
+- `:shared:jvmTest --tests '*CreditsTest*'`, `:android:testDebugUnitTest --tests '*Credits*'`, `:desktop:test --tests
+  '*Credits*'` : verts ; images enregistrées (`recordRoborazziDebug`, `:desktop:recordRoborazziJvm`) puis vérifiées.
+- `assembleDebug` des 8 autres apps de `~/projects/android-apps` qui incluent Commons (Calendar, Clock, Contacts, Files,
+  Launcher, Messages, Phone, Voice-Recorder) avec Commons `98c060e79` : toutes vertes, rien committé chez elles.
+- Site : `NO_UPDATE_NOTIFIER=1 npm run build` vert.
+- « Tout vérifier » : `assembleDebug`, `ktfmtCheck`, `:shared:allTests`, `:desktop:test`, `:desktop:verifyRoborazziJvm`
+  verts. Trois rouges : (1) `ScreenshotTests > settings`, `settings/01_page_02.png` : la nouvelle ligne en bas des réglages,
+  image réenregistrée (la seule ; les autres réécrites par l'enregistrement, sans écart, remises) ; (2)
+  `NoteModelLifecycleFuzzTest` (graine 29, « auto-save B ») : passe seul, sans lien avec cette sous-étape (aucun code de
+  l'éditeur touché), relevé ; (3) `:desktop:checkArdoiseSources` (dans `:desktop:check`) : rouge **avant** cette sous-étape,
+  par les commits de Commons d'une autre session `2be9c188d` (24/11) et `c628f3c51` (28/11, « Ardoise separators ») qui
+  changent `ArdoiseList.kt`, `ArdoiseBars.kt`, `ArdoiseChoices.kt`, `ArdoiseTheme.kt`, `ardoise_components.xml`,
+  `ardoise_themes.xml` ; mon commit de Commons ne touche à aucun de ces fichiers. Le report sur les composants du PC n'est pas
+  de cette sous-étape : relevé pour l'orchestrateur.
+- Après la nouvelle image des réglages : `:android:verifyRoborazziDebug` (toute la suite Android, en vérification) vert,
+  `NoteModelLifecycleFuzzTest` compris.
+
 **Pour la suite** : remplir `Credits.SOURCE_URL` avant de publier (la ligne « Code source » apparaît alors sur les deux
 écrans) ; toute nouvelle dépendance fait échouer `CreditsModulesTest` tant qu'elle n'est pas dans `Credits.kt`.
 
