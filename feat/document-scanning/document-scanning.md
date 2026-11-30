@@ -340,3 +340,8 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
   caméra, scan réel, design), la partie PC de la liste de 21 (points 62 à 96, sauf ce qu'une éventuelle boucle d'agents sur le PC aura
   couvert), la partie « les deux appareils » (97 à 107) non couverte par les scripts, les commandes `! …` pour lancer l'app PC d'essai
   et effacer les dossiers, et la façon de répondre (numéros qui diffèrent). À confier au sous-agent qui finit 21, après 20b.
+- **Réponses de l'utilisateur (2026-11-30)** : copyright des crédits avec son pseudonyme « Klaver » (Q1 de 20b). **Le Pixel 7 est
+  occupé par un agent d'une autre session : rien dessus sans l'accord de l'utilisateur**, il préviendra. Essais du PC (points 62 à 96) :
+  une boucle d'agents comme 21b, **lancée seulement quand l'utilisateur le dit** (il ne doit pas se servir du laptop en même temps).
+  `:desktop:checkArdoiseSources` rouge à cause des commits Ardoise de Commons d'une autre session (`2be9c188d`, `c628f3c51`) : pas
+  encore décidé qui les reporte sur l'Ardoise du PC.
