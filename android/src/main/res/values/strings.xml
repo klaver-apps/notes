@@ -560,7 +560,7 @@
     <string name="ocr_languages">Text recognition languages</string>
     <string name="ocr_languages_title">Recognition languages</string>
     <!-- Crédits et licences (sous-étape 20b ; aussi l'app PC) -->
-    <string name="credits_copyright">Copyright © 2020–2026 the authors of Notes, NotallyX and Notally</string>
+    <string name="credits_copyright">Copyright © 2026 Klaver\nCopyright © 2020–2026 the authors of NotallyX and Notally</string>
     <string name="credits_origin">Notes is a fork of NotallyX by Crustack, itself based on Notally by OmGodse. Its documents come from FairScan by Pierre-Yves Nicolas.</string>
     <string name="ocr_languages_intro">Text is recognized on the phone, offline. Other languages are downloaded on request.</string>
     <string name="ocr_languages_in_app">In the app</string>
