@@ -163,6 +163,10 @@ Aucune bloquante.
 1. **Titulaire du copyright** : l'écran dit « Copyright © 2020–2026 les auteurs de Notes, NotallyX et Notally », sans nom.
    Voulez-vous votre nom (ou un pseudonyme) à la place de « les auteurs de Notes » ? Où changer : `credits_copyright` dans
    `android/src/main/res/values*/strings.xml`.
+   **Réponse (30/11/2026)** : le pseudonyme « Klaver » pour Notes, en gardant NotallyX et Notally. Fait : deux lignes,
+   « Copyright © 2026 Klaver » puis « Copyright © 2020–2026 les auteurs de NotallyX et Notally » (anglais : « the authors of
+   NotallyX and Notally »), `credits_copyright` (`\n`) lu par les deux apps ; images Roborazzi des crédits réenregistrées
+   (Android `CreditsScreenTest`, PC `Credits_*`). `CONTRIBUTORS.md` et `README.md` ne donnaient pas de ligne de copyright.
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 

@@ -1952,7 +1952,8 @@ place de `NoteEditor`.
   plus. Les textes ne se lisent qu'à l'ouverture d'une page ; les adresses des composants sont du texte, pas des liens.
 - **PC** : section `CreditsSettingsSection` (emplacement `SettingsSlot.CREDITS`, à la fin), pages `credits`, `credits/license`
   et `credits/<composant>` ; la ligne « Code source » ouvre l'adresse par `LocalLinkOpener`. Chaînes : celles de Commons
-  (`credits_*`) et de Notes (`credits_copyright`, `credits_origin`), aucune propre au PC.
+  (`credits_*`) et de Notes (`credits_copyright` : « Copyright © 2026 Klaver », puis NotallyX et Notally à la ligne ;
+  `credits_origin`), aucune propre au PC.
 - **Ajouter un composant** (toute nouvelle dépendance, d'Android, du PC ou de Commons) : une entrée de `Credits.components`,
   avec ses `modules` (préfixes `group:artifact`), sa licence (une nouvelle licence : valeur de `CreditLicense` et son texte
   dans `shared/credits/licenses/`), et `hasNotice = true` avec son fichier dans `shared/credits/notices/` s'il a un NOTICE ou
