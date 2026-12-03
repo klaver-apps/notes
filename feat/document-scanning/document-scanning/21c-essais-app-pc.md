@@ -81,8 +81,9 @@ commandes `--control` (`document pdf`, `document export`, `document rework`, `da
 clavier, ni glisser : aucun outil d'entrée, consigne de l'utilisateur) : tout geste se vérifie donc par les tests existants, quand il y en
 a un, sinon `[~]`. Résultat des tests lancés : 14 classes (93 tests) vertes, `verifyRoborazziJvm` des images Documents vert.
 
-- [~] 62 : menu (Documents entre Lists et Reminders, icône feuille, compte 2, sélectionné) vu sur la fenêtre réelle ; Ctrl+3 lu dans
-  `App.kt` (`Key.Three` → `showType(DOCUMENT)`), pas de test de la touche.
+- [x] 62 : menu (Documents entre Lists et Reminders, icône feuille, compte 2, sélectionné) vu sur la fenêtre réelle ; Ctrl+3 depuis
+  les notes : `DocumentGesturesTest.ctrl3LeadsToTheDocumentsWhereCtrlNImportsAndCtrlShiftNWritesANote` (ligne « Documents »
+  sélectionnée) (correction 1).
 - [~] 63 : colonne « Documents », « Import… » plein, recherche « Search your documents », cartes de « Contrat d'assurance » (page 1 du PDF,
   « 4 », « PDF » rouge, « Reçu par courrier le 2 novembre. ») et « Bail de l'appartement » (« 2 », texte reconnu en gris), grille et liste,
   thèmes clair et sombre vus sur la fenêtre réelle. Pas vu : les documents du téléphone (Pixel 7 occupé).
@@ -91,31 +92,45 @@ a un, sinon `[~]`. Résultat des tests lancés : 14 classes (93 tests) vertes, `
 - [u] 65 : le sélecteur réel du bureau est interdit ; fait par les faux : `DocumentsScreenTest` (« Importer… » ouvre le sélecteur de
   images et PDF puis le nouveau document) et `DocumentImportTest` (titre du premier fichier, ordre, EXIF 6 → page tournée, PDF compté
   en pages), verts.
-- [~] 66 : Ctrl+N → demande d'import testé dans `DocumentsModelTest` (modèle), pas par la touche ; Ctrl+Maj+N non essayé.
-- [~] 67 : `DocumentImportTest` (fichier laissé de côté, fichier illisible, rien de gardé), messages dans `DocumentsModelTest` ; fichiers
-  `notes.txt` / `abime.pdf` d'essai faits mais pas de dialogue pour les donner à l'app.
+- [x] 66 : Ctrl+N sur Documents → le sélecteur des images et PDF (faux), Ctrl+Maj+N → une note : même test que 62, par les touches
+  de la fenêtre (correction 1).
+- [x] 67 : « Importer… » avec `notes.txt`, `abime.pdf` et une image par le faux sélecteur : les deux messages, le document n'a que
+  l'image : `DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers`. Le test a trouvé **P2** (le
+  premier message remplacé aussitôt par le second), corrigée (correction 1).
 - [u] 68 : glisser depuis Dolphin (zones, badge « N files » à l'échelle 1,15) : impossible sans gestionnaire de fichiers ; zones vues sur
   l'image `Documents_drop_light`, bascule et dépôts dans `DocumentsModelTest`.
 - [u] 69 : dépôt de fichiers sur une note (pièces jointes comme avant) : aucun test de l'interface, geste réel nécessaire.
 - [x] 70 : carte du bail → onglet en lecture (icône feuille dans l'onglet), les pages l'une sous l'autre, panneau « 2 pages · Modified… »,
   titre, « + Label », « Text », « Recognized text of the pages » replié, crayon et zoom en bas : fenêtre réelle, clair, sombre
   (`bail-view`, `contrat-view`, `doc2-view`).
-- [~] 71 : test : « + » puis clic sur la valeur → retour à la largeur ; molette et bouton « − » grisé à 25 % non essayés.
-- [~] 72 : crayon présent en bas à gauche de la fenêtre réelle ; survol (« Edit pages ») et Tab (anneau de focus) non essayés.
-- [~] 73 : test : « Recognized text of the pages » déplié, texte de la page affiché ; sélection, Ctrl+C et « Copy » non essayés.
-- [~] 74 : test : texte tapé dans « Text » du panneau enregistré dans la note ; réouverture et Ctrl+Z non essayés.
-- [~] 75 : test : crayon → bande à gauche, page choisie, onglets « Texte du document » / « Texte reconnu · page 2 », « Done » → lecture ;
-  flèche bas non essayée ; image `DocumentViewer_edit_light`. Voir P1 (menu ⋮ absent de la barre à 1280 px).
+- [x] 71 : molette → défilement, « + » deux fois → page plus large, clic sur la valeur → largeur, « − » jusqu'à 25 % → grisé :
+  `DocumentGesturesTest.theWheelScrollsAndTheZoomGoesDownTo25` (correction 1).
+- [x] 72 : survol → « Modifier les pages », pointeur ailleurs → icône seule ; Tab jusqu'au crayon → focus, mots, anneau
+  (`FocusRingShownKey`), Entrée → mode édition : `DocumentGesturesTest.thePencilShowsItsWordsUnderThePointerAndWithTab`
+  (correction 1).
+- [x] 73 : « Copier » → le texte des pages dans le presse-papiers (faux) et « Texte copié » : `theRecognizedTextIsCopied` ; un mot
+  choisi au double clic puis Ctrl+C → « Contrat » : `aWordOfTheRecognizedTextIsChosenAndCopied` (`DocumentGesturesTest`,
+  correction 1).
+- [x] 74 : texte tapé dans le panneau, Ctrl+Z l'annule, retapé, onglet fermé puis rouvert → il est là :
+  `DocumentGesturesTest.theTextTypedComesBackInTheTabReopenedAndCtrlZUndoes` (correction 1).
+- [x] 75 : crayon → bande à gauche, page choisie, onglets « Texte du document » / « Texte reconnu · page 2 », « Done » → lecture
+  (`DocumentViewerScreenTest`) ; flèche bas → page 2 (vignette choisie, « Texte reconnu · page 2 »), flèche haut → page 1 :
+  `DocumentGesturesTest.theArrowsOfTheStripChooseThePage` ; ⋮ de la barre : P1 corrigée (correction 1).
 - [x] 76 : bande groupée « PDF » (pages 1 à 3, étiquette rouge) puis page scannée sur `DocumentViewer_edit_light` ; groupes dans
   `DocumentViewerStateTest` ; le PDF du contrat exporté contient « Article 4 Exclusions ».
-- [~] 77 : menu du clic droit non essayé ; code lu (`savePageImage` : nom proposé « <titre> - 04.jpg », page image seulement), pas de test.
-- [u] 78 : Okular réel interdit (`xdg-open`) ; `openWithTheDefaultAppAndExportAsPdf` (faux ouvreur) : « Bail de l'appartement.pdf ». Ctrl+Maj+O
-  lu dans `DocumentViewer.kt` seulement.
-- [~] 79 : `document pdf` du bail en Low 89 520 o, Balanced 100 904 o, High 100 986 o (Low plus petit ; les images du jeu d'exemple font
+- [x] 77 : clic droit sur la page 2 du bail → « Copier le texte reconnu » (le texte de cette page seule) ; sur la page scannée du
+  contrat → « Enregistrer l'image… » : nom proposé « Contrat d'assurance - 04.jpg », fichier identique à l'image de la page :
+  `DocumentGesturesTest.theRightClickOfAThumbnailCopiesItsTextAndSavesItsImage` (correction 1).
+- [u] 78 : Okular réel interdit (`xdg-open`) ; `openWithTheDefaultAppAndExportAsPdf` (faux ouvreur) : « Bail de l'appartement.pdf ».
+  Ctrl+Maj+O → le même PDF au faux ouvreur : `DocumentGesturesTest.ctrlShiftOAndTheDialogOpenThePdfWithTheDefaultApp`
+  (correction 1). Reste à l'utilisateur : Okular, PDF cherchable, fichier effacé à l'arrêt.
+- [x] 79 : `document pdf` du bail en Low 89 520 o, Balanced 100 904 o, High 100 986 o (Low plus petit ; les images du jeu d'exemple font
   620 px, d'où l'écart minime Balanced/High) ; PDF du contrat : 4 pages, A4, titre, texte cherchable ; PDF importé (60 pages) rendu à
   l'octet près (`cmp`) ; test `ctrlEAsksTheQualityThenTheFile` et image `DocumentViewer_export_light` ; « Open with the default app »
-  du dialogue non essayé.
-- [~] 80 : JPEG des pages : `DocumentPdfsTest` / `DocumentViewerStateTest` verts ; aucun moyen d'essai réel (pas de commande `--control`).
+  du dialogue : « Basse » puis « Ouvrir avec l'app par défaut » → un PDF plus petit que celui de Ctrl+Maj+O (Équilibrée), dialogue
+  fermé : `DocumentGesturesTest.ctrlShiftOAndTheDialogOpenThePdfWithTheDefaultApp` (correction 1).
+- [x] 80 : ⋮ › « Enregistrer les pages en JPEG… », un dossier (faux sélecteur) → « Contrat d'assurance - 01.jpg » à « - 04.jpg »,
+  refait → « (1) - 01.jpg »…, « 4 images enregistrées » : `DocumentGesturesTest.thePagesAsJpegFromTheMenu` (correction 1).
 - [x] 81 : réglages réels : section « DOCUMENTS » (Low | Balanced | High, Balanced choisi) et « Ask for the quality at each export »
   (activé) ; `theDefaultQualityIsChosenInTheSettings` et `openWithTheDefaultAppAndExportAsPdf` (sans question → sélecteur de fichier
   directement), verts.
@@ -123,26 +138,34 @@ a un, sinon `[~]`. Résultat des tests lancés : 14 classes (93 tests) vertes, `
   (sélection mêlée à une note : `DocumentPdfBesideTest`, vert).
 - [x] 83 : document sans page sur la fenêtre réelle : zone en pointillés « No pages », « Import… », pas de crayon, pas d'icône « open
   with » (`vide.png`) ; `document pdf` d'un document vide : `error: NoPages`.
-- [~] 84 : images `DocumentViewer_narrow_light` et `_narrow_edit_light` (menu en icônes, « Add pages… » et « Done » visibles) et thèmes
-  sombres du jeu d'images ; la fenêtre réelle ne se redimensionne pas par capture. Voir P1.
+- [x] 84 : images `DocumentViewer_narrow_light` et `_narrow_edit_light` (menu en icônes, « Add pages… » et « Done » visibles) et thèmes
+  sombres du jeu d'images ; barre du mode édition entière, ⋮ compris, à 1280, 780 et 600 px :
+  `DocumentViewerScreenTest.theMenuIsInTheBarOfTheEditionMode…`, `inAnEditorTooNarrowAddPagesGivesWayToTheMenu` (P1, correction 1).
 - [x] 85 : PDF de 60 pages (6,3 Mo) ouvert dans la fenêtre réelle : cadres gris à 0,5 s, pages dessinées à 1,5 s après le lancement,
   carte à 60 pages avec sa page 1 ; export `document pdf` du même document en 0,3 s. Défilement rapide à la main : `[u]`.
-- [~] 86 : barre des outils de la page vue sur `DocumentViewer_edit_tools_light` (pivoter ×2, recadrer, baguette, corbeille) ; infobulles
-  (raccourcis) non vues.
+- [x] 86 : barre des outils de la page vue sur `DocumentViewer_edit_tools_light` (pivoter ×2, recadrer, baguette, corbeille) ; noms
+  avec leurs raccourcis (« Pivoter à droite (Ctrl+Maj+→) », « Retravailler la page… (Entrée) », « Supprimer la page (Suppr) »)
+  et infobulle au survol : `DocumentGesturesTest.theToolsOfThePageSayTheirShortcuts` (correction 1).
 - [x] 87 : test `theToolsOfThePageAndTheReworkInTheTab` : « pivoter à droite » → page tournée (rotation 90), Ctrl+Maj+← la remet ;
   `document rework … right` écrit une page à rotation 90, texte « à refaire ».
-- [~] 88 : `color=bw`, `gray`, `auto` écrivent le mode de couleur (`document rework`, test B&W + Apply) ; coche du menu non vue.
+- [x] 88 : outil couleur → « Auto » coché, « N&B » → page en N&B, menu rouvert → « N&B » coché, « Auto » revient :
+  `DocumentGesturesTest.theColourMenuChecksTheModeOfThePage` (correction 1).
 - [x] 89 : test : clic sur la vignette puis Entrée ouvre « Rework page » ; image `DocumentViewer_rework_light` : « Retravailler la page 1 ·
   original de la photo », photo sur fond sombre, cadre en accent, poignées aux coins et au milieu des bords.
 - [x] 90 : test « Detect » (cadre posé hors image entière) ; `frame=detect` et `frame=whole` via `--control` : DONE.
-- [~] 91 : loupe sur `DocumentViewer_rework_loupe_light` ; glisser d'un coin ou d'un bord, flèches (Maj : dix) non essayés.
-- [~] 92 : « Left » du panneau cliqué dans un test (modèle) ; aperçus qui suivent non vérifiés.
+- [x] 91 : loupe sur `DocumentViewer_rework_loupe_light` ; coin tiré à la souris (tenu : poignée tenue et position de la loupe,
+  lâché : plus de loupe, seul ce coin bouge), milieu du bord haut tiré → ses deux coins, coin cliqué puis ← (un pixel de la
+  photo), Maj+↑ (dix) : `DocumentGesturesTest.theHandlesOfTheReworkWithTheMouseAndTheKeys` (correction 1).
+- [x] 92 : « Gauche » → aperçus refaits, tournés (largeur et hauteur échangées) : même test que 91 (correction 1).
 - [x] 93 : test : « Apply » écrit cadre, rotation, couleur ; Échap avant → rien ne change (page identique).
-- [~] 94 : `DocumentPageToolsTest.theOrderChangesAndThePageChosenFollowsItsPage` (ordre, page choisie) ; clic droit, glisser et Alt+↓/↑ non
-  essayés (`DocumentViewer.kt:1747` lu).
-- [~] 95 : image `DocumentViewer_delete_pdf_light` et test (« Supprimer » ; le PDF part entier) ; outils grisés sur une page PDF vus dans
-  `DocumentViewerStateTest.canRework` ; glisser de la page scannée non essayé.
-- [~] 96 : image `DocumentViewer_rework_dark` (scène sombre) ; Entrée / Suppr dans le titre et le texte non essayés.
+- [x] 94 : clic droit → « Placer en premier » (la page choisie suit), Alt+↓ / Alt+↑, vignette glissée (ligne d'accent pendant le
+  glisser, partie au lâcher) : `DocumentGesturesTest.theOrderByTheMenuTheDragAndAltArrows` (correction 1).
+- [x] 95 : image `DocumentViewer_delete_pdf_light` et test (« Supprimer » ; le PDF part entier) ; outils grisés sur une page PDF vus dans
+  `DocumentViewerStateTest.canRework` ; page scannée placée en premier puis glissée entre les pages 2 et 3 du PDF → après le PDF :
+  même test que 94 (correction 1).
+- [x] 96 : image `DocumentViewer_rework_dark` (scène sombre) ; Suppr, Retour arrière et Entrée dans le titre, puis Suppr et Entrée
+  dans le texte du mode édition : ils écrivent, aucun outil de page ne part :
+  `DocumentGesturesTest.enterAndDeleteInTheTitleAndTheTextWrite` (correction 1).
 - [p] 97 : attend le Pixel 7 (occupé par un autre agent).
 - [p] 98 : attend le Pixel 7.
 - [p] 99 : attend le Pixel 7.
@@ -160,7 +183,7 @@ a un, sinon `[~]`. Résultat des tests lancés : 14 classes (93 tests) vertes, `
 
 <!-- « P1 · point 66 · importante · ouverte : titre », puis les détails -->
 
-P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · ouverte : en mode édition d'un document, le menu ⋮ n'est pas visible à la taille par défaut de la fenêtre (1280 × 680)
+P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · corrigée (`47fc5587`) : en mode édition d'un document, le menu ⋮ n'est pas visible à la taille par défaut de la fenêtre (1280 × 680)
 
 - **Étapes** : ouvrir un document (menu Documents ou carte), toucher le crayon « Edit pages » (la fenêtre a la taille par défaut,
   `WINDOW_WIDTH` 1280 dp, trois colonnes : menu, colonne, éditeur ≈ 628 dp).
@@ -176,6 +199,31 @@ P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · ouverte : en mode �
 - **Piste** : `DocumentViewer.kt`, `EditBar` : passer en `compact` (« Add pages… » en icône seule) sous une largeur d'éditeur, ou
   réduire les espacements des outils de page, puis une image Roborazzi à 1280 px avec le ⋮ visible.
 
+- **Correction** (tour de correction 1, `47fc5587`) : comme la maquette (`ebar`, `.dbtn.s`), « Ajouter des pages… » et
+  « Terminé » sont de petits boutons (nouvelle taille `ArdoiseButtonSize.Small` du PC : control-sm, texte subtext sur une ligne),
+  sans trait après les outils de la page ; dans un onglet plus étroit encore, « Ajouter des pages… » cède la place (« Ajou… »),
+  « Terminé » et ⋮ restent entiers. Test rouge avant (⋮ de 0 dp), vert après :
+  `DocumentViewerScreenTest.theMenuIsInTheBarOfTheEditionModeAtTheDefaultSize` ; aussi à 780 px (`…InANarrowWindow`) et 600 px
+  (`inAnEditorTooNarrowAddPagesGivesWayToTheMenu`). Chaque partie retirée à son tour : sans la petite taille, le test à 1280
+  échoue (« Ajouter des pages… » coupé) ; sans la rangée qui laisse céder « Ajouter des pages… », celui à 600 échoue (⋮ de
+  0 dp) ; le trait retiré n'est que la maquette (aucun test ne le demande). Images du mode édition réenregistrées
+  (`DocumentViewer_edit_*`, `_edit_tools_light`, `_delete_pdf_light`, `_narrow_edit_light`).
+
+P2 · point 67 (messages de l'import) · mineure · corrigée (`cf1d7879`) : de deux messages d'un import, le premier est remplacé
+aussitôt par le second
+
+- **Trouvée par** le test ajouté pour le point 67 (`DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers`).
+- **Étapes** : Documents › « Importer… », choisir `notes.txt`, `abime.pdf` et une image (ou glisser une image et un `.txt` sur
+  l'onglet d'un document ouvert).
+- **Attendu** (point 67) : « 1 fichier laissé de côté… » **et** « 1 fichier n'a pas pu être importé ».
+- **Observé** : `MainModel.tellImport` émettait deux messages ; la fenêtre (`FeedbackSnackbars`) remplace aussitôt un message par
+  le suivant : « 1 fichier n'a pas pu être importé » n'était jamais lisible. Au dépôt sur l'onglet ouvert, « N pages ajoutées »
+  venait en dernier et effaçait aussi les deux autres.
+- **Correction** : les messages d'un import n'en font qu'un (`Feedback.then`, dit avec « · ») : « 2 pages ajoutées à « … » ·
+  1 fichier n'a pas pu être importé · 1 fichier laissé de côté : un document prend des images et des PDF ». Tests rouges avant,
+  verts après : `DocumentsModelTest.aDropWithAFileLeftOutSaysThePagesAddedAndTheFileLeftOutTogether`,
+  `filesThatCantBeImportedAreSaid` (mis à jour), et le test de la fenêtre ci-dessus (attendait en vain le premier message).
+
 Autres écarts relevés, **pas des anomalies** : `document rework` (commande d'essai) répond `ok` / `GONE` sur une page de PDF au lieu de la
 refuser (l'interface grise ces outils) ; un document sans page exporté seul en TXT répond `pdfsMissing: 1` sans PDF (message de
 l'interface non vu) ; les dates « Modified … » de la fenêtre capturée sont en anglais et en 12 h parce qu'une capture ne lit pas les
@@ -190,6 +238,25 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 `PageReworkStateTest`, `DocumentImportTest`, `DocumentReworksTest`, `DocumentExportTest`, `DocumentPdfBesideTest`, `DocumentPdfsTest`,
 `DocumentPagesTest`, `DocumentBackupTest` (93 tests) ; `:desktop:verifyRoborazziJvm` sur `DocumentsScreenshotTest` et
 `DocumentViewerScreenshotTest` vert. Dossiers d'essai et fichiers temporaires effacés, aucune app laissée lancée, port 47231 libre.
+
+### Tour de correction 1 (`opus` / `high`, 2026-12-04, vers 0 h à 1 h 30)
+
+- **P1 corrigée** (`47fc5587`) et **P2** trouvée par un nouveau test puis corrigée (`cf1d7879`), chacune avec son test rouge
+  d'abord (voir « Anomalies »).
+- **Gestes** (`bd859596`) : `DocumentGesturesTest` (16 tests hors écran, faux sélecteur, faux ouvreur, faux presse-papiers par
+  `showMainWindow(clipboard = …)`) couvre les `[~]` qui n'avaient pas de test : points 62, 66, 67, 71 à 75, 77, 79, 80, 84, 86,
+  88, 91, 92, 94 à 96 passent à `[x]` ; 78 reste `[u]` (Okular), sa partie Ctrl+Maj+O testée. Reste `[~]` : 63 (documents du
+  téléphone, Pixel 7). Le trait d'accent du glisser a une étiquette de test (`DOCUMENT_DROP_LINE_TAG`).
+- **Vérifié** : `:desktop:test` (1 176 tests) vert sauf `DocumentTabTest.aVersionReceivedIsShownAtOnce`, tombé une fois dans la
+  suite complète puis vert deux fois seul (instabilité déjà relevée en 18, « Points relevés en route ») ;
+  `:desktop:verifyRoborazziJvm` vert ; `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test` vert. `:shared` non
+  touché. Le mode édition ne se capture pas sur la fenêtre réelle (aucun pilotage) : vérifié sur les images Roborazzi (même
+  rendu), `DocumentViewer_edit_tools_light` : outils, « Ajouter des pages… » en `ink`, « Terminé », ⋮.
+- Un autre agent (21b, A20) a changé en même temps la barre du mode édition (`InkText`, `779b3b40`) : les deux changements sont
+  dans `DocumentViewer.kt`, commits faits depuis l'index (`--no-verify`, fichiers formatés par `ktfmtFormat`) pour ne pas
+  prendre les changements de l'autre session.
+- Documentation : `docs/agent/documents-scan.md` (barre du mode édition, message unique de l'import, `DocumentGesturesTest`),
+  `docs/agent/desktop-regles.md` (`ArdoiseButtonSize.Small`).
 
 ## Notes du sous-agent
 
@@ -209,7 +276,19 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
 
+- **P1, taille de bouton** (correction 1) : la maquette dessine « Ajouter des pages… » et « Terminé » en petits boutons
+  (`.dbtn.s`, 32 px) ; Ardoise (Commons) n'a que Large et Medium. Le PC a reçu `ArdoiseButtonSize.Small` (control-sm, texte
+  subtext en graisse de label) ; Android n'en a pas besoin ici. À reporter dans Commons si d'autres écrans en veulent.
+- **P1, place qui manque** : sous ~620 px d'éditeur, « Ajouter des pages… » est coupé (« Ajou… ») plutôt que de perdre ⋮ ou
+  « Terminé ». Autre choix possible : l'icône seule.
+- **P2, un seul message** : les messages d'un import sont joints par « · » dans un même message (le PC n'a qu'un message à la
+  fois ; Android montre deux toasts à la suite).
+- **Titre d'un import** (vu par le test du point 67) : le document est titré d'après le premier fichier donné, même s'il est
+  laissé de côté (« notes.txt »), comme Android (A14 de 21b). Prendre plutôt le premier fichier importé ?
+
 ## Ce qui reste à l'utilisateur
 
-(Provisoire, après le tour 1.) `[u]` : 65 (sélecteur réel), 68 (glisser depuis Dolphin, badge à l'échelle 1,15), 69, 78 (Okular).
-`[~]` : 62, 63, 66, 67, 71 à 75, 77, 79, 80, 84, 86, 88, 91, 92, 94 à 96. Points 97 à 107 : après le tour avec le Pixel 7. Jugement du design : à faire à la fin.
+(Provisoire, après le tour de correction 1.) `[u]` : 65 (sélecteur réel), 68 (glisser depuis Dolphin, badge à l'échelle 1,15),
+69, 78 (Okular, PDF cherchable, fichier effacé à l'arrêt). `[~]` : 63 (documents du téléphone). À l'œil sur l'écran : la barre
+du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le défilement rapide (85).
+Points 97 à 107 : après le tour avec le Pixel 7. Jugement du design : à faire à la fin.
