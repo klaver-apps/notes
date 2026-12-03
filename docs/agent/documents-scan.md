@@ -522,7 +522,14 @@ export JAVA_HOME=~/android-studio/jbr
 - « Page 2 sur 4 », la page (zoom à deux doigts, `zoomable`, page suivante d'un glissement, `HorizontalPager`), « partager »
   l'image de la page, les outils Gauche, Droite, Recadrer, Couleur (11 : `rotate`, `crop`, `setColorMode` de
   `PageViewerActions`, `PageTools`, les mêmes que dans la revue) et Supprimer (confirmé), puis le panneau « Texte reconnu » (copiable, « Copier », langues et date de la
-  lecture ; « Texte du PDF » pour un PDF). Retour ferme la page.
+  lecture ; « Texte du PDF » pour un PDF). Retour ferme la page. Les outils sont blancs comme la maquette (icône `ink`,
+  libellé `ink-2`, A20 de 21b ; « Couleur » ouvert sur `accent-soft`), dans la revue et le recadrage aussi (`PageTool`).
+- **Page refaite puis relue** (A18 de 21b) : pendant que la page est refaite, la roue est sur la page ; pendant que son
+  texte est relu, elle est dans le titre du panneau « Texte reconnu » (`PAGE_TEXT_WORKING_TAG`). Le panneau garde le texte
+  montré (un peu estompé) tant que le nouveau n'est pas lu, fichier compris (la page nomme son nouveau texte avant que
+  l'éditeur ait lu le fichier : le panneau disparaissait un instant et tout l'écran bougeait) ; le nouveau arrive en fondu
+  et le panneau change de taille en douceur. Une page lue pour la première fois (sans panneau) garde la roue sur la page.
+  Tests : `DocumentPageViewerTest`.
 - **Texte reconnu des pages** (M5 B, sous le texte) : replié, le nombre de pages lues et les langues (codes de Tesseract
   traduits par `languageNames`) ; déplié, le texte de chaque page (« Page 3 »), en lecture seule et sélectionnable (Q4).
   Absent quand aucune page n'a de texte. Ouvert depuis un résultat de recherche dont les mots sont dans ce texte, il est
@@ -613,12 +620,20 @@ export JAVA_HOME=~/android-studio/jbr
    tout de suite « non » quand le refus est définitif).
 3. Aperçu CameraX en 4:3 (`CameraXScanCamera`, liaisons de FairScan : aperçu, analyse RGBA, capture 4400 × 3300 au plus,
    `MINIMIZE_LATENCY`), lié au cycle de vie de l'éditeur : arrêté quand l'éditeur s'arrête, rouvert à son retour, délié à la
-   fermeture de la caméra. Toucher l'aperçu fait la mise au point.
+   fermeture de la caméra. Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
+   photo qui sera prise) ; en portrait il est posé sur la bande des pages, et fermer, le titre, la torche, « Page détectée »
+   et le déclencheur sont **par-dessus** lui, comme la maquette M2 C (A19 de 21b) ; la place qui reste sur un écran plus haut
+   que l'aperçu est en haut, en noir. La bande et « Terminer · N » restent dessous, sur le fond sombre. Couleurs de la
+   maquette : l'icône de « Page détectée » et la roue de la bande en blanc (`ink`), pas de l'accent (A20) ; le cadre de la
+   page reste de l'accent. Tests : `CameraScreenTest`.
 4. **Analyse en direct** (`CameraModel.liveAnalysis`, `OpenCvFrameAnalyzer`) : chaque image de l'analyse passe par la
    segmentation (LiteRT, `ImageSegmentationService`, modèle chargé à son premier usage) puis `detectDocumentQuad`
    (`LIVE_ANALYSIS`) ; le cadre est tourné comme l'aperçu et montré quand il est resté en place trois images
    (`QuadStabilizer`), avec « Page détectée ». Le cadre dessiné glisse vers le nouveau (comme FairScan) puis s'arrête.
-5. **Déclencheur** : l'aperçu est figé le temps de la photo (`CaptureState.Capturing`), une seule photo à la fois. La photo
+5. **Déclencheur** : l'aperçu est figé le temps de la photo (`CaptureState.Capturing`), une seule photo à la fois, et
+   s'assombrit un court instant (un éclair de 0,3 s, lancé à chaque photo par un `DisposableEffect` dans une portée à lui :
+   la photo arrivée avant la fin ne l'arrête plus à mi-chemin ; avant, l'aperçu restait sombre jusqu'à la photo suivante, A17
+   de 21b). La photo
    est le **JPEG de la caméra tel quel** (`ImageProxy`, plan JPEG ; un autre format serait encodé en JPEG 95), avec sa rotation
    (`imageInfo.rotationDegrees`) et les mesures optiques de FairScan (focale, capteur, distance de mise au point).
 6. **La photo devient une page tout de suite** (`DocumentScanner.addCapture`) : fichier `Images/<uuid>.jpg` parmi les pièces
@@ -1311,7 +1326,8 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.Docu
 
 - Fragment de `MainActivity` (barre du haut de l'app, titre « Langues de reconnaissance », sans recherche :
   `ACTIVITES_WITHOUT_SEARCH`), contenu en Compose (D18) avec `ArdoiseListGroup` / `ArdoiseListRow` : description courte, puis
-  « Dans l'app » (français puis anglais, « Incluse », coche en accent), « Téléchargées » (taille, ⋮ › Supprimer, sans
+  « Dans l'app » (français puis anglais, « Incluse », coche en gris : les icônes de fin de ligne sont en `ink-2` comme la
+  maquette, A20 de 21b, `OcrLanguagesColorsTest`), « Téléchargées » (taille, ⋮ › Supprimer, sans
   confirmation : la langue se retélécharge), « À télécharger » (taille, icône `download`). En cours : « 0,9 Mo sur 2,0 Mo »,
   barre sous le texte (`below`), croix pour annuler. Échec : icône `error` et message en `danger` sur la ligne (`error`),
   bouton « Réessayer », et message en bas « Allemand n'a pas pu être téléchargé · Réessayer » (une fois par échec,
@@ -1775,6 +1791,8 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   (Entrée), couleur (`auto_fix` : menu Auto, Couleur, Gris, N&B, le mode de la page coché), supprimer la page (Suppr) |
   « Ajouter des pages… », « Terminé », ⋮. Pivoter, recadrer et couleur sont grisés sur une page de PDF importé (D4, P7) ; dans la
   corbeille, aucun outil (rien ne change les pages d'un document supprimé).
+  « Ajouter des pages… » et « Annuler » du retravail sont écrits en `ink`, comme la maquette (`.dbtn.t`), pas en accent
+  (`InkText`, A20 de 21b, `DocumentButtonColorsTest`).
 - **Menu du clic droit de la bande** (P2 É) : pivoter à gauche, à droite, « Retravailler la page… », « Copier le texte reconnu » |
   « Placer en premier », « Enregistrer l'image… » (page image) | « Supprimer la page ». Les raccourcis sont écrits dans les
   libellés (`desktop_key_enter`, `desktop_key_delete`).
