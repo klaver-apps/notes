@@ -276,6 +276,25 @@ class CameraScreenTest {
         assertTrue("Finish under the preview: $finish, $preview", finish.top >= preview.bottom)
     }
 
+    /**
+     * A19: the title of the document, white over the preview, stays readable on a light page: a
+     * dark shadow under its letters, as the design (`text-shadow` of `.camtop .tt`).
+     */
+    @Test
+    fun theTitleIsReadableOnALightPreview() {
+        val activity = compose { Camera() }
+        val title = nodes(activity).written("Bail de l’appartement").boundsInRoot
+        val shown = drawn(activity)
+        var dark = 0
+        for (y in title.top.toInt() until title.bottom.toInt()) {
+            for (x in title.left.toInt() until title.right.toInt()) {
+                val pixel = shown.getPixel(x, y)
+                if (android.graphics.Color.red(pixel) < 150) dark++
+            }
+        }
+        assertTrue("no shadow under the title on a light preview", dark > 0)
+    }
+
     /** A20 (design M2 C): the icon of "Page detected" is white, as its text, not of the accent. */
     @Test
     fun theIconOfPageDetectedIsWhite() {
