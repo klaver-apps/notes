@@ -1,5 +1,6 @@
 package com.klaver.notes.scan
 
+import android.app.ActivityManager
 import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -131,7 +132,8 @@ class DocumentScanInstrumentedTest {
      * of the document at once, processed in the background; closed by "Finish".
      *
      * The photo is whatever is in front of the phone: it stays in the app, nobody looks at it, and
-     * the data of the app are cleared after the test (`clearPackageData`).
+     * the test deletes the document and its page at the end, as by `am instrument` (without
+     * `clearPackageData`) they would stay in the notes of the phone.
      */
     @Test
     fun theCameraOfADocument() {
@@ -152,67 +154,90 @@ class DocumentScanInstrumentedTest {
             Intent(app, EditDocumentActivity::class.java)
                 .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
 
-        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
-            waitUntil("editor open") { device.hasObject(By.pkg(app.packageName)) }
-            scenario.onActivity { it.addPages(DocumentSource.SCAN) }
-            waitUntil("camera open") { cameraInfo.cameraState.value?.type == CameraState.Type.OPEN }
+        try {
+            ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+                waitUntil("editor open") { device.hasObject(By.pkg(app.packageName)) }
+                scenario.onActivity { it.addPages(DocumentSource.SCAN) }
+                waitUntil("camera open") {
+                    cameraInfo.cameraState.value?.type == CameraState.Type.OPEN
+                }
 
-            if (cameraInfo.hasFlashUnit()) {
-                scenario.onActivity { it.cameraModel.setTorchEnabled(true) }
-                waitUntil("torch on") { cameraInfo.torchState.value == TorchState.ON }
-            }
-            // Stopped (home), then back: the camera closes and opens again
-            device.pressHome()
-            waitUntil("editor stopped") { scenario.state == Lifecycle.State.CREATED }
-            waitUntil("camera closed") {
-                cameraInfo.cameraState.value?.type == CameraState.Type.CLOSED
-            }
-            scenario.moveToState(Lifecycle.State.RESUMED)
-            waitUntil("camera open again") {
-                cameraInfo.cameraState.value?.type == CameraState.Type.OPEN
-            }
-            if (cameraInfo.hasFlashUnit()) {
-                waitUntil("torch on again") { cameraInfo.torchState.value == TorchState.ON }
-                scenario.onActivity { it.cameraModel.setTorchEnabled(false) }
-                waitUntil("torch off") { cameraInfo.torchState.value == TorchState.OFF }
-            }
+                if (cameraInfo.hasFlashUnit()) {
+                    scenario.onActivity { it.cameraModel.setTorchEnabled(true) }
+                    waitUntil("torch on") { cameraInfo.torchState.value == TorchState.ON }
+                }
+                // Stopped (home), then back: the camera closes and opens again
+                device.pressHome()
+                waitUntil("editor stopped") { scenario.state == Lifecycle.State.CREATED }
+                waitUntil("camera closed") {
+                    cameraInfo.cameraState.value?.type == CameraState.Type.CLOSED
+                }
+                // Back to the editor, as from Recents. Not `scenario.moveToState(RESUMED)`: it only
+                // finishes the empty activity that its own `moveToState(CREATED)` puts on top, so
+                // after Home it waits in vain
+                var taskId = 0
+                scenario.onActivity { taskId = it.taskId }
+                instrumentation.uiAutomation.adoptShellPermissionIdentity(
+                    android.Manifest.permission.REORDER_TASKS
+                )
+                try {
+                    app.getSystemService(ActivityManager::class.java).moveTaskToFront(taskId, 0)
+                } finally {
+                    instrumentation.uiAutomation.dropShellPermissionIdentity()
+                }
+                waitUntil("editor resumed") { scenario.state == Lifecycle.State.RESUMED }
+                waitUntil("camera open again") {
+                    cameraInfo.cameraState.value?.type == CameraState.Type.OPEN
+                }
+                if (cameraInfo.hasFlashUnit()) {
+                    waitUntil("torch on again") { cameraInfo.torchState.value == TorchState.ON }
+                    scenario.onActivity { it.cameraModel.setTorchEnabled(false) }
+                    waitUntil("torch off") { cameraInfo.torchState.value == TorchState.OFF }
+                }
 
-            // The shutter, as the user presses it
-            val shutter = app.getString(R.string.take_photo)
-            assertTrue(device.wait(Until.hasObject(By.desc(shutter)), 10_000))
-            device.findObject(By.desc(shutter)).click()
-            waitUntil("page added") { runBlocking { documents.pages(id) }.orEmpty().size == 1 }
-            val scanner = GlobalContext.get().get<DocumentScanner>()
-            runBlocking { withTimeout(30_000) { scanner.awaitProcessed() } }
+                // The shutter, as the user presses it
+                val shutter = app.getString(R.string.take_photo)
+                assertTrue(device.wait(Until.hasObject(By.desc(shutter)), 10_000))
+                device.findObject(By.desc(shutter)).click()
+                waitUntil("page added") { runBlocking { documents.pages(id) }.orEmpty().size == 1 }
+                val scanner = GlobalContext.get().get<DocumentScanner>()
+                runBlocking { withTimeout(30_000) { scanner.awaitProcessed() } }
 
-            val page = runBlocking { documents.pages(id) }!!.single()
-            val original = app.resolveAttachmentFile(SUBFOLDER_IMAGES, page.original!!.localName)!!
-            val bytes = original.readBytes()
-            // The JPEG of the camera, as it gave it (D31)
-            assertEquals(0xFF.toByte(), bytes[0])
-            assertEquals(0xD8.toByte(), bytes[1])
-            val settings = page.settings!!
-            assertTrue(settings.rotation in listOf(0, 90, 180, 270))
-            assertTrue(settings.sourceWidth!! >= 1000)
-            assertNotNull(settings.autoColorMode)
-            val processed = app.resolveAttachmentFile(SUBFOLDER_IMAGES, page.processed!!)!!
-            assertTrue(processed.length() > 0)
-            val exif =
-                ExifInterface(original.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)
-            Log.i(
-                TAG,
-                "Photo ${settings.sourceWidth} × ${settings.sourceHeight}, rotation " +
-                    "${settings.rotation}, EXIF orientation $exif, page found: ${settings.quad != null}",
-            )
-            scenario.onActivity { activity ->
-                assertEquals(listOf(page.id), activity.cameraModel.taken.value)
-                activity.finishScan(activity.cameraModel.taken.value)
+                val page = runBlocking { documents.pages(id) }!!.single()
+                val original =
+                    app.resolveAttachmentFile(SUBFOLDER_IMAGES, page.original!!.localName)!!
+                val bytes = original.readBytes()
+                // The JPEG of the camera, as it gave it (D31)
+                assertEquals(0xFF.toByte(), bytes[0])
+                assertEquals(0xD8.toByte(), bytes[1])
+                val settings = page.settings!!
+                assertTrue(settings.rotation in listOf(0, 90, 180, 270))
+                assertTrue(settings.sourceWidth!! >= 1000)
+                assertNotNull(settings.autoColorMode)
+                val processed = app.resolveAttachmentFile(SUBFOLDER_IMAGES, page.processed!!)!!
+                assertTrue(processed.length() > 0)
+                val exif =
+                    ExifInterface(original.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)
+                Log.i(
+                    TAG,
+                    "Photo ${settings.sourceWidth} × ${settings.sourceHeight}, rotation " +
+                        "${settings.rotation}, EXIF orientation $exif, page found: ${settings.quad != null}",
+                )
+                scenario.onActivity { activity ->
+                    assertEquals(listOf(page.id), activity.cameraModel.taken.value)
+                    activity.finishScan(activity.cameraModel.taken.value)
+                }
+                waitUntil("camera closed by Finish") {
+                    cameraInfo.cameraState.value?.type == CameraState.Type.CLOSED
+                }
             }
-            waitUntil("camera closed by Finish") {
-                cameraInfo.cameraState.value?.type == CameraState.Type.CLOSED
+        } finally {
+            // Left as it was: the document and its pages gone, for good
+            runBlocking {
+                documents.pages(id)?.let { pages -> documents.remove(id, pages.map { it.id }) }
+                database.getBaseNoteDao().delete(id)
             }
         }
-        runBlocking { documents.remove(id, runBlocking { documents.pages(id) }!!.map { it.id }) }
     }
 
     private fun waitUntil(description: String, condition: () -> Boolean) {
