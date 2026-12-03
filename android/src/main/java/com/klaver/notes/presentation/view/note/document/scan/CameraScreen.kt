@@ -76,6 +76,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -365,7 +366,11 @@ private fun BoxScope.TopControls(
         CloseButton(onClose)
         Text(
             title,
-            style = ArdoiseTheme.textStyles.label,
+            // A shadow under the letters: readable on a light page too (design M2 C)
+            style =
+                ArdoiseTheme.textStyles.label.copy(
+                    shadow = Shadow(Color.Black.copy(alpha = 0.65f), Offset(0f, 2f), 6f)
+                ),
             fontWeight = FontWeight.SemiBold,
             color = ArdoiseTheme.colors.ink,
             maxLines = 1,
