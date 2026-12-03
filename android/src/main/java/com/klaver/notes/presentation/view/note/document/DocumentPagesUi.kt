@@ -797,22 +797,19 @@ private fun FoundText(
 /**
  * The small wheel of a page being worked on ("processing…", "reading the text", design M10): it
  * turns, unless the animations of the phone are off ("Remove animations"), where it stands still.
+ * Of the accent, or [color] (white on the band of the camera, design M2 C).
  */
 @Composable
-fun WorkIndicator(modifier: Modifier = Modifier) {
+fun WorkIndicator(modifier: Modifier = Modifier, color: Color = ArdoiseTheme.colors.accent) {
     if (LocalReduceMotion.current) {
         CircularProgressIndicator(
             progress = { 0.75f },
             modifier = modifier,
             strokeWidth = 2.dp,
-            color = ArdoiseTheme.colors.accent,
+            color = color,
             trackColor = Color.Transparent,
         )
     } else {
-        CircularProgressIndicator(
-            modifier = modifier,
-            strokeWidth = 2.dp,
-            color = ArdoiseTheme.colors.accent,
-        )
+        CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp, color = color)
     }
 }
