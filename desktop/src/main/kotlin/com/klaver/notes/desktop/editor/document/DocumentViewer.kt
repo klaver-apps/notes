@@ -249,6 +249,7 @@ const val DOCUMENT_ZOOM_OUT_TAG = "document-zoom-out"
 const val DOCUMENT_ZOOM_VALUE_TAG = "document-zoom-value"
 const val DOCUMENT_STRIP_TAG = "document-strip"
 const val DOCUMENT_THUMB_TAG = "document-thumb-"
+const val DOCUMENT_DROP_LINE_TAG = "document-drop-line"
 const val DOCUMENT_STAGE_TAG = "document-stage"
 const val DOCUMENT_RECOGNIZED_TAG = "document-recognized"
 const val DOCUMENT_RECOGNIZED_TEXT_TAG = "document-recognized-text"
@@ -1890,6 +1891,7 @@ private fun DropLine() {
             .height(DROP_LINE)
             .clip(ArdoisePillShape)
             .background(ArdoiseTheme.colors.accent)
+            .testTag(DOCUMENT_DROP_LINE_TAG)
     )
 }
 
