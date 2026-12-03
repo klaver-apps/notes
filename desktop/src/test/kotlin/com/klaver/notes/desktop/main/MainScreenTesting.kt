@@ -1,8 +1,11 @@
 package com.klaver.notes.desktop.main
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -57,6 +60,8 @@ internal fun ComposeUiTest.showMainWindow(
     documentReworks: DocumentReworks? = null,
     /** How files are opened with another application: never a real one. */
     fileOpener: FileOpener = NoFileOpener,
+    /** The clipboard (a fake, never the one of the session); `null`: the window's own. */
+    clipboard: Clipboard? = null,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -81,14 +86,18 @@ internal fun ComposeUiTest.showMainWindow(
             LocalDesktopIntegration provides desktop,
             LocalBackups provides backups,
         ) {
-            NotesWindow(
-                darkTheme,
-                model,
-                thumbnails,
-                sync = sync,
-                shortcuts = shortcuts,
-                dataDir = dataDir,
-            )
+            val window: @Composable () -> Unit = {
+                NotesWindow(
+                    darkTheme,
+                    model,
+                    thumbnails,
+                    sync = sync,
+                    shortcuts = shortcuts,
+                    dataDir = dataDir,
+                )
+            }
+            if (clipboard == null) window()
+            else CompositionLocalProvider(LocalClipboard provides clipboard) { window() }
         }
     }
     waitUntil(timeoutMillis = TIMEOUT) { model.notes.value != null }

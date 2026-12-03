@@ -233,6 +233,8 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 ./gradlew :scan-core:test --tests '*PageDetectionTest*' --tests '*PageReworkFixturesTest*' --tests '*PageReworkTest*'
 ./gradlew :desktop:test --tests 'com.klaver.notes.documentcrop.*' --tests '*DocumentReworksTest*' \
   --tests '*PageReworkStateTest*' --tests '*DocumentPageToolsTest*' --tests '*DocumentViewerScreenTest*'
+# Gestes des documents dans la fenêtre (21c) : touches, molette, survol, clic droit, glisser, poignées, copier
+./gradlew :desktop:test --tests '*DocumentGesturesTest*'
 ./gradlew testDebugUnitTest --tests 'com.klaver.notes.documentcrop.*' --tests '*document.crop.*'   # les mêmes, sur Android
 ./gradlew :desktop:recordRoborazziJvm --tests '*DocumentViewerScreenshotTest*'   # DocumentViewer_rework_*, _edit_tools_*…
 NOTES_RECORD_FIXTURES=1 ./gradlew :scan-core:test --tests '*PageReworkFixturesTest*'   # pages de référence, après un changement
@@ -1914,6 +1916,16 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai-19 --control "d
   en premier, dépôt dans la bande, Alt+↓, la page choisie suit), corbeille, photo absente dite.
 - `DocumentViewerScreenTest.theToolsOfThePageAndTheReworkInTheTab` (hors écran) : « Pivoter à droite », Ctrl+Maj+←, Entrée dans
   la bande, Échap, l'outil de recadrage, « Détecter », N&B, « Appliquer », Suppr puis « Supprimer ».
+- `DocumentGesturesTest` (hors écran, 21c) : les gestes de la liste finale de 21 qu'un agent ne peut pas faire sur l'app
+  réelle : Ctrl+3, Ctrl+N (import) et Ctrl+Maj+N, import avec un fichier laissé de côté et un illisible (un seul message),
+  molette et zoom jusqu'à 25 % (« − » grisé), crayon au survol et par Tab (anneau), « Copier » et un mot choisi puis Ctrl+C
+  (faux presse-papiers), texte tapé puis onglet rouvert et Ctrl+Z, flèches de la bande, clic droit d'une vignette (copier le
+  texte, enregistrer l'image : nom proposé, octets de la page), Ctrl+Maj+O et « Ouvrir avec l'app par défaut » du dialogue
+  (faux ouvreur, qualité choisie), ⋮ › JPEG, raccourcis des outils (nom et infobulle), menu de couleur coché, poignées du
+  retravail à la souris (coin, bord, loupe tenue) et aux flèches (Maj : dix), aperçus qui suivent « Gauche », « Placer en
+  premier », glisser (ligne d'accent `DOCUMENT_DROP_LINE_TAG`) et Alt+↓ / ↑, page scannée glissée dans un PDF (après lui),
+  Entrée et Suppr dans le titre et le texte. `showMainWindow(clipboard = FakeClipboard())` pour copier sans le presse-papiers
+  de la session.
 - Images : `DocumentViewer_rework_light`, `_rework_dark` (tournée, en gris), `_rework_loupe_light`, `_edit_tools_light`,
   `_delete_pdf_light` ; les images `DocumentViewer_edit_*` et `_narrow_edit_light` montrent les outils.
 - Les tests repris de FairScan du recadrage (`scan-core/src/cropTest/`) sur les deux apps ; `PageCropTest` d'Android est devenu
