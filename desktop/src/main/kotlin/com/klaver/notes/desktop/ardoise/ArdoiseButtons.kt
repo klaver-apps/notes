@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.loading_progress
@@ -51,10 +52,15 @@ enum class ArdoiseButtonVariant {
     DangerPlain,
 }
 
-/** Tailles : [Large] control-lg (52dp), [Medium] control-md (40dp). */
+/**
+ * Tailles : [Large] control-lg (52dp), [Medium] control-md (40dp), [Small] control-sm (32dp) : le
+ * bouton d'une barre d'outils (`.dbtn.s` de la maquette des documents), texte subtext en graisse de
+ * label sur une ligne (coupé par « … » s'il manque de place), marges space-2 côté icône et space-3.
+ */
 enum class ArdoiseButtonSize {
     Large,
     Medium,
+    Small,
 }
 
 /** Épaisseurs de trait des indicateurs de progression (comme le Compose de Commons). */
@@ -106,7 +112,11 @@ fun ArdoiseButton(
     }
     val colors = ArdoiseTheme.colors
     val height =
-        if (size == ArdoiseButtonSize.Large) ArdoiseDimens.controlLg else ArdoiseDimens.controlMd
+        when (size) {
+            ArdoiseButtonSize.Large -> ArdoiseDimens.controlLg
+            ArdoiseButtonSize.Medium -> ArdoiseDimens.controlMd
+            ArdoiseButtonSize.Small -> ArdoiseDimens.controlSm
+        }
     val loadingLabel = stringResource(Res.string.loading_progress)
     val buttonModifier =
         modifier
@@ -115,9 +125,22 @@ fun ArdoiseButton(
             .heightIn(min = height)
             .then(if (loading) Modifier.semantics { stateDescription = loadingLabel } else Modifier)
     val padding =
-        PaddingValues(horizontal = if (compact) ArdoiseDimens.space4 else ArdoiseDimens.space5)
+        when {
+            size == ArdoiseButtonSize.Small ->
+                PaddingValues(
+                    start =
+                        if (icon != null || loading) ArdoiseDimens.space2 else ArdoiseDimens.space3,
+                    end = ArdoiseDimens.space3,
+                )
+            else ->
+                PaddingValues(
+                    horizontal = if (compact) ArdoiseDimens.space4 else ArdoiseDimens.space5
+                )
+        }
     val isEnabled = enabled && !loading
-    val content: @Composable () -> Unit = { ButtonContent(text, icon, loading) }
+    val content: @Composable () -> Unit = {
+        ButtonContent(text, icon, loading, small = size == ArdoiseButtonSize.Small)
+    }
     when (variant) {
         ArdoiseButtonVariant.Filled ->
             Button(onClick, buttonModifier, isEnabled, ArdoisePillShape, contentPadding = padding) {
@@ -188,7 +211,7 @@ fun ArdoiseButton(
 }
 
 @Composable
-private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean) {
+private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean, small: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         when {
             loading ->
@@ -205,7 +228,21 @@ private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean) {
                 )
         }
         if (loading || icon != null) Spacer(Modifier.width(ArdoiseDimens.space2))
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        if (small) {
+            Text(
+                text = text,
+                style =
+                    MaterialTheme.typography.labelLarge.copy(
+                        fontSize = ArdoiseDimens.textSubtext,
+                        lineHeight = ArdoiseDimens.lineSubtext,
+                    ),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

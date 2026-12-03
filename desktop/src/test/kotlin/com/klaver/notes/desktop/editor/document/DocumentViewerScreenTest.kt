@@ -1,10 +1,13 @@
 package com.klaver.notes.desktop.editor.document
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -14,10 +17,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextLayoutResult
+import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.editor.EDITOR_BODY_TAG
 import com.klaver.notes.desktop.editor.FakeFileOpener
@@ -47,6 +53,7 @@ import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -209,6 +216,71 @@ class DocumentViewerScreenTest {
             assertEquals(null, viewer.zoom)
         }
 
+    /**
+     * 21c P1: at the default size of the window (three columns, the editor about 628 dp wide), the
+     * bar of the edition mode ends with "Add pages…", "Done" and the menu ⋮, whole and inside the
+     * tab (`ebar` of the maquette), and the menu opens.
+     */
+    @Test
+    fun theMenuIsInTheBarOfTheEditionModeAtTheDefaultSize() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            theWholeBarOfTheEditionMode()
+            assertFalse("« Add pages… » cut", addPagesCut())
+        }
+
+    /** 21c P1, point 84: the same in a narrow window (P6), the menu folded. */
+    @Test
+    fun theMenuIsInTheBarOfTheEditionModeInANarrowWindow() =
+        runDesktopComposeUiTest(NARROW_WIDTH, WINDOW_HEIGHT) {
+            theWholeBarOfTheEditionMode()
+            assertFalse("« Add pages… » cut", addPagesCut())
+        }
+
+    /** 21c P1: narrower still, "Add pages…" gives way ("…"), "Done" and ⋮ stay whole. */
+    @Test
+    fun inAnEditorTooNarrowAddPagesGivesWayToTheMenu() =
+        runDesktopComposeUiTest(NARROWER_WIDTH, WINDOW_HEIGHT) {
+            theWholeBarOfTheEditionMode()
+            assertTrue("« Add pages… » whole", addPagesCut())
+        }
+
+    /** Whether the words of "Add pages…" are cut ("Ajou…") for lack of room. */
+    private fun ComposeUiTest.addPagesCut(): Boolean {
+        val results = mutableListOf<TextLayoutResult>()
+        onNode(
+                hasText("Ajouter des pages…") and
+                    hasAnyAncestor(hasTestTag(DOCUMENT_ADD_PAGES_TAG)),
+                useUnmergedTree = true,
+            )
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.single()
+        return layout.getLineEnd(0, visibleEnd = true) < layout.layoutInput.text.length
+    }
+
+    private fun ComposeUiTest.theWholeBarOfTheEditionMode() {
+        val model = show()
+        openLease(model)
+        onNodeWithTag(DOCUMENT_EDIT_TAG).performClick()
+        waitForIdle()
+        val viewer = onNodeWithTag(DOCUMENT_VIEWER_TAG).getBoundsInRoot()
+        val more = moreInTheViewer()
+        val bounds = more.getBoundsInRoot()
+        assertTrue("⋮ cut: $bounds in $viewer", bounds.right <= viewer.right)
+        assertEquals(ArdoiseDimens.controlSm, bounds.right - bounds.left)
+        val done = onNodeWithTag(DOCUMENT_DONE_TAG).getBoundsInRoot()
+        assertTrue("« Done » before ⋮", done.right <= bounds.left)
+        val add = onNodeWithTag(DOCUMENT_ADD_PAGES_TAG).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("« Add pages… » before « Done »", add.right <= done.left)
+        more.performClick()
+        onNodeWithText("Exporter en PDF…", substring = true).assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.moreInTheViewer() =
+        onNode(
+            hasContentDescription("Plus d’options") and
+                hasAnyAncestor(hasTestTag(DOCUMENT_VIEWER_TAG))
+        )
+
     @Test
     fun theTextOfTheDocumentIsTypedInThePanelAndSaved() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
@@ -272,4 +344,12 @@ class DocumentViewerScreenTest {
             waitForIdle()
             assertEquals(ScanQuality.HIGH, settings[DocumentSettings.ExportQuality])
         }
+
+    private companion object {
+        /** A narrow window (P6), as the images of `DocumentViewerScreenshotTest`. */
+        const val NARROW_WIDTH = 780
+
+        /** A window narrower still: the editor is narrower than the whole bar. */
+        const val NARROWER_WIDTH = 600
+    }
 }

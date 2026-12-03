@@ -1768,9 +1768,10 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 - `DocumentPdfBesideTest` (3) : Markdown de plusieurs notes avec le PDF de chaque document à côté (texte de l'OCR dedans), noms
   libres, document seul à côté du fichier choisi dans la qualité par défaut, PDF impossible compté. `backup.DocumentExportTest`
   suit (`NotesExportResult`).
-- `DocumentViewerScreenTest` (5, hors écran) : carte → lecture, « Modifier les pages », bande, texte reconnu de la page,
+- `DocumentViewerScreenTest` (hors écran) : carte → lecture, « Modifier les pages », bande, texte reconnu de la page,
   « Terminé », zoom ; texte tapé dans le panneau enregistré ; ouvrir avec (faux) et ⋮ › Exporter en PDF (faux sélecteur) ;
-  Ctrl+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute ».
+  Ctrl+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute » ; barre du mode édition entière (⋮ compris)
+  à 1280, 780 et 600 px (P1 de 21c).
 - Images `DocumentViewer_*` (13) : lecture claire et sombre, bouton d'édition déplié, texte reconnu déplié et zoom, édition
   (claire, sombre, texte reconnu d'une page de PDF), dialogue d'export clair et sombre, fenêtre étroite en lecture et en édition,
   document vide, document masqué. Les images des paramètres montrent la nouvelle section.
@@ -1790,7 +1791,11 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 - **Barre du mode édition** : annuler, rétablir | pivoter à gauche, à droite (Ctrl+Maj+← / →), « Retravailler la page… »
   (Entrée), couleur (`auto_fix` : menu Auto, Couleur, Gris, N&B, le mode de la page coché), supprimer la page (Suppr) |
   « Ajouter des pages… », « Terminé », ⋮. Pivoter, recadrer et couleur sont grisés sur une page de PDF importé (D4, P7) ; dans la
-  corbeille, aucun outil (rien ne change les pages d'un document supprimé).
+  corbeille, aucun outil (rien ne change les pages d'un document supprimé). « Ajouter des pages… » et « Terminé » sont de petits
+  boutons (`ArdoiseButtonSize.Small`, control-sm, texte subtext : `.dbtn.s` de la maquette), sans trait après les outils : à la
+  taille par défaut de la fenêtre (éditeur d'environ 628 dp), la barre tient avec le ⋮ ; plus étroite, « Ajouter des pages… »
+  cède la place (coupé par « … ») et « Terminé » et ⋮ restent entiers (P1 de 21c, `DocumentViewerScreenTest.theMenuIsIn…`,
+  `inAnEditorTooNarrow…`).
   « Ajouter des pages… » et « Annuler » du retravail sont écrits en `ink`, comme la maquette (`.dbtn.t`), pas en accent
   (`InkText`, A20 de 21b, `DocumentButtonColorsTest`).
 - **Menu du clic droit de la bande** (P2 É) : pivoter à gauche, à droite, « Retravailler la page… », « Copier le texte reconnu » |
