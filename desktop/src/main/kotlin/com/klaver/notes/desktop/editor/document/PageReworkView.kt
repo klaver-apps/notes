@@ -208,13 +208,15 @@ private fun ReworkBar(rework: PageReworkState, onCancel: () -> Unit, onApply: ()
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = ArdoiseDimens.space1).weight(1f),
         )
-        ArdoiseButton(
-            text = stringResource(Res.string.cancel),
-            onClick = onCancel,
-            variant = ArdoiseButtonVariant.Plain,
-            compact = true,
-            modifier = Modifier.testTag(REWORK_CANCEL_TAG),
-        )
+        InkText {
+            ArdoiseButton(
+                text = stringResource(Res.string.cancel),
+                onClick = onCancel,
+                variant = ArdoiseButtonVariant.Plain,
+                compact = true,
+                modifier = Modifier.testTag(REWORK_CANCEL_TAG),
+            )
+        }
         ArdoiseButton(
             text = stringResource(Res.string.apply),
             onClick = onApply,

@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -227,6 +228,21 @@ const val DOCUMENT_EDIT_TAG = "document-edit"
 const val DOCUMENT_DONE_TAG = "document-done"
 const val DOCUMENT_OPEN_TAG = "document-open"
 const val DOCUMENT_ADD_PAGES_TAG = "document-add-pages"
+
+/**
+ * A text button of a bar of the tab written in ink, as the design draws it (`.dbtn.t` of P2 and P3:
+ * "Add pages…", "Cancel"), not in the accent of the plain button (A20 of 21b).
+ */
+@Composable
+internal fun InkText(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(primary = ArdoiseTheme.colors.ink),
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography,
+        content = content,
+    )
+}
+
 const val DOCUMENT_ZOOM_IN_TAG = "document-zoom-in"
 const val DOCUMENT_ZOOM_OUT_TAG = "document-zoom-out"
 const val DOCUMENT_ZOOM_VALUE_TAG = "document-zoom-value"
@@ -945,14 +961,16 @@ private fun EditBar(
         if (editable) PageTools(viewer, windowColors, openColor)
         Spacer(Modifier.weight(1f))
         if (editable) {
-            ArdoiseButton(
-                text = stringResource(Res.string.desktop_add_pages),
-                onClick = onAddPages,
-                variant = ArdoiseButtonVariant.Plain,
-                icon = ArdoiseIcons.Add,
-                compact = true,
-                modifier = Modifier.testTag(DOCUMENT_ADD_PAGES_TAG),
-            )
+            InkText {
+                ArdoiseButton(
+                    text = stringResource(Res.string.desktop_add_pages),
+                    onClick = onAddPages,
+                    variant = ArdoiseButtonVariant.Plain,
+                    icon = ArdoiseIcons.Add,
+                    compact = true,
+                    modifier = Modifier.testTag(DOCUMENT_ADD_PAGES_TAG),
+                )
+            }
         }
         ArdoiseButton(
             text = stringResource(Res.string.scan_done),
