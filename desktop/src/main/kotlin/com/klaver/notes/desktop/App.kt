@@ -569,6 +569,12 @@ private fun FeedbackSnackbars(model: MainModel, snackbar: SnackbarHostState) {
 }
 
 private suspend fun Feedback.message(): String =
+    then?.let { "${own()}$FEEDBACK_SEPARATOR${it.message()}" } ?: own()
+
+/** Between the parts of a message said at once (21c P2), as « 2 pages · Modifié… ». */
+private const val FEEDBACK_SEPARATOR = " · "
+
+private suspend fun Feedback.own(): String =
     when (kind) {
         FeedbackKind.ARCHIVED -> getPluralString(Res.plurals.archived_selected_notes, count, count)
         FeedbackKind.MOVED_TO_BIN,

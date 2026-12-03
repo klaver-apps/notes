@@ -195,6 +195,11 @@ data class Feedback(
     val kind: FeedbackKind,
     val count: Int = 0,
     val argument: String = "",
+    /**
+     * Said after this one in the same message (« 1 fichier n’a pas pu être importé · 1 fichier
+     * laissé de côté… »): a second message would replace the first at once (21c P2).
+     */
+    val then: Feedback? = null,
     val undo: (suspend () -> Unit)?,
 )
 
@@ -1164,24 +1169,37 @@ class MainModel(
         _importing.update { it + 1 }
         try {
             val result = withContext(Dispatchers.IO) { importer.add(noteId, files) }
-            tellImport(result)
-            if (result.pages.isNotEmpty()) {
-                val title = database.note(noteId)?.note?.title.orEmpty()
-                val pages = result.pages.sumOf { it.pageCount }
-                _feedback.emit(Feedback(FeedbackKind.PAGES_ADDED, pages, title, undo = null))
-            }
+            val added =
+                if (result.pages.isEmpty()) null
+                else {
+                    val title = database.note(noteId)?.note?.title.orEmpty()
+                    val pages = result.pages.sumOf { it.pageCount }
+                    Feedback(FeedbackKind.PAGES_ADDED, pages, title, undo = null)
+                }
+            tellImport(result, added)
         } finally {
             _importing.update { it - 1 }
         }
     }
 
-    private suspend fun tellImport(result: DocumentImportResult) {
-        if (result.failed > 0) {
-            _feedback.emit(Feedback(FeedbackKind.FILES_NOT_IMPORTED, result.failed, undo = null))
-        }
-        if (result.leftOut > 0) {
-            _feedback.emit(Feedback(FeedbackKind.FILES_LEFT_OUT, result.leftOut, undo = null))
-        }
+    /**
+     * Says what an import did, in one message ([added], then the files that could not be imported,
+     * then those left out): a message replaces the one before at once (21c P2).
+     */
+    private suspend fun tellImport(result: DocumentImportResult, added: Feedback? = null) {
+        val said =
+            listOfNotNull(
+                added,
+                Feedback(FeedbackKind.FILES_NOT_IMPORTED, result.failed, undo = null).takeIf {
+                    result.failed > 0
+                },
+                Feedback(FeedbackKind.FILES_LEFT_OUT, result.leftOut, undo = null).takeIf {
+                    result.leftOut > 0
+                },
+            )
+        val message =
+            said.foldRight<Feedback, Feedback?>(null) { each, then -> each.copy(then = then) }
+        if (message != null) _feedback.emit(message)
     }
 
     private val _drag = MutableStateFlow<FileDrag?>(null)
