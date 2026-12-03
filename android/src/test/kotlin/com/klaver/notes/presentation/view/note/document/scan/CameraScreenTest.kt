@@ -1,0 +1,325 @@
+package com.klaver.notes.presentation.view.note.document.scan
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.core.view.children
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.commons.compose.theme.AppTheme
+import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
+import com.klaver.notes.R
+import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.test.FakeAndroidKeyStore
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import org.fairscan.imageprocessing.ImageSize
+import org.fairscan.imageprocessing.Point
+import org.fairscan.imageprocessing.Quad
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * The camera of a document as the user found it on the Pixel 7 (21b, A17, A19, A20): the shade of
+ * the shutter that stayed on the preview after the first photo, close, the torch and the shutter
+ * beside the preview instead of on it (design M2 C), the icon of "Page detected" and the wheel of
+ * the band in the colour of the accent where the design has them white.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+    sdk = [36],
+    shadows = [ShadowContextImplMedia::class],
+    qualifiers = RobolectricDeviceQualifiers.Pixel5,
+)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class CameraScreenTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun beforeClass() {
+            FakeAndroidKeyStore.setup
+        }
+    }
+
+    private val context: Context
+        get() = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun setUp() {
+        // The animations of the phone on (the shade of the shutter is one)
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+    }
+
+    /** The colours of the theme of the camera, read in the composition. */
+    private var accent = Color.Unspecified
+    private var ink = Color.Unspecified
+
+    private fun page(id: String, processing: Boolean = false) =
+        TakenPage(
+            NotePage(
+                id.padEnd(32, '0'),
+                original = NoteFile("$id.jpg", "", "image/jpeg"),
+                processed = if (processing) null else "$id-page.jpg",
+                settings = PageSettings(),
+            ),
+            image = null,
+            processing = processing,
+        )
+
+    @Composable
+    private fun Camera(
+        captureState: CaptureState = CaptureState.Idle,
+        analysis: LiveAnalysisState = LiveAnalysisState(),
+        pages: List<TakenPage> = listOf(page("one"), page("two")),
+    ) {
+        accent = ArdoiseTheme.colors.accent
+        ink = ArdoiseTheme.colors.ink
+        CameraScreen(
+            title = "Bail de l’appartement",
+            access = CameraAccessUi.GRANTED,
+            liveAnalysis = analysis,
+            captureState = captureState,
+            cameraError = false,
+            torch = false,
+            pages = pages,
+            // A light preview (a sheet of paper filling the view), tagged to find its place
+            preview = { Box(it.testTag("preview").background(Color(0xFFE9E6DF))) },
+            onClose = {},
+            onTorch = {},
+            onCapture = {},
+            onFocus = {},
+            onImport = {},
+            onFinish = {},
+            onAllow = {},
+            onOpenSettings = {},
+            bandImage = { null },
+        )
+    }
+
+    private fun compose(content: @Composable () -> Unit): ComponentActivity {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent { AppTheme(systemBars = false, dark = true) { content() } }
+        ShadowLooper.idleMainLooper()
+        return activity
+    }
+
+    /** Lets [millis] pass, on the clock of the looper and on the real one (delays of Compose). */
+    private fun pass(millis: Long) {
+        Snapshot.sendApplyNotifications()
+        val end = System.nanoTime() + millis * 1_000_000
+        do {
+            ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
+            Thread.sleep(16)
+        } while (System.nanoTime() < end)
+    }
+
+    private fun descendants(view: View): Sequence<View> =
+        sequenceOf(view) +
+            if (view is ViewGroup) view.children.flatMap { descendants(it) } else emptySequence()
+
+    private fun SemanticsNode.all(): List<SemanticsNode> =
+        listOf(this) + children.flatMap { it.all() }
+
+    private fun nodes(activity: ComponentActivity): List<SemanticsNode> =
+        descendants(activity.window.decorView)
+            .filterIsInstance<ViewRootForTest>()
+            .first()
+            .semanticsOwner
+            .unmergedRootSemanticsNode
+            .all()
+
+    private fun List<SemanticsNode>.tagged(tag: String) = filter {
+        it.config.getOrNull(SemanticsProperties.TestTag) == tag
+    }
+
+    private fun List<SemanticsNode>.said(description: String) = first { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true
+    }
+
+    private fun List<SemanticsNode>.written(text: String) = first { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+    }
+
+    private fun drawn(activity: ComponentActivity): Bitmap {
+        val view = activity.window.decorView
+        return Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+            view.draw(Canvas(it))
+        }
+    }
+
+    /** How many pixels of [bitmap] in [area] are close to [color]. */
+    private fun count(bitmap: Bitmap, area: Rect, color: Color): Int {
+        val argb = color.toArgb()
+        var count = 0
+        for (y in
+            area.top.toInt().coerceAtLeast(0) until
+                area.bottom.toInt().coerceAtMost(bitmap.height)) {
+            for (x in
+                area.left.toInt().coerceAtLeast(0) until
+                    area.right.toInt().coerceAtMost(bitmap.width)) {
+                val pixel = bitmap.getPixel(x, y)
+                val distance =
+                    abs(android.graphics.Color.red(pixel) - android.graphics.Color.red(argb)) +
+                        abs(
+                            android.graphics.Color.green(pixel) - android.graphics.Color.green(argb)
+                        ) +
+                        abs(android.graphics.Color.blue(pixel) - android.graphics.Color.blue(argb))
+                if (distance < 24) count++
+            }
+        }
+        return count
+    }
+
+    /**
+     * A17: the first photo taken (the camera of the Pixel 7 gives it within the 200 ms of the
+     * shade) left the preview shaded until the next one. The shade is a short flash, gone a moment
+     * after the shutter whenever the photo comes.
+     */
+    @Test
+    fun theShadeOfTheShutterGoesAwayWhenThePhotoComesQuickly() {
+        var state by mutableStateOf<CaptureState>(CaptureState.Idle)
+        val activity = compose { Camera(captureState = state) }
+        state = CaptureState.Capturing(Bitmap.createBitmap(30, 40, Bitmap.Config.ARGB_8888))
+        // The shutter pressed: the frozen preview shows, shaded
+        Snapshot.sendApplyNotifications()
+        ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
+        // The photo is there before the shade would have gone
+        state = CaptureState.Idle
+        pass(1500)
+        assertFalse(
+            "the preview is still shaded after the photo",
+            nodes(activity).tagged(SHUTTER_SHADE_TAG).isNotEmpty(),
+        )
+    }
+
+    /** A17: the shade is a short flash, even while the photo is still being taken. */
+    @Test
+    fun theShadeOfTheShutterIsShort() {
+        val activity = compose {
+            Camera(
+                captureState =
+                    CaptureState.Capturing(Bitmap.createBitmap(30, 40, Bitmap.Config.ARGB_8888))
+            )
+        }
+        pass(1000)
+        assertFalse(
+            "the preview is still shaded a second after the shutter",
+            nodes(activity).tagged(SHUTTER_SHADE_TAG).isNotEmpty(),
+        )
+    }
+
+    /**
+     * A19 (design M2 C): close, the torch and the shutter are on the preview, which stays whole:
+     * the width of the screen, in 3:4 (the photo is in 4:3), never stretched.
+     */
+    @Test
+    fun closeTheTorchAndTheShutterAreOnThePreview() {
+        val activity = compose { Camera() }
+        val nodes = nodes(activity)
+        val preview = nodes.tagged("preview").single().boundsInRoot
+        val width = activity.window.decorView.width.toFloat()
+        assertEquals("the preview takes the width of the screen", width, preview.width, 1f)
+        assertEquals("the preview is in 3:4", preview.width * 4 / 3, preview.height, 2f)
+        for (label in listOf(R.string.close_camera, R.string.torch_on, R.string.take_photo)) {
+            val button = nodes.said(context.getString(label)).boundsInRoot
+            assertTrue(
+                "${context.getString(label)} on the preview: $button, preview $preview",
+                button.left >= preview.left - 0.5f &&
+                    button.right <= preview.right + 0.5f &&
+                    button.top >= preview.top - 0.5f &&
+                    button.bottom <= preview.bottom + 0.5f,
+            )
+        }
+        // The band and "Finish" stay under the preview, on the dark of the camera: readable on a
+        // light page
+        val finish = nodes.written(context.getString(R.string.scan_finish_count, 2)).boundsInRoot
+        assertTrue("Finish under the preview: $finish, $preview", finish.top >= preview.bottom)
+    }
+
+    /** A20 (design M2 C): the icon of "Page detected" is white, as its text, not of the accent. */
+    @Test
+    fun theIconOfPageDetectedIsWhite() {
+        // A small sheet at the top of the preview: its frame (of the accent) far from the message
+        val sheet =
+            Quad(Point(100.0, 20.0), Point(200.0, 20.0), Point(200.0, 80.0), Point(100.0, 80.0))
+        val activity = compose { Camera(analysis = LiveAnalysisState(ImageSize(300, 400), sheet)) }
+        pass(500)
+        val text = nodes(activity).written(context.getString(R.string.page_detected)).boundsInRoot
+        val density = activity.resources.displayMetrics.density
+        // The icon, left of the text in the same pill
+        val icon = Rect(text.left - 28 * density, text.top, text.left, text.bottom)
+        val shown = drawn(activity)
+        assertEquals("pixels of the accent in the icon", 0, count(shown, icon, accent))
+        assertTrue("the icon is drawn white", count(shown, icon, ink) > 0)
+    }
+
+    /** A20 (design M2 C): the wheel of a page processed in the band is white, not of the accent. */
+    @Test
+    fun theWheelOfTheBandIsWhite() {
+        // The wheel stands still (it would turn for ever)
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+        try {
+            val activity = compose { Camera(pages = listOf(page("one", processing = true))) }
+            val nodes = nodes(activity)
+            val preview = nodes.tagged("preview").single().boundsInRoot
+            val finish =
+                nodes.written(context.getString(R.string.scan_finish_count, 1)).boundsInRoot
+            val shown = drawn(activity)
+            // The band: between the preview and the button "Finish" (its text, less its margin)
+            val density = activity.resources.displayMetrics.density
+            val band = Rect(0f, preview.bottom, shown.width.toFloat(), finish.top - 16 * density)
+            assertEquals("pixels of the accent in the band", 0, count(shown, band, accent))
+            assertTrue("the wheel is drawn white", count(shown, band, ink) > 0)
+        } finally {
+            Settings.Global.putFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }
+    }
+}

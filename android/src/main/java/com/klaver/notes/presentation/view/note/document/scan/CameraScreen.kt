@@ -26,6 +26,8 @@ package com.klaver.notes.presentation.view.note.document.scan
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -76,9 +79,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -97,13 +102,19 @@ import com.klaver.notes.shared.model.NotePage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fairscan.imageprocessing.Quad
 import org.fairscan.imageprocessing.norm
 import org.fairscan.imageprocessing.scaledTo
 
-/** How long the frozen preview is shaded when the shutter is pressed. */
-private const val SHUTTER_SHADE_MS = 200L
+/** How dark the preview gets when the shutter is pressed, and how fast it darkens and clears. */
+private const val SHUTTER_SHADE = 0.5f
+private const val SHUTTER_SHADE_IN_MS = 70
+private const val SHUTTER_SHADE_OUT_MS = 230
+
+/** The shade of the shutter over the preview, for the tests. */
+internal const val SHUTTER_SHADE_TAG = "shutter-shade"
 
 /** How long "The photo could not be taken" stays. */
 private const val ERROR_SHOWN_MS = 1500L
@@ -149,22 +160,25 @@ fun CameraScreen(
             CameraAccessUi.GRANTED ->
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        PreviewArea(liveAnalysis, captureState, cameraError, preview, onFocus)
-                        TopControls(title, torch, onClose, onTorch)
-                        Column(
-                            Modifier.align(Alignment.BottomCenter)
-                                .padding(bottom = ArdoiseTheme.spacing.s4),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s4),
-                        ) {
-                            if (liveAnalysis.stableQuad != null) {
-                                Hint(stringResource(R.string.page_detected), detected = true)
+                        PreviewArea(liveAnalysis, captureState, cameraError, preview, onFocus) {
+                            // Over the preview, as the design (M2 C): close, the title and the
+                            // torch at its top, "Page detected" and the shutter at its bottom
+                            TopControls(title, torch, onClose, onTorch)
+                            Column(
+                                Modifier.align(Alignment.BottomCenter)
+                                    .padding(bottom = ArdoiseTheme.spacing.s4),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s4),
+                            ) {
+                                if (liveAnalysis.stableQuad != null) {
+                                    Hint(stringResource(R.string.page_detected), detected = true)
+                                }
+                                Shutter(enabled = captureState is CaptureState.Idle, onCapture)
                             }
-                            Shutter(enabled = captureState is CaptureState.Idle, onCapture)
-                        }
-                        if (captureState is CaptureState.Error) {
-                            Box(Modifier.align(Alignment.Center)) {
-                                Hint(stringResource(R.string.photo_not_taken), detected = false)
+                            if (captureState is CaptureState.Error) {
+                                Box(Modifier.align(Alignment.Center)) {
+                                    Hint(stringResource(R.string.photo_not_taken), detected = false)
+                                }
                             }
                         }
                     }
@@ -188,7 +202,12 @@ fun CameraScreen(
     }
 }
 
-/** The preview in 4:3, with the frame of the page, the frozen preview and the focus. */
+/**
+ * The preview in 4:3, whole (never cropped nor stretched: it shows the photo that will be taken),
+ * with the frame of the page, the frozen preview, the shade of the shutter and the focus, then
+ * [controls] over it. In portrait it stands on the band of the pages (the design M2 C: the preview,
+ * the band and the bar together), the screen left above it when it is taller than the preview.
+ */
 @Composable
 private fun BoxScope.PreviewArea(
     liveAnalysis: LiveAnalysisState,
@@ -196,6 +215,7 @@ private fun BoxScope.PreviewArea(
     cameraError: Boolean,
     preview: @Composable (Modifier) -> Unit,
     onFocus: (Offset) -> Unit,
+    controls: @Composable BoxScope.() -> Unit,
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
@@ -205,18 +225,24 @@ private fun BoxScope.PreviewArea(
             focusPoint = null
         }
     }
-    var showShutter by remember { mutableStateOf(false) }
-    LaunchedEffect(captureState.frozenImage) {
+    // The shade of the shutter: a short flash at each photo, whenever the photo comes (it stayed
+    // when the photo came before its end, A17 of 21b). Started as the frozen preview shows, in a
+    // scope of its own: the frozen preview going (the photo there) never stops it halfway.
+    val shade = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(captureState.frozenImage) {
         if (captureState.frozenImage != null) {
-            showShutter = true
-            delay(SHUTTER_SHADE_MS)
-            showShutter = false
+            scope.launch {
+                shade.animateTo(SHUTTER_SHADE, tween(SHUTTER_SHADE_IN_MS))
+                shade.animateTo(0f, tween(SHUTTER_SHADE_OUT_MS))
+            }
         }
+        onDispose {}
     }
     Box(
         (if (isLandscape) Modifier.fillMaxHeight().aspectRatio(4f / 3f)
             else Modifier.fillMaxWidth().aspectRatio(3f / 4f))
-            .align(Alignment.Center)
+            .align(if (isLandscape) Alignment.Center else Alignment.BottomCenter)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     focusPoint = offset
@@ -238,10 +264,16 @@ private fun BoxScope.PreviewArea(
         captureState.frozenImage?.let {
             Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
         }
-        if (showShutter) {
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.6f)))
+        if (shade.value > 0f) {
+            Box(
+                Modifier.matchParentSize()
+                    .testTag(SHUTTER_SHADE_TAG)
+                    .graphicsLayer { alpha = shade.value }
+                    .background(Color.Black)
+            )
         }
         FocusOverlay(focusPoint)
+        controls()
     }
 }
 
@@ -401,7 +433,7 @@ private fun Hint(text: String, detected: Boolean) {
             Icon(
                 painterResource(R.drawable.checked_circle),
                 contentDescription = null,
-                tint = ArdoiseTheme.colors.accent,
+                tint = ArdoiseTheme.colors.ink,
                 modifier = Modifier.size(ArdoiseTheme.sizes.iconSmall),
             )
         }
@@ -484,7 +516,7 @@ private fun BandPage(taken: TakenPage, bitmap: ImageBitmap?) {
                 Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)),
                 contentAlignment = Alignment.Center,
             ) {
-                WorkIndicator(Modifier.size(16.dp))
+                WorkIndicator(Modifier.size(16.dp), color = ArdoiseTheme.colors.ink)
             }
         }
     }
