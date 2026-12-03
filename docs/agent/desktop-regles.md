@@ -51,6 +51,9 @@
   Commons quand Notes ou le PC s'en servent). Un texte propre au PC va aussi dans `android/src/main/res/values*/strings.xml`
   (blocs commentés « app PC », clés `desktop_*`, inutilisés sur le téléphone ; exemple : écran « Appareils »,
   `sync/DevicesScreen.kt`). Galerie : `ArdoiseGallery` (images `desktop/src/screenshots/ArdoiseGallery_*`).
+  `ArdoiseButton` a une taille de plus que Commons, `ArdoiseButtonSize.Small` (control-sm, texte subtext sur une ligne, coupé
+  par « … » s'il manque de place) : le bouton d'une barre d'outils (`.dbtn.s` de la maquette des documents, barre du mode
+  édition, P1 de 21c).
   Menu du clic droit dans un texte (couper, copier, coller, tout sélectionner) : `ArdoiseTheme` remplace celui de Compose (gris,
   en anglais) par `ArdoiseContextMenuRepresentation` (`LocalContextMenuRepresentation`, menu compact : lignes `controlSm`, texte
   `subtext`) et ses mots par ceux de l'app (`LocalLocalization`). Test et images : `ArdoiseContextMenuTest`.

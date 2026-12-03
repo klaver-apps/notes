@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.klaver.notes.desktop.ardoise.ArdoiseButton
+import com.klaver.notes.desktop.ardoise.ArdoiseButtonSize
 import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
 import com.klaver.notes.desktop.ardoise.ArdoiseColors
 import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
@@ -959,28 +960,36 @@ private fun EditBar(
     ArdoiseToolbar {
         HistoryButtons(state, onUndo, onRedo)
         if (editable) PageTools(viewer, windowColors, openColor)
-        Spacer(Modifier.weight(1f))
-        if (editable) {
-            InkText {
-                ArdoiseButton(
-                    text = stringResource(Res.string.desktop_add_pages),
-                    onClick = onAddPages,
-                    variant = ArdoiseButtonVariant.Plain,
-                    icon = ArdoiseIcons.Add,
-                    compact = true,
-                    modifier = Modifier.testTag(DOCUMENT_ADD_PAGES_TAG),
-                )
+        // Against the right edge, small buttons (`.dbtn.s` of the maquette): "Add pages…" gives way
+        // first (its words cut by "…"), so that "Done" and the menu stay whole in the tab at the
+        // default size of the window or in a longer language (21c P1)
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (editable) {
+                InkText {
+                    ArdoiseButton(
+                        text = stringResource(Res.string.desktop_add_pages),
+                        onClick = onAddPages,
+                        variant = ArdoiseButtonVariant.Plain,
+                        size = ArdoiseButtonSize.Small,
+                        icon = ArdoiseIcons.Add,
+                        modifier =
+                            Modifier.weight(1f, fill = false).testTag(DOCUMENT_ADD_PAGES_TAG),
+                    )
+                }
             }
+            ArdoiseButton(
+                text = stringResource(Res.string.scan_done),
+                onClick = viewer::finishEditing,
+                size = ArdoiseButtonSize.Small,
+                icon = ArdoiseIcons.Check,
+                modifier = Modifier.testTag(DOCUMENT_DONE_TAG),
+            )
+            ToolbarMenu(menu, windowColors, openColor)
         }
-        ArdoiseButton(
-            text = stringResource(Res.string.scan_done),
-            onClick = viewer::finishEditing,
-            icon = ArdoiseIcons.Check,
-            compact = true,
-            modifier =
-                Modifier.padding(horizontal = ArdoiseDimens.space1).testTag(DOCUMENT_DONE_TAG),
-        )
-        ToolbarMenu(menu, windowColors, openColor)
     }
 }
 
@@ -1073,7 +1082,6 @@ private fun RowScope.PageTools(
         enabled = page != null && viewer.canChangePages,
         modifier = Modifier.testTag(DOCUMENT_DELETE_PAGE_TAG),
     )
-    ArdoiseToolbarSeparator()
 }
 
 @Composable
