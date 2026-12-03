@@ -129,7 +129,8 @@ fun OcrLanguagesScreen(
                                     Icon(
                                         painterResource(R.drawable.checked_circle),
                                         contentDescription = null,
-                                        tint = colors.accent,
+                                        // Grey as the design (M7 A), never of the accent (A20)
+                                        tint = colors.inkSecondary,
                                     )
                                 },
                         )
@@ -184,6 +185,7 @@ private fun DownloadedRow(code: String, locale: Locale, onDelete: (String) -> Un
                             painterResource(R.drawable.more_vert),
                             contentDescription =
                                 stringResource(R.string.ocr_language_options, name),
+                            tint = ArdoiseTheme.colors.inkSecondary,
                         )
                     }
                     ArdoiseDropdownMenu(
@@ -246,6 +248,7 @@ private fun AvailableRow(
                                 painterResource(R.drawable.close),
                                 contentDescription =
                                     stringResource(R.string.ocr_language_cancel, name),
+                                tint = ArdoiseTheme.colors.inkSecondary,
                             )
                         }
                     },
@@ -277,6 +280,7 @@ private fun AvailableRow(
                                 painterResource(R.drawable.download),
                                 contentDescription =
                                     stringResource(R.string.ocr_language_download, name),
+                                tint = ArdoiseTheme.colors.inkSecondary,
                             )
                         }
                     },

@@ -1,5 +1,8 @@
 package com.klaver.notes.presentation.view.note.document
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,8 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -67,9 +74,16 @@ import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
+
+/** The wheel on a page being worked on, for the tests. */
+internal const val PAGE_WORKING_TAG = "page-working"
+
+/** The wheel in the panel of the text of a page read again, for the tests. */
+internal const val PAGE_TEXT_WORKING_TAG = "page-text-working"
 
 /**
  * What the page viewer (design M5 D) and the review of the scan (M4 A) ask of the editor. The tools
@@ -162,10 +176,10 @@ fun DocumentPageViewer(
             // A page zoomed stays in its place: it covered the bar above it (A1 of 21b)
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().background(colors.surface),
         ) { index ->
-            ZoomablePage(pages[index], images, ink, working = work[pages[index].id] != null)
+            ZoomablePage(pages[index], images, ink, working = pages[index].wheelOnPage(work))
         }
         PageTools(current, actions)
-        PageTextPanel(current, texts, actions)
+        PageTextPanel(current, texts, busy = work[current.id] != null, actions)
     }
 }
 
@@ -216,6 +230,7 @@ internal fun ZoomablePage(
         if (working) {
             WorkIndicator(
                 Modifier.align(Alignment.TopEnd)
+                    .testTag(PAGE_WORKING_TAG)
                     .padding(ArdoiseTheme.spacing.s2)
                     .background(ArdoiseTheme.colors.surfaceRaised, CircleShape)
                     .padding(6.dp)
@@ -285,6 +300,7 @@ private fun PdfPagesColumn(page: NotePage, images: PageImages, ink: DocumentInk,
         if (working) {
             WorkIndicator(
                 Modifier.align(Alignment.TopEnd)
+                    .testTag(PAGE_WORKING_TAG)
                     .padding(ArdoiseTheme.spacing.s2)
                     .background(ArdoiseTheme.colors.surfaceRaised, CircleShape)
                     .padding(6.dp)
@@ -293,6 +309,18 @@ private fun PdfPagesColumn(page: NotePage, images: PageImages, ink: DocumentInk,
         }
     }
 }
+
+/**
+ * Whether the wheel of [work] is on the page: while its image is made (processed, worked again),
+ * and while its text is read the first time. A text read again has its wheel in the panel of the
+ * text, which stays meanwhile (A18 of 21b).
+ */
+private fun NotePage.wheelOnPage(work: Map<String, PageWork>): Boolean =
+    when (work[id]) {
+        PageWork.PROCESSING -> true
+        PageWork.READING -> text == null
+        null -> false
+    }
 
 /** The colour modes of a page, in the order of their choice: automatic first. */
 private val COLOR_MODES: List<PageColorMode?> =
@@ -370,13 +398,20 @@ internal fun PageTool(
 ) {
     val text = stringResource(label)
     val said = description?.let { stringResource(it) }
+    val colors = ArdoiseTheme.colors
+    val active = enabled && !working
+    // White as the design (M3 B, M4 A, M5 D): the icon in ink, its label in ink-2; never of the
+    // accent (A20 of 21b). Chosen ("Colour" open): on the soft accent.
     TextButton(
         onClick = onClick,
-        enabled = enabled && !working,
+        enabled = active,
         colors =
             if (selected) {
-                ButtonDefaults.textButtonColors(containerColor = ArdoiseTheme.colors.accentSoft)
-            } else ButtonDefaults.textButtonColors(),
+                ButtonDefaults.textButtonColors(
+                    containerColor = colors.accentSoft,
+                    contentColor = colors.onAccentSoft,
+                )
+            } else ButtonDefaults.textButtonColors(contentColor = colors.ink),
         modifier = if (said != null) Modifier.semantics { contentDescription = said } else Modifier,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -385,33 +420,75 @@ internal fun PageTool(
             } else {
                 Icon(painterResource(icon), contentDescription = null)
             }
-            Text(text, style = ArdoiseTheme.textStyles.caption, fontWeight = FontWeight.SemiBold)
+            Text(
+                text,
+                style = ArdoiseTheme.textStyles.caption,
+                fontWeight = FontWeight.SemiBold,
+                color = if (active && !selected) colors.inkSecondary else Color.Unspecified,
+            )
         }
     }
 }
 
-/** The panel "Recognized text" of the page (design M5 D): its text, "Copy", languages and date. */
-@Composable
-private fun PageTextPanel(
-    page: NotePage,
-    texts: Map<String, PageTextFile>,
-    actions: PageViewerActions,
-) {
-    val file = page.text?.file?.let(texts::get) ?: return
+/** What the panel of the text of a page shows: the text, the file it was read from. */
+private class PanelText(val text: String, val file: PageTextFile, val fromPdf: Boolean)
+
+/** The text of [page] read from its file in [texts], `null` when none is there or it is empty. */
+private fun panelText(page: NotePage, texts: Map<String, PageTextFile>): PanelText? {
+    val file = page.text?.file?.let(texts::get) ?: return null
     val text =
         if (page.kind == NotePageKind.PDF) {
             listOf(page).recognizedTexts(texts).joinToString("\n\n") { it.text }
         } else file.pages.firstOrNull()?.text?.trim().orEmpty()
-    if (text.isBlank()) return
-    val colors = ArdoiseTheme.colors
+    if (text.isBlank()) return null
     // (its pages without text, left to the OCR, left out)
     val fromPdf =
         file.pages
             .filter { it.origin != PageTextOrigin.NONE }
             .all { it.origin == PageTextOrigin.PDF }
+    return PanelText(text, file, fromPdf)
+}
+
+/** How long the wheel of the panel stays after the work, not to blink between two works. */
+private const val TEXT_WHEEL_LINGER_MS = 400L
+
+/**
+ * The panel "Recognized text" of the page (design M5 D): its text, "Copy", languages and date.
+ * While the page is worked on and its text read again ([busy]), and until the file of its new text
+ * is read, the text shown stays, a little dimmed, a wheel in its title; the new one comes in softly
+ * (A18 of 21b: the panel went a moment and the whole screen moved).
+ */
+@Composable
+private fun PageTextPanel(
+    page: NotePage,
+    texts: Map<String, PageTextFile>,
+    busy: Boolean,
+    actions: PageViewerActions,
+) {
+    val current = panelText(page, texts)
+    // The text shown last for this page, kept while the next one is on its way
+    val last = remember(page.id) { arrayOfNulls<PanelText>(1) }
+    if (current != null) last[0] = current
+    val waiting = page.text?.file?.let { it.isNotEmpty() && it !in texts } == true
+    val working = busy || waiting
+    val shown = current ?: last[0]?.takeIf { working } ?: return
+    val wheel by
+        produceState(working, working) {
+            if (working) value = true
+            else {
+                delay(TEXT_WHEEL_LINGER_MS)
+                value = false
+            }
+        }
+    val textAlpha by animateFloatAsState(if (wheel) 0.6f else 1f, label = "page text")
+    val text = shown.text
+    val file = shown.file
+    val fromPdf = shown.fromPdf
+    val colors = ArdoiseTheme.colors
     Column(
         Modifier.fillMaxWidth()
             .background(colors.surfaceRaised)
+            .animateContentSize()
             .navigationBarsPadding()
             .padding(
                 start = ArdoiseTheme.spacing.s4,
@@ -434,6 +511,13 @@ private fun PageTextPanel(
                 color = colors.ink,
                 modifier = Modifier.weight(1f).padding(start = ArdoiseTheme.spacing.s2),
             )
+            if (wheel) {
+                WorkIndicator(
+                    Modifier.testTag(PAGE_TEXT_WORKING_TAG)
+                        .padding(horizontal = ArdoiseTheme.spacing.s2)
+                        .size(16.dp)
+                )
+            }
             TextButton(onClick = { actions.copy(text) }) {
                 Icon(
                     painterResource(R.drawable.content_copy),
@@ -447,12 +531,17 @@ private fun PageTextPanel(
             }
         }
         SelectionContainer(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())) {
-            Text(
-                text,
-                style = ArdoiseTheme.textStyles.subtext,
-                color = colors.inkSecondary,
-                modifier = Modifier.padding(end = ArdoiseTheme.spacing.s2),
-            )
+            Crossfade(text, label = "page text") { shownText ->
+                Text(
+                    shownText,
+                    style = ArdoiseTheme.textStyles.subtext,
+                    color = colors.inkSecondary,
+                    modifier =
+                        Modifier.padding(end = ArdoiseTheme.spacing.s2).graphicsLayer {
+                            alpha = textAlpha
+                        },
+                )
+            }
         }
         val date =
             if (file.timestamp > 0 && !fromPdf) {
