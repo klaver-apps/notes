@@ -18,8 +18,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -186,12 +184,13 @@ class DocumentsModelTest {
         model.showType(NoteType.DOCUMENT)
         val text = File(files, "notes.txt").apply { writeText("texte") }
         val broken = File(files, "abime.pdf").apply { writeText("%PDF-1.4 abîmé") }
-        val feedback = scope.async { model.feedback.take(2).toList().let { it[0] to it[1] } }
+        val feedback = scope.async { model.feedback.first() }
         Thread.sleep(SHORT_WAIT)
         runBlocking { model.importDocument(listOf(text, broken)).join() }
-        val (first, second) = runBlocking { withTimeout(TIMEOUT) { feedback.await() } }
-        assertEquals(FeedbackKind.FILES_NOT_IMPORTED to 1, first.kind to first.count)
-        assertEquals(FeedbackKind.FILES_LEFT_OUT to 1, second.kind to second.count)
+        val said = runBlocking { withTimeout(TIMEOUT) { feedback.await() } }
+        // 21c P2: both in one message
+        assertEquals(FeedbackKind.FILES_NOT_IMPORTED to 1, said.kind to said.count)
+        assertEquals(FeedbackKind.FILES_LEFT_OUT to 1, said.then?.kind to said.then?.count)
         // No document of files it can't take, no tab
         assertNull(model.editors.active.value)
     }
@@ -273,6 +272,28 @@ class DocumentsModelTest {
         // The tab follows its note: the page added is there
         val tab = model.editors.active.value!!
         poll { tab.note.pages.size == after.size }
+    }
+
+    /**
+     * 21c P2: pages added with a file left out: one message says both (two messages, the last one
+     * replacing the first at once, left only "1 page added").
+     */
+    @Test
+    fun aDropWithAFileLeftOutSaysThePagesAddedAndTheFileLeftOutTogether() {
+        model.showType(NoteType.DOCUMENT)
+        model.openNote(runBlocking { data.database.note(lease)!! })
+        await(model.editors.active) { it?.noteId == lease }
+        model.startDrag(model.dropZones(), 2)
+        val feedback = scope.async { model.feedback.first() }
+        Thread.sleep(SHORT_WAIT)
+        val text = File(files, "notes.txt").apply { writeText("texte") }
+        runBlocking {
+            model.drop(DropZone.OPEN_DOCUMENT, listOf(image("annexe.png"), text))!!.join()
+        }
+        val said = runBlocking { withTimeout(TIMEOUT) { feedback.await() } }
+        assertEquals(FeedbackKind.PAGES_ADDED to 1, said.kind to said.count)
+        assertEquals(FeedbackKind.FILES_LEFT_OUT to 1, said.then?.kind to said.then?.count)
+        assertNull(said.then?.then)
     }
 
     @Test

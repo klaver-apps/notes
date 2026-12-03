@@ -1637,7 +1637,9 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   n'est pas ajouté.
 - **Ce qui ne va pas** : un fichier qui n'est ni une image ni un PDF est laissé de côté (« N fichiers laissés de côté : un
   document prend des images et des PDF », `files_not_for_document`), un fichier illisible compté (`files_not_imported`).
-  Aucun document n'est créé quand aucun fichier n'a pu être ajouté ; les fichiers déjà écrits d'un import qui échoue sont
+  Ce qu'a fait un import est dit en **un seul message** (« 2 pages ajoutées à « … » · 1 fichier n'a pas pu être importé ·
+  1 fichier laissé de côté… », `Feedback.then`, `MainModel.tellImport`) : un message remplace aussitôt le précédent, le
+  premier de deux messages n'était donc jamais lu (P2 de 21c). Aucun document n'est créé quand aucun fichier n'a pu être ajouté ; les fichiers déjà écrits d'un import qui échoue sont
   supprimés. Journal sans contenu.
 - Tout passe par `AttachmentStore` (chiffré) et `storage.documents` (`NotesWriter`) ; rien en clair sur le disque (les
   fichiers de l'utilisateur sont lus là où ils sont). Hors du fil de l'interface (`Dispatchers.IO`).
