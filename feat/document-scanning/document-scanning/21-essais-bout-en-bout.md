@@ -81,6 +81,82 @@ Le sous-agent s'arrête avec cette liste. L'orchestrateur la présente et repren
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+### Troisième passage (2026-12-03) : test de la caméra, PC d'essai oublié, « Tout vérifier »
+
+Périmètre donné par l'orchestrateur : les trois tâches ci-dessous seulement. La liste de l'utilisateur, la boucle du PC et
+`tests-manuels.md` viendront après. Pixel 7 seul branché (`adb devices -l`), `adbd` sans root (`uid=2000(shell)`), écran
+déverrouillé.
+
+**1. `DocumentScanInstrumentedTest#theCameraOfADocument` : vert, après une correction du test lui-même.**
+
+- Accès à l'appareil photo **déjà rétabli** : `dumpsys sensor_privacy`, capteurs 1 et 2 en `state_type=2` (accès permis). Aucun
+  geste fait dans les réglages rapides.
+- La classe n'hérite pas de `UiTestBase` : lancée par `am instrument`, après `installDebug installDebugAndroidTest`
+  (`ANDROID_SERIAL=$PIXEL7_SERIAL`).
+- **Premier lancement : rouge**, ligne 170 : `Activity never becomes requested state "[RESUMED]" (last lifecycle transition =
+  "STOPPED")`. Jusque-là, tout passait : éditeur ouvert, caméra ouverte, torche allumée, Home, éditeur arrêté, caméra fermée.
+- **Cause : le test, pas l'app.** `ActivityScenario.moveToState(RESUMED)` (androidx.test core 1.7.0, `resumeActivity`) ne fait
+  qu'envoyer la diffusion qui ferme l'`EmptyActivity`. C'est cette activité vide que son propre `moveToState(CREATED)` pose
+  par-dessus l'activité. Après un vrai Home, il n'y a rien à fermer, et l'éditeur reste en arrière-plan. Le journal n'a montré
+  aucun démarrage pendant les 45 s d'attente.
+- **Correction** (`bb10dfba`) : la tâche de l'éditeur revient devant par `ActivityManager.moveTaskToFront`, comme depuis
+  « Récents ». La permission `REORDER_TASKS` est prise au shell le temps de l'appel (`adoptShellPermissionIdentity`). Le test
+  attend ensuite `RESUMED`. Le geste Home est gardé.
+- **Ensuite : vert**, la méthode seule 7 fois, puis la classe (3 tests) 9 fois. Photo du Pixel 7 posé : 4080 × 3072, rotation
+  90, EXIF 6, pas de page trouvée (aucune feuille devant).
+- **Un échec isolé**, sur la classe entière, lancée deux fois de suite juste après la correction. Je n'ai pas gardé sa sortie
+  (lancement sans fichier de sortie). Les 18 lancements suivants (méthode seule et classe) sont verts. Il reste à surveiller (22).
+- **Le test laissait un document « Essai caméra » à chaque passage** par `am instrument`. Il n'en retirait que les pages
+  (`documents.remove`) et comptait sur `clearPackageData`. 17 étaient restés dans les notes du téléphone, sans page. Ils sont
+  supprimés par le récepteur de debug (`delete`). Dans le même commit, le test supprime aussi la note (`BaseNoteDao.delete`), dans
+  un `finally`, donc même en échec. Vérifié : trois passages de la classe, puis `dump` : 34 notes, aucun « Essai caméra ».
+
+**2. PC d'essai oublié sur le téléphone.**
+
+- Le téléphone n'avait qu'un seul appareil appairé (`status`) : « laptop », `<identifiant du PC>`, 192.0.2.10.
+  Sa dernière synchro date du 22/11 à 23 h 32, l'heure où `/tmp/notes-essai-21` a été préparé.
+- Cet identifiant n'apparaît pas dans `devices.json` du vrai dossier de l'utilisateur (`~/.local/share/com.klaver.notes`, lu
+  par `grep -l` seulement).
+- Oublié par le récepteur de debug : `unpair --es id <identifiant du PC>…`. `status` donne ensuite `"devices":[]`. Aucun autre appareil
+  n'était appairé, rien d'autre n'a été touché.
+- **`/tmp/notes-essai-21` est vide** : il reste les dossiers, mais plus aucun fichier (ni base, ni `sync/devices.json`). C'est
+  sans doute le nettoyage de `/tmp` par âge. Il faudra donc un dossier d'essai neuf pour la liste de l'utilisateur (PC et
+  « les deux appareils »), puis l'appairer de nouveau.
+
+**3. « Tout vérifier » (avec `:scan-core:test`), sur `bb10dfba` : vert, sauf `:desktop:checkArdoiseSources` (extérieur).**
+
+`./gradlew --stop` d'abord. Deux démons Gradle d'autres sessions tournaient encore, avec 8 Go libres : je n'y ai pas touché, et
+j'ai découpé la commande en trois. Tests forcés par les tâches `clean…Test` :
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew :android:cleanTestDebugUnitTest assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug --continue
+./gradlew :shared:cleanJvmTest :shared:cleanTestAndroidHostTest :scan-core:cleanTest :shared:allTests :scan-core:test --continue
+./gradlew :desktop:cleanTest :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue
+```
+
+- **Android** : BUILD SUCCESSFUL en 16 min 15 s. 1 260 tests, aucun échec, rien d'ignoré. Images Roborazzi vérifiées,
+  `ktfmtCheck` vert.
+- **`:shared` et `:scan-core`** : BUILD SUCCESSFUL en 5 min 24 s. `:shared` : 343 tests JVM et 338 Android, 4 ignorés chacun.
+  `:scan-core` : 78 tests, 1 ignoré.
+- **PC** : 1 154 tests, aucun échec, images Roborazzi vérifiées. Les `ktfmtCheck…` du PC sont verts.
+- **`:desktop:checkArdoiseSources` est rouge**, seul : « Ardoise a changé dans Commons » (`ArdoiseBars.kt`,
+  `ArdoiseChoices.kt`, `ArdoiseList.kt`, `ArdoiseTheme.kt`, `ardoise_components.xml`, `ardoise_themes.xml`). Les derniers
+  commits de Commons sur ces fichiers sont bien `c628f3c51` (« Ardoise separators ») et `2be9c188d`, d'une autre session.
+  **Non corrigé**, sur consigne : l'utilisateur n'a pas encore décidé qui reporte ce changement sur l'Ardoise du PC.
+- Les lignes `java.lang.instrument ASSERTION FAILED` du journal viennent de l'agent de test des JVM, comme au premier passage.
+
+**État laissé** :
+- Pixel 7 : 34 notes, aucun appareil appairé, app debug et APK de test de `bb10dfba` installés, animations à `1.0`.
+- `/tmp/notes-essai-21` : vide, non effacé.
+
+**Reste pour finir 21** (hors de ce passage) :
+- la boucle d'essais du PC, quand l'utilisateur le dira ;
+- `feat/document-scanning/tests-manuels.md`, avec un dossier d'essai du PC neuf et appairé ;
+- les résultats de l'utilisateur ;
+- `checkArdoiseSources`, selon sa décision ;
+- puis 21 à `done`.
+
 ### Deuxième passage (2026-11-22, 22 h 50) : après la remise à neuf
 
 **Q1 répondue** : l'utilisateur a lancé lui-même `adb -s $PIXEL7_SERIAL shell pm clear com.klaver.notes` (« Success »).
