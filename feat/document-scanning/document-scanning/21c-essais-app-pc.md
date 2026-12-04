@@ -221,6 +221,67 @@ images Roborazzi lues (`DocumentViewer_edit_tools_light`, `_edit_dark`, `_rework
   et du retravail relues : « Appliquer » et « Terminé » à 32 px, « Annuler » et « Ajouter des pages… » en encre, rien de coupé.
 - [p] 97 à 107 : toujours en attente du Pixel 7 (hors de ce tour).
 
+Tour 4 (Pixel 7 libre). Méthode : app PC sur un dossier d'essai **neuf** `--trial --sample-data` (`/tmp/notes-essai-21c-pixel`), sans
+fenêtre, appairée au Pixel 7 (`ANDROID_SERIAL=$PIXEL7_SERIAL`, APK debug de `e1c31915`, installé par `adb -s`) comme `sync-e2e.sh` : le
+Wi-Fi du laptop perdait 90 % des paquets (`ping` laptop → téléphone, 1 reçu sur 10, et l'appairage restait « pas à jour » 180 s), donc
+par le câble (`--usb`, `NOTES_E2E_PORT=47231`, `adb reverse` ; PC relancé avec `--no-discovery`). Le téléphone est piloté par le récepteur
+de debug (`document … paper=true`, `page-add`, `export`, `backup-export`, `backup-restore`, `search`, `dump`), le PC par `--control`
+(`document rework`, `document pdf`, `note update`, `data search`, `backup export`, `backup restore`). Aucune capture de l'écran du PC,
+aucune de l'écran du téléphone. P5 / MP24 revérifiées d'abord (voir « Anomalies »).
+
+- [x] 97 : appairés, `status` du PC : « Pixel 7 » connecté et `upToDate: true` ; du téléphone : « laptop » connecté et à
+  jour ; 35 notes de chaque côté après la synchro (le jeu d'exemple du PC, déjà sur le téléphone avec les mêmes identités, compris).
+- [x] 98 : document fait sur le téléphone avec de vraies pages dessinées (`paper=true`, trois lignes dont « Zanzibar archipel de rêve ») :
+  sur le PC en 1 s avec ses pages, texte lu par Tesseract (vraie lecture) revenu en 4 s, `data search zanzibar` trouve « Bail essai 21c ».
+  `sync-e2e.sh documents` : 22 vérifications vertes (pages et fichiers à l'empreinte près dans les deux sens).
+- [~] 99 : onglet du PC ouvert pendant ces changements : **impossible sans pilotage de la fenêtre** (headless). Fait : page ajoutée sur le
+  téléphone, l'éditeur de documents du téléphone ouvert dessus (`open`, `EditDocumentActivity` au premier plan) → sur le PC en 1 s ; titre
+  et texte changés sur le PC (`note update`) → écrits sur le téléphone en 2 s, éditeur ouvert ; titre et texte changés sur le téléphone
+  → sur le PC en 1 s ; note tenue par le téléphone (`edit-begin`, texte en cours de frappe) pendant que le PC change le titre :
+  la note du téléphone n'est pas réécrite, puis `edit-end` → les deux gardés (titre du PC, texte du téléphone) des deux côtés ;
+  `sync-e2e.sh editeur ouverte` : 8 vérifications vertes. Reste, pour l'onglet du PC qui montre la page ajoutée sans être fermé :
+  `DocumentTabTest.aVersionReceivedIsShownAtOnce` (vert), pas la fenêtre réelle.
+- [x] 100 : « Quittance verrouille 21c » (page dessinée, « Kilimandjaro ») refaite sur le PC (`document rework … frame=detect color=gray right` :
+  `DONE`, rotation 90, `GRAYSCALE`, `needsText: true`) **le téléphone verrouillé** (`Dozing`, `isKeyguardShowing=true`, Notes au repos) :
+  tâche `SyncWorker` (`job`) puis `PageTextWorker` ; le texte relu revient au PC en **18 s**, sans notification (`dumpsys notification` :
+  aucun `NotificationRecord` de Notes), `needsText` plus vrai ; remise droite (`left`), relue en 16 s ; « loyer » et « kilimandjaro » trouvés
+  par la recherche du PC et par celle du téléphone (la page tournée d'un quart n'était pas lue pour « loyer » : normal, c'est pourquoi le script la
+  remet droite). `sync-e2e.sh document-retravail` : 19 vérifications vertes (dont la page refaite identique des deux côtés, l'ordre et la suppression).
+- [x] 101 : la page refaite par le PC est le même fichier sur le téléphone (mêmes noms, mêmes empreintes : `page_files_same` de
+  `documents` et `document-retravail`) ; à réglages égaux, le téléphone refait la même page que le PC :
+  `PageReworkDeviceTest` lancé sur le Pixel 7 (`am instrument -e class … PageReworkDeviceTest`, APK de test rebâti) : OK (2 tests).
+- [x] 102 : document fait sur le PC avec deux images portant du texte (fabriquées avec PIL, sans texte lu, « Narvalo Kerguelen », « Pamplemousse
+  Tasmanie ») : arrivé sur le téléphone, ses deux pages lues en fond (`needsText` `[false,false]`), trouvées par la recherche du téléphone
+  (« narvalo », « pamplemousse ») et le texte revenu au PC (« tasmanie »). PDF importé : le texte du PDF de « Contrat d'assurance » (« Exclusions »)
+  trouvé sur le téléphone, et le texte de « Essai13-mixte » (« Zanzibar », PDF importé du téléphone) trouvé par les deux. Pas un vrai import par
+  le sélecteur du PC (interdit, point 65 `[u]`).
+- [x] 103 : PDF du même document de deux pages exporté par le PC (`document pdf … balanced`) et par le téléphone (`export format=pdf`, récepteur
+  de debug) : 186 337 octets chacun, 2 pages A4, même titre, même texte cherchable (`pdftotext`), pages rendues à 40 dpi **identiques au
+  pixel** (écart moyen 0,0) ; les fichiers ne diffèrent que par des octets de fin (identifiant du PDF). Ouverture par l'app par défaut : point
+  78 `[u]`.
+- [~] 104 : document masqué (`hidden=true`) fait sur le téléphone : masqué sur le PC en 1 s, introuvable par la recherche des deux côtés, titre
+  absent en clair du dossier de données du PC ; document masqué fait sur le PC (`note create` avec `hidden`) : masqué sur le téléphone ;
+  démasqués (`update hidden=false` côté téléphone, `note update` côté PC) → listés de nouveau et trouvés des deux côtés. Pas fait :
+  les écrans (Hidden notes › Documents du téléphone, « Scan » dans un document masqué, aperçu des récents), les notes masquées de la
+  fenêtre du PC (mot de passe de la session, interdit), « Import… » dans les notes masquées : `[u]`. Onglet fermé au verrouillage du PC :
+  `DocumentTabTest.theTabOfAHiddenDocumentClosesWhenTheHiddenNotesLockAgain` (vert, tour 1).
+- [~] 105 : l'export des réglages (`"documentExportQuality": "high"` à l'export du PC, lu à l'import par le PC d'un fichier du téléphone) et l'import
+  du téléphone sont testés : `DocumentViewerStateTest` (9) et `SettingsScreenTest` (7) du PC, `DocumentExportQualityTest` (3) d'Android,
+  verts ; le geste (fichier poussé, écran « Import settings » du téléphone) n'est pas piloté : `[u]`.
+- [x] 106 : sauvegarde du téléphone (`backup-export`, 44 notes, 171 fichiers, 24 Mo) restaurée sur une **deuxième app PC**, dossier neuf, sans
+  réseau (`--no-sync --no-discovery`) : 44 notes insérées, 0 doublon, 0 corrompue ; tous les documents ont leurs pages (« Essai13-mixte » 3 entrées,
+  « Bail essai 09 » 4…), les 120 fichiers des pages du téléphone sont sur le PC avec la même empreinte, « zanzibar », « exclusions » et « narvalo »
+  trouvés, PDF d'« Essai13-mixte » exporté : 5 pages, « Zanzibar » cherchable. `backup-e2e.sh` : « Tout passe » (21 vérifications), voir plus bas.
+- [x] 107 : sauvegarde du PC (`backup export`, 24 Mo) ; « Essai13-mixte » (3 entrées, 7 fichiers) supprimé **pour de bon** sur le téléphone
+  (« zanzibar » ne le trouve plus) ; sauvegarde importée avec la vérification des doublons (`duplicates=true`) : `added: 1`, « Essai13-mixte » revient
+  entier (3 entrées dont deux PDF de 2 pages, les 7 mêmes empreintes, `needsText` faux, export PDF de 5 pages avec « Zanzibar »), « zanzibar » le trouve,
+  aucun autre document en double (44 notes avant et après). **À noter** : il revient sous une **autre identité** (le téléphone gardait la trace de
+  sa suppression : un document que l'appareil a connu n'est jamais remis sous son ancienne identité) ; la synchro l'a porté au PC.
+- Scripts relancés (le code d'Android, de `:shared` et du PC n'a pourtant pas changé depuis leurs passages verts de 21 : `git log` vide depuis le
+  3 décembre 18 h sur `android/…/data`, `utils/backup`, `shared/src`, `desktop/…/backup`, `data`, `sync`, `android/src/debug`, `scan-core/src`) :
+  `sync-e2e.sh --usb appairage` (2 vérifications), `documents document-retravail masquees` (45), `editeur ouverte sauvegarde` (21), tous verts, 0
+  échec ; `backup-e2e.sh` : « Tout passe » (21 vérifications, sans `--reset-phone`). Le Wi-Fi n'a pas permis de refaire la mesure des 20 pages.
+
 ## Anomalies
 
 <!-- « P1 · point 66 · importante · ouverte : titre », puis les détails -->
@@ -309,7 +370,7 @@ P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `16f
   touché (la page s'y fond dans le haut de la carte, moins gênant, hors de l'anomalie).
 - **Vérifiée** (tour d'essai 3, 2026-12-04) : fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}` (`<scratchpad>/21c-tour3/list-light.png`) : la page du « Contrat d'assurance » a un filet gris (220, 220, 226) de 1 dp sur ses bords, là où le tour 2 relevait 255 partout ; en sombre (`list-dark.png`) la page blanche reste nette ; `Documents_list_light/dark` (Roborazzi) idem ; `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` vert.
 
-P5 · composant Ardoise (barre de progression linéaire) · mineure · corrigée (`e1c31915`) : la barre linéaire du PC a l'écart et le
+P5 · composant Ardoise (barre de progression linéaire) · mineure · vérifiée (corrigée `e1c31915`) : la barre linéaire du PC a l'écart et le
 point d'arrêt de Material 3
 
 - **Relevée par** l'orchestrateur après MA19 de `21d-ecarts-android.md` (même composant d'Android corrigé dans Commons `d5c30fab8`) ;
@@ -327,6 +388,10 @@ point d'arrêt de Material 3
   `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (clair et sombre). Chaque partie retirée à son tour : sans
   `drawStopIndicator`, 2 pixels d'accent après la piste ; sans `gapSize`, 4 pixels ni barre ni piste. Images réenregistrées :
   `ArdoiseGallery_Feedback_light`, `_dark` (seules à changer dans `verifyRoborazziJvm`).
+- **Vérifiée** (tour d'essai 4, 2026-12-04) : `ArdoiseGallery_Feedback_light/dark` relues puis mesurées au pixel sur la ligne de la barre : clair,
+  accent `(0, 122, 85)` sur 267 px puis piste `(232, 232, 237)` sur 173 px, **sans écart ni point d'accent** entre les deux ni au bout ; sombre,
+  `(92, 224, 176)` sur 267 px puis `(46, 46, 52)` sur 173 px, de même ; `ArdoiseProgressIndicatorTest` (1 test) et `ArdoiseGalleryScreenshotTest`
+  verts (`verifyRoborazziJvm --tests '*ArdoiseProgressIndicatorTest*' --tests '*ArdoiseGallery*'`). P5 : `vérifiée`.
 
 Autres écarts relevés, **pas des anomalies** : `document rework` (commande d'essai) répond `ok` / `GONE` sur une page de PDF au lieu de la
 refuser (l'interface grise ces outils) ; un document sans page exporté seul en TXT répond `pdfsMissing: 1` sans PDF (message de
@@ -445,6 +510,21 @@ le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vér
   `NoteCard.kt` les retirent déjà.
 - Documentation : `docs/agent/desktop-regles.md` (barre linéaire d'Ardoise). Un tour d'essai revérifie P5 et MP24.
 
+### Tour d'essai 4 (`sonnet` / `high`, 2026-12-04, vers 3 h à 4 h) : P5 / MP24 et points 97 à 107 avec le Pixel 7
+
+P5 `corrigée` revérifiée : `vérifiée` (barre mesurée au pixel, clair et sombre, test vert) ; MP24 de `21d-ecarts-pc.md` : `vérifié`.
+Points 97 à 107 faits avec le Pixel 7 (câble, le Wi-Fi perdait 90 % des paquets) : 97, 98, 100, 101, 102, 103, 106, 107 `[x]` ;
+99, 104, 105 `[~]` (ce qu'un agent peut faire est fait, voir « Points vérifiés »). **Aucune anomalie nouvelle.** Scripts relancés, tous
+verts : `sync-e2e.sh --usb` (appairage ; documents, document-retravail, masquees ; editeur, ouverte, sauvegarde : 68 vérifications) et
+`backup-e2e.sh` (21). Tests : `ArdoiseProgressIndicatorTest`, `ArdoiseGalleryScreenshotTest`, `DocumentViewerStateTest`,
+`SettingsScreenTest`, `DocumentExportQualityTest` (Android), `PageReworkDeviceTest` (Pixel 7) verts. Rien du code touché.
+**Fin du tour** : PC d'essai oublié sur le téléphone (`unpair`), les 14 notes et documents d'essai supprimés pour de bon sur le téléphone
+(le PC les a suivis ; 35 notes des deux côtés ensuite, le compte du début), app PC arrêtée (port 47231 libre), `adb reverse` retiré,
+dossiers d'essai effacés (`/tmp/notes-essai-21c-pixel*`, `-restauration*`, `-backup`), téléphone déverrouillé et laissé sur Notes. Le
+téléphone avait déjà le jeu d'exemple du PC (mêmes identités) et 12 notes à lui : gardés ; « Essai13-mixte » du début a été supprimé par
+le point 107 et revient sous une autre identité (même contenu, mêmes empreintes). L'APK de test (`com.klaver.notes.test`) a été
+réinstallé par `adb install -r` (déjà présent avant). Consigne réseau respectée : `ping` puis câble, aucune piste de bug cherchée dans le code.
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -488,17 +568,21 @@ le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vér
 
 ## Ce qui reste à l'utilisateur
 
-(À jour après le tour d'essai 3 : la boucle du PC a convergé, prêt pour `tests-manuels.md`.)
+(À jour après le tour d'essai 4 : la boucle du PC a convergé et les points des deux appareils sont faits, prêt pour `tests-manuels.md`.)
 
 - `[u]` (geste ou outil du système qu'un agent n'a pas le droit d'utiliser) : 65 (le vrai sélecteur de fichiers), 68 (glisser
   depuis Dolphin, badge « N files » à l'échelle 1,15), 69 (dépôt de fichiers sur une note), 78 (Okular : PDF cherchable, fichier
   effacé à l'arrêt).
-- `[~]` : 63 (les documents du téléphone dans la colonne : après le tour du Pixel 7).
-- Points 97 à 107 (les deux appareils) : après un tour avec le Pixel 7 libre ; le point 104 (notes masquées de la fenêtre réelle)
-  demande le mot de passe de la session.
+- `[~]` : 63 (les documents du téléphone dans la colonne : arrivés dans la base du PC avec leurs pages et leur texte au tour 4, mais la
+  colonne de la fenêtre réelle n'a pas été capturée avec eux), 99 (l'onglet du PC ouvert qui montre la page ajoutée par le téléphone :
+  test seulement), 104 (écrans masqués : « Hidden notes » › Documents du téléphone, « Scan » dans un document masqué, aperçu des
+  récents, notes masquées du PC avec le mot de passe de la session, « Import… » masqué), 105 (réglages poussés sur le téléphone et
+  importés par son écran : testé seulement).
+- Points 97 à 107 faits au tour 4 par le câble (le Wi-Fi du laptop perdait 90 % des paquets) ; **la mesure du document de 20 pages en
+  Wi-Fi reste à refaire sur un réseau sain**. Au point 107 le document supprimé revient sous une autre identité : voulu, à savoir.
 - À l'œil, sur son écran : la barre du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le
   défilement rapide d'un PDF de 60 pages (85), la fenêtre étroite réelle.
-- Anomalies : P1 à P4 `vérifiées` (P3 : boutons de la barre du retravail à 32 dp ; P4 : filet autour de la miniature d'une ligne,
+- Anomalies : P1 à P5 `vérifiées` (P3 : boutons de la barre du retravail à 32 dp ; P4 : filet autour de la miniature d'une ligne,
   vu sur la fenêtre réelle) ; aucune `ouverte`.
 - Jugement du design, à faire avec les écarts à la maquette corrigés (21d : cartes, ligne de la liste, visionneuse, retravail,
   dialogue d'export, paramètres, vérifiés) et les questions de `21d-ecarts-pc.md` : MP16 (bandeau « Mettez à jour »), MP18 (épingle
