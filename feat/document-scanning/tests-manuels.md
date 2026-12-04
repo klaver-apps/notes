@@ -62,7 +62,9 @@ Commandes, à copier dans l'ordre (dans Claude Code avec `!`, ou dans un termina
    ! export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-manuel --trial --sample-data"
    ```
 
-4. Facultatif, pendant la partie téléphone, dans un autre terminal : le journal des erreurs de Notes → aucune ligne.
+4. Facultatif, pendant la partie téléphone, dans un autre terminal : le journal des erreurs de Notes → aucune ligne, sauf les
+   trois lignes `ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à chaque fermeture de la caméra (Android 17, voir
+   le point 1). À relancer si Notes a été réinstallée ou arrêtée (le journal suit le numéro du processus).
 
    ```bash
    adb -s $PIXEL7_SERIAL logcat -T 1 --pid=$(adb -s $PIXEL7_SERIAL shell pidof com.klaver.notes) '*:E'
@@ -73,13 +75,33 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 ## Téléphone (Pixel 7)
 
 1. **Journal à la fermeture de la caméra** (A22 ; 21 : 14) : avec le journal des erreurs de la commande 4 ouvert, « Essai manuel » ›
-   « Add pages » › « Scan », deux photos, « Finish · 2 », « Done » → aucune ligne d'erreur (ou, si l'agent a montré qu'elles viennent du
-   système : seulement les lignes qu'il annonce ici).
-2. **Bouton « Edit » de la page ouverte** (A23, demande) : toucher une page scannée d'« Essai manuel » → « Page 2 of N », la page, son
-   texte reconnu et un bouton « Edit » ; plus de rangée Left / Right / Crop / Color / Delete. « Edit » → la revue des pages (bande des
-   pages en bas) ouverte **sur cette page** ; la tourner, changer sa couleur, la recadrer → retour (« Done ») sur la page ouverte, à
-   jour ; texte relu. Refaire sur la page 1, puis supprimer une page depuis la revue → retour à l'éditeur, la page n'y est plus.
-   Gestes à deux doigts toujours là sur la page ouverte.
+   « Add pages » › « Scan », deux photos, « Finish · 2 », « Done » ; puis encore deux fois : « Scan », une photo, fermer avec la
+   croix en haut à gauche ; « Scan », une photo, Retour → à chaque fermeture de la caméra, **seulement** ces trois lignes, qui
+   viennent d'Android 17 et pas de Notes (un `ImageReader` fermé est abandonné deux fois par libgui) :
+
+   ```
+   E ConsumerBase: [ImageReader-640x480f23m4-…-0] abandonLocked: ConsumerBase is abandoned!
+   E ConsumerBase: [ImageReader-640x480f1m4-…-1] abandonLocked: ConsumerBase is abandoned!
+   E ConsumerBase: [ImageReader-4080x3072f21m4-…-2] abandonLocked: ConsumerBase is abandoned!
+   ```
+
+   **Plus aucune** ligne `BufferQueueProducer: […SurfaceView[com.klaver.notes/…EditDocumentActivity]…] dequeueBuffer:
+   BufferQueue has been abandoned` (ni `cancelBuffer`). L'aperçu a changé de type de vue pour cela : il doit rester comme
+   avant, net, en 4:3, avec le cadre vert de la feuille, « Page detected », l'assombrissement bref à chaque photo et la torche.
+2. **Bouton « Edit » de la page ouverte** (A23, demande) : toucher la deuxième page scannée d'« Essai manuel » → en haut « Page 2
+   of N », la page (zoom à deux doigts et glissement vers la page suivante toujours là), sous la page un seul bouton **« Edit »**
+   (crayon au-dessus du mot), puis « Recognized text » et « Copy » ; plus de rangée Left / Right / Crop / Color / Delete.
+   - « Edit » → la revue des pages, titrée du nom du document : la page 2 en grand avec « 2 / N » sur une pastille sombre,
+     Left / Right / Crop / Color / Delete, la bande de toutes les pages (la 2 entourée), « Scan again » et « Done ».
+   - « Right », puis « Color » › « Gray », puis « Crop » › « Whole image » › « Apply » → la page change à chaque fois.
+   - « Done » → retour sur « Page 2 of N », la page telle que modifiée ; son texte reconnu est relu (la roue dans le titre
+     « Recognized text », puis le texte).
+   - Glisser la page ouverte vers la page 3, « Edit » → la revue sur la page 3 ; toucher la page 1 dans la bande, puis
+     Retour (ou la croix) → retour sur « Page 1 of N ».
+   - Sur la page 1 : « Edit » › « Delete » › confirmer « Delete » › « Done » → l'éditeur du document (pas la page ouverte), la page
+     n'y est plus, N – 1 pages.
+   - Si le document a un PDF importé : toucher son bloc › « Edit » → la revue sur le PDF : seul « Delete » est actif (Left,
+     Right, Crop, Color grisés).
 
 ## PC (app d'essai de la commande 3)
 

@@ -408,7 +408,7 @@ vérifiée, pas un défaut (raison), question -->
   `DocumentCameraTest/00_camera`. Cause probable de ces deux images fausses : enregistrées lors d'une suite complète à 1 Go de tas
   (voir tour de correction 6), où l'effet n'avait pas tourné ; en isolé, le cadre est déjà dessiné au premier contrôle.
 
-**A22 · point 4 de `tests-manuels.md` (21 : 14) · mineure · ouverte (source : utilisateur, 2026-12-04) : erreurs dans le journal à la fermeture de la caméra**
+**A22 · point 4 de `tests-manuels.md` (21 : 14) · mineure · corrigée (`6c6f727c`) pour les deux lignes `BufferQueueProducer` ; pas un défaut (Android 17) pour les trois lignes `ConsumerBase` (source : utilisateur, 2026-12-04) : erreurs dans le journal à la fermeture de la caméra**
 - Étapes : éditeur d'un document › « Add pages » › « Scan », trois photos, « Finish · 3 », avec `adb -s $PIXEL7_SERIAL logcat -T 1 --pid=$(adb -s $PIXEL7_SERIAL shell pidof com.klaver.notes) '*:E'`.
 - Observé (l'utilisateur : « il y a des erreurs dans les logs dès que je clique sur terminer, rien de KO sur l'app ») :
   ```
@@ -424,8 +424,36 @@ vérifiée, pas un défaut (raison), question -->
   ou `ImageAnalysis` fermés pendant un envoi, `SurfaceView` retirée avant `unbindAll`…) et le corriger ; sinon classer `pas un défaut`
   avec la preuve (mêmes lignes avec une app CameraX minimale ou l'appareil photo du système, source de `libgui`), et dire dans le point
   4 de `tests-manuels.md` que ces lignes sont attendues.
+- Analyse (tour de correction 8). Deux sortes de lignes, deux causes :
+  - **`BufferQueueProducer … SurfaceView[…EditDocumentActivity] … BufferQueue has been abandoned`** (la file de la surface de
+    l'aperçu, dans le processus de Notes) : **l'app**. À la fermeture, l'éditeur cache la vue de la caméra (`showCamera(false)`,
+    `isVisible = false`) avant que Compose ne retire l'aperçu et appelle `unbindAll()` ; l'aperçu était un `SurfaceView`
+    (`PreviewView` en mode « performance », celui de FairScan), dont la surface part avec la vue : la caméra, pas encore
+    arrêtée, y envoyait encore une image. Dans CameraX 1.6.2, `SurfaceViewImplementation.surfaceDestroyed` ne fait que
+    fermer la surface, alors que `TextureViewImplementation.onSurfaceTextureDestroyed` garde la `SurfaceTexture` (rend
+    `false`) tant que la caméra s'en sert (`mSurfaceReleaseFuture`) et ne la libère qu'ensuite (lu dans le bytecode de
+    `camera-view-1.6.2.aar`). Correction : l'aperçu est une `TextureView` (mode « compatible », `scanPreviewView`).
+  - **`ConsumerBase: [ImageReader-640x480f23m4-…] / […f1m4…] / [ImageReader-4080x3072f21m4-…] abandonLocked: ConsumerBase is
+    abandoned!`** : **Android 17**, pas l'app. Ce sont les trois `ImageReader` de CameraX (analyse YUV `0x23`, sa conversion
+    RGBA `0x1`, photo JPEG `0x21`), fermés par CameraX à l'arrêt de la caméra, quel que soit l'ordre. Source de libgui
+    (`frameworks/native`, branches `android17-release` et `android17-qpr2-release`, `libs/gui/BufferItemConsumer.cpp`) :
+    `BufferItemConsumer::abandon()` (nouveau en 17, `virtual … override`) appelle `ConsumerBase::abandonLocked()` sans tester
+    `mAbandoned`, alors que `ConsumerBase::abandon()` le teste. `ImageReader.close()` abandonne le consommateur une première
+    fois, puis `ConsumerBase::onLastStrongRef()` rappelle `abandon()` (donc celui de `BufferItemConsumer`) à la libération :
+    `abandonLocked` voit le consommateur déjà abandonné et écrit cette ligne `E`. Dans `android16-qpr2-release`,
+    `BufferItemConsumer` n'a pas cette méthode (rien d'écrit) ; le Pixel 7 est sous Android 17
+    (`archive/app-linux-synchro/05-transport-appairage.md`). Toute app qui ferme un `ImageReader` l'écrit une fois par
+    lecteur ; rien à corriger dans Notes.
+- Test : `CameraPreviewTest.thePreviewKeepsItsSurfaceUntilTheCameraIsDoneWithIt` (la vue de l'aperçu est en mode
+  « compatible ») : rouge avant (`expected:<COMPATIBLE> but was:<PERFORMANCE>`), vert après. Le test ne voit pas le journal (pas
+  de caméra sous Robolectric) : la vérification est sur le téléphone.
+- Pixel 7 : **débranché pendant tout le tour** (`adb devices -l` vide à chaque essai) : ni `installDebug`, ni journal, ni
+  comparaison avec l'appareil photo du système (CameraX lui aussi) ; à faire par le tour d'essai suivant : journal
+  `'*:E'` pendant trois fermetures de la caméra (×, « Finish · N », Retour) → seulement les trois lignes `ConsumerBase` par
+  fermeture, aucune `BufferQueueProducer` ; et l'aperçu (net, plein cadre 4:3, cadre de la page, éclair, image figée au
+  déclencheur) comme avant.
 
-**A23 · page ouverte (points 8 à 10 de `tests-manuels.md` ; 21 : 4, 17, 25) · importante · ouverte (source : utilisateur, 2026-12-04, demande de changement) : les outils de modification sont sur la page ouverte ; l'utilisateur veut un bouton « Edit » qui ouvre la revue**
+**A23 · page ouverte (points 8 à 10 de `tests-manuels.md` ; 21 : 4, 17, 25) · importante · corrigée (`a28716c5`) (source : utilisateur, 2026-12-04, demande de changement) : les outils de modification sont sur la page ouverte ; l'utilisateur veut un bouton « Edit » qui ouvre la revue**
 - Demande, mot pour mot : « quand je clique sur une page scannée ça ouvre la preview + boutons rotate/crop/color/delete + texte OCR ;
   j'aimerais à la place que les boutons de modifs soient cachés et ajouter un bouton edit qui nous ouvre le menu d'edit (le même que
   quand on a fini d'ajouter une page et où on voit le carousel des pages) avec la page en cours d'ouverte ».
@@ -439,6 +467,27 @@ vérifiée, pas un défaut (raison), question -->
   outils) ; enregistrement à chaque outil ou à « Done » ; place du bouton (barre du haut ou bas de la page).
 - Tests : Robolectric du chemin page ouverte › Edit › revue sur la bonne page › retour ; images Roborazzi de la page ouverte réenregistrées ;
   `docs/agent/documents-scan.md` et la page Documents du site (`documentation/`) à jour si elles décrivent les outils de la page ouverte.
+- Fait (tour de correction 8) : la page ouverte (`DocumentPageViewer`) montre « Page 2 of 3 », la page (zoom à deux doigts et
+  glissement gardés), un bouton **« Edit »** (icône crayon au-dessus du libellé, blanc comme les anciens outils, centré à la
+  place de leur rangée) et le texte reconnu ; plus de Left / Right / Crop / Color / Delete. « Edit »
+  (`EditDocumentActivity.editPage`) ouvre la revue de la fin d'un scan (`ScanReview`, M4 A : titre, « 2 / 3 », outils, bande
+  de toutes les pages, « Scan again », « Done ») sur la page montrée. En sortant de la revue (« Done », ×, Retour) : la page
+  ouverte revient, sur la dernière page montrée par la revue (même si c'est la page d'où l'on est parti et qu'on avait glissé
+  ailleurs avant : la page ouverte est refaite) ; à l'éditeur si la page modifiée a été supprimée. Choix tranchés : voir
+  « Choix à vérifier » (tour de correction 8).
+- Tests, rouges avant (`no "Left" on the page opened expected:<0> but was:<1>` ; liste des textes sans « Edit »), verts après :
+  `DocumentPageViewerTest.aPageOpenedHasEditInThePlaceOfItsTools` (pas d'outil, « Edit » donne la page montrée, une image puis
+  un PDF), `DocumentReviewTest.editOfAPageOpenedOpensTheReviewOnItThenComesBack` (éditeur réel : page ouverte › « Edit » ›
+  revue sur la page 2 › « Right » écrit la rotation › « Done » : page 2 ; « Edit » › page 1 choisie dans la bande › Retour :
+  page 1 ; glissée à la page 2 › « Edit » › page 1 › « Done » : page 1 ; « Edit » › « Delete » › « Done » : éditeur, deux
+  pages). Chaque partie retirée une à une le fait échouer : sans la page refaite (`openedPageShown`), « Page 1 of 3 »
+  manque ; sans la dernière page de la revue (`reviewPage`), `page1… but was page2…` ; sans le test de la page supprimée,
+  la page ouverte reste. `DocumentDesignTest` (fond de la page ouverte) mesure maintenant sous « Edit ». Images
+  réenregistrées : `DocumentEditorScreenshotTest/06_page_open_light`, `07_page_open_dark`,
+  `DocumentImportScreenshotTest/02_pdf_opened_light`, `03_pdf_opened_dark` (« Edit » au lieu de la rangée d'outils).
+- Documentation : `docs/agent/documents-scan.md` (« Page ouverte », outils de la revue, table), site
+  `documentation/docs/features/documents.mdx` (« Tap a page… **Edit** opens the review on that page »).
+- Pixel 7 débranché pendant le tour : pas de vérification à l'écran (au tour d'essai suivant).
 
 ## Tours
 
@@ -474,6 +523,17 @@ vérifiée, pas un défaut (raison), question -->
   avec `DocumentCameraTest` (11 tests), et une fois avec tout `document.scan`, `DocumentCameraTest` et `DocumentEditorScreenshotTest`
   ensemble : vert. Pas d'`installDebug` (rien ne change dans l'app ; un autre agent avait le Pixel 7). Dernier commit de code :
   `82370980` (inchangé).
+- **Tour de correction 8**, 2026-12-04 (`opus` / `high`), sur `bb33f9b7`, retours de l'utilisateur après le premier passage
+  de `tests-manuels.md` : **A23** `corrigée` (`a28716c5`, demande de l'utilisateur faite : « Edit » sur la page ouverte, qui
+  ouvre la revue sur elle ; choix tranchés dans « Choix à vérifier ») ; **A22** `corrigée` (`6c6f727c`) pour les deux lignes
+  `BufferQueueProducer` (aperçu en `TextureView`), `pas un défaut` pour les trois lignes `ConsumerBase` (Android 17, preuve
+  par la source de libgui). Tests rouges avant, verts après (A23 : rouges aussi sans chacune des trois parties du retour à la
+  page ouverte). Suite Android `verifyRoborazziDebug :android:ktfmtCheck --continue` : 1 288 tests JVM et images, tout vert
+  sauf deux tests de `DocumentPdfExportTest` (comparaison du PDF exporté), fichier que l'agent du PC modifiait au même moment
+  pour P8 (métadonnées des PDF, avec `DocumentPdfWriter` de `scan-core/src/pdfbox/`), hors de ce tour ; `ktfmtCheck` vert.
+  **Pixel 7 débranché pendant tout le tour** : ni `installDebug` ni vérification à l'écran ; le tour d'essai suivant
+  vérifie A22 (journal) et A23 (page ouverte, revue, retour) sur le téléphone, avec les points 1 et 2 de `tests-manuels.md`.
+  Points 1 et 2 de `tests-manuels.md` réécrits. Dernier commit de code : `6c6f727c`.
 
 ## Notes du sous-agent
 
@@ -555,6 +615,21 @@ vérifiée, pas un défaut (raison), question -->
 - Un seul `gradlew` lancé en plus de `installDebug` : `verifyRoborazziDebug --tests '*CameraScreenScreenshotTest*' --tests '*CameraScreenTest*'` (17 secondes, deux échecs : A21) ; dépôt non modifié, aucun `--stop`.
 - Le cadre de la page détectée, « Page detected » et l'icône blanche n'ont été vus que sur le rendu des tests (aucune feuille à viser sur le téléphone posé) ; la roue d'une vignette en traitement dans la bande n'a pas pu être attrapée (trop rapide), comme aux tours précédents.
 
+**Tour de correction 8**
+- Lu : `CLAUDE.md`, `AGENTS.md`, la spec (suivi, reprise du 2026-12-04, règles apprises), ce fichier, `docs/agent/documents-scan.md`
+  (éditeur, caméra, revue), `tests-manuels.md`.
+- Pixel 7 **débranché** pendant tout le tour (`adb devices -l` vide, regardé six fois) : ni installation, ni journal, ni
+  vérification à l'écran ; rien fait sur un autre téléphone. Le tour d'essai suivant doit les faire (voir A22, A23).
+- A22 : sources lues sans téléphone : libgui d'AOSP (`ConsumerBase.cpp`, `BufferItemConsumer.cpp` et leurs en-têtes, branches
+  `main`, `android16-qpr2-release`, `android17-release`, `android17-qpr2-release`, téléchargées de android.googlesource.com
+  dans le scratchpad) et le bytecode de `camera-view-1.6.2.aar` (cache Gradle, `javap`). Le JNI d'`ImageReader` n'est plus à
+  son ancien chemin dans `frameworks/base` en 17 ; celui de `main` appelle bien `consumer->abandon()` à `close()`.
+- A23 : sous Robolectric une vue Compose ne remet en page ce qui a changé en elle qu'en se dessinant : le test dessine les vues
+  avant de lire leurs nœuds (sinon la page ouverte refaite garde des bornes nulles et ne se laisse pas faire défiler).
+- Commandes : `testDebugUnitTest --tests …` (rouges puis verts), `recordRoborazziDebug` des deux classes, `verifyRoborazziDebug
+  :android:ktfmtCheck --continue` (suite complète), `:android:ktfmtFormat` (pas le `ktfmtFormat` global : un autre agent
+  modifie `desktop/` en même temps ; ses fichiers ne sont pas dans mes commits). Pas de `./gradlew --stop`.
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par les tours ; l'orchestrateur les pose -->
@@ -633,6 +708,25 @@ Tour de correction 6 (écarts de 21d) :
   `PageTextReaderTest.cancelStops…`, `DocumentPageViewerTest.theTextOfAPageReadAgain…`) ; une image enregistrée sous charge peut aussi
   montrer une page pas encore dessinée (vu et réenregistré : bande sombre, PDF importé sombre). À durcir en 22 (attendre que l'image
   soit dessinée plutôt qu'un temps fixe).
+
+Tour de correction 8 (A22, A23, retours des tests manuels) :
+- A23, revue d'un document existant : **toutes les pages** (comme à la fin d'un scan, la bande de la revue les montrait déjà),
+  un PDF importé compris ; « Edit » est aussi sur la page ouverte d'un PDF : dans la revue il n'a que « Delete » actif (et sa
+  place dans l'ordre, par la bande), comme avant (Q5). Autre possibilité : pas de « Edit » sur un PDF.
+- A23, enregistrement : **à chaque outil**, comme avant (Q1 : la page est écrite tout de suite, refaite depuis sa photo) ;
+  « Done » ne fait que fermer la revue. Pas d'annulation de la revue.
+- A23, place du bouton : **à la place de la rangée d'outils**, centré, icône crayon au-dessus du libellé « Edit » (le style des
+  outils, `PageTool`, blanc) ; pas dans la barre du haut (où sont retour et partager). Libellé de Commons (`edit` : « Edit »,
+  « Modifier »).
+- A23, sortie de la revue : la page ouverte revient sur **la dernière page montrée par la revue** (si on en a choisi une autre
+  dans la bande, c'est elle) ; **à l'éditeur** si la page d'où l'on est parti a été supprimée (même si d'autres pages
+  restent). « Scan again » et « + » restent dans cette revue (une page scannée ou importée l'ajoute, puis « Done » revient à
+  la page ouverte sur la dernière page vue).
+- A22 : l'aperçu de la caméra passe de `SurfaceView` à `TextureView` (mode « compatible » de CameraX) : un peu plus de travail
+  pour le GPU (composition de l'aperçu), sans effet attendu à l'œil ; c'est le moyen que CameraX donne pour garder la surface
+  jusqu'à l'arrêt de la caméra. Autre possibilité, plus lourde : garder le `SurfaceView` et fermer la caméra en deux temps
+  (arrêter CameraX, attendre l'état `CLOSED`, puis cacher la vue), ce qui retarde la revue d'environ 0,2 s. Les trois lignes
+  `ConsumerBase` d'Android 17 restent (rien à faire dans l'app).
 
 ## Ce qui reste à l'utilisateur
 
