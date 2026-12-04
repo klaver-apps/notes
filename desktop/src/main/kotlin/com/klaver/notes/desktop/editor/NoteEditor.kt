@@ -289,6 +289,11 @@ private fun NoteEditorScreen(
     val availability by
         remember(controller) { controller?.availability ?: flowOf(emptyMap()) }
             .collectAsState(emptyMap())
+    val fileDrop =
+        rememberFileDropTarget(
+            onHover = { controller?.dropping = it },
+            onDrop = { controller?.drop(it) },
+        )
     val editable = note.folder != NoteFolder.DELETED
 
     /** Gives the focus to [field], or to the editor itself (`null`: its shortcuts still work). */
@@ -532,8 +537,7 @@ private fun NoteEditorScreen(
                                 controller != null &&
                                     editable &&
                                     state.note.type != NoteType.DOCUMENT,
-                            onHover = { controller?.dropping = it },
-                            onDrop = { controller?.drop(it) },
+                            target = fileDrop,
                         )
             ) {
                 // The bars read on the colour of the note; their menus keep those of the window

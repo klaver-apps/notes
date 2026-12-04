@@ -128,6 +128,9 @@ roborazzi {
 tasks.test {
     dependsOn(extractOpenCvNative)
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf(openCvLibraryArgument()) })
+    // DesktopDropTest : un faux pair d'AWT pour le glisser-déposer (ce que la fenêtre répond au
+    // bureau), posé dans le DropTargetContext de la vraie cible de Compose
+    jvmArgs("--add-opens=java.desktop/java.awt.dnd=ALL-UNNAMED")
     // Les tests ne doivent jamais toucher au vrai dossier de données de l'utilisateur
     val testDataDir = layout.buildDirectory.dir("tmp/test-data")
     environment("NOTES_DATA_DIR", testDataDir.get().asFile.absolutePath)

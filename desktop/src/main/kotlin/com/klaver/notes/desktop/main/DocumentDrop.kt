@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -45,6 +46,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
+import com.klaver.notes.desktop.editor.acceptAsCopy
 import com.klaver.notes.desktop.editor.droppedFiles
 import com.klaver.notes.desktop.editor.tabTitle
 import com.klaver.notes.desktop.resources.Res
@@ -60,6 +62,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Tags of the drop zones, for the tests: followed by the [DropZone]. */
 const val DROP_ZONE_TAG = "drop-zone-"
+
+/** Tag of the badge "N files" that follows the pointer, for the tests. */
+const val DROP_BADGE_TAG = "drop-badge"
 
 /**
  * The zones where files dragged from the desktop are dropped (design P4 A, sous-étape 17 of
@@ -79,34 +84,44 @@ fun DocumentDropZones(model: MainModel, listShown: Boolean, editorShown: Boolean
     val tab by model.editors.active.collectAsState()
     var origin by remember { mutableStateOf(Offset.Zero) }
     var pointer by remember { mutableStateOf<Offset?>(null) }
-    val density = LocalDensity.current.density
+    val shown by rememberUpdatedState(listShown to editorShown)
 
-    fun target(zone: DropZone) =
-        object : DragAndDropTarget {
-            override fun onStarted(event: DragAndDropEvent) {
-                model.startDrag(model.dropZones(listShown, editorShown), fileCount(event))
-            }
+    // One target per zone for as long as the zones are there: Compose keeps for the whole drag
+    // the targets that said they take the files when it started; a target made again by a
+    // recomposition (the zones shown at the start of the drag, the zone under the pointer) is a
+    // new node that no one asked, and the window then refuses the files (P6 of 21c)
+    val targets =
+        remember(model) {
+            DropZone.entries.associateWith { zone ->
+                object : DragAndDropTarget {
+                    override fun onStarted(event: DragAndDropEvent) {
+                        val (list, editor) = shown
+                        model.startDrag(model.dropZones(list, editor), fileCount(event))
+                    }
 
-            override fun onEntered(event: DragAndDropEvent) {
-                pointer = pointerOf(event, density)
-                model.hoverDrop(zone, true)
-            }
+                    override fun onEntered(event: DragAndDropEvent) {
+                        pointer = pointerOf(event)
+                        model.hoverDrop(zone, true)
+                    }
 
-            override fun onMoved(event: DragAndDropEvent) {
-                pointer = pointerOf(event, density)
-            }
+                    override fun onMoved(event: DragAndDropEvent) {
+                        pointer = pointerOf(event)
+                    }
 
-            override fun onExited(event: DragAndDropEvent) = model.hoverDrop(zone, false)
+                    override fun onExited(event: DragAndDropEvent) = model.hoverDrop(zone, false)
 
-            override fun onEnded(event: DragAndDropEvent) {
-                pointer = null
-                model.endDrag()
-            }
+                    override fun onEnded(event: DragAndDropEvent) {
+                        pointer = null
+                        model.endDrag()
+                    }
 
-            override fun onDrop(event: DragAndDropEvent): Boolean {
-                pointer = null
-                val data = event.dragData() as? DragData.FilesList ?: return false
-                return model.drop(zone, droppedFiles(data.readFiles())) != null
+                    override fun onDrop(event: DragAndDropEvent): Boolean {
+                        pointer = null
+                        val data = event.dragData() as? DragData.FilesList ?: return false
+                        event.acceptAsCopy()
+                        return model.drop(zone, droppedFiles(data.readFiles())) != null
+                    }
+                }
             }
         }
 
@@ -116,7 +131,7 @@ fun DocumentDropZones(model: MainModel, listShown: Boolean, editorShown: Boolean
                 event.dragData() is DragData.FilesList &&
                     zone in model.dropZones(listShown, editorShown)
             },
-            target = target(zone),
+            target = targets.getValue(zone),
         )
 
     Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
@@ -175,6 +190,7 @@ fun DocumentDropZones(model: MainModel, listShown: Boolean, editorShown: Boolean
                     Modifier.offset {
                             IntOffset((offset.x + gap).roundToInt(), (offset.y + gap).roundToInt())
                         }
+                        .testTag(DROP_BADGE_TAG)
                         .background(ArdoiseTheme.colors.inverseSurface, ArdoiseShapes.small)
                         .padding(
                             horizontal = ArdoiseDimens.space2,
@@ -201,12 +217,16 @@ fun DocumentDropZones(model: MainModel, listShown: Boolean, editorShown: Boolean
 
 /**
  * Where the pointer is in the window, in pixels of the composition: the AWT event of the drag gives
- * it in points of the window. `null` when the event is not one of AWT.
+ * it in points of the window, which the scale of AWT makes pixels (as Compose does for the drag
+ * itself), never the density of the composition (the scale of the desktop the app applies itself,
+ * `UiScale`: the badge was 15 % off at the scale 1.15). `null` when the event is not one of AWT.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-private fun pointerOf(event: DragAndDropEvent, density: Float): Offset? {
-    val location = (event.nativeEvent as? DropTargetDragEvent)?.location ?: return null
-    return Offset(location.x * density, location.y * density)
+private fun pointerOf(event: DragAndDropEvent): Offset? {
+    val drag = event.nativeEvent as? DropTargetDragEvent ?: return null
+    val scale =
+        drag.dropTargetContext.component?.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
+    return Offset((drag.location.x * scale).toFloat(), (drag.location.y * scale).toFloat())
 }
 
 /** How many files are dragged, `null` when the desktop doesn't tell it before the drop. */
