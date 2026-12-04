@@ -89,7 +89,8 @@ class DocumentPdfsTest {
         assertThat(pages).containsExactly(1, 3)
         PDDocument.load(output.toByteArray()).use { pdf ->
             assertThat(pdf.numberOfPages).isEqualTo(3)
-            assertThat(pdf.documentInformation.title).isEqualTo("Bail")
+            // No properties (P8 of 21c): not even the title
+            assertThat(pdf.documentInformation.title).isNull()
             val text = PDFTextStripper().getText(pdf)
             assertThat(text).contains("Zanzibar", "Ornithorynque")
         }

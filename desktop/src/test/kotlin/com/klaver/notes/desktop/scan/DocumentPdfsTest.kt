@@ -164,7 +164,8 @@ class DocumentPdfsTest {
         for ((quality, bytes) in sizes) {
             PDDocument.load(bytes).use { document ->
                 assertEquals(5, document.numberOfPages)
-                assertEquals("Bail", document.documentInformation.title)
+                // No properties (P8 of 21c): not even the title
+                assertEquals(null, document.documentInformation.title)
                 val stripper =
                     PDFTextStripper().apply {
                         startPage = 1

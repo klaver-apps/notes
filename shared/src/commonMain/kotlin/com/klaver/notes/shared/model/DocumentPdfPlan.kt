@@ -12,13 +12,6 @@ import com.klaver.notes.shared.sync.AttachmentKind
  */
 data class DocumentPdfPlan(val entries: List<PdfEntry>) {
 
-    /**
-     * The imported PDF that is the whole document (nothing added to it): exported as it is, byte
-     * for byte (D4), whatever the quality. `null` when the PDF has to be made.
-     */
-    val wholePdf: String?
-        get() = (entries.singleOrNull() as? PdfEntry.ImportedPdf)?.file
-
     /** The files the PDF is made of, kind and name, each once (the files of the texts apart). */
     val files: List<Pair<AttachmentKind, String>>
         get() =

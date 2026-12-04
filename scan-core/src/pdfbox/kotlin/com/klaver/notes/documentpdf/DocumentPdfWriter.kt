@@ -28,6 +28,7 @@ package com.klaver.notes.documentpdf
 
 import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.scancore.WHOLE_IMAGE
+import com.klaver.notes.scancore.imageWithoutMetadata
 import com.klaver.notes.scancore.pdf.GlyphLessFont
 import com.klaver.notes.scancore.pdf.PdfImage
 import com.klaver.notes.scancore.pdf.PdfImages
@@ -51,8 +52,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
-import java.util.Calendar
-import java.util.TimeZone
+import java.util.Collections
+import java.util.IdentityHashMap
 import org.fairscan.imageprocessing.CameraIntrinsics
 import org.fairscan.imageprocessing.ImageRect
 import org.fairscan.imageprocessing.OcrTextBox
@@ -73,16 +74,14 @@ interface DocumentPdfFiles {
 }
 
 /**
- * What the PDF says of itself (its properties).
+ * What the PDF is made from beyond its pages. Nothing of it is written in the PDF, which says
+ * nothing of itself (no properties, no XMP: P8 of 21c of `feat/document-scanning`): it only makes
+ * the identity of the PDF (`/ID`), the same for the same document.
  *
  * @property title the title of the document, empty if it has none
  * @property date when it was made, milliseconds
  */
-data class DocumentPdfInfo(
-    val title: String = "",
-    val creator: String = "Notes",
-    val date: Long = System.currentTimeMillis(),
-)
+data class DocumentPdfInfo(val title: String = "", val date: Long = System.currentTimeMillis())
 
 /** Files of pages not on this device yet (not received by the synchronisation, or lost). */
 class MissingPageFilesException(val files: List<Pair<AttachmentKind, String>>) :
@@ -97,8 +96,11 @@ class UnreadablePageException(val pageId: String, cause: Throwable) :
  * document ([pdfPlan]); each image page at the [ScanQuality] chosen (a page in black and white one
  * bit a pixel, CCITT G4) with its text as an invisible layer, word by word where it was read (or
  * without places for a page worked again since, D25); each imported PDF with its pages as they are,
- * text and links included, without any layer added (D4, D36). A document that is one imported PDF
- * is that PDF, byte for byte.
+ * text and links included, without any layer added (D4, D36), in clear. A document that is one
+ * imported PDF is that PDF alone, its pages as they are. The PDF says nothing of itself nor of
+ * where its pages come from (P8 of 21c): no properties (`/Info`), no XMP, nothing of an imported
+ * PDF nor of a photo ([withoutMetadata], [imageWithoutMetadata]); the files kept by the app are
+ * never changed.
  *
  * Long (decoding, encoding, merging): never on the main thread. The PDF itself is never kept (D3):
  * the caller writes it where it goes.
@@ -137,12 +139,8 @@ class DocumentPdfWriter(
         val missing = plan.files.filterNot { (kind, name) -> files.exists(kind, name) }
         if (missing.isNotEmpty()) throw MissingPageFilesException(missing)
 
-        plan.wholePdf?.let { whole ->
-            // D4: kept as it is, byte for byte
-            files.open(AttachmentKind.FILE, whole).use { it.copyTo(output) }
-            onPage(plan.pageCount)
-            return
-        }
+        // A document that is one imported PDF too: that PDF merged alone, its pages as they are
+        // (D4) without what it says of itself (P8 of 21c), the same bytes on both apps
         Assembly(plan, files, quality, info, onPage).use { it.write(output) }
     }
 
@@ -173,16 +171,26 @@ class DocumentPdfWriter(
                     is PdfEntry.ImportedPdf -> addPdf(entry)
                 }
             }
-            // The properties of this PDF only, none of an imported PDF
-            document.documentInformation =
-                PDDocumentInformation().apply {
-                    if (info.title.isNotBlank()) title = info.title
-                    creator = info.creator
-                    creationDate = calendar(info.date)
-                }
-            document.document.documentID = documentId()
-            document.save(output)
+            save(document, output)
         }
+
+        private fun save(pdf: PDDocument, output: OutputStream) {
+            withoutMetadata(pdf)
+            pdf.document.documentID = documentId()
+            pdf.save(output)
+        }
+
+        private fun load(pageId: String, file: String): PDDocument =
+            try {
+                files.open(AttachmentKind.FILE, file).use { PDDocument.load(it, memory()) }
+            } catch (e: IOException) {
+                throw UnreadablePageException(pageId, e)
+            } catch (e: RuntimeException) {
+                throw UnreadablePageException(pageId, e)
+            } catch (e: LinkageError) {
+                // A PDF encrypted by certificates asks for Bouncy Castle (left out on Android)
+                throw UnreadablePageException(pageId, e)
+            }
 
         private fun addImage(entry: PdfEntry.Image) {
             val image =
@@ -289,19 +297,7 @@ class DocumentPdfWriter(
         }
 
         private fun addPdf(entry: PdfEntry.ImportedPdf) {
-            val source =
-                try {
-                    files.open(AttachmentKind.FILE, entry.file).use {
-                        PDDocument.load(it, memory())
-                    }
-                } catch (e: IOException) {
-                    throw UnreadablePageException(entry.pageId, e)
-                } catch (e: RuntimeException) {
-                    throw UnreadablePageException(entry.pageId, e)
-                } catch (e: LinkageError) {
-                    // A PDF encrypted by certificates asks for Bouncy Castle (left out on Android)
-                    throw UnreadablePageException(entry.pageId, e)
-                }
+            val source = load(entry.pageId, entry.file)
             sources += source
             // The merge keeps the pages as they are, their links, their outlines and their names
             PDFMergerUtility().appendDocument(document, source)
@@ -317,6 +313,7 @@ class DocumentPdfWriter(
         private fun documentId(): COSArray {
             val digest = MessageDigest.getInstance("MD5")
             digest.update(info.date.toString().toByteArray())
+            digest.update(info.title.toByteArray())
             digest.update(quality.name.toByteArray())
             for (entry in plan.entries) {
                 digest.update(entry.pageId.toByteArray())
@@ -449,7 +446,41 @@ class DocumentPdfWriter(
             return OpticalMeasures(CameraIntrinsics(focal, sensor), subjectDistance)
         }
 
-        fun calendar(millis: Long): Calendar =
-            Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
+        val PIECE_INFO: COSName = COSName.getPDFName("PieceInfo")
+
+        /**
+         * Removes from [pdf] what it says of itself and of where its pages come from (P8 of 21c):
+         * its properties (`/Info`: author, producer, title, dates…), its XMP (`/Metadata`) and the
+         * private data of applications (`/PieceInfo`) of the catalog, of the pages and of what they
+         * draw (images, forms, and the forms in them).
+         */
+        fun withoutMetadata(pdf: PDDocument) {
+            pdf.document.trailer.removeItem(COSName.INFO)
+            pdf.documentCatalog.cosObject.strip()
+            val seen = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
+            for (page in pdf.pages) {
+                page.cosObject.strip()
+                page.resources?.cosObject?.let { stripResources(it, seen) }
+            }
+        }
+
+        private fun COSDictionary.strip() {
+            removeItem(COSName.METADATA)
+            removeItem(PIECE_INFO)
+        }
+
+        private fun stripResources(resources: COSDictionary, seen: MutableSet<COSDictionary>) {
+            if (!seen.add(resources)) return
+            val xObjects =
+                resources.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: return
+            for (key in xObjects.keySet()) {
+                val xObject = xObjects.getDictionaryObject(key) as? COSDictionary ?: continue
+                if (!seen.add(xObject)) continue
+                xObject.strip()
+                (xObject.getDictionaryObject(COSName.RESOURCES) as? COSDictionary)?.let {
+                    stripResources(it, seen)
+                }
+            }
+        }
     }
 }
