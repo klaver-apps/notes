@@ -210,6 +210,21 @@ fun ArdoiseButton(
     }
 }
 
+/**
+ * Les boutons [ArdoiseButtonVariant.Plain] de [content] écrits en encre, pas en accent : un bouton
+ * texte à côté d'un bouton plein (`.dbtn.t` de la maquette des documents : « Ajouter des pages… »,
+ * « Annuler » à côté de « Terminé », « Appliquer », « Exporter… »).
+ */
+@Composable
+fun ArdoiseInkButtons(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(primary = ArdoiseTheme.colors.ink),
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography,
+        content = content,
+    )
+}
+
 @Composable
 private fun ButtonContent(text: String, icon: ImageVector?, loading: Boolean, small: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -32,6 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +40,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,6 +65,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -91,8 +91,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.toSize
@@ -105,9 +108,11 @@ import com.klaver.notes.desktop.ardoise.ArdoiseConfirmationDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseDropdownMenu
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
+import com.klaver.notes.desktop.ardoise.ArdoiseInkButtons
 import com.klaver.notes.desktop.ardoise.ArdoiseMenuItem
 import com.klaver.notes.desktop.ardoise.ArdoisePillShape
 import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
+import com.klaver.notes.desktop.ardoise.ArdoiseSectionCaption
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
@@ -120,6 +125,7 @@ import com.klaver.notes.desktop.ardoise.LocalArdoiseColors
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
 import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
+import com.klaver.notes.desktop.ardoise.ardoisePalette
 import com.klaver.notes.desktop.ardoise.rememberArdoiseScrollbarAdapter
 import com.klaver.notes.desktop.attachments.LocalFileOpener
 import com.klaver.notes.desktop.attachments.LocalFilePicker
@@ -168,6 +174,7 @@ import com.klaver.notes.desktop.resources.delete_forever_consequence
 import com.klaver.notes.desktop.resources.delete_note_forever
 import com.klaver.notes.desktop.resources.delete_page_question
 import com.klaver.notes.desktop.resources.desktop_add_pages
+import com.klaver.notes.desktop.resources.desktop_and
 import com.klaver.notes.desktop.resources.desktop_copy_recognized_text
 import com.klaver.notes.desktop.resources.desktop_dates_and_pages
 import com.klaver.notes.desktop.resources.desktop_delete_page
@@ -177,6 +184,7 @@ import com.klaver.notes.desktop.resources.desktop_drop_pages_here
 import com.klaver.notes.desktop.resources.desktop_edit_pages
 import com.klaver.notes.desktop.resources.desktop_export_pdf
 import com.klaver.notes.desktop.resources.desktop_fit_width
+import com.klaver.notes.desktop.resources.desktop_hide_text
 import com.klaver.notes.desktop.resources.desktop_import_documents
 import com.klaver.notes.desktop.resources.desktop_import_documents_title
 import com.klaver.notes.desktop.resources.desktop_key_delete
@@ -186,11 +194,14 @@ import com.klaver.notes.desktop.resources.desktop_no_recognized_text
 import com.klaver.notes.desktop.resources.desktop_open_with_default_app
 import com.klaver.notes.desktop.resources.desktop_page_being_reworked
 import com.klaver.notes.desktop.resources.desktop_pages_arrive_by_sync
+import com.klaver.notes.desktop.resources.desktop_pdf_pages
 import com.klaver.notes.desktop.resources.desktop_recognized_text_of_page
 import com.klaver.notes.desktop.resources.desktop_rework_page
 import com.klaver.notes.desktop.resources.desktop_save_page_image
 import com.klaver.notes.desktop.resources.desktop_save_pages_jpeg
 import com.klaver.notes.desktop.resources.desktop_scanned_pages
+import com.klaver.notes.desktop.resources.desktop_scanned_pages_count
+import com.klaver.notes.desktop.resources.desktop_show_text
 import com.klaver.notes.desktop.resources.desktop_zoom_in
 import com.klaver.notes.desktop.resources.desktop_zoom_out
 import com.klaver.notes.desktop.resources.document_pdf_badge
@@ -234,15 +245,7 @@ const val DOCUMENT_ADD_PAGES_TAG = "document-add-pages"
  * A text button of a bar of the tab written in ink, as the design draws it (`.dbtn.t` of P2 and P3:
  * "Add pages…", "Cancel"), not in the accent of the plain button (A20 of 21b).
  */
-@Composable
-internal fun InkText(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(primary = ArdoiseTheme.colors.ink),
-        shapes = MaterialTheme.shapes,
-        typography = MaterialTheme.typography,
-        content = content,
-    )
-}
+@Composable internal fun InkText(content: @Composable () -> Unit) = ArdoiseInkButtons(content)
 
 const val DOCUMENT_ZOOM_IN_TAG = "document-zoom-in"
 const val DOCUMENT_ZOOM_OUT_TAG = "document-zoom-out"
@@ -261,6 +264,9 @@ const val DOCUMENT_REWORK_TAG = "document-rework-page"
 const val DOCUMENT_COLOR_TAG = "document-color"
 const val DOCUMENT_DELETE_PAGE_TAG = "document-delete-page"
 const val DOCUMENT_WORKING_TAG = "document-working-"
+const val DOCUMENT_THUMB_PAGE_TAG = "document-thumb-page-"
+const val DOCUMENT_PDF_TAG_TAG = "document-pdf-tag"
+const val DOCUMENT_TEXT_FOLD_TAG = "document-text-fold"
 
 /**
  * The tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6, P7): always
@@ -792,7 +798,10 @@ private class NoteFields(
     val clock: () -> Long,
 )
 
-/** "4 pages · Modified at 09:12": the line above the title. */
+/**
+ * "4 pages · modified at 09:12": the line above the title, "modified" in lower case after the
+ * bullet, as the maquette writes it (21d, MP9).
+ */
 @Composable
 private fun datesAndPages(fields: NoteFields, pageCount: Int): String {
     val note = fields.state.note
@@ -800,7 +809,52 @@ private fun datesAndPages(fields: NoteFields, pageCount: Int): String {
     return stringResource(
         Res.string.desktop_dates_and_pages,
         pluralStringResource(Res.plurals.pages_count, pageCount, pageCount),
-        modifiedLabel(note.modifiedTimestamp, now),
+        modifiedLabel(note.modifiedTimestamp, now).replaceFirstChar { it.lowercase() },
+    )
+}
+
+/**
+ * The line of the edition mode after the labels (P2 É): "4 pages · modified at 09:12", or for a
+ * document that holds an imported PDF what it is made of (P7): "13 pages · contrat.pdf (12 pages)
+ * and 1 scanned page" (21d, MP15).
+ */
+@Composable
+private fun pagesLine(fields: NoteFields, pages: List<ViewerPage>): String {
+    val pdfs = pages.filter { it.kind == NotePageKind.PDF }.groupBy { it.entryId }
+    if (pdfs.isEmpty()) return datesAndPages(fields, pages.size)
+    val parts =
+        pdfs.values.map { run ->
+            stringResource(
+                Res.string.desktop_pdf_pages,
+                run.first().pdfName ?: stringResource(Res.string.document_pdf_badge),
+                pluralStringResource(Res.plurals.pages_count, run.size, run.size),
+            )
+        }
+    val scanned = pages.count { it.kind != NotePageKind.PDF }
+    val made =
+        if (scanned == 0) parts.joinToString(", ")
+        else
+            stringResource(
+                Res.string.desktop_and,
+                parts.joinToString(", "),
+                pluralStringResource(Res.plurals.desktop_scanned_pages_count, scanned, scanned),
+            )
+    return stringResource(
+        Res.string.desktop_dates_and_pages,
+        pluralStringResource(Res.plurals.pages_count, pages.size, pages.size),
+        made,
+    )
+}
+
+/** The line after the labels: [text], small and grey (`.vhead .sub`). */
+@Composable
+private fun SubLine(text: String, fields: NoteFields) {
+    Text(
+        text = text,
+        style = ArdoiseTheme.textStyles.caption,
+        color = fields.secondaryInk,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -831,7 +885,7 @@ private fun DocumentTitleField(fields: NoteFields, style: androidx.compose.ui.te
 }
 
 @Composable
-private fun DocumentLabels(fields: NoteFields) {
+private fun DocumentLabels(fields: NoteFields, trailing: (@Composable () -> Unit)? = null) {
     val note = fields.state.note
     CompositionLocalProvider(LocalArdoiseColors provides fields.noteColors) {
         LabelTags(
@@ -854,12 +908,17 @@ private fun DocumentLabels(fields: NoteFields) {
                     }
                 } else null,
             padding = PaddingValues(),
+            trailing = trailing,
         )
     }
 }
 
 @Composable
-private fun DocumentBody(fields: NoteFields, modifier: Modifier = Modifier) {
+private fun DocumentBody(
+    fields: NoteFields,
+    modifier: Modifier = Modifier,
+    textStyle: TextStyle = ArdoiseTheme.textStyles.body,
+) {
     BodyField(
         state = fields.state,
         ink = fields.ink,
@@ -878,6 +937,7 @@ private fun DocumentBody(fields: NoteFields, modifier: Modifier = Modifier) {
         hint = stringResource(Res.string.document_text_hint),
         padding = PaddingValues(),
         modifier = modifier,
+        textStyle = textStyle,
     )
 }
 
@@ -1217,19 +1277,18 @@ private fun ReadBody(
     modifier: Modifier = Modifier,
 ) {
     val colors = ArdoiseTheme.colors
+    if (viewer.pages.isEmpty()) {
+        EmptyBody(fields, line, editable, onImport, modifier)
+        return
+    }
     Row(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.weight(1f).fillMaxHeight().background(colors.surfaceHigh)) {
-            if (viewer.pages.isEmpty()) {
-                EmptyPages(editable = editable, onImport = onImport)
-            } else {
-                Reader(viewer, images)
-                if (viewer.canEdit) {
-                    EditPagesButton(
-                        onClick = viewer::startEditing,
-                        modifier =
-                            Modifier.align(Alignment.BottomStart).padding(ArdoiseDimens.space3),
-                    )
-                }
+            Reader(viewer, images)
+            if (viewer.canEdit) {
+                EditPagesButton(
+                    onClick = viewer::startEditing,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(ArdoiseDimens.space3),
+                )
             }
         }
         Box(modifier = Modifier.width(ArdoiseDimens.lineWidth).fillMaxHeight().background(line))
@@ -1241,6 +1300,40 @@ private fun ReadBody(
             line = line,
             onCopy = onCopy,
         )
+    }
+}
+
+/**
+ * A document without pages (P7, `emptyPane` of the maquette): no panel, the title, the labels and
+ * "0 pages" under the bar, its text only when it has one, then the zone of the drop in the middle
+ * of the whole tab (21d, MP11).
+ */
+@Composable
+private fun EmptyBody(
+    fields: NoteFields,
+    line: Color,
+    editable: Boolean,
+    onImport: () -> Unit,
+    modifier: Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = ArdoiseDimens.space5, vertical = ArdoiseDimens.space3),
+            verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
+        ) {
+            DocumentTitle(fields, ArdoiseTheme.textStyles.headline)
+            DocumentLabels(fields) {
+                SubLine(pluralStringResource(Res.plurals.pages_count, 0, 0), fields)
+            }
+            // Never hide a text the document has (the maquette shows none)
+            if (fields.state.note.body.isNotBlank()) DocumentBody(fields)
+        }
+        Box(Modifier.fillMaxWidth().height(ArdoiseDimens.lineWidth).background(line))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            EmptyPages(editable = editable, onImport = onImport)
+        }
     }
 }
 
@@ -1276,6 +1369,7 @@ private fun Reader(viewer: DocumentViewerState, images: DocumentPageImages?) {
                     images,
                     pageWidth,
                     Modifier.testTag(DOCUMENT_PAGE_TAG + page.number),
+                    showNumber = true,
                 )
             }
         }
@@ -1293,7 +1387,11 @@ private fun Reader(viewer: DocumentViewerState, images: DocumentPageImages?) {
     }
 }
 
-/** A page drawn [width] wide, its height from its own size (A4 until it is drawn). */
+/**
+ * A page drawn [width] wide, its height from its own size (A4 until it is drawn), a sheet of paper
+ * with square corners (`.pg` of the maquette, 21d MP14). [showNumber]: its number at its bottom, as
+ * the reader of the maquette shows it (`.pn`, 21d MP7).
+ */
 @Composable
 private fun PageImage(
     page: ViewerPage,
@@ -1301,13 +1399,14 @@ private fun PageImage(
     width: Dp,
     modifier: Modifier = Modifier,
     height: Dp? = null,
+    showNumber: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val px = with(LocalDensity.current) { width.roundToPx() }
     val result = images?.let { rememberPageImage(it, page, px) }
     val loaded = result as? DocumentPageImages.Result.Loaded
     val ratio = loaded?.let { it.height / it.width } ?: DocumentPageImages.A4_RATIO
-    val shape = ArdoiseShapes.extraSmall
+    val shape = RectangleShape
     Box(
         modifier =
             modifier
@@ -1334,6 +1433,21 @@ private fun PageImage(
                     modifier = Modifier.size(ArdoiseDimens.iconEmpty),
                 )
             null -> Unit
+        }
+        if (showNumber) {
+            // Grey on the paper, whatever the theme, its size after the page's
+            Text(
+                text = page.number.toString(),
+                style =
+                    ArdoiseTheme.textStyles.label.copy(
+                        fontSize = with(LocalDensity.current) { (width * NUMBER_SIZE).toSp() },
+                        lineHeight = TextUnit.Unspecified,
+                    ),
+                color = ardoisePalette(dark = false).inkTertiary,
+                maxLines = 1,
+                modifier =
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = width * NUMBER_GAP),
+            )
         }
     }
 }
@@ -1362,7 +1476,7 @@ private fun ZoomControl(
             stringResource(Res.string.desktop_zoom_out),
             onZoomOut,
             enabled = shown > DocumentViewerState.ZOOM_STEPS.first(),
-            modifier = Modifier.testTag(DOCUMENT_ZOOM_OUT_TAG),
+            modifier = Modifier.size(ZOOM_BUTTON).testTag(DOCUMENT_ZOOM_OUT_TAG),
         )
         val fitLabel = stringResource(Res.string.desktop_fit_width)
         ArdoiseTooltip(fitLabel) {
@@ -1384,7 +1498,7 @@ private fun ZoomControl(
             stringResource(Res.string.desktop_zoom_in),
             onZoomIn,
             enabled = shown < DocumentViewerState.ZOOM_STEPS.last(),
-            modifier = Modifier.testTag(DOCUMENT_ZOOM_IN_TAG),
+            modifier = Modifier.size(ZOOM_BUTTON).testTag(DOCUMENT_ZOOM_IN_TAG),
         )
     }
 }
@@ -1456,11 +1570,14 @@ private fun NotePanel(
     line: Color,
     onCopy: (String) -> Unit,
 ) {
-    Box(modifier = Modifier.width(width).fillMaxHeight().background(background)) {
+    BoxWithConstraints(modifier = Modifier.width(width).fillMaxHeight().background(background)) {
+        // At least as high as the panel: "Recognized text of the pages" at its foot, whatever the
+        // length of the text (`margin-top: auto` of the maquette, 21d MP8)
         Column(
             modifier =
-                Modifier.fillMaxSize()
+                Modifier.fillMaxWidth()
                     .verticalScroll(viewer.panelScroll)
+                    .heightIn(min = maxHeight)
                     .padding(PANEL_PADDING)
                     .testTag(DOCUMENT_PANEL_TAG),
             verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
@@ -1473,6 +1590,7 @@ private fun NotePanel(
             DocumentTitle(fields, ArdoiseTheme.textStyles.title)
             DocumentLabels(fields)
             DocumentBody(fields)
+            Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().height(ArdoiseDimens.lineWidth).background(line))
             RecognizedText(viewer, fields, onCopy)
         }
@@ -1633,7 +1751,8 @@ private fun EmptyPages(editable: Boolean, onImport: () -> Unit) {
             text = stringResource(Res.string.desktop_pages_arrive_by_sync),
             style = ArdoiseTheme.textStyles.subtext,
             color = colors.inkSecondary,
-            modifier = Modifier.width(EMPTY_TEXT_WIDTH),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = EMPTY_TEXT_WIDTH),
         )
     }
 }
@@ -1680,17 +1799,8 @@ private fun EditBody(
             verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
         ) {
             DocumentTitle(fields, ArdoiseTheme.textStyles.headline)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f, fill = false)) { DocumentLabels(fields) }
-                Text(
-                    text = datesAndPages(fields, viewer.pages.size),
-                    style = ArdoiseTheme.textStyles.caption,
-                    color = fields.secondaryInk,
-                    modifier = Modifier.padding(start = ArdoiseDimens.space3),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            // The line right after the labels, on their line (`.vhead`, 21d MP9)
+            DocumentLabels(fields) { SubLine(pagesLine(fields, viewer.pages), fields) }
         }
         Box(Modifier.fillMaxWidth().height(ArdoiseDimens.lineWidth).background(line))
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -1766,7 +1876,7 @@ private fun PageStrip(
             modifier =
                 Modifier.fillMaxSize()
                     .verticalScroll(scroll)
-                    .padding(vertical = ArdoiseDimens.space3, horizontal = ArdoiseDimens.space3)
+                    .padding(vertical = ArdoiseDimens.space3, horizontal = STRIP_PADDING)
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         val page = viewer.selectedPage
@@ -1895,31 +2005,16 @@ private fun DropLine() {
     )
 }
 
-/** The header of a run of the strip: "PDF" (and its name) or "Scanned". */
+/** The header of a run of the strip: "PDF" or "Scanned", a caption in capitals (`.vstrip .grp`). */
 @Composable
 private fun StripGroupHeader(group: PageGroup) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
-    ) {
-        if (group.kind == NotePageKind.PDF) {
-            Icon(
-                NotesIcons.PictureAsPdf,
-                contentDescription = null,
-                tint = ArdoiseTheme.colors.inkSecondary,
-                modifier = Modifier.size(ArdoiseDimens.iconXs),
-            )
-        }
-        Text(
-            text =
-                if (group.kind == NotePageKind.PDF) stringResource(Res.string.document_pdf_badge)
-                else stringResource(Res.string.desktop_scanned_pages),
-            style = ArdoiseTheme.textStyles.caption,
-            color = ArdoiseTheme.colors.inkSecondary,
-            maxLines = 1,
-        )
-    }
+    val pdf = group.kind == NotePageKind.PDF
+    ArdoiseSectionCaption(
+        text =
+            if (pdf) stringResource(Res.string.document_pdf_badge)
+            else stringResource(Res.string.desktop_scanned_pages),
+        icon = if (pdf) NotesIcons.PictureAsPdf else null,
+    )
 }
 
 /** A page of the strip: its thumbnail, its number, "PDF" on a page of an imported PDF. */
@@ -1934,7 +2029,7 @@ private fun StripPage(
     modifier: Modifier = Modifier,
 ) {
     val colors = ArdoiseTheme.colors
-    val shape = ArdoiseShapes.extraSmall
+    val paper = ardoisePalette(dark = false)
     Column(
         modifier =
             modifier
@@ -1942,29 +2037,50 @@ private fun StripPage(
                 .clickable(role = Role.Button, onClick = onClick)
                 .ardoiseFocusRing(colors, ArdoiseShapes.small)
                 .semantics { this.selected = selected }
-                .padding(ArdoiseDimens.space1)
+                .padding(STRIP_PAGE_PADDING)
                 .testTag(DOCUMENT_THUMB_TAG + page.number),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
     ) {
         Box(
+            // Chosen: a line of the accent around the page, away from it (`.vstrip .t.sel`)
             modifier =
-                if (selected) {
-                    Modifier.border(SELECTED_BORDER, colors.accent, shape).padding(SELECTED_BORDER)
-                } else Modifier
+                Modifier.drawBehind {
+                    if (selected) {
+                        val stroke = SELECTED_BORDER.toPx()
+                        val away = SELECTED_GAP.toPx() + stroke / 2
+                        drawRect(
+                            colors.accent,
+                            topLeft = androidx.compose.ui.geometry.Offset(-away, -away),
+                            size =
+                                androidx.compose.ui.geometry.Size(
+                                    size.width + away * 2,
+                                    size.height + away * 2,
+                                ),
+                            style = Stroke(stroke),
+                        )
+                    }
+                }
         ) {
-            PageImage(page, images, THUMB_WIDTH)
+            PageImage(
+                page,
+                images,
+                THUMB_WIDTH,
+                Modifier.testTag(DOCUMENT_THUMB_PAGE_TAG + page.number),
+            )
             if (working) WorkingSpinner(page, Modifier.align(Alignment.Center))
             if (pdfTag) {
+                // Red with white words in both themes, on the paper (`.ptag`, 21d MP5)
                 Text(
                     text = stringResource(Res.string.document_pdf_badge),
                     style = ArdoiseTheme.textStyles.caption,
-                    color = colors.onDanger,
+                    color = paper.onDanger,
                     modifier =
                         Modifier.align(Alignment.TopStart)
                             .padding(ArdoiseDimens.space1)
+                            .testTag(DOCUMENT_PDF_TAG_TAG)
                             .clip(ArdoiseShapes.extraSmall)
-                            .background(colors.danger)
+                            .background(paper.danger)
                             .padding(horizontal = ArdoiseDimens.space1),
                 )
             }
@@ -2138,20 +2254,23 @@ private fun Stage(
 
 /**
  * The zone of text under the page (`.txtbar`): "Text of the document" (by default, editable) and
- * "Recognized text · page N" (read-only, copiable).
+ * "Recognized text · page N" (read-only, copiable), two lines high, folded by its chevron to give
+ * the page the room (21d, MP10).
  */
 @Composable
 private fun TextZone(viewer: DocumentViewerState, fields: NoteFields, onCopy: (String) -> Unit) {
     val colors = ArdoiseTheme.colors
     val page = viewer.selectedPage
+    val open = viewer.textOpen
     Column(
         modifier =
             Modifier.fillMaxWidth()
-                .height(TEXT_ZONE_HEIGHT)
+                .then(if (open) Modifier.height(TEXT_ZONE_HEIGHT) else Modifier)
                 .padding(
                     start = ArdoiseDimens.space5,
-                    end = ArdoiseDimens.space5,
+                    end = ArdoiseDimens.space3,
                     top = ArdoiseDimens.space2,
+                    bottom = if (open) 0.dp else ArdoiseDimens.space2,
                 )
     ) {
         Row(
@@ -2169,16 +2288,27 @@ private fun TextZone(viewer: DocumentViewerState, fields: NoteFields, onCopy: (S
                     stringResource(Res.string.desktop_recognized_text_of_page, page.number),
                     viewer.textTab == DocumentTextTab.RECOGNIZED,
                     { viewer.showText(DocumentTextTab.RECOGNIZED) },
-                    Modifier.testTag(DOCUMENT_TEXT_TAB_TAG + DocumentTextTab.RECOGNIZED.name),
+                    Modifier.weight(1f, fill = false)
+                        .testTag(DOCUMENT_TEXT_TAB_TAG + DocumentTextTab.RECOGNIZED.name),
                 )
             }
+            Spacer(Modifier.weight(1f))
+            ArdoiseToolButton(
+                if (open) ArdoiseIcons.KeyboardArrowDown else ArdoiseIcons.KeyboardArrowUp,
+                stringResource(
+                    if (open) Res.string.desktop_hide_text else Res.string.desktop_show_text
+                ),
+                viewer::toggleText,
+                modifier = Modifier.testTag(DOCUMENT_TEXT_FOLD_TAG),
+            )
         }
-        Spacer(Modifier.height(ArdoiseDimens.space2))
+        if (!open) return@Column
+        Spacer(Modifier.height(ArdoiseDimens.space1))
         val scroll = rememberScrollState()
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll)) {
                 if (viewer.textTab == DocumentTextTab.DOCUMENT || page == null) {
-                    DocumentBody(fields)
+                    DocumentBody(fields, textStyle = ArdoiseTheme.textStyles.subtext)
                 } else {
                     val texts = rememberPageTexts(viewer, fields.state.note)
                     val text = texts?.getOrNull(page.number - 1)?.trim()
@@ -2230,10 +2360,7 @@ private fun TextTab(text: String, selected: Boolean, onClick: () -> Unit, modifi
         overflow = TextOverflow.Ellipsis,
         modifier =
             modifier
-                .clip(ArdoiseShapes.small)
-                .clickable(role = Role.Tab, onClick = onClick)
-                .ardoiseFocusRing(colors, ArdoiseShapes.small)
-                .semantics { this.selected = selected }
+                // Straight to its ends, out of the rounded clip of the click (21d, MP10)
                 .drawBehind {
                     val thickness = TAB_UNDERLINE.toPx()
                     drawRect(
@@ -2242,6 +2369,10 @@ private fun TextTab(text: String, selected: Boolean, onClick: () -> Unit, modifi
                         size = androidx.compose.ui.geometry.Size(size.width, thickness),
                     )
                 }
+                .clip(ArdoiseShapes.small)
+                .clickable(role = Role.Tab, onClick = onClick)
+                .ardoiseFocusRing(colors, ArdoiseShapes.small)
+                .semantics { this.selected = selected }
                 .padding(top = ArdoiseDimens.space1, bottom = ArdoiseDimens.space2),
     )
 }
@@ -2267,14 +2398,27 @@ private val READER_PADDING = 18.dp
 private val READER_BOTTOM_PADDING = 64.dp
 private val MIN_PAGE_WIDTH = 120.dp
 private val PAGE_ELEVATION = 2.dp
+
+/**
+ * The number of a page in the reader (`.pg .pn`): its size and its gap to the bottom, of the width.
+ */
+private const val NUMBER_SIZE = 0.07f
+private const val NUMBER_GAP = 0.03f
 private val FLOAT_ELEVATION = 3.dp
 private val ZOOM_INSET = 2.dp
+/** The buttons of the zoom (`.zoom .dib`, 28 px): the zoom 32 high (21d, MP12). */
+private val ZOOM_BUTTON = 28.dp
 private val EDIT_BUTTON_HEIGHT = 36.dp
 private val EDIT_BUTTON_INSET = 10.dp
 private val STRIP_WIDTH = 104.dp
-private val THUMB_WIDTH = 64.dp
-private val SELECTED_BORDER = 2.dp
-private val TEXT_ZONE_HEIGHT = 168.dp
+/** Thumbnails of 76 (`.vstrip`: 104 less 14 on each side), room for the line of the one chosen. */
+private val THUMB_WIDTH = 76.dp
+private val STRIP_PADDING = 8.dp
+private val STRIP_PAGE_PADDING = 6.dp
+private val SELECTED_BORDER = 2.5.dp
+private val SELECTED_GAP = 3.dp
+/** The tabs and two lines of text (`.txtbar`, 21d MP10). */
+private val TEXT_ZONE_HEIGHT = 92.dp
 private val TAB_UNDERLINE = 2.dp
 private val DASH = 8.dp
 private val EMPTY_TEXT_WIDTH = 440.dp

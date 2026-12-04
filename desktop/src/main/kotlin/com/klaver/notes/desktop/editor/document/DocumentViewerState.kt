@@ -243,6 +243,15 @@ class DocumentViewerState(
     var textTab by mutableStateOf(DocumentTextTab.DOCUMENT)
         private set
 
+    /** Whether the zone of text of the edition mode is unfolded (its chevron, 21d MP10). */
+    var textOpen by mutableStateOf(true)
+        private set
+
+    /** Folds or unfolds the zone of text of the edition mode. */
+    fun toggleText() {
+        textOpen = !textOpen
+    }
+
     /** The dialog "Export as PDF" open, `null` when it is not. */
     var exportRequest by mutableStateOf<ExportRequest?>(null)
         private set
@@ -283,6 +292,7 @@ class DocumentViewerState(
 
     fun showText(tab: DocumentTextTab) {
         textTab = tab
+        textOpen = true
     }
 
     fun toggleRecognized() {

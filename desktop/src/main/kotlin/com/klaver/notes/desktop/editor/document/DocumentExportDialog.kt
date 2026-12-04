@@ -3,7 +3,7 @@ package com.klaver.notes.desktop.editor.document
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,7 +13,9 @@ import com.klaver.notes.desktop.ardoise.ArdoiseDialog
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseSectionCaption
 import com.klaver.notes.desktop.ardoise.ArdoiseSegmentedControl
+import com.klaver.notes.desktop.ardoise.ArdoiseTextField
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
+import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.desktop_export_confirm
@@ -64,17 +66,22 @@ internal fun DocumentExportDialog(
         onConfirm = onExport,
         neutralLabel = stringResource(Res.string.desktop_open_with_default_app),
         onNeutral = onOpen,
-        modifier = Modifier.testTag(EXPORT_DIALOG_TAG),
+        neutralIcon = NotesIcons.OpenInNew,
+        // "Export…" filled, the others in ink (`.ddlg .dact` of P5 B, 21d MP3)
+        confirmFilled = true,
+        modifier = Modifier.width(DIALOG_WIDTH).testTag(EXPORT_DIALOG_TAG),
     ) {
         Column(
-            modifier = Modifier.widthIn(min = DIALOG_WIDTH).fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
         ) {
-            ArdoiseSectionCaption(stringResource(Res.string.export_file_name))
-            Text(
-                text = DocumentExports.pdfFileName(title),
-                style = ArdoiseTheme.textStyles.body,
-                color = colors.ink,
+            // The name of the file in a field (`.fld`), shown, not changed: the file dialog of the
+            // system names the file
+            ArdoiseTextField(
+                value = DocumentExports.pdfFileName(title),
+                onValueChange = {},
+                label = stringResource(Res.string.export_file_name),
+                readOnly = true,
             )
             ArdoiseSectionCaption(stringResource(Res.string.export_quality))
             val label = stringResource(Res.string.export_quality)
@@ -152,4 +159,5 @@ internal fun fileSizeText(bytes: Long): String =
 private const val KILO = 1_000.0
 private const val MEGA = 1_000_000.0
 private const val TEN_MEGA = 10_000_000.0
-private val DIALOG_WIDTH = 420.dp
+/** The dialog 520 wide (`.ddlg`). */
+private val DIALOG_WIDTH = 520.dp

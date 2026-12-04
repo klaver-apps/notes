@@ -859,6 +859,15 @@
     <string name="desktop_page_being_reworked">Page %1$d being made again</string>
     <string name="desktop_key_delete">Delete</string>
     <string name="desktop_key_enter">Enter</string>
+    <!-- Documents de l'app PC (desktop, feat/document-scanning, 21d) : écarts à la maquette ; inutilisées sur le téléphone -->
+    <string name="desktop_pdf_pages">%1$s (%2$s)</string>
+    <plurals name="desktop_scanned_pages_count">
+        <item quantity="one">%1$d scanned page</item>
+        <item quantity="other">%1$d scanned pages</item>
+    </plurals>
+    <string name="desktop_and">%1$s and %2$s</string>
+    <string name="desktop_hide_text">Hide the text</string>
+    <string name="desktop_show_text">Show the text</string>
     <!-- Éditeur de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="desktop_modified_at">Modified at %1$s</string>
     <string name="desktop_with_shortcut">%1$s (%2$s)</string>
