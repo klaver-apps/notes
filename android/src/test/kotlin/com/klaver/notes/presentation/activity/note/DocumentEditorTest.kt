@@ -49,6 +49,7 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
 import com.klaver.notes.test.context
 import com.klaver.notes.test.koinOnThisApplication
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import com.klaver.notes.utils.editor
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
@@ -141,6 +142,8 @@ class DocumentEditorTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         koinOnThisApplication()
         NotesBeingEdited.clear()
         AuthenticatorProvider.instance = authenticator

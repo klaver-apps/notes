@@ -181,7 +181,9 @@ android {
             // Un éditeur ouvert sous Robolectric reste en mémoire jusqu'à la fin de la JVM (environ
             // 9 Mo, voir docs/agent/documents-scan.md, sous-étape 10) : la suite dépassait le tas
             // de 512 Mo par défaut de Gradle, puis 1 Go avec les tests de conformité à la maquette
-            // (21d : OutOfMemoryError et pages pas dessinées dans les images, faute de mémoire)
+            // (21d : OutOfMemoryError de RestoreImportKilledTest). Les pages pas dessinées des
+            // images de
+            // la suite complète venaient du répartiteur de Compose bloqué (ComposeUiDispatcherTest)
             it.maxHeapSize = "1536m"
             // The modules of the APK, for CreditsModulesTest (each one is in the credits)
             it.jvmArgumentProviders.add(runtimeModules("debugRuntimeClasspath"))

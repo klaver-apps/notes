@@ -34,6 +34,7 @@ import com.klaver.notes.test.FakeFilesAppProvider
 import com.klaver.notes.test.context
 import com.klaver.notes.test.filesAppShare
 import com.klaver.notes.test.koinOnThisApplication
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.security.AuthenticatorProvider
@@ -109,6 +110,8 @@ class DocumentImportEditorTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         Settings.Global.putFloat(
             context.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,

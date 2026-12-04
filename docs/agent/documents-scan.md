@@ -58,6 +58,15 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
   dossier média, la première application de la JVM garde des préférences sans dossier de sauvegarde par défaut, et les images
   de `ScreenshotTests` (`settings`, `redesignHome*`) et d'`EditListUnindentSubtaskTest` ne correspondent plus (vu en 02 :
   `com.klaver.notes.debug` passe avant `com.klaver.notes.preference` et `presentation`).
+- **Répartiteur de Compose bloqué par un test d'avant** (21, quatrième passage) : `AndroidUiDispatcher.Main` (et
+  `CurrentThread`) est un statique du bac à sable de Robolectric, gardé d'une classe de test à l'autre, alors que la file du
+  looper principal est vidée entre deux tests. Un test qui finit avec une coroutine ou une image de la composition en attente
+  laisse le répartiteur attendre son message perdu : plus aucune coroutine d'une composition ne tourne ensuite dans la JVM
+  (`produceState`, `LaunchedEffect`). Symptômes dans la suite complète seulement : pages des documents jamais dessinées dans
+  les images (icône d'attente), cadre de la caméra absent, attentes qui expirent (« Timed out ») ; chaque classe passe seule,
+  et un tas plus grand n'y change rien (essayé à 3 Go). Les classes de test des écrans des documents en Compose appellent
+  donc `unstickComposeUiDispatchers()` (`test/TestUtils.kt`) au début de leur `@Before` ; preuve :
+  `ComposeUiDispatcherTest`. Une nouvelle classe de test qui montre un écran en Compose fait de même.
 
 ### Versions (au 2026-11-21) et SDK (D32)
 
@@ -713,8 +722,9 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   `ScanCameraControl`) sont des interfaces, données par Koin (`scanModule`) ; `DocumentCameraTest` les remplace par
   `loadKoinModules` et remet `scanModule` après chaque test. Ses scénarios tiennent dans peu d'éditeurs : un éditeur ouvert
   sous Robolectric reste en mémoire jusqu'à la fin de la JVM (environ 9 Mo ; cause non trouvée, à chercher en 22) : la suite
-  complète dépassait le tas de 512 Mo par défaut, porté à 1 Go (`android/build.gradle.kts`, `unitTests.all`), puis à 1,5 Go avec les tests de 21d (pages pas dessinées
-  dans les images et `OutOfMemoryError` de `RestoreImportKilledTest` dans la suite complète à 1 Go).
+  complète dépassait le tas de 512 Mo par défaut, porté à 1 Go (`android/build.gradle.kts`, `unitTests.all`), puis à 1,5 Go avec les tests de 21d (`OutOfMemoryError` de
+  `RestoreImportKilledTest` dans la suite complète à 1 Go ; les pages pas dessinées venaient sans doute du répartiteur de Compose
+  bloqué, voir « Environnement des tests Robolectric »).
 - Les roues « traitement… » (`WorkIndicator`) restent immobiles quand les animations du téléphone sont coupées ; les tests
   de la caméra les coupent (`ANIMATOR_DURATION_SCALE = 0`) : une roue qui tourne empêche le looper de Robolectric de se
   vider (test bloqué sans fin).

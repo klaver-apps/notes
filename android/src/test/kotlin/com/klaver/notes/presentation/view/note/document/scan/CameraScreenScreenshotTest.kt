@@ -31,6 +31,7 @@ import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import java.util.concurrent.TimeUnit
 import org.fairscan.imageprocessing.ImageSize
 import org.fairscan.imageprocessing.Point
@@ -90,6 +91,8 @@ class CameraScreenScreenshotTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         // The wheel of the page being processed stands still (it would turn for ever)
         Settings.Global.putFloat(
             ApplicationProvider.getApplicationContext<Context>().contentResolver,
