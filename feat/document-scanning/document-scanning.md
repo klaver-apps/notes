@@ -360,3 +360,40 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
   Quatrième passage de 21 : « Tout vérifier » sur le dernier commit (résultats dans le fichier de 21) et
   [`tests-manuels.md`](tests-manuels.md). **À la réponse de l'utilisateur** : corriger ce que ses tests révèlent (test rouge d'abord),
   appliquer ses réponses aux questions, 21 à `done`, puis 22.
+
+## Reprise de l'orchestration (2026-12-04, remplace la précédente)
+
+Pour reprendre : `/orchestrateur feat/document-scanning/document-scanning.md`, dans une nouvelle session. État au commit `577fc114` :
+
+- **Faites** : 01 à 20, 20b (crédits et licences, copyright « Klaver »), 21b (boucle d'essais Android par les agents : A1 à A21),
+  21c (boucle d'essais du PC : P1 à P5, points 62 à 107), 21d (conformité à la maquette : écarts MA et MP corrigés et vérifiés, sauf
+  ceux en question). « Tout vérifier » vert au commit `e97d42d6`, sauf `:desktop:checkArdoiseSources` (Q14 ci-dessous).
+- **21 reste `ongoing`** : il attend les tests manuels de l'utilisateur et ses réponses, tout est dans
+  **`feat/document-scanning/tests-manuels.md`** (29 points : téléphone 13, PC 8, les deux appareils 6, design 2 ; 17 questions Q1 à
+  Q17). L'utilisateur répond par les numéros de points qui diffèrent et par ses réponses aux questions.
+- **À la réponse de l'utilisateur** :
+  1. ajouter ses retours comme anomalies (Android dans 21b, PC dans 21c, numérotées à la suite : A22…, P6…) et ses réponses aux
+     questions dans les fichiers concernés (21b, 21c, 21d-ecarts-*, 20b) ;
+  2. boucle comme 21b / 21c : tour de correction `opus` / `high` (test rouge d'abord), puis tour d'essai `sonnet` / `high`, jusqu'à ce
+     qu'un tour d'essai ne trouve plus rien ; Android et PC peuvent tourner en parallèle (fichiers disjoints, voir les règles ci-dessous) ;
+  3. « Tout vérifier » vert ; 21 à `done` ; puis **22 Revue finale** (`opus` / `high`), qui reprend aussi les « Points relevés en
+     route », les « Choix à vérifier » de chaque sous-étape et les défauts relevés en 21 (message des notes masquées vides du PC et page
+     `hidden-notes.mdx` du site qui oublient les documents ; tests instables `MainModelSettingsTest`, `DocumentTabTest` ; fuite mémoire
+     des éditeurs sous Robolectric ; barre « Ajout des fichiers » des pièces jointes du PC ; document restauré sous une autre identité
+     après une suppression définitive, point 107).
+- **Règles apprises en route, à garder dans les prompts des sous-agents** :
+  - Pixel 7 de test (`ANDROID_SERIAL=$PIXEL7_SERIAL`) : tous les droits aux agents (captures, `uiautomator`, `input`, caméra), code de
+    l'écran donné dans le prompt seulement (jamais dans le dépôt) ; un seul agent à la fois dessus ; jamais le Pixel 9a ; jamais
+    `pm clear` ; jamais `am instrument` sur une classe `UiTestBase` ; ne pas se servir du mode root d'adbd ; n'importer que des fichiers
+    d'essai (une capture personnelle a été importée par erreur une fois) ; remettre le téléphone en état (mode avion coupé, Wi-Fi).
+    Demander à l'utilisateur s'il est libre : une autre session s'en sert parfois.
+  - PC : **« ne fais que des captures de l'app, ne regarde jamais le reste de l'écran »** (`--capture` / `:desktop:captureWindow`
+    seulement) ; dossiers d'essai neufs `--trial`, port 47231 ; demander à l'utilisateur avant une boucle qui lance des fenêtres (il ne
+    doit pas se servir du laptop en même temps).
+  - Agents en parallèle : **jamais `./gradlew --stop`** (il tue les builds des autres et ceux d'autres sessions) ; commits en nommant les
+    chemins, `ktfmtFormat` avant ; dans un fichier partagé (`strings.xml`, `documents-scan.md`), ne committer que ses lignes.
+  - Réseau Wi-Fi instable : `ping`, puis le câble (`--usb`, `NOTES_E2E_PORT=47231`) ; la mesure des 20 pages en Wi-Fi reste à refaire
+    sur un réseau sain (point 27 de `tests-manuels.md`).
+  - Un point d'avancement à l'utilisateur à chaque fin de sous-agent.
+  - Boucles d'attente des sous-agents : `until ! pgrep -f "<motif>"` se trouve lui-même et ne finit jamais ; six boucles de ce genre
+    ont tourné 8 h et ont été arrêtées le 2026-12-04. Préférer attendre la fin d'une commande lancée en arrière-plan.
