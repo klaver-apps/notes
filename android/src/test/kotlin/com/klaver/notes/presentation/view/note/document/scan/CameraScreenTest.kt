@@ -403,6 +403,8 @@ class CameraScreenTest {
             Quad(Point(100.0, 100.0), Point(200.0, 100.0), Point(200.0, 250.0), Point(100.0, 250.0))
         val activity = compose { Camera(analysis = LiveAnalysisState(ImageSize(300, 400), sheet)) }
         pass(500)
+        // Frames enough for the frame of the page to be drawn, however slow the machine
+        repeat(30) { ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS) }
         val preview = nodes(activity).tagged("preview").single().boundsInRoot
         val density = activity.resources.displayMetrics.density
         val shown = drawn(activity)
