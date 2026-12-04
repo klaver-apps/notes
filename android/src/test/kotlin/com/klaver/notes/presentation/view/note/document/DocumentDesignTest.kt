@@ -23,6 +23,7 @@ import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.commons.compose.theme.ardoise.ArdoiseColors
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
@@ -249,7 +250,8 @@ class DocumentDesignTest {
         }
         val nodes = nodes(activity)
         val title = nodes.written(context.getString(R.string.page_of, 2, 3)).boundsInRoot
-        val tools = nodes.written(context.getString(R.string.rotate_left)).boundsInRoot
+        // "Edit" in the place of the tools (A23 of 21b)
+        val tools = nodes.written(context.getString(CommonsR.string.edit)).boundsInRoot
         val shown = drawn(activity)
         val pixel = shown.at(activity.dp(4f), (title.bottom + tools.top) / 2)
         assertTrue(

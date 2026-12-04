@@ -105,9 +105,11 @@ interface PageViewerActions {
 
 /**
  * A page of the document opened in large (design M5 D, R1): "Page 2 of 4", the page (zoom with two
- * fingers, the next page by a swipe), its tools (left, right, crop, colour, delete) and the text
- * read from it, copyable, with its languages and its date. The pages of an imported PDF are one
- * block (Q5): its own tools are greyed but "Delete", which deletes the whole PDF.
+ * fingers, the next page by a swipe), "Edit" and the text read from it, copyable, with its
+ * languages and its date. "Edit" ([onEdit], with the page shown) opens the review of the pages on
+ * it (design M4 A), where its tools are (left, right, crop, colour, delete): the page opened only
+ * shows it (A23 of 21b, asked by the user). An imported PDF has "Edit" too: in the review it has
+ * only "Delete" (Q5), and its place in the order.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,6 +120,7 @@ fun DocumentPageViewer(
     images: PageImages,
     actions: PageViewerActions,
     work: Map<String, PageWork> = emptyMap(),
+    onEdit: (NotePage) -> Unit = {},
 ) {
     if (pages.isEmpty()) return
     val start = pages.indexOfFirst { it.id == startPageId }.coerceAtLeast(0)
@@ -176,7 +179,13 @@ fun DocumentPageViewer(
         ) { index ->
             ZoomablePage(pages[index], images, ink, working = pages[index].wheelOnPage(work))
         }
-        PageTools(current, actions)
+        // In the place of the tools of the page, which are in the review (A23 of 21b)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            PageTool(R.drawable.edit, CommonsR.string.edit) { onEdit(current) }
+        }
         PageTextPanel(current, texts, busy = work[current.id] != null, actions)
     }
 }
@@ -323,10 +332,10 @@ private val COLOR_MODES: List<PageColorMode?> =
     listOf(null, PageColorMode.COLOR, PageColorMode.GRAYSCALE, PageColorMode.BLACK_AND_WHITE)
 
 /**
- * The tools of a page (design M5 D, M4 A): left, right, crop, colour, delete. "Colour" shows the
- * choice of the colour mode under them (automatic, colour, gray, black and white), the mode of the
- * page chosen; it stays open to compare, until "Colour" is touched again or the page changes
- * ([colorModesShown]: open at first).
+ * The tools of a page in the review (design M4 A): left, right, crop, colour, delete. "Colour"
+ * shows the choice of the colour mode under them (automatic, colour, gray, black and white), the
+ * mode of the page chosen; it stays open to compare, until "Colour" is touched again or the page
+ * changes ([colorModesShown]: open at first).
  */
 @Composable
 internal fun PageTools(

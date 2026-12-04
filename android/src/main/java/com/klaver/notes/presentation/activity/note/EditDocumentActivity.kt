@@ -142,10 +142,11 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * photo is a page of the document at once ([DocumentScanner]), processed in the background
  * ("processing…", [pageWork]). "Finish" opens the review of the pages (11, design M4 A,
  * [finishScan]); the tools of a page (rotation, crop with its loupe, colour mode: 11, design M3 B)
- * are the same there and on a page opened in the editor (Q3): the page is made again from its photo
- * ([DocumentScanner.rework]). The text of the pages is read in the background (12,
- * [PageTextReader]), its pages first and on its behalf while it is open: "reading the text" under
- * the page, "Text: 1 page of 3", "Cancel" and a bar under the band (design M10 B).
+ * are there, and "Edit" of a page opened in the editor opens that review on it (A23 of 21b,
+ * [editPage]): the page is made again from its photo ([DocumentScanner.rework]). The text of the
+ * pages is read in the background (12, [PageTextReader]), its pages first and on its behalf while
+ * it is open: "reading the text" under the page, "Text: 1 page of 3", "Cancel" and a bar under the
+ * band (design M10 B).
  */
 class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions {
 
@@ -170,6 +171,21 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     /** The page opened in large (design M5 D), `null` while none is. */
     internal val openedPage: StateFlow<String?>
         field = MutableStateFlow<String?>(null)
+
+    /**
+     * Counts the times the page opened is shown again on a page of the review: the viewer starts
+     * again on [openedPage] even when it is the page it was opened on (it may have turned since).
+     */
+    private val openedPageShown = MutableStateFlow(0)
+
+    /**
+     * The page whose "Edit" opened the review (A23 of 21b), `null` when the review was not opened
+     * so: closing the review then goes back to the page opened.
+     */
+    private var editedPage: String? = null
+
+    /** The page the review shows in large. */
+    private var reviewPage: String? = null
 
     internal val recognizedTextUnfolded = MutableStateFlow(false)
 
@@ -653,11 +669,35 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         updateBars()
     }
 
-    /** "Done" of the review: the pages are in the document already (Q1), it shows them. */
+    /**
+     * "Edit" of the page opened (A23 of 21b): the review of the pages (design M4 A), its tools and
+     * its band, on that page. Closed, it goes back to the page opened.
+     */
+    fun editPage(pageId: String) {
+        editedPage = pageId
+        openReview(pageId)
+    }
+
+    /**
+     * "Done" of the review: the pages are in the document already (Q1), it shows them. Opened by
+     * "Edit" of a page opened, it goes back to that page opened, on the page the review showed
+     * last; to the editor when the page edited was deleted.
+     */
     fun closeReview() {
         reviewStart.value = null
         reviewView.isVisible = false
         reviewBack.isEnabled = false
+        val edited = editedPage
+        editedPage = null
+        if (edited != null && openedPage.value != null) {
+            val pages = noteModel.shownPages.value
+            if (pages.none { it.id == edited }) close()
+            else {
+                openedPage.value = reviewPage?.takeIf { id -> pages.any { it.id == id } } ?: edited
+                openedPageShown.value++
+            }
+        }
+        reviewPage = null
         updateBars()
     }
 
@@ -1213,6 +1253,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         val pages by noteModel.shownPages.collectAsState()
         val texts by pageTexts.collectAsState()
         val work by pageWork.collectAsState()
+        val shown by openedPageShown.collectAsState()
         val id = opened ?: return
         // Every touch stays on the page opened, none goes to the editor under it
         Box(
@@ -1220,8 +1261,16 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                 awaitEachGesture { awaitFirstDown(requireUnconsumed = false) }
             }
         ) {
-            key(id) {
-                DocumentPageViewer(pages, texts, id, images, this@EditDocumentActivity, work)
+            key(id, shown) {
+                DocumentPageViewer(
+                    pages,
+                    texts,
+                    id,
+                    images,
+                    this@EditDocumentActivity,
+                    work,
+                    onEdit = { editPage(it.id) },
+                )
             }
         }
     }
@@ -1251,6 +1300,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
                     onAdd = ::openAddBottomSheet,
                     onScanAgain = ::openCamera,
                     onDone = ::closeReview,
+                    onPageShown = { reviewPage = it },
                 )
             }
         }

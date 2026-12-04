@@ -22,7 +22,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
 | 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
-| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (outils, texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) sont branchés en 11 et 13. |
+| 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (« Modifier », qui ouvre la revue sur elle depuis A23 de 21b ; texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) sont branchés en 11 et 13. |
 | 10 Caméra  | Android : « Scanner » ouvre la caméra sur l'éditeur (M2 C, toujours sombre) : aperçu CameraX, cadre de la page trouvé par la segmentation (LiteRT) et stabilisé, « Page détectée », déclencheur, torche, bande des pages prises, « Terminer · N » ; `CAMERA` demandée à l'ouverture de la caméra, refus selon M11. Chaque photo est une page du document dès qu'elle est prise (Q1), traitée en fond (« traitement… »), en haute qualité. La revue (M4) et le recadrage viennent en 11. |
 | 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
 | 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
@@ -534,10 +534,17 @@ export JAVA_HOME=~/android-studio/jbr
 ### Page ouverte (M5 D) et texte reconnu
 
 - « Page 2 sur 4 », la page (zoom à deux doigts, `zoomable`, page suivante d'un glissement, `HorizontalPager`), « partager »
-  l'image de la page, les outils Gauche, Droite, Recadrer, Couleur (11 : `rotate`, `crop`, `setColorMode` de
-  `PageViewerActions`, `PageTools`, les mêmes que dans la revue) et Supprimer (confirmé), puis le panneau « Texte reconnu » (copiable, « Copier », langues et date de la
-  lecture ; « Texte du PDF » pour un PDF). Retour ferme la page. Les outils sont blancs comme la maquette (icône `ink`,
-  libellé `ink-2`, A20 de 21b ; « Couleur » ouvert sur `accent-soft`), dans la revue et le recadrage aussi (`PageTool`).
+  l'image de la page, **« Modifier »** (icône crayon, à la place des outils, A23 de 21b, demande de l'utilisateur), puis le
+  panneau « Texte reconnu » (copiable, « Copier », langues et date de la lecture ; « Texte du PDF » pour un PDF). Retour ferme
+  la page. « Modifier » (`EditDocumentActivity.editPage`) ouvre **la revue** (M4 A, la même qu'à la fin d'un scan) sur la
+  page montrée, avec ses outils Gauche, Droite, Recadrer, Couleur, Supprimer (`PageTools`) et la bande de toutes les pages ;
+  chaque outil écrit la page tout de suite (rien à enregistrer). En sortant de la revue (« Terminé », ×, Retour), on
+  revient à la page ouverte, sur la dernière page montrée par la revue (`ScanReview(onPageShown)`, la page ouverte refaite
+  même si c'est la même : `openedPageShown`), ou à l'éditeur si la page modifiée a été supprimée. Un PDF importé a aussi
+  « Modifier » : dans la revue il n'a que Supprimer et sa place dans l'ordre. Le bouton est blanc comme les outils (icône
+  `ink`, libellé `ink-2`, `PageTool`, A20 de 21b ; « Couleur » ouvert sur `accent-soft` dans la revue). Tests :
+  `DocumentPageViewerTest.aPageOpenedHasEditInThePlaceOfItsTools`,
+  `DocumentReviewTest.editOfAPageOpenedOpensTheReviewOnItThenComesBack` ; images `06_page_open_*`, `02_pdf_opened_*`.
   La page est posée sur le fond de l'écran (`bg`, le `well` de la maquette), pas sur une bande de `surface` (MA10 de 21d ;
   tests de 21d : `DocumentDesignTest`).
 - **Page refaite puis relue** (A18 de 21b) : pendant que la page est refaite, la roue est sur la page ; pendant que son
@@ -762,7 +769,8 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
    `DocumentPages.move` ; tuile « + » en pointillés : la feuille « Ajouter des pages »), puis « Scanner
    encore » (`openCamera`, la caméra par-dessus la revue ; « Terminer » rouvre la revue sur les nouvelles pages) et
    « Terminé » (ou ×, ou Retour) qui ferme la revue sur le document : les pages y sont déjà (Q1), rien à enregistrer.
-3. Outils, les mêmes dans la revue et sur la page ouverte de l'éditeur (Q3, M5 D) : Gauche et Droite (un quart de tour,
+3. Outils de la revue, atteints aussi par « Modifier » d'une page ouverte de l'éditeur (Q3 ; A23 de 21b : la page ouverte
+   n'a plus que ce bouton) : Gauche et Droite (un quart de tour,
    icônes `rotate_90_degrees_ccw` / `_cw` de Commons comme la maquette, aussi au recadrage),
    Recadrer, Couleur (montre sous les outils le choix Auto | Couleur | Gris | N&B, `ArdoiseSegmentedControl` de Commons,
    le mode de la page choisi ; reste ouvert pour comparer jusqu'à un nouveau toucher ou un changement de page),

@@ -10,12 +10,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -23,12 +25,14 @@ import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
+import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
@@ -257,6 +261,75 @@ class DocumentPageViewerTest {
         }
         settle()
         assertEquals(1, nodes(activity).tagged(PAGE_WORKING_TAG).size)
+    }
+
+    /**
+     * A23 (asked by the user): a page opened shows the page and its text, and "Edit" in the place
+     * of its tools (left, right, crop, colour, delete), which are in the review. "Edit" gives the
+     * page shown, also an imported PDF.
+     */
+    @Test
+    fun aPageOpenedHasEditInThePlaceOfItsTools() {
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 2,
+            )
+        val edited = mutableListOf<String>()
+        var startOn by mutableStateOf(page.id)
+        val activity = compose {
+            key(startOn) {
+                DocumentPageViewer(
+                    listOf(page, pdf),
+                    mapOf("text-1.json" to read("Texte de la page")),
+                    startOn,
+                    { null },
+                    actions,
+                    onEdit = { edited += it.id },
+                )
+            }
+        }
+        settle()
+        val tools =
+            listOf(
+                R.string.rotate_left,
+                R.string.rotate_right,
+                R.string.crop_page,
+                R.string.page_color,
+                CommonsR.string.delete,
+            )
+        nodes(activity).let { nodes ->
+            for (tool in tools) {
+                assertEquals(
+                    "no \"${context.getString(tool)}\" on the page opened",
+                    0,
+                    nodes.written(context.getString(tool)).size,
+                )
+            }
+            assertEquals("the text of the page", 1, nodes.written("Texte de la page").size)
+        }
+        clickOn(activity, context.getString(CommonsR.string.edit))
+        assertEquals(listOf(page.id), edited)
+
+        startOn = pdf.id
+        settle()
+        clickOn(activity, context.getString(CommonsR.string.edit))
+        assertEquals(listOf(page.id, pdf.id), edited)
+    }
+
+    /** Touches the node that can be touched and shows [text]. */
+    private fun clickOn(activity: ComponentActivity, text: String) {
+        fun SemanticsNode.shows(): Boolean =
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
+                children.any { it.shows() }
+        val node =
+            nodes(activity).lastOrNull { node ->
+                node.config.getOrNull(SemanticsActions.OnClick) != null && node.shows()
+            } ?: throw AssertionError("nothing to touch shows \"$text\"")
+        node.config[SemanticsActions.OnClick].action!!.invoke()
+        settle()
     }
 
     /**
