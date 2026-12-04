@@ -398,6 +398,54 @@ refuser (l'interface grise ces outils) ; un document sans page exporté seul en 
 l'interface non vu) ; les dates « Modified … » de la fenêtre capturée sont en anglais et en 12 h parce qu'une capture ne lit pas les
 formats de la session (règle de `desktop-regles`).
 
+P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · ouverte (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
+
+- **Étapes** : app d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, Wayland, KDE Plasma, échelle 1,15) ; glisser
+  depuis Dolphin un ou plusieurs fichiers (`page-paysage.jpg`, `seite-deutsch.jpg`, `rapport-60-pages-scanne.pdf`) au-dessus de la
+  fenêtre, document ouvert ; puis au-dessus d'une note ouverte.
+- **Observé** : les deux zones en pointillés s'affichent (l'entrée du glisser est donc reçue), mais le pointeur reste un rond rouge barré
+  (« interdit ») et le dépôt ne fait rien, sur la colonne comme sur l'onglet ; même chose sur une note (la pièce jointe déposée,
+  « Drop to attach to the note », qui marchait avant ce chantier, ne marche plus non plus : régression possible).
+- **Attendu** : la zone sous le pointeur accepte le dépôt (pointeur « copier »), et le dépôt importe les fichiers (points 15, 16, 20).
+- **Gravité** : importante.
+- **Piste** : l'action acceptée (Dolphin propose `MOVE | COPY | LINK`, le plus souvent `MOVE` par défaut) ou la saveur des données
+  (`text/uri-list`, `application/x-java-file-list`) ne sont pas acceptées pendant le survol (`acceptDrag`/`rejectDrag`, `onDragOver`,
+  `dragAndDropTarget` de Compose qui rend `false` dans `shouldStartDragAndDrop`, ou deux cibles AWT en conflit depuis l'ajout des zones
+  de 17). Les tests du modèle (17) ne passaient pas par AWT : le test rouge doit envoyer de vrais événements AWT
+  (`DropTargetDragEvent` / `DropTargetDropEvent` avec les actions et les saveurs de Dolphin) à la vraie cible de la fenêtre. Regarder
+  `git log` pour retrouver le code de dépôt des pièces jointes d'avant 17.
+- **Note** : le bureau virtuel ne sait pas glisser-déposer ; la vraie vérification est pour l'utilisateur (points 15, 16 et 20
+  de `tests-manuels.md`).
+
+P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · ouverte (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
+
+- **Étapes** : ouvrir assez de notes et de documents pour que leurs onglets dépassent la largeur de l'éditeur (fenêtre étroite sous
+  900 px, ou large avec beaucoup d'onglets).
+- **Observé** (l'utilisateur) : « la barre d'onglets affiche tous les éléments ouverts, aucun moyen de scroll dans la liste d'onglets, on
+  est obligé de cliquer sur l'élément à l'extrémité pour que les onglets se décalent et voir celui qu'on veut ».
+- **Attendu** : la molette (verticale ou horizontale) et le pavé tactile font défiler la barre d'onglets ; l'onglet choisi (clic,
+  Ctrl+Tab, ouverture d'une note) est amené en vue ; indice visible qu'il y a d'autres onglets (fondu au bord ou flèches, selon Ardoise
+  et la maquette de `archive/design/app-linux/`). Vaut pour tous les onglets (notes, listes, documents) : code de l'éditeur du PC.
+- **Gravité** : importante.
+
+P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · ouverte (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
+
+- **Étapes** : « Bail de l'appartement » (jeu d'exemple) › « Edit pages » › ⋮ › « Export as PDF… » ; propriétés du PDF (Okular,
+  `pdfinfo`).
+- **Observé** (l'utilisateur) : « dans les métadonnées du PDF l'auteur est ImageMagick ; supprimer toute métadonnée, faire pareil pour
+  les images ». Probable : le PDF importé du jeu d'exemple, gardé à l'octet près, est repris tel quel ou avec son dictionnaire `Info` et
+  son XMP.
+- **Attendu** : un PDF exporté (export, partager, « Open with the default app », PDF à côté des exports texte) n'a **aucune** métadonnée :
+  pas de dictionnaire `Info` (ni Author, Creator, Producer, Title, dates…), pas de flux XMP `Metadata` au catalogue ni sur les pages et les
+  images, quelle que soit la source des pages (scannées ou PDF importés) ; un JPEG exporté n'a ni EXIF, ni XMP, ni commentaire, ni
+  profil autre que le nécessaire. **Les deux apps** : l'écrivain du PDF est commun (14 : `:shared` et `:scan-core`, PDF identiques à
+  l'octet entre Android et PC, à garder), et l'export JPEG d'Android (15) aussi. Les fichiers gardés dans la base (PDF importé à
+  l'octet près) ne changent pas : seule la sortie est nettoyée. Vérifier aussi qu'une image importée (galerie, glisser-déposer) ne garde
+  pas son EXIF (GPS) dans la page enregistrée.
+- **Test rouge** : PDF exporté depuis un document qui contient un PDF importé avec `Info`/XMP (créer le fixture avec Author
+  « ImageMagick ») → `Info` vide et pas de `Metadata` ; JPEG exporté sans segments APP1/COM ; des deux côtés (relevé commun de 14 à
+  refaire si le PDF change).
+
 ## Tours
 
 ### Tour d'essai 1 (`sonnet` / `high`, 2026-12-03, vers 23 h 40 à 0 h)

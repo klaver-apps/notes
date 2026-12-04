@@ -408,6 +408,38 @@ vérifiée, pas un défaut (raison), question -->
   `DocumentCameraTest/00_camera`. Cause probable de ces deux images fausses : enregistrées lors d'une suite complète à 1 Go de tas
   (voir tour de correction 6), où l'effet n'avait pas tourné ; en isolé, le cadre est déjà dessiné au premier contrôle.
 
+**A22 · point 4 de `tests-manuels.md` (21 : 14) · mineure · ouverte (source : utilisateur, 2026-12-04) : erreurs dans le journal à la fermeture de la caméra**
+- Étapes : éditeur d'un document › « Add pages » › « Scan », trois photos, « Finish · 3 », avec `adb -s $PIXEL7_SERIAL logcat -T 1 --pid=$(adb -s $PIXEL7_SERIAL shell pidof com.klaver.notes) '*:E'`.
+- Observé (l'utilisateur : « il y a des erreurs dans les logs dès que je clique sur terminer, rien de KO sur l'app ») :
+  ```
+  E ConsumerBase: [ImageReader-640x480f23m4-…-0] abandonLocked: ConsumerBase is abandoned!
+  E ConsumerBase: [ImageReader-640x480f1m4-…-1] abandonLocked: ConsumerBase is abandoned!
+  E ConsumerBase: [ImageReader-4080x3072f21m4-…-2] abandonLocked: ConsumerBase is abandoned!
+  E BufferQueueProducer: [… SurfaceView[com.klaver.notes/…EditDocumentActivity]#3(BLAST Consumer)3] dequeueBuffer: BufferQueue has been abandoned
+  E BufferQueueProducer: [… SurfaceView[…EditDocumentActivity]#3(BLAST Consumer)3] cancelBuffer: BufferQueue has been abandoned
+  ```
+  (les trois `ConsumerBase` à chaque fermeture de la caméra, les deux `BufferQueueProducer` une fois).
+- Attendu : aucune ligne d'erreur de Notes, ou la preuve qu'elles viennent du système et ne dépendent pas de l'app.
+- Correction attendue : trouver si l'ordre de fermeture de l'app les provoque (caméra détachée après la surface de l'aperçu, `ImageReader`
+  ou `ImageAnalysis` fermés pendant un envoi, `SurfaceView` retirée avant `unbindAll`…) et le corriger ; sinon classer `pas un défaut`
+  avec la preuve (mêmes lignes avec une app CameraX minimale ou l'appareil photo du système, source de `libgui`), et dire dans le point
+  4 de `tests-manuels.md` que ces lignes sont attendues.
+
+**A23 · page ouverte (points 8 à 10 de `tests-manuels.md` ; 21 : 4, 17, 25) · importante · ouverte (source : utilisateur, 2026-12-04, demande de changement) : les outils de modification sont sur la page ouverte ; l'utilisateur veut un bouton « Edit » qui ouvre la revue**
+- Demande, mot pour mot : « quand je clique sur une page scannée ça ouvre la preview + boutons rotate/crop/color/delete + texte OCR ;
+  j'aimerais à la place que les boutons de modifs soient cachés et ajouter un bouton edit qui nous ouvre le menu d'edit (le même que
+  quand on a fini d'ajouter une page et où on voit le carousel des pages) avec la page en cours d'ouverte ».
+- Attendu : la page ouverte (« Page 1 of N ») montre la page (zoom à deux doigts gardé), le texte reconnu et un bouton « Edit » (icône
+  crayon et libellé, à la place de la rangée Left / Right / Crop / Color / Delete) ; « Edit » ouvre l'écran de revue des pages (M4,
+  celui de la fin du scan, avec la bande des pages) **sur la page qui était ouverte** ; ses outils (ordre, rotation, recadrage, couleur,
+  suppression) s'appliquent au document ; en sortant de la revue (« Done » / retour), on revient à la page ouverte (ou à l'éditeur si
+  la page a été supprimée), à jour. Partager et les autres boutons de la barre du haut de la page ouverte restent.
+- Points à trancher par l'agent (dans « Choix à vérifier ») : la revue d'un document existant reprend-elle toutes les pages ou seulement
+  les scannées (une page de PDF importé n'a pas ces outils aujourd'hui : pas de bouton « Edit » sur elle, ou revue qui la montre sans
+  outils) ; enregistrement à chaque outil ou à « Done » ; place du bouton (barre du haut ou bas de la page).
+- Tests : Robolectric du chemin page ouverte › Edit › revue sur la bonne page › retour ; images Roborazzi de la page ouverte réenregistrées ;
+  `docs/agent/documents-scan.md` et la page Documents du site (`documentation/`) à jour si elles décrivent les outils de la page ouverte.
+
 ## Tours
 
 <!-- « Tour d'essai 1, 2026-11-28, commit testé xxxx : points faits, anomalies ouvertes » ; « Tour de correction 1 : … » -->
