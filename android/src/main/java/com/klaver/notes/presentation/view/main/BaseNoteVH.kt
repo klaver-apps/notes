@@ -49,6 +49,7 @@ import com.klaver.notes.presentation.setupReminderMeta
 import com.klaver.notes.presentation.view.misc.ItemListener
 import com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
 import com.klaver.notes.presentation.view.misc.highlightableview.SEARCH_SNIPPET_ITEM_LINES
+import com.klaver.notes.presentation.view.note.document.pdfBadgeColors
 import com.klaver.notes.presentation.view.note.listitem.init
 import com.klaver.notes.presentation.viewmodel.preference.DateFormat
 import com.klaver.notes.presentation.viewmodel.preference.NotesSortBy
@@ -89,6 +90,9 @@ class BaseNoteVH(
 ) : RecyclerView.ViewHolder(binding.root) {
 
     private var searchKeyword: String = ""
+
+    /** The colours of the badge "PDF", the same in both themes ([pdfBadgeColors]). */
+    private val pdfBadge by lazy { binding.root.context.pdfBadgeColors() }
 
     /** The id of the note shown. */
     private var boundId = 0L
@@ -522,10 +526,7 @@ class BaseNoteVH(
                 setCompoundDrawableTint(android.graphics.Color.WHITE)
                 backgroundTintList = null
             }
-            binding.PdfBadge.apply {
-                setTextColor(context.getColorFromAttr(MaterialR.attr.colorOnError))
-                backgroundTintList = null
-            }
+            binding.PdfBadge.paintPdfBadge(pdfBadge)
         }
         setPagesTextColor(color)
     }
@@ -557,6 +558,7 @@ class BaseNoteVH(
                 visibility = VISIBLE
             }
             PdfBadge.isVisible = pages.hasPdf
+            PdfBadge.paintPdfBadge(pdfBadge)
             // Behind the page while it loads, and in its place when there is none to draw
             ImageView.setBackgroundColor(
                 ImageView.context.getColorFromAttr(MaterialR.attr.colorSurfaceContainerHighest)
@@ -748,3 +750,13 @@ private fun Context.smallIcon(drawableResId: Int) =
         val size = resources.getDimensionPixelSize(CommonsR.dimen.ardoise_icon_small)
         setBounds(0, 0, size, size)
     }
+
+/**
+ * The badge "PDF" of a card: red with white words in both themes, the danger of the light theme
+ * (design M1 `.pdfb`, MA32 of 21d): the page under it is always light.
+ */
+private fun TextView.paintPdfBadge(colors: Pair<Int, Int>) {
+    val (background, words) = colors
+    backgroundTintList = ColorStateList.valueOf(background)
+    setTextColor(words)
+}

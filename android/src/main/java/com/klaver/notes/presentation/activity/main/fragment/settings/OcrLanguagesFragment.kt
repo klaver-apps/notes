@@ -1,5 +1,6 @@
 package com.klaver.notes.presentation.activity.main.fragment.settings
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -53,24 +54,9 @@ class OcrLanguagesFragment : Fragment() {
         val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
         LaunchedEffect(model) {
             model.failures.collect { failed ->
-                // "German could not be downloaded · Try again" (design M11)
-                val timeout =
-                    context.recommendedTimeoutMillis(SNACKBAR_WITH_ACTION_MIN_MS, hasAction = true)
                 val result =
-                    withTimeoutOrNull(timeout) {
-                        snackbar.showSnackbar(
-                            message =
-                                context.getString(
-                                    R.string.ocr_download_failed,
-                                    ocrLanguageName(failed.code, locale),
-                                ),
-                            actionLabel = context.getString(R.string.retry),
-                            withDismissAction = true,
-                            duration = SnackbarDuration.Indefinite,
-                        )
-                    }
-                if (result == null) snackbar.currentSnackbarData?.dismiss()
-                else if (result == SnackbarResult.ActionPerformed) model.download(failed.code)
+                    snackbar.showDownloadFailed(context, ocrLanguageName(failed.code, locale))
+                if (result == SnackbarResult.ActionPerformed) model.download(failed.code)
             }
         }
         OcrLanguagesScreen(
@@ -81,4 +67,27 @@ class OcrLanguagesFragment : Fragment() {
             onDelete = model::delete,
         )
     }
+}
+
+/**
+ * "German could not be downloaded · Try again" (design M11 3), shown at least 10 s and as long as
+ * the accessibility of the system asks; `null` when it went by itself. No cross to close it, as the
+ * design (MA20 of 21d): it goes by itself.
+ */
+internal suspend fun SnackbarHostState.showDownloadFailed(
+    context: Context,
+    language: String,
+): SnackbarResult? {
+    val timeout = context.recommendedTimeoutMillis(SNACKBAR_WITH_ACTION_MIN_MS, hasAction = true)
+    val result =
+        withTimeoutOrNull(timeout) {
+            showSnackbar(
+                message = context.getString(R.string.ocr_download_failed, language),
+                actionLabel = context.getString(R.string.retry),
+                withDismissAction = false,
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+    if (result == null) currentSnackbarData?.dismiss()
+    return result
 }

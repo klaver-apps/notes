@@ -3,7 +3,6 @@ package com.klaver.notes.presentation.activity.main.fragment.settings
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +37,9 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
@@ -120,17 +122,10 @@ class OcrLanguagesScreenTest {
                 AppTheme(systemBars = false) {
                     val snackbar = remember { SnackbarHostState() }
                     if (failed != null) {
-                        val message =
-                            context.getString(
-                                R.string.ocr_download_failed,
-                                ocrLanguageName(failed, Locale.getDefault()),
-                            )
                         LaunchedEffect(Unit) {
-                            snackbar.showSnackbar(
-                                message,
-                                actionLabel = context.getString(R.string.retry),
-                                withDismissAction = true,
-                                duration = SnackbarDuration.Indefinite,
+                            snackbar.showDownloadFailed(
+                                context,
+                                ocrLanguageName(failed, Locale.getDefault()),
                             )
                         }
                     }
@@ -211,6 +206,27 @@ class OcrLanguagesScreenTest {
             Thread.sleep(200)
             ShadowLooper.idleMainLooper()
             onView(isRoot()).captureRoboImage("$FOLDER/05_screen_in_the_app.png")
+        }
+    }
+
+    /**
+     * MA20 of 21d (design M11 3, `.snack`): a language that could not be downloaded says it with
+     * "Try again" only, without the cross to close the message.
+     */
+    @Test
+    fun aLanguageNotDownloadedSaysItWithoutACross() {
+        val snackbar = SnackbarHostState()
+        val shown =
+            CoroutineScope(Dispatchers.Unconfined).launch {
+                snackbar.showDownloadFailed(context, "Afrikaans")
+            }
+        try {
+            val visuals = snackbar.currentSnackbarData!!.visuals
+            assertThat(visuals.message).isEqualTo("Afrikaans could not be downloaded")
+            assertThat(visuals.actionLabel).isEqualTo(context.getString(R.string.retry))
+            assertThat(visuals.withDismissAction).describedAs("a cross to close it").isFalse()
+        } finally {
+            shown.cancel()
         }
     }
 }

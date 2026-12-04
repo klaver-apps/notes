@@ -1,5 +1,7 @@
 package com.klaver.notes.presentation.view.note.document
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -53,6 +56,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -75,8 +79,11 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
 import com.klaver.commons.compose.components.ardoise.ArdoiseProgressIndicator
+import com.klaver.commons.compose.theme.ardoise.ArdoiseSizes
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.commons.compose.theme.ardoise.LocalReduceMotion
+import com.klaver.commons.helpers.ArdoiseColor
+import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.R
 import com.klaver.notes.data.document.ocr.TextReading
 import com.klaver.notes.shared.model.NotePage
@@ -344,7 +351,8 @@ private fun PagesBand(
     val orderNumbers = remember(order) { order.firstPageNumbers() }
     val total = pages.sumOf { it.pageCount.coerceAtLeast(1) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val pageWidth = min(maxWidth * 0.56f, 280.dp)
+        // As the design (M5 B: pages of 210 px in a phone of 306, MA14 of 21d)
+        val pageWidth = min(maxWidth * BAND_PAGE_SHARE, 280.dp)
         val pixels = with(LocalDensity.current) { pageWidth.roundToPx() }
         Column {
             LazyRow(
@@ -396,6 +404,9 @@ private fun PagesBand(
         }
     }
 }
+
+/** The share of the width of the editor taken by a page of its band (design M5 B). */
+private const val BAND_PAGE_SHARE = 210f / 306f
 
 @Composable
 private fun PagesCounter(shown: Int, total: Int, ink: DocumentInk, onAddPages: () -> Unit) {
@@ -464,10 +475,9 @@ internal fun PageSheet(
     images: PageImages? = null,
     pdfIndex: Int = 0,
 ) {
-    val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
-    BoxWithConstraints(
-        modifier.clip(shape).background(ink.well).border(1.dp, ink.line.copy(alpha = 0.5f), shape)
-    ) {
+    // A sheet of paper, square at its corners, its edge a hairline and a light shadow (design
+    // `.pg`: MA14 of 21d), not a card
+    BoxWithConstraints(modifier.paper().background(ink.well)) {
         val bitmap =
             if (page.kind == NotePageKind.IMAGE) rememberPageBitmap(image, maxSide)
             else rememberPdfPageBitmap(images, page, pdfIndex, maxSide)
@@ -494,6 +504,8 @@ internal fun PageSheet(
             )
         }
         if (page.kind == NotePageKind.PDF) {
+            val context = LocalContext.current
+            val badge = remember(context) { context.pdfBadgeColors() }
             // The narrow tiles of the band of the review (46 dp) take a smaller badge: the one of
             // the editor's wrapped on two lines over half of the tile (A13 of 21b)
             val narrow = maxWidth < NARROW_SHEET
@@ -503,19 +515,54 @@ internal fun PageSheet(
                     if (narrow) ArdoiseTheme.textStyles.caption.copy(fontSize = 9.sp)
                     else ArdoiseTheme.textStyles.caption,
                 fontWeight = FontWeight.Bold,
-                color = ArdoiseTheme.colors.onDanger,
+                color = Color(badge.second),
                 maxLines = 1,
                 softWrap = false,
                 modifier =
                     Modifier.align(Alignment.TopStart)
                         .padding(if (narrow) 3.dp else ArdoiseTheme.spacing.s2)
                         .clip(RoundedCornerShape(if (narrow) 3.dp else 4.dp))
-                        .background(ArdoiseTheme.colors.danger)
+                        .background(Color(badge.first))
                         .padding(horizontal = if (narrow) 3.dp else 6.dp, vertical = 1.dp),
             )
         }
     }
 }
+
+/**
+ * The colours of the badge "PDF" (its background, its words): the danger of the light theme and its
+ * ink, in both themes (design `.ptag`, `.pdfb`: red, white words; MA32 of 21d), as on the PC (MP5):
+ * the page under it is always light, the salmon of the dark theme was pale on it.
+ */
+fun Context.pdfBadgeColors(): Pair<Int, Int> {
+    val configuration =
+        Configuration(resources.configuration).apply {
+            uiMode =
+                (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    Configuration.UI_MODE_NIGHT_NO
+        }
+    val light = createConfigurationContext(configuration)
+    return light.getArdoiseColor(ArdoiseColor.DANGER) to
+        light.getArdoiseColor(ArdoiseColor.ON_DANGER)
+}
+
+/** The corners of a sheet of paper (design `.pg{border-radius:1px}`). */
+internal val PAPER_CORNER = 1.dp
+
+/** The shape of a sheet of paper. */
+internal val PaperShape = RoundedCornerShape(PAPER_CORNER)
+
+/**
+ * A sheet of paper (design `.pg{box-shadow:0 0 0 1px #0000001a,0 1px 3px #0000001f}`): a hairline
+ * around it and a light shadow under it, then clipped to its square corners.
+ */
+internal fun Modifier.paper(): Modifier =
+    this.shadow(PAPER_SHADOW, PaperShape, clip = false)
+        .border(ArdoiseSizes.line, PAPER_EDGE, PaperShape)
+        .clip(PaperShape)
+
+private val PAPER_SHADOW = 1.dp
+private val PAPER_EDGE = Color.Black.copy(alpha = 0.1f)
 
 /** Below this width, a sheet takes the small badge "PDF". */
 private val NARROW_SHEET = 72.dp
