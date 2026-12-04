@@ -2,19 +2,31 @@ package com.klaver.notes.presentation.activity.note
 
 import android.app.Application
 import android.content.ContextWrapper
+import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.klaver.commons.R as CommonsR
+import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.document.DocumentPages
@@ -34,6 +46,7 @@ import com.klaver.notes.presentation.view.main.DocumentSource
 import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
 import com.klaver.notes.presentation.view.note.document.scan.ScanCameraControl
 import com.klaver.notes.scancore.WHOLE_IMAGE
+import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PagePoint
@@ -67,6 +80,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -417,6 +431,175 @@ class DocumentReviewTest {
         assertThat(pages.map { it.original }).doesNotContainNull()
         val named = pages.flatMap { listOfNotNull(it.original!!.localName, it.processed) }
         assertThat(images.listFiles()!!.map { it.name }).containsExactlyInAnyOrderElementsOf(named)
+    }
+
+    /** A page scanned: its photo and the page made from it, among the images. */
+    private fun scanned(number: Int): NotePage {
+        File(images, "original$number.jpg").writeBytes(jpeg())
+        File(images, "processed$number.jpg").writeBytes(jpeg())
+        return NotePage(
+            id = "page$number".padEnd(32, '0'),
+            original = NoteFile("original$number.jpg", "IMG_$number.jpg", "image/jpeg"),
+            processed = "processed$number.jpg",
+        )
+    }
+
+    private fun descendants(view: View): Sequence<View> =
+        sequenceOf(view) +
+            if (view is ViewGroup)
+                (0 until view.childCount).asSequence().flatMap { descendants(view.getChildAt(it)) }
+            else emptySequence()
+
+    private fun SemanticsNode.all(): List<SemanticsNode> =
+        listOf(this) + children.flatMap { it.all() }
+
+    /**
+     * The nodes of the Compose views of the editor on screen (not hidden), laid out as they are now
+     * (Robolectric draws nothing: what changed in a view would be laid out at its next drawing).
+     */
+    private val EditDocumentActivity.nodesShown: List<SemanticsNode>
+        get() =
+            descendants(window.decorView)
+                .filter { it.isShown }
+                .filterIsInstance<ViewRootForTest>()
+                // Drawn: a Compose view lays out what changed in it when it draws
+                .onEach { it.view.draw(Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))) }
+                .flatMap { it.semanticsOwner.unmergedRootSemanticsNode.all() }
+                .toList()
+
+    /** The pages of the page opened, one after the other (a pager). */
+    private val EditDocumentActivity.viewerPager: SemanticsNode?
+        get() = nodesShown.lastOrNull { it.config.getOrNull(SemanticsActions.PageRight) != null }
+
+    private fun SemanticsNode.says(text: String): Boolean =
+        config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
+            config.getOrNull(SemanticsProperties.ContentDescription)?.contains(text) == true
+
+    private val EditDocumentActivity.textsShown: List<String>
+        get() = nodesShown.flatMap { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        }
+
+    /** Touches what can be touched on screen and says [text] (in itself or in its children). */
+    private fun EditDocumentActivity.touch(text: String) {
+        fun SemanticsNode.shows(): Boolean = says(text) || children.any { it.shows() }
+        val node =
+            nodesShown.lastOrNull { node ->
+                node.config.getOrNull(SemanticsActions.OnClick) != null && node.shows()
+            } ?: throw AssertionError("nothing to touch says \"$text\" among $textsShown")
+        node.config[SemanticsActions.OnClick].action!!.invoke()
+    }
+
+    /**
+     * A23 of 21b (asked by the user): a page opened has "Edit" in the place of its tools; "Edit"
+     * opens the review of the pages on it, whose tools work the page; leaving the review goes back
+     * to the page opened, on the page the review showed last; to the editor when the page edited
+     * was deleted.
+     */
+    @Test
+    fun editOfAPageOpenedOpensTheReviewOnItThenComesBack() {
+        val pages = listOf(scanned(1), scanned(2), scanned(3))
+        val id = runBlocking {
+            DocumentPages(appContext, database)
+                .create(
+                    createBaseNote(type = Type.DOCUMENT, title = "Bail de l’appartement")
+                        .copy(pages = pages)
+                )
+        }
+        val intent =
+            Intent(context, EditDocumentActivity::class.java)
+                .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
+        val edit = context.getString(CommonsR.string.edit)
+        val left = context.getString(R.string.rotate_left)
+        ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+            until(scenario) { it.noteModel.shownPages.value.size == 3 }
+            // The page opened: the page and "Edit", no tool
+            scenario.onActivity { it.openPage(pages[1].id) }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.textsShown)
+                    .contains(context.getString(R.string.page_of, 2, 3), edit)
+                    .doesNotContain(left)
+                activity.touch(edit)
+            }
+            idle()
+            // "Edit": the review, on that page, with its tools
+            scenario.onActivity { activity ->
+                assertThat(activity.reviewStart.value).isEqualTo(pages[1].id)
+                assertThat(activity.textsShown)
+                    .contains(context.getString(R.string.page_position, 2, 3), left)
+                activity.touch(context.getString(R.string.rotate_right))
+            }
+            until(scenario) { stored(id)[1].settings?.rotation == 90 }
+            // "Done": back to the page opened, the same page
+            scenario.onActivity { it.touch(context.getString(R.string.scan_done)) }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.reviewStart.value).isNull()
+                assertThat(activity.openedPage.value).isEqualTo(pages[1].id)
+                assertThat(activity.textsShown)
+                    .contains(context.getString(R.string.page_of, 2, 3), edit)
+                    .doesNotContain(left)
+            }
+
+            // Another page chosen in the band of the review: the page opened follows
+            scenario.onActivity { it.touch(edit) }
+            idle()
+            scenario.onActivity { it.touch(context.getString(R.string.page_number, 1)) }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.textsShown)
+                    .contains(context.getString(R.string.page_position, 1, 3))
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.reviewStart.value).isNull()
+                assertThat(activity.openedPage.value).isEqualTo(pages[0].id)
+                assertThat(activity.textsShown).contains(context.getString(R.string.page_of, 1, 3))
+            }
+            // Swiped to the next page, then "Edit"; back from the review on the page it was opened
+            // on: it shows that page again
+            scenario.onActivity { activity ->
+                activity.viewerPager!!.config[SemanticsActions.PageRight].action!!.invoke()
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.textsShown).contains(context.getString(R.string.page_of, 2, 3))
+                activity.touch(edit)
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.reviewStart.value).isEqualTo(pages[1].id)
+                activity.touch(context.getString(R.string.page_number, 1))
+            }
+            idle()
+            scenario.onActivity { it.touch(context.getString(R.string.scan_done)) }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.openedPage.value).isEqualTo(pages[0].id)
+                assertThat(activity.textsShown)
+                    .contains(context.getString(R.string.page_of, 1, 3))
+                    .doesNotContain(context.getString(R.string.page_of, 2, 3))
+            }
+
+            // The page edited deleted in the review: "Done" goes back to the editor
+            scenario.onActivity { it.touch(edit) }
+            idle()
+            scenario.onActivity { it.touch(context.getString(CommonsR.string.delete)) }
+            idle()
+            (ShadowDialog.getLatestDialog() as AlertDialog)
+                .getButton(DialogInterface.BUTTON_POSITIVE)
+                .performClick()
+            until(scenario) { it.noteModel.shownPages.value.size == 2 }
+            scenario.onActivity { it.touch(context.getString(R.string.scan_done)) }
+            idle()
+            scenario.onActivity { activity ->
+                assertThat(activity.reviewStart.value).isNull()
+                assertThat(activity.openedPage.value).isNull()
+            }
+        }
+        assertThat(stored(id).map { it.id }).containsExactly(pages[1].id, pages[2].id)
     }
 
     @Test

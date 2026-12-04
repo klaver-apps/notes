@@ -73,13 +73,16 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 /**
  * The review of the pages at the end of a scan (design M4 A, sous-étape 11 of
  * `feat/document-scanning`): the page chosen in large, "2 / 3" above it, its tools under it (left,
- * right, crop, colour, delete: [PageTools], those of the page opened in the editor, Q3), the band
- * of all the pages of the document (touch to choose, touch and hold then drag to change the order,
- * "+" to add pages), "Scan again" and "Done". The pages are in the document already (Q1): "Done"
- * only closes the review, on the document.
+ * right, crop, colour, delete: [PageTools]; a page opened in the editor has "Edit" to reach them),
+ * the band of all the pages of the document (touch to choose, touch and hold then drag to change
+ * the order, "+" to add pages), "Scan again" and "Done". The pages are in the document already
+ * (Q1): "Done" only closes the review, on the document.
  *
- * @param startPageId the page shown first: the first one of the scan
+ * It opens too from "Edit" of a page opened in the editor, on that page (A23 of 21b).
+ *
+ * @param startPageId the page shown first: the first one of the scan, or the page opened
  * @param colorModesShown the choice of the colour mode open at first (images of the tests)
+ * @param onPageShown the page shown in large, each time it changes
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,12 +98,14 @@ fun ScanReview(
     onScanAgain: () -> Unit,
     onDone: () -> Unit,
     colorModesShown: Boolean = false,
+    onPageShown: (pageId: String) -> Unit = {},
 ) {
     if (pages.isEmpty()) return
     val start = pages.indexOfFirst { it.id == startPageId }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { pages.size }
     val scope = rememberCoroutineScope()
     val current = pages[pager.currentPage.coerceIn(0, pages.size - 1)]
+    LaunchedEffect(current.id) { onPageShown(current.id) }
     val numbers = remember(pages) { pages.firstPageNumbers() }
     val total = pages.sumOf { it.pageCount.coerceAtLeast(1) }
     val number = numbers[pages.indexOf(current)]
