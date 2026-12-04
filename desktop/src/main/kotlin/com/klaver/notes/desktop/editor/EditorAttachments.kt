@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -111,6 +112,8 @@ import com.klaver.notes.desktop.resources.unknown_error
 import com.klaver.notes.shared.model.NoteAudio
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.sync.AttachmentKind
+import java.awt.dnd.DnDConstants
+import java.awt.dnd.DropTargetDropEvent
 import java.io.File
 import java.io.IOException
 import java.net.URI
@@ -874,32 +877,59 @@ internal fun AttachmentDialogs(controller: AttachmentsController, onClosed: () -
 /**
  * Takes files dragged from the desktop (a file manager): images to the images, the rest to the
  * files. [onHover] says when files are over the note.
+ *
+ * The target is the same object for as long as the note is shown: Compose keeps for the whole drag
+ * the targets that said they take the files when it started, and a target made again by a
+ * recomposition (the note shown under the files, [onHover]) would be a new node no one asked, the
+ * window then refusing the files (P6 of 21c, `feat/document-scanning`).
  */
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
-internal fun Modifier.fileDropTarget(
-    enabled: Boolean,
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun rememberFileDropTarget(
     onHover: (Boolean) -> Unit,
     onDrop: (List<File>) -> Unit,
-): Modifier {
-    if (!enabled) return this
-    return dragAndDropTarget(
-        shouldStartDragAndDrop = { event -> event.dragData() is DragData.FilesList },
-        target =
-            object : DragAndDropTarget {
-                override fun onEntered(event: DragAndDropEvent) = onHover(true)
+): DragAndDropTarget {
+    val hover by rememberUpdatedState(onHover)
+    val drop by rememberUpdatedState(onDrop)
+    return remember {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) = hover(true)
 
-                override fun onExited(event: DragAndDropEvent) = onHover(false)
+            override fun onExited(event: DragAndDropEvent) = hover(false)
 
-                override fun onEnded(event: DragAndDropEvent) = onHover(false)
+            override fun onEnded(event: DragAndDropEvent) = hover(false)
 
-                override fun onDrop(event: DragAndDropEvent): Boolean {
-                    onHover(false)
-                    val data = event.dragData() as? DragData.FilesList ?: return false
-                    onDrop(droppedFiles(data.readFiles()))
-                    return true
-                }
-            },
-    )
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                hover(false)
+                val data = event.dragData() as? DragData.FilesList ?: return false
+                event.acceptAsCopy()
+                drop(droppedFiles(data.readFiles()))
+                return true
+            }
+        }
+    }
+}
+
+/** Files dragged from the desktop go to [target] ([rememberFileDropTarget]) when [enabled]. */
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
+internal fun Modifier.fileDropTarget(enabled: Boolean, target: DragAndDropTarget): Modifier =
+    if (!enabled) this
+    else
+        dragAndDropTarget(
+            shouldStartDragAndDrop = { event -> event.dragData() is DragData.FilesList },
+            target = target,
+        )
+
+/**
+ * Answers a drop as a copy when the source allows it: the files stay where they are (the app keeps
+ * its own copy), whatever the file manager asked (Dolphin asks "move" in an X11 session).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun DragAndDropEvent.acceptAsCopy() {
+    val drop = nativeEvent as? DropTargetDropEvent ?: return
+    if (drop.sourceActions and DnDConstants.ACTION_COPY != 0) {
+        drop.acceptDrop(DnDConstants.ACTION_COPY)
+    }
 }
 
 /** The files of the addresses dropped (`file:` addresses only). */

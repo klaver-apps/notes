@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import com.klaver.notes.desktop.AppShortcuts
 import com.klaver.notes.desktop.NotesWindow
+import com.klaver.notes.desktop.UiScale
 import com.klaver.notes.desktop.attachments.FileOpener
 import com.klaver.notes.desktop.attachments.FilePicker
 import com.klaver.notes.desktop.attachments.LocalFileOpener
@@ -62,6 +63,8 @@ internal fun ComposeUiTest.showMainWindow(
     fileOpener: FileOpener = NoFileOpener,
     /** The clipboard (a fake, never the one of the session); `null`: the window's own. */
     clipboard: Clipboard? = null,
+    /** The scale of the desktop the window applies to its content (`UiScale`, as `Main.kt`). */
+    uiScale: Float = 1f,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
@@ -96,8 +99,10 @@ internal fun ComposeUiTest.showMainWindow(
                     dataDir = dataDir,
                 )
             }
-            if (clipboard == null) window()
-            else CompositionLocalProvider(LocalClipboard provides clipboard) { window() }
+            UiScale(uiScale) {
+                if (clipboard == null) window()
+                else CompositionLocalProvider(LocalClipboard provides clipboard) { window() }
+            }
         }
     }
     waitUntil(timeoutMillis = TIMEOUT) { model.notes.value != null }
