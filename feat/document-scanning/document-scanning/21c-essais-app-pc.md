@@ -179,11 +179,38 @@ a un, sinon `[~]`. Résultat des tests lancés : 14 classes (93 tests) vertes, `
 - [p] 106 : attend le Pixel 7.
 - [p] 107 : attend le Pixel 7.
 
+Tour 2 (non-régression, après les corrections 1 et 2). Méthode : app réelle sur un dossier d'essai neuf (`--trial --sample-data
+--no-sync --no-discovery`, `settings.json` du dossier pour l'écran et la vue, `--theme`, `--open-note`, `--capture`), commandes
+`--control`, images Roborazzi lues une à une face à la maquette, tests. Fenêtre réelle capturée, clair et sombre : colonne en
+grille et en liste (documents du jeu d'exemple et un document vide), onglet en lecture (« Bail de l'appartement », « Contrat
+d'assurance », document vide), réglages. Le mode édition, le retravail, le dialogue d'export et la fenêtre étroite ne se capturent
+pas sur la fenêtre réelle (aucun pilotage) : images Roborazzi et tests. `:desktop:verifyRoborazziJvm` : 1 191 tests sur 1 192 verts
+dans la suite complète ; le seul échec, `MainScreenScreenshotTest.selectionLight` (« libpng error: PNG input buffer is incomplete »,
+un fichier lu pendant qu'un autre processus l'écrivait), est vert relancé avec les classes des documents et des réglages (aucun
+écart d'image, les icônes de pivotement des alias d'Android non committés (MA8) n'échouent nulle part). 60 tests des documents
+(`DocumentMockupTest`, `DocumentCardsMockupTest`, `DocumentGesturesTest`, `DocumentViewerScreenTest`, `DocumentsModelTest`,
+`DocumentTabTest`, `DocumentButtonColorsTest`) relancés seuls : verts.
+
+- [x] 62, 63 (sauf documents du téléphone), 64, 70, 83 : de nouveau vus sur la fenêtre réelle, clair et sombre ; rien de changé hors
+  ce que la correction 2 voulait (badges, étiquette « PDF » grise de la ligne, numéro de page, « Texte reconnu » au pied du panneau,
+  « 2 pages · modifié à … » en minuscule, document vide sans panneau).
+- [x] 79, 80, 82 : `document pdf` du bail en Low 89 520 o, Balanced 100 904 o, High 100 986 o (identique au tour 1) ; PDF du contrat
+  4 pages A4 titré, « Exclusions » cherchable ; `document export MD` : `.md` + `.pdf` ; `data search garantie` trouve le bail ;
+  `document rework … right color=bw frame=detect` : rotation 90, N&B, « texte à refaire », puis `left color=auto frame=whole` :
+  rotation 0.
+- [x] 71 à 77, 84 à 96 (gestes, mode édition, barre, retravail, ordre) : `DocumentGesturesTest` (16), `DocumentViewerScreenTest` (9),
+  `DocumentMockupTest` (12) verts après la correction 2 ; mode édition et retravail relus sur les images (barre entière avec ⋮,
+  « Terminé » en accent, texte en encre, zone de texte repliable, retravail à deux colonnes). Un seul nouvel écart : P3 (taille des
+  boutons de la barre du retravail).
+- [x] 81 : réglages réels (clair et sombre) : section « DOCUMENTS » (sélecteur à droite du titre, « Ask for the quality at each
+  export » activé).
+- [p] 97 à 107 : toujours en attente du Pixel 7 (occupé par l'agent des corrections Android).
+
 ## Anomalies
 
 <!-- « P1 · point 66 · importante · ouverte : titre », puis les détails -->
 
-P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · corrigée (`47fc5587`) : en mode édition d'un document, le menu ⋮ n'est pas visible à la taille par défaut de la fenêtre (1280 × 680)
+P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · vérifiée (corrigée `47fc5587`) : en mode édition d'un document, le menu ⋮ n'est pas visible à la taille par défaut de la fenêtre (1280 × 680)
 
 - **Étapes** : ouvrir un document (menu Documents ou carte), toucher le crayon « Edit pages » (la fenêtre a la taille par défaut,
   `WINDOW_WIDTH` 1280 dp, trois colonnes : menu, colonne, éditeur ≈ 628 dp).
@@ -199,6 +226,7 @@ P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · corrigée (`47fc558
 - **Piste** : `DocumentViewer.kt`, `EditBar` : passer en `compact` (« Add pages… » en icône seule) sous une largeur d'éditeur, ou
   réduire les espacements des outils de page, puis une image Roborazzi à 1280 px avec le ⋮ visible.
 
+- **Vérifiée** (tour d'essai 2, 2026-12-04) : `DocumentViewer_edit_tools_light` (⋮ entier à x = 1252, « Terminé » en accent, « Ajouter des pages… » en encre, petits boutons de 32 dp), `_narrow_edit_light` (⋮ présent), `_edit_dark` ; `DocumentViewerScreenTest` (9) vert, dont `theMenuIsInTheBarOfTheEditionModeAtTheDefaultSize`.
 - **Correction** (tour de correction 1, `47fc5587`) : comme la maquette (`ebar`, `.dbtn.s`), « Ajouter des pages… » et
   « Terminé » sont de petits boutons (nouvelle taille `ArdoiseButtonSize.Small` du PC : control-sm, texte subtext sur une ligne),
   sans trait après les outils de la page ; dans un onglet plus étroit encore, « Ajouter des pages… » cède la place (« Ajou… »),
@@ -209,7 +237,7 @@ P1 · points 75, 84, 79 (menu ⋮ en édition) · mineure · corrigée (`47fc558
   0 dp) ; le trait retiré n'est que la maquette (aucun test ne le demande). Images du mode édition réenregistrées
   (`DocumentViewer_edit_*`, `_edit_tools_light`, `_delete_pdf_light`, `_narrow_edit_light`).
 
-P2 · point 67 (messages de l'import) · mineure · corrigée (`cf1d7879`) : de deux messages d'un import, le premier est remplacé
+P2 · point 67 (messages de l'import) · mineure · vérifiée (corrigée `cf1d7879`) : de deux messages d'un import, le premier est remplacé
 aussitôt par le second
 
 - **Trouvée par** le test ajouté pour le point 67 (`DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers`).
@@ -223,6 +251,35 @@ aussitôt par le second
   1 fichier n'a pas pu être importé · 1 fichier laissé de côté : un document prend des images et des PDF ». Tests rouges avant,
   verts après : `DocumentsModelTest.aDropWithAFileLeftOutSaysThePagesAddedAndTheFileLeftOutTogether`,
   `filesThatCantBeImportedAreSaid` (mis à jour), et le test de la fenêtre ci-dessus (attendait en vain le premier message).
+- **Vérifiée** (tour d'essai 2, 2026-12-04) : `DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers` et `DocumentsModelTest` (13) verts : un seul message, les trois parties jointes par « · » (le test échouait avant la correction 1, vu au tour de correction 1).
+
+P3 · points 89, 93 (barre du retravail) · mineure · ouverte : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
+
+- **Étapes** : ouvrir un document, crayon « Modifier les pages », choisir une page, « Retravailler la page… » (Entrée) ; barre du haut
+  (`DocumentViewer_rework_light.png`, `…_rework_dark.png`).
+- **Attendu** (maquette `reworkBar`, `light-p3-v0-f0.png`) : « Annuler » (`.dbtn.t.s`, texte encre) et « Appliquer » (`.dbtn.f.s`, plein
+  accent, icône ✓) en **petits boutons de 32 px**, comme « Ajouter des pages… » et « Terminé » de la barre du mode édition.
+- **Observé** : `ReworkBar` (`PageReworkView.kt`) met `compact = true` mais pas `size = ArdoiseButtonSize.Small` : « Appliquer » mesure
+  40 dp de haut (y = 47 à 87 sur l'image), plus haut et plus large que « Terminé » juste avant (32 dp) ; les boutons du panneau de droite
+  du même écran ont la petite taille.
+- **Gravité** : mineure (écart de maquette, même cause que P1). Aussi noté dans `21d-ecarts-pc.md` (MP23).
+- **Piste** : `size = ArdoiseButtonSize.Small` sur les deux boutons, un test de hauteur dans `DocumentMockupTest`, images du retravail
+  réenregistrées (`DocumentViewer_rework_*`).
+
+P4 · points 63, 70 (ligne de la liste) · mineure · ouverte : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
+
+- **Étapes** : colonne Documents en mode liste, thème clair, document dont la page 1 est un PDF (« Contrat d'assurance » du jeu
+  d'exemple) ; fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}`
+  (`<scratchpad>/21c-tour2/list-light.png`).
+- **Attendu** : la miniature se détache de la ligne comme dans la maquette (`.pg` : filet de 1 px `#0000001a` et ombre légère autour de
+  chaque page, `light-p1-v0-f1.png`).
+- **Observé** : la page blanche du PDF (255, 255, 255) est posée sur la carte blanche (255, 255, 255) sans aucun bord : on ne voit que
+  les petites lignes du texte, flottantes à gauche du titre (relevé au pixel : aucun pixel différent de 255 sur le bord). En sombre
+  (`list-dark.png`) la même miniature est nette. Les pages scannées (papier `#fbfbf8`) se voient à peine. Même effet, moins gênant,
+  sur la carte de la grille (la page se fond dans le haut de la carte).
+- **Gravité** : mineure (le titre et le nombre de pages disent déjà ce qu'est la ligne).
+- **Piste** : un filet de 1 px (`lineStrong` ou `surfaceEdge` du thème) autour de la miniature de la ligne et du bandeau de la
+  carte, ou une ombre légère comme celle des pages du lecteur ; image Roborazzi de la liste en clair.
 
 Autres écarts relevés, **pas des anomalies** : `document rework` (commande d'essai) répond `ok` / `GONE` sur une page de PDF au lieu de la
 refuser (l'interface grise ces outils) ; un document sans page exporté seul en TXT répond `pdfsMissing: 1` sans PDF (message de
@@ -283,6 +340,16 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 - Documentation : `docs/agent/documents-scan.md` (cartes, lecture, édition, export, retravail, paramètres, tests),
   `docs/agent/desktop-regles.md` (Ardoise : thème fixé, boutons en encre, dialogue, champ en lecture seule).
 
+### Tour d'essai 2 (`sonnet` / `high`, 2026-12-04, vers 1 h 45 à 2 h 30)
+
+P1 et P2 `corrigées` revérifiées : `vérifiées`. Les 16 écarts `corrigé` de `21d-ecarts-pc.md` (MP1 à MP15, MP22) revérifiés contre la
+maquette (images Roborazzi des clair et sombre, fenêtre réelle, tests) : tous `vérifié`. Passage de non-régression (colonne grille et
+liste, lecture, édition, fenêtre étroite, retravail, export, document vide, réglages ; clair et sombre) : deux anomalies mineures
+nouvelles, P3 (taille des boutons de la barre du retravail, aussi MP23) et P4 (miniature blanche sans bord en clair). Points 97 à 107
+toujours `[p]`. `verifyRoborazziJvm` vert (une image tombée une fois dans la suite complète, verte relancée : lecture d'un PNG en
+cours d'écriture). Dossiers d'essai, copies et fichiers exportés effacés, aucune app laissée lancée, port 47231 libre. Captures du
+tour : `<scratchpad>/21c-tour2/`.
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -326,9 +393,21 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 
 ## Ce qui reste à l'utilisateur
 
-(Provisoire, après le tour de correction 2.) `[u]` : 65 (sélecteur réel), 68 (glisser depuis Dolphin, badge à l'échelle 1,15),
-69, 78 (Okular, PDF cherchable, fichier effacé à l'arrêt). `[~]` : 63 (documents du téléphone). À l'œil sur l'écran : la barre
-du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le défilement rapide (85).
-Points 97 à 107 : après le tour avec le Pixel 7. Jugement du design : à faire à la fin, avec les corrections des écarts à la
-maquette (21d, tour de correction 2 : cartes, ligne de la liste, visionneuse, retravail, dialogue d'export, paramètres) et
-les questions MP16, MP18 à MP21 de `21d-ecarts-pc.md`.
+(À jour après le tour d'essai 2, prêt pour `tests-manuels.md`.)
+
+- `[u]` (geste ou outil du système qu'un agent n'a pas le droit d'utiliser) : 65 (le vrai sélecteur de fichiers), 68 (glisser
+  depuis Dolphin, badge « N files » à l'échelle 1,15), 69 (dépôt de fichiers sur une note), 78 (Okular : PDF cherchable, fichier
+  effacé à l'arrêt).
+- `[~]` : 63 (les documents du téléphone dans la colonne : après le tour du Pixel 7).
+- Points 97 à 107 (les deux appareils) : après un tour avec le Pixel 7 libre ; le point 104 (notes masquées de la fenêtre réelle)
+  demande le mot de passe de la session.
+- À l'œil, sur son écran : la barre du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le
+  défilement rapide d'un PDF de 60 pages (85), la fenêtre étroite réelle.
+- Anomalies encore `ouvertes` (mineures, pas bloquantes) : P3 (boutons de la barre du retravail à 40 dp au lieu de 32), P4
+  (miniature blanche sans bord en thème clair) ; à confier à un tour de correction de 21c.
+- Jugement du design, à faire avec les écarts à la maquette corrigés (21d : cartes, ligne de la liste, visionneuse, retravail,
+  dialogue d'export, paramètres, vérifiés) et les questions de `21d-ecarts-pc.md` : MP16 (bandeau « Mettez à jour »), MP18 (épingle
+  d'un document), MP19 (menu replié), MP20 (notes masquées : segments et « Verrouiller »), MP21 (liste de 640 dp ou pleine largeur).
+- Choix à confirmer (voir « Choix à vérifier avec l'utilisateur en fin d'étape ») : taille `Small` des boutons, un seul message
+  d'import, titre d'un import d'après le premier fichier, et les sept choix de 21d (document vide, dialogue d'export, numéro des
+  pages, zone de texte repliée, badge du nombre de pages, sélecteur de qualité).
