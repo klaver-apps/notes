@@ -206,6 +206,19 @@ un fichier lu pendant qu'un autre processus l'écrivait), est vert relancé avec
   export » activé).
 - [p] 97 à 107 : toujours en attente du Pixel 7 (occupé par l'agent des corrections Android).
 
+Tour 3 (non-régression, après la correction 3). Méthode : app réelle sur un dossier d'essai neuf (`--trial --sample-data --no-sync
+--no-discovery`, `settings.json` du dossier pour la vue, `--theme`, `--open-note`, `--capture`) : colonne en liste et en grille, onglet en
+lecture (« Bail de l'appartement » et « Contrat d'assurance »), clair et sombre (8 captures, `<scratchpad>/21c-tour3/`) ; mode édition et retravail :
+images Roborazzi lues (`DocumentViewer_edit_tools_light`, `_edit_dark`, `_rework_light/dark`, `_read_dark`, `Documents_list_light`) ; tests :
+`:desktop:cleanTest :desktop:verifyRoborazziJvm --tests '*Document*'` = 173 tests, 0 échec (dont `DocumentGesturesTest`, `DocumentMockupTest`,
+`DocumentCardsMockupTest`, `DocumentViewerScreenTest`, `DocumentViewerScreenshotTest`, `DocumentsScreenshotTest`).
+
+- [x] 62, 63 (sauf documents du téléphone), 64, 70, 83 : colonne et lecture de nouveau vues sur la fenêtre réelle, clair et sombre ;
+  rien de changé hors le filet de la miniature de la ligne (P4).
+- [x] 71 à 77, 84 à 96 (gestes, mode édition, barre, retravail, ordre) : tests des documents verts ; images de la barre du mode édition
+  et du retravail relues : « Appliquer » et « Terminé » à 32 px, « Annuler » et « Ajouter des pages… » en encre, rien de coupé.
+- [p] 97 à 107 : toujours en attente du Pixel 7 (hors de ce tour).
+
 ## Anomalies
 
 <!-- « P1 · point 66 · importante · ouverte : titre », puis les détails -->
@@ -253,7 +266,7 @@ aussitôt par le second
   `filesThatCantBeImportedAreSaid` (mis à jour), et le test de la fenêtre ci-dessus (attendait en vain le premier message).
 - **Vérifiée** (tour d'essai 2, 2026-12-04) : `DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers` et `DocumentsModelTest` (13) verts : un seul message, les trois parties jointes par « · » (le test échouait avant la correction 1, vu au tour de correction 1).
 
-P3 · points 89, 93 (barre du retravail) · mineure · corrigée (`16f154de`) : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
+P3 · points 89, 93 (barre du retravail) · mineure · vérifiée (corrigée `16f154de`) : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
 
 - **Étapes** : ouvrir un document, crayon « Modifier les pages », choisir une page, « Retravailler la page… » (Entrée) ; barre du haut
   (`DocumentViewer_rework_light.png`, `…_rework_dark.png`).
@@ -269,8 +282,9 @@ P3 · points 89, 93 (barre du retravail) · mineure · corrigée (`16f154de`) : 
   (32 dp, texte subtext, comme « Terminé ») au lieu de `compact = true`. Test rouge avant (« height of « Annuler »: 40.0.dp instead
   of 32.0.dp »), vert après : `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` (les deux boutons). Images réenregistrées :
   `DocumentViewer_rework_light`, `_rework_dark`, `_rework_loupe_light`.
+- **Vérifiée** (tour d'essai 3, 2026-12-04) : `DocumentViewer_rework_light/dark` mesurées au pixel : « Appliquer » de y = 51 à 82, soit 32 px, comme « Terminé » de `DocumentViewer_edit_tools_light` ; « Annuler » en texte encre à côté ; `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` vert.
 
-P4 · points 63, 70 (ligne de la liste) · mineure · corrigée (`16f154de`) : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
+P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `16f154de`) : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
 
 - **Étapes** : colonne Documents en mode liste, thème clair, document dont la page 1 est un PDF (« Contrat d'assurance » du jeu
   d'exemple) ; fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}`
@@ -291,6 +305,7 @@ P4 · points 63, 70 (ligne de la liste) · mineure · corrigée (`16f154de`) : l
   d'assurance », image chargée, différent du fond de la carte). Images réenregistrées : `Documents_list_light` et `_list_dark`
   (en sombre, le filet gris ne fait qu'un liseré autour de la page blanche). Le bandeau de la carte de la grille n'est pas
   touché (la page s'y fond dans le haut de la carte, moins gênant, hors de l'anomalie).
+- **Vérifiée** (tour d'essai 3, 2026-12-04) : fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}` (`<scratchpad>/21c-tour3/list-light.png`) : la page du « Contrat d'assurance » a un filet gris (220, 220, 226) de 1 dp sur ses bords, là où le tour 2 relevait 255 partout ; en sombre (`list-dark.png`) la page blanche reste nette ; `Documents_list_light/dark` (Roborazzi) idem ; `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` vert.
 
 Autres écarts relevés, **pas des anomalies** : `document rework` (commande d'essai) répond `ok` / `GONE` sur une page de PDF au lieu de la
 refuser (l'interface grise ces outils) ; un document sans page exporté seul en TXT répond `pdfsMissing: 1` sans PDF (message de
@@ -376,6 +391,18 @@ tour : `<scratchpad>/21c-tour2/`.
 - Documentation : `docs/agent/documents-scan.md` (ligne de la liste, barre du retravail, tests), commitée seule depuis l'index
   (les changements de l'autre session dans ce fichier restent hors du commit).
 
+### Tour d'essai 3 (`sonnet` / `high`, 2026-12-04, vers 2 h)
+
+P3 et P4 `corrigées` revérifiées : `vérifiées` ; MP23 de `21d-ecarts-pc.md` : `vérifié`. Passage de non-régression (liste et grille des
+documents, visionneuse en lecture et en édition, retravail, clair et sombre ; fenêtre réelle et images Roborazzi) : **aucune anomalie
+nouvelle**. Aucune anomalie `ouverte`. Points 97 à 107 toujours `[p]`. Tests : 173 tests des documents verts, `verifyRoborazziJvm`
+(`--tests '*Document*'`) vert (une ligne « libpng error: PNG input buffer is incomplete » sur la sortie d'erreur, sans échec : le
+même fichier lu pendant qu'un autre processus l'écrit, comme aux tours précédents). Dossier d'essai et journal effacés, aucune app
+laissée lancée, port 47231 libre. Captures : `<scratchpad>/21c-tour3/`.
+
+**La boucle du PC a convergé** (hors points 97 à 107, qui attendent le Pixel 7) : trois tours d'essai, trois tours de correction ;
+le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vérifiées`.
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -419,7 +446,7 @@ tour : `<scratchpad>/21c-tour2/`.
 
 ## Ce qui reste à l'utilisateur
 
-(À jour après le tour de correction 3, prêt pour `tests-manuels.md`.)
+(À jour après le tour d'essai 3 : la boucle du PC a convergé, prêt pour `tests-manuels.md`.)
 
 - `[u]` (geste ou outil du système qu'un agent n'a pas le droit d'utiliser) : 65 (le vrai sélecteur de fichiers), 68 (glisser
   depuis Dolphin, badge « N files » à l'échelle 1,15), 69 (dépôt de fichiers sur une note), 78 (Okular : PDF cherchable, fichier
@@ -429,8 +456,8 @@ tour : `<scratchpad>/21c-tour2/`.
   demande le mot de passe de la session.
 - À l'œil, sur son écran : la barre du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le
   défilement rapide d'un PDF de 60 pages (85), la fenêtre étroite réelle.
-- Anomalies `corrigées` au tour de correction 3 (`16f154de`), à revérifier par un tour d'essai : P3 (boutons de la barre du
-  retravail à 32 dp), P4 (filet autour de la miniature d'une ligne).
+- Anomalies : P1 à P4 `vérifiées` (P3 : boutons de la barre du retravail à 32 dp ; P4 : filet autour de la miniature d'une ligne,
+  vu sur la fenêtre réelle) ; aucune `ouverte`.
 - Jugement du design, à faire avec les écarts à la maquette corrigés (21d : cartes, ligne de la liste, visionneuse, retravail,
   dialogue d'export, paramètres, vérifiés) et les questions de `21d-ecarts-pc.md` : MP16 (bandeau « Mettez à jour »), MP18 (épingle
   d'un document), MP19 (menu replié), MP20 (notes masquées : segments et « Verrouiller »), MP21 (liste de 640 dp ou pleine largeur).
