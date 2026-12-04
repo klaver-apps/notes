@@ -144,6 +144,18 @@ val ArdoiseSheetShape: Shape =
 val LocalArdoiseAccent = staticCompositionLocalOf { DefaultArdoiseAccent }
 
 /**
+ * Les couleurs du thème clair ([dark] `false`) ou sombre d'Ardoise quel que soit le thème affiché,
+ * avec l'accent de l'app : pour ce qui est dessiné sur une page de papier (toujours claire) ou sur
+ * une photo, que la maquette fixe dans les deux thèmes (badges d'une page, voile d'une photo).
+ */
+@Composable
+fun ardoisePalette(dark: Boolean): ArdoiseColors {
+    val accent = LocalArdoiseAccent.current
+    val highContrast = LocalArdoiseColors.current.isHighContrast
+    return remember(dark, highContrast, accent) { ardoiseColors(dark, highContrast, accent) }
+}
+
+/**
  * Le thème Ardoise : couleurs (clair, sombre, contraste élevé, accent), typographie Figtree, formes
  * et calques d'état. [darkTheme] suit par défaut le thème du système.
  */
