@@ -68,6 +68,7 @@ import com.klaver.notes.desktop.ardoise.DefaultArdoiseAccent
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.ardoise.ardoiseColors
 import com.klaver.notes.desktop.ardoise.ardoiseFocusRing
+import com.klaver.notes.desktop.ardoise.ardoisePalette
 import com.klaver.notes.desktop.data.NoteSortBy
 import com.klaver.notes.desktop.data.StoredNote
 import com.klaver.notes.desktop.editor.formatElapsed
@@ -434,9 +435,14 @@ private fun DocumentText(
     options: CardOptions,
     hasTitle: Boolean,
     ink: Color,
+    /** In a row (`.crow .cx`): smaller, and its own text grey too. */
+    row: Boolean = false,
 ) {
     val styles = ArdoiseTheme.textStyles
-    val bodySize = (options.textSize - BODY_SIZE_OFFSET).sp
+    val bodySize =
+        (options.textSize - if (row) META_SIZE_OFFSET else BODY_SIZE_OFFSET)
+            .coerceAtLeast(MIN_META_SIZE)
+            .sp
     val bodySnippet = searchSnippet(note.body, keyword)
     val pageSnippet = if (bodySnippet == null) searchSnippet(recognized, keyword) else null
     val ownText = note.body.isNotEmpty() && pageSnippet == null
@@ -457,7 +463,12 @@ private fun DocumentText(
                 lineHeight = styles.subtext.lineHeight * BODY_LINE_SPACING,
             ),
         // The text read from the pages, in grey (`ink_tertiary` of Android)
-        color = if (ownText || bodySnippet != null) ink else ink.copy(alpha = TERTIARY_ALPHA),
+        color =
+            when {
+                !ownText && bodySnippet == null -> ink.copy(alpha = TERTIARY_ALPHA)
+                row -> ink.copy(alpha = SECONDARY_ALPHA)
+                else -> ink
+            },
         maxLines = if (options.maxLines < 1) 1 else options.maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.testTag(if (ownText) DOCUMENT_TEXT_TAG else RECOGNIZED_TEXT_TAG),
@@ -470,6 +481,10 @@ const val RECOGNIZED_TEXT_TAG = "recognized-text"
 
 /** The first page of a document on its card (tests). */
 const val DOCUMENT_PAGE_TAG = "document-page"
+
+/** The badges of a document: its number of pages, "PDF" (tests). */
+const val DOCUMENT_PAGE_COUNT_TAG = "document-page-count"
+const val DOCUMENT_PDF_BADGE_TAG = "document-pdf-badge"
 
 /**
  * The top of the card of a document (design P1, carte A): the top of its first page, the number of
@@ -498,7 +513,10 @@ private fun DocumentPageImage(page: CardPage, thumbnails: Thumbnails, hidden: Bo
     CardThumb(thumbnails, name, hidden = hidden, ink, alignment = Alignment.TopCenter)
 }
 
-/** "3" pages, on the first page of a document, always light on dark, as the count of images. */
+/**
+ * "3" pages, on the first page of a document, light on dark (`.cnt` of the maquette, black at 64
+ * %): the scrim of the dark theme in both themes, readable on a white page (21d, MP4).
+ */
 @Composable
 private fun PageCountBadge(count: Int, modifier: Modifier) {
     val description = pluralStringResource(Res.plurals.pages_count, count, count)
@@ -506,7 +524,8 @@ private fun PageCountBadge(count: Int, modifier: Modifier) {
         modifier =
             modifier
                 .padding(ArdoiseDimens.space2)
-                .background(ArdoiseTheme.colors.scrim, ArdoiseShapes.small)
+                .testTag(DOCUMENT_PAGE_COUNT_TAG)
+                .background(ardoisePalette(dark = true).scrim, ArdoiseShapes.small)
                 .padding(horizontal = BADGE_PADDING_H, vertical = BADGE_PADDING_V)
                 .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
@@ -522,17 +541,23 @@ private fun PageCountBadge(count: Int, modifier: Modifier) {
     }
 }
 
-/** "PDF": the document holds an imported PDF (as `pdf_badge` of Android). */
+/**
+ * "PDF" on the first page of a document: it holds an imported PDF (as `pdf_badge` of Android). Red
+ * with white words in both themes (`.pdfb` of the maquette): the danger of the light theme, on a
+ * page that is always light (21d, MP5).
+ */
 @Composable
 private fun PdfBadge(modifier: Modifier = Modifier) {
     val description = stringResource(Res.string.document_holds_pdf)
+    val paper = ardoisePalette(dark = false)
     Text(
         text = stringResource(Res.string.document_pdf_badge),
         style = ArdoiseTheme.textStyles.caption.copy(fontWeight = FontWeight.Bold),
-        color = ArdoiseTheme.colors.onDanger,
+        color = paper.onDanger,
         modifier =
             modifier
-                .background(ArdoiseTheme.colors.danger, ArdoiseShapes.small)
+                .testTag(DOCUMENT_PDF_BADGE_TAG)
+                .background(paper.danger, ArdoiseShapes.small)
                 .padding(horizontal = BADGE_PADDING_H, vertical = PDF_BADGE_PADDING_V)
                 .semantics { contentDescription = description },
     )
@@ -556,6 +581,7 @@ private fun DocumentRow(
 ) {
     val styles = ArdoiseTheme.textStyles
     val secondary = ink.copy(alpha = SECONDARY_ALPHA)
+    val pdfDescription = stringResource(Res.string.document_holds_pdf)
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -587,7 +613,7 @@ private fun DocumentRow(
             if (note.title.isNotBlank()) {
                 Text(
                     text = highlighted(note.title, keyword),
-                    style = styles.bodyEmphasis,
+                    style = styles.label,
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -600,6 +626,7 @@ private fun DocumentRow(
                 CardOptions(maxLines = 1),
                 hasTitle = false,
                 ink,
+                row = true,
             )
             if (note.labels.isNotEmpty()) CardLabels(note, ink)
         }
@@ -614,7 +641,19 @@ private fun DocumentRow(
                 color = secondary,
                 maxLines = 1,
             )
-            if (note.hasPdf) PdfBadge()
+            if (note.hasPdf) {
+                // A grey tag in a row (`.crow .rm .tag`), the red badge is the card's
+                val own = tagColors(note, ink, secondary = true)
+                ArdoiseTag(
+                    stringResource(Res.string.document_pdf_badge),
+                    modifier =
+                        Modifier.testTag(DOCUMENT_PDF_BADGE_TAG).semantics {
+                            contentDescription = pdfDescription
+                        },
+                    containerColor = own?.container ?: ArdoiseTheme.colors.hover,
+                    contentColor = own?.content ?: ArdoiseTheme.colors.inkSecondary,
+                )
+            }
             if (note.reminders.isNotEmpty()) {
                 val next = ReminderTimes.nextOf(note.reminders, now)
                 val text = formatReminderDate(next ?: note.reminders.maxOf { it.dateTime })

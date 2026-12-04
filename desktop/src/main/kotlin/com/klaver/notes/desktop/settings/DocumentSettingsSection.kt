@@ -1,15 +1,16 @@
 package com.klaver.notes.desktop.settings
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseListDivider
 import com.klaver.notes.desktop.ardoise.ArdoiseListGroup
 import com.klaver.notes.desktop.ardoise.ArdoiseListRow
+import com.klaver.notes.desktop.ardoise.ArdoiseRowTrailing
 import com.klaver.notes.desktop.ardoise.ArdoiseSegmentedControl
 import com.klaver.notes.desktop.ardoise.ArdoiseSwitchRow
 import com.klaver.notes.desktop.editor.document.qualityLabel
@@ -50,22 +51,26 @@ object DocumentSettingsSection : SettingsSection {
                 .collectAsState(settings[DocumentSettings.AskQuality])
         ArdoiseListGroup(header = stringResource(Res.string.documents)) {
             val label = stringResource(Res.string.default_export_quality)
+            // The segments at the right of the title, on its line (`setRow` of P5 C, 21d MP22)
             ArdoiseListRow(
                 title = label,
                 subtitle = stringResource(Res.string.desktop_default_export_quality_summary),
-                below = {
-                    ArdoiseSegmentedControl(
-                        options = ScanQuality.entries.map { qualityLabel(it) },
-                        selectedIndex = ScanQuality.entries.indexOf(quality),
-                        onSelect = {
-                            settings.set(DocumentSettings.ExportQuality, ScanQuality.entries[it])
-                        },
-                        label = label,
-                        modifier =
-                            Modifier.padding(top = ArdoiseDimens.space2)
-                                .testTag(DOCUMENT_QUALITY_TAG),
-                    )
-                },
+                trailing =
+                    ArdoiseRowTrailing.Content {
+                        ArdoiseSegmentedControl(
+                            options = ScanQuality.entries.map { qualityLabel(it) },
+                            selectedIndex = ScanQuality.entries.indexOf(quality),
+                            onSelect = {
+                                settings.set(
+                                    DocumentSettings.ExportQuality,
+                                    ScanQuality.entries[it],
+                                )
+                            },
+                            label = label,
+                            modifier =
+                                Modifier.width(IntrinsicSize.Max).testTag(DOCUMENT_QUALITY_TAG),
+                        )
+                    },
             )
             ArdoiseListDivider()
             ArdoiseSwitchRow(
