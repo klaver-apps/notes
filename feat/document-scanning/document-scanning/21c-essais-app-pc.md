@@ -44,7 +44,9 @@ l'utilisateur après 4 tours d'essai sans convergence. Les statuts et la forme d
 - **D'autres agents tournent en parallèle** (corrections Android, comparaison à la maquette) : **jamais `./gradlew --stop`** ; si
   Gradle attend un verrou, patiente ; si la mémoire manque, découpe les commandes.
 - `:desktop:checkArdoiseSources` est rouge à cause de commits de Commons d'une autre session (séparateurs Ardoise) : pas une anomalie de
-  21c, ne le corrige pas.
+  21c, ne le corrige pas. Au prochain `:desktop:updateArdoiseSources` (quand l'utilisateur aura dit qui le règle), relire aussi
+  `ArdoiseButton.kt` et `ArdoiseFeedback.kt` de Commons (`d5c30fab8` : taille `Small`, barre linéaire sans écart ni point d'arrêt) :
+  le PC les suit déjà (P1 et P5), leur empreinte est à inclure.
 
 ## Tâches
 
@@ -307,6 +309,25 @@ P4 · points 63, 70 (ligne de la liste) · mineure · vérifiée (corrigée `16f
   touché (la page s'y fond dans le haut de la carte, moins gênant, hors de l'anomalie).
 - **Vérifiée** (tour d'essai 3, 2026-12-04) : fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}` (`<scratchpad>/21c-tour3/list-light.png`) : la page du « Contrat d'assurance » a un filet gris (220, 220, 226) de 1 dp sur ses bords, là où le tour 2 relevait 255 partout ; en sombre (`list-dark.png`) la page blanche reste nette ; `Documents_list_light/dark` (Roborazzi) idem ; `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` vert.
 
+P5 · composant Ardoise (barre de progression linéaire) · mineure · corrigée (`e1c31915`) : la barre linéaire du PC a l'écart et le
+point d'arrêt de Material 3
+
+- **Relevée par** l'orchestrateur après MA19 de `21d-ecarts-android.md` (même composant d'Android corrigé dans Commons `d5c30fab8`) ;
+  aussi notée dans `21d-ecarts-pc.md` (MP24).
+- **Étapes** : `ArdoiseProgressIndicator(label, linear = true, progress = { 0.45f })` du PC (`ardoise/ArdoiseFeedback.kt`), en clair ou en
+  sombre ; image de la galerie `ArdoiseGallery_Feedback_light/dark` (seul endroit du PC qui la dessine aujourd'hui).
+- **Attendu** (`.ar-progress-linear` d'Ardoise, `.prog` de la maquette) : l'accent posé sur la piste `surface-high`, 4 dp, bouts
+  arrondis, rien d'autre.
+- **Observé** : un écart de 4 dp entre la barre et la piste et un point d'accent au bout de la piste (valeurs par défaut de
+  `LinearProgressIndicator` de Material 3).
+- **Gravité** : mineure (aucun écran des documents du PC ne la montre ; vaut pour tout écran qui la prendrait).
+- **Correction** (tour de correction 4, `e1c31915`) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre déterminée,
+  `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs de l'Ardoise du PC inchangées (`accent`, `surfaceHigh`). Test rouge avant
+  (« pixels of the accent after the track (a stop point), light theme expected:<0> but was:<2> »), vert après :
+  `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (clair et sombre). Chaque partie retirée à son tour : sans
+  `drawStopIndicator`, 2 pixels d'accent après la piste ; sans `gapSize`, 4 pixels ni barre ni piste. Images réenregistrées :
+  `ArdoiseGallery_Feedback_light`, `_dark` (seules à changer dans `verifyRoborazziJvm`).
+
 Autres écarts relevés, **pas des anomalies** : `document rework` (commande d'essai) répond `ok` / `GONE` sur une page de PDF au lieu de la
 refuser (l'interface grise ces outils) ; un document sans page exporté seul en TXT répond `pdfsMissing: 1` sans PDF (message de
 l'interface non vu) ; les dates « Modified … » de la fenêtre capturée sont en anglais et en 12 h parce qu'une capture ne lit pas les
@@ -402,6 +423,27 @@ laissée lancée, port 47231 libre. Captures : `<scratchpad>/21c-tour3/`.
 
 **La boucle du PC a convergé** (hors points 97 à 107, qui attendent le Pixel 7) : trois tours d'essai, trois tours de correction ;
 le dernier tour d'essai ne trouve plus d'anomalie `ouverte`, P1 à P4 sont `vérifiées`.
+
+### Tour de correction 4 (`opus` / `high`, 2026-12-04) : barre linéaire d'Ardoise du PC (MA19 reporté)
+
+- **P5 / MP24 corrigée** (`e1c31915`) : `ArdoiseProgressIndicator(linear = true)` du PC (`ardoise/ArdoiseFeedback.kt`) suit
+  `.ar-progress-linear` d'Ardoise, sans l'écart ni le point d'arrêt de Material 3, comme Commons `d5c30fab8` (MA19 d'Android). Test
+  rouge d'abord (2 pixels d'accent après la piste), vert après : `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone`
+  (clair et sombre) ; chaque partie retirée à son tour fait échouer le test (voir « Anomalies »). Aucune valeur recopiée : couleurs
+  `accent` / `surfaceHigh` et hauteur `ArdoiseProgressDefaults.linearHeight` de l'Ardoise du PC, inchangées.
+- Images réenregistrées : `ArdoiseGallery_Feedback_light`, `_dark` (les seules à changer ; lues : piste pleine, plus de point).
+  Aucun écran des documents ne montre cette barre.
+- **Vérifié** : `:desktop:test :desktop:verifyRoborazziJvm` (1 195 tests) vert sauf
+  `MainModelSettingsTest.aLabelHiddenFromHomeKeepsItWhenRenamedAndLosesItWhenDeleted`, tombé une fois dans la suite complète (sans lien :
+  étiquettes des réglages), vert trois fois seul et dans la suite précédente du même tour ; `:desktop:check -x
+  :desktop:checkArdoiseSources -x :desktop:test` vert. `:desktop:checkArdoiseSources` et `updateArdoiseSources` non touchés (note dans
+  « Contexte utile » : `ArdoiseButton.kt` et `ArdoiseFeedback.kt` à inclure au prochain `updateArdoiseSources`). `:shared`, `android/`
+  et le téléphone non touchés ; `ktfmtFormat` lancé sur `:desktop` seulement (un autre agent travaille dans `android/`). Aucune app
+  lancée (test hors écran et images Roborazzi).
+- Relevé sans correction (hors de la tâche) : deux `LinearProgressIndicator` de Material 3 écrits à la main gardent l'écart et le point :
+  « Ajout des fichiers · N/M » de `editor/EditorAttachments.kt` (encre de la note) ; celui de `RecordAudioDialog.kt` et la barre de
+  `NoteCard.kt` les retirent déjà.
+- Documentation : `docs/agent/desktop-regles.md` (barre linéaire d'Ardoise). Un tour d'essai revérifie P5 et MP24.
 
 ## Notes du sous-agent
 

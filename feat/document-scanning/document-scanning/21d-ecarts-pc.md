@@ -314,6 +314,23 @@ Classés par gravité décroissante (visible, puis discret).
   `DocumentViewer_rework_light`, `_rework_dark`, `_rework_loupe_light` réenregistrées.
 - **Vérifié** (tour d'essai 3 de 21c, 2026-12-04) : `DocumentViewer_rework_light/dark` relues et mesurées au pixel : « Appliquer » de y = 51 à 82 (32 px), comme « Terminé » de `DocumentViewer_edit_tools_light` (même mesure) ; `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` vert dans la série des 173 tests des documents.
 
+### MP24 · composant (barre linéaire) · discret · corrigé (e1c31915) : barre de progression avec l'écart et le point d'arrêt de Material
+
+- **Relevé** par l'orchestrateur après MA19 de [`21d-ecarts-android.md`](21d-ecarts-android.md) (même composant, corrigé dans Commons
+  `d5c30fab8` : « la barre du PC a le même défaut, à reporter par l'agent du PC »).
+- **Maquette / Ardoise** : `.prog` de la maquette et `.ar-progress-linear` d'Ardoise (`../design/design-system/components/bundle.css`) :
+  4 px, rayon plein, l'accent posé sur la piste `surface-high`, **sans écart ni point** au bout de la piste.
+- **App** : `ArdoiseProgressIndicator(linear = true)` du PC (`desktop/…/ardoise/ArdoiseFeedback.kt`) passe à `LinearProgressIndicator`
+  de Material 3 ses valeurs par défaut : un écart de 4 dp entre la barre et la piste et un point d'accent (« stop indicator ») au bout de
+  la piste. Aucun écran des documents du PC ne montre cette barre aujourd'hui (la lecture du texte des pages est sur Android) : seule la
+  galerie (`ArdoiseGallery_Feedback_light/dark`) la dessine, mais tout écran qui la prendrait aurait l'écart.
+- **Corrigé** (tour de correction 4 de 21c, e1c31915, P5 de 21c) : `gapSize = 0.dp` et `drawStopIndicator = {}` sur la barre
+  déterminée, `gapSize = 0.dp` sur l'indéterminée, comme Commons ; couleurs inchangées (`accent`, `surfaceHigh` d'Ardoise du PC).
+  Test rouge avant (« pixels of the accent after the track (a stop point), light theme expected:<0> but was:<2> »), vert après :
+  `ArdoiseProgressIndicatorTest.theLinearBarIsTheAccentOnItsTrackAlone` (milieu de la barre à 45 %, clair et sombre). Chaque partie
+  retirée à son tour : sans `drawStopIndicator`, 2 pixels d'accent après la piste ; sans `gapSize`, 4 pixels ni barre ni piste.
+  Images réenregistrées : `ArdoiseGallery_Feedback_light`, `_dark` (seules à changer dans `verifyRoborazziJvm`).
+
 ## Conforme à une décision
 
 Rien de ce qui suit n'est compté comme écart :
@@ -362,6 +379,8 @@ Clair et sombre quand l'image sombre existe ; « sans image » = comparé par le
 ## Notes du sous-agent
 
 - État après le tour de correction 3 de 21c : **23 écarts** ; 17 `vérifié` (MP1 à MP15, MP22, MP23, ce dernier au tour d'essai 3 de 21c), 1 `conforme à une décision` (MP17), 5 `question` (MP16, MP18 à MP21).
+- État après le tour de correction 4 de 21c : **24 écarts** ; MP24 (barre linéaire d'Ardoise du PC, relevée depuis MA19 d'Android)
+  `corrigé`, à revérifier par un tour d'essai (`ArdoiseGallery_Feedback_light/dark`, `ArdoiseProgressIndicatorTest`).
 - Comptes d'origine : **22 écarts** (MP1 à MP22) : 14 visibles, 4 discrets ouverts (MP12, MP14, MP15, MP17), 4 questions (MP18 à MP21). Le plus important pour l'utilisateur : MP1 (⋮ absent en édition à la taille par défaut), MP2 / MP3 (boutons verts au lieu
   d'encre, pas de bouton plein dans le dialogue), MP4 / MP5 (badges), MP9 / MP10 / MP11 (mise en page du mode édition et du document vide),
   MP16 (refus « mettez à jour »).
