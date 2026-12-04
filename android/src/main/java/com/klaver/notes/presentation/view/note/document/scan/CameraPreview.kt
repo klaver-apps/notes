@@ -20,8 +20,10 @@ package com.klaver.notes.presentation.view.note.document.scan
 // controller
 // of the capture are those of FairScan; the photo is kept as the JPEG the camera gave (D31) instead
 // of a bitmap, the torch is restored here each time the camera opens (FairScan does it in its
-// screen), and the camera is behind [ScanCamera] so that the tests on the JVM replace it.
+// screen), the preview is a TextureView (A22 of 21b, `scanPreviewView`), and the camera is behind
+// [ScanCamera] so that the tests on the JVM replace it.
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageFormat
 import android.hardware.camera2.CameraCaptureSession
@@ -143,9 +145,7 @@ object CameraXScanCamera : ScanCamera {
         AndroidView(
             modifier = modifier,
             factory = {
-                PreviewView(it).apply {
-                    layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                    scaleType = PreviewView.ScaleType.FIT_CENTER
+                scanPreviewView(it).apply {
                     captureController.previewView = this
                     previewView = this
                 }
@@ -168,6 +168,20 @@ object CameraXScanCamera : ScanCamera {
                 .onFailure(onError)
         }
     }
+
+    /**
+     * The view of the preview of the camera: a `TextureView` ("compatible" mode), whose surface
+     * CameraX keeps until the camera is done with it. A `SurfaceView` (the "performance" mode, of
+     * FairScan) loses its surface with its view: the camera, hidden with the editor's view before
+     * CameraX has stopped it, still sent frames to it ("BufferQueue has been abandoned" in the
+     * journal, A22 of 21b).
+     */
+    internal fun scanPreviewView(context: Context): PreviewView =
+        PreviewView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FIT_CENTER
+        }
 
     private fun analyze(
         imageProxy: ImageProxy,

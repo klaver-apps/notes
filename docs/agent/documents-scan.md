@@ -643,7 +643,13 @@ export JAVA_HOME=~/android-studio/jbr
    tout de suite « non » quand le refus est définitif).
 3. Aperçu CameraX en 4:3 (`CameraXScanCamera`, liaisons de FairScan : aperçu, analyse RGBA, capture 4400 × 3300 au plus,
    `MINIMIZE_LATENCY`), lié au cycle de vie de l'éditeur : arrêté quand l'éditeur s'arrête, rouvert à son retour, délié à la
-   fermeture de la caméra. Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
+   fermeture de la caméra. L'aperçu est une `TextureView` (`PreviewView` en mode « compatible », `scanPreviewView`) : CameraX
+   garde sa surface jusqu'à ce que la caméra l'ait lâchée ; une `SurfaceView` (mode « performance », celui de FairScan)
+   perdait la sienne avec la vue de la caméra, cachée avant l'arrêt de la caméra (« dequeueBuffer: BufferQueue has been
+   abandoned » dans le journal, A22 de 21b, `CameraPreviewTest`). Les trois lignes « ConsumerBase … abandonLocked:
+   ConsumerBase is abandoned! » (`ImageReader-640x480f23…`, `…f1…`, `ImageReader-4080x3072f21…`) restent à chaque
+   fermeture : elles viennent d'Android 17 (`BufferItemConsumer::abandon` de libgui rappelle `abandonLocked` sur un
+   `ImageReader` déjà fermé par CameraX), pas de l'app. Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
    photo qui sera prise) ; en portrait il est posé sur la bande des pages, et fermer, le titre, la torche, « Page détectée »
    et le déclencheur sont **par-dessus** lui, comme la maquette M2 C (A19 de 21b) ; la place qui reste sur un écran plus haut
    que l'aperçu est en haut, en noir. La bande et « Terminer · N » restent dessous, sur le fond sombre. Couleurs de la
