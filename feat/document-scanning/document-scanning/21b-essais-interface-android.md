@@ -394,11 +394,19 @@ vérifiée, pas un défaut (raison), question -->
 - Vérifié sur le Pixel 7 : outils de la page ouverte et du recadrage blancs (libellés gris), coches et icônes des langues grises, icône de « Page detected » non vue (pas de feuille devant la caméra : couverte par le test).
 - Revérifié (tour d'essai 5) : sur le téléphone, en sombre et en clair : outils de la page ouverte, de la revue et du recadrage (Left, Right, Crop, Color, Delete, Rotate, Detect, Whole image) blancs ou noirs, libellés gris, « Color » ouvert en `accent-soft` ; coches, ⋮, téléchargement et croix des langues gris ; images Roborazzi (caméra, revue, recadrage, page ouverte, PDF, langues) : icône de « Page detected » et roue de la bande blanches. Dialogue de qualité, export, feuille « Add pages » : accent là où la maquette l'a.
 
-**A21 · image de référence de la caméra (point 13, M2 C, 21d MA5) · mineure · ouverte (tour d'essai 5, `f4a97552`) : `00_detected_light.png` et `01_detected_dark.png` ne montrent pas le cadre de la page, et `verifyRoborazziDebug` les refuse**
+**A21 · image de référence de la caméra (point 13, M2 C, 21d MA5) · mineure · corrigée (`38728a7c`) : `00_detected_light.png` et `01_detected_dark.png` ne montrent pas le cadre de la page, et `verifyRoborazziDebug` les refuse**
 - Reproduire : `export JAVA_HOME=~/android-studio/jbr; ./gradlew verifyRoborazziDebug --tests '*CameraScreenScreenshotTest*'`.
 - Attendu : les images de référence de la caméra avec une page détectée montrent le cadre d'accent de 3 dp, son remplissage à 8 % et le voile autour de la page (MA5, `9211990d`).
 - Observé : `detectedDark` et `detectedLight` échouent (`CameraScreenScreenshotTest.kt:163`, 0,6 % de différence) : l'image enregistrée dans `9211990d` n'a **aucun** pixel de cadre (celle d'avant, `ebc088d2`, en avait), alors que le rendu actuel (`android/build/outputs/screenshots_comparison/00_detected_light_actual.png`) montre le cadre et le voile. Cause probable : `AnalysisOverlay` ne dessine le cadre qu'après un `LaunchedEffect` (`displayed` vaut `null` au premier rendu) ; l'image a été enregistrée sous charge, avant que l'effet ait tourné (même défaut que celui noté au tour de correction 6 pour les pages pas dessinées). Les deux images `02`/`03` (premier cliché, torche) passent. Le code est bon (le test `aPageDetectedStandsOutOfAShade` passe), seule l'image est fausse et instable : elle ne prouve pas MA5.
 - Correction attendue : attendre que le cadre soit dessiné avant de capturer (ou donner `displayed` d'emblée dans le test), réenregistrer les deux images (`recordRoborazziDebug --tests '*CameraScreenScreenshotTest*'`), constater que `verifyRoborazziDebug` passe plusieurs fois de suite.
+- Correction (tour de correction 7, `38728a7c`, test seulement, code de l'app inchangé) : avant la capture d'une page détectée, le
+  test fait avancer l'horloge du looper (celle de Compose sous Robolectric) image par image (16 ms, 60 au plus, aucun délai réel)
+  jusqu'à ce que le voile autour de la page soit dessiné (un point du plancher à gauche de la feuille), sinon il échoue : une image
+  sans cadre ne peut plus être enregistrée. Même défaut trouvé dans `DocumentCameraTest.cameraOverTheEditor` : sa référence
+  (`9211990d`) montrait l'éditeur seul, sans la caméra ; la capture attend maintenant que la caméra soit à l'écran avec « Finish · 1 »
+  (vues visibles, pas seulement les modèles). Trois images réenregistrées : `00_detected_light`, `01_detected_dark`,
+  `DocumentCameraTest/00_camera`. Cause probable de ces deux images fausses : enregistrées lors d'une suite complète à 1 Go de tas
+  (voir tour de correction 6), où l'effet n'avait pas tourné ; en isolé, le cadre est déjà dessiné au premier contrôle.
 
 ## Tours
 
@@ -426,6 +434,14 @@ vérifiée, pas un défaut (raison), question -->
   pivotement), caméra (« Finish · 1 » petit, roue blanche), revue (pastille « 6 / 6 », filet, page choisie entourée à l'écart, « + » en
   pointillés), langue en échec hors ligne (message sans croix) ; document d'essai supprimé ensuite. Dernier commit de code : `82370980`.
 - **Tour d'essai 5**, 2026-12-04 (`sonnet` / `high`), commit testé `f4a97552` (dernier commit de code : `82370980`), Pixel 7, `installDebug` fait. A17, A18, A19 et A20 `vérifiées` à l'écran (caméra comprise : photos prises, enregistrement d'écran de l'éclair et du changement de couleur) ; 15 écarts `corrigé` de 21d passés à `vérifié` (voir `21d-ecarts-android.md`), sombre et clair, téléphone et images Roborazzi. Non-régression de l'onglet Documents, de l'éditeur, de la caméra, de la revue, du recadrage, de la page ouverte, de l'export, des langues (anglais, français) : rien d'anormal. Une nouvelle anomalie, mineure : **A21** `ouverte` (les images `00_detected_*` de la caméra n'ont pas le cadre de la page et `verifyRoborazziDebug` les refuse).
+- **Tour de correction 7**, 2026-12-04 (`opus` / `high`), sur `dfb25c34` : A21 `corrigée` (`38728a7c`, tests seulement). Avant :
+  `verifyRoborazziDebug --tests '*CameraScreenScreenshotTest*'` refusait `00_detected_light` et `01_detected_dark` (2 échecs sur 8),
+  et `DocumentCameraTest.cameraOverTheEditor` refusait aussi sa référence (l'éditeur sans la caméra). Les deux attentes ajoutées
+  échouent quand ce qu'elles attendent manque (vérifié en les forçant sur le premier cliché sans page détectée et sur « Finish · 2 »).
+  Après : `verifyRoborazziDebug` de `CameraScreenScreenshotTest` cinq fois de suite vert (8 tests, `--rerun`), puis cinq fois de suite
+  avec `DocumentCameraTest` (11 tests), et une fois avec tout `document.scan`, `DocumentCameraTest` et `DocumentEditorScreenshotTest`
+  ensemble : vert. Pas d'`installDebug` (rien ne change dans l'app ; un autre agent avait le Pixel 7). Dernier commit de code :
+  `82370980` (inchangé).
 
 ## Notes du sous-agent
 
@@ -617,4 +633,4 @@ La boucle a convergé au tour d'essai 4 (commit `aff7f822`) : aucune anomalie `o
 15. **Langue qui ne se télécharge pas (MA20)** : en mode avion, Réglages › Documents › langues › une langue → message « … could not be
     downloaded · Try again » sans croix.
 
-**Après le tour d'essai 5 (2026-12-04)** : les points 10 (éclair), 11 (boutons sur l'aperçu), 12 (changement de couleur) et 13 (couleurs des boutons, côté téléphone) ci-dessus ont été vus par un agent sur le Pixel 7 ; ils restent à regarder une fois par l'utilisateur pour son jugement. Reste en plus : le cadre de la feuille et le voile autour d'elle (MA5) avec une vraie feuille, et A21 (images de référence de la caméra à réenregistrer).
+**Après le tour d'essai 5 (2026-12-04)** : les points 10 (éclair), 11 (boutons sur l'aperçu), 12 (changement de couleur) et 13 (couleurs des boutons, côté téléphone) ci-dessus ont été vus par un agent sur le Pixel 7 ; ils restent à regarder une fois par l'utilisateur pour son jugement. Reste en plus : le cadre de la feuille et le voile autour d'elle (MA5) avec une vraie feuille (A21, images de référence de la caméra, réenregistrées au tour de correction 7).
