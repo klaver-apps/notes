@@ -658,4 +658,56 @@ class DocumentsTabTest {
         }
         ShadowLooper.idleMainLooper()
     }
+
+    /**
+     * MA32 of 21d (design M1, `.pdfb`: red, white words, in both themes): the badge "PDF" of a card
+     * keeps the danger of the light theme in the dark one (the page under it is always light), as
+     * on the PC (MP5); it was salmon with dark words.
+     */
+    @Test
+    @Config(qualifiers = "+night")
+    fun `the badge PDF of a card is red with white words in the dark theme`() {
+        sample()
+        runBlocking(Dispatchers.IO) { preferences.notesView.save(NotesView.GRID) }
+        val configuration =
+            android.content.res.Configuration(context.resources.configuration).apply {
+                uiMode =
+                    (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                        android.content.res.Configuration.UI_MODE_NIGHT_NO
+            }
+        val light = context.createConfigurationContext(configuration)
+        val danger = light.getColor(com.klaver.commons.R.color.ardoise_danger)
+        val onDanger = light.getColor(com.klaver.commons.R.color.ardoise_on_danger)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.segment(R.id.OverviewTabDocuments).performClick()
+            }
+            settle(scenario) { it.pagesShown(4) && "EDF" in it.shownTexts().joinToString() }
+            scenario.onActivity { activity ->
+                val badge =
+                    descendants(activity.window.decorView).filterIsInstance<TextView>().first {
+                        it.id == R.id.PdfBadge && it.isShown
+                    }
+                val drawn =
+                    android.graphics.Bitmap.createBitmap(
+                            badge.width,
+                            badge.height,
+                            android.graphics.Bitmap.Config.ARGB_8888,
+                        )
+                        .also { badge.draw(android.graphics.Canvas(it)) }
+                val pixel =
+                    drawn.getPixel(
+                        (2 * activity.resources.displayMetrics.density).toInt(),
+                        badge.height / 2,
+                    )
+                assertEquals(
+                    "the badge #%06x".format(pixel and 0xffffff),
+                    danger and 0xffffff,
+                    pixel and 0xffffff,
+                )
+                assertEquals(onDanger, badge.currentTextColor)
+            }
+        }
+    }
 }

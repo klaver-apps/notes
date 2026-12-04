@@ -31,9 +31,9 @@
     <item name="document" type="drawable">@drawable/ardoise_ic_description</item>
     <item name="photo_camera" type="drawable">@drawable/ardoise_ic_photo_camera</item>
     <item name="picture_as_pdf" type="drawable">@drawable/ardoise_ic_picture_as_pdf</item>
-    <!-- Documents, editor (sous-étape 09) -->
-    <item name="rotate_left" type="drawable">@drawable/ardoise_ic_rotate_left</item>
-    <item name="rotate_right" type="drawable">@drawable/ardoise_ic_rotate_right</item>
+    <!-- Documents, editor (sous-étape 09); the rotations of a page: a page turned a quarter (design M3, M4, M5 D; MA8 of 21d) -->
+    <item name="rotate_left" type="drawable">@drawable/ardoise_ic_rotate_90_degrees_ccw</item>
+    <item name="rotate_right" type="drawable">@drawable/ardoise_ic_rotate_90_degrees_cw</item>
     <item name="crop" type="drawable">@drawable/ardoise_ic_crop</item>
     <item name="auto_fix" type="drawable">@drawable/ardoise_ic_auto_fix_high</item>
     <item name="replay" type="drawable">@drawable/ardoise_ic_replay</item>

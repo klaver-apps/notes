@@ -1,7 +1,6 @@
 package com.klaver.notes.presentation.view.note.document
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +21,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -39,6 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -53,6 +61,7 @@ import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
 import com.klaver.commons.compose.components.ardoise.ardoiseTopAppBarColors
+import com.klaver.commons.compose.theme.ardoise.ArdoiseSizes
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.shared.model.NotePage
@@ -113,36 +122,39 @@ fun ScanReview(
             colors = ardoiseTopAppBarColors(),
             windowInsets = WindowInsets(0),
         )
-        Column(
-            Modifier.weight(1f).fillMaxWidth().background(colors.surface),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        // The page stands on the background of the screen (design M4 A, `.stage`: MA10 of 21d),
+        // "2 / 3" on a dark pill laid on its top (`.cntp`: MA11)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            HorizontalPager(
+                state = pager,
+                key = { pages[it].id },
+                // A page zoomed stays in its place, as in the page opened (A1 of 21b)
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+            ) { index ->
+                ZoomablePage(pages[index], images, ink, working = work[pages[index].id] != null)
+            }
             Row(
-                Modifier.padding(top = ArdoiseTheme.spacing.s2),
+                Modifier.align(Alignment.TopCenter)
+                    .padding(top = ArdoiseTheme.spacing.s2)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = COUNTER_SHADE))
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s2),
             ) {
                 Text(
                     stringResource(R.string.page_position, number, total),
-                    style = ArdoiseTheme.textStyles.label,
+                    style = ArdoiseTheme.textStyles.caption,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.inkSecondary,
+                    color = Color.White,
                 )
                 if (work[current.id] == PageWork.PROCESSING) {
                     Text(
                         stringResource(R.string.page_processing, number),
                         style = ArdoiseTheme.textStyles.caption,
-                        color = colors.inkSecondary,
+                        color = Color.White,
                     )
                 }
-            }
-            HorizontalPager(
-                state = pager,
-                key = { pages[it].id },
-                // A page zoomed stays in its place, as in the page opened (A1 of 21b)
-                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-            ) { index ->
-                ZoomablePage(pages[index], images, ink, working = work[pages[index].id] != null)
             }
         }
         PageTools(current, actions, colorModesShown = colorModesShown)
@@ -184,6 +196,9 @@ fun ScanReview(
     }
 }
 
+/** The shade of the pill "2 / 3" on the page (design M4 A, `.cntp`: `#000000a6`). */
+private const val COUNTER_SHADE = 0.65f
+
 /** The width of a page in the band of the review. */
 private val BAND_PAGE_WIDTH = 46.dp
 
@@ -224,10 +239,17 @@ private fun ReviewBand(
         val index = order.indexOfFirst { it.id == selectedId }
         if (index >= 0) listState.animateScrollToItem(index)
     }
+    // A line above the band (design M4 A, `.thstrip`: MA13 of 21d)
+    HorizontalDivider(thickness = ArdoiseTheme.sizes.line, color = ArdoiseTheme.colors.line)
     LazyRow(
         state = listState,
-        contentPadding = PaddingValues(horizontal = ArdoiseTheme.spacing.screen, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Each page keeps around it the place of the outline of the page chosen
+        contentPadding =
+            PaddingValues(
+                horizontal = ArdoiseTheme.spacing.screen - CHOSEN_MARGIN,
+                vertical = 6.dp,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(BAND_GAP - CHOSEN_MARGIN * 2),
         modifier = Modifier.fillMaxWidth(),
     ) {
         items(order, key = { it.id }) { page ->
@@ -276,29 +298,43 @@ private fun BandPage(
     val description =
         if (page.kind == NotePageKind.PDF) stringResource(R.string.pdf_page, pdfName(page), number)
         else stringResource(R.string.page_number, number)
-    val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
+    val accent = ArdoiseTheme.colors.accent
     Column(
-        Modifier.width(BAND_PAGE_WIDTH),
+        Modifier.width(BAND_PAGE_WIDTH + CHOSEN_MARGIN * 2),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        PageSheet(
-            page = page,
-            image = images.image(page),
-            maxSide = BAND_IMAGE_SIDE,
-            ink = ink,
-            contentScale = ContentScale.Crop,
-            images = images,
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .aspectRatio(SHEET_RATIO)
-                    .then(
-                        if (selected) Modifier.border(2.dp, ArdoiseTheme.colors.accent, shape)
-                        else Modifier
-                    )
-                    .semantics { contentDescription = description },
-        )
+        // The page chosen is outlined a little away from it (design M4 A, `outline-offset`: MA13
+        // of 21d), as the focus ring of Ardoise
+        Box(
+            Modifier.drawBehind {
+                    if (selected) {
+                        val ring = CHOSEN_RING.toPx()
+                        val corner = (PAPER_CORNER + CHOSEN_GAP + CHOSEN_RING / 2).toPx()
+                        drawRoundRect(
+                            color = accent,
+                            topLeft = Offset(ring / 2, ring / 2),
+                            size = Size(size.width - ring, size.height - ring),
+                            cornerRadius = CornerRadius(corner, corner),
+                            style = Stroke(ring),
+                        )
+                    }
+                }
+                .padding(CHOSEN_MARGIN)
+        ) {
+            PageSheet(
+                page = page,
+                image = images.image(page),
+                maxSide = BAND_IMAGE_SIDE,
+                ink = ink,
+                contentScale = ContentScale.Crop,
+                images = images,
+                modifier =
+                    modifier.width(BAND_PAGE_WIDTH).aspectRatio(SHEET_RATIO).semantics {
+                        contentDescription = description
+                    },
+            )
+        }
         Text(
             number.toString(),
             style = ArdoiseTheme.textStyles.caption,
@@ -308,19 +344,48 @@ private fun BandPage(
     }
 }
 
+/** The gap between two pages of the band (design M4 A, `.thstrip{gap:10px}`). */
+private val BAND_GAP = 10.dp
+
+/** The outline of the page chosen in the band and its gap: those of the focus ring of Ardoise. */
+private val CHOSEN_RING = ArdoiseSizes.focusRing
+private val CHOSEN_GAP = ArdoiseSizes.focusRingGap
+
+/** The place kept around each page of the band for the outline of the page chosen. */
+private val CHOSEN_MARGIN = CHOSEN_RING + CHOSEN_GAP
+
 private const val BAND_IMAGE_SIDE = 160
 
-/** The tile "+" at the end of the band: add pages. */
+/**
+ * The tile "+" at the end of the band: add pages. Outlined with dashes on nothing (design M4 A,
+ * `.addt`: MA12 of 21d), in the place of a page.
+ */
 @Composable
 private fun AddTile(ink: DocumentInk, onAdd: () -> Unit) {
-    val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
+    val shape = RoundedCornerShape(ADD_TILE_CORNER)
     val label = stringResource(R.string.add_pages)
+    val line = ArdoiseTheme.colors.lineStrong
     Box(
-        Modifier.width(BAND_PAGE_WIDTH)
+        Modifier.padding(CHOSEN_MARGIN)
+            .width(BAND_PAGE_WIDTH)
             .aspectRatio(SHEET_RATIO)
             .clip(shape)
-            .background(ink.well)
-            .border(1.dp, ink.line, shape)
+            .drawBehind {
+                val stroke = ADD_TILE_STROKE.toPx()
+                val dash = ADD_TILE_DASH.toPx()
+                val corner = ADD_TILE_CORNER.toPx()
+                drawRoundRect(
+                    color = line,
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(corner, corner),
+                    style =
+                        Stroke(
+                            width = stroke,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                        ),
+                )
+            }
             .clickable(onClickLabel = label, onClick = onAdd)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -333,3 +398,8 @@ private fun AddTile(ink: DocumentInk, onAdd: () -> Unit) {
         )
     }
 }
+
+/** The tile "+" (design M4 A, `.addt`): its corners, its dashed line. */
+private val ADD_TILE_CORNER = 4.dp
+private val ADD_TILE_STROKE = 1.5.dp
+private val ADD_TILE_DASH = 4.dp

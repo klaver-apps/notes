@@ -5,7 +5,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,7 +27,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -47,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -173,8 +170,9 @@ fun DocumentPageViewer(
         HorizontalPager(
             state = pager,
             key = { pages[it].id },
-            // A page zoomed stays in its place: it covered the bar above it (A1 of 21b)
-            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds().background(colors.surface),
+            // A page zoomed stays in its place: it covered the bar above it (A1 of 21b). The page
+            // stands on the background of the screen (design M5 D, `.vstage`: MA10 of 21d)
+            modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
         ) { index ->
             ZoomablePage(pages[index], images, ink, working = pages[index].wheelOnPage(work))
         }
@@ -265,13 +263,11 @@ private fun PdfPagesColumn(page: NotePage, images: PageImages, ink: DocumentInk,
                 }
                 val ratio = bitmap?.let { it.width.toFloat() / it.height } ?: (210f / 297f)
                 val description = stringResource(R.string.pdf_page, name, index + 1)
-                val shape = RoundedCornerShape(ArdoiseTheme.radius.sm)
                 Box(
                     Modifier.fillMaxWidth()
                         .aspectRatio(ratio)
-                        .clip(shape)
+                        .paper()
                         .background(ink.well)
-                        .border(1.dp, ink.line.copy(alpha = 0.5f), shape)
                         .semantics { contentDescription = description }
                         .zoomable(
                             zoom,
