@@ -253,7 +253,7 @@ aussitôt par le second
   `filesThatCantBeImportedAreSaid` (mis à jour), et le test de la fenêtre ci-dessus (attendait en vain le premier message).
 - **Vérifiée** (tour d'essai 2, 2026-12-04) : `DocumentGesturesTest.filesThatCantBeImportedAreSaidAndTheDocumentHoldsTheOthers` et `DocumentsModelTest` (13) verts : un seul message, les trois parties jointes par « · » (le test échouait avant la correction 1, vu au tour de correction 1).
 
-P3 · points 89, 93 (barre du retravail) · mineure · ouverte : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
+P3 · points 89, 93 (barre du retravail) · mineure · corrigée (`16f154de`) : « Annuler » et « Appliquer » de la barre du retravail font 40 dp au lieu des 32 dp de la maquette
 
 - **Étapes** : ouvrir un document, crayon « Modifier les pages », choisir une page, « Retravailler la page… » (Entrée) ; barre du haut
   (`DocumentViewer_rework_light.png`, `…_rework_dark.png`).
@@ -265,8 +265,12 @@ P3 · points 89, 93 (barre du retravail) · mineure · ouverte : « Annuler » e
 - **Gravité** : mineure (écart de maquette, même cause que P1). Aussi noté dans `21d-ecarts-pc.md` (MP23).
 - **Piste** : `size = ArdoiseButtonSize.Small` sur les deux boutons, un test de hauteur dans `DocumentMockupTest`, images du retravail
   réenregistrées (`DocumentViewer_rework_*`).
+- **Correction** (tour de correction 3, `16f154de`) : `ReworkBar` donne `size = ArdoiseButtonSize.Small` à « Annuler » et « Appliquer »
+  (32 dp, texte subtext, comme « Terminé ») au lieu de `compact = true`. Test rouge avant (« height of « Annuler »: 40.0.dp instead
+  of 32.0.dp »), vert après : `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` (les deux boutons). Images réenregistrées :
+  `DocumentViewer_rework_light`, `_rework_dark`, `_rework_loupe_light`.
 
-P4 · points 63, 70 (ligne de la liste) · mineure · ouverte : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
+P4 · points 63, 70 (ligne de la liste) · mineure · corrigée (`16f154de`) : la miniature d'une page blanche (PDF) n'a pas de bord sur la carte blanche du thème clair
 
 - **Étapes** : colonne Documents en mode liste, thème clair, document dont la page 1 est un PDF (« Contrat d'assurance » du jeu
   d'exemple) ; fenêtre réelle `--theme light`, `settings.json` `{"overviewTab":"DOCUMENT","view":"list"}`
@@ -280,6 +284,13 @@ P4 · points 63, 70 (ligne de la liste) · mineure · ouverte : la miniature d'u
 - **Gravité** : mineure (le titre et le nombre de pages disent déjà ce qu'est la ligne).
 - **Piste** : un filet de 1 px (`lineStrong` ou `surfaceEdge` du thème) autour de la miniature de la ligne et du bandeau de la
   carte, ou une ombre légère comme celle des pages du lecteur ; image Roborazzi de la liste en clair.
+- **Correction** (tour de correction 3, `16f154de`) : la page 1 d'une ligne (`DocumentRow`, `NoteCard.kt`) porte un filet de
+  `ArdoiseDimens.lineWidth` en `line` du thème, par-dessus l'image (la `.pg` de la maquette), dans les deux thèmes. Test rouge
+  avant (« left edge Color(1.0, 1.0, 1.0…) as the card Color(1.0, 1.0, 1.0…) »), vert après :
+  `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` (milieu des quatre bords de la page du « Contrat
+  d'assurance », image chargée, différent du fond de la carte). Images réenregistrées : `Documents_list_light` et `_list_dark`
+  (en sombre, le filet gris ne fait qu'un liseré autour de la page blanche). Le bandeau de la carte de la grille n'est pas
+  touché (la page s'y fond dans le haut de la carte, moins gênant, hors de l'anomalie).
 
 Autres écarts relevés, **pas des anomalies** : `document rework` (commande d'essai) répond `ok` / `GONE` sur une page de PDF au lieu de la
 refuser (l'interface grise ces outils) ; un document sans page exporté seul en TXT répond `pdfsMissing: 1` sans PDF (message de
@@ -350,6 +361,21 @@ toujours `[p]`. `verifyRoborazziJvm` vert (une image tombée une fois dans la su
 cours d'écriture). Dossiers d'essai, copies et fichiers exportés effacés, aucune app laissée lancée, port 47231 libre. Captures du
 tour : `<scratchpad>/21c-tour2/`.
 
+### Tour de correction 3 (`opus` / `high`, 2026-12-04)
+
+- **P3 / MP23 corrigée** et **P4 corrigée** (`16f154de`), chacune avec son test rouge d'abord (voir « Anomalies ») :
+  `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` (40 dp au lieu de 32 avant),
+  `DocumentCardsMockupTest.theWhitePageOfARowHasAnEdgeInTheLightTheme` (bords de la page blancs comme la carte avant). Chaque
+  correction n'a qu'une partie.
+- Couleur et trait depuis Ardoise du PC (`ArdoiseTheme.colors.line`, `ArdoiseDimens.lineWidth`, `ArdoiseButtonSize.Small`),
+  aucune valeur recopiée.
+- Images réenregistrées (lues : barre du retravail, ligne en clair et en sombre) : `DocumentViewer_rework_light`, `_rework_dark`,
+  `_rework_loupe_light`, `Documents_list_light`, `_list_dark`.
+- **Vérifié** : `:desktop:test` (1 194 tests), `:desktop:verifyRoborazziJvm` et `:desktop:check -x :desktop:checkArdoiseSources`
+  verts. `:shared` et `android/` non touchés. Aucune app lancée (tests hors écran et images Roborazzi seulement).
+- Documentation : `docs/agent/documents-scan.md` (ligne de la liste, barre du retravail, tests), commitée seule depuis l'index
+  (les changements de l'autre session dans ce fichier restent hors du commit).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -393,7 +419,7 @@ tour : `<scratchpad>/21c-tour2/`.
 
 ## Ce qui reste à l'utilisateur
 
-(À jour après le tour d'essai 2, prêt pour `tests-manuels.md`.)
+(À jour après le tour de correction 3, prêt pour `tests-manuels.md`.)
 
 - `[u]` (geste ou outil du système qu'un agent n'a pas le droit d'utiliser) : 65 (le vrai sélecteur de fichiers), 68 (glisser
   depuis Dolphin, badge « N files » à l'échelle 1,15), 69 (dépôt de fichiers sur une note), 78 (Okular : PDF cherchable, fichier
@@ -403,8 +429,8 @@ tour : `<scratchpad>/21c-tour2/`.
   demande le mot de passe de la session.
 - À l'œil, sur son écran : la barre du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le
   défilement rapide d'un PDF de 60 pages (85), la fenêtre étroite réelle.
-- Anomalies encore `ouvertes` (mineures, pas bloquantes) : P3 (boutons de la barre du retravail à 40 dp au lieu de 32), P4
-  (miniature blanche sans bord en thème clair) ; à confier à un tour de correction de 21c.
+- Anomalies `corrigées` au tour de correction 3 (`16f154de`), à revérifier par un tour d'essai : P3 (boutons de la barre du
+  retravail à 32 dp), P4 (filet autour de la miniature d'une ligne).
 - Jugement du design, à faire avec les écarts à la maquette corrigés (21d : cartes, ligne de la liste, visionneuse, retravail,
   dialogue d'export, paramètres, vérifiés) et les questions de `21d-ecarts-pc.md` : MP16 (bandeau « Mettez à jour »), MP18 (épingle
   d'un document), MP19 (menu replié), MP20 (notes masquées : segments et « Verrouiller »), MP21 (liste de 640 dp ou pleine largeur).
