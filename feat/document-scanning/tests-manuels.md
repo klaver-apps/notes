@@ -1,19 +1,32 @@
 # Tests manuels : documents et scan
 
-> Document de fin de la sous-étape 21 de [Documents et scan](document-scanning.md) (demande de l'utilisateur du 2026-11-28). Il
-> rassemble **seulement ce qui reste à l'utilisateur** : ce qu'un agent n'a pas pu faire ou n'a pas le droit de faire (vraie
-> caméra, vrai papier, gestes réels, outils du bureau), ce qu'une sous-étape demande de « voir une fois », le jugement du design et
-> les questions à trancher. Tout le reste de la liste finale de 21 est vérifié par les agents (21, 21b, 21c, 21d).
+> Document de fin de la sous-étape 21 de [Documents et scan](document-scanning.md). Il rassemble **seulement ce qui reste à
+> l'utilisateur** : ce qu'un agent n'a pas pu faire (vraie caméra, vrai papier, gestes réels, glisser-déposer, outils du bureau), le
+> jugement du design et les questions à trancher.
 >
-> Sources : [21](document-scanning/21-essais-bout-en-bout.md) (liste finale, points 1 à 108),
-> [21b](document-scanning/21b-essais-interface-android.md) (« Ce qui reste à l'utilisateur »),
-> [21c](document-scanning/21c-essais-app-pc.md) (points `[u]` et `[~]`), [21d](document-scanning/21d-conformite-maquette.md)
+> Sources : [21](document-scanning/21-essais-bout-en-bout.md) (liste finale), [21b](document-scanning/21b-essais-interface-android.md)
+> (anomalies A…), [21c](document-scanning/21c-essais-app-pc.md) (anomalies P…), [21d](document-scanning/21d-conformite-maquette.md)
 > ([écarts Android](document-scanning/21d-ecarts-android.md), [écarts PC](document-scanning/21d-ecarts-pc.md)),
 > [20b](document-scanning/20b-credits-licences-apps.md). Entre parenthèses, après chaque point : son numéro dans la liste de 21 et
 > l'anomalie ou l'écart qu'il revoit.
 
-Ordre : à faire d'une traite, dans l'ordre (environ 1 h 30). Le Pixel 7 et l'app PC sont en anglais : les libellés sont ceux que
-l'app affiche. Pour chaque point : l'action, puis « → » le résultat attendu.
+## Premier passage (2026-12-04)
+
+Numéros de ce premier passage (la liste ci-dessous est renumérotée).
+
+- **Validés, retirés de la liste** : téléphone 1 à 13 (torche, disposition de la caméra, détection, prise de vue, lignes passagères,
+  vrai papier, fermeture aussitôt, gestes à deux doigts, couleur de la page, couleurs des boutons, document masqué, langues, envoi du
+  PDF) ; PC 14 (sélecteur de fichiers), 17 (Okular), 18 (gros PDF : la page est grise un très court instant au défilement rapide, « pas
+  gênant », gardé tel quel), 19 (barre du mode édition, hors métadonnées), 21 (fenêtre étroite et thème sombre, hors barre d'onglets).
+- **Retours, en correction** (puis à refaire ci-dessous) : **A22** erreurs du journal à la fermeture de la caméra (point 4) ; **A23** page
+  ouverte : outils cachés, bouton « Edit » qui ouvre la revue sur cette page (demande) ; **P6** glisser-déposer depuis Dolphin refusé
+  (points 15, 16, 20 non faits) ; **P7** barre d'onglets du PC sans défilement (point 21) ; **P8** métadonnées (auteur « ImageMagick ») dans
+  les PDF et les images exportés (point 19).
+- Point 2 : la bande noire en haut de la caméra est gardée (pas de demande d'aperçu plein écran).
+
+Ordre : à faire d'une traite, dans l'ordre. Le Pixel 7 et l'app PC sont en anglais : les libellés sont ceux que l'app affiche. Pour
+chaque point : l'action, puis « → » le résultat attendu. **Les points 1 à 7 attendent les corrections** (A22, A23, P6 à P8) : leur
+texte sera précisé par les agents qui corrigent.
 
 ## Avant de commencer
 
@@ -59,107 +72,65 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Téléphone (Pixel 7)
 
-1. **Torche** (21 : 12) : Documents › « New document » › « Scan » ; toucher la torche en haut → la lumière du téléphone s'allume,
-   l'icône dit « Turn off the torch » ; la toucher encore → elle s'éteint, « Turn on the torch ».
-2. **Disposition de la caméra, à voir une fois** (A19, MA9) : la croix, le titre du document, la torche et le déclencheur sont posés
-   sur l'image de la caméra (pas sur le noir) ; l'image n'est ni étirée ni rognée (4:3) ; le titre reste lisible sur la feuille
-   blanche (ombre) ; la bande des pages et « Finish · N » (bouton plutôt petit) sont dessous, sur le fond sombre. La bande noire en
-   haut de l'écran est voulue (choix de 21b : le déclencheur reste sous le pouce) ; si tu préfères un aperçu qui remplit l'écran
-   en rognant les côtés, dis-le dans ta réponse.
-3. **Détection de la feuille** (21 : 13 ; MA5, A21) : viser la feuille → un cadre en couleur d'accent l'entoure, le reste de
-   l'image est voilé autour d'elle, « Page detected » (icône blanche) au-dessus du déclencheur ; bouger la feuille → le cadre suit ;
-   la retirer → le cadre disparaît. Toucher l'aperçu → un carré de mise au point une seconde.
-4. **Prise de vue** (21 : 14 ; A17, à voir une fois) : déclencheur → l'aperçu se fige et s'assombrit un très court instant, puis
-   redevient clair tout de suite ; la page arrive dans la bande avec une roue blanche, « Finish · 1 ». Une deuxième photo, puis
-   une troisième en tenant la feuille en paysage → jamais d'aperçu qui reste sombre ; la roue quitte chaque vignette, et la page
-   est redressée et recadrée (bords de la table absents, texte droit).
-5. **Lignes passagères** (21 : 2, 23, 33) : « Finish · 3 » → la revue ; « Done » → l'éditeur ; regarder tout de suite sous la
-   bande → « N · processing… » puis « N · reading the text » sous chaque nouvelle page, « Text: 1 page of 3 », « Cancel » et une
-   barre, puis plus rien. Ces lignes ne durent qu'un instant sur une page simple : si tu ne les vois pas, scanner plusieurs pages
-   chargées d'affilée.
-6. **Le vrai papier, de bout en bout** (21 : 23, 24) : titrer le document « Essai manuel » ; déplier « Recognized text of the
-   pages » → le texte du papier (anglais et français), le mot rare compris ; Retour, rechercher le mot rare dans la vue d'ensemble
-   → « Essai manuel » est trouvé, l'extrait surligné ; l'ouvrir et chercher le mot par la recherche de l'éditeur → trouvé,
-   surligné.
-7. **Photo puis fermeture aussitôt** (21 : 27) : dans « Essai manuel », « Add pages » › « Scan », une photo, puis la croix tout de
-   suite → la page est quand même dans le document, « N · processing… » le temps du traitement. Refaire avec une photo du mur ou
-   de la table vide → une page entière est ajoutée (la photo). Supprimer ensuite ces deux pages (page › « Delete »).
-8. **Gestes à deux doigts** (21 : 4, 6 ; A1) : toucher une page d'« Essai manuel » → « Page 1 of N » ; écarter deux doigts → la page
-   grandit et ne passe pas sur le titre de la barre du haut ; resserrer → retour. Dans « Recognized text », appui long sur un mot →
-   il se sélectionne. (Les agents n'ont pas pu pincer : `input` ne le sait pas.)
-9. **Couleur d'une page ouverte, à voir une fois** (21 : 17, 25 ; A18) : sur la même page, « Color » › « Gray » → la roue tourne
-   dans le titre « Recognized text » (pas sur la page), le texte reste à sa place un peu estompé, puis le nouveau texte arrive en
-   douceur ; rien ne saute. Remettre « Auto ».
-10. **Couleurs des boutons, à voir une fois** (A20, MA1) : outils de la page ouverte (Left, Right, Crop, Color, Delete), de la revue
-    et du recadrage (Rotate, Detect, Whole image) en blanc en sombre (noir en clair), libellés gris ; « Color » ouvert sur un fond
-    d'accent pâle ; Settings › Documents › « Text recognition languages » : coches, ⋮ et icônes de téléchargement grises. Les
-    boutons secondaires pleins gris (« Scan again », « Cancel » du recadrage, « Save » de l'export) : voir la question Q1. Refaire
-    un coup d'œil en thème clair.
-11. **Document masqué et scan** (21 : 104, partie téléphone ; MA22) : « Essai manuel » › ⋮ › « Hide » → il n'est plus dans
-    Documents ni dans la recherche. Settings › « Hidden notes » (déverrouillage de l'écran) › Documents → il y est ; noter si la
-    barre du haut a un cadenas (question Q7). L'ouvrir, « Add pages » › « Scan », une photo, « Finish · 1 », « Done » → la page est
-    dans le document ; écran des applications récentes → pas d'aperçu de Notes. ⋮ › « Unhide » → il revient dans Documents.
-12. **Téléchargement d'une langue : barre et croix** (21 : 56, 57) — facultatif, seulement sur un réseau lent (données mobiles
-    faibles, point d'accès limité ; sur le Wi-Fi du laptop tout finit en moins d'une seconde) : Settings › Documents › « Text
-    recognition languages » › German → une barre « 0.3 MB of 1.5 MB » qui avance et une croix ; à la fin German est dans
-    « Downloaded » (⋮). Sanskrit (12 MB) puis la croix pendant la barre → la ligne redevient « 12 MB », rien dans « Downloaded ».
-    Sanskrit puis retour aux réglages pendant le téléchargement → en revenant, Sanskrit est encore à télécharger ou en cours.
-    Supprimer German (⋮ › « Delete ») ; remettre le Wi-Fi du laptop.
-13. **Envoi du PDF à une autre app** (21 : 45) : « Essai manuel » › icône « partager » en haut › écran Export › « Share » › une app
-    de messagerie ou de stockage du Pixel 7 (Gmail et Drive n'y sont pas ; s'il n'y en a aucune, passer ce point) → la pièce
-    jointe s'appelle « Essai manuel.pdf » et s'ouvre.
+1. **Journal à la fermeture de la caméra** (A22 ; 21 : 14) : avec le journal des erreurs de la commande 4 ouvert, « Essai manuel » ›
+   « Add pages » › « Scan », deux photos, « Finish · 2 », « Done » → aucune ligne d'erreur (ou, si l'agent a montré qu'elles viennent du
+   système : seulement les lignes qu'il annonce ici).
+2. **Bouton « Edit » de la page ouverte** (A23, demande) : toucher une page scannée d'« Essai manuel » → « Page 2 of N », la page, son
+   texte reconnu et un bouton « Edit » ; plus de rangée Left / Right / Crop / Color / Delete. « Edit » → la revue des pages (bande des
+   pages en bas) ouverte **sur cette page** ; la tourner, changer sa couleur, la recadrer → retour (« Done ») sur la page ouverte, à
+   jour ; texte relu. Refaire sur la page 1, puis supprimer une page depuis la revue → retour à l'éditeur, la page n'y est plus.
+   Gestes à deux doigts toujours là sur la page ouverte.
 
 ## PC (app d'essai de la commande 3)
 
-14. **Le vrai sélecteur de fichiers** (21 : 65) : Documents › « Import… » → le sélecteur du bureau, filtré sur les images et les
-    PDF ; dans `/tmp/notes-essai-manuel-fichiers/essai-notes-13/`, choisir `essai13-quittance.jpg` et `essai13-texte.pdf` → un
-    nouveau document, titré « essai13-quittance » (sans extension), s'ouvre en lecture : la photo à l'endroit, puis les deux pages
-    du PDF dessinées ; sa carte : la photo, « 3 » pages, « PDF ».
-15. **Glisser depuis Dolphin** (21 : 68) : le document du point 14 ouvert, glisser depuis Dolphin les trois fichiers de
-    `/tmp/notes-essai-manuel-fichiers/essai-notes-21/` (`page-paysage.jpg`, `seite-deutsch.jpg`, `rapport-60-pages-scanne.pdf`)
-    au-dessus de la fenêtre → deux zones en pointillés, « New document » sur la colonne et « Add to “essai13-quittance” » sur
-    l'onglet, celle sous le pointeur en couleur ; si un badge « 3 files » suit le pointeur, il est **collé au pointeur**, sans
-    décalage, à l'échelle 1,15 de l'écran (sans badge : le bureau ne donne pas la liste avant le dépôt, c'est prévu). Sortir de la
-    fenêtre sans lâcher → les zones disparaissent. Revenir et lâcher sur l'onglet → « 62 pages added to “essai13-quittance” » (le PDF
-    compte ses 60 pages), les pages apparaissent à la fin. Refaire en lâchant sur la colonne → un nouveau document s'ouvre.
-16. **Fichier déposé sur une note** (21 : 69) : écran Notes, ouvrir une note du jeu d'exemple, y glisser `page-paysage.jpg` depuis
-    Dolphin → pas de zone « New document » ; le fichier s'ajoute en pièce jointe de la note, comme avant (« Drop to attach to the
-    note »).
-17. **Okular** (21 : 78) : ouvrir « Bail de l'appartement », icône « Open with the default app » (ou Ctrl+Shift+O) → Okular ouvre
-    « Bail de l'appartement.pdf » ; Ctrl+F « garantie » → trouvé. Fermer Okular. (L'effacement du fichier à l'arrêt de l'app se
-    vérifie à la fin, « Après les tests ».)
-18. **Défilement d'un gros PDF** (21 : 85) : ouvrir le document créé par le dépôt sur la colonne au point 15 (avec le PDF de 60
-    pages), défiler vite avec la molette jusqu'en bas → les pages arrivent sans bloquer la fenêtre ; noter l'impression de vitesse.
-19. **Barre du mode édition à la taille par défaut, à voir une fois** (P1, MP1) : fenêtre à sa taille de départ, « Edit pages » sur
-    « Bail de l'appartement » → la barre finit par « Add pages… », « Done », puis ⋮, tous entiers ; ⋮ → « Export as PDF… », « Save
-    the pages as JPEG… ». « Done ».
-20. **Un seul message pour un import mêlé, à voir une fois** (21 : 67 ; P2) : glisser depuis Dolphin `notes.txt`, `abime.pdf` et
-    `page-paysage.jpg` (racine de `/tmp/notes-essai-manuel-fichiers/`) sur la colonne Documents → un seul message qui dit les deux
-    parties, séparées par « · » : « 1 file could not be imported » et « 1 file left out: a document takes images and PDFs » ; le
-    nouveau document n'a que l'image.
-21. **Fenêtre étroite réelle** (21 : 84) : rétrécir la fenêtre sous 900 px de large, un document ouvert → menu en icônes, l'onglet à
-    la place de la colonne, panneau de droite plus étroit ; « Edit pages » → « Add pages… » (éventuellement coupé), « Done » et ⋮
-    visibles. Passer l'app en thème sombre (Settings › Appearance) → visionneuse, bande, panneau et dialogue « Export as PDF… »
-    (Ctrl+E) lisibles. Remettre la taille et le thème.
+3. **Glisser depuis Dolphin** (P6 ; 21 : 68) : un document ouvert (par exemple « Bail de l'appartement »), glisser depuis Dolphin les
+   trois fichiers de `/tmp/notes-essai-manuel-fichiers/essai-notes-21/` (`page-paysage.jpg`, `seite-deutsch.jpg`,
+   `rapport-60-pages-scanne.pdf`) au-dessus de la fenêtre → deux zones en pointillés, « New document » sur la colonne et « Add to
+   “Bail de l'appartement” » sur l'onglet, celle sous le pointeur en couleur, **pointeur « copier » (plus de rond rouge barré)** ; si un
+   badge « 3 files » suit le pointeur, il est collé au pointeur, à l'échelle 1,15 de l'écran (sans badge : prévu). Sortir de la fenêtre
+   sans lâcher → les zones disparaissent. Revenir et lâcher sur l'onglet → « 62 pages added to “Bail de l'appartement” » (le PDF compte
+   ses 60 pages), les pages apparaissent à la fin. Refaire en lâchant sur la colonne → un nouveau document s'ouvre ; défiler vite dans
+   ses 60 pages → rien ne bloque.
+4. **Fichier déposé sur une note** (P6 ; 21 : 69) : écran Notes, ouvrir une note du jeu d'exemple, y glisser `page-paysage.jpg` depuis
+   Dolphin → pas de zone « New document » ; le fichier s'ajoute en pièce jointe de la note (« Drop to attach to the note »).
+5. **Un seul message pour un import mêlé, à voir une fois** (P6 ; 21 : 67 ; P2) : glisser depuis Dolphin `notes.txt`, `abime.pdf` et
+   `page-paysage.jpg` (racine de `/tmp/notes-essai-manuel-fichiers/`) sur la colonne Documents → un seul message qui dit les deux
+   parties, séparées par « · » : « 1 file could not be imported » et « 1 file left out: a document takes images and PDFs » ; le
+   nouveau document n'a que l'image.
+6. **Aucune métadonnée dans les exports** (P8 ; 21 : 79, 80) : « Bail de l'appartement » › « Edit pages » › ⋮ › « Export as PDF… »,
+   l'enregistrer ; puis ⋮ › « Save the pages as JPEG… » ; et « Open with the default app » (Okular) › Fichier › Propriétés → aucun auteur,
+   créateur, producteur, titre ni date. En ligne de commande, sur les fichiers exportés :
+
+   ```bash
+   ! pdfinfo <export>.pdf; exiftool -a -G1 <page>.jpg | grep -v '^\[\(File\|System\|ExifTool\|JFIF\|Composite\)\]'
+   ```
+
+   → `pdfinfo` ne donne ni Author, ni Creator, ni Producer, ni Title, ni dates ; `exiftool` ne montre aucune ligne EXIF / XMP (si
+   `exiftool` manque : `sudo apt install libimage-exiftool-perl`, ou le dire). Sur le téléphone, même essai : « Essai manuel » › partager
+   › Export › « Save » (PDF puis JPEG) dans `Download/`, puis `! adb -s $PIXEL7_SERIAL pull /sdcard/Download/<fichier>` et les mêmes
+   commandes.
+7. **Barre d'onglets qui défile** (P7 ; 21 : 84) : ouvrir une dizaine de notes et de documents (ou rétrécir la fenêtre sous 900 px) →
+   les onglets dépassent ; la molette et le pavé tactile au-dessus de la barre la font défiler ; un indice montre qu'il y a d'autres
+   onglets ; Ctrl+Tab ou un clic dans la colonne sur une note déjà ouverte → son onglet vient en vue.
 
 ## Les deux appareils
 
-22. **Appairage** (mise en place ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
+8. **Appairage** (mise en place ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
     Settings › Synchronisation › Devices › le PC sous « Nearby devices » (« Tap to pair ») ; mêmes codes des deux côtés → « Pair »
     sur le téléphone puis sur le PC → les deux écrans « Devices » disent appairé, à jour, au bout de quelques secondes.
-23. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
+9. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
     documents du téléphone, avec la page 1, le nombre de pages, « PDF » quand il y en a un ; bascule en liste → une ligne par
     document. Ouvrir « Essai manuel » → ses pages ; son texte reconnu dans le panneau ; la recherche du PC trouve le mot rare.
-24. **Page ajoutée par le téléphone, onglet du PC ouvert** (21 : 99, partie non vue) : laisser « Essai manuel » ouvert sur le PC ;
+10. **Page ajoutée par le téléphone, onglet du PC ouvert** (21 : 99, partie non vue) : laisser « Essai manuel » ouvert sur le PC ;
     sur le téléphone, « Add pages » › « Scan », une photo, « Finish · 1 », « Done » → la page apparaît dans l'onglet du PC sans le
     fermer, en quelques secondes.
-25. **Notes masquées des deux côtés** (21 : 104, parties non vues) : sur le téléphone, masquer « Essai manuel » (⋮ › « Hide ») ; sur
+11. **Notes masquées des deux côtés** (21 : 104, parties non vues) : sur le téléphone, masquer « Essai manuel » (⋮ › « Hide ») ; sur
     le PC, menu de gauche › « Hidden notes », mot de passe de la session › onglet Documents → « Essai manuel » y est, et nulle part
     ailleurs (Documents, recherche). Ouvrir « Carnet de santé de Moka », puis réduire la fenêtre → au retour, les notes masquées
     sont reverrouillées et son onglet est fermé. Dans les notes masquées du PC › Documents, « Import… » › `page-paysage.jpg` →
     un document masqué ; sur le téléphone il est dans Settings › « Hidden notes » › Documents. Démasquer les deux (⋮ › « Unhide »
     de chaque côté) → listés de nouveau des deux côtés.
-26. **Réglages du PC importés sur le téléphone** (21 : 105, partie non vue) : PC, Settings › Documents › « Default export quality »
+12. **Réglages du PC importés sur le téléphone** (21 : 105, partie non vue) : PC, Settings › Documents › « Default export quality »
     › High ; Settings › « Export settings » → un fichier `.json` ; le pousser sur le téléphone :
 
     ```bash
@@ -168,7 +139,8 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
     Téléphone, Settings › « Import settings… » › ce fichier → Settings › Documents › « Default export quality » dit « High ».
     Remettre « Balanced » des deux côtés.
-27. **Mesure du document de 20 pages en Wi-Fi** (06 et 21 : à refaire sur un réseau sain) : fermer d'abord l'app PC d'essai (et
+
+13. **Mesure du document de 20 pages en Wi-Fi** (06 et 21 : à refaire sur un réseau sain) : fermer d'abord l'app PC d'essai (et
     garder celle du PC installée fermée). Contrôle du réseau → moins de 5 % de paquets perdus (sinon, ne pas lancer la mesure et le
     dire) :
 
@@ -187,14 +159,14 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Design
 
-28. **Écrans du téléphone contre la maquette** : ouvrir la maquette (`! xdg-open
-    ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html`) et comparer, en sombre puis en clair, les
+14. **Écrans du téléphone contre la maquette** : ouvrir la maquette (`! xdg-open
+~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html`) et comparer, en sombre puis en clair, les
     écrans M1 à M11 : M1 onglet Documents et feuille « New document », M2 caméra, M3 recadrage avec loupe, M4 revue des pages, M5
     éditeur (bande des pages, page ouverte, feuille « Add pages »), M6 Export (menu « Quality » ouvert compris), M7 « Text
     recognition languages », M8 Settings › Documents et le dialogue « Default export quality », M9 document vide et PDF importé, M10
     lignes sous les pages et lecture du texte, M11 caméra refusée, langue en échec, notes masquées. Noter ce qui gêne (espacement,
     couleurs, libellés, tailles, ce qui manque).
-29. **Écrans du PC contre la maquette** : P1 menu et colonne Documents (grille et liste), P2 visionneuse en lecture et en édition,
+15. **Écrans du PC contre la maquette** : P1 menu et colonne Documents (grille et liste), P2 visionneuse en lecture et en édition,
     P3 « Rework page » (Edit pages › une page scannée › Entrée), P4 import et dépôt, P5 dialogue « Export as PDF » et Settings ›
     Documents, P6 fenêtre étroite, P7 états (document vide, PDF importé, notes masquées, appareils). Noter ce qui gêne.
 
@@ -224,8 +196,8 @@ largeur ; « Ask for the quality at each export » activé par défaut (détail 
   séparateurs (maquette) ? A : garder Ardoise ; B : changer le composant (toutes les apps). Pas de recommandation.
 - **Q6 · Écran des langues** (MA18) : groupes en cartes arrondies (comme l'écran « Devices ») ou lignes à plat (maquette) ?
   Recommandation : garder les cartes (parti pris d'Ardoise).
-- **Q7 · Cadenas des notes masquées du téléphone** (MA22) : la maquette met un cadenas (verrouiller) dans la barre du haut ; à voir
-  au point 11. S'il manque : A : l'ajouter ; B : s'en passer. Pas de recommandation.
+- **Q7 · Cadenas des notes masquées du téléphone** (MA22) : la maquette met un cadenas (verrouiller) dans la barre du haut ; vu au
+  premier passage (point 11, validé sans dire s'il y a un cadenas). S'il manque : A : l'ajouter ; B : s'en passer. Pas de recommandation.
 - **Q8 · Pastille du nombre de pages sur Android** (MA23) : légère (32 %, comme le badge des images des notes, choix de 08) ou
   sombre (64 %, comme la maquette et comme le PC depuis MP4) ? Pas de recommandation (la décision de 08 a été prise par l'agent).
 - **Q9 · Refus « mettez à jour » de la synchro** (MA21 et MP16, les deux apps) : la maquette (M11, P7) a un bandeau `warning` « Mettez à
@@ -257,7 +229,7 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 
 ## Après les tests
 
-1. Fermer l'app PC d'essai, puis vérifier que le PDF du point 17 est effacé → rien ne s'affiche (ou « No such file ») :
+1. Fermer l'app PC d'essai, puis vérifier que le PDF ouvert dans Okular au premier passage (et au point 6) est effacé → rien ne s'affiche (ou « No such file ») :
 
    ```bash
    ! ls -R $XDG_RUNTIME_DIR/com.klaver.notes/
@@ -282,9 +254,9 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 
 ## Comment répondre
 
-- **Les numéros qui diffèrent**, avec ce qui a été vu (« 15 : le badge est décalé de 2 cm vers la droite »). Un point qui va
-  n'a pas besoin d'être cité ; un point passé, le dire (« 12 : pas fait »).
-- **Les deux mesures** du point 27 (ou « réseau pas sain » avec la perte du `ping`).
-- **Ce qui gêne dans le design** (points 28 et 29), écran par écran.
+- **Les numéros qui diffèrent**, avec ce qui a été vu (« 4 : le badge est décalé de 2 cm vers la droite »). Un point qui va
+  n'a pas besoin d'être cité ; un point passé, le dire (« 9 : pas fait »).
+- **Les deux mesures** du point 13 (ou « réseau pas sain » avec la perte du `ping`).
+- **Ce qui gêne dans le design** (points 14 et 15), écran par écran.
 - **Les réponses aux questions**, par leur numéro et la lettre choisie : « Q1 : A, Q2 : A, Q9 : B… », ou une phrase quand aucune
   lettre ne convient.
