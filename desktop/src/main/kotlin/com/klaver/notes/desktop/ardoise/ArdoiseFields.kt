@@ -70,6 +70,8 @@ fun ArdoiseTextField(
     onImeAction: (() -> Unit)? = null,
     /** An icon button at the end of the field (not with [password]). */
     trailing: (@Composable () -> Unit)? = null,
+    /** Shown, chosen, copied, never changed (the name of a file to export). */
+    readOnly: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val styles = ArdoiseTheme.textStyles
@@ -95,6 +97,7 @@ fun ArdoiseTextField(
                             else ArdoiseDimens.textFieldMultilineMinHeight
                     ),
             textStyle = styles.body,
+            readOnly = readOnly,
             placeholder =
                 placeholder?.let {
                     { Text(text = it, color = colors.placeholder, style = styles.body) }

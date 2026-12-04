@@ -271,7 +271,9 @@ private fun DialogSurface(title: String, modifier: Modifier, content: @Composabl
  * Dialogue au contenu libre (un champ à remplir, des choix), dans le cadre du dialogue de
  * confirmation : titre, [content], puis « Annuler » et [confirmLabel] (absent : seulement
  * [dismissLabel], pour un dialogue dont les choix s'appliquent aussitôt), et [neutralLabel] à part
- * au début (« Effacer » d'un lien). Échap et le voile ferment.
+ * au début (« Effacer » d'un lien), avec [neutralIcon]. [confirmFilled] : [confirmLabel] en bouton
+ * plein, les autres boutons alors écrits en encre, tous petits (`.ddlg .dact .dbtn.s` d'« Exporter
+ * en PDF », P5 B de la maquette des documents). Échap et le voile ferment.
  */
 @Composable
 fun ArdoiseDialog(
@@ -284,6 +286,8 @@ fun ArdoiseDialog(
     dismissLabel: String = stringResource(Res.string.cancel),
     neutralLabel: String? = null,
     onNeutral: () -> Unit = {},
+    neutralIcon: ImageVector? = null,
+    confirmFilled: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -303,25 +307,37 @@ fun ArdoiseDialog(
                     horizontalArrangement =
                         Arrangement.spacedBy(ArdoiseDimens.space2, Alignment.End),
                 ) {
+                    val size =
+                        if (confirmFilled) ArdoiseButtonSize.Small else ArdoiseButtonSize.Medium
                     if (neutralLabel != null) {
                         // À part, au début, comme le bouton neutre d'un dialogue d'Android
-                        ArdoiseButton(
-                            text = neutralLabel,
-                            onClick = onNeutral,
-                            variant = ArdoiseButtonVariant.Plain,
-                        )
+                        TextButtons(ink = confirmFilled) {
+                            ArdoiseButton(
+                                text = neutralLabel,
+                                onClick = onNeutral,
+                                variant = ArdoiseButtonVariant.Plain,
+                                size = size,
+                                icon = neutralIcon,
+                            )
+                        }
                         Spacer(Modifier.weight(1f))
                     }
-                    ArdoiseButton(
-                        text = dismissLabel,
-                        onClick = onDismissRequest,
-                        variant = ArdoiseButtonVariant.Plain,
-                    )
+                    TextButtons(ink = confirmFilled) {
+                        ArdoiseButton(
+                            text = dismissLabel,
+                            onClick = onDismissRequest,
+                            variant = ArdoiseButtonVariant.Plain,
+                            size = size,
+                        )
+                    }
                     if (confirmLabel != null) {
                         ArdoiseButton(
                             text = confirmLabel,
                             onClick = onConfirm,
-                            variant = ArdoiseButtonVariant.Plain,
+                            variant =
+                                if (confirmFilled) ArdoiseButtonVariant.Filled
+                                else ArdoiseButtonVariant.Plain,
+                            size = size,
                             enabled = confirmEnabled,
                         )
                     }
@@ -329,6 +345,12 @@ fun ArdoiseDialog(
             }
         }
     }
+}
+
+/** Les boutons texte d'un dialogue, en encre à côté d'un bouton plein ([ink]). */
+@Composable
+private fun TextButtons(ink: Boolean, content: @Composable () -> Unit) {
+    if (ink) ArdoiseInkButtons(content) else content()
 }
 
 /** Largeurs d'un dialogue de Material 3 (AlertDialog), qu'Ardoise ne redéfinit pas. */

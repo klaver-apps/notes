@@ -64,10 +64,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.klaver.notes.desktop.ardoise.ArdoiseButton
+import com.klaver.notes.desktop.ardoise.ArdoiseButtonSize
 import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
 import com.klaver.notes.desktop.ardoise.ArdoiseIcons
 import com.klaver.notes.desktop.ardoise.ArdoiseProgressIndicator
+import com.klaver.notes.desktop.ardoise.ArdoiseSectionCaption
 import com.klaver.notes.desktop.ardoise.ArdoiseShapes
 import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.ArdoiseToolButton
@@ -244,7 +246,8 @@ private fun ReworkStage(rework: PageReworkState, modifier: Modifier) {
     CompositionLocalProvider(LocalArdoiseColors provides dark) {
         BoxWithConstraints(
             modifier =
-                modifier.background(dark.bg).padding(STAGE_PADDING).testTag(REWORK_STAGE_TAG),
+                // The dark stage of the maquette (`#1d1d21`): the surface of the dark theme
+                modifier.background(dark.surface).padding(STAGE_PADDING).testTag(REWORK_STAGE_TAG),
             contentAlignment = Alignment.Center,
         ) {
             val photo = rework.photo
@@ -512,8 +515,8 @@ private fun ReworkPanel(rework: PageReworkState, modifier: Modifier) {
                 text = stringResource(Res.string.crop_detect),
                 onClick = rework::detect,
                 variant = ArdoiseButtonVariant.Secondary,
+                size = ArdoiseButtonSize.Small,
                 icon = NotesIcons.DocumentScanner,
-                compact = true,
                 enabled = ready,
                 loading = rework.frame.detecting,
                 modifier = Modifier.testTag(REWORK_DETECT_TAG),
@@ -522,7 +525,7 @@ private fun ReworkPanel(rework: PageReworkState, modifier: Modifier) {
                 text = stringResource(Res.string.crop_whole_image),
                 onClick = rework::wholeImage,
                 variant = ArdoiseButtonVariant.Secondary,
-                compact = true,
+                size = ArdoiseButtonSize.Small,
                 enabled = ready,
                 modifier = Modifier.testTag(REWORK_WHOLE_TAG),
             )
@@ -538,8 +541,8 @@ private fun ReworkPanel(rework: PageReworkState, modifier: Modifier) {
                 text = stringResource(Res.string.rotate_left),
                 onClick = { rework.rotate(false) },
                 variant = ArdoiseButtonVariant.Secondary,
+                size = ArdoiseButtonSize.Small,
                 icon = NotesIcons.RotateLeft,
-                compact = true,
                 enabled = ready,
                 tooltip = stringResource(Res.string.rotate_left_description),
                 modifier = Modifier.testTag(REWORK_LEFT_TAG),
@@ -548,8 +551,8 @@ private fun ReworkPanel(rework: PageReworkState, modifier: Modifier) {
                 text = stringResource(Res.string.rotate_right),
                 onClick = { rework.rotate(true) },
                 variant = ArdoiseButtonVariant.Secondary,
+                size = ArdoiseButtonSize.Small,
                 icon = NotesIcons.RotateRight,
-                compact = true,
                 enabled = ready,
                 tooltip = stringResource(Res.string.rotate_right_description),
                 modifier = Modifier.testTag(REWORK_RIGHT_TAG),
@@ -593,13 +596,10 @@ private fun ReworkPanel(rework: PageReworkState, modifier: Modifier) {
     }
 }
 
+/** A title of the panel, in capitals (`.cap` of the maquette, 21d MP13). */
 @Composable
 private fun Caption(text: StringResource) {
-    Text(
-        text = stringResource(text),
-        style = ArdoiseTheme.textStyles.captionSection,
-        color = ArdoiseTheme.colors.inkSecondary,
-    )
+    ArdoiseSectionCaption(stringResource(text))
 }
 
 /** A colour mode with its preview (`.fo` of the maquette): the one chosen on the accent. */

@@ -62,6 +62,7 @@ import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -145,8 +146,10 @@ internal fun BodyField(
             end = ArdoiseDimens.space6,
             top = ArdoiseDimens.space2,
         ),
+    /** The style of the text: body, subtext in the low zone of a document (21d, MP10). */
+    textStyle: TextStyle = ArdoiseTheme.textStyles.body,
 ) {
-    val style = ArdoiseTheme.textStyles.body.copy(color = ink)
+    val style = textStyle.copy(color = ink)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var focused by remember { mutableStateOf(false) }
     var handCursor by remember { mutableStateOf(false) }
@@ -412,8 +415,10 @@ internal fun LabelTags(
             end = ArdoiseDimens.space6,
             bottom = ArdoiseDimens.space8,
         ),
+    /** After the chips, on their line: "4 pages · modified …" of a document (21d, MP9). */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    if (labels.isEmpty() && !editable && reminder == null) return
+    if (labels.isEmpty() && !editable && reminder == null && trailing == null) return
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(padding),
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space2),
@@ -468,6 +473,11 @@ internal fun LabelTags(
                     onClick = onOpen,
                     modifier = Modifier.testTag(EDITOR_ADD_LABEL_TAG),
                 )
+            }
+        }
+        if (trailing != null) {
+            Box(Modifier.align(Alignment.CenterVertically).padding(start = ArdoiseDimens.space1)) {
+                trailing()
             }
         }
     }
