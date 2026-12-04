@@ -399,7 +399,8 @@ class DocumentExportScreenTest {
             idle()
             PDDocument.load(chosen).use {
                 assertThat(it.numberOfPages).isEqualTo(2)
-                assertThat(it.documentInformation.title).isEqualTo("Bail")
+                // No properties (P8 of 21c): not even the title
+                assertThat(it.documentInformation.title).isNull()
             }
             chosen.delete()
 

@@ -11,6 +11,7 @@ import com.klaver.notes.desktop.settings.choiceSetting
 import com.klaver.notes.documentpdf.MissingPageFilesException
 import com.klaver.notes.documentpdf.UnreadablePageException
 import com.klaver.notes.scancore.ScanQuality
+import com.klaver.notes.scancore.imageWithoutMetadata
 import com.klaver.notes.scancore.pdf.PdfImage
 import com.klaver.notes.scancore.pdf.PdfImages
 import com.klaver.notes.shared.model.Note
@@ -233,14 +234,16 @@ class DocumentExports(
 
     /**
      * "Save the image…" of a page in the edition mode: the file the page shows ([name], an image of
-     * the attachments), written as it is to [target].
+     * the attachments), written to [target] without what it says of itself (EXIF of a photo kept as
+     * it is, texts of a PNG: [imageWithoutMetadata], P8 of 21c); the file kept is unchanged.
      */
     suspend fun savePageImage(name: String, target: File): DocumentExportResult =
         withContext(Dispatchers.IO) {
             if (!exists(AttachmentKind.IMAGE, name))
                 return@withContext DocumentExportResult.MissingFiles
             try {
-                storage.attachments.export(AttachmentKind.IMAGE, name, target)
+                val bytes = storage.attachments.readBytes(AttachmentKind.IMAGE, name)
+                target.writeBytes(imageWithoutMetadata(bytes))
                 DocumentExportResult.Done(listOf(target))
             } catch (e: IOException) {
                 target.delete()

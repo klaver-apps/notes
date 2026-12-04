@@ -44,7 +44,6 @@ class DocumentPdfPlanTest {
         assertEquals(listOf(scanned(1).id, pdf.id, scanned(2).id), plan.entries.map { it.pageId })
         assertEquals(PdfEntry.ImportedPdf(pdf.id, "contract.pdf", 3), plan.entries[1])
         assertEquals(5, plan.pageCount)
-        assertNull(plan.wholePdf)
         assertEquals(
             listOf(
                 AttachmentKind.IMAGE to "processed1.jpg",
@@ -56,10 +55,7 @@ class DocumentPdfPlanTest {
     }
 
     @Test
-    fun aDocumentThatIsOneImportedPdfIsThatPdf() {
-        assertEquals("contract.pdf", listOf(pdf).pdfPlan().wholePdf)
-        assertNull(listOf(pdf, pdf.copy(id = "other".padEnd(32, '0'))).pdfPlan().wholePdf)
-        assertNull(listOf(scanned(1)).pdfPlan().wholePdf)
+    fun aDocumentWithoutPagesHasNoEntries() {
         assertEquals(emptyList(), emptyList<NotePage>().pdfPlan().entries)
     }
 

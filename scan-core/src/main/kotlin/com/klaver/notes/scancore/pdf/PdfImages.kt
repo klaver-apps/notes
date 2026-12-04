@@ -19,9 +19,9 @@ package com.klaver.notes.scancore.pdf
 // `app/…/domain/Image.kt`. The page kept by Notes is already in high quality (D31): the high
 // quality of the export takes it as it is, without any codec (and without OpenCV: the same bytes on
 // both apps); a lower quality makes it again, smaller, with OpenCV.
-
 import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.scancore.decodeOriginal
+import com.klaver.notes.scancore.imageWithoutMetadata
 import java.io.ByteArrayOutputStream
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
@@ -106,8 +106,9 @@ class PdfImages(private val loadOpenCv: () -> Unit) {
      *
      * In [ScanQuality.HIGH], a JPEG within the pixels of the quality and a page in black and white
      * kept as a grey PNG go as they are (the page kept by Notes is made in high quality, D31): the
-     * same bytes on both apps. Otherwise, the image is made again by OpenCV: at most the pixels of
-     * [quality] (four times more in black and white), a JPEG of its quality, or one bit a pixel.
+     * same bytes on both apps, without what the file says of itself ([imageWithoutMetadata]).
+     * Otherwise, the image is made again by OpenCV: at most the pixels of [quality] (four times
+     * more in black and white), a JPEG of its quality, or one bit a pixel.
      *
      * @param bitonal a page in black and white: one bit a pixel
      * @throws IllegalArgumentException if [bytes] is not an image
@@ -130,7 +131,13 @@ class PdfImages(private val loadOpenCv: () -> Unit) {
                         jpeg.components in listOf(1, 3) &&
                         jpeg.width.toLong() * jpeg.height <= quality.maxPixels(ColorMode.COLOR)
                 ) {
-                    return PdfImage.Jpeg(bytes, jpeg.width, jpeg.height, jpeg.components)
+                    // Without what it says of itself (EXIF of a photo kept as it is: P8 of 21c)
+                    return PdfImage.Jpeg(
+                        imageWithoutMetadata(bytes),
+                        jpeg.width,
+                        jpeg.height,
+                        jpeg.components,
+                    )
                 }
             }
         }

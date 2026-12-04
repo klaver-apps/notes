@@ -215,7 +215,8 @@ abstract class DocumentPdfWriterContract {
     @Test
     fun theTextReadByThePhoneLiesOnItsWords() {
         read(pdf(listOf(scanned))) { pdf ->
-            assertEquals("Bail", pdf.documentInformation.title)
+            // Nothing of the document in the properties (P8 of 21c): no title
+            assertEquals(null, pdf.document.trailer.getDictionaryObject(COSName.INFO))
             val page = pdf.getPage(0)
             val positions = positionsOf(pdf, 1)
             val text = files.text("text-color.json")!!.pages.single()
@@ -297,10 +298,20 @@ abstract class DocumentPdfWriterContract {
     }
 
     @Test
-    fun aDocumentThatIsOneImportedPdfIsThatPdfByteForByte() {
-        assertArrayEquals(File(fixtures, "contract.pdf").readBytes(), pdf(listOf(contract)))
-        // An encrypted PDF too (a PDF of a bank with an owner password): kept as it is
-        val encrypted = File(fixtures, "contract.pdf").readBytes().encrypted()
+    fun aDocumentThatIsOneImportedPdfIsThatPdfWithoutItsMetadata() {
+        // D4: its pages as they are; P8 of 21c: without what it says of itself
+        val contractBytes = File(fixtures, "contract.pdf").readBytes()
+        val whole = pdf(listOf(contract))
+        read(whole) { pdf ->
+            read(contractBytes) { source -> assertSamePages(source, pdf) }
+            assertEquals(
+                listOf("uri https://example.org/bail", "page 1"),
+                linksOf(pdf, pdf.getPage(0)),
+            )
+        }
+        assertArrayEquals(whole, pdf(listOf(contract)))
+        // An encrypted PDF too (a PDF of a bank with an owner password): in clear, as merged
+        val encrypted = contractBytes.encrypted()
         val protected =
             object : DocumentPdfFiles by files {
                 override fun open(kind: AttachmentKind, name: String): InputStream =
@@ -310,7 +321,139 @@ abstract class DocumentPdfWriterContract {
             ByteArrayOutputStream()
                 .also { writer.write(listOf(contract), protected, ScanQuality.LOW, it) }
                 .toByteArray()
-        assertArrayEquals(encrypted, bytes)
+        read(bytes) { pdf ->
+            assertFalse(pdf.isEncrypted)
+            read(contractBytes) { source -> assertSamePages(source, pdf) }
+        }
+    }
+
+    /**
+     * A PDF made says nothing of itself nor of where its pages come from (P8 of 21c): no properties
+     * (`/Info`: author, producer, title, dates), no XMP (`/Metadata` of the catalog, of a page, of
+     * an image), nothing of an imported PDF (ImageMagick here) nor of the photo of a page (EXIF,
+     * XMP, comment), whether the document is one imported PDF or pages of all kinds.
+     */
+    @Test
+    fun aPdfSaysNothingOfItselfNorOfWhereItsPagesComeFrom() {
+        val contractTagged = File(fixtures, "contract.pdf").readBytes().withMetadata()
+        val pageTagged = File(fixtures, "page-color.jpg").readBytes().jpegWithMetadata()
+        val tagged =
+            object : DocumentPdfFiles by files {
+                override fun open(kind: AttachmentKind, name: String): InputStream =
+                    when (name) {
+                        "contract.pdf" -> contractTagged.inputStream()
+                        "page-color.jpg" -> pageTagged.inputStream()
+                        else -> files.open(kind, name)
+                    }
+            }
+        for (pages in listOf(listOf(scanned, contract, scan), listOf(contract), listOf(scanned))) {
+            val bytes =
+                ByteArrayOutputStream()
+                    .also {
+                        writer.write(pages, tagged, ScanQuality.HIGH, it, DocumentPdfInfo("Bail"))
+                    }
+                    .toByteArray()
+            val what = pages.joinToString { it.id.take(2) }
+            assertFalse(what, String(bytes, Charsets.ISO_8859_1).contains("ImageMagick"))
+            read(bytes) { pdf ->
+                assertEquals(what, null, pdf.document.trailer.getDictionaryObject(COSName.INFO))
+                val catalog = pdf.documentCatalog.cosObject
+                assertEquals(what, null, catalog.getDictionaryObject(COSName.METADATA))
+                for (page in pdf.pages) {
+                    assertEquals(what, null, page.cosObject.getDictionaryObject(COSName.METADATA))
+                    assertEquals(what, null, page.cosObject.getDictionaryObject(PIECE_INFO))
+                    val xObjects =
+                        page.resources.cosObject.getDictionaryObject(COSName.XOBJECT)
+                            as? COSDictionary ?: continue
+                    for (key in xObjects.keySet()) {
+                        val xObject = xObjects.getDictionaryObject(key) as COSDictionary
+                        assertEquals(what, null, xObject.getDictionaryObject(COSName.METADATA))
+                    }
+                }
+                if (pages.first() == scanned) {
+                    // The page as kept, without what the photo said of itself
+                    val image = imagesOf(pdf.getPage(0)).single()
+                    assertArrayEquals(File(fixtures, "page-color.jpg").readBytes(), image.raw)
+                }
+            }
+        }
+    }
+
+    private fun assertSamePages(source: PDDocument, pdf: PDDocument) {
+        assertEquals(source.numberOfPages, pdf.numberOfPages)
+        for (index in 0 until source.numberOfPages) {
+            val from = source.getPage(index)
+            val to = pdf.getPage(index)
+            assertArrayEquals(
+                from.contents.use { it.readBytes() },
+                to.contents.use { it.readBytes() },
+            )
+            assertEquals(source.textOf(index + 1), pdf.textOf(index + 1))
+            assertEquals(fontsOf(from), fontsOf(to))
+            assertEquals(from.mediaBox.size(), to.mediaBox.size())
+        }
+    }
+
+    /**
+     * The PDF with what ImageMagick or a scanner writes in it: properties, XMP of the catalog and
+     * of a page, `/PieceInfo`, an image with its own XMP.
+     */
+    private fun ByteArray.withMetadata(): ByteArray =
+        PDDocument.load(this).use { document ->
+            fun xmp(where: String) =
+                document.document.createCOSStream().apply {
+                    setItem(COSName.TYPE, COSName.METADATA)
+                    setItem(COSName.SUBTYPE, COSName.getPDFName("XML"))
+                    createOutputStream().use {
+                        it.write("<x:xmpmeta>ImageMagick $where</x:xmpmeta>".toByteArray())
+                    }
+                }
+            document.documentInformation =
+                PDDocumentInformation().apply {
+                    author = "ImageMagick"
+                    producer = "ImageMagick 7.1"
+                    title = "scan0001"
+                }
+            document.documentCatalog.cosObject.setItem(COSName.METADATA, xmp("catalog"))
+            val page = document.getPage(0).cosObject
+            page.setItem(COSName.METADATA, xmp("page"))
+            page.setItem(
+                PIECE_INFO,
+                COSDictionary().apply { setString(COSName.getPDFName("Private"), "ImageMagick") },
+            )
+            val image =
+                document.document.createCOSStream().apply {
+                    setItem(COSName.TYPE, COSName.XOBJECT)
+                    setItem(COSName.SUBTYPE, COSName.IMAGE)
+                    setInt(COSName.WIDTH, 1)
+                    setInt(COSName.HEIGHT, 1)
+                    setInt(COSName.BITS_PER_COMPONENT, 8)
+                    setItem(COSName.COLORSPACE, COSName.DEVICEGRAY)
+                    setItem(COSName.METADATA, xmp("image"))
+                    createOutputStream().use { it.write(byteArrayOf(0)) }
+                }
+            val resources = document.getPage(0).resources.cosObject
+            val xObjects =
+                resources.getDictionaryObject(COSName.XOBJECT) as? COSDictionary
+                    ?: COSDictionary().also { resources.setItem(COSName.XOBJECT, it) }
+            xObjects.setItem(COSName.getPDFName("ImTagged"), image)
+            ByteArrayOutputStream().also { document.save(it) }.toByteArray()
+        }
+
+    /** The JPEG with an EXIF (a place), an XMP and a comment after its JFIF segment. */
+    private fun ByteArray.jpegWithMetadata(): ByteArray {
+        fun segment(marker: Int, payload: String): ByteArray {
+            val bytes = payload.toByteArray(Charsets.ISO_8859_1)
+            val length = bytes.size + 2
+            return byteArrayOf(-1, marker.toByte(), (length shr 8).toByte(), length.toByte()) +
+                bytes
+        }
+        val afterJfif = 4 + (((this[4].toInt() and 0xFF) shl 8) or (this[5].toInt() and 0xFF))
+        return copyOfRange(0, afterJfif) +
+            segment(0xE1, "Exif\u0000\u0000MM\u0000*GPS 48.85N 2.35E ImageMagick") +
+            segment(0xE1, "http://ns.adobe.com/xap/1.0/\u0000<x:xmpmeta>ImageMagick</x:xmpmeta>") +
+            segment(0xFE, "ImageMagick") +
+            copyOfRange(afterJfif, size)
     }
 
     @Test
@@ -538,6 +681,10 @@ abstract class DocumentPdfWriterContract {
                 }
             }
         }
+
+    private companion object {
+        val PIECE_INFO: COSName = COSName.getPDFName("PieceInfo")
+    }
 
     private fun sha(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256")

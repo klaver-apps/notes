@@ -134,7 +134,8 @@ class DocumentPdfExportTest {
         PDFBoxResourceLoader.init(application)
         return PDDocument.load(file).use { pdf ->
             assertThat(pdf.numberOfPages).isEqualTo(1)
-            assertThat(pdf.documentInformation.title).isEqualTo("Bail")
+            // No properties (P8 of 21c): not even the title
+            assertThat(pdf.documentInformation.title).isNull()
             PDFTextStripper().getText(pdf)
         }
     }
