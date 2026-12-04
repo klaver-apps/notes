@@ -435,8 +435,9 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   jamais gardé en mémoire pour un document masqué (`skipMemoryCache`). L'image est le fichier montré de la page
   (`processed`, sinon `original` : `List<NotePage>.cardImage()`).
 - **Badges** : en bas à gauche, icône `description` et nombre de pages (`List<NotePage>.pageCount` : les pages d'un PDF
-  comptent chacune), sur le voile des badges d'images (`image_count_badge`) ; en bas à droite, « PDF » (`pdf_badge`, couleur
-  `colorError` / `colorOnError` d'Ardoise) si le document contient un PDF importé.
+  comptent chacune), sur le voile des badges d'images (`image_count_badge`) ; en bas à droite, « PDF » (`pdf_badge`) si le
+  document contient un PDF importé : rouge aux mots blancs dans les deux thèmes, le `danger` / `on-danger` du thème clair
+  (`pdfBadgeColors`, aussi pour l'étiquette « PDF » des pages ; la page dessous est toujours claire : MA32 de 21d, comme le PC).
 - **PDF en première page** (13) : la première page du PDF, dessinée par `PdfRenderer` hors du fil principal, par Glide
   (`PdfPageModel`, `PdfCardImages` : un modèle et un décodeur ajoutés à chaque instance de Glide ; le dessin passe par le
   `PdfPageRenderer` de Koin, un faux dans les tests). Une page dont le fichier n'est pas encore arrivé garde la place
@@ -501,8 +502,10 @@ export JAVA_HOME=~/android-studio/jbr
   jamais. `NoteModel.pages` est porté par `NoteModel.shownPages` (`StateFlow`), que les parties Compose observent.
 - **Fermeture** : `checkSave` relit d'abord la base (`showStoredChange`) : un document fermé juste après l'ajout d'une page
   n'est jamais pris pour un document vide (supprimé). Testé : rouge sans cette relecture.
-- **Bande (M5 B)** : pages en grand (56 % de la largeur, au plus 280 dp, format A4, haut de la page ; une page en paysage
-  entière, avec des marges, A10 de 21b, comme dans la bande de la revue : `PageSheet`), « 1 / N » (les pages d'un
+- **Bande (M5 B)** : pages en grand (210/306 de la largeur comme la maquette, au plus 280 dp, format A4, haut de la page ; une
+  page en paysage entière, avec des marges, A10 de 21b, comme dans la bande de la revue : `PageSheet`). Une page est une
+  feuille de papier partout (`Modifier.paper()` : coins de 1 dp, filet noir à 10 % et ombre légère, `.pg` de la maquette,
+  MA14 de 21d), pas une carte arrondie ; « 1 / N » (les pages d'un
   PDF comptent chacune : `firstPageNumbers`) et « Ajouter des pages ». Toucher une page l'ouvre ; **appui long puis glisser**
   change l'ordre (R2, `reorderable`) : l'ordre est écrit au lâcher (`DocumentPages.move`) ; au début du glisser,
   `requestDisallowInterceptTouchEvent` empêche la vue qui défile de prendre le geste.
@@ -526,6 +529,8 @@ export JAVA_HOME=~/android-studio/jbr
   `PageViewerActions`, `PageTools`, les mêmes que dans la revue) et Supprimer (confirmé), puis le panneau « Texte reconnu » (copiable, « Copier », langues et date de la
   lecture ; « Texte du PDF » pour un PDF). Retour ferme la page. Les outils sont blancs comme la maquette (icône `ink`,
   libellé `ink-2`, A20 de 21b ; « Couleur » ouvert sur `accent-soft`), dans la revue et le recadrage aussi (`PageTool`).
+  La page est posée sur le fond de l'écran (`bg`, le `well` de la maquette), pas sur une bande de `surface` (MA10 de 21d ;
+  tests de 21d : `DocumentDesignTest`).
 - **Page refaite puis relue** (A18 de 21b) : pendant que la page est refaite, la roue est sur la page ; pendant que son
   texte est relu, elle est dans le titre du panneau « Texte reconnu » (`PAGE_TEXT_WORKING_TAG`). Le panneau garde le texte
   montré (un peu estompé) tant que le nouveau n'est pas lu, fichier compris (la page nomme son nouveau texte avant que
@@ -627,7 +632,9 @@ export JAVA_HOME=~/android-studio/jbr
    et le déclencheur sont **par-dessus** lui, comme la maquette M2 C (A19 de 21b) ; la place qui reste sur un écran plus haut
    que l'aperçu est en haut, en noir. La bande et « Terminer · N » restent dessous, sur le fond sombre. Couleurs de la
    maquette : l'icône de « Page détectée » et la roue de la bande en blanc (`ink`), pas de l'accent (A20) ; le cadre de la
-   page reste de l'accent. Tests : `CameraScreenTest`.
+   page reste de l'accent, l'aperçu autour d'elle sous un voile noir de 18 % (la page ressort, MA5 de 21d) ; une page en
+   traitement dans la bande est sous un voile de 55 % (MA3) ; « Terminer · N » est un petit bouton
+   (`ArdoiseButtonSize.Small`, control-sm, ajouté à Commons comme celui du PC, MA7). Tests : `CameraScreenTest`.
 4. **Analyse en direct** (`CameraModel.liveAnalysis`, `OpenCvFrameAnalyzer`) : chaque image de l'analyse passe par la
    segmentation (LiteRT, `ImageSegmentationService`, modèle chargé à son premier usage) puis `detectDocumentQuad`
    (`LIVE_ANALYSIS`) ; le cadre est tourné comme l'aperçu et montré quand il est resté en place trois images
@@ -706,7 +713,8 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   `ScanCameraControl`) sont des interfaces, données par Koin (`scanModule`) ; `DocumentCameraTest` les remplace par
   `loadKoinModules` et remet `scanModule` après chaque test. Ses scénarios tiennent dans peu d'éditeurs : un éditeur ouvert
   sous Robolectric reste en mémoire jusqu'à la fin de la JVM (environ 9 Mo ; cause non trouvée, à chercher en 22) : la suite
-  complète dépassait le tas de 512 Mo par défaut, porté à 1 Go (`android/build.gradle.kts`, `unitTests.all`).
+  complète dépassait le tas de 512 Mo par défaut, porté à 1 Go (`android/build.gradle.kts`, `unitTests.all`), puis à 1,5 Go avec les tests de 21d (pages pas dessinées
+  dans les images et `OutOfMemoryError` de `RestoreImportKilledTest` dans la suite complète à 1 Go).
 - Les roues « traitement… » (`WorkIndicator`) restent immobiles quand les animations du téléphone sont coupées ; les tests
   de la caméra les coupent (`ANIMATOR_DURATION_SCALE = 0`) : une roue qui tourne empêche le looper de Robolectric de se
   vider (test bloqué sans fin).
@@ -736,13 +744,16 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 1. « Terminer · N » de la caméra appelle `finishScan(pageIds)` : la caméra se ferme et la **revue** (M4 A) s'ouvre sur la
    première page prise, par-dessus l'éditeur, dans sa fenêtre (`ComposeView`, au-dessus de la page ouverte ; thème de
    l'app). Sans photo, la caméra se ferme seulement.
-2. Revue : titre du document (« Nouveau document » sans titre), « 2 / 3 » (numéros du document : un PDF compte toutes ses
-   pages), la page en grand (zoom, glisser vers la suivante), « N · traitement… » et une roue tant qu'elle est traitée,
-   les outils (`PageTools`), la bande de **toutes** les pages du document (toucher : choisir ; appui long puis glisser :
-   l'ordre, écrit au lâcher par `DocumentPages.move` ; tuile « + » : la feuille « Ajouter des pages »), puis « Scanner
+2. Revue : titre du document (« Nouveau document » sans titre), la page en grand sur le fond de l'écran (zoom, glisser vers
+   la suivante), « 2 / 3 » en blanc sur une pastille sombre posée sur le haut de la page (numéros du document : un PDF compte
+   toutes ses pages ; « N · traitement… » dans la même pastille et une roue tant qu'elle est traitée), les outils
+   (`PageTools`), un filet, la bande de **toutes** les pages du document (toucher : choisir, la page choisie entourée à
+   2 dp d'elle comme l'anneau de focus d'Ardoise ; appui long puis glisser : l'ordre, écrit au lâcher par
+   `DocumentPages.move` ; tuile « + » en pointillés : la feuille « Ajouter des pages »), puis « Scanner
    encore » (`openCamera`, la caméra par-dessus la revue ; « Terminer » rouvre la revue sur les nouvelles pages) et
    « Terminé » (ou ×, ou Retour) qui ferme la revue sur le document : les pages y sont déjà (Q1), rien à enregistrer.
-3. Outils, les mêmes dans la revue et sur la page ouverte de l'éditeur (Q3, M5 D) : Gauche et Droite (un quart de tour),
+3. Outils, les mêmes dans la revue et sur la page ouverte de l'éditeur (Q3, M5 D) : Gauche et Droite (un quart de tour,
+   icônes `rotate_90_degrees_ccw` / `_cw` de Commons comme la maquette, aussi au recadrage),
    Recadrer, Couleur (montre sous les outils le choix Auto | Couleur | Gris | N&B, `ArdoiseSegmentedControl` de Commons,
    le mode de la page choisi ; reste ouvert pour comparer jusqu'à un nouveau toucher ou un changement de page),
    Supprimer (confirmé). Un PDF importé n'a que Supprimer (Q5).
@@ -908,7 +919,8 @@ lecteur si l'app est à l'écran.
 - Sous la bande, pendant la lecture des pages du document (`PageTextReader.progress`, `TextReading`) : « Texte : 1 page
   sur 3 » (les pages d'un PDF comptent chacune, compte remis à zéro quand plus rien n'est à lire), « Annuler »
   (`cancelReading` → `PageTextReader.cancel` : les pages de ce document ne sont plus lues avant le prochain démarrage,
-  sauf une page dont l'image change) et une barre (`ArdoiseProgressIndicator` linéaire).
+  sauf une page dont l'image change) et une barre (`ArdoiseProgressIndicator` linéaire : l'accent sur sa piste, sans l'écart
+  ni le point d'arrêt de Material 3, changé dans Commons, MA19 de 21d).
 - `setPageWork` (point d'entrée de 09) est retiré : l'état vient du scanner et du lecteur.
 
 ### Tests
@@ -1332,8 +1344,8 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.Docu
   maquette, A20 de 21b, `OcrLanguagesColorsTest`), « Téléchargées » (taille, ⋮ › Supprimer, sans
   confirmation : la langue se retélécharge), « À télécharger » (taille, icône `download`). En cours : « 0,9 Mo sur 2,0 Mo »,
   barre sous le texte (`below`), croix pour annuler. Échec : icône `error` et message en `danger` sur la ligne (`error`),
-  bouton « Réessayer », et message en bas « Allemand n'a pas pu être téléchargé · Réessayer » (une fois par échec,
-  `OcrLanguagesViewModel.failures`). Noms des langues par `Locale` (ICU sur le téléphone), triés par `Collator`.
+  bouton « Réessayer », et message en bas « Allemand n'a pas pu être téléchargé · Réessayer », sans croix comme la
+  maquette (une fois par échec, `OcrLanguagesViewModel.failures`, `showDownloadFailed`). Noms des langues par `Locale` (ICU sur le téléphone), triés par `Collator`.
 - Réglages › Documents › « Langues de reconnaissance du texte » : les langues présentes (« Français, anglais, allemand » :
   les embarquées d'abord ; écrites tout de suite, puis relues des fichiers à chaque retour sur l'écran).
 - Pas de `NotesPreferences` : rien à choisir (toutes les langues présentes servent, M7 A), rien à exporter avec les réglages.

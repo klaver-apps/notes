@@ -24,7 +24,7 @@
 
 ### Boutons, icônes et couleurs
 
-**MA1 · M3 B, M4 A, M5 D, M9 PDF · outils d'une page en couleur d'accent · visible · déjà en correction (A20)**
+**MA1 · M3 B, M4 A, M5 D, M9 PDF · outils d'une page en couleur d'accent · visible · corrigé (A20 : `ebc088d2`, `144139ed`)**
 - Maquette : icône des outils (Pivoter, Détecter, Image entière, Gauche, Droite, Recadrer, Couleur, Supprimer) en `ink` (blanc en
   sombre, noir en clair), libellé en `ink-2` (`.tool .ic{color:var(--ink)}`, `.tool{color:var(--ink-2)}`).
 - App (images du dépôt) : icône et libellé en couleur d'accent (bleu/indigo) ; sur la page d'un PDF, « Supprimer » seul en accent.
@@ -33,6 +33,8 @@
 - Code : `DocumentPageViewer.kt` (`PageTool`, déjà modifié dans l'arbre de travail : `ink` et `inkSecondary`), `CropScreen.kt`.
 - À revérifier après le commit de A20 : l'état « Couleur ouvert » (`accentSoft` + `onAccentSoft`) n'existe pas dans la maquette ; il est
   gardé par l'agent d'A20.
+- Tour de correction 6 de 21b : vérifié sur les images réenregistrées par A20 (revue, recadrage, page ouverte, page d'un PDF : icônes
+  `ink`, libellés `ink-2`, « Supprimer » du PDF compris) et sur le Pixel 7 ; test `DocumentPageViewerTest.theToolsOfAPageAreWhite`.
 
 **MA2 · M3 B, M4 A, M6 B2, M9 1, M11 3 · bouton secondaire plein gris au lieu du contour de la maquette · visible · question**
 - Maquette : `.btn.o`, un **contour** de 1 px `line-strong` sur fond transparent, texte `ink` : « Annuler » (M3), « Scanner encore »
@@ -47,22 +49,27 @@
 - Question pour l'utilisateur : garder `Secondary` d'Ardoise (cohérent avec les autres apps) ou ajouter une variante à contour dans
   Commons pour suivre la maquette ?
 
-**MA3 · M2 C · roue de la vignette en traitement en couleur d'accent, blanche dans la maquette · discret · ouvert**
+**MA3 · M2 C · roue de la vignette en traitement en couleur d'accent, blanche dans la maquette · discret · corrigé (roue : A20 `ebc088d2` ; voile : `9211990d`)**
 - Maquette : `.ov` (voile `#0000008c`) avec `.spin` blanc (`border-top-color:#fff`) sur la vignette de la bande.
 - App : voile noir à 45 %, roue `WorkIndicator` en accent (lavande/bleu). Le commentaire de `WorkIndicator` dit « blanche sur la bande
   de la caméra, design M2 C » mais `BandPage` ne passe pas `color`.
 - Images : `CameraScreenScreenshotTest/00_detected_light.png`, `DocumentCameraTest/00_camera.png`.
 - Code : `CameraScreen.kt` (`BandPage`, `WorkIndicator(Modifier.size(16.dp))` → `color = Color.White`) ; voile 0,45 contre 0,55
   (`#0000008c`).
+- Correction : roue blanche par A20 ; voile passé à 55 % (`PROCESSING_SHADE`). Test `CameraScreenTest.theShadeOfAPageProcessedInTheBandIsThatOfTheDesign`
+  (page blanche sous le voile : 140 au lieu de 114 avant, rouge ; vert après).
 
-**MA4 · M2 C · icône « Page détectée » en accent, blanche dans la maquette · discret · ouvert**
+**MA4 · M2 C · icône « Page détectée » en accent, blanche dans la maquette · discret · corrigé (A20 : `ebc088d2`)**
 - Maquette : `.camhint` : texte et icône `check_circle` blancs sur `#000000a6`. App : l'icône est `colors.accent` (`Hint`).
 - Code : `CameraScreen.kt` (`Hint`, `tint = ArdoiseTheme.colors.accent`).
+- Corrigé par A20 (icône `ink`, blanche sur la caméra toujours sombre) ; test `CameraScreenTest.theIconOfPageDetectedIsWhite`.
 
-**MA5 · M2 C · cadre de détection sans l'ombre autour de la page · discret · ouvert**
+**MA5 · M2 C · cadre de détection sans l'ombre autour de la page · discret · corrigé (`9211990d`)**
 - Maquette : `.sheet.det::after` : contour 3 px menthe, remplissage 8 % et **voile `0 0 0 2000px #0000002e` autour** (la page ressort).
 - App : contour 3 dp + remplissage 8 %, pas de voile autour (`AnalysisOverlay`).
 - Images : `CameraScreenScreenshotTest/00_detected_light.png`.
+- Correction : `AnalysisOverlay` dessine un voile noir de 18 % (`AROUND_PAGE_SHADE`) sur tout l'aperçu sauf la page (chemin pair-impair),
+  sous le cadre. Test `CameraScreenTest.aPageDetectedStandsOutOfAShade` : rouge avant (aperçu autour de la page à 233 au lieu de 190), vert après.
 
 **MA6 · M2 C · icône de la torche en contour, pleine dans la maquette · discret · question**
 - Maquette : `flash_on` plein (`M7,2v11h3v9l7,-12h-4l4,-8z`). App : `ardoise_ic_flash_on` = Material Symbols Outlined FILL 0.
@@ -70,28 +77,36 @@
   de la maquette ; à trancher.
 - Code : `res/values/ardoise_icon_aliases.xml` (`flash_on`).
 
-**MA7 · M2 C · bouton « Terminer · N » plus haut · discret · ouvert**
+**MA7 · M2 C · bouton « Terminer · N » plus haut · discret · corrigé (Commons `d5c30fab8`, `9211990d`)**
 - Maquette : `.btn.f.s`, 34 px de haut, texte 13 px. App : `ArdoiseButton` Medium (40 dp visibles, ~42 sur l'image). La barre du bas
   est donc un peu plus haute que celle de la maquette.
 - Code : `CameraScreen.kt` (`BottomBar`) ; Commons n'a pas de taille « petite ».
+- Correction : `ArdoiseButtonSize.Small` ajoutée à Commons, mêmes valeurs que celle du PC (control-sm 32 dp visibles, 48 touchables, texte
+  subtext en graisse de label, marges space-2 / space-3) ; la maquette dit 34 px, Ardoise n'a que 32. Test `CameraScreenTest.finishIsASmallButton` :
+  rouge avant (40 dp), vert après (32).
 
-**MA8 · M3 B, M4 A · glyphes de rotation différents · discret · ouvert**
+**MA8 · M3 B, M4 A · glyphes de rotation différents · discret · corrigé (Commons `d5c30fab8`, `82370980`)**
 - Maquette : `rotate_ccw` / `rotate_cw` = « rotate_90_degrees_ccw/cw » (un losange et une flèche courbe). App : `rotate_left` /
   `rotate_right` (une flèche en cercle ouvert).
 - Images : `CropScreenScreenshotTest/00_crop_light.png`, `ScanReviewScreenshotTest/00_review_light.png`.
 - Code : `res/values/ardoise_icon_aliases.xml`, `PageTool` (`R.drawable.rotate_left`).
+- Correction : Material Symbols Outlined `rotate_90_degrees_ccw` / `_cw` ajoutées à Commons (`ardoise_ic_*`), alias `rotate_left` /
+  `rotate_right` de Notes vers elles (revue, page ouverte, recadrage). Test `DocumentDesignTest.theRotationsAreTheGlyphsOfTheDesign` :
+  rouge avant (`ardoise_ic_rotate_left`), vert après. Le PC garde ses icônes (à son agent).
 
 ### Mise en page
 
-**MA9 · M2 C · l'aperçu 4:3 ne couvre pas l'écran, fermer / torche / déclencheur ne sont pas dessus · visible · déjà en correction (A19)**
+**MA9 · M2 C · l'aperçu 4:3 ne couvre pas l'écran, fermer / torche / déclencheur ne sont pas dessus · visible · corrigé (A19 : `ebc088d2`, `d7162759`)**
 - Maquette : l'aperçu remplit toute la zone entre le haut et la bande des pages ; les trois boutons sont dessus
   (`.camtop`, `.shutter` à `bottom:16px`, hint à `bottom:104px`).
 - App : aperçu 4:3 centré avec une bande noire au-dessus et en dessous ; fermer et torche sont sur la bande noire (leur voile
   `Black 35 %` ne se voit pas), le déclencheur est sous l'aperçu (le « Page détectée » est sur l'aperçu).
 - Images : `CameraScreenScreenshotTest/00_detected_light.png`.
 - Code : `CameraScreen.kt` (`PreviewArea`, `TopControls`).
+- Corrigé par A19 : fermer, titre, torche, « Page détectée » et déclencheur dans la boîte de l'aperçu 4:3, posé sur la bande (noir au-dessus
+  sur un écran plus haut : choix d'A19). Tests `CameraScreenTest.closeTheTorchAndTheShutterAreOnThePreview` ; image réenregistrée.
 
-**MA10 · M4 A, M5 D · fond de la scène de la page : `surface` au lieu de `well` · visible · ouvert**
+**MA10 · M4 A, M5 D · fond de la scène de la page : `surface` au lieu de `well` · visible · corrigé (`82370980`)**
 - Maquette : `.stage{background:var(--well)}` : `#f2f2f5` en clair, `#111113` en sombre (comme le fond de l'écran). La page blanche se
   détache du fond.
 - App : `background(colors.surface)` : blanc pur en clair (mesuré `255,255,255`), `#1b1b1f` en sombre. La barre et la rangée d'outils
@@ -99,30 +114,44 @@
 - Images : `ScanReviewScreenshotTest/00_review_light.png`, `01_review_dark.png`, `DocumentEditorScreenshotTest/06_page_open_light.png`.
 - Code : `ScanReview.kt` (`Column(…background(colors.surface))`), `DocumentPageViewer.kt` (`HorizontalPager … background(colors.surface)`) ;
   la couleur de `ink.well` existe déjà (`documentInk`).
+- Correction : la scène n'a plus de fond, la page est sur le `bg` de l'écran (le `well` de la maquette vaut `bg` en clair et en sombre ;
+  `ink.well` est `surfaceHigh`, pas la même valeur). Tests `DocumentDesignTest.theStageOfTheReviewIsTheBackgroundOfTheScreen` et
+  `theStageOfAPageOpenedIsTheBackgroundOfTheScreen` : rouges avant (`#ffffff`), verts après.
 
-**MA11 · M4 A · « 2 / 3 » sans la pastille sombre · discret · ouvert**
+**MA11 · M4 A · « 2 / 3 » sans la pastille sombre · discret · corrigé (`82370980`)**
 - Maquette : `.cntp` : pastille `#000000a6`, texte blanc 12 px 600, arrondie, posée sur le haut de la page (`top:10px`).
 - App : le texte « 2 / 3 » est sur le fond, au-dessus de la page, en `inkSecondary`.
 - Code : `ScanReview.kt` (`Text(R.string.page_position…)`).
+- Correction : pastille noire à 65 %, texte blanc caption semi-gras, posée en haut au centre de la scène, sur le haut de la page ;
+  « N · traitement… » dans la même pastille. Test `DocumentDesignTest.theCounterOfTheReviewIsADarkPillOnThePage` : rouge avant, vert après.
 
-**MA12 · M4 A · tuile « + » pleine au lieu de pointillée · discret · ouvert**
+**MA12 · M4 A · tuile « + » pleine au lieu de pointillée · discret · corrigé (`82370980`)**
 - Maquette : `.addt` : 46 px de large, contour **pointillé** 1,5 px `line-strong`, fond transparent, icône `ink-2`, alignée avec les
   vignettes.
 - App : `AddTile` : fond plein `ink.well`, contour plein de 1 dp.
 - Images : `ScanReviewScreenshotTest/00_review_light.png`, `01_review_dark.png`.
 - Code : `ScanReview.kt` (`AddTile`).
+- Correction : sans fond, contour pointillé de 1,5 dp `lineStrong`, coins de 4 dp, icône `ink-2`, alignée sur les pages. Test
+  `DocumentDesignTest.theTileToAddPagesIsDashed` : rouge avant (`#e8e8ed` dedans), vert après.
 
-**MA13 · M4 A · vignette choisie et bande : contour collé, pas de filet · discret · ouvert**
+**MA13 · M4 A · vignette choisie et bande : contour collé, pas de filet · discret · corrigé (`82370980`)**
 - Maquette : `.thstrip .t.sel .pg{outline:2.5px solid accent;outline-offset:2px}` (un jour entre la vignette et le contour) et un
   filet `border-top:1px solid line` au-dessus de la bande.
 - App : bordure de 2 dp collée à la vignette (`Modifier.border`), pas de filet.
 - Code : `ScanReview.kt` (`BandPage`, `ReviewBand`).
+- Correction : contour d'accent de 2 dp à 2 dp de la page (les valeurs de l'anneau de focus d'Ardoise, pas les 2,5 px de la maquette),
+  place gardée autour de chaque page pour que rien ne bouge, 10 dp entre deux pages ; filet `line` au-dessus de la bande. Test
+  `DocumentDesignTest.theChosenPageOfTheBandIsOutlinedAwayFromItUnderALine` : rouge avant (pas de contour hors de la page), vert après.
 
-**MA14 · M5 B · pages de la bande : coins arrondis et contour, ombre absente · discret · ouvert**
+**MA14 · M5 B · pages de la bande : coins arrondis et contour, ombre absente · discret · corrigé (`82370980`)**
 - Maquette : `.pg` : rayon 1 px, ombre `0 0 0 1px #0000001a, 0 1px 3px #0000001f`, pages de 210 px, écart 10 px.
 - App : feuille aux coins de `radius.sm` avec un contour clair ; plus grande. Choix de rendu plus que défaut ; à garder si l'utilisateur
   préfère.
 - Images : `DocumentEditorScreenshotTest/02_pages_light.png`.
+- Mesure du tour de correction 6 : la page de l'app était **plus petite** que celle de la maquette (56 % de la largeur contre 210/306 = 69 %).
+- Correction : `Modifier.paper()` (coins de 1 dp, filet noir à 10 %, ombre de 1 dp) pour toute page (`PageSheet` : bandes de l'éditeur et
+  de la revue, page ouverte, aperçu de l'export ; pages d'un PDF ouvert) ; pages de la bande de l'éditeur à 210/306 de la largeur (au plus
+  280 dp). Test `DocumentDesignTest.thePagesOfTheEditorAreSheetsOfPaper` : rouge avant (coin de la couleur du fond), vert après.
 
 **MA15 · M5 B, M9 · titre, étiquettes et barre du bas de l'éditeur de note · discret · question**
 - Maquette : titre `.edt` 24 px **700** (gras) ; indication « Titre » en `ink-3` gras ; une seule étiquette « Maison » (pas de
@@ -160,18 +189,23 @@
 - Images : `OcrLanguagesScreenTest/00_languages_light.png`, `05_screen_in_the_app.png`.
 - Code : `OcrLanguagesScreen.kt`. Même forme de carte que l'écran « Appareils » : parti pris d'Ardoise, à confirmer.
 
-**MA19 · M7 A, M10 B · barre de progression avec le point d'arrêt de Material · discret · ouvert**
+**MA19 · M7 A, M10 B · barre de progression avec le point d'arrêt de Material · discret · corrigé (Commons `d5c30fab8`)**
 - Maquette : `.prog` : 4 px, rayon, accent sur `high`, sans point.
 - App : `LinearProgressIndicator` de Material 3 avec son « stop indicator » (un point à l'extrémité de la piste), en M7 (« 2,5 Mo sur
   5,5 Mo ») et en M10 (« Texte : 1 page sur 3 »).
 - Images : `OcrLanguagesScreenTest/00_languages_light.png`, `TextReadingScreenshotTest/00_reading_light.png`.
 - Code : `ArdoiseProgressIndicator` de Commons, utilisé par `OcrLanguagesScreen.kt` et `DocumentPagesUi.kt` (`TextReadingLine`).
+- Correction dans Commons (`gapSize = 0.dp`, `drawStopIndicator = {}`), comme `.ar-progress-linear` d'Ardoise : vaut pour toutes les apps.
+  Test `OcrLanguagesColorsTest.theBarOfADownloadIsTheAccentOnItsTrackAlone` : rouge avant (13 pixels d'écart entre la barre et la piste),
+  vert après. La barre du PC (`desktop/…/ArdoiseFeedback.kt`) a le même défaut : à reporter par l'agent du PC.
 
-**MA20 · M11 3 · le message en bas porte une croix de fermeture · discret · ouvert**
+**MA20 · M11 3 · le message en bas porte une croix de fermeture · discret · corrigé (`82370980`)**
 - Maquette : `.snack` : message à gauche, « Réessayer » en accent (`--cam`) à droite, sans croix. App : `ArdoiseSnackbarHost` avec
   « Try again » puis une croix « fermer ».
 - Images : `OcrLanguagesScreenTest/02_failed_light.png`, `03_failed_dark.png`.
 - Code : `OcrLanguagesFragment.kt` (`withDismissAction = true`).
+- Correction : le message passe par `showDownloadFailed` (commun au fragment et aux images), sans croix ; il s'en va seul après son délai
+  (10 s au moins) ou par « Réessayer ». Test `OcrLanguagesScreenTest.aLanguageNotDownloadedSaysItWithoutACross` : rouge avant, vert après.
 
 **MA21 · M11 4 et 5 · refus de synchronisation « mettez à jour » : une ligne de texte au lieu de la carte et du bandeau `warning` · visible · ouvert**
 - Maquette : la carte de l'appareil montre « Synchronisation arrêtée » en couleur `warning` ; dessous, un **bandeau `warning`**
@@ -190,6 +224,15 @@
   Documents, la carte et le bouton « Nouveau document » sont conformes.
 - Images : `DocumentsTabTest/02_hidden_light.png`, `ScreenshotTests/hiddenNotes/00_notes.png`.
 - À vérifier sur le téléphone avec le verrou de l'app activé.
+
+**MA32 · M1, M5 B, M4 A, M9 · badge « PDF » saumon aux mots sombres en thème sombre · visible en sombre · corrigé (`82370980`)**
+- Ajouté au tour de correction 6 de 21b, à la demande de l'orchestrateur (relevé sur le PC, MP5 ; la comparaison Android ne l'avait pas vu).
+- Maquette : `.pdfb` (carte) et `.ptag` (pages) : `#b3261e`, mots blancs, dans les deux thèmes (la page dessous est toujours claire).
+- App : `danger` / `onDanger` du thème courant : `#ff8a80` et `#2d0605` en sombre (carte : `?attr/colorError`).
+- Correction : `pdfBadgeColors()` (`DocumentPagesUi.kt`) donne le `danger` et le `on-danger` du thème clair d'Ardoise (lus dans les ressources
+  claires, aucune valeur recopiée), pour la carte (`BaseNoteVH`) et les pages (`PageSheet`), comme le PC. Tests
+  `DocumentDesignTest.theBadgePdfIsRedWithWhiteWordsInTheDarkTheme` (1 691 pixels saumon avant) et `DocumentsTabTest` « the badge PDF of a
+  card is red with white words in the dark theme » (`#ff8a80` avant) : rouges avant, verts après.
 
 ### Conforme à une décision (notés, non à corriger)
 
