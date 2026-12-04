@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
@@ -111,6 +113,7 @@ class CameraScreenTest {
         captureState: CaptureState = CaptureState.Idle,
         analysis: LiveAnalysisState = LiveAnalysisState(),
         pages: List<TakenPage> = listOf(page("one"), page("two")),
+        bandImage: ImageBitmap? = null,
     ) {
         accent = ArdoiseTheme.colors.accent
         ink = ArdoiseTheme.colors.ink
@@ -132,7 +135,7 @@ class CameraScreenTest {
             onFinish = {},
             onAllow = {},
             onOpenSettings = {},
-            bandImage = { null },
+            bandImage = { bandImage },
         )
     }
 
@@ -340,5 +343,121 @@ class CameraScreenTest {
                 1f,
             )
         }
+    }
+
+    /** The animations of the phone off: the wheels stand still, [block] run, then on again. */
+    private fun stillWheels(block: () -> Unit) {
+        Settings.Global.putFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+        try {
+            block()
+        } finally {
+            Settings.Global.putFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }
+    }
+
+    /**
+     * MA3 of 21d (design M2 C, `.ov{background:#0000008c}`): a page processed in the band is under
+     * a shade of 55 % (it was 45 %).
+     */
+    @Test
+    fun theShadeOfAPageProcessedInTheBandIsThatOfTheDesign() = stillWheels {
+        val white =
+            Bitmap.createBitmap(60, 84, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(android.graphics.Color.WHITE)
+            }
+        val activity = compose {
+            Camera(
+                pages = listOf(page("one", processing = true)),
+                bandImage = white.asImageBitmap(),
+            )
+        }
+        val preview = nodes(activity).tagged("preview").single().boundsInRoot
+        val density = activity.resources.displayMetrics.density
+        val shown = drawn(activity)
+        // In the tile of the page (12 dp from the side, 8 dp under the preview), off its wheel
+        val pixel = shown.getPixel((22 * density).toInt(), (preview.bottom + 16 * density).toInt())
+        val expected = (255 * (1 - 0x8c / 255f)).toInt()
+        assertEquals(
+            "the white page under the shade",
+            expected.toFloat(),
+            android.graphics.Color.red(pixel).toFloat(),
+            4f,
+        )
+    }
+
+    /**
+     * MA5 of 21d (design M2 C, `.sheet.det::after{box-shadow:0 0 0 2000px #0000002e}`): around a
+     * page detected the preview is shaded, the page stands out.
+     */
+    @Test
+    fun aPageDetectedStandsOutOfAShade() {
+        val sheet =
+            Quad(Point(100.0, 100.0), Point(200.0, 100.0), Point(200.0, 250.0), Point(100.0, 250.0))
+        val activity = compose { Camera(analysis = LiveAnalysisState(ImageSize(300, 400), sheet)) }
+        pass(500)
+        val preview = nodes(activity).tagged("preview").single().boundsInRoot
+        val density = activity.resources.displayMetrics.density
+        val shown = drawn(activity)
+        // Left of the page, at its middle height: the preview under the shade
+        val outside =
+            shown.getPixel(
+                (preview.left + 8 * density).toInt(),
+                (preview.top + preview.height * 175 / 400).toInt(),
+            )
+        val expected = (0xE9 * (1 - 0x2e / 255f)).toInt()
+        assertEquals(
+            "the preview around the page",
+            expected.toFloat(),
+            android.graphics.Color.red(outside).toFloat(),
+            4f,
+        )
+        // In the page: the preview as it is (under the light tint of the frame)
+        val inside =
+            shown.getPixel(
+                (preview.left + preview.width / 2).toInt(),
+                (preview.top + preview.height * 175 / 400).toInt(),
+            )
+        assertTrue(
+            "the page is not shaded: ${android.graphics.Color.red(inside)}",
+            android.graphics.Color.red(inside) > 0xE9 - 30,
+        )
+    }
+
+    /**
+     * MA7 of 21d (design M2 C, `.btn.f.s`): "Finish · N" is a small button, of the height of the
+     * small controls of Ardoise (`control-sm`), not 40 dp.
+     */
+    @Test
+    fun finishIsASmallButton() {
+        val activity = compose { Camera() }
+        val finish = nodes(activity).written(context.getString(R.string.scan_finish_count, 2))
+        val text = finish.boundsInRoot
+        val density = activity.resources.displayMetrics.density
+        val shown = drawn(activity)
+        // Above and under the text, in its middle: the rows of the accent
+        val x = text.center.x.toInt()
+        val accentArgb = accent.toArgb()
+        fun isAccent(y: Int): Boolean {
+            val pixel = shown.getPixel(x, y)
+            return abs(android.graphics.Color.red(pixel) - android.graphics.Color.red(accentArgb)) +
+                abs(
+                    android.graphics.Color.green(pixel) - android.graphics.Color.green(accentArgb)
+                ) +
+                abs(android.graphics.Color.blue(pixel) - android.graphics.Color.blue(accentArgb)) <
+                24
+        }
+        var top = text.top.toInt()
+        while (top > 0 && isAccent(top - 1)) top--
+        var bottom = text.bottom.toInt() - 1
+        while (bottom < shown.height - 1 && isAccent(bottom + 1)) bottom++
+        assertEquals("the height of Finish in dp", 32f, (bottom - top + 1) / density, 1.5f)
     }
 }
