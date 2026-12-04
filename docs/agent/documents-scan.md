@@ -1600,7 +1600,8 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   MP4) ; « PDF » en bas à droite (`danger` / `onDanger` du thème clair dans les deux thèmes : rouge, mots blancs, comme `.pdfb`,
   la page étant toujours claire ; 21d MP5) si le document contient un PDF importé. Puis titre, texte, pastilles, étiquettes,
   comme une note. Ces couleurs d'un thème fixé viennent d'`ardoisePalette(dark)` (jetons, jamais de valeur recopiée).
-- **Liste (lignes C)** : à gauche la page 1 (46 dp de large, proportion A4), puis titre (`label`), une ligne de texte petite et
+- **Liste (lignes C)** : à gauche la page 1 (46 dp de large, proportion A4, entourée d'un filet `line` comme `.pg` : une page
+  blanche de PDF se voit sur la carte blanche du thème clair, P4 de 21c), puis titre (`label`), une ligne de texte petite et
   grise (taille du texte des cartes moins 4, encre à 72 %), étiquettes ; à droite « N pages », « PDF » en étiquette grise
   (`ArdoiseTag`, `.crow .tag` ; le rouge est celui de la carte, 21d MP6), l'icône du rappel.
 - **Image de la page 1** (`List<NotePage>.cardPage()`) : le fichier montré d'une page image (`processed`, sinon `original`) ;
@@ -1791,7 +1792,7 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   Ctrl+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute » ; barre du mode édition entière (⋮ compris)
   à 1280, 780 et 600 px (P1 de 21c).
 - `DocumentMockupTest` et `main.DocumentCardsMockupTest` (hors écran, 21d) : un test par écart à la maquette corrigé (MP3 à MP15,
-  MP22), qui exige la valeur de la maquette (couleurs au pixel, tailles, places, libellés).
+  MP22, MP23 et P4 de 21c), qui exige la valeur de la maquette (couleurs au pixel, tailles, places, libellés).
 - Images `DocumentViewer_*` (13) : lecture claire et sombre, bouton d'édition déplié, texte reconnu déplié et zoom, édition
   (claire, sombre, texte reconnu d'une page de PDF), dialogue d'export clair et sombre, fenêtre étroite en lecture et en édition,
   document vide, document masqué. Les images des paramètres montrent la nouvelle section.
@@ -1834,7 +1835,8 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 ### « Retravailler la page » (P3 A)
 
 - Dans l'onglet, à la place de la barre, de la bande et de la page du mode édition (`DocumentViewerState.rework`,
-  `PageReworkView`) : barre « × », « Retravailler la page 2 », « · original de la photo », « Annuler », « Appliquer ».
+  `PageReworkView`) : barre « × », « Retravailler la page 2 », « · original de la photo », « Annuler », « Appliquer » (petits
+  boutons de 32 dp, `ArdoiseButtonSize.Small`, comme « Terminé » du mode édition, 21d MP23).
 - **Photo d'origine** sur fond sombre quel que soit le thème (`surface` des couleurs sombres d'Ardoise, `#1d1d21` de la
   maquette, 21d MP13 ; avec l'accent de l'utilisateur : `LocalArdoiseAccent`, ajouté au thème du PC), réduite à 2048 px (comme le recadrage du téléphone), décodée par OpenCV sans son
   EXIF (`decodeOriginal`), tournée comme la page. **Cadre** en accent, poignées aux coins et au milieu des bords (comme M3 B du

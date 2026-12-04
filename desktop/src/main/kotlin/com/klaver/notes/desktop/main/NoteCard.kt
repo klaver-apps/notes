@@ -594,12 +594,15 @@ private fun DocumentRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
     ) {
+        // The hairline of the page (`.pg` of the maquette), over it: a white page of a PDF stands
+        // out from the white card of the light theme (21c P4)
         Box(
             modifier =
                 Modifier.width(ROW_PAGE_WIDTH)
                     .aspectRatio(PAGE_RATIO)
                     .clip(ArdoiseShapes.small)
                     .background(ArdoiseTheme.colors.surfaceHigh)
+                    .border(ArdoiseDimens.lineWidth, ArdoiseTheme.colors.line, ArdoiseShapes.small)
                     .testTag(DOCUMENT_PAGE_TAG)
         ) {
             if (page != null && thumbnails != null) {

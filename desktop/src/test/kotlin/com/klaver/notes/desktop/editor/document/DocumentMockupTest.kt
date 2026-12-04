@@ -332,6 +332,26 @@ class DocumentMockupTest {
             assertTrue("stage ${stage[1, 1]}", close(stage[1, 1], expected))
         }
 
+    // --- MP23 (21c P3): "Cancel" and "Apply" of the bar of the rework, small as "Done" ---
+
+    @Test
+    fun theButtonsOfTheReworkBarAreSmall() =
+        open(lease) { viewer ->
+            edit(viewer)
+            runOnIdle { viewer.startRework(viewer.selectedPage!!) }
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.rework?.photo != null }
+            waitForIdle()
+            for ((name, tag) in
+                listOf("Annuler" to REWORK_CANCEL_TAG, "Appliquer" to REWORK_APPLY_TAG)) {
+                val button = onNodeWithTag(tag).getBoundsInRoot()
+                assertNear(
+                    "height of « $name »",
+                    ArdoiseDimens.controlSm,
+                    button.bottom - button.top,
+                )
+            }
+        }
+
     // --- MP14: pages with square corners, thumbnails of 76, captions of the groups ---
 
     @Test
