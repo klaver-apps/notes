@@ -38,11 +38,13 @@ le design (01), dans un worktree (D37). Statuts : `todo`, `ongoing`, `done`, `ca
 | [19 PC : retravail des pages](document-scanning/19-pc-retravail-pages.md)           | ordre, rotation, filtres, recadrage manuel avec loupe, « OCR à refaire », même résultat qu'Android                  | `done` | outils de la page (barre, clic droit, glisser, raccourcis) et « Retravailler la page » P3 A dans l'onglet (poignées des coins et des bords, loupe près du pointeur, flèches, Détecter par OpenCV classique, couleur avec aperçus) ; page refaite depuis sa photo, texte gardé « à refaire » ; recadrage commun aux deux apps (`scan-core/src/crop/`) ; même page que le Pixel 7 (écart moyen ≤ 0,013 sur 255, tolérance 1,0) ; `sync-e2e.sh document-retravail` 20 sur 20 en Wi-Fi ; 14 choix à vérifier (voir fichier) | `opus` / `high`   |
 | [20 Crédits et documentation](document-scanning/20-credits-documentation.md)        | crédits de FairScan (D20), site Docusaurus, `documents-scan.md`, `AGENTS.md`, `CLAUDE.md`                           | `done` | en-têtes vérifiés (rien ne manquait), crédits et licences dans `README.md`, `CONTRIBUTORS.md` et la nouvelle page Documents du site ; pages du PC, synchro, sauvegardes, dépannage à jour (build npm vert) ; `documents-scan.md`, `AGENTS.md`, table de `CLAUDE.md` revus ; **Q1** : pas d'écran « À propos » ni de licences dans les deux apps (retirés par l'utilisateur), réponse attendue ; 5 choix à vérifier (voir fichier) | `opus` / `medium` |
 | [20b Crédits et licences dans les apps](document-scanning/20b-credits-licences-apps.md) | écran « Crédits et licences » ouvert depuis les réglages, Android (dans Commons) et PC, contenu tiré d'une seule source | `done` | écran dans Commons (`CreditsActivity`, `98c060e79`) et section du PC, ligne à la fin des réglages ; source unique `Credits` de `:shared` (59 composants, textes de `shared/credits/` pris des artefacts et des projets, GPL v3 = `LICENSE.md`) ; tableau de `CONTRIBUTORS.md` écrit par `CreditsTest` ; `CreditsModulesTest` des deux apps (tout module Maven crédité) ; images claires et sombres ; 8 autres apps compilent ; `SOURCE_URL` vide (pas de ligne « Code source ») ; relevé : `checkArdoiseSources` rouge par Commons (voir fichier) ; 9 choix, 1 question | `opus` / `high` |
-| [21 Essais de bout en bout](document-scanning/21-essais-bout-en-bout.md)            | `sync-e2e.sh` et `backup-e2e.sh` avec des documents, ancienne app qui refuse, liste de vérifications finale         | `ongoing` |             | `opus` / `high`   |
-| [21b Essais de l'interface Android](document-scanning/21b-essais-interface-android.md) | boucle : un agent essaie les points téléphone de la liste finale (captures, `uiautomator`), un autre corrige, jusqu'à ne plus rien trouver | `ongoing` | ajoutée le 2026-11-28 ; téléphone seulement | `sonnet` / `high` puis `opus` / `high` |
-| [21c Essais de l'app PC](document-scanning/21c-essais-app-pc.md) | boucle : un agent essaie les points PC de la liste finale (`--control`, capture de la fenêtre), un autre corrige | `ongoing` | ajoutée le 2026-12-03 ; la nuit, laptop laissé aux agents | `sonnet` / `high` puis `opus` / `high` |
-| [21d Conformité à la maquette](document-scanning/21d-conformite-maquette.md) | chaque écran Android et PC comparé à la maquette, écarts écrits puis corrigés par les tours de 21b et 21c | `ongoing` | ajoutée le 2026-12-03 | `sonnet` / `high` (comparaison) |
+| [21 Essais de bout en bout](document-scanning/21-essais-bout-en-bout.md)            | `sync-e2e.sh` et `backup-e2e.sh` avec des documents, ancienne app qui refuse, liste de vérifications finale         | `ongoing` | attend les tests de l'utilisateur ([`tests-manuels.md`](tests-manuels.md)) | `opus` / `high`   |
+| [21b Essais de l'interface Android](document-scanning/21b-essais-interface-android.md) | boucle : un agent essaie les points téléphone de la liste finale (captures, `uiautomator`), un autre corrige, jusqu'à ne plus rien trouver | `done` | ajoutée le 2026-11-28 ; téléphone seulement ; A1 à A21 ; questions de l'utilisateur dans [`tests-manuels.md`](tests-manuels.md) | `sonnet` / `high` puis `opus` / `high` |
+| [21c Essais de l'app PC](document-scanning/21c-essais-app-pc.md) | boucle : un agent essaie les points PC de la liste finale (`--control`, capture de la fenêtre), un autre corrige | `done` | ajoutée le 2026-12-03 ; la nuit, laptop laissé aux agents ; P1 à P5, points 62 à 107 ; questions de l'utilisateur dans [`tests-manuels.md`](tests-manuels.md) | `sonnet` / `high` puis `opus` / `high` |
+| [21d Conformité à la maquette](document-scanning/21d-conformite-maquette.md) | chaque écran Android et PC comparé à la maquette, écarts écrits puis corrigés par les tours de 21b et 21c | `done` | ajoutée le 2026-12-03 ; écarts MA et MP vérifiés ; questions de l'utilisateur dans [`tests-manuels.md`](tests-manuels.md) | `sonnet` / `high` (comparaison) |
 | [22 Revue finale](document-scanning/22-revue-finale.md)                             | revue complète sans contexte, rapport `22-rapport-revue.md`                                                         | `todo` |             | `opus` / `high`   |
+
+**Tests manuels de l'utilisateur** (2026-12-04, fin de 21) : [`tests-manuels.md`](tests-manuels.md) rassemble tout ce qui reste à faire à la main (29 points : téléphone, PC, les deux appareils, design) et les 17 questions à trancher, avec les commandes d'installation, de lancement et d'effacement. L'utilisateur répond par les numéros qui diffèrent et les lettres des questions ; 21 passe à `done` avec ses résultats, puis 22.
 
 Notes pour l'orchestration :
 
@@ -129,6 +131,11 @@ Notes pour l'orchestration :
     OCR ») : à faire ranger (22). Défaut de 06 trouvé par l'essai de D15 et corrigé (test rouge d'abord) : un `hello` au
     format 2 n'écrit pas `version` ni `readableSince` (valeurs par défaut de son app), la nouvelle app y lisait les siennes et
     son écran ne disait pas « mettez à jour » (`SyncFormat.decode`, à relire en 22).
+  - Relevés par 21 (quatrième passage) : la suite JVM d'Android était rouge dans la suite complète seulement (22 tests des écrans
+    des documents, verts seuls) : répartiteur de Compose (`AndroidUiDispatcher`) bloqué par un test d'avant ; corrigé dans les
+    tests (`e97d42d6`, `ComposeUiDispatcherTest` rouge d'abord), trois jeux d'images faux réenregistrés. Pour 22 : le message
+    vide des notes masquées du PC (`desktop_empty_hidden_notes_message`) et la page `hidden-notes.mdx` du site oublient les
+    documents.
 
 ## Objectif et critères d'acceptation globaux
 
@@ -349,3 +356,7 @@ sous-étapes ; chaque puce des phases d'origine s'y retrouve.
   encore décidé qui les reporte sur l'Ardoise du PC.
 - **2026-12-03** : l'utilisateur a rebranché le Pixel 7 et le rend aux agents du chantier (tous les droits, comme avant). La boucle
   du PC attend toujours son signal.
+- **2026-12-04** : boucles 21b (A1 à A21), 21c (P1 à P5, points 62 à 107) et 21d (écarts MA et MP) convergées, passées à `done`.
+  Quatrième passage de 21 : « Tout vérifier » sur le dernier commit (résultats dans le fichier de 21) et
+  [`tests-manuels.md`](tests-manuels.md). **À la réponse de l'utilisateur** : corriger ce que ses tests révèlent (test rouge d'abord),
+  appliquer ses réponses aux questions, 21 à `done`, puis 22.

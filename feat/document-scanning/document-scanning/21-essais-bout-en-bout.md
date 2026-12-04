@@ -81,6 +81,81 @@ Le sous-agent s'arrête avec cette liste. L'orchestrateur la présente et repren
 
 <!-- rempli par le sous-agent : ce qui a été fait, fichiers, commandes, problèmes, écarts, ce que la suite doit savoir -->
 
+### Quatrième passage (2026-12-04) : « Tout vérifier » et `tests-manuels.md`
+
+Périmètre : « Tout vérifier » (avec `:scan-core:test`) sur le dernier commit, après la convergence des boucles 21b, 21c et 21d ;
+le document [`../tests-manuels.md`](../tests-manuels.md) ; le tableau de la spec (21b, 21c, 21d à `done`, 21 reste `ongoing`).
+
+**« Tout vérifier », découpé en trois** (tests forcés par `clean…Test`). Trois démons Gradle d'autres sessions tournaient (un sur
+le JDK 25, deux sur le JBR, de 2 à 3,5 Go chacun), 2 à 10 Go libres selon le moment : pas de `./gradlew --stop`.
+
+```bash
+export JAVA_HOME=~/android-studio/jbr
+./gradlew :android:cleanTestDebugUnitTest assembleDebug testDebugUnitTest ktfmtCheck verifyRoborazziDebug --continue
+./gradlew :shared:cleanJvmTest :shared:cleanTestAndroidHostTest :scan-core:cleanTest :shared:allTests :scan-core:test --continue
+./gradlew :desktop:cleanTest :desktop:test :desktop:verifyRoborazziJvm :desktop:check --continue
+```
+
+- **`:shared` et `:scan-core`** (sur `901d037e`) : BUILD SUCCESSFUL en 4 min 11 s. `:shared` : 343 tests JVM et 338 Android, 4
+  ignorés chacun ; `:scan-core` : 78 tests, 1 ignoré ; aucun échec.
+- **PC** (sur `901d037e`) : 1 195 tests, aucun échec, images Roborazzi vérifiées, `ktfmtCheck…` verts. **`:desktop:checkArdoiseSources`
+  seul rouge**, comme prévu (« Ardoise a changé dans Commons ») : `ArdoiseBars.kt`, `ArdoiseChoices.kt`, `ArdoiseList.kt`,
+  `ArdoiseTheme.kt`, `ardoise_components.xml`, `ardoise_themes.xml` (séparateurs `c628f3c51`, `2be9c188d`), et maintenant aussi
+  `ArdoiseButton.kt` et `ArdoiseFeedback.kt` (`d5c30fab8`, que le PC suit déjà : P1, P5). Non corrigé : décision de l'utilisateur
+  (Q14 de `tests-manuels.md`).
+- **Android : rouge sur `901d037e`, cause trouvée et corrigée (`e97d42d6`), puis vert.**
+  - Premier lancement : 1 284 tests, **22 en échec**, tous des écrans des documents en Compose : images de
+    `DocumentEditorScreenshotTest` (12) et `DocumentImportScreenshotTest` (4) avec les pages jamais dessinées (icône d'attente),
+    `CameraScreenScreenshotTest` (« The frame of the page is not drawn after 60 frames »), `CameraScreenTest`
+    (`aPageDetectedStandsOutOfAShade`), `DocumentCameraTest.cameraOverTheEditor` et `DocumentReviewTest` (« Timed out »),
+    `DocumentPageViewerTest` (« a wheel in the panel »). Les 8 classes, relancées seules : 44 tests, tous verts.
+  - Pas une instabilité de charge : mêmes 22 échecs en relançant la suite avec 10 Go libres, et encore avec un tas de test de 3 Go
+    (essai local, non gardé ; journal du GC : jamais plein au moment des échecs). Les fils de `Dispatchers.IO` étaient libres
+    (`jstack`), les fichiers des pages présents dans le dossier lu par l'app, et `decodePage` les décodait bien quand on
+    l'appelait directement (relevés temporaires, retirés).
+  - **Cause** : dans la suite complète, `AndroidUiDispatcher.Main` (et `CurrentThread`) ne faisait plus tourner aucune coroutine
+    (relevé : `uiMainRan=false`, `true` pour la classe seule). Ce répartiteur de Compose est un statique du bac à sable de
+    Robolectric, gardé d'une classe à l'autre, alors que la file du looper principal est vidée entre deux tests : un test qui
+    finit avec une coroutine ou une image de la composition en attente perd le message que le répartiteur avait posté, son
+    drapeau « déjà posté » reste levé, et plus rien ne tourne ensuite (`produceState`, `LaunchedEffect`).
+  - **Test rouge d'abord** : `ComposeUiDispatcherTest` (une coroutine lancée, le looper vidé comme entre deux tests, puis une
+    autre coroutine qui doit tourner) : rouge avec une fonction vide (« a coroutine of the UI dispatcher runs »), vert avec la
+    correction.
+  - **Correction** (tests seulement) : `unstickComposeUiDispatchers()` (`test/TestUtils.kt`) remet les drapeaux et reposte le
+    répartiteur ; appelée au début du `@Before` des 16 classes de test des écrans des documents en Compose. Avec elle, la suite
+    complète passait de 22 à 8 échecs, sur trois jeux d'images **enregistrés avec le répartiteur bloqué** (images fausses, qui
+    ne passaient que dans la suite complète) : recadrage sans son cadre ni ses poignées (`CropScreenScreenshotTest`, 4 ; les
+    images claire et sombre étaient identiques), l'éditeur au lieu de l'écran Export (`DocumentExportScreenTest`, 2), langue en
+    échec sans le message du bas (`OcrLanguagesScreenTest`, 2). Réenregistrées classe par classe, lues : conformes à M3, M6, MA20.
+  - **Ensuite : BUILD SUCCESSFUL en 15 min 19 s**, 1 285 tests, aucun échec, images vérifiées, `ktfmtCheck` vert (sur le code
+    de `e97d42d6` avant son seul reformatage par le hook : commentaires).
+  - Documenté : `docs/agent/documents-scan.md` (« Environnement des tests Robolectric » ; l'ancienne explication « pages pas
+    dessinées faute de mémoire » corrigée), commentaire du tas dans `android/build.gradle.kts` (gardé à 1,5 Go).
+  - À retenir pour 22 : les images des documents enregistrées par une suite complète avant `e97d42d6` peuvent montrer un état
+    pas fini ; celles qui restaient fausses sont tombées ici, les autres passent dans les deux sens. Une nouvelle classe de test
+    qui montre un écran en Compose appelle aussi `unstickComposeUiDispatchers()`.
+
+**`tests-manuels.md`** : 29 points (téléphone 13, PC 8, les deux appareils 6, design 2) et 17 questions, avec les commandes
+d'installation sur le Pixel 7, de copie des fichiers d'essai (ceux de `/tmp/notes-essai-21-fichiers/` ont été effacés : ils sont
+repris de `Download/essai-notes-13/` et `essai-notes-21/` du Pixel 7, vérifiés par `adb shell ls`), de lancement de l'app PC
+(`/tmp/notes-essai-manuel`, `--sample-data`), de la mesure des 20 pages en Wi-Fi et de l'effacement. Seuls des points qu'aucun
+agent n'a faits, plus ceux qu'une sous-étape demande de « voir une fois » (A17 à A21 de 21b, P1 et P2 de 21c). Le dossier
+d'essai n'est pas préparé ni appairé d'avance : l'appairage est le point 22 (un dossier préparé la veille, comme
+`/tmp/notes-essai-21`, risque d'être vidé par le nettoyage de `/tmp`).
+
+**Relevés en route, pour 22** (non corrigés, hors du périmètre) :
+- PC : le message de l'écran vide des notes masquées dit « Notes and lists you hide appear here » (`desktop_empty_hidden_notes_message`,
+  aussi en français) sans les documents, alors qu'Android dit « Notes, lists and documents » ; il s'affiche aussi sur l'onglet
+  Documents des notes masquées.
+- Site : `documentation/docs/linux-app/hidden-notes.mdx` dit que les notes masquées du PC ont des onglets « Notes » et « Lists »,
+  sans « Documents ».
+
+**État laissé** : Pixel 7 non touché (seul `adb shell ls` des dossiers d'essai) ; aucune app PC lancée ; aucun dossier d'essai
+créé ; `/tmp/notes-essai-21` (resté vide depuis le troisième passage) effacé.
+
+**Reste pour finir 21** : les résultats de l'utilisateur sur `tests-manuels.md` (points qui diffèrent, mesure Wi-Fi, réponses aux
+questions), les corrections qu'ils demandent (test rouge d'abord), puis 21 à `done`.
+
 ### Troisième passage (2026-12-03) : test de la caméra, PC d'essai oublié, « Tout vérifier »
 
 Périmètre donné par l'orchestrateur : les trois tâches ci-dessous seulement. La liste de l'utilisateur, la boucle du PC et
@@ -377,6 +452,10 @@ avec le Commons d'aujourd'hui (pas besoin d'un worktree de Commons). L'app déma
    documentation.
 
 ### Liste de vérifications finale (pour l'utilisateur)
+
+> **Remplacée pour l'utilisateur par [`../tests-manuels.md`](../tests-manuels.md)** (quatrième passage, 2026-12-04) : la liste
+> ci-dessous reste la référence des numéros ; la plupart de ses points ont été faits par les boucles d'agents 21b et 21c, et
+> `tests-manuels.md` ne garde que ce qui reste à l'utilisateur (29 points) et les questions à trancher (17).
 
 **Liste définitive (deuxième passage)**. Les essais automatiques sont faits et les données sont prêtes. Elle rassemble les listes de 09 à 19 (sans doublons, mises à jour de ce qui a changé depuis : par exemple « Arrive dans une
 prochaine version » n'existe plus) et les sept points demandés par ce fichier. Le Pixel 7 et la session du PC sont en
