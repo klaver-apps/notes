@@ -25,8 +25,8 @@ Numéros de ce premier passage (la liste ci-dessous est renumérotée).
 - Point 2 : la bande noire en haut de la caméra est gardée (pas de demande d'aperçu plein écran).
 
 Ordre : à faire d'une traite, dans l'ordre. Le Pixel 7 et l'app PC sont en anglais : les libellés sont ceux que l'app affiche. Pour
-chaque point : l'action, puis « → » le résultat attendu. **Les points 1 à 7 attendent les corrections** (A22, A23, P6 à P8) : leur
-texte sera précisé par les agents qui corrigent.
+chaque point : l'action, puis « → » le résultat attendu. **Les points 1 à 7 revoient les corrections** (A22, A23 : points 1 et 2 ;
+P6 à P8 : points 3 à 7, corrigées le 2026-12-04, tour 5 de 21c) : leur texte dit ce qu'il faut refaire et voir.
 
 ## Avant de commencer
 
@@ -107,33 +107,58 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 3. **Glisser depuis Dolphin** (P6 ; 21 : 68) : un document ouvert (par exemple « Bail de l'appartement »), glisser depuis Dolphin les
    trois fichiers de `/tmp/notes-essai-manuel-fichiers/essai-notes-21/` (`page-paysage.jpg`, `seite-deutsch.jpg`,
-   `rapport-60-pages-scanne.pdf`) au-dessus de la fenêtre → deux zones en pointillés, « New document » sur la colonne et « Add to
-   “Bail de l'appartement” » sur l'onglet, celle sous le pointeur en couleur, **pointeur « copier » (plus de rond rouge barré)** ; si un
-   badge « 3 files » suit le pointeur, il est collé au pointeur, à l'échelle 1,15 de l'écran (sans badge : prévu). Sortir de la fenêtre
-   sans lâcher → les zones disparaissent. Revenir et lâcher sur l'onglet → « 62 pages added to “Bail de l'appartement” » (le PDF compte
-   ses 60 pages), les pages apparaissent à la fin. Refaire en lâchant sur la colonne → un nouveau document s'ouvre ; défiler vite dans
-   ses 60 pages → rien ne bloque.
-4. **Fichier déposé sur une note** (P6 ; 21 : 69) : écran Notes, ouvrir une note du jeu d'exemple, y glisser `page-paysage.jpg` depuis
-   Dolphin → pas de zone « New document » ; le fichier s'ajoute en pièce jointe de la note (« Drop to attach to the note »).
-5. **Un seul message pour un import mêlé, à voir une fois** (P6 ; 21 : 67 ; P2) : glisser depuis Dolphin `notes.txt`, `abime.pdf` et
-   `page-paysage.jpg` (racine de `/tmp/notes-essai-manuel-fichiers/`) sur la colonne Documents → un seul message qui dit les deux
-   parties, séparées par « · » : « 1 file could not be imported » et « 1 file left out: a document takes images and PDFs » ; le
-   nouveau document n'a que l'image.
-6. **Aucune métadonnée dans les exports** (P8 ; 21 : 79, 80) : « Bail de l'appartement » › « Edit pages » › ⋮ › « Export as PDF… »,
-   l'enregistrer ; puis ⋮ › « Save the pages as JPEG… » ; et « Open with the default app » (Okular) › Fichier › Propriétés → aucun auteur,
-   créateur, producteur, titre ni date. En ligne de commande, sur les fichiers exportés :
+   `rapport-60-pages-scanne.pdf`) au-dessus de la fenêtre →
+   - deux zones en pointillés : « New document » sur la colonne et « Add to “Bail de l'appartement” » sur l'onglet ;
+   - la zone sous le pointeur passe en couleur (accent), l'autre reste atténuée, et change quand on passe de l'une à l'autre ;
+   - le pointeur est celui de la **copie** (avec un « + »), **plus de rond rouge barré**, sur les deux zones ;
+   - si un badge « 3 files » suit le pointeur, il est collé à lui, juste en bas à droite, partout dans la fenêtre (à gauche comme à
+     droite ; sans badge : prévu, le bureau ne donne alors la liste qu'au dépôt).
+
+   Sortir de la fenêtre sans lâcher → les zones disparaissent. Revenir et lâcher sur l'onglet → « 62 pages added to “Bail de
+   l'appartement” » (le PDF compte ses 60 pages), les pages apparaissent à la fin ; **les trois fichiers sont toujours dans
+   Dolphin** (copiés, jamais déplacés, même si Dolphin proposait de les déplacer). Refaire en lâchant sur la colonne → un nouveau
+   document s'ouvre dans un onglet ; défiler vite dans ses 60 pages → rien ne bloque.
+4. **Fichier déposé sur une note** (P6 ; 21 : 69) : écran Notes, ouvrir une note du jeu d'exemple (par exemple « Réunion d'équipe »),
+   y glisser `page-paysage.jpg` depuis Dolphin → pas de zone « New document » ; la note se couvre de « Drop to attach to the note »,
+   pointeur de la copie (pas de rond barré), qui le reste en bougeant au-dessus de la note ; lâcher → l'image s'ajoute en haut de
+   la note. Refaire avec `notes.txt` (racine de `/tmp/notes-essai-manuel-fichiers/`) → une pastille « notes.txt » sous le titre.
+   Les fichiers restent dans Dolphin.
+5. **Un seul message pour un import mêlé, à voir une fois** (P6 ; 21 : 67 ; P2) : écran Documents, glisser depuis Dolphin
+   `notes.txt`, `abime.pdf` et `page-paysage.jpg` (racine de `/tmp/notes-essai-manuel-fichiers/`) sur la colonne → un seul message
+   qui dit les deux parties, séparées par « · » : « 1 file could not be imported » et « 1 file left out: a document takes images
+   and PDFs » ; le nouveau document n'a que l'image.
+6. **Aucune métadonnée dans les exports** (P8 ; 21 : 75, 79, 80) : sur le PC, pour **« Bail de l'appartement »** (pages scannées)
+   puis pour **le document fait au point 3 en lâchant sur la colonne** (son PDF `rapport-60-pages-scanne.pdf`, fait par ImageMagick,
+   est un PDF importé ; s'il a aussi les deux images, en faire un du seul PDF : Documents › « Import… » ›
+   `rapport-60-pages-scanne.pdf`) : « Edit pages » › ⋮ › « Export as PDF… », l'enregistrer (par exemple dans
+   `/tmp/notes-essai-manuel-fichiers/`) ; puis ⋮ › « Save the pages as JPEG… » ; pour « Bail de l'appartement », en mode « Edit pages », clic droit sur
+   une vignette › « Save the image… » ; et ⋮ › « Open with the default app » (Okular) › File › Properties → **ni titre, ni auteur, ni
+   créateur, ni producteur, ni dates** (Okular n'affiche plus le titre du document dans sa barre de titre, mais le nom du fichier :
+   voulu). En ligne de commande, sur chaque fichier exporté :
 
    ```bash
-   ! pdfinfo <export>.pdf; exiftool -a -G1 <page>.jpg | grep -v '^\[\(File\|System\|ExifTool\|JFIF\|Composite\)\]'
+   ! cd /tmp/notes-essai-manuel-fichiers && for f in *.pdf; do echo "== $f"; pdfinfo "$f" | grep -E '^(Title|Subject|Keywords|Author|Creator|Producer|CreationDate|ModDate|Metadata Stream):'; strings "$f" | grep -ci imagemagick; done
+   ! cd /tmp/notes-essai-manuel-fichiers && exiftool -a -G1 *.jpg | grep -v '^\[\(File\|System\|ExifTool\|JFIF\|Composite\)\]'
    ```
 
-   → `pdfinfo` ne donne ni Author, ni Creator, ni Producer, ni Title, ni dates ; `exiftool` ne montre aucune ligne EXIF / XMP (si
-   `exiftool` manque : `sudo apt install libimage-exiftool-perl`, ou le dire). Sur le téléphone, même essai : « Essai manuel » › partager
-   › Export › « Save » (PDF puis JPEG) dans `Download/`, puis `! adb -s $PIXEL7_SERIAL pull /sdcard/Download/<fichier>` et les mêmes
-   commandes.
-7. **Barre d'onglets qui défile** (P7 ; 21 : 84) : ouvrir une dizaine de notes et de documents (ou rétrécir la fenêtre sous 900 px) →
-   les onglets dépassent ; la molette et le pavé tactile au-dessus de la barre la font défiler ; un indice montre qu'il y a d'autres
-   onglets ; Ctrl+Tab ou un clic dans la colonne sur une note déjà ouverte → son onglet vient en vue.
+   → pour chaque PDF, une seule ligne `Metadata Stream: no` et le nombre `0` (aucune mention d'ImageMagick) ; `exiftool` ne
+   montre que les lignes `======== <fichier>` (aucune ligne EXIF, XMP, IPTC, Photoshop ni commentaire ; une ligne `[ICC_Profile]`
+   n'est pas un défaut : le profil des couleurs est gardé). Si `exiftool` manque : `sudo apt install libimage-exiftool-perl`, ou
+   le dire. **Sur le téléphone**, même essai après la commande d'installation 1 : « Essai manuel » › partager › Export › PDF ›
+   « Save » dans `Download/`, puis JPEG › « Save » ; récupérer les fichiers avec
+   `! adb -s $PIXEL7_SERIAL pull /sdcard/Download/<fichier> /tmp/notes-essai-manuel-fichiers/` et relancer les deux commandes →
+   mêmes résultats. Les fichiers gardés par l'app ne changent pas : le PDF importé reste celui d'ImageMagick dans Notes, seul
+   l'export est nettoyé.
+7. **Barre d'onglets qui défile** (P7 ; 21 : 84) : ouvrir une dizaine de notes et de documents (ou rétrécir la fenêtre sous 900 px)
+   → les onglets dépassent ; l'onglet ouvert en dernier est en vue, et **un fondu** au bord gauche de la barre montre qu'il y a des
+   onglets cachés de ce côté. Au-dessus de la barre :
+   - la **molette** de la souris la fait défiler (vers le haut : vers les premiers onglets) ;
+   - sur le **pavé tactile**, le glissement à deux doigts **de côté** la fait défiler (c'était ce qui ne marchait pas : il arrive à
+     l'app par XWayland comme des boutons, plus comme une molette), et le glissement vers le haut ou le bas aussi ;
+   - au tout début de la barre, plus de fondu à gauche mais un fondu à droite ; à la fin, l'inverse ; les onglets restent
+     cliquables sous le fondu ;
+   - Ctrl+Tab (ou Ctrl+Pg.Suiv) → l'onglet suivant vient en vue ; un clic dans la colonne sur une note dont l'onglet est caché
+     → son onglet vient en vue.
 
 ## Les deux appareils
 

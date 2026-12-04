@@ -4,7 +4,11 @@
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. **Panneau** (nouveau design, sous-étape 06) : `EditorPane` (barre des
 onglets `ArdoiseTabBar` : un onglet par note ouverte, icône du type, titre ou première ligne, « × » qui le ferme, l'onglet affiché à
-la couleur de sa note), puis `NoteEditor(model, tab)` (l'onglet affiché, `MainModel.editors`) : barre d'outils en haut (annuler,
+la couleur de sa note ; quand ils dépassent, la barre défile : molette verticale, glissement horizontal du pavé tactile, l'onglet
+affiché vient en vue ; un fondu vers `surfaceTabs` au bord dit qu'il y a des onglets cachés de ce côté, `TAB_BAR_FADE_START_TAG` /
+`_END_TAG`. Sous X11 (XWayland, le choix par défaut), le glissement horizontal arrive en boutons X 6 et 7, qu'AWT donne comme des
+boutons 4 et 5 pressés (« retour » / « avancer » pour Compose, jamais une molette) : la barre les prend pour un pas, P7 de 21c ;
+tests `EditorTabBarScrollTest`, avec de vrais événements AWT), puis `NoteEditor(model, tab)` (l'onglet affiché, `MainModel.editors`) : barre d'outils en haut (annuler,
 rétablir | gras, italique, barré, chasse fixe, lien pour une note — puis épingler (deux icônes comme Android : `NotesIcons.Pin`, puis
 `NotesIcons.Unpin` une fois épinglée, pas un bouton à deux états), « Rappel… », « Modifier la couleur » (rangée des
 couleurs sous la barre, `ColorRow` : un `FlowRow` qui passe à la ligne dans un panneau étroit, pas de défilement horizontal, que la

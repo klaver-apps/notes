@@ -398,7 +398,7 @@ refuser (l'interface grise ces outils) ; un document sans page exporté seul en 
 l'interface non vu) ; les dates « Modified … » de la fenêtre capturée sont en anglais et en 12 h parce qu'une capture ne lit pas les
 formats de la session (règle de `desktop-regles`).
 
-P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · ouverte (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
+P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante · corrigée (`237e4b97`) (source : utilisateur, 2026-12-04) : un glisser-déposer depuis Dolphin est refusé partout
 
 - **Étapes** : app d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, Wayland, KDE Plasma, échelle 1,15) ; glisser
   depuis Dolphin un ou plusieurs fichiers (`page-paysage.jpg`, `seite-deutsch.jpg`, `rapport-60-pages-scanne.pdf`) au-dessus de la
@@ -416,8 +416,35 @@ P6 · points 15, 16 et 20 de `tests-manuels.md` (21 : 67, 68, 69) · importante 
   `git log` pour retrouver le code de dépôt des pièces jointes d'avant 17.
 - **Note** : le bureau virtuel ne sait pas glisser-déposer ; la vraie vérification est pour l'utilisateur (points 15, 16 et 20
   de `tests-manuels.md`).
+- **Cause** (tour de correction 5) : ni l'action ni la saveur. Compose (`AwtDragAndDropManager`, 1.12.2, lu décompilé) demande
+  au début du glisser (`dragEnter`) à chaque cible si elle prend les fichiers (`shouldStartDragAndDrop`), garde celles qui
+  disent oui (`registerTargetInterest`), puis à chaque `dragOver` ne cherche sous le pointeur que parmi elles : s'il n'y en a
+  pas, il appelle `rejectDrag()` (rond barré) et un dépôt rend `false`. Or `dragAndDropTarget` refait son nœud dès que
+  l'objet `DragAndDropTarget` change (`DragAndDropTargetNode.update` : `undelegate` puis nouveau nœud, jamais interrogé).
+  `DocumentDropZones` faisait ses cibles dans le corps du composable (`fun target(zone) = object : …`) : le `onStarted` du
+  début du glisser change `model.drag`, qui montre les zones, donc recompose, donc remplace les deux cibles par des nœuds
+  inconnus de Compose ; au premier mouvement, plus aucune cible : refus. C'est exactement ce qu'a vu l'utilisateur (zones
+  affichées, rond barré, dépôt sans effet). La note avait le même défaut (`fileDropTarget` refaisait sa cible à chaque
+  appel) : le survol met `dropping` à vrai, l'éditeur se recompose avec « Déposer pour joindre… », la cible est remplacée, et
+  le mouvement suivant est refusé. Ce n'était pas un effet de Wayland : KWin propose bien « copier » à la fenêtre X (sans
+  `XdndActionList`, AWT prend alors « copier », vérifié dans le code de KWin 6.3.6, `drag_wl.cpp`, et dans `XDnDDropTargetProtocol`
+  du JBR), et Compose accepte l'action proposée.
+- **Pourquoi c'est sûr** : le test rouge passe par la vraie cible AWT de Compose (`AwtDragAndDropManager` sur un composant
+  jamais montré, la scène du test) avec de vrais `DropTargetDragEvent` / `DropTargetDropEvent`, les actions de Dolphin
+  (Wayland par KWin : copier ; X11 : déplacer par défaut, copier, lier) et ses saveurs (`text/uri-list`, liste de fichiers,
+  texte), et un faux pair d'AWT qui garde ce que la fenêtre répond au bureau (règles de `SunDropTargetContextPeer`). Avant la
+  correction : zones affichées, puis « refused when it came over » pour le document et la colonne, et pour la note « refused
+  once shown over it » (accepté au premier mouvement, refusé une fois « Déposer pour joindre » affiché) : les deux temps de
+  la cause. Après : acceptés à chaque mouvement, déposés, fichiers ajoutés.
+- **Correction** (`237e4b97`) : les cibles sont faites une fois (`remember` dans `DocumentDropZones`, `rememberFileDropTarget`
+  pour la note ; valeurs lues par `rememberUpdatedState`) ; le dépôt est accepté **en copie** quand la source le permet
+  (`acceptAsCopy` : Dolphin sous X11 demandait « déplacer ») ; le badge « N fichiers » se place par l'échelle d'AWT et non par
+  la densité de la composition (qui contient `UiScale` : il était à 15 % du pointeur à l'échelle 1,15, vu par le test une fois
+  le glisser réparé). Tests (`DesktopDropTest`, 5) rouges avant, verts après ; chaque partie retirée à son tour : cibles
+  refaites → document et colonne refusés ; cible de la note refaite → « refused once shown over it » ; sans la copie → action
+  2 (déplacer) au lieu de 1 dans les deux tests X11 ; badge par la densité → badge à (1186, 409) pour un pointeur à (1015, 340).
 
-P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · ouverte (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
+P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · corrigée (`37df95b6`) (source : utilisateur, 2026-12-04) : la barre d'onglets de l'éditeur ne défile pas
 
 - **Étapes** : ouvrir assez de notes et de documents pour que leurs onglets dépassent la largeur de l'éditeur (fenêtre étroite sous
   900 px, ou large avec beaucoup d'onglets).
@@ -427,8 +454,19 @@ P7 · point 21 de `tests-manuels.md` (21 : 84) · importante · ouverte (source 
   Ctrl+Tab, ouverture d'une note) est amené en vue ; indice visible qu'il y a d'autres onglets (fondu au bord ou flèches, selon Ardoise
   et la maquette de `archive/design/app-linux/`). Vaut pour tous les onglets (notes, listes, documents) : code de l'éditeur du PC.
 - **Gravité** : importante.
+- **Cause** (tour de correction 5) : la barre défilait déjà à la molette verticale (gestionnaire de `ArdoiseTabBar`) et à une
+  molette horizontale (`horizontalScroll`), et l'onglet affiché venait en vue : vérifié par des tests, y compris avec de vrais
+  `MouseWheelEvent` d'AWT. Mais l'app passe par XWayland (X11), et le glissement de côté du pavé tactile y arrive en boutons
+  X 6 et 7, qu'AWT ne prend pas pour une molette (`XWindow.isWheel` : boutons 4 et 5 seulement) : il en fait des boutons 4 et
+  5 pressés puis relâchés (« retour » / « avancer » pour Compose), que rien ne prenait. Le geste naturel sur une barre
+  horizontale ne faisait donc rien. Aucun indice ne disait non plus qu'il y avait d'autres onglets.
+- **Correction** (`37df95b6`) : `ArdoiseTabBar` prend un appui du bouton AWT 4 (5) pour un pas vers la gauche (droite), comme une
+  encoche de molette ; un fondu vers `surfaceTabs` (32 dp) au bord gauche ou droit quand des onglets y sont cachés
+  (`TAB_BAR_FADE_START_TAG`, `_END_TAG`), sans prendre la souris. Tests (`EditorTabBarScrollTest`, 6) : rouges avant
+  (glissement de côté par XWayland à 1280 et à 800 px : premier onglet immobile à −679 ; fondu absent), verts après ; molette,
+  molette d'AWT, glissement horizontal de Compose et onglet amené en vue (Ctrl+Tab, note rouverte) déjà verts avant, gardés.
 
-P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · ouverte (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
+P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · corrigée (`dbab6018`) (source : utilisateur, 2026-12-04) : métadonnées dans les PDF et les images exportés
 
 - **Étapes** : « Bail de l'appartement » (jeu d'exemple) › « Edit pages » › ⋮ › « Export as PDF… » ; propriétés du PDF (Okular,
   `pdfinfo`).
@@ -445,6 +483,24 @@ P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · ouverte 
 - **Test rouge** : PDF exporté depuis un document qui contient un PDF importé avec `Info`/XMP (créer le fixture avec Author
   « ImageMagick ») → `Info` vide et pas de `Metadata` ; JPEG exporté sans segments APP1/COM ; des deux côtés (relevé commun de 14 à
   refaire si le PDF change).
+- **Cause** (tour de correction 5) : l'écrivain commun mettait ses propriétés (titre, `Creator` « Notes », date) ; la fusion de
+  PDFBox (`appendDocument`) reprend le XMP du catalogue d'un PDF importé (et ses propriétés, ensuite remplacées) ; un document
+  qui n'est qu'un PDF importé était ce PDF à l'octet près (D4), avec tout ce qu'ImageMagick y avait mis ; en qualité haute, le
+  JPEG d'une page allait tel quel dans le PDF et dans l'export JPEG des deux apps (`PdfImages.image`), EXIF compris pour une
+  photo gardée telle quelle ; « Save the image… » du PC copiait le fichier tel quel.
+- **Correction** (`dbab6018`) : `imageWithoutMetadata` de `:scan-core` (JPEG : garde JFIF, profil ICC, transformation Adobe, le
+  cadre, les tables et les scans ; retire EXIF, XMP, IPTC, les autres `APPn`, les commentaires et ce qui suit l'image ; PNG :
+  retire `tEXt`, `zTXt`, `iTXt`, `eXIf`, `tIME` ; le même tableau quand rien n'est retiré), appelée par `PdfImages.image`
+  (donc PDF et JPEG des pages, les deux apps) et par `savePageImage` du PC ; l'écrivain (`withoutMetadata`) retire `/Info`, le
+  XMP et `/PieceInfo` du catalogue, des pages et de ce qu'elles dessinent ; un document qui n'est qu'un PDF importé est ce PDF
+  fusionné seul (`wholePdf` retiré de `:shared`). Les fichiers gardés ne changent pas. Tests rouges avant, verts après :
+  `ImageMetadataTest` (6, `:scan-core`), `DocumentPdfWriterContract.aPdfSaysNothingOfItselfNorOfWhereItsPagesComeFrom` (PDF
+  importé avec propriétés, XMP du catalogue, de la page et d'une image, `/PieceInfo` d'ImageMagick ; photo avec EXIF et XMP),
+  `aDocumentThatIsOneImportedPdfIsThatPdfWithoutItsMetadata`, `DocumentExportsMetadataTest.theImageOfAPageSavedSaysNothingOfThePhoto`
+  (PC) ; titre attendu dans quatre tests des deux apps remplacé par « aucun titre ». Chaque partie retirée à son tour fait
+  échouer le contrat (propriétés gardées ; XMP gardé ; PDF seul copié à l'octet). Relevé commun inchangé (il ne relève pas les
+  propriétés) ; PDF des tests JVM des deux apps identiques à l'octet, PDF seul compris (`b2.pdf`, différent tant qu'il était
+  ouvert puis enregistré à nouveau : c'est pourquoi il est fusionné comme les autres).
 
 ## Tours
 
@@ -573,6 +629,26 @@ téléphone avait déjà le jeu d'exemple du PC (mêmes identités) et 12 notes 
 le point 107 et revient sous une autre identité (même contenu, mêmes empreintes). L'APK de test (`com.klaver.notes.test`) a été
 réinstallé par `adb install -r` (déjà présent avant). Consigne réseau respectée : `ping` puis câble, aucune piste de bug cherchée dans le code.
 
+### Tour de correction 5 (`opus` / `high`, 2026-12-04, vers 21 h à 23 h) : retours des tests manuels (P6, P7, P8)
+
+- **P6 corrigée** (`237e4b97`), **P7 corrigée** (`37df95b6`), **P8 corrigée** (`dbab6018`), chacune avec ses tests rouges d'abord et
+  chaque partie retirée à son tour (voir « Anomalies » : cause, preuve, correction).
+- P6 : aucune vraie fenêtre ni vrai glisser (le bureau virtuel ne sait pas glisser-déposer, et un agent ne pilote pas le bureau de
+  l'utilisateur) : la preuve est le test par la vraie cible AWT de Compose ; la vérification réelle est pour l'utilisateur
+  (points 3 à 5 de `tests-manuels.md`, réécrits).
+- P8 touche le code commun aux deux apps (`:scan-core`, écrivain du PDF, `:shared`) : tests JVM d'Android lancés
+  (`documentpdf`, `DocumentExportsTest`, `DocumentPdfsTest`, `DocumentExportScreenTest`, `DocumentPdfExportTest`,
+  `DocumentExportQualityTest`), verts ; PDF des tests des deux apps identiques à l'octet. Le Pixel 7 n'a pas servi (un autre
+  agent s'en sert) : `DocumentPdfWriterDeviceTest` reste à relancer (22 ou un tour d'essai).
+- **Vérifié** : `:scan-core:test` (84), `:desktop:test` (1 210), `:desktop:verifyRoborazziJvm` et `:desktop:check -x
+  :desktop:checkArdoiseSources` verts ; `:shared:allTests` vert (`wholePdf` retiré) ; tests JVM d'Android cités plus haut verts.
+  Images réenregistrées : `ArdoiseGallery_Tabs_light/dark`, `_Tabs_hover_light/dark` (fondus), lues. Fenêtre réelle (dossier
+  d'essai neuf `--trial --sample-data`, 12 onglets ouverts par `settings.json`, `--capture`) : fondu à gauche et à droite de la
+  barre, onglet affiché en vue (`p7-tabs.png` du scratchpad de ce tour) ; dossier effacé, port 47231 libre, aucune app laissée.
+- Documentation : `docs/agent/documents-scan.md` (glisser, PDF sans métadonnées, tests), `docs/agent/desktop-editeur.md` (barre
+  d'onglets), `docs/agent/desktop-pieces-jointes.md`, `docs/agent/desktop-regles.md` (règle du glisser-déposer), `AGENTS.md`,
+  site (`documents.mdx`), `tests-manuels.md` (points 3 à 7 réécrits pour ce que l'utilisateur refait).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -614,9 +690,31 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - **21d, sélecteur de la qualité dans les paramètres** (MP22) : à droite du titre, large de ses mots (355 dp, la maquette en
   montre 216) ; le sous-titre passe sur deux lignes. Où : `DocumentSettingsSection.kt`.
 
+- **P6, dépôt en copie** (tour 5) : un dépôt est toujours accepté comme une copie quand la source le permet (Dolphin propose
+  « déplacer » par défaut sous X11) : le gestionnaire de fichiers garde ses fichiers. Où : `acceptAsCopy` (`EditorAttachments.kt`).
+- **P7, fondu des bords** (tour 5) : l'indice des onglets cachés est un fondu de 32 dp vers le fond de la barre, des deux côtés
+  selon le cas ; pas de flèches (la maquette n'en a pas, et elles prendraient de la place). Où : `ArdoiseTabBar`.
+- **P7, fondu sur l'onglet affiché** (tour 5) : quand l'onglet affiché est amené au bord droit et que d'autres onglets le
+  suivent, le fondu passe sur son « × » (toujours cliquable). Autre choix : amener l'onglet en vue avec une marge.
+- **P7, pas du pavé tactile** (tour 5) : un pas de côté du pavé tactile sous X11 fait défiler d'une hauteur d'onglet (36 dp),
+  comme une encoche de molette ; les boutons « retour » / « avancer » d'une souris sous Wayland natif (option `--window-system
+  wayland`) feraient de même au-dessus de la barre. Où : `scrollStep` de `ArdoiseTabs.kt`.
+- **P8, ce qui reste dans un export** (tour 5) : dans un JPEG, JFIF, le profil ICC et la transformation de couleurs d'Adobe
+  restent (les couleurs en dépendent) ; dans un PDF, l'`/ID` (une empreinte sans rien de lisible), les signets, liens et noms
+  des PDF importés. Le titre du document n'est plus dans le PDF (un lecteur montre le nom du fichier).
+- **P8, PDF importé seul** (tour 5) : il n'est plus copié à l'octet (D4) mais fusionné seul, comme dans un document mêlé : en
+  clair s'il était protégé par un mot de passe du propriétaire, et un PDF **signé** perd la validité de sa signature à l'export.
+  Autre choix possible : garder à l'octet un PDF signé, avec ses métadonnées. Où : `DocumentPdfWriter.write`.
+- **P8, WebP** (tour 5) : une image WebP gardée telle quelle et enregistrée par « Save the image… » garde ses métadonnées (rares :
+  le téléphone et le PC écrivent des JPEG et des PNG) ; dans un PDF ou un JPEG exporté, elle est refaite par OpenCV, sans elles.
+
 ## Ce qui reste à l'utilisateur
 
 (À jour après le tour d'essai 4 : la boucle du PC a convergé et les points des deux appareils sont faits, prêt pour `tests-manuels.md`.)
+
+- **Après le tour de correction 5** (P6 à P8) : points 3 à 7 de `tests-manuels.md`, réécrits : glisser depuis Dolphin sur un
+  document, la colonne et une note (pointeur de la copie, fichiers gardés par Dolphin), message d'un import mêlé, exports sans
+  métadonnées (PC et téléphone, `pdfinfo`, `strings`, `exiftool`), barre d'onglets (molette, pavé tactile de côté, fondus).
 
 - `[u]` (geste ou outil du système qu'un agent n'a pas le droit d'utiliser) : 65 (le vrai sélecteur de fichiers), 68 (glisser
   depuis Dolphin, badge « N files » à l'échelle 1,15), 69 (dépôt de fichiers sur une note), 78 (Okular : PDF cherchable, fichier

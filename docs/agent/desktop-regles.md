@@ -31,6 +31,12 @@
   KWin agrandit l'app (un peu floue), l'app reste à l'échelle 1. `--ui-scale <f>` force l'échelle (`1` : jamais). `--window-system
   wayland` (`NOTES_WINDOW_SYSTEM`) : `WLToolkit` du JBR, Compose dans une fenêtre Swing (`PanelWindow`), net sans le réglage mais
   dessiné ×2 par le processeur (23 im/s en plein écran, contre 180) : option seulement. Comparer les rendus : `scripts/essai-rendu-net.sh`.
+- **Glisser-déposer depuis le bureau** (P6 de 21c) : un `DragAndDropTarget` de Compose se fait **une fois** (`remember`, valeurs
+  lues par `rememberUpdatedState`), jamais dans le corps d'un composable ni d'une fonction `Modifier` : Compose ne donne le glisser
+  qu'aux cibles interrogées à son début, une cible recréée par une recomposition fait refuser les fichiers (pointeur « interdit »).
+  La position d'un événement AWT se change en pixels par l'échelle d'AWT, jamais par la densité de la composition (`UiScale`).
+  Sous X11, le glissement horizontal du pavé tactile n'est pas une molette pour AWT (boutons 4 et 5 pressés) : voir
+  [desktop-editeur](desktop-editeur.md), barre d'onglets. Tester avec de vrais événements AWT (`DesktopDrag` des tests).
 - **Formats de la session** : toute date, heure ou nombre affiché suit les préférences de l'utilisateur, pas la langue de l'app
   (qui ne donne que les mots : noms des mois et des jours, AM/PM). Tout passe par `integration/SystemFormats` : `dateFormat`,
   `timeFormat`, `dateTimeFormat`, `percent`, `calendarLocale` (calendriers : premier jour), `clockIs24Hours` ; jamais
