@@ -411,7 +411,9 @@ fun ArdoiseEmptyState(
 
 /**
  * Indicateur de progression (ProgressIndicator) : circulaire (icon) ou linéaire, déterminé si
- * [progress] est fourni. [label] dit ce qui charge.
+ * [progress] est fourni. [label] dit ce qui charge. Le linéaire est l'accent posé sur sa piste,
+ * comme `.ar-progress-linear` d'Ardoise : sans l'écart ni le point d'arrêt de Material 3 (comme
+ * Commons).
  */
 @Composable
 fun ArdoiseProgressIndicator(
@@ -430,6 +432,8 @@ fun ArdoiseProgressIndicator(
                     semanticsModifier.fillMaxWidth().height(ArdoiseProgressDefaults.linearHeight),
                 color = colors.accent,
                 trackColor = colors.surfaceHigh,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
         linear ->
             LinearProgressIndicator(
@@ -437,6 +441,7 @@ fun ArdoiseProgressIndicator(
                     semanticsModifier.fillMaxWidth().height(ArdoiseProgressDefaults.linearHeight),
                 color = colors.accent,
                 trackColor = colors.surfaceHigh,
+                gapSize = 0.dp,
             )
         progress != null ->
             CircularProgressIndicator(
