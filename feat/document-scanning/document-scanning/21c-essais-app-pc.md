@@ -258,6 +258,31 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 - Documentation : `docs/agent/documents-scan.md` (barre du mode édition, message unique de l'import, `DocumentGesturesTest`),
   `docs/agent/desktop-regles.md` (`ArdoiseButtonSize.Small`).
 
+### Tour de correction 2 (`opus` / `high`, 2026-12-04, vers 0 h 40 à 1 h 40) : écarts du PC à la maquette (21d)
+
+- Écarts `ouvert` de [`21d-ecarts-pc.md`](21d-ecarts-pc.md) corrigés : MP3 à MP15 et MP22 (`294131d9` : cartes, ligne de la liste,
+  paramètres ; `4ea92c62` : visionneuse, retravail, dialogue d'export). MP1 et MP2 vérifiés sur les images (P1 `47fc5587`, A20
+  `779b3b40`) ; MP17 passé à « conforme à une décision » (chaîne d'Android, 08 choix 4, MA24) ; MP16 et MP18 à MP21 laissés
+  (questions). Les icônes de pivotement de MP12 viennent des alias d'Android changés pour MA8 par l'autre tour (alias pas encore committé à la fin de ce tour ; icônes de Commons `d5c30fab8`, galerie des icônes du PC réenregistrée : `98db142d`).
+- **Tests rouges d'abord** : `DocumentMockupTest` (12) et `main.DocumentCardsMockupTest` (4), un par écart, qui exigent la valeur
+  de la maquette (couleur au pixel, taille, place, libellé). Les 16 échouaient sur le code de `beb09ea6` (badge `#adadad`,
+  « PDF » `#ff8a80` en sombre, « PDF » rouge dans la ligne, segments sous le titre, « Exporter… » non plein, pas de numéro de
+  page, ligne « Texte reconnu » à y = 330 sur 680, « Modifié » en majuscule, zone de texte de 160 dp, panneau d'un document vide,
+  « + » de 32 dp, « CADRE » absent, « PDF » saumon dans la bande, coin de page arrondi, miniature de 64 dp, ligne du PDF absente)
+  et passent après.
+- Ardoise du PC : `ardoisePalette(dark)` (jetons d'un thème fixé), `ArdoiseInkButtons`, `ArdoiseDialog(confirmFilled,
+  neutralIcon)`, `ArdoiseTextField(readOnly)` ; `LabelTags(trailing)`, `BodyField(textStyle)` (valeurs par défaut inchangées :
+  les autres écrans ne bougent pas, images vérifiées).
+- **Vérifié** : `:desktop:test` (1 192 tests) vert ; `verifyRoborazziJvm` des 16 classes d'images vert (après
+  `98db142d`) ; `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test` vert. `:shared` non touché. Aucune app lancée
+  (images Roborazzi hors écran, lues une à une : barre, bande, zone de texte, document vide, dialogue, retravail, cartes,
+  paramètres).
+- Images réenregistrées pour les seuls écrans touchés : `DocumentViewer_*` (18), `Documents_*` (8), `Settings_light/dark`,
+  `Settings_language_light`, `Lock_settings_light/dark` ; `ArdoiseGallery_Icons_*` à part (`98db142d`) : deux icônes ajoutées à
+  Commons par l'autre session (`d5c30fab8`).
+- Documentation : `docs/agent/documents-scan.md` (cartes, lecture, édition, export, retravail, paramètres, tests),
+  `docs/agent/desktop-regles.md` (Ardoise : thème fixé, boutons en encre, dialogue, champ en lecture seule).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -286,9 +311,24 @@ Aucune anomalie `corrigée` à revérifier. Points 62 à 96 parcourus : 11 `[x]`
 - **Titre d'un import** (vu par le test du point 67) : le document est titré d'après le premier fichier donné, même s'il est
   laissé de côté (« notes.txt »), comme Android (A14 de 21b). Prendre plutôt le premier fichier importé ?
 
+- **21d, document vide** (MP11) : la maquette ne montre pas le texte du document ; il n'est montré que s'il en a un (jamais
+  caché), sans champ pour en écrire un tant que le document n'a pas de page. Où : `DocumentViewer.kt` `EmptyBody`.
+- **21d, dialogue d'export** (MP3) : libellé « Nom du fichier » au-dessus du champ (règle d'Ardoise, jamais flottant), titre à la
+  taille de tous les dialogues, deux phrases sous la qualité (taille, PDF cherchable) au lieu d'une. Où : `DocumentExportDialog.kt`.
+- **21d, numéro des pages** (MP7) : gris clair du papier (`inkTertiary` du thème clair), 7 % de la largeur de la page, dans le
+  lecteur seulement (pas dans la page en grand du mode édition, comme la maquette). Où : `PageImage(showNumber)`.
+- **21d, zone de texte repliée** (MP10) : l'état replié est celui de l'onglet ouvert (oublié à sa fermeture) ; un onglet du texte
+  touché la déplie. Où : `DocumentViewerState.textOpen`.
+- **21d, badge du nombre de pages** (MP4) : sombre dans les deux thèmes, comme la maquette ; le badge des images d'une note du PC
+  et celui d'Android (MA23, décision de 08 à reposer) restent sur le voile léger. Où : `NoteCard.kt` `PageCountBadge`.
+- **21d, sélecteur de la qualité dans les paramètres** (MP22) : à droite du titre, large de ses mots (355 dp, la maquette en
+  montre 216) ; le sous-titre passe sur deux lignes. Où : `DocumentSettingsSection.kt`.
+
 ## Ce qui reste à l'utilisateur
 
-(Provisoire, après le tour de correction 1.) `[u]` : 65 (sélecteur réel), 68 (glisser depuis Dolphin, badge à l'échelle 1,15),
+(Provisoire, après le tour de correction 2.) `[u]` : 65 (sélecteur réel), 68 (glisser depuis Dolphin, badge à l'échelle 1,15),
 69, 78 (Okular, PDF cherchable, fichier effacé à l'arrêt). `[~]` : 63 (documents du téléphone). À l'œil sur l'écran : la barre
 du mode édition à la taille par défaut (⋮ visible), le message unique d'un import mêlé (P2), le défilement rapide (85).
-Points 97 à 107 : après le tour avec le Pixel 7. Jugement du design : à faire à la fin.
+Points 97 à 107 : après le tour avec le Pixel 7. Jugement du design : à faire à la fin, avec les corrections des écarts à la
+maquette (21d, tour de correction 2 : cartes, ligne de la liste, visionneuse, retravail, dialogue d'export, paramètres) et
+les questions MP16, MP18 à MP21 de `21d-ecarts-pc.md`.
