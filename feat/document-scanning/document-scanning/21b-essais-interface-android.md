@@ -392,6 +392,18 @@ vérifiée, pas un défaut (raison), question -->
 - **Tour de correction 4**, 2026-11-28 (`opus` / `high`), sur `cd02941d` : A16 `corrigée` (`c3daf865`), test rouge avant et vert après ; `installDebug` sur le Pixel 7 et vérification à l'écran (texte seul : pas de toast ; fichier refusé : le toast reste). Suite rouge de `EditorFileLifecycleFuzzTest` réparée (`d00c66fe`) : cause hors du chantier, dans la base de test partagée (`NotesDatabase.getTestDatabase`, depuis `f621f4ee` du 14/11, trouvé par essais dans un worktree : `f621f4ee~1` vert, `f621f4ee` et `ab3f90fe` rouges), test `NotesDatabaseTest` rouge avant et vert après, la classe 15 sur 15. Suite Android verte : `testDebugUnitTest verifyRoborazziDebug ktfmtCheck` (1 248 tests JVM et images, aucun échec), après `./gradlew --stop` ; `:shared` et `:desktop` non touchés. Dernier commit de code : `d00c66fe`.
 - **Tour d'essai 4**, 2026-11-28 (`sonnet` / `high`), commit testé `aff7f822` (dernier commit de code : `d00c66fe`), Pixel 7, `installDebug` fait (une seule installation, `ANDROID_SERIAL` fixé). A16 `vérifiée` (texte seul : pas de toast ; vidéo refusée : « 1 file left out », deux vidéos : « 2 files left out », texte plus vidéo : texte gardé et « 1 file left out »). Non-régression du partage (image, PDF, texte vers « Notes » et « Notes document », par l'app Fichiers et par `am start`) et de l'ouverture et l'enregistrement d'un document et d'une note depuis la liste : rien d'anormal. **Aucune anomalie `ouverte`** : la boucle a convergé ; « Ce qui reste à l'utilisateur » est rempli.
 - **Tour de correction 5**, 2026-12-03/04 (`opus` / `high`), sur `d03a0790`, retour de l'utilisateur après ses essais sur le Pixel 7 (A17 à A20, texte exact plus haut) : 4 anomalies `corrigée` (A17 `ebc088d2` ; A18 `144139ed` ; A19 `ebc088d2`, `d7162759` ; A20 `ebc088d2`, `144139ed`, PC `779b3b40`), chacune avec ses tests, rouges avant et verts après (et rouges sans chacune des parties d'A18). Inventaire des couleurs bouton par bouton de M2 à M11 et des outils du PC (P2 édition, P3) dans A20 ; Q5 (boutons en contour) posée. Images Roborazzi réenregistrées pour les seuls écrans touchés, en clair et en sombre : caméra, revue, recadrage, page ouverte (et celle d'un PDF), langues (Android), mode édition et retravail (PC). `installDebug` sur le Pixel 7 et vérification à l'écran de chaque correction (caméra comprise : photos prises, aperçu comparé à M2). PC : `:desktop:test :desktop:verifyRoborazziJvm` verts (133 classes) dans un worktree qui ne tenait que ce changement (une autre session modifiait `DocumentViewer.kt` dans le dépôt). Android : `verifyRoborazziDebug :android:ktfmtCheck` vert (1 270 tests). Dernier commit de code : `779b3b40`.
+- **Tour de correction 6**, 2026-12-04 (`opus` / `high`), sur `beb09ea6`, écarts à la maquette relevés côté Android par 21d
+  (`21d-ecarts-android.md`) : 12 écarts corrigés (les 11 `ouvert` et MA32), chacun avec un test rouge avant et vert après (MA3, MA5, MA7 caméra
+  `9211990d` ; MA8, MA10 à MA14 revue, page ouverte et bande de l'éditeur, MA20 message d'échec d'une langue, MA32 badge « PDF » en sombre ajouté à la demande de l'orchestrateur `82370980` ; MA7, MA8,
+  MA19 dans Commons `d5c30fab8` : taille `Small` du bouton, barre de progression sans écart ni point d'arrêt, icônes
+  `rotate_90_degrees_*`) ; MA1, MA4, MA9 passés à `corrigé` (commits d'A19 et A20) après vérification. Laissés : MA2, MA6, MA15 à
+  MA18, MA21 à MA31 (questions, décisions, MA21 qui attend MP16). Images Roborazzi réenregistrées pour les seuls écrans touchés, en clair
+  et en sombre. Vérifié vert : `testDebugUnitTest verifyRoborazziDebug :android:ktfmtCheck` (1 284 tests JVM et images), après le passage du tas des
+  tests à 1,5 Go (à 1 Go, `OutOfMemoryError` et pages pas dessinées dans les images de la suite complète) ; `:desktop:verifyRoborazziJvm
+  --tests '*DocumentViewerScreenshotTest'` vert avec l'alias des icônes de pivotement committé. `installDebug` sur le Pixel 7 et
+  vérification à l'écran : bande de l'éditeur (grandes pages aux coins carrés, badge « PDF » rouge en sombre), page ouverte (fond, icônes de
+  pivotement), caméra (« Finish · 1 » petit, roue blanche), revue (pastille « 6 / 6 », filet, page choisie entourée à l'écart, « + » en
+  pointillés), langue en échec hors ligne (message sans croix) ; document d'essai supprimé ensuite. Dernier commit de code : `82370980`.
 
 ## Notes du sous-agent
 
@@ -528,6 +540,24 @@ Tour de correction 5 (retour de l'utilisateur, A17 à A20) :
 - A20 : un outil choisi (« Color » ouvert) est en `accent-soft` / `on-accent-soft` (la maquette ne le montre pas ouvert) ; un outil grisé garde la couleur grisée de Material.
 - A20, PC : « Ajouter des pages… » et « Annuler » écrits en `ink` en changeant le `primary` du thème Material autour du bouton `plain` (`InkText`), sans toucher aux composants Ardoise du PC (suivis par `checkArdoiseSources`).
 
+Tour de correction 6 (écarts de 21d) :
+- MA7 : `ArdoiseButtonSize.Small` ajoutée à Commons avec les valeurs de celle du PC (32 dp, pas les 34 px de la maquette) ; le design
+  system (`../design`, Button : `lg`, `md`) ne la cite pas encore.
+- MA13 : contour de la page choisie aux valeurs de l'anneau de focus d'Ardoise (2 dp, à 2 dp) plutôt que les 2,5 px de la maquette.
+- MA14 : la page de la bande de l'éditeur grandit (56 % → 210/306 de la largeur, comme la maquette ; 401 dp de haut sur le Pixel 7) :
+  le titre et le texte descendent d'autant ; le style « feuille de papier » (coins de 1 dp, filet, ombre) vaut pour toutes les pages
+  montrées par l'app (bandes, page ouverte, aperçu de l'export), pas la carte de la liste (Views).
+- MA19 : changé dans Commons, donc dans toutes les apps qui ont une barre linéaire (aucun écart, mais leurs images Roborazzi peuvent
+  changer) ; même défaut sur le PC, laissé à son agent.
+- MA20 : sans croix, le message d'échec d'une langue reste au moins 10 s (délai d'accessibilité) ou jusqu'à « Réessayer ».
+- MA32 : badge « PDF » au `danger` du thème clair d'Ardoise (`#c0261d`, lu dans les ressources claires) plutôt que le `#b3261e` de la
+  maquette, comme le PC ; l'icône PDF du nom au-dessus de la bande garde la couleur du thème (la maquette la veut saumon en sombre).
+- Relevé sans lien : sous la charge d'un autre build, des tests à délais réels tombent dans la suite complète et passent seuls
+  (`DocumentEditorScreenshotTest.aZoomedPageStaysUnderTheBar` et `aPageInLandscapeIsWholeInTheBand`, `DocumentReviewTest`,
+  `PageTextReaderTest.cancelStops…`, `DocumentPageViewerTest.theTextOfAPageReadAgain…`) ; une image enregistrée sous charge peut aussi
+  montrer une page pas encore dessinée (vu et réenregistré : bande sombre, PDF importé sombre). À durcir en 22 (attendre que l'image
+  soit dessinée plutôt qu'un temps fixe).
+
 ## Ce qui reste à l'utilisateur
 
 La boucle a convergé au tour d'essai 4 (commit `aff7f822`) : aucune anomalie `ouverte`, A1 à A16 `vérifiées` ou classées. Les points téléphone de la liste de 21 que les agents n'ont pas pu finir sont ci-dessous ; les numéros sont ceux de la liste de `21-essais-bout-en-bout.md`. Le PC n'est pas repris ici. Le Pixel 7 est en anglais, thème sombre ; les libellés sont donnés tels que l'app les affiche. Avant de commencer : l'accès à l'appareil photo du Pixel 7 doit être rétabli (réglages rapides › « Camera access » ; la caméra répondait au tour 4), le téléphone déverrouillé, et une vraie feuille imprimée (texte net, fond clair) sur une table bien éclairée.
@@ -548,3 +578,13 @@ La boucle a convergé au tour d'essai 4 (commit `aff7f822`) : aucune anomalie `o
 11. **Boutons sur l'aperçu (A19)** : sur la caméra → la croix, le titre du document, la torche et le déclencheur sont posés sur l'image de la caméra (pas sur le noir), l'image n'est ni étirée ni rognée ; le titre reste lisible sur une feuille blanche ; la bande des pages et « Finish · N » sont dessous, sur le fond sombre. Le noir en haut de l'écran est voulu (voir « Choix à vérifier »).
 12. **Changement de couleur d'une page (A18)** : ouvrir une page scannée, « Color » › « Gray » → la roue tourne dans le titre « Recognized text » (pas sur la page pendant la lecture), le texte reste à sa place, un peu estompé, puis le nouveau texte apparaît en douceur ; rien ne saute.
 13. **Couleurs des boutons (A20)** : outils d'une page ouverte, de la revue et du recadrage en blanc (libellés gris), icône de « Page detected » blanche, coches de « Text recognition languages » grises ; sur le PC (mode édition d'un document) « Ajouter des pages… » et « Annuler » du retravail en noir ou blanc, pas en couleur. Puis répondre à Q5 (boutons en contour).
+
+**Après le tour de correction 6 (écarts à la maquette de 21d)** : sur le Pixel 7, en sombre puis en clair :
+
+14. **Revue et pages (MA8, MA10 à MA14, MA32)** : un document › « Scan » › une photo › « Finish · 1 » → la revue : la page est posée sur le
+    fond de l'écran (pas de bande blanche), « 2 / 3 » en blanc sur une pastille sombre en haut de la page, Gauche et Droite montrent une page
+    qui tourne d'un quart, un filet au-dessus de la bande, la page choisie entourée un peu à l'écart, la tuile « + » en pointillés ; le badge
+    « PDF » rouge aux mots blancs (aussi en sombre et sur la carte de la liste) ; dans l'éditeur, les pages de la bande plus grandes, aux
+    coins carrés. Caméra : « Finish · N » plus petit, la page détectée ressort d'un voile autour d'elle.
+15. **Langue qui ne se télécharge pas (MA20)** : en mode avion, Réglages › Documents › langues › une langue → message « … could not be
+    downloaded · Try again » sans croix.
