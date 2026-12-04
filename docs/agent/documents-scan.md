@@ -1595,11 +1595,14 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
 ### Carte
 
 - **Grille (carte A)** : bandeau de `cardImageHeight` en haut : le **haut de la page 1** (`ContentScale.Crop` aligné en haut),
-  sur `surfaceHigh` tant qu'elle n'est pas lue ; badge du nombre de pages en bas à gauche (`description` et le nombre, sur
-  `scrim`, comme le badge des images) ; « PDF » en bas à droite (`danger` / `onDanger`, comme `pdf_badge` d'Android) si le
-  document contient un PDF importé. Puis titre, texte, pastilles, étiquettes, comme une note.
-- **Liste (lignes C)** : à gauche la page 1 (46 dp de large, proportion A4), puis titre, une ligne de texte, étiquettes ; à
-  droite « N pages », « PDF », l'icône du rappel.
+  sur `surfaceHigh` tant qu'elle n'est pas lue ; badge du nombre de pages en bas à gauche (`description` et le nombre, sur le
+  `scrim` du thème sombre dans les deux thèmes : noir à 64 % comme `.cnt` de la maquette, lisible sur une page blanche ; 21d
+  MP4) ; « PDF » en bas à droite (`danger` / `onDanger` du thème clair dans les deux thèmes : rouge, mots blancs, comme `.pdfb`,
+  la page étant toujours claire ; 21d MP5) si le document contient un PDF importé. Puis titre, texte, pastilles, étiquettes,
+  comme une note. Ces couleurs d'un thème fixé viennent d'`ardoisePalette(dark)` (jetons, jamais de valeur recopiée).
+- **Liste (lignes C)** : à gauche la page 1 (46 dp de large, proportion A4), puis titre (`label`), une ligne de texte petite et
+  grise (taille du texte des cartes moins 4, encre à 72 %), étiquettes ; à droite « N pages », « PDF » en étiquette grise
+  (`ArdoiseTag`, `.crow .tag` ; le rouge est celui de la carte, 21d MP6), l'icône du rappel.
 - **Image de la page 1** (`List<NotePage>.cardPage()`) : le fichier montré d'une page image (`processed`, sinon `original`) ;
   pour un PDF importé, sa première page dessinée par PDFBox (`PDFRenderer`) à partir des octets déchiffrés, en mémoire
   seulement (`Thumbnails`, clé `Thumbnails.pdfKey(nom)`). Jamais gardée en mémoire pour un document masqué (`keep = false`,
@@ -1701,19 +1704,28 @@ export JAVA_HOME=~/android-studio/jbr
 - **Mode lecture** (P2 L, toujours à l'ouverture) : barre annuler, rétablir | épingler, rappel, couleur | ouvrir avec l'app par
   défaut, ⋮ ; pages l'une sous l'autre (`LazyColumn`, défilement gardé dans l'onglet), sur `surfaceHigh` ; zoom « − 100 % + » en
   bas à droite (100 % : une page A4 en points, 595 dp ; à l'ouverture : la largeur du lecteur ; un clic sur la valeur y revient ;
-  crans de 25 à 400 %, `ZOOM_STEPS`) ; « Modifier les pages » en bas à gauche : l'icône d'un crayon, qui s'étend en « Modifier les
-  pages » au survol et au focus, absente sans page ; panneau de la note à droite (340 dp, 320 dans un panneau de moins de 760 dp,
-  P6) : « N pages · Modifié … », titre, étiquettes, texte du document modifiable (Q4), puis « Texte reconnu des pages » replié :
-  déplié, le texte lu de chaque page sous « Page N », sélectionnable, et « Copier ». Document sans page (P7) : zone en pointillés
-  « Aucune page », « Glissez ici des images ou des PDF, ou » et « Importer… », puis « Les pages scannées avec le téléphone
-  arrivent ici par la synchronisation. » (le dépôt de 17 marche aussi sur cet onglet).
+  crans de 25 à 400 %, `ZOOM_STEPS` ; 32 dp de haut, boutons de 28) ; chaque page est une feuille à coins carrés avec son numéro
+  en bas, gris, à 7 % de sa largeur (`.pg .pn`, 21d MP7 et MP14) ; « Modifier les pages » en bas à gauche : l'icône d'un crayon,
+  qui s'étend en « Modifier les pages » au survol et au focus, absente sans page ; panneau de la note à droite (340 dp, 320 dans
+  un panneau de moins de 760 dp, P6) : « N pages · modifié … » (« modifié » en minuscule après le point), titre, étiquettes,
+  texte du document modifiable (Q4), puis, au pied du panneau quelle que soit la longueur du texte (colonne au moins aussi haute
+  que le panneau, 21d MP8), « Texte reconnu des pages » replié : déplié, le texte lu de chaque page sous « Page N »,
+  sélectionnable, et « Copier ». Document sans page (P7, 21d MP11) : pas de panneau ; sous la barre, titre, étiquettes et
+  « 0 page » (le texte du document seulement s'il en a un), puis au milieu de tout l'onglet la zone en pointillés « Aucune
+  page », « Glissez ici des images ou des PDF, ou » et « Importer… », puis « Les pages scannées avec le téléphone arrivent ici
+  par la synchronisation. » (le dépôt de 17 marche aussi sur cet onglet).
 - **Mode édition** (P2 É, l'onglet prend l'icône `edit`) : barre annuler, rétablir | outils de la page (`PageTools`, faits en
   19 : voir « Retravail des pages sur le PC ») | « Ajouter des pages… » (sélecteur du système, `PickKind.DOCUMENTS`, puis `MainModel.addToDocument`),
-  « Terminé », ⋮ ; sous la barre : titre, étiquettes, « N pages · Modifié … » ; bande des pages (104 dp, groupée « PDF » /
-  « Scannées » quand le document contient un PDF, étiquette « PDF » sur ses pages ; clic ou flèches pour choisir ; clic droit :
-  « Copier le texte reconnu », « Enregistrer l'image… » d'une page image) ; la page en grand, entière dans la scène puis au zoom
-  choisi ; zone de texte à deux onglets, « Texte du document » (par défaut, modifiable) et « Texte reconnu · page N » (lecture
-  seule, sélectionnable, bouton copier). Outils, menu complet de la bande et glisser : 19.
+  « Terminé », ⋮ ; sous la barre : titre, puis sur la ligne des étiquettes, juste après elles (`LabelTags(trailing)`, 21d
+  MP9), « N pages · modifié … », ou pour un document qui contient un PDF « 4 pages · contrat.pdf (3 pages) et 1 page
+  scannée » (`pagesLine`, 21d MP15) ; bande des pages (104 dp, miniatures de 76, la choisie entourée d'un trait d'accent de
+  2,5 dp à 3 dp d'elle ; groupée « PDF » / « SCANNÉES » en légendes de section quand le document contient un PDF, étiquette
+  « PDF » rouge sur ses pages dans les deux thèmes ; clic ou flèches pour choisir ; clic droit : « Copier le texte reconnu »,
+  « Enregistrer l'image… » d'une page image) ; la page en grand, entière dans la scène puis au zoom choisi ; zone de texte de
+  92 dp (`.txtbar` : les onglets et deux lignes, en `subtext`) à deux onglets, « Texte du document » (par défaut, modifiable) et
+  « Texte reconnu · page N » (lecture seule, sélectionnable, bouton copier), soulignés droit jusqu'à leurs bouts ; le chevron à
+  droite des onglets la replie (« Masquer le texte » / « Afficher le texte », `DocumentViewerState.textOpen`) et la page prend la
+  place ; un onglet touché la déplie (21d MP10). Outils, menu complet de la bande et glisser : 19.
 - **Raccourcis** : Ctrl+E « Exporter en PDF… » (un document n'a pas de chasse fixe), Ctrl+Maj+O « Ouvrir avec l'app par
   défaut », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+Maj+X, Ctrl+M ; Échap sort du champ.
 
@@ -1722,11 +1734,12 @@ export JAVA_HOME=~/android-studio/jbr
 - **Menu ⋮** : « Exporter en PDF… » (Ctrl+E), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut »
   (Ctrl+Maj+O), puis Archiver, Masquer, Mettre à la corbeille (dans la corbeille : Restaurer, Supprimer définitivement). Sans
   page : pas d'export.
-- **« Exporter en PDF… »** : si « Demander la qualité à chaque export » (par défaut), le dialogue P5 B : nom du fichier
-  (`<titre>.pdf`), qualité en segments Basse | Équilibrée | Haute (celle des paramètres d'abord), une ligne avec l'usage de la
+- **« Exporter en PDF… »** : si « Demander la qualité à chaque export » (par défaut), le dialogue P5 B (520 dp) : nom du
+  fichier (`<titre>.pdf`) dans un champ à bord en lecture seule (`ArdoiseTextField(readOnly)`), qualité en segments Basse | Équilibrée | Haute (celle des paramètres d'abord), une ligne avec l'usage de la
   qualité et sa taille (mesurée en écrivant le PDF sans le garder, la qualité choisie d'abord puis les deux autres ;
   « Mesure de la taille… » avant), « Le texte reconnu par le téléphone est inclus : le PDF est cherchable. », puis « Ouvrir avec
-  l'app par défaut » à part, « Annuler », « Exporter… » (le sélecteur de fichiers du système, `LocalFilePicker.saveFile`).
+  l'app par défaut » à part (icône `open_in_new`), « Annuler », tous deux en encre, et « Exporter… » plein (le sélecteur de
+  fichiers du système, `LocalFilePicker.saveFile`) ; petits boutons (`ArdoiseDialog(confirmFilled = true)`, `.dbtn.s`, 21d MP3).
   Sinon, le sélecteur tout de suite, en qualité par défaut. Message « Exporté dans « nom » ».
 - **« Ouvrir avec l'app par défaut »** : le PDF (qualité par défaut, ou celle du dialogue) écrit dans un dossier de
   `PrivateTemp` sous `<titre>.pdf`, puis `LocalFileOpener` (`xdg-open`) ; gardé jusqu'à l'arrêt de l'app (l'autre application le
@@ -1739,7 +1752,8 @@ export JAVA_HOME=~/android-studio/jbr
   sont pas encore sur ce PC… »), page illisible, échec d'écriture ; rien n'est laissé (fichier effacé). Pendant un export, les
   boutons attendent (`busy`).
 - **Qualité par défaut** (P5 C, R3, D31) : section « Documents » des paramètres (après Apparence, `SettingsSlot.DOCUMENTS`) :
-  « Qualité d'export par défaut » en segments, sous la clé d'Android **`documentExportQuality`** (`low`, `balanced`, `high`,
+  « Qualité d'export par défaut » en segments à droite de son titre, sur sa ligne (`ArdoiseRowTrailing.Content`, largeur de
+  leurs mots, 21d MP22), sous la clé d'Android **`documentExportQuality`** (`low`, `balanced`, `high`,
   Équilibrée par défaut : un fichier de réglages exporté par une app s'importe dans l'autre), et « Demander la qualité à chaque
   export » (`desktopAskExportQuality`, propre au PC, oui par défaut). « Ouvrir avec l'app par défaut » ne demande jamais.
 - **PDF à côté des exports (D29)** : TXT, Markdown, HTML, JSON d'un document, depuis le menu « Exporter… » de la sélection ou de
@@ -1776,6 +1790,8 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   « Terminé », zoom ; texte tapé dans le panneau enregistré ; ouvrir avec (faux) et ⋮ › Exporter en PDF (faux sélecteur) ;
   Ctrl+E, dialogue, « Haute », « Exporter… » ; paramètres › Documents › « Haute » ; barre du mode édition entière (⋮ compris)
   à 1280, 780 et 600 px (P1 de 21c).
+- `DocumentMockupTest` et `main.DocumentCardsMockupTest` (hors écran, 21d) : un test par écart à la maquette corrigé (MP3 à MP15,
+  MP22), qui exige la valeur de la maquette (couleurs au pixel, tailles, places, libellés).
 - Images `DocumentViewer_*` (13) : lecture claire et sombre, bouton d'édition déplié, texte reconnu déplié et zoom, édition
   (claire, sombre, texte reconnu d'une page de PDF), dialogue d'export clair et sombre, fenêtre étroite en lecture et en édition,
   document vide, document masqué. Les images des paramètres montrent la nouvelle section.
@@ -1819,8 +1835,8 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 
 - Dans l'onglet, à la place de la barre, de la bande et de la page du mode édition (`DocumentViewerState.rework`,
   `PageReworkView`) : barre « × », « Retravailler la page 2 », « · original de la photo », « Annuler », « Appliquer ».
-- **Photo d'origine** sur fond sombre quel que soit le thème (couleurs sombres d'Ardoise avec l'accent de l'utilisateur :
-  `LocalArdoiseAccent`, ajouté au thème du PC), réduite à 2048 px (comme le recadrage du téléphone), décodée par OpenCV sans son
+- **Photo d'origine** sur fond sombre quel que soit le thème (`surface` des couleurs sombres d'Ardoise, `#1d1d21` de la
+  maquette, 21d MP13 ; avec l'accent de l'utilisateur : `LocalArdoiseAccent`, ajouté au thème du PC), réduite à 2048 px (comme le recadrage du téléphone), décodée par OpenCV sans son
   EXIF (`decodeOriginal`), tournée comme la page. **Cadre** en accent, poignées aux coins et au milieu des bords (comme M3 B du
   téléphone : un bord se tire en entier ; même `QuadEditingHandler`) ; la poignée prise ou choisie est plus grosse.
 - **Loupe près du pointeur** (P3 A ; le téléphone la met dans le coin opposé au doigt) : en haut à droite du pointeur, de l'autre
@@ -1828,7 +1844,9 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   est tenue.
 - **Clavier** : les flèches déplacent la poignée choisie (le premier coin par défaut) d'un pixel de la photo (dix avec Maj), un
   bord perpendiculairement à lui-même ; Échap annule, Entrée applique.
-- **Panneau de 260 dp** : Cadre (« Détecter » `document_scanner`, « Image entière »), aide, Rotation (Gauche, Droite), Couleur
+- **Panneau de 260 dp** (titres en légendes de section, en capitales : `ArdoiseSectionCaption`, `.cap` ; petits boutons
+  `secondary` côte à côte, `ArdoiseButtonSize.Small` ; 21d MP13, le contour de la maquette est Q5 de 21b) : Cadre (« Détecter »
+  `document_scanner`, « Image entière »), aide, Rotation (Gauche, Droite), Couleur
   (Auto, Couleur, Gris, N&B, chacun avec son aperçu, le choisi sur l'accent), Résultat (l'aperçu du mode choisi). Les aperçus
   sont faits comme la page le sera (`reworkPage` en qualité basse) depuis la photo réduite à 1024 px, 150 ms après le dernier
   changement du cadre ou de la rotation (`PageReworkState.previewsUpToDate`).

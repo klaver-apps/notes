@@ -51,9 +51,14 @@
   Commons quand Notes ou le PC s'en servent). Un texte propre au PC va aussi dans `android/src/main/res/values*/strings.xml`
   (blocs commentés « app PC », clés `desktop_*`, inutilisés sur le téléphone ; exemple : écran « Appareils »,
   `sync/DevicesScreen.kt`). Galerie : `ArdoiseGallery` (images `desktop/src/screenshots/ArdoiseGallery_*`).
-  `ArdoiseButton` a une taille de plus que Commons, `ArdoiseButtonSize.Small` (control-sm, texte subtext sur une ligne, coupé
-  par « … » s'il manque de place) : le bouton d'une barre d'outils (`.dbtn.s` de la maquette des documents, barre du mode
-  édition, P1 de 21c).
+  `ArdoiseButton` a la taille `ArdoiseButtonSize.Small` (control-sm, texte subtext sur une ligne, coupé par « … » s'il manque
+  de place) : le bouton d'une barre d'outils (`.dbtn.s` de la maquette des documents, barre du mode édition, P1 de 21c).
+  Commons l'a aussi depuis le tour de correction 6 de 21b (« Terminer · N » de la caméra, MA7 de 21d), mêmes valeurs.
+  Couleurs d'un thème fixé (ce qui est dessiné sur une page de papier, toujours claire, ou sur une photo) : `ardoisePalette(dark)`
+  (jetons du thème clair ou sombre avec l'accent de l'app), jamais une valeur recopiée (badges des documents, 21d de
+  `feat/document-scanning`). Boutons texte à côté d'un bouton plein, en encre (`.dbtn.t` des maquettes) : `ArdoiseInkButtons` ;
+  `ArdoiseDialog(confirmFilled = true)` met le bouton de confirmation en plein et les autres en encre, en petits boutons
+  (`neutralIcon` : icône du bouton à part) ; `ArdoiseTextField(readOnly = true)` montre une valeur dans un champ à bord.
   Menu du clic droit dans un texte (couper, copier, coller, tout sélectionner) : `ArdoiseTheme` remplace celui de Compose (gris,
   en anglais) par `ArdoiseContextMenuRepresentation` (`LocalContextMenuRepresentation`, menu compact : lignes `controlSm`, texte
   `subtext`) et ses mots par ceux de l'app (`LocalLocalization`). Test et images : `ArdoiseContextMenuTest`.
