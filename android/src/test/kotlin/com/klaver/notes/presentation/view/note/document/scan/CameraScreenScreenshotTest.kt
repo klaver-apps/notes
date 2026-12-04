@@ -8,15 +8,22 @@ import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.RoborazziComposeCaptureOption
+import com.github.takahirom.roborazzi.RoborazziComposeOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.data.ShadowContextImplMedia
@@ -24,9 +31,11 @@ import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.test.FakeAndroidKeyStore
+import java.util.concurrent.TimeUnit
 import org.fairscan.imageprocessing.ImageSize
 import org.fairscan.imageprocessing.Point
 import org.fairscan.imageprocessing.Quad
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
@@ -34,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Images of the camera of a document (sous-étape 10, design M2 C and M11), always dark: in the
@@ -49,6 +59,7 @@ import org.robolectric.annotation.SQLiteMode
     qualifiers = RobolectricDeviceQualifiers.Pixel5,
 )
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
+@OptIn(ExperimentalRoborazziApi::class)
 class CameraScreenScreenshotTest {
 
     companion object {
@@ -66,6 +77,9 @@ class CameraScreenScreenshotTest {
 
         private val ANALYSIS_SIZE = ImageSize(300, 400)
 
+        /** Frames of 16 ms at most for the frame of the page to be drawn. */
+        private const val MAX_FRAMES = 60
+
         private val DETECTED =
             LiveAnalysisState(
                 ANALYSIS_SIZE,
@@ -82,6 +96,44 @@ class CameraScreenScreenshotTest {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             0f,
         )
+    }
+
+    /** The view of the screen captured, and where the preview is in it. */
+    private var shownIn: android.view.View? = null
+    private var previewBounds: androidx.compose.ui.geometry.Rect? = null
+
+    /**
+     * Whether the frame of the page is drawn on the preview: a point of the wooden floor, left of
+     * the sheet, is under the shade around the page (design M2 C, MA5 of 21d).
+     */
+    private fun frameDrawn(): Boolean {
+        val view = shownIn ?: return false
+        val preview = previewBounds ?: return false
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val pixel =
+            bitmap.getPixel(
+                (preview.left + preview.width * 0.05f).toInt(),
+                (preview.top + preview.height * 0.47f).toInt(),
+            )
+        // The plank there (0xFF5E4331) under the shade of 18 %: 0xFF4D3728
+        return android.graphics.Color.red(pixel) < (0x5E + 0x4D) / 2
+    }
+
+    /**
+     * A21 of 21b: the frame of the page is drawn by an effect of `AnalysisOverlay`, after the first
+     * composition. Frames of the clock of the looper (the clock of Compose under Robolectric, no
+     * real time) until it is drawn, before the capture: never an image without it.
+     */
+    private fun untilTheFrameIsDrawn() {
+        repeat(MAX_FRAMES + 1) { frame ->
+            if (frameDrawn()) return
+            if (frame < MAX_FRAMES) {
+                Snapshot.sendApplyNotifications()
+                ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
+            }
+        }
+        fail("The frame of the page is not drawn after $MAX_FRAMES frames")
     }
 
     /** A sheet with lines on a wooden floor, as the camera would show it. */
@@ -160,7 +212,20 @@ class CameraScreenScreenshotTest {
     ) {
         val images =
             pages.mapIndexed { index, page -> page.page.id to paper(10 + index * 3) }.toMap()
-        captureRoboImage("$FOLDER/$name.png") {
+        val frameShown = access == CameraAccessUi.GRANTED && analysis.stableQuad != null
+        val options = RoborazziComposeOptions {
+            addOption(
+                object : RoborazziComposeCaptureOption {
+                    override fun beforeCapture() {
+                        if (frameShown) untilTheFrameIsDrawn()
+                    }
+
+                    override fun afterCapture() = Unit
+                }
+            )
+        }
+        captureRoboImage("$FOLDER/$name.png", roborazziComposeOptions = options) {
+            shownIn = LocalView.current
             AppTheme(systemBars = false, dark = true) {
                 CameraScreen(
                     title = "Bail de l’appartement",
@@ -170,7 +235,13 @@ class CameraScreenScreenshotTest {
                     cameraError = false,
                     torch = torch,
                     pages = pages,
-                    preview = { FakePreview(it.fillMaxSize()) },
+                    preview = {
+                        FakePreview(
+                            it.fillMaxSize().onGloballyPositioned { coordinates ->
+                                previewBounds = coordinates.boundsInRoot()
+                            }
+                        )
+                    },
                     onClose = {},
                     onTorch = {},
                     onCapture = {},

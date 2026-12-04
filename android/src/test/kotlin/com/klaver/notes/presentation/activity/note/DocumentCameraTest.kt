@@ -5,18 +5,26 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.klaver.notes.R
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.document.DocumentPages
@@ -233,6 +241,27 @@ class DocumentCameraTest {
         }
     }
 
+    private fun descendants(view: View): Sequence<View> =
+        sequenceOf(view) +
+            if (view is ViewGroup)
+                (0 until view.childCount).asSequence().flatMap { descendants(view.getChildAt(it)) }
+            else emptySequence()
+
+    private fun SemanticsNode.all(): List<SemanticsNode> =
+        listOf(this) + children.flatMap { it.all() }
+
+    /** The texts the Compose views on screen (not hidden) of the editor show. */
+    private val EditDocumentActivity.textsShown: List<String>
+        get() =
+            descendants(window.decorView)
+                .filter { it.isShown }
+                .filterIsInstance<ViewRootForTest>()
+                .flatMap { it.semanticsOwner.unmergedRootSemanticsNode.all() }
+                .flatMap { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                }
+                .toList()
+
     private val EditDocumentActivity.cameraShown: Boolean
         get() = cameraModel.isOpen.value
 
@@ -339,8 +368,11 @@ class DocumentCameraTest {
             idle()
             scenario.onActivity { it.shoot() }
             until(scenario) { it.noteModel.shownPages.value.size == 1 }
-            idle()
-            idle()
+            // A21 of 21b: the image is taken once the camera is on screen over the editor with the
+            // page taken ("Finish · 1"), never before (an image of the editor alone was recorded)
+            until(scenario) { it.getString(R.string.scan_finish_count, 1) in it.textsShown }
+            Snapshot.sendApplyNotifications()
+            ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
             onView(isRoot()).captureRoboImage("$FOLDER/00_camera.png")
             gate.complete(Unit)
         }
