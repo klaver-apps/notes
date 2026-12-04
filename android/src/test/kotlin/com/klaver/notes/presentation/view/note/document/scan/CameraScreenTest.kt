@@ -37,6 +37,7 @@ import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import org.fairscan.imageprocessing.ImageSize
@@ -84,6 +85,8 @@ class CameraScreenTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         // The animations of the phone on (the shade of the shutter is one)
         Settings.Global.putFloat(
             context.contentResolver,

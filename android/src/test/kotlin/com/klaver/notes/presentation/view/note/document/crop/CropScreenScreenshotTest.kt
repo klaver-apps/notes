@@ -19,6 +19,7 @@ import com.klaver.notes.shared.model.PagePoint
 import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
@@ -75,6 +76,8 @@ class CropScreenScreenshotTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         Settings.Global.putFloat(
             ApplicationProvider.getApplicationContext<Context>().contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,

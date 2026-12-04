@@ -34,6 +34,7 @@ import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_
 import com.klaver.notes.presentation.viewmodel.main.fragment.OcrDownload
 import com.klaver.notes.presentation.viewmodel.main.fragment.OcrLanguagesState
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.Locale
@@ -101,6 +102,8 @@ class OcrLanguagesScreenTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         Settings.Global.putFloat(
             context.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,

@@ -53,6 +53,7 @@ import com.klaver.notes.test.context
 import com.klaver.notes.test.createListItem
 import com.klaver.notes.test.database
 import com.klaver.notes.test.preferences
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import com.klaver.notes.utils.getCurrentFilesDirectory
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.security.AuthenticatorProvider
@@ -124,6 +125,8 @@ class DocumentsTabTest {
      */
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         Glide.tearDown()
         // The first page of an imported PDF on its card (sous-étape 13): PdfRenderer has no
         // natives on the JVM, a fake draws the page

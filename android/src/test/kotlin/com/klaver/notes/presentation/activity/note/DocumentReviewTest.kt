@@ -43,6 +43,7 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
 import com.klaver.notes.test.context
 import com.klaver.notes.test.koinOnThisApplication
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.security.AuthenticatorProvider
 import com.klaver.notes.utils.security.HiddenNotes
@@ -153,6 +154,8 @@ class DocumentReviewTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         Settings.Global.putFloat(
             context.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,

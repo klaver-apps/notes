@@ -47,6 +47,7 @@ import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.FakeBiometricAuthenticator
 import com.klaver.notes.test.context
 import com.klaver.notes.test.koinOnThisApplication
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import com.klaver.notes.utils.getCurrentImagesDirectory
 import com.klaver.notes.utils.security.AuthenticatorProvider
 import com.klaver.notes.utils.security.HiddenNotes
@@ -154,6 +155,8 @@ class DocumentCameraTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         // The wheels of the pages being processed stand still: they would turn for ever under
         // Robolectric, whose looper never gets idle then
         Settings.Global.putFloat(

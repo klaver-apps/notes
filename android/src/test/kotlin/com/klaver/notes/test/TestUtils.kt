@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.Log
+import android.view.Choreographer
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.recyclerview.widget.SortedList
 import androidx.test.core.app.ApplicationProvider
 import com.klaver.notes.NotesApplication
@@ -35,6 +37,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -334,4 +338,34 @@ fun koinOnThisApplication() {
         workManagerFactory()
         modules(appModules)
     }
+}
+
+/**
+ * Makes the dispatchers of Compose on the main thread (`AndroidUiDispatcher.Main` and
+ * `CurrentThread`) work again at the start of a test. They are statics of the Robolectric sandbox,
+ * kept from one test class to the next, while the queue of the main looper is emptied between two
+ * tests: when a test ends with a coroutine or a frame of the composition still to run, the message
+ * the dispatcher posted is lost, its "scheduled" flag stays set, and no coroutine of a composition
+ * ever runs again in that JVM (no page drawn, `LaunchedEffect` never run: see
+ * `ComposeUiDispatcherTest`). Call it in `@Before`, before anything is shown.
+ */
+fun unstickComposeUiDispatchers() {
+    listOf(AndroidUiDispatcher.Main, AndroidUiDispatcher.CurrentThread)
+        .map { it[ContinuationInterceptor] as AndroidUiDispatcher }
+        .distinct()
+        .forEach { it.unstick() }
+}
+
+private fun AndroidUiDispatcher.unstick() {
+    fun field(name: String) =
+        AndroidUiDispatcher::class.java.getDeclaredField(name).apply { isAccessible = true }
+    val callback = field("dispatchCallback").get(this) as Choreographer.FrameCallback
+    synchronized(field("lock").get(this)) {
+        field("scheduledTrampolineDispatch").setBoolean(this, false)
+        val framesWaiting = (field("toRunOnFrame").get(this) as List<*>).isNotEmpty()
+        field("scheduledFrameDispatch").setBoolean(this, framesWaiting)
+        if (framesWaiting) choreographer.postFrameCallback(callback)
+    }
+    // Posts the dispatcher again: what was waiting runs at the next turn of the looper
+    dispatch(EmptyCoroutineContext, Runnable {})
 }

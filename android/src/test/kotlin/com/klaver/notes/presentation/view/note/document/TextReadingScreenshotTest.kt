@@ -23,6 +23,7 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.PageSettings
 import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.test.FakeAndroidKeyStore
+import com.klaver.notes.test.unstickComposeUiDispatchers
 import java.io.File
 import org.junit.Before
 import org.junit.BeforeClass
@@ -65,6 +66,8 @@ class TextReadingScreenshotTest {
 
     @Before
     fun setUp() {
+        // The dispatcher of Compose left waiting by a test before (see ComposeUiDispatcherTest)
+        unstickComposeUiDispatchers()
         // The wheels stand still (they would turn for ever)
         Settings.Global.putFloat(
             context.contentResolver,
