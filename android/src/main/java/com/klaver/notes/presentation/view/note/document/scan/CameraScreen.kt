@@ -73,9 +73,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -94,6 +96,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
+import com.klaver.commons.compose.components.ardoise.ArdoiseButtonSize
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonVariant
 import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
@@ -322,10 +325,21 @@ private fun AnalysisOverlay(liveAnalysis: LiveAnalysisState) {
                 lineTo(scaled.bottomLeft.x.toFloat(), scaled.bottomLeft.y.toFloat())
                 close()
             }
+        // The preview shaded around the page, which stands out (design M2 C, MA5 of 21d)
+        val around =
+            Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(Offset.Zero, this@Canvas.size))
+                addPath(path)
+            }
+        drawPath(around, Color.Black.copy(alpha = AROUND_PAGE_SHADE))
         drawPath(path, color.copy(alpha = 0.08f))
         drawPath(path, color, style = Stroke(width = 3.dp.toPx()))
     }
 }
+
+/** The shade of the preview around a page detected (design M2 C, `#0000002e`). */
+private const val AROUND_PAGE_SHADE = 0.18f
 
 private fun Quad.distanceTo(other: Quad): Double =
     maxOf(
@@ -498,6 +512,9 @@ private fun PagesBand(pages: List<TakenPage>, bandImage: @Composable (TakenPage)
 
 private val BAND_HEIGHT = 72.dp
 
+/** The shade over a page processed in the band (design M2 C, `.ov`; MA3 of 21d). */
+private const val PROCESSING_SHADE = 0.55f
+
 @Composable
 private fun BandPage(taken: TakenPage, bitmap: ImageBitmap?) {
     val shape = RoundedCornerShape(4.dp)
@@ -518,7 +535,7 @@ private fun BandPage(taken: TakenPage, bitmap: ImageBitmap?) {
         }
         if (taken.processing) {
             Box(
-                Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)),
+                Modifier.matchParentSize().background(Color.Black.copy(alpha = PROCESSING_SHADE)),
                 contentAlignment = Alignment.Center,
             ) {
                 WorkIndicator(Modifier.size(16.dp), color = ArdoiseTheme.colors.ink)
@@ -577,6 +594,8 @@ private fun BottomBar(count: Int, onImport: () -> Unit, onFinish: () -> Unit) {
                 else stringResource(R.string.scan_finish),
             onClick = onFinish,
             variant = ArdoiseButtonVariant.Filled,
+            // A small button, as the design (`.btn.f.s`, MA7 of 21d)
+            size = ArdoiseButtonSize.Small,
             icon = painterResource(R.drawable.check),
         )
     }
