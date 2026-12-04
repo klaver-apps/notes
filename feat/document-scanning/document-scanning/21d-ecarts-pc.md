@@ -297,7 +297,7 @@ Classés par gravité décroissante (visible, puis discret).
   (décision, plus haut). Test : `DocumentCardsMockupTest.theDefaultQualityIsAtTheRightOfItsTitle`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `Settings_light` et fenêtre réelle `settings-light/dark` : sélecteur Basse | Équilibrée | Haute à droite du titre, sur sa ligne (sous-titre sur deux lignes) ; `DocumentCardsMockupTest` vert.
 
-### MP23 · P3 A · discret · corrigé (16f154de) : « Annuler » et « Appliquer » de la barre du retravail sont de grands boutons
+### MP23 · P3 A · discret · vérifié (corrigé 16f154de) : « Annuler » et « Appliquer » de la barre du retravail sont de grands boutons
 
 - **Maquette** : `reworkBar` : « Annuler » (`.dbtn.t.s`, texte encre) et « Appliquer » (`.dbtn.f.s`, plein accent, icône ✓) sont de
   **petits boutons de 32 px** (13 px de texte), comme « Ajouter des pages… » et « Terminé » de la barre du mode édition.
@@ -312,6 +312,7 @@ Classés par gravité décroissante (visible, puis discret).
 - **Corrigé** (tour de correction 3 de 21c, `16f154de`, P3 de 21c) : « Annuler » et « Appliquer » en `ArdoiseButtonSize.Small`
   (32 dp). Test rouge avant (40 dp), vert après : `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall`. Images
   `DocumentViewer_rework_light`, `_rework_dark`, `_rework_loupe_light` réenregistrées.
+- **Vérifié** (tour d'essai 3 de 21c, 2026-12-04) : `DocumentViewer_rework_light/dark` relues et mesurées au pixel : « Appliquer » de y = 51 à 82 (32 px), comme « Terminé » de `DocumentViewer_edit_tools_light` (même mesure) ; `DocumentMockupTest.theButtonsOfTheReworkBarAreSmall` vert dans la série des 173 tests des documents.
 
 ## Conforme à une décision
 
@@ -360,7 +361,7 @@ Clair et sombre quand l'image sombre existe ; « sans image » = comparé par le
 
 ## Notes du sous-agent
 
-- État après le tour de correction 3 de 21c : **23 écarts** ; 16 `vérifié` (MP1 à MP15, MP22), 1 `corrigé` (MP23), 1 `conforme à une décision` (MP17), 5 `question` (MP16, MP18 à MP21).
+- État après le tour de correction 3 de 21c : **23 écarts** ; 17 `vérifié` (MP1 à MP15, MP22, MP23, ce dernier au tour d'essai 3 de 21c), 1 `conforme à une décision` (MP17), 5 `question` (MP16, MP18 à MP21).
 - Comptes d'origine : **22 écarts** (MP1 à MP22) : 14 visibles, 4 discrets ouverts (MP12, MP14, MP15, MP17), 4 questions (MP18 à MP21). Le plus important pour l'utilisateur : MP1 (⋮ absent en édition à la taille par défaut), MP2 / MP3 (boutons verts au lieu
   d'encre, pas de bouton plein dans le dialogue), MP4 / MP5 (badges), MP9 / MP10 / MP11 (mise en page du mode édition et du document vide),
   MP16 (refus « mettez à jour »).
