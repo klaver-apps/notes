@@ -5,7 +5,10 @@
 `desktop/src/main/kotlin/com/klaver/notes/desktop/attachments/` (import, fichiers en clair temporaires, dialogues de fichiers, son)
 et, dans l'éditeur, `editor/AttachmentsController.kt`, `EditorAttachments.kt`, `ImageViewer.kt`, `RecordAudioDialog.kt`. Bouton
 « Joindre… » de la barre d'outils (images, fichier, enregistrement, « Lier une note »), images en haut du document, fichiers sous le titre,
-enregistrements à la fin ; glisser-déposer de fichiers depuis le bureau.
+enregistrements à la fin ; glisser-déposer de fichiers depuis le bureau (« Déposer pour joindre à la note » : cible
+`rememberFileDropTarget`, faite une fois pour la note affichée, jamais recréée par une recomposition, sinon la fenêtre refuse les
+fichiers : P6 de 21c ; dépôt accepté en copie, `acceptAsCopy` ; test `DesktopDropTest` avec de vrais événements AWT, voir
+[documents-scan](documents-scan.md), sous-étape 17, « Cibles du glisser »).
 
 ```bash
 # Tests : son (enregistrement, encodage, décodage, lecteur), import, éditeur (souris, clavier), images Attachments_*

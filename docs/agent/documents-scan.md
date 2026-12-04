@@ -27,7 +27,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 11 Revue   | Android : « Terminer » de la caméra ouvre la revue des pages (M4 A : page en grand, Gauche, Droite, Recadrer, Couleur, Supprimer, bande de toutes les pages à réordonner, « + », « Scanner encore », « Terminé ») ; recadrage avec loupe sur la photo d'origine (M3 B, toujours sombre : poignées aux coins et au milieu des bords, loupe dans le coin opposé, Pivoter, Détecter, Image entière) ; choix du mode de couleur. Les mêmes outils sur la page ouverte de l'éditeur (Q3). Une page changée est refaite depuis sa photo (`reworkPage` de `:scan-core`, commun avec le PC), son texte devient « à refaire ». Pas de reprise de scan (Q1). |
 | 12 OCR     | Android : le texte des pages est lu par Tesseract (français et anglais embarqués) dès qu'une page est prête : après le traitement de la caméra, après un retravail (ici ou sur le PC), à l'arrivée d'une page par la synchro, pages sans texte d'un PDF importé ; en fond de l'app, puis par un travail WorkManager sans notification quand elle n'est pas à l'écran. Texte et place de chaque mot écrits seulement sur la page telle qu'elle a été lue. Dans l'éditeur : « N · lecture du texte » sous la page, « Texte : 1 page sur 3 », « Annuler » et une barre sous la bande (M10 B). |
 | 13 Imports | Android : « Images de la galerie » (sélecteur de photos du système) et « Fichier PDF » (sélecteur de documents), sans permission de stockage ; images et PDF partagés à l'app (`SEND`, `SEND_MULTIPLE`, cible « Document Notes ») : un nouveau document. Une image est gardée telle quelle et traitée comme une photo de la caméra, puis la revue s'ouvre ; un PDF est copié à l'octet près, en un bloc, son texte extrait (pdfbox-android) pour la recherche, ses pages sans texte laissées à l'OCR. Pages des PDF dessinées (`PdfRenderer`) dans la bande, la page ouverte, la revue et la carte. |
-| 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet. Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
+| 14 PDF     | Fabrication du PDF d'un document, la même sur les deux apps : pages dans l'ordre du document, images à la qualité choisie (Basse, Équilibrée, Haute ; noir et blanc à un bit par pixel), texte lu par le téléphone en couche invisible mot à mot (ou sans places pour une page retravaillée depuis), pages des PDF importés reprises telles quelles (texte, liens), un document qui n'est qu'un PDF importé rendu octet pour octet (depuis P8 de 21c : ce PDF fusionné seul, sans ses métadonnées). Un seul code pour les deux apps, PDF identiques à l'octet près dans les tests. Rien de visible : l'export (15) et le PC (18) l'appelleront. |
 | 15 Export  | Android : écran « Exporter » d'un document (M6 B2), ouvert par l'icône « partager » de l'éditeur ou « Partager » d'une liste : aperçu (première page, pages, « texte reconnu inclus », taille), nom du fichier, format PDF \| Images JPEG, qualité dans un menu (Basse, Équilibrée, Haute, taille et usage de chacune), « Partager », « Enregistrer » (sélecteur du système), « Ouvrir avec une autre app ». Réglage « Qualité d'export par défaut » (section Documents, M8 A). PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29) ; l'export « PDF » d'un document est son PDF. |
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
@@ -1136,7 +1136,7 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
 | Photo qui attend son traitement | son original tourné de la rotation de sa prise de vue (comme l'app le montre), en couleur, sans cadre |
 | Image gardée telle quelle | son original, ses pixels tels qu'ils sont rangés (jamais son EXIF) |
 | PDF importé | ses pages telles quelles (`PDFMergerUtility.appendDocument` : contenu, ressources, texte, liens externes et internes, signets, noms), sans couche de texte ajoutée (D4, D36) |
-| Document qui n'est qu'un PDF importé | **ce PDF, octet pour octet** (D4), quelle que soit la qualité, protections comprises |
+| Document qui n'est qu'un PDF importé | **ce PDF seul**, ses pages telles quelles (D4), quelle que soit la qualité, fusionné comme les autres (en clair, sans ses métadonnées : P8 de 21c ; jusque-là octet pour octet) |
 | Entrée sans aucun fichier | sautée (la restauration n'en garde pas) |
 
 - **Qualités (D31)** : `ScanQuality` de `:scan-core` (Basse 1 Mpx JPEG 60, Équilibrée 2 Mpx JPEG 75, Haute 4 Mpx JPEG 80 ; quatre
@@ -1156,7 +1156,14 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
   (invisible), comme FairScan. **Page retravaillée depuis la lecture (D25)** : texte sans places (`PdfTextLayer.unplaced`), ligne
   après ligne depuis le coin haut gauche (marge de 5 %), lignes de 14 points au plus, chacune étirée sur la largeur : le PDF
   reste cherchable, la sélection n'est pas sur les mots. Une page sans fichier de texte (pas encore reçu) n'a pas de couche.
-- **Propriétés** : titre du document, `Creator` « Notes », date ; rien d'un PDF importé (ses propriétés sont remplacées).
+- **Aucune métadonnée** (P8 de 21c, demande de l'utilisateur : « l'auteur est ImageMagick ; supprimer toute métadonnée ») : pas
+  de propriétés (`/Info` retiré du trailer : ni titre, ni auteur, ni producteur, ni dates), pas de XMP ni de `/PieceInfo` au
+  catalogue, sur les pages et sur ce qu'elles dessinent (images, formulaires et leurs formulaires ; `withoutMetadata`) : rien
+  d'un PDF importé (la fusion de PDFBox reprend sinon ses propriétés et son XMP). Les JPEG des pages vont dans le PDF sans leurs
+  métadonnées (`imageWithoutMetadata` de `:scan-core`, appelée par `PdfImages.image` en qualité haute : une photo gardée telle
+  quelle avait son EXIF, lieu compris). `DocumentPdfInfo(title, date)` n'est plus écrit : il ne fait que l'`/ID`. Les fichiers
+  gardés par l'app (PDF importé à l'octet, photo d'origine) ne changent pas. Un PDF importé signé perd la validité de sa
+  signature à l'export (il est refait, comme dans un document mêlé).
   `/ID` tiré des pages, des fichiers, de la date et de la qualité : **le même document donne le même fichier**.
 - **Erreurs** : `MissingPageFilesException(files)` **avant d'écrire quoi que ce soit** quand des fichiers ne sont pas sur
   l'appareil (pas encore reçus par la synchro) ; `UnreadablePageException(pageId)` pour une image ou un PDF illisible ;
@@ -1185,6 +1192,8 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
 export JAVA_HOME=~/android-studio/jbr
 ./gradlew :shared:jvmTest --tests '*DocumentPdfPlanTest*'          # règles communes (allTests : aussi la cible Android)
 ./gradlew :scan-core:test --tests '*scancore.pdf*'                 # images, qualités, PNG gris, tailles, couche de texte
+./gradlew :scan-core:test --tests '*ImageMetadataTest*'            # images sans métadonnées (P8 de 21c)
+./gradlew :desktop:test --tests '*DocumentExportsMetadataTest*'    # JPEG des pages, « Enregistrer l'image… », PDF du PC
 ./gradlew :desktop:test --tests '*documentpdf*' --tests '*scan.DocumentPdfsTest*'   # écrivain (PC), qualités, PrivateTemp
 ./gradlew testDebugUnitTest --tests '*documentpdf*'                # le même écrivain et les mêmes tests sur Android
 # Relevé du PDF de référence, après un changement de ce que contient le PDF : l'enregistrer d'un côté, le vérifier de l'autre
@@ -1197,11 +1206,13 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class \
 # Les PDF des tests JVM : android/build/test-pdf/, desktop/build/test-pdf/ (pdfinfo, pdftotext, mutool)
 ```
 
-- `DocumentPdfWriterContract` (11 cas, tous en qualité haute, sans OpenCV : Robolectric ne le charge pas) : ordre et nombre de
+- `DocumentPdfWriterContract` (12 cas, tous en qualité haute, sans OpenCV : Robolectric ne le charge pas) : ordre et nombre de
   pages, tailles, mots à leur place (positions relues par PDFBox), page retravaillée sans places, noir et blanc à un bit, JPEG
   repris à l'octet, pages importées identiques (contenus, polices, texte, lien externe, lien interne vers la bonne page), PDF seul
-  à l'octet (chiffré compris), PDF chiffré fusionné en clair, fichiers manquants dits avant d'écrire, fichier illisible, mêmes
-  octets deux fois, relevé commun.
+  avec les mêmes pages (chiffré : en clair), PDF chiffré fusionné en clair, **aucune métadonnée** (P8 de 21c : PDF importé avec
+  propriétés, XMP, `/PieceInfo` et image à XMP d'ImageMagick, photo avec EXIF : rien de cela dans le PDF, seul ou mêlé),
+  fichiers manquants dits avant d'écrire, fichier illisible, mêmes octets deux fois, relevé commun (inchangé par P8 : il ne
+  relève pas les propriétés). Les PDF des tests des deux apps restent identiques à l'octet (`b2.pdf`, le PDF seul, compris).
 - `DocumentPdfsTest` (PC) : fichiers lus dans le magasin chiffré, trois qualités (tailles croissantes, pixels dans les bornes,
   mêmes tailles de pages), photo qui attend tournée, rien laissé dans `PrivateTemp`. `DocumentPdfInstrumentedTest` (Pixel 7) :
   les trois qualités par OpenCV Android, durées dans le journal (`DocumentPdfTest`). Mesuré le 2026-11-22 (3 pages : 4 Mpx
@@ -1664,6 +1675,19 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
   l'événement ; pas de badge quand le bureau ne donne la liste qu'au dépôt). Aucune question après le dépôt. L'éditeur d'un
   document ne prend plus les fichiers déposés en pièces jointes (`fileDropTarget` désactivé pour un document). Ce que fait un
   dépôt est dans le modèle (`dropZones`, `hoverDrop`, `drop`), testé sans interface.
+- **Cibles du glisser, faites une fois** (P6 de 21c : depuis Dolphin, les zones s'affichaient mais le pointeur restait
+  « interdit » et rien n'était pris, sur un document comme sur une note) : Compose (`AwtDragAndDropManager`) demande au début
+  du glisser quelles cibles prennent les fichiers (`shouldStartDragAndDrop`), ne parle ensuite qu'à elles, et répond au bureau
+  « refusé » tant qu'aucune n'est sous le pointeur. Or `dragAndDropTarget` refait son nœud quand l'objet `DragAndDropTarget`
+  change : une cible recréée par une recomposition (les zones montrées par `startDrag`, la note survolée par `dropping`) est
+  un nœud que personne n'a interrogé. Les cibles sont donc gardées (`remember` : `DocumentDropZones`,
+  `rememberFileDropTarget` de la note), leurs valeurs lues par `rememberUpdatedState`. Le dépôt est accepté **en copie**
+  (`acceptAsCopy`) quand la source le permet : Dolphin propose « déplacer » sous X11. Le badge « N fichiers » suit le pointeur
+  en pixels de la composition : point AWT × échelle d'AWT (comme Compose), jamais × la densité de la composition (elle
+  contient `UiScale`, le badge était à 15 % du pointeur à l'échelle 1,15). Test avec de vrais événements AWT
+  (`DesktopDropTest`, `DesktopDrag` : la cible de Compose sur un composant jamais montré, un faux pair d'AWT qui garde les
+  réponses, les actions et saveurs de Dolphin sous Wayland par KWin et sous X11 ; `--add-opens java.desktop/java.awt.dnd`
+  dans `tasks.test`).
 - **Image** (D7, D10, D31) : reconnue à ses premiers octets (`documentFileKind`), jamais à son nom. JPEG, PNG, WebP gardés
   tels quels ; un autre format que Skia décode (GIF, BMP…) écrit en JPEG 95 ; rotation = orientation EXIF d'un JPEG
   (`jpegExifRotation`, petit lecteur sans dépendance, comme `exifRotation` d'Android), comptée depuis les pixels. Traitée par
@@ -1712,6 +1736,9 @@ export JAVA_HOME=~/android-studio/jbr
   masqué), documents masqués, import (titre, onglet, masqué), messages, Ctrl+N, zones du glisser, dépôts.
 - `DocumentsScreenTest` (3, hors écran) : menu, colonne, carte, « Importer… » avec le faux sélecteur. Images :
   `Documents_grid`, `_list`, `_drop` (clair et sombre), `_search_light`, `_hidden` (clair et sombre).
+- `DesktopDropTest` (5, P6 de 21c, vrais événements AWT) : fichiers de Dolphin (Wayland par KWin : action « copier » sans
+  liste d'actions ; X11 : « déplacer » par défaut) acceptés au survol de l'onglet d'un document, de la colonne et d'une note,
+  puis déposés en copie et ajoutés ; badge collé au pointeur à l'échelle 1,15.
 
 ## Visionneuse et export sur le PC (sous-étape 18)
 
