@@ -1,8 +1,10 @@
 package com.klaver.notes.desktop.main
 
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -19,6 +21,7 @@ import com.klaver.notes.desktop.editor.document.mainColor
 import com.klaver.notes.desktop.settings.DOCUMENT_QUALITY_TAG
 import com.klaver.notes.shared.model.NoteType
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import org.junit.After
@@ -109,6 +112,53 @@ class DocumentCardsMockupTest {
             }
         }
     }
+
+    /**
+     * 21c P4: in a row of the light theme, the white page of a PDF stands out from the white card
+     * with the hairline of the design around it (`.pg`, a line of 1 px).
+     */
+    @Test
+    fun theWhitePageOfARowHasAnEdgeInTheLightTheme() =
+        documents(dark = false, NotesView.LIST) {
+            val inRow = hasAnyAncestor(hasTestTag(NOTE_CARD_TAG + insurance))
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodes(
+                        hasTestTag(CARD_IMAGE_TAG) and
+                            hasAnyAncestor(hasTestTag(DOCUMENT_PAGE_TAG) and inRow),
+                        useUnmergedTree = true,
+                    )
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            waitForIdle()
+            val card =
+                onNodeWithTag(NOTE_CARD_TAG + insurance, useUnmergedTree = true)
+                    .captureToImage()
+                    .toPixelMap()
+            // The top of the row, above its page: the card itself
+            val surface = card[card.width / 2, 2]
+            val page =
+                onNode(hasTestTag(DOCUMENT_PAGE_TAG) and inRow, useUnmergedTree = true)
+                    .captureToImage()
+                    .toPixelMap()
+            val (w, h) = page.width to page.height
+            // The middle of each side of the page (its corners are rounded)
+            val edges =
+                mapOf(
+                    "left" to page[0, h / 2],
+                    "right" to page[w - 1, h / 2],
+                    "top" to page[w / 2, 0],
+                    "bottom" to page[w / 2, h - 1],
+                )
+            for ((side, color) in edges) {
+                val gap =
+                    max(
+                        abs(color.red - surface.red),
+                        max(abs(color.green - surface.green), abs(color.blue - surface.blue)),
+                    )
+                assertTrue("$side edge $color as the card $surface", gap > 0.05f)
+            }
+        }
 
     /** MP22: the default quality of the settings on the line of its title, at its right. */
     @Test

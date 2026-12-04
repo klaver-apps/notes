@@ -189,7 +189,10 @@ fun PageReworkView(
     }
 }
 
-/** The bar of the rework (`reworkBar` of the maquette). */
+/**
+ * The bar of the rework (`reworkBar` of the maquette): "Cancel" and "Apply" are small buttons
+ * (`.dbtn.s`, 32), as "Done" of the bar of the edition mode (21d MP23).
+ */
 @Composable
 private fun ReworkBar(rework: PageReworkState, onCancel: () -> Unit, onApply: () -> Unit) {
     val colors = ArdoiseTheme.colors
@@ -215,7 +218,7 @@ private fun ReworkBar(rework: PageReworkState, onCancel: () -> Unit, onApply: ()
                 text = stringResource(Res.string.cancel),
                 onClick = onCancel,
                 variant = ArdoiseButtonVariant.Plain,
-                compact = true,
+                size = ArdoiseButtonSize.Small,
                 modifier = Modifier.testTag(REWORK_CANCEL_TAG),
             )
         }
@@ -223,7 +226,7 @@ private fun ReworkBar(rework: PageReworkState, onCancel: () -> Unit, onApply: ()
             text = stringResource(Res.string.apply),
             onClick = onApply,
             icon = ArdoiseIcons.Check,
-            compact = true,
+            size = ArdoiseButtonSize.Small,
             enabled = rework.photo != null,
             modifier =
                 Modifier.padding(horizontal = ArdoiseDimens.space1).testTag(REWORK_APPLY_TAG),
