@@ -89,6 +89,22 @@ class AttachmentsScreenshotTest {
             awaitText("1 / 3")
         }
 
+    /** A PDF of the note in the viewer of Notes (P10 of 21c): its page, "Page 1 of 1". */
+    @Test fun pdfViewerLight() = capturePdf("Attachments_pdf_viewer_light", dark = false)
+
+    @Test fun pdfViewerDark() = capturePdf("Attachments_pdf_viewer_dark", dark = true)
+
+    private fun capturePdf(name: String, dark: Boolean) =
+        capture(name, dark) {
+            onNodeWithTag(EDITOR_FILE_TAG + "reservation.pdf").performClick()
+            awaitTag(PDF_VIEWER_TAG)
+            awaitText("Page 1 sur 1")
+            // Its page drawn by PDFBox, off the thread of the interface
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodesWithContentDescription("Page 1").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
     /** The recording before any click: its waveform, its date and length, its play button. */
     @Test
     fun recordingLight() =

@@ -98,6 +98,17 @@ class AttachmentsController(
     /** The image shown in the whole window (its place among the images), `null` when none. */
     var viewedImage: Int? by mutableStateOf(null)
 
+    /** The PDF of the note shown in the viewer of Notes (P10 of 21c), `null` when none. */
+    var viewedPdf: NoteFile? by mutableStateOf(null)
+
+    /** Where the files of the note are (the pages of a PDF shown are drawn from there). */
+    internal val store
+        get() = attachments.store
+
+    /** Whether what is drawn of the files may be kept in memory: never for a hidden note. */
+    internal val mayKeep: Boolean
+        get() = !state.note.hidden
+
     /** Whether the dialog of a recording is open. */
     var recording by mutableStateOf(false)
 
@@ -169,8 +180,17 @@ class AttachmentsController(
 
     // --- Open, save ---
 
-    /** Opens [file] with the application of its type, as a touch on the file of Android. */
+    /**
+     * Opens [file] with the application of its type, as a touch on the file of Android; a PDF in
+     * the viewer of Notes ([viewedPdf], P10 of 21c: the user asked for it).
+     */
     fun openFile(file: NoteFile, availability: AttachmentAvailability) {
+        if (!checkPresent(availability)) return
+        if (file.isPdf) viewedPdf = file else openWithDefaultApp(file, availability)
+    }
+
+    /** Opens [file] with the application of its type ("Open with the default app" of a PDF). */
+    fun openWithDefaultApp(file: NoteFile, availability: AttachmentAvailability) {
         if (!checkPresent(availability)) return
         scope.launch { if (!attachments.open(file, opener)) message(FeedbackKind.NO_APP_FOUND, "") }
     }
@@ -225,7 +245,10 @@ class AttachmentsController(
                         }
                 }
             }
-            is AttachmentDeletion.File -> state.removeFile(deletion.file)
+            is AttachmentDeletion.File -> {
+                state.removeFile(deletion.file)
+                if (viewedPdf == deletion.file) viewedPdf = null
+            }
             is AttachmentDeletion.Audio -> state.removeAudio(deletion.audio)
         }
         this.deletion = null

@@ -99,6 +99,7 @@ import com.klaver.notes.desktop.resources.desktop_audio_needs_ffmpeg
 import com.klaver.notes.desktop.resources.desktop_cant_play_audio
 import com.klaver.notes.desktop.resources.desktop_drop_to_attach
 import com.klaver.notes.desktop.resources.desktop_open_file
+import com.klaver.notes.desktop.resources.desktop_open_with_default_app
 import com.klaver.notes.desktop.resources.image_format_not_supported
 import com.klaver.notes.desktop.resources.invalid_image
 import com.klaver.notes.desktop.resources.more_options
@@ -324,8 +325,9 @@ internal fun RoundButton(
 
 /**
  * The files of the note, under its title, as the chips of Android: a click opens one with the
- * application of its type; a right click (or the menu key) offers to open it, save it elsewhere,
- * delete it (Android: a long touch).
+ * application of its type, a PDF in the viewer of Notes (P10 of 21c, [PdfViewer]); a right click
+ * (or the menu key) offers to open it, a PDF with the default app too ([onOpenWithDefaultApp]),
+ * save it elsewhere, delete it (Android: a long touch).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -337,6 +339,7 @@ internal fun FileChips(
     onOpen: (NoteFile) -> Unit,
     onSaveAs: (NoteFile) -> Unit,
     onDelete: (NoteFile) -> Unit,
+    onOpenWithDefaultApp: (NoteFile) -> Unit = onOpen,
 ) {
     if (files.isEmpty()) return
     FlowRow(
@@ -360,6 +363,7 @@ internal fun FileChips(
                 onOpen,
                 onSaveAs,
                 onDelete,
+                onOpenWithDefaultApp,
             )
         }
     }
@@ -375,6 +379,7 @@ private fun FileChip(
     onOpen: (NoteFile) -> Unit,
     onSaveAs: (NoteFile) -> Unit,
     onDelete: (NoteFile) -> Unit,
+    onOpenWithDefaultApp: (NoteFile) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(ArdoiseDimens.radiusSm)
@@ -402,7 +407,7 @@ private fun FileChip(
                 )
             } else {
                 Icon(
-                    iconOfMimeType(file.mimeType),
+                    if (file.isPdf) NotesIcons.Document else iconOfMimeType(file.mimeType),
                     contentDescription = null,
                     tint = ink.copy(alpha = if (faded) SECONDARY_ALPHA else 1f),
                     modifier = Modifier.size(ArdoiseDimens.iconSmall),
@@ -425,14 +430,23 @@ private fun FileChip(
                         ArdoiseMenuItem(
                             stringResource(Res.string.desktop_open_file),
                             { onOpen(file) },
-                            ArdoiseIcons.OpenInNew,
+                            if (file.isPdf) NotesIcons.Document else ArdoiseIcons.OpenInNew,
+                        )
+                    ) +
+                        listOfNotNull(
+                            if (file.isPdf) {
+                                ArdoiseMenuItem(
+                                    stringResource(Res.string.desktop_open_with_default_app),
+                                    { onOpenWithDefaultApp(file) },
+                                    ArdoiseIcons.OpenInNew,
+                                )
+                            } else null,
+                            ArdoiseMenuItem(
+                                stringResource(Res.string.save_as),
+                                { onSaveAs(file) },
+                                NotesIcons.SaveAs,
+                            ),
                         ),
-                        ArdoiseMenuItem(
-                            stringResource(Res.string.save_as),
-                            { onSaveAs(file) },
-                            NotesIcons.SaveAs,
-                        ),
-                    ),
                     if (editable) {
                         listOf(
                             ArdoiseMenuItem(
@@ -448,9 +462,25 @@ private fun FileChip(
     }
 }
 
-/** The icon of a file by its type, as `PreviewFileVH` of Android. */
+/**
+ * Whether this file is a PDF, by its type or else by its name: it opens in the viewer of Notes (P10
+ * of 21c).
+ */
+internal val NoteFile.isPdf: Boolean
+    get() =
+        mimeType.equals(PDF_MIME_TYPE, ignoreCase = true) ||
+            (mimeType.isBlank() || mimeType == "application/octet-stream") &&
+                originalName.endsWith(".pdf", ignoreCase = true)
+
+internal const val PDF_MIME_TYPE = "application/pdf"
+
+/**
+ * The icon of a file by its type, as `PreviewFileVH` of Android; a PDF has the one of the documents
+ * (P10 of 21c: the icon of a text file looked stretched beside its name).
+ */
 internal fun iconOfMimeType(mimeType: String): ImageVector =
     when {
+        mimeType.equals(PDF_MIME_TYPE, ignoreCase = true) -> NotesIcons.Document
         mimeType.startsWith("image/") -> NotesIcons.AddImages
         mimeType.startsWith("video/") -> NotesIcons.Video
         mimeType.startsWith("audio/") -> NotesIcons.RecordAudio

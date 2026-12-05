@@ -682,6 +682,12 @@ private fun NoteEditorScreen(
                                     onDelete = {
                                         controller.deletion = AttachmentDeletion.File(it)
                                     },
+                                    onOpenWithDefaultApp = { file ->
+                                        controller.openWithDefaultApp(
+                                            file,
+                                            availability.of(AttachmentKind.FILE, file.localName),
+                                        )
+                                    },
                                 )
                             }
                             if (list != null) {
@@ -835,6 +841,19 @@ private fun NoteEditorScreen(
                     onIndex = { controller.viewedImage = it },
                     onClose = {
                         controller.viewedImage = null
+                        focus(null)
+                    },
+                )
+            }
+            // A PDF of the note in the viewer of Notes (P10 of 21c)
+            val pdf = controller?.viewedPdf
+            if (controller != null && pdf != null) {
+                PdfViewer(
+                    file = pdf,
+                    controller = controller,
+                    availability = availability,
+                    onClose = {
+                        controller.viewedPdf = null
                         focus(null)
                     },
                 )
