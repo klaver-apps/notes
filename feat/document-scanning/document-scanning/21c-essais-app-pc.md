@@ -628,14 +628,21 @@ P13 · point 2 de `tests-manuels.md` (P10) · mineure · corrigée (`dcda0f70`) 
   `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_light/dark` ;
   14 images `DocumentViewer_*` réenregistrées (« Page X sur N » à gauche du zoom).
 
-P14 · point 3 de `tests-manuels.md` (P13) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
+P14 · point 3 de `tests-manuels.md` (P13) · mineure · corrigée (`fd2520fa`) (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
 
 - Mot pour mot : « visionneuse PDF : ne pas mettre le numéro de page sur la page, il est déjà affiché dans l'en-tête de la fenêtre ou
   en bas à côté du zoom donc c'est bizarre ; retire ça et note-moi de checker ça pour la prochaine vérif ».
 - Attendu : plus aucun numéro de page dessiné sur les pages (visionneuse des documents, lecture et édition, et visionneuse des PDF
   joints) ; le champ « Page X of N » de P13 reste.
+- **Correction** (`fd2520fa`) : le numéro gris en bas de chaque page du lecteur (`PageImage(showNumber)`, `.pn` de la maquette, 21d
+  MP7) est retiré ; le lecteur sert aussi la visionneuse des PDF joints (`PdfViewer`), la page en grand du mode édition n'en
+  avait pas. Restent « Page X sur N » (P13) et les numéros sous les miniatures de la bande (hors de la page). Tests rouges avant
+  (« page 1 (READ) shows its number », « the page shows its number »), verts après :
+  `DocumentMockupTest.noNumberIsDrawnOnThePages` (lecture et édition, à la place de `eachPageShowsItsNumberAtItsBottom`),
+  `EditorPdfViewerTest.noNumberIsDrawnOnThePages`. Images du lecteur réenregistrées (`DocumentViewer_*`,
+  `Attachments_pdf_viewer_*`…).
 
-P15 · point 4 de `tests-manuels.md` · importante · ouverte (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
+P15 · point 4 de `tests-manuels.md` · importante · corrigée (`fd2520fa`) (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
 
 - Mot pour mot : « page "Document" : ajouter la possibilité de redimensionner la zone de texte à droite du document et faire en sorte
   que par défaut la taille du doc ne dépasse pas une page A4 mais qu'on puisse quand même augmenter ou cliquer sur le bouton de zoom
@@ -644,6 +651,25 @@ P15 · point 4 de `tests-manuels.md` · importante · ouverte (source : utilisat
 - Attendu : zoom par défaut = ajusté à la largeur **plafonné** à la taille d'une page A4 à 100 % (à l'échelle de l'écran) ; le bouton
   du zoom donne toujours la pleine largeur, et on peut agrandir ; le panneau de droite (note, texte reconnu) se redimensionne en
   tirant son bord (bornes min / max, largeur gardée dans les réglages) ; « Recognized text » replié par défaut. Images Roborazzi.
+- **Correction** (`fd2520fa`) :
+  - **Zoom** : sans zoom choisi, la page est large comme le lecteur mais jamais plus qu'une page A4 à 100 % (595 dp, donc à
+    l'échelle de l'écran) ; un clic sur la valeur du zoom (bulle « Ajuster à la largeur ») donne la pleine largeur
+    (`DocumentViewerState.fullWidth`, `unzoomedWidth`), « + » et « − » partent de là. Même plafond pour la page en grand du mode
+    édition (entière dans la scène, pas plus grande qu'une A4) et pour la visionneuse des PDF joints (même lecteur) ;
+    « Modifier les pages » et « Terminé » reviennent au plafond.
+  - **Panneau de droite** : son bord gauche se tire (`PanelEdge.kt` : bande de 8 dp sur le trait, pointeur de redimensionnement
+    horizontal ; le panneau suit le pointeur au pixel près), entre 260 et 640 dp, le lecteur gardant au moins 280 dp ; la largeur
+    est gardée à la fin du glisser dans les réglages (`DocumentSettings.PanelWidth`, clé `desktopDocumentPanelWidth`, propre au
+    PC, non exportée comme `desktopLabelsFolded`), la même pour tous les onglets et au prochain lancement ; un double clic sur
+    le bord remet la largeur de la maquette (340 dp, 320 dans un panneau étroit).
+  - **Texte reconnu** : déjà replié à chaque ouverture d'un document sur le PC (`recognizedOpen`, état de l'onglet, jamais
+    gardé) ; rien à changer, un test le garde désormais.
+  - Tests rouges avant (« page at first: 1370.0 instead of 595.0 » ; bord du panneau introuvable), verts après :
+    `DocumentViewerSizeTest` (3 : fenêtre large 2400 × 1400 dp, page de 595 dp, pleine largeur au clic, page en grand plafonnée ;
+    panneau tiré, largeur gardée et reprise par un autre document, bornes, double clic ; texte reconnu replié à chaque ouverture,
+    vert avant comme après). Plafond du mode édition retiré le temps d'un essai : « page in big: 772.0 instead of 595.0 ».
+    Images `DocumentViewer_wide_light` (page plafonnée) et `DocumentViewer_wide_full_width_dark` (panneau à 520 dp, pleine
+    largeur).
 
 P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante · ouverte (source : utilisateur, 2026-12-05) : `sync-e2e.sh appairage` échoue en Wi-Fi, `PAIRING_CLOSED`
 
@@ -852,6 +878,19 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - Documentation : `docs/agent/documents-scan.md` (« Aller à une page », raccourcis), `desktop-pieces-jointes.md`, site
   (`linux-app/using-the-app.mdx`), `tests-manuels.md` (point 2).
 
+### Tour de correction 9 (`opus` / `high`, 2026-12-05) : P14 et P15 (demandes du cinquième passage)
+
+- **P14 corrigée** et **P15 corrigée** (`fd2520fa`), tests rouges d'abord (voir « Anomalies ») ; le texte reconnu était déjà replié
+  à chaque ouverture sur le PC (test ajouté, vert avant comme après). Ni le Pixel 7 (autre agent, A30 et A31 de 21b) ni
+  `android/` touchés ; aucune chaîne ajoutée.
+- **Vérifié** : `:desktop:verifyRoborazziJvm`, `:desktop:check` (hors `checkArdoiseSources`, toujours rouge par Commons),
+  `ktfmtCheck` ; 12 images réenregistrées (lecteur sans numéro : `DocumentViewer_read_*`, `_edit_button_light`,
+  `_go_to_page_light`, `_hidden_dark`, `_narrow_light`, `Documents_drop_*`, `Attachments_pdf_viewer_*`) et 2 nouvelles
+  (`DocumentViewer_wide_light`, `DocumentViewer_wide_full_width_dark`, fenêtre de 2200 dp).
+- Documentation : `docs/agent/documents-scan.md` (lecteur, page en grand, tests, images), `desktop-pieces-jointes.md`,
+  `desktop-reglages.md` (clé `desktopDocumentPanelWidth`), site (`linux-app/using-the-app.mdx`), `21d-ecarts-pc.md` (MP7
+  retiré), `tests-manuels.md` (points 3 et 4 inchangés, encore justes ; « zoom du PC à la largeur » précisé).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -884,8 +923,7 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
   caché), sans champ pour en écrire un tant que le document n'a pas de page. Où : `DocumentViewer.kt` `EmptyBody`.
 - **21d, dialogue d'export** (MP3) : libellé « Nom du fichier » au-dessus du champ (règle d'Ardoise, jamais flottant), titre à la
   taille de tous les dialogues, deux phrases sous la qualité (taille, PDF cherchable) au lieu d'une. Où : `DocumentExportDialog.kt`.
-- **21d, numéro des pages** (MP7) : gris clair du papier (`inkTertiary` du thème clair), 7 % de la largeur de la page, dans le
-  lecteur seulement (pas dans la page en grand du mode édition, comme la maquette). Où : `PageImage(showNumber)`.
+- **21d, numéro des pages** (MP7) : retiré à la demande de l'utilisateur (P14, tour 9) ; plus de choix à vérifier.
 - **21d, zone de texte repliée** (MP10) : l'état replié est celui de l'onglet ouvert (oublié à sa fermeture) ; un onglet du texte
   touché la déplie. Où : `DocumentViewerState.textOpen`.
 - **21d, badge du nombre de pages** (MP4) : sombre dans les deux thèmes, comme la maquette ; le badge des images d'une note du PC
@@ -921,12 +959,24 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - **P9, deux suppressions croisées** (tour 6) : une page retirée du même PDF sur chaque appareil avant la synchro, seule la
   suppression de la version changée en dernier reste. Où : `PagesMerge` (`PageSource`).
 - **P10, visionneuse** (tour 6) : un calque sur l'éditeur (comme les images), pas un onglet ; « Enregistrer sous… » et
-  « Ouvrir avec l'app par défaut » en icônes de la barre ; le numéro gris en bas de chaque page, comme le lecteur des
-  documents. Où : `PdfViewer.kt`.
+  « Ouvrir avec l'app par défaut » en icônes de la barre ; plus de numéro sur les pages depuis P14 (comme le lecteur des
+  documents). Où : `PdfViewer.kt`.
 - **P13, place du champ** (tour 8) : dans le lecteur et le mode édition, « Page X of N » est ajouté à gauche du zoom, dans
   sa pastille (la maquette n'en a pas) ; dans la visionneuse des PDF joints il reste dans la barre du haut. Un nombre hors
   bornes est ramené (au-delà : la dernière page, 0 : la première) plutôt que signalé ; on ne tape que des chiffres, autant
   que le nombre de pages en a. Où : `PageNumberField.kt`, `PagePill` de `DocumentViewer.kt`.
+- **P15, plafond du zoom** (tour 9) : une page A4 à 100 % (595 dp, à l'échelle de l'écran), la largeur de la page quelle que
+  soit sa forme (une page en paysage fait aussi 595 dp de large) ; le même plafond pour la page en grand du mode édition et la
+  visionneuse des PDF joints. Le clic sur la valeur du zoom donne toujours la pleine largeur (pas d'aller-retour avec le
+  plafond : « − » ramène vers 100 %, et rouvrir le document ou « Modifier les pages » / « Terminé » y revient). Pas de nouveau
+  bouton : la valeur reste le bouton, avec sa bulle « Ajuster à la largeur ». Où : `DocumentViewerState.unzoomedWidth`.
+- **P15, bord du panneau** (tour 9) : entre 260 et 640 dp, le lecteur gardant 280 dp ; largeur gardée pour tous les documents
+  (pas par document) et non exportée avec les réglages ; double clic sur le bord : largeur de la maquette ; pas de trait
+  surligné au survol (seul le pointeur change) ni de réglage au clavier. Le panneau de la visionneuse des PDF joints n'existe
+  pas (rien à redimensionner). Où : `PanelEdge.kt`, `ReadBody`.
+- **P15, texte reconnu** (tour 9) : déjà replié à chaque ouverture sur le PC ; la zone de texte du mode édition reste dépliée
+  sur « Texte du document » (le texte reconnu n'y est montré qu'au clic sur son onglet). Autre choix possible : replier aussi
+  cette zone à l'entrée du mode édition. Où : `DocumentViewerState.textOpen`.
 - **P11, teinte** (tour 6) : 12 % d'`ink` en clair, 35 % de `surface-tabs` en sombre, moitié au survol ; titre en `ink` (pas
   `ink-2`) sur un onglet inactif coloré, pour le contraste. Où : `inactiveTabColor`, `ArdoiseTabs.kt`.
 
@@ -934,6 +984,9 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 (À jour après le tour d'essai 4 : la boucle du PC a convergé et les points des deux appareils sont faits, prêt pour `tests-manuels.md`.)
 
+- **Après le tour de correction 9** (P14, P15) : points 3 et 4 de `tests-manuels.md` (pas de numéro sur les pages ; page pas
+  plus grande qu'une A4 en plein écran 21:9, pleine largeur au clic sur la valeur du zoom, panneau de droite tiré par son bord
+  et largeur gardée, texte reconnu replié).
 - **Après le tour de correction 7** (P12, réseau) : point 3 de `tests-manuels.md`, réécrit : pas de nouvel appairage, synchro
   des petits changements en Wi-Fi, et une mesure de l'envoi du laptop si un écran « Devices » reste sans « à jour ».
 - **Après le tour de correction 6** (P9 à P11) : points 3 à 5 de `tests-manuels.md`, réécrits : suppression d'une page d'un PDF
