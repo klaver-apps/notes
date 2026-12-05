@@ -517,14 +517,22 @@ vérifiée, pas un défaut (raison), question -->
 - Fait (tour de correction 10) : `showGoToPageDialog` (`GoToPageDialog.kt`, dialogue de Commons sur `dialog_text_input`) : titre « Go to page », « Page X of N » au-dessus du champ, numéro de la page montrée sélectionné, clavier des chiffres (autant que N en a), « Go » (ou la touche de validation du clavier) et « Cancel » ; un nombre hors de 1 à N : « Enter a number from 1 to N » sous le champ, le dialogue reste. Visionneuse d'un PDF joint : son titre (nom et « Page X of N ») se touche (`PdfAttachmentViewer(onGoToPage)`), défilement jusqu'à la page. Page ouverte d'un document : son titre se touche (s'il y a plus d'une page ; `PageViewerActions.goToPage`, fait par `EditDocumentActivity`), le pager va à l'entrée qui contient la page et, dans un PDF importé, sa colonne défile jusqu'à elle (`PdfJump`) ; sur un PDF, le dialogue part de la page du PDF la plus visible.
 - Tests, rouges avant (`nothing to touch shows "Page 1 of 5"` pour les deux), verts après : `PdfAttachmentViewerTest.aPageNumberTypedGoesToThatPage` (vrai dialogue : 9 refusé sur 5 pages avec le message, 4 → « Page 4 of 5 »), `DocumentPageViewerTest.theTitleOfAPageOpenedGoesToAPageByItsNumber` (image, PDF de 3 pages, image : la page 3 est la 2e du PDF, sa colonne y défile ; la 5). Sans le défilement de la colonne du PDF (`LaunchedEffect(jump)`), le second échoue (`expected:<(3, 5)> but was:<(2, 5)>`). Images `PdfAttachmentViewerTest/02_go_to_page_light`, `03_go_to_page_refused_dark`.
 
-**A28 · point 1 de `tests-manuels.md` (P9) · mineure · ouverte (source : utilisateur, 2026-12-05) : `Parse Document failed (err=3)` à la suppression d'une page d'un PDF importé**
+**A28 · point 1 de `tests-manuels.md` (P9) · mineure · corrigée (`52cbb50f`) (source : utilisateur, 2026-12-05) : `Parse Document failed (err=3)` à la suppression d'une page d'un PDF importé**
 - Étapes : revue d'un document avec un PDF importé › « Delete » sur une page du PDF (« Delete this page? » › oui) ; journal `'*:E'` de Notes.
 - Observé : la page part bien, mais sept lignes `E document: Parse Document failed (err=3).` en 3 s, sur plusieurs threads (21:42:40 à 21:42:47).
 - Piste : `err=3` = `FPDF_ERR_FORMAT` de pdfium (`PdfRenderer`) : un rendu (bande, vignette, page ouverte, carte) ouvre un PDF en cours d'écriture, un fichier vide ou déjà remplacé par `PdfReader.writeWithoutPage`, ou le PDF réécrit n'est pas lisible par pdfium. Attendu : aucune ligne d'erreur ; test rouge (rendu pendant ou après la suppression), écrire dans un fichier temporaire puis renommer, ne pas rendre un fichier périmé.
+- **Cause (tour de correction 11)** : pas la suppression d'une page de PDF. Le document était « Bail essai 09 », fait par le récepteur de debug en 09 (`document … pdf=4`) : son « PDF importé » était 200 000 octets au hasard après `%PDF-1.4`, que le système ne sait pas ouvrir. Chaque vue de ses pages (tuile de la bande de la revue, grande page, page ouverte sous la revue, bande de l'éditeur) le redemandait au système à chaque changement des pages, et pdfium écrivait la ligne à chaque fois. Preuves : « Bail essai 09 » modifiée à 21:42:47 (la suppression de l'utilisateur, d'une page **image** : le faux PDF, lui, n'avait pas changé, et une suppression dans ce faux PDF échoue avec « Something went wrong » et une trace dans le journal de l'app, absente à 21:42) ; sur le Pixel 7, une suppression dans cette revue redonne 7 lignes sur 3 fils en 3 s ; avec de vrais PDF (`Document.pdf`, rapport de 60 pages, `essai13-texte.pdf`), plusieurs suppressions de pages sans aucune ligne `E`. La piste du fichier en cours d'écriture est écartée : le nouveau PDF est écrit sous un nom qu'aucune entrée ne nomme avant qu'il soit complet (journal des fichiers en cours).
+- **Correction** : (1) l'app ne redemande jamais au système un PDF qu'il n'a pas su ouvrir (`UnreadablePdfsSkipped` dans `PdfFiles.kt`, même chemin, taille et date ; un fichier absent est redemandé) : une ligne au plus par fichier et par processus, celle de la première fois (c'est la ligne du système, l'app ne peut pas l'éviter pour un fichier abîmé) ; (2) le récepteur de debug fait un vrai PDF de ses pages, complété par un flux que rien ne dessine jusqu'à `pdf-bytes` (`SyncDebugPdf`) ; (3) sur le Pixel 7, « Bail essai 09 » et « Export essai 15 », les deux seuls documents au faux PDF, refaits avec le récepteur corrigé (mêmes titres, textes et pages, nouvelles identités ; les anciens supprimés).
+- Tests, rouges avant, verts après : `PdfPageRendererTest.aPdfTheSystemCantReadIsAskedForOnce` (`expected:<1> but was:<8>`), `anotherFileOfTheSameNameIsAskedForAgain`, `SyncDebugPdfTest` (`IOException: Missing root object specification in trailer`).
+- Pixel 7 : ancien « Bail essai 09 » : une ligne à la première vue du faux PDF, **aucune** à la suppression d'une page (6 → 5) ; nouveau « Bail essai 09 » : PDF dessiné, une page du PDF supprimée (7 → 6), aucune ligne `E` du processus.
 
-**A29 · point 2 de `tests-manuels.md` (A27) · mineure · ouverte (source : utilisateur, 2026-12-05) : après « Go to page », la page reste grise un moment alors qu'elle était déjà dessinée**
+**A29 · point 2 de `tests-manuels.md` (A27) · mineure · corrigée (`52cbb50f`) (source : utilisateur, 2026-12-05) : après « Go to page », la page reste grise un moment alors qu'elle était déjà dessinée**
 - Observé (visionneuse d'un PDF joint) : « quand je choisis le numéro de la page, la page reste un moment grise avec le logo PDF malgré que la page soit déjà affichée avant de changer de numéro ».
 - Attendu : une page déjà dessinée s'affiche tout de suite (garder les rendus récents en cache, par exemple un `LruCache` borné en mémoire, et rendre la page visée en priorité) ; même chose dans la page ouverte d'un document (PDF importé). Note masquée : pas de cache gardé après la fermeture (règle de A26).
+- **Causes (tour de correction 11, journal des rendus de pdfium sur le Pixel 7)** : (1) la principale : le clavier du dialogue, en s'effaçant, changeait la hauteur de la visionneuse à chaque image de son animation (sa marge `safeDrawing` comprend le clavier), donc la taille des pages ; chaque page visible était redessinée pour chaque hauteur, une vingtaine de rendus à la fermeture du dialogue (même avec « Cancel »), la page déjà montrée comprise, grise entre deux ; (2) une page dessinée puis sortie de l'écran était redessinée en revenant (rien n'était gardé hors de la composition).
+- **Correction** : (1) la page ouverte et la visionneuse d'un PDF joint n'ont plus de marge pour le clavier (`systemBars ∪ displayCutout` : rien à y taper) ; (2) `PdfPageCache`, une par écran (`EditDocumentActivity`, `ViewPdfActivity`) : les dernières pages dessinées gardées telles quelles (un huitième de la mémoire), les autres en JPEG (un autre huitième), en mémoire seulement, vidée à la fermeture et quand l'app quitte l'écran (`onTrimMemory`) ; une page gardée s'affiche dès sa première image (`PageImages.shownPdfPage`) ; (3) « Go to page » prépare la page visée si elle est gardée (décodée du JPEG) avant d'y défiler (`PageImages.goTo`), sans attendre une page jamais dessinée.
+- Tests, rouges avant, verts après : `theKeyboardOfADialogOverTheViewerDrawsNoPageAgain`, `theKeyboardOfADialogOverAPageOpenedDrawsNoPageAgain` (`page 1 drawn again expected:<1> but was:<5>`), `aPageDrawnBeforeShowsAtOnceWhenGoneToByItsNumber`, `aPageOfAPdfDrawnBeforeShowsAtOnceWhenGoneToByItsNumber` (`page 12 asked again of the system expected:<1> but was:<2>`), `aPageKeptCompressedIsMadeReadyBeforeGoingToIt` (des deux écrans ; rouges sans la préparation de `goTo` : `expected:<(11, true)> but was:<(11, false)>`, et sans `shownPdfPage` dans `rememberPdfPageBitmap`), `PdfPageCacheTest`.
+- Pixel 7 : note « Essai A29 » avec le rapport de 60 pages joint : défilé jusqu'à la page 60 puis revenu en haut (58 rendus en tout : le retour n'a rien redessiné), titre › 45 › « Go » : page 45 nette dès la première capture (clavier encore en train de partir), aucun rendu après le saut ; même essai sur la page ouverte d'un PDF importé de 59 pages : même résultat.
 
 ## Tours
 
@@ -588,6 +596,19 @@ vérifiée, pas un défaut (raison), question -->
   Roborazzi seulement ; la vérification sur le téléphone est le point 2 de `tests-manuels.md`. Tests rouges avant, verts
   après (voir A27). Documentation : `docs/agent/documents-scan.md`, site (`features/edit-actions.mdx`,
   `features/documents.mdx`), `tests-manuels.md` (point 2).
+
+- **Tour de correction 11**, 2026-12-05 (`opus` / `high`), sur `6a19e70e`, retours du quatrième passage de
+  `tests-manuels.md` : **A28** `corrigée` (`52cbb50f` : la ligne venait du faux PDF d'un document d'essai, redemandé au
+  système par chaque vue ; un PDF illisible n'est plus redemandé, le récepteur de debug fait un vrai PDF, les deux
+  documents d'essai au faux PDF refaits sur le Pixel 7), **A29** `corrigée` (`52cbb50f` : plus de marge du clavier sur la
+  page ouverte et la visionneuse d'un PDF joint, pages gardées par écran, page visée préparée avant le saut). Tests
+  rouges avant, verts après (voir chaque anomalie). Suite Android `verifyRoborazziDebug :android:ktfmtCheck` : 1 318
+  tests JVM et images, 2 échecs dans la suite complète seulement, verts seuls (29 sur 29) :
+  `DocumentImportTest.anImageThatCantBeReadIsCountedAndTheOthersAdded` (instable selon l'ordre, déjà relevé en 15) et
+  `DocumentsTabTest.hiddenDocumentsLight` (image `02_hidden_light`, même cas : à surveiller en 22) ; `ktfmtCheck` vert.
+  **Pixel 7** : `installDebug`, vérification à l'écran et dans `logcat` du processus (voir A28, A29) ; documents, note et
+  fichiers d'essai du tour supprimés, téléphone laissé sur la liste des notes (thème sombre, réseau inchangés). Points 1
+  et 2 de `tests-manuels.md` inchangés (toujours vrais). Dernier commit de code : `52cbb50f`.
 
 ## Notes du sous-agent
 
@@ -700,6 +721,15 @@ vérifiée, pas un défaut (raison), question -->
   un `pgrep -f '[j]ava.*GradleWrapperMain'` trouvait aussi le shell de la boucle d'attente de l'autre agent. Pas de
   `./gradlew --stop`.
 
+**Tour de correction 11** (A28, A29)
+- Le journal `logcat` d'avant le tour (celui de l'utilisateur à 21:42) a été effacé par un `logcat -c` au début du tour ;
+  la cause d'A28 a été retrouvée par la date de modification des notes (`dump` du récepteur) et reproduite.
+- Relevé, non corrigé (pour le tour d'essai) : dans l'éditeur de « Bail essai 09 » (ancien), la légende au-dessus de la
+  bande disait « import.pdf · pages 3 to 6 » alors que la page 1 (une image) était montrée ; à revoir si elle peut faire
+  croire qu'on est sur le PDF.
+- Fichiers d'essai : copies dans `cache/exported/` et `files/sync-debug/`, documents « essai-a28b », « essai-a28c »,
+  « a28-essai13-texte » et la note « Essai A29 » : supprimés en fin de tour (voir « Tours »).
+
 ## Questions pour l'utilisateur
 
 <!-- rempli par les tours ; l'orchestrateur les pose -->
@@ -797,6 +827,18 @@ Tour de correction 8 (A22, A23, retours des tests manuels) :
   jusqu'à l'arrêt de la caméra. Autre possibilité, plus lourde : garder le `SurfaceView` et fermer la caméra en deux temps
   (arrêter CameraX, attendre l'état `CLOSED`, puis cacher la vue), ce qui retarde la revue d'environ 0,2 s. Les trois lignes
   `ConsumerBase` d'Android 17 restent (rien à faire dans l'app).
+
+Tour de correction 11 (A28, A29) :
+- A28 : les deux documents d'essai au faux PDF du Pixel 7 (« Bail essai 09 », « Export essai 15 ») sont refaits avec un vrai
+  PDF (nouvelles identités, les anciens supprimés ; la synchro le reportera dans le dossier d'essai du PC). Un PDF abîmé
+  pour de vrai donne encore une ligne `Parse Document failed` (du système) à sa première vue dans le processus. Où :
+  `UnreadablePdfsSkipped` (`PdfFiles.kt`), `SyncDebugPdf`.
+- A29 : mémoire des pages gardées : un huitième du tas pour les pages telles que dessinées (deux pages de 13 Mo sur le
+  Pixel 7) et un huitième en JPEG qualité 90 (une soixantaine de pages) ; vidée quand l'app quitte l'écran
+  (`TRIM_MEMORY_UI_HIDDEN`), donc tout est redessiné au retour ; une page jamais dessinée n'est pas attendue (saut
+  immédiat, place grise le temps du rendu, comme avant) ; la taille des rendus est inchangée. La revue (`ScanReview`)
+  garde sa marge `safeDrawing` (pas de dialogue à clavier). Où : `PdfPageCache`, `PdfPageImages.kt`,
+  `DocumentPageViewer.kt`, `PdfAttachmentViewer.kt`.
 
 Tour de correction 10 (A27) :
 - A27 : un dialogue (« Go to page ») plutôt qu'un champ dans la barre ; on touche tout le titre (le nom du PDF compris), pas
