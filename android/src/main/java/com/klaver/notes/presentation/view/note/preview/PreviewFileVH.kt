@@ -34,6 +34,8 @@ class PreviewFileVH(
             mimeType.startsWith("video/") -> R.drawable.video
             mimeType.startsWith("audio/") -> R.drawable.record_audio
             mimeType.startsWith(MIME_TYPE_ZIP) -> R.drawable.archive
+            // The icon of the PDFs of the tab Documents: it opens in the viewer of Notes (A26)
+            mimeType.equals("application/pdf", ignoreCase = true) -> R.drawable.picture_as_pdf
             else -> R.drawable.text_file
         }
     }
