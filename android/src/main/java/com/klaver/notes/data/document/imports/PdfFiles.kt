@@ -89,12 +89,26 @@ fun interface PdfPageRenderer {
     fun render(file: File, index: Int, maxSide: Int): Bitmap?
 }
 
-/** [PdfPageRenderer] by the `PdfRenderer` of the system. */
-object AndroidPdfPageRenderer : PdfPageRenderer {
-    override fun render(file: File, index: Int, maxSide: Int): Bitmap? =
+/**
+ * Draws a page of a PDF, as [PdfPageRenderer], but tells apart a file the system can't read as a
+ * PDF.
+ */
+fun interface PdfPageDrawer {
+    /**
+     * The page [index] (from 0) of [file], as [PdfPageRenderer.render]; `null` when it can't be
+     * drawn now (the file not there yet, no such page, not enough memory). Throws
+     * [UnreadablePdfException] when the system can't read [file] as a PDF (damaged, not a PDF,
+     * protected by a password). Never on the main thread.
+     */
+    fun draw(file: File, index: Int, maxSide: Int): Bitmap?
+}
+
+/** [PdfPageDrawer] by the `PdfRenderer` of the system. */
+object SystemPdfPages : PdfPageDrawer {
+    override fun draw(file: File, index: Int, maxSide: Int): Bitmap? =
         try {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-                PdfRenderer(descriptor).use { renderer ->
+                open(file, descriptor).use { renderer ->
                     if (index !in 0 until renderer.pageCount) return null
                     renderer.openPage(index).use { page ->
                         val side = maxOf(page.width, page.height).coerceAtLeast(1)
@@ -109,14 +123,66 @@ object AndroidPdfPageRenderer : PdfPageRenderer {
                     }
                 }
             }
+        } catch (e: UnreadablePdfException) {
+            throw e
         } catch (_: IOException) {
+            // Not there (yet: a file on its way from the other device)
             null
         } catch (_: RuntimeException) {
-            // Damaged or protected by a password (SecurityException)
             null
         } catch (_: OutOfMemoryError) {
             null
         } catch (_: LinkageError) {
             null
         }
+
+    /** The system reading [file]: [UnreadablePdfException] when it can't. */
+    private fun open(file: File, descriptor: ParcelFileDescriptor): PdfRenderer =
+        try {
+            PdfRenderer(descriptor)
+        } catch (e: IOException) {
+            // "Parse Document failed": not a PDF, or damaged
+            throw UnreadablePdfException("The system can't read '${file.name}'", e)
+        } catch (e: SecurityException) {
+            // Protected by a password
+            throw UnreadablePdfException("The system can't read '${file.name}'", e)
+        }
 }
+
+/**
+ * A [PdfPageRenderer] that draws with [drawer] and never asks it again for a file it could not read
+ * as a PDF (A28 of 21b): each view of its pages (tile of the band, column, card, page behind the
+ * review) asked again, each time the pages changed, and the system wrote `E document: Parse
+ * Document failed (err=3).` each time. A file never changes (a page taken out of a PDF is a new
+ * file): one put in place of it (another size or date) is read again; one not there yet is asked
+ * again (it may come from the other device). Only names, sizes and dates are kept, nothing of the
+ * files.
+ */
+class UnreadablePdfsSkipped(private val drawer: PdfPageDrawer) : PdfPageRenderer {
+
+    private data class Unreadable(val path: String, val length: Long, val modified: Long)
+
+    private val unreadable =
+        object : LinkedHashMap<Unreadable, Unit>() {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Unreadable, Unit>?) =
+                size > MAX_UNREADABLE
+        }
+
+    override fun render(file: File, index: Int, maxSide: Int): Bitmap? {
+        val key = Unreadable(file.path, file.length(), file.lastModified())
+        if (synchronized(unreadable) { key in unreadable }) return null
+        return try {
+            drawer.draw(file, index, maxSide)
+        } catch (_: UnreadablePdfException) {
+            synchronized(unreadable) { unreadable[key] = Unit }
+            null
+        }
+    }
+
+    private companion object {
+        const val MAX_UNREADABLE = 64
+    }
+}
+
+/** [PdfPageRenderer] by the `PdfRenderer` of the system. */
+object AndroidPdfPageRenderer : PdfPageRenderer by UnreadablePdfsSkipped(SystemPdfPages)

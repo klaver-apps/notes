@@ -1,6 +1,7 @@
 package com.klaver.notes.presentation.activity.note
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -23,7 +24,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -76,16 +76,17 @@ import com.klaver.notes.presentation.view.note.document.DocumentExportScreen
 import com.klaver.notes.presentation.view.note.document.DocumentPageViewer
 import com.klaver.notes.presentation.view.note.document.DocumentPagesHeader
 import com.klaver.notes.presentation.view.note.document.ExportAction
-import com.klaver.notes.presentation.view.note.document.PageImages
 import com.klaver.notes.presentation.view.note.document.PageTextSearch
 import com.klaver.notes.presentation.view.note.document.PageViewerActions
 import com.klaver.notes.presentation.view.note.document.PageWork
+import com.klaver.notes.presentation.view.note.document.PdfPageCache
 import com.klaver.notes.presentation.view.note.document.RecognizedTextSection
 import com.klaver.notes.presentation.view.note.document.ScanReview
 import com.klaver.notes.presentation.view.note.document.crop.PageCrop
 import com.klaver.notes.presentation.view.note.document.crop.PageCropScreen
 import com.klaver.notes.presentation.view.note.document.decodePage
 import com.klaver.notes.presentation.view.note.document.documentInk
+import com.klaver.notes.presentation.view.note.document.documentPageImages
 import com.klaver.notes.presentation.view.note.document.firstPageNumbers
 import com.klaver.notes.presentation.view.note.document.occurrencesOf
 import com.klaver.notes.presentation.view.note.document.recognizedTexts
@@ -360,15 +361,10 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
             uri?.let(::saveJpegsTo)
         }
 
-    private val images =
-        object : PageImages {
-            override fun image(page: NotePage) = imageOf(page)
+    /** The pages of the PDFs drawn, kept while the editor is on screen (A29 of 21b). */
+    private val pdfPages = PdfPageCache()
 
-            override fun pdfPage(page: NotePage, index: Int, maxSide: Int) =
-                pdfOf(page)
-                    ?.takeIf { it.exists() }
-                    ?.let { pdfRenderer.render(it, index, maxSide)?.asImageBitmap() }
-        }
+    private val images by lazy { documentPageImages(::imageOf, ::pdfOf, pdfRenderer, pdfPages) }
 
     /** The files shared to the app that a new document starts with (`SEND`, `SEND_MULTIPLE`). */
     private var pendingShare: SharedFiles? = null
@@ -480,7 +476,15 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         // The copies shared or opened, once the editor is left (kept while it is only recreated:
         // the other app may not have read them yet)
         if (isFinishing) exports.deleteShared()
+        pdfPages.clear()
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Left (another app, the screen off) or the memory short: the pages of the PDFs are
+        // forgotten, those of a hidden note too
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) pdfPages.clear()
     }
 
     /** "Cancel" of the reading of the text (design M10 B): its pages are not read for now. */

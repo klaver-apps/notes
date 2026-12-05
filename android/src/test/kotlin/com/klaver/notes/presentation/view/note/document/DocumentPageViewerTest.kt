@@ -21,6 +21,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,6 +42,7 @@ import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.unstickComposeUiDispatchers
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import org.junit.After
@@ -394,6 +398,184 @@ class DocumentPageViewerTest {
         settle()
         touchText(activity, context.getString(R.string.page_of, 5, 5))
         assertEquals(5 to 5, asked.last())
+    }
+
+    /**
+     * A29 of 21b, in a page opened of a document (an imported PDF of 12 pages): its page 12 drawn,
+     * the column back at its top, then "Go to page" 12: page 12 shows at once, never asked again of
+     * the system (slow on the Pixel 7, where the page stayed grey a moment).
+     */
+    @Test
+    fun aPageOfAPdfDrawnBeforeShowsAtOnceWhenGoneToByItsNumber() {
+        val file = File.createTempFile("doc", ".pdf").apply { writeText("%PDF-1.4") }
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 12,
+            )
+        val renderer = RedPdfPages()
+        var go: (Int) -> Unit = {}
+        val jumping =
+            object : PageViewerActions by actions {
+                override fun goToPage(shown: Int, count: Int, onGo: (Int) -> Unit) {
+                    go = onGo
+                }
+            }
+        try {
+            val activity = compose {
+                DocumentPageViewer(
+                    listOf(pdf),
+                    emptyMap(),
+                    pdf.id,
+                    documentPageImages({ null }, { file }, renderer),
+                    jumping,
+                )
+            }
+            settle()
+            fun scrollTo(index: Int) {
+                nodes(activity)
+                    .first {
+                        it.config.getOrNull(SemanticsActions.ScrollToIndex) != null &&
+                            it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null
+                    }
+                    .config[SemanticsActions.ScrollToIndex]
+                    .action!!
+                    .invoke(index)
+                settle()
+            }
+            scrollTo(11)
+            assertEquals("page 12 drawn", 1, renderer.asked[11])
+            scrollTo(0)
+
+            touchText(activity, context.getString(R.string.pdf_pages_range, "contrat.pdf", 1, 12))
+            go(12)
+            settle()
+
+            assertEquals("page 12 asked again of the system", 1, renderer.asked[11])
+            val page12 =
+                nodes(activity).first { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        ?.contains(context.getString(R.string.pdf_page, "contrat.pdf", 12)) == true
+                }
+            assertTrue(
+                "page 12 shown at once",
+                RedPdfPages.isRed(activity.window.decorView, page12),
+            )
+        } finally {
+            renderer.release()
+            file.delete()
+        }
+    }
+
+    /**
+     * A29 of 21b, on the Pixel 7, where only a page or two are kept as drawn (13 MB each): page 12
+     * kept compressed only, "Go to page" 12 makes it ready before scrolling there, then it shows in
+     * its first frame, not grey a moment.
+     */
+    @Test
+    fun aPageKeptCompressedIsMadeReadyBeforeGoingToIt() {
+        val file = File.createTempFile("doc", ".pdf").apply { writeText("%PDF-1.4") }
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 12,
+            )
+        val renderer = RedPdfPages()
+        // Room for one page as drawn (100 × 141 × 4 bytes), the others compressed
+        val cache = PdfPageCache(bitmapBytes = 60_000, compressedBytes = 4_000_000)
+        val images = ShownPdfPages(documentPageImages({ null }, { file }, renderer, cache))
+        var go: (Int) -> Unit = {}
+        val jumping =
+            object : PageViewerActions by actions {
+                override fun goToPage(shown: Int, count: Int, onGo: (Int) -> Unit) {
+                    go = onGo
+                }
+            }
+        try {
+            val activity = compose {
+                DocumentPageViewer(listOf(pdf), emptyMap(), pdf.id, images, jumping)
+            }
+            settle()
+            fun scrollTo(index: Int) {
+                nodes(activity)
+                    .first {
+                        it.config.getOrNull(SemanticsActions.ScrollToIndex) != null &&
+                            it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null
+                    }
+                    .config[SemanticsActions.ScrollToIndex]
+                    .action!!
+                    .invoke(index)
+                settle()
+            }
+            scrollTo(11)
+            scrollTo(0)
+            touchText(activity, context.getString(R.string.pdf_pages_range, "contrat.pdf", 1, 12))
+            images.shown.clear()
+            go(12)
+            settle()
+
+            assertEquals(
+                "page 12 there as drawn when it comes on screen",
+                11 to true,
+                images.shown.first { it.first == 11 },
+            )
+            assertEquals("page 12 asked again of the system", 1, renderer.asked[11])
+        } finally {
+            renderer.release()
+            file.delete()
+        }
+    }
+
+    /**
+     * A29 of 21b, its cause: the keyboard of "Go to page" going away moved the bottom of a page
+     * opened at each frame of its animation, and each page of its PDF in view was drawn again for
+     * each height, grey meanwhile. A page opened has nothing to type: a keyboard changes nothing.
+     */
+    @Test
+    fun theKeyboardOfADialogOverAPageOpenedDrawsNoPageAgain() {
+        val file = File.createTempFile("doc", ".pdf").apply { writeText("%PDF-1.4") }
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 3,
+            )
+        val renderer = RedPdfPages()
+        try {
+            val activity = compose {
+                DocumentPageViewer(
+                    listOf(pdf),
+                    emptyMap(),
+                    pdf.id,
+                    documentPageImages({ null }, { file }, renderer, PdfPageCache(1, 1)),
+                    actions,
+                )
+            }
+            settle()
+            assertEquals("page 1 drawn", 1, renderer.asked[0])
+            val root =
+                descendants(activity.window.decorView).filterIsInstance<ViewRootForTest>().first()
+            for (keyboard in listOf(900, 600, 300, 0)) {
+                ViewCompat.dispatchApplyWindowInsets(
+                    root.view,
+                    WindowInsetsCompat.Builder()
+                        .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
+                        .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
+                        .build(),
+                )
+                settle()
+            }
+            assertEquals("page 1 drawn again", 1, renderer.asked[0])
+        } finally {
+            renderer.release()
+            file.delete()
+        }
     }
 
     /** Touches the node that can be touched and shows [text] (in itself or in its children). */
