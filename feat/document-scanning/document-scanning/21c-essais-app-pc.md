@@ -558,7 +558,7 @@ P11 · point 5 de `tests-manuels.md` (P7) · mineure · corrigée (`1f76c8e3`) (
   (clair, sombre, contraste sur toute la palette, contraste élevé compris). Images `Editor_tabs_*`, `Readme_editor_dark`,
   `Readme_list_dark` réenregistrées.
 
-P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · ouverte (source : utilisateur, 2026-12-05) : après l'appairage, la synchro reste bloquée
+P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · pas un défaut : réseau Wi-Fi du laptop (tour de correction 7) (source : utilisateur, 2026-12-05) : après l'appairage, la synchro reste bloquée
 
 - **Étapes** (l'utilisateur) : app PC d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, version de `15e9d00c` ou plus
   récente, avec le jeu d'exemple, des documents importés par glisser-déposer dont un PDF de 60 pages, des notes avec PDF joint) et
@@ -573,6 +573,40 @@ P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · o
   60 pages (taille, délais), notes masquées. `sync-e2e.sh` (appairage, documents) sur les deux appareils, par le câble puis en Wi-Fi.
   Test rouge qui reproduit le blocage (moteur de synchro, `SyncSession`, des deux côtés si besoin), puis correction.
 - **Gravité** : bloquante (toute la partie « Les deux appareils »).
+- **Journaux de l'utilisateur** (dossier copié d'abord dans `/tmp/notes-essai-manuel-copie-p12`) : appairé à 14:12:13, canal ouvert
+  aussitôt ; à 14:13:09 « Canal fermé : The other device stopped answering », « Échange d'un fichier interrompu après 45 s » ;
+  rouvert à 14:13:39, même fin à 14:14:31 ; rouvert à 14:14:46, app fermée vers 14:15. Le téléphone dit de même (« Channel
+  lost »). Aucune erreur ni exception d'un côté ou de l'autre ; le téléphone lisait en même temps, en fond, le texte du PDF de
+  60 pages reçu (Tesseract, fini à 14:12:37, sans lien : la synchro est restée muette 30 s après). À l'arrêt, le téléphone avait
+  tout envoyé (`acknowledged` = sa révision) et attendait les fichiers du PC.
+- **Reproduit en Wi-Fi, avec la trace des messages des deux côtés** (`NOTES_SYNC_TRACE=1`, `log.tag.NotesSyncTrace`) : une app
+  d'essai neuve (`--trial --sample-data`) appairée au téléphone par le récepteur de debug, donc toute la première synchro (les
+  46 notes et documents du téléphone, environ 50 Mo dans chaque sens). Le téléphone écrit `> attachment 164`, `> bytes 136247`,
+  `> settled 49` ; le PC lit `< attachment 164` puis plus rien pendant 45 s : canal fermé, rouvert, et ainsi de suite (quatre
+  coupures). Elle finit « à jour » au bout de 8 min. Rien ne manque ni ne se perd : chaque canal rouvert reprend où l'autre s'était
+  arrêté.
+- **Cause : le réseau, pas l'app** (consigne de la spec : un bug du code ne se cherche que si l'essai échoue aussi par le câble).
+  - **Par le câble**, la même première synchro de tout le téléphone avec une app PC neuve : **16 s**
+    (`NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb appairage`, 2 vérifications sur 2).
+  - **Hors de l'app**, `nc` brut sur le même Wi-Fi : laptop → téléphone, 50 Mo **pas passés en 120 s**, 75 % de `ping` perdus
+    pendant ; une seconde fois 10 Mo en 2,3 s mais 40 % de `ping` perdus vers le point d'accès ; téléphone → laptop, 30 Mo en
+    1 s, 0 % perdus. Au repos, 0 % perdus mais 50 à 100 ms de `ping` (quelques ms sur un réseau local sain). C'est l'envoi du
+    laptop qui lâche sous charge, le défaut déjà mesuré en 06 (« le tronçon qui perd est celui du laptop »). La première synchro
+    après l'appairage envoie justement les fichiers du PC (jeu d'exemple, PDF de 60 pages, documents glissés : 46 Mo d'images).
+  - Les petits changements passent : la synchro des données de l'utilisateur, une fois le gros envoyé, se fait en 5 s puis en
+    1,4 s en Wi-Fi.
+- **Écarté** : P9, P8, A26/P10, PDF de 60 pages, notes masquées (rien d'anormal dans la trace : seuls des fichiers attendus, et
+  tout passe par le câble) ; l'OCR du téléphone (fini avant les silences). Le fil d'envoi du téléphone absent du vidage d'un ANR
+  (ci-dessous) à 14:20:51 : le PC venait de fermer le canal, l'envoi avait échoué et fermé le canal, la lecture attendait la fin
+  de son délai ; le téléphone a dit « Channel lost » 18 s plus tard. Rien à corriger.
+- **« Notes keeps stopping » signalé pendant ce tour** : pas un plantage (tampon `crash` vide, même processus de 14:06 à la fin),
+  un ANR à 14:20:51 (`data_app_anr` : « Broadcast of Intent { act=com.klaver.notes.debug.SYNC … SyncDebugReceiver } »,
+  `Timeout: 60002`) : la commande `sync` du récepteur de debug lancée par cet essai avec 150 s d'attente, au-delà des 60 s
+  qu'Android laisse à un broadcast. Le build debug seulement ; boîte « Notes isn't responding » fermée par « Wait ». Écrit dans
+  `docs/agent/synchronisation.md` (garder `timeout` sous 50 000).
+- **Rien n'est changé dans le code**, donc pas de test rouge : aucun défaut de l'app trouvé. Laissé en état : le PC d'essai
+  `/tmp/notes-essai-manuel` (fermé) et le téléphone sont appairés et à jour l'un de l'autre (46 notes de chaque côté, dernière
+  synchro à 14:52 en 1,4 s).
 
 P13 · point 2 de `tests-manuels.md` (P10) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
 
@@ -751,6 +785,23 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
   tests), `desktop-pieces-jointes.md` (visionneuse des PDF joints), `desktop-editeur.md` (couleur des onglets), `AGENTS.md`,
   site (`documents.mdx`, `linux-app/using-the-app.mdx`), `tests-manuels.md` (points 3, 4 partie PC, 5 réécrits).
 
+### Tour de correction 7 (`opus` / `high`, 2026-12-05, vers 14 h 15 à 15 h) : la synchro bloquée (P12)
+
+- **P12 : pas un défaut de l'app**, le Wi-Fi du laptop (voir « Anomalies » : journaux, trace des messages, câble, `nc`). Aucun
+  code changé, donc ni test rouge ni commit de code ; un agent qui reprend la synchro sur ce laptop commence par mesurer l'envoi
+  du laptop sous charge (`docs/agent/synchronisation.md`, « Synchro lente ou figée »).
+- **Essais** : app d'essai de l'utilisateur relancée sur ses données (`/tmp/notes-essai-manuel`, copiée d'abord), trois sessions
+  en Wi-Fi (une coupée comme chez lui, deux « à jour » en 5 s et 1,4 s) ; app PC neuve appairée par le récepteur de debug pour
+  refaire toute la première synchro en Wi-Fi (8 min, quatre coupures de 45 s) puis oubliée par le téléphone ;
+  `NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb appairage` (16 s, 2 sur 2) ; `nc` brut dans les deux sens.
+- **ANR « Notes isn't responding »** vu par l'utilisateur à 14:20 : causé par l'essai (commande `sync` du récepteur de debug,
+  150 s d'attente dans un broadcast), pas un défaut ; écrit dans la documentation.
+- **Fin** : app d'essai fermée, port 47231 libre, `adb reverse` vide, trace du téléphone remise à vide ; téléphone et PC d'essai
+  appairés et à jour ; seul le PC de l'utilisateur (« laptop ») reste appairé sur le téléphone. Copie de départ gardée dans
+  `/tmp/notes-essai-manuel-copie-p12` (à effacer avec les autres dossiers d'essai).
+- Documentation : `docs/agent/synchronisation.md` (trace des messages, mesure du Wi-Fi du laptop, délai du récepteur de debug),
+  `tests-manuels.md` (point 3 réécrit, notes sur les points 4 à 7 et les commandes).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -829,6 +880,8 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 (À jour après le tour d'essai 4 : la boucle du PC a convergé et les points des deux appareils sont faits, prêt pour `tests-manuels.md`.)
 
+- **Après le tour de correction 7** (P12, réseau) : point 3 de `tests-manuels.md`, réécrit : pas de nouvel appairage, synchro
+  des petits changements en Wi-Fi, et une mesure de l'envoi du laptop si un écran « Devices » reste sans « à jour ».
 - **Après le tour de correction 6** (P9 à P11) : points 3 à 5 de `tests-manuels.md`, réécrits : suppression d'une page d'un PDF
   importé (PC et téléphone, synchro), visionneuse des PDF joints aux notes du PC, couleur des onglets inactifs.
 - **Après le tour de correction 5** (P6 à P8) : points 3 à 7 de `tests-manuels.md`, réécrits : glisser depuis Dolphin sur un
