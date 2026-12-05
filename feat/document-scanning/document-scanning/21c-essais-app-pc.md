@@ -502,6 +502,23 @@ P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · corrigé
   propriétés) ; PDF des tests JVM des deux apps identiques à l'octet, PDF seul compris (`b2.pdf`, différent tant qu'il était
   ouvert puis enregistré à nouveau : c'est pourquoi il est fusionné comme les autres).
 
+P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · ouverte (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
+
+- **Observé** (l'utilisateur, PC, mode édition) : « quand je fais "delete the page" sur le PDF ça affiche une popup "delete the PDF and its X pages?" et ça me laisse avec une note vide ; ce n'est pas cohérent ».
+- **Attendu** (réponse de l'utilisateur à la question posée le 2026-12-05) : « Delete » sur une page d'un PDF importé n'enlève **que cette page** : le PDF du document est réécrit sans elle (nouveau fichier, PDFBox, dans `:scan-core` / `:shared` pour les deux apps), son texte suit (texte des pages restantes gardé, index des pages décalé), la synchro et les sauvegardes prennent le nouveau fichier comme tout changement de page (règles de 06 et 07). Supprimer la dernière page d'un PDF retire le bloc ; un document sans aucune page montre l'état « document vide » (Scan / Import, M9 / P7) et non une note vide. Dialogue de confirmation du même texte qu'une page scannée. Même chose sur **Android** (revue des pages : « Delete » actif sur une page de PDF, plus « Delete the PDF and its N pages »). Annuler (si l'app a un « Undo » pour la suppression d'une page) : le même pour une page de PDF.
+- **À regarder** : comment le bloc PDF est modélisé (`NotePage`, `DocumentPages`, une page = un PDF entier ?) ; si un PDF d'une seule page vaut déjà « une page », garder la cohérence ; fusion de synchro quand l'autre appareil a changé le même PDF (règle de 06 : deux versions gardées ?). Test rouge des deux côtés.
+- **Coordination** : l'agent d'Android (A24 à A26 de 21b) touche la caméra, la barre du haut de la page ouverte et les pièces jointes des notes ; la partie Android de P9 (revue, `EditDocumentActivity` éventuellement) est à toi : ne committe que tes lignes dans un fichier qu'il touche aussi.
+
+P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · ouverte (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
+
+- **Observé** : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ; également l'icône à côté du nom du PDF est une icône bizarre étirée, utilise celle de l'onglet Documents ».
+- **Attendu** : clic sur la pastille d'un PDF joint à une note (ou une liste) sur le PC → une visionneuse de Notes en lecture (rendu PDFBox de la visionneuse des documents, 18 : défilement, zoom ajusté à la largeur, « Page 1 of N »), dans un onglet ou un calque selon ce qui est le plus cohérent avec l'éditeur, avec « Open with the default app » (comportement d'avant) et « Save… » ; les autres fichiers joints gardent le comportement actuel. L'icône de la pastille d'un PDF : celle de l'onglet / des cartes Documents (Ardoise), à ses proportions. Partie Android : A26 de 21b (autre agent).
+
+P11 · point 5 de `tests-manuels.md` (P7) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
+
+- **Demande** : « il faudrait garder dans l'onglet la couleur de la note mais en plus foncé quand l'onglet n'est pas actif ».
+- **Attendu** : un onglet d'une note de couleur garde cette couleur quand il n'est pas actif, en plus foncé (en thème sombre : la variante sombre de la couleur, plus foncée encore, ou moins saturée — rester lisible, contraste du titre ≥ 4,5:1) ; l'onglet actif est inchangé ; une note sans couleur garde l'onglet actuel. Couleurs prises des tokens d'Ardoise (règle de `desktop-regles` : aucune valeur recopiée). Images Roborazzi des onglets réenregistrées, clair et sombre.
+
 ## Tours
 
 ### Tour d'essai 1 (`sonnet` / `high`, 2026-12-03, vers 23 h 40 à 0 h)

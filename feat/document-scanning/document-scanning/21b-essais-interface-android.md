@@ -489,6 +489,19 @@ vérifiée, pas un défaut (raison), question -->
   `documentation/docs/features/documents.mdx` (« Tap a page… **Edit** opens the review on that page »).
 - Pixel 7 débranché pendant le tour : pas de vérification à l'écran (au tour d'essai suivant).
 
+**A24 · point 1 de `tests-manuels.md` (A22 ; 21 : 14) · mineure · ouverte (source : utilisateur, 2026-12-05) : les lignes `ConsumerBase` arrivent aussi à l'ouverture de la caméra**
+- Après `6c6f727c` : plus de `BufferQueueProducer`, mais l'utilisateur voit les trois lignes `E ConsumerBase: [ImageReader-640x480f23m4 / 640x480f1m4 / 4080x3072f21m4-…] abandonLocked: ConsumerBase is abandoned!` « à l'ouverture et fermeture de la caméra » : quatre salves en 13 s (12:14:49.936, 12:14:55.712–.723 sur un autre thread, 12:14:58.232, 12:15:02.558), chaque salve avec trois nouveaux `ImageReader`.
+- À établir : une salve à l'**ouverture** veut dire que CameraX lie la caméra une première fois puis la relie (deux sessions à chaque ouverture : liaison puis reliaison après la mise en page, le choix du ratio, la torche, `ImageAnalysis` ajoutée après…). C'est un défaut de l'app (démarrage plus lent, travail jeté) : le corriger pour que la caméra ne soit liée qu'**une fois** par ouverture (test qui compte les liaisons, rouge d'abord) ; la salve de la fermeture (bogue de libgui d'Android 17, voir A22) reste. Si ce n'est pas une double liaison, le prouver (horodatage des liaisons dans un journal de debug) et le dire au point 1 de `tests-manuels.md` (une salve par fermeture, rien à l'ouverture, ou expliquer).
+
+**A25 · point 2 de `tests-manuels.md` (A23) · mineure · ouverte (source : utilisateur, 2026-12-05) : bouton « Edit » de la page ouverte dans la barre du haut**
+- Demande, mot pour mot : « mets le bouton edit à gauche du bouton partager en haut de l'écran ».
+- Attendu : la page ouverte n'a plus de bouton « Edit » sous la page ; une icône crayon (« Edit », description d'accessibilité) dans la barre du haut, juste à gauche de « partager » ; même parcours qu'A23. Images Roborazzi et doc (`documents-scan.md`, `documents.mdx`) à jour.
+
+**A26 · point 4 de `tests-manuels.md` (P6, partie note) · importante · ouverte (source : utilisateur, 2026-12-05, demande ; réponse : PC **et** Android) : un PDF joint à une note s'ouvre dans l'app par défaut au lieu d'une visionneuse de Notes**
+- Demande, mot pour mot : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ». L'utilisateur a choisi : sur le PC et sur Android.
+- Attendu sur Android : toucher la pastille d'un PDF joint à une note (ou une liste) ouvre une visionneuse de Notes en lecture (pages dessinées comme celles d'un PDF importé dans un document : `PdfRenderer` / code de 13, zoom à deux doigts, défilement, « Page 1 of N »), avec dans sa barre du haut l'ouverture dans une autre app (comportement d'avant) et le partage. Les autres fichiers joints gardent le comportement actuel. La partie PC est P10 de 21c (autre agent). Pastille du PDF : l'icône PDF de l'onglet Documents, si celle d'Android est aussi déformée (à regarder).
+- Tests : Robolectric (toucher la pastille → visionneuse, pages, bouton « ouvrir avec ») ; image Roborazzi de la visionneuse ; doc (`docs/agent/`, page des pièces jointes du site si elle existe).
+
 ## Tours
 
 <!-- « Tour d'essai 1, 2026-11-28, commit testé xxxx : points faits, anomalies ouvertes » ; « Tour de correction 1 : … » -->
