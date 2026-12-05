@@ -158,6 +158,10 @@ interface AppCommands {
  *                               (sous-étape 19), changes `left`, `right`, `color=auto|color|gray|
  *                               bw`, `frame=detect|whole|<8 numbers>`; answers the result and the
  *                               page (its new file, whether its text is to read again)
+ * document pdf-page-delete <id> <entry> <index>
+ *                               "Delete" on the page <index> (from 0) of the imported PDF <entry>
+ *                               (P9 of 21c): that page only, the PDF written again without it;
+ *                               answers the result and the pages left in the PDF
  * data search <text>            the titles of the notes found by the search, in JSON
  * backup password <text>        sets the password of the backups (nothing: none)
  * backup folder <path>          sets the folder of the automatic backups
@@ -847,6 +851,7 @@ class ControlSocket(
                 "document pdf <id> <quality> <file>",
                 "document export <format> <folder> <id>",
                 "document rework <id> <page> <change>…",
+                "document pdf-page-delete <id> <entry> <index>",
                 "data search <text>",
                 "backup password <text>",
                 "backup folder <path>",

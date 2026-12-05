@@ -716,6 +716,11 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
   agent, pas par ce tour). Le Pixel 7 n'a pas servi (l'autre agent s'en sert) : la suppression d'une page de PDF sur le
   téléphone est vérifiée sous Robolectric (`DocumentPdfPageDeleteTest`, pdfbox-android réel) ; `PdfPageRemovalContract` n'a pas
   d'équivalent instrumenté (à relancer en 22 si on le veut).
+- **App réelle** (dossier d'essai neuf `--trial --sample-data --no-sync --no-discovery`, sans fenêtre, `--control`) : « Contrat
+  d'assurance », `document pdf-page-delete … 1` → `DONE`, 2 pages au PDF ; `data search exclusions` → plus rien,
+  `conditions` → le document ; `document pdf … high` → 3 pages (`pdfinfo`), « Exclusions » absent (`pdftotext`) ; deux fois
+  `… 0` → le PDF parti, `document pdf` → 1 page (la page scannée). App arrêtée, dossier effacé, port 47231 libre. La commande
+  manquait à la liste des commandes d'essai (`TRIAL_COMMANDS`) : ajoutée (`ControlSocketTest` vert).
 - Fichiers partagés avec l'autre agent (`DocumentPageViewer.kt`, `documents-scan.md`, `documents.mdx`, `tests-manuels.md`) :
   seules mes parties committées (patchs par morceaux).
 - Documentation : `docs/agent/documents-scan.md` (nouvelle section « Supprimer une page d'un PDF importé », fusion, écrans,
