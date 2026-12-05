@@ -51,7 +51,7 @@ Numéros du troisième passage (avant cette renumérotation).
 - Point 3, partie téléphone : pas encore faite (ci-dessous, point 1).
 
 Ordre : à faire d'une traite, dans l'ordre. Le Pixel 7 et l'app PC sont en anglais : les libellés sont ceux que l'app affiche. Pour
-chaque point : l'action, puis « → » le résultat attendu. **Les points 2 et 3 revoient les corrections du troisième passage** (P12, P13, A27) : leur texte est réécrit par les agents qui corrigent ; le point 1 peut se faire tout de suite.
+chaque point : l'action, puis « → » le résultat attendu. **Les points 2 et 3 revoient les retours du troisième passage** (P13, A27 ; P12, qui venait du réseau : voir le point 3) ; le point 1 peut se faire tout de suite.
 
 ## Avant de commencer
 
@@ -80,8 +80,9 @@ Commandes, à copier dans l'ordre (dans Claude Code avec `!`, ou dans un termina
    → `essai-notes-13/` (`essai13-quittance.jpg`, `essai13-scan.pdf`, `essai13-texte.pdf`), `essai-notes-21/` (`page-paysage.jpg`,
    `rapport-60-pages-scanne.pdf`, `seite-deutsch.jpg`, `Document.pdf`), et à la racine `notes.txt`, `abime.pdf`, `page-paysage.jpg`.
 
-3. Lancer l'app PC d'essai sur un dossier neuf, avec le jeu d'exemple (« Bail de l'appartement », « Contrat d'assurance »,
-   « Carnet de santé de Moka » masqué), dans un terminal à part (la commande rend la main quand on ferme la fenêtre) :
+3. Lancer l'app PC d'essai sur le dossier des passages précédents (`/tmp/notes-essai-manuel`, gardé : jeu d'exemple, documents
+   glissés, appairé au Pixel 7 et à jour ; `--sample-data` n'y fait rien), dans un terminal à part (la commande rend la main
+   quand on ferme la fenêtre) :
 
    ```bash
    ! export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-manuel --trial --sample-data"
@@ -112,9 +113,28 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Les deux appareils
 
-3. **Appairage et synchro** (P12 ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
-   Settings › Synchronisation › Devices › le PC sous « Nearby devices » (« Tap to pair ») ; mêmes codes des deux côtés → « Pair »
-   sur le téléphone puis sur le PC → les deux écrans « Devices » disent appairé, à jour, au bout de quelques secondes.
+3. **Synchro des deux appareils** (P12 ; 21 : 97) : **ne pas refaire l'appairage**. Celui du troisième passage est gardé, et l'agent
+   a fini la première synchro : le PC d'essai et le téléphone sont à jour l'un de l'autre (46 notes de chaque côté). P12 n'était
+   pas un défaut de Notes : la première synchro après l'appairage envoie environ 50 Mo dans chaque sens (jeu d'exemple, PDF de
+   60 pages, documents glissés), et l'**envoi du laptop par le Wi-Fi lâche sous charge** (75 % de `ping` perdus pendant un envoi
+   brut, 50 Mo pas passés en 2 min ; le téléphone vers le laptop : 30 Mo en 1 s). La synchro était coupée toutes les minutes et
+   aurait fini au bout de 8 min ; par le câble, la même prend 16 s. Les petits changements des points 4 à 7 passent en quelques
+   secondes. Lancer l'app PC d'essai (commande 3 de « Avant de commencer »), garder Notes ouverte sur le téléphone, puis :
+   - PC, Settings › Synchronisation › Devices → « Pixel 7 » dit à jour ; téléphone, ⋮ › Settings › Synchronisation › Devices
+     → le PC (« laptop ») dit à jour, en quelques secondes ;
+   - sur le téléphone, une note neuve « Essai synchro » → elle est dans la colonne Notes du PC en quelques secondes ; sur le PC,
+     changer son titre en « Essai synchro PC » → le téléphone le montre aussitôt. La supprimer ensuite.
+
+   Si un écran « Devices » reste sans dire « à jour » plus d'une minute (ou montre un pourcentage de fichier qui ne bouge pas),
+   mesurer l'envoi du laptop pendant ce temps, dans un autre terminal (envoi brut de 20 Mo vers le téléphone ; le téléphone
+   écoute le temps de la mesure) :
+
+   ```bash
+   ! IP=$(adb -s $PIXEL7_SERIAL shell ip -4 -o addr show wlan0 | awk '{print $4}' | cut -d/ -f1); (adb -s $PIXEL7_SERIAL shell 'timeout 40 nc -l -p 47400 > /dev/null' &); sleep 2; (ping -c 30 -i 0.5 $IP | tail -2 &); time (head -c 20000000 /dev/zero | timeout 30 nc -q 2 $IP 47400)
+   ```
+
+   → sur un réseau sain : quelques secondes et moins de 5 % de paquets perdus. Plus de 20 s, ou plus de 20 % perdus : c'est le
+   réseau, le dire dans la réponse (avec les deux chiffres), et refaire le point plus tard ou sur un autre Wi-Fi.
 
 4. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
    documents du téléphone, avec la page 1, le nombre de pages, « PDF » quand il y en a un ; bascule en liste → une ligne par
@@ -238,7 +258,7 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 3. Effacer les dossiers d'essai :
 
    ```bash
-   ! rm -rf /tmp/notes-essai-manuel /tmp/notes-essai-manuel-fichiers
+   ! rm -rf /tmp/notes-essai-manuel /tmp/notes-essai-manuel-fichiers /tmp/notes-essai-manuel-copie-p12
    ```
 
 4. Facultatif (Q15) : les essais de sauvegarde qui remettent Notes à neuf sur le Pixel 7 (il les remet ensuite dans l'état de

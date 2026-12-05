@@ -208,5 +208,17 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   « Appareils » dit où en est le fichier en cours (`SyncProgress.filePercent`), le journal du PC les fichiers lents ou coupés et
   la raison d'un canal perdu, logcat `NotesSync` de même. Un canal sans aucun octet pendant 45 s est fermé puis rouvert, le
   fichier reprend où il s'était arrêté. Détails : `archive/app-linux-synchro/07b-depannage-synchro-lente.md`.
+  - **Voir où une session s'arrête** : `NOTES_SYNC_TRACE=1` à l'app PC, `adb -s <série> shell setprop log.tag.NotesSyncTrace
+    DEBUG` sur le téléphone (logcat `NotesSyncTrace`, remettre `''` ensuite) : type et taille de chaque message, jamais son
+    contenu. Un réseau qui lâche se lit ainsi : le téléphone écrit `> attachment 165` puis `> bytes 262144`, le PC ne lit que
+    `< attachment 165`, puis plus rien des deux côtés pendant 45 s (« The other device stopped answering », « Échange d'un
+    fichier interrompu »). Un défaut du code se verrait aussi par le câble.
+  - **Wi-Fi du laptop, mesure du 2026-12-05** (P12 de `feat/document-scanning`, « la synchro reste bloquée après
+    l'appairage ») : c'est l'**envoi du laptop** qui lâche sous charge. `nc` brut laptop → téléphone : 50 Mo pas passés en
+    120 s, 75 % de `ping` perdus pendant ; téléphone → laptop : 30 Mo en 1 s, 0 % perdus ; au repos 0 % mais 50 à 100 ms. La
+    première synchro d'un appairage (environ 50 Mo de documents dans chaque sens) prend alors 8 min, coupée toutes les minutes ;
+    la même par le câble 16 s (`NOTES_E2E_PORT=47231 scripts/sync-e2e.sh --usb appairage`). Rien à corriger dans l'app.
+  - Récepteur de debug : `sync` attend dans un broadcast ; au-delà d'environ 55 s (`timeout`), Android coupe et affiche
+    « Notes isn't responding » (ANR du broadcast, pas un défaut de l'app). Garder `timeout` sous 50 000.
 - Détails (protocole, choix, limites) : `archive/app-linux-synchro/07-synchro-bidirectionnelle.md` ; modèle commun et fusion :
   `archive/app-linux-synchro/04-shared-modeles-fusion.md`.
