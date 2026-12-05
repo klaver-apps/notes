@@ -277,6 +277,43 @@ fun List<NotePage>.withPageMoved(id: String, index: Int): List<NotePage> {
 }
 
 /**
+ * These pages with the page [index] (from 0) of the imported PDF [from] taken out (P9 of 21c of
+ * `feat/document-scanning`): the entry keeps its identity and its place, and names [pdf] now, the
+ * PDF written again without that page (a file is never changed), of one page less, with [text] as
+ * its text ([PageTextFile.withoutPage], read from [pdf]). The only page of a PDF takes the entry
+ * with it. `null` when the entry is not [from] any more (changed meanwhile: a page taken out, a
+ * text written, removed): nothing is written, the caller starts again from the entry as it is now.
+ */
+fun List<NotePage>.withPdfPageRemoved(
+    from: NotePage,
+    index: Int,
+    pdf: String?,
+    text: PageTextRef?,
+): List<NotePage>? {
+    val page = firstOrNull { it.id == from.id } ?: return null
+    if (page != from || page.kind != NotePageKind.PDF) return null
+    if (index !in 0 until page.pageCount.coerceAtLeast(1)) return null
+    if (page.pageCount <= 1) return withPagesRemoved(listOf(page.id))
+    val original = page.original ?: return null
+    if (pdf == null) return null
+    val shown = page.copy(original = original.copy(localName = pdf), pageCount = page.pageCount - 1)
+    return map { if (it === page) shown.copy(text = text) else it }
+}
+
+/**
+ * This text of a PDF without the text of its page [index] (from 0): the text of the PDF written
+ * again without that page ([withPdfPageRemoved]); the others stay as they were read, in order.
+ */
+fun PageTextFile.withoutPage(index: Int): PageTextFile =
+    copy(pages = pages.filterIndexed { at, _ -> at != index })
+
+/**
+ * Whether pages of this text have none yet: left to the OCR of the phone (`PageTextRef.partial`).
+ */
+val PageTextFile.isPartial: Boolean
+    get() = pages.any { it.origin == PageTextOrigin.NONE }
+
+/**
  * These pages with the processed file and the settings of the image page [id] replaced; `null` if
  * there is no such image page. Its text stays (still searched) and is to read again.
  */

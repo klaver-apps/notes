@@ -1015,28 +1015,44 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         }
     }
 
+    override fun delete(page: NotePage) = confirmDelete(page, 0)
+
+    override fun deletePdfPage(page: NotePage, pdfIndex: Int) = confirmDelete(page, pdfIndex)
+
     /**
-     * Deletes the page, or the whole PDF (an imported PDF is one block, Q5), once confirmed: its
-     * files are deleted with it, unless another page names them.
+     * Deletes the page once confirmed: its files are deleted with it, unless another page names
+     * them. On an imported PDF, its page [pdfIndex] only (P9 of 21c: it deleted the whole PDF),
+     * after the same question as a page scanned: the PDF is written again without it; its only page
+     * takes the PDF with it.
      */
-    override fun delete(page: NotePage) {
-        val message =
-            if (page.kind == NotePageKind.PDF) {
-                getString(
-                    R.string.delete_pdf_question,
-                    page.original?.originalName?.takeIf { it.isNotBlank() }
-                        ?: getString(R.string.document_pdf_badge),
-                )
-            } else getString(R.string.delete_page_question)
+    private fun confirmDelete(page: NotePage, pdfIndex: Int) {
         alertDialogBuilder()
-            .setMessage(message)
-            .setPositiveButton(CommonsR.string.delete) { _, _ -> deletePage(page.id) }
+            .setMessage(R.string.delete_page_question)
+            .setPositiveButton(CommonsR.string.delete) { _, _ ->
+                if (page.kind == NotePageKind.PDF) deletePdfPage(page.id, pdfIndex)
+                else deletePage(page.id)
+            }
             .setCancelButton()
             .show()
     }
 
     /** Deletes the page [pageId] without asking. */
     internal fun deletePage(pageId: String) = changePages { remove(it, listOf(pageId)) }
+
+    /** Deletes the page [index] (from 0) of the imported PDF [pageId] without asking. */
+    private fun deletePdfPage(pageId: String, index: Int) {
+        if (noteModel.id == 0L) return
+        val noteId = noteModel.id
+        lifecycleScope.launch {
+            when (scanner.removePdfPage(noteId, pageId, index)) {
+                ReworkResult.DONE -> showStoredChange()
+                ReworkResult.NO_ORIGINAL -> showToast(R.string.cant_load_file)
+                ReworkResult.FAILED -> showToast(R.string.something_went_wrong)
+                ReworkResult.UNCHANGED,
+                ReworkResult.GONE -> Unit
+            }
+        }
+    }
 
     override fun copy(text: String) {
         copyToClipBoard(text)

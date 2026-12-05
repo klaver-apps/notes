@@ -340,6 +340,9 @@ class DocumentImportTest {
                     runBlocking { gate.await() }
                     return real.pageTexts(file)
                 }
+
+                override fun writeWithoutPage(file: File, index: Int, target: File) =
+                    real.writeWithoutPage(file, index, target)
             }
         val scanner = scanner(reader)
 

@@ -12,9 +12,11 @@ import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.PageTextWrite
 import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.isPartial
 import com.klaver.notes.shared.model.withPageMoved
 import com.klaver.notes.shared.model.withPagesAdded
 import com.klaver.notes.shared.model.withPagesRemoved
+import com.klaver.notes.shared.model.withPdfPageRemoved
 import com.klaver.notes.shared.model.withProcessed
 import com.klaver.notes.shared.model.withText
 import com.klaver.notes.shared.model.withTextStale
@@ -107,6 +109,56 @@ class DocumentPages(
             if (page == null || page.processed != from.processed || page.settings != from.settings)
                 null
             else pages.withProcessed(from.id, processed, settings)
+        }
+
+    /**
+     * Takes the page [index] (from 0) out of the imported PDF [from] (P9 of 21c of
+     * `feat/document-scanning`, as `DocumentPages.removePdfPage` of the computer): the entry names
+     * [pdf] now, the PDF written again without that page and put among the files by the caller,
+     * with [text] as its text (read from [pdf]: `PageTextFile.withoutPage`; `null`: none, to read
+     * again). The only page of a PDF takes the entry with it ([pdf] and [text] unused). Written
+     * **only if the entry is still [from]**, else [PageTextWrite.CHANGED] (a page taken out, a text
+     * written meanwhile, by the synchronisation or the OCR: the caller deletes [pdf] and starts
+     * again from the entry as it is now). The former PDF and its text are deleted; the text is
+     * indexed for the search.
+     */
+    suspend fun removePdfPage(
+        noteId: Long,
+        from: NotePage,
+        index: Int,
+        pdf: String?,
+        text: PageTextFile?,
+    ): PageTextWrite =
+        withContext(Dispatchers.IO) {
+            val content = text?.copy(source = pdf.orEmpty())
+            val file =
+                if (content == null || from.pageCount <= 1) null
+                else {
+                    val name = "${UUID.randomUUID()}.${PageTextFile.EXTENSION}"
+                    val file = File(context.getCurrentFilesDirectory(), name)
+                    try {
+                        val temporary = File(file.parentFile, "$name$TEMPORARY_SUFFIX")
+                        try {
+                            temporary.writeText(content.encode())
+                            temporary.renameAtomicallyTo(file)
+                        } finally {
+                            temporary.delete()
+                        }
+                        file
+                    } catch (e: IOException) {
+                        // The PDF without its text: its pages are left to the OCR
+                        context.log(TAG, "Could not write the text of a PDF", throwable = e)
+                        null
+                    }
+                }
+            val ref = file?.let { PageTextRef(it.name, pdf.orEmpty(), content?.isPartial == true) }
+            val result = change(noteId) { it.withPdfPageRemoved(from, index, pdf, ref) }
+            if (file != null && content != null) {
+                if (result == PageTextWrite.WRITTEN) {
+                    dao.insertPageTexts(PageTexts.rows(file.name, content))
+                } else file.delete()
+            }
+            result
         }
 
     /**

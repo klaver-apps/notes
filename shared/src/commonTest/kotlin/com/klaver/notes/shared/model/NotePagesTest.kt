@@ -119,6 +119,82 @@ class NotePagesTest {
     }
 
     @Test
+    fun aPageOfAPdfIsTakenOutAndTheEntryNamesThePdfWrittenWithoutIt() {
+        // P9 of 21c: "Delete" on a page of an imported PDF takes out that page only
+        val pages = listOf(image(1), pdf, image(2))
+        val text = PageTextRef("contract-11.json", "contract-11.pdf")
+
+        val removed = pages.withPdfPageRemoved(pdf, 3, "contract-11.pdf", text)!!
+
+        val entry = removed[1]
+        assertEquals(pdf.id, entry.id)
+        assertEquals(NotePageKind.PDF, entry.kind)
+        assertEquals(11, entry.pageCount)
+        // The file of the PDF written again; the name shown stays the one imported
+        assertEquals(
+            NoteFile("contract-11.pdf", "contrat-assurance.pdf", "application/pdf"),
+            entry.original,
+        )
+        assertEquals(text, entry.text)
+        assertEquals("contract-11.pdf", entry.fingerprint)
+        assertFalse(entry.needsText)
+        assertSame(pages[0], removed[0])
+        assertSame(pages[2], removed[2])
+        assertEquals(13, Note(pages = removed).pageCount)
+    }
+
+    @Test
+    fun theOnlyPageOfAPdfTakesTheEntryWithIt() {
+        val single = pdf.copy(pageCount = 1)
+        val pages = listOf(image(1), single)
+
+        assertEquals(listOf(image(1)), pages.withPdfPageRemoved(single, 0, null, null))
+        // The last page of a document: a document without pages, still a document
+        assertEquals(emptyList(), listOf(single).withPdfPageRemoved(single, 0, null, null))
+    }
+
+    @Test
+    fun aPageOfAPdfIsOnlyTakenOutOfThePdfItWasAskedFor() {
+        val pages = listOf(pdf)
+        val text = PageTextRef("new.json", "new.pdf")
+        // Changed meanwhile: a page taken out already, a text written, the entry removed
+        val shorter =
+            pdf.copy(original = pdf.original!!.copy(localName = "other.pdf"), pageCount = 11)
+        assertNull(listOf(shorter).withPdfPageRemoved(pdf, 0, "new.pdf", text))
+        val read = pdf.copy(text = PageTextRef("read.json", "contract.pdf"))
+        assertNull(listOf(read).withPdfPageRemoved(pdf, 0, "new.pdf", text))
+        assertNull(emptyList<NotePage>().withPdfPageRemoved(pdf, 0, "new.pdf", text))
+        // Not a page of the PDF, not a PDF, no file written
+        assertNull(pages.withPdfPageRemoved(pdf, 12, "new.pdf", text))
+        assertNull(pages.withPdfPageRemoved(pdf, -1, "new.pdf", text))
+        assertNull(listOf(image(1)).withPdfPageRemoved(image(1), 0, "new.pdf", text))
+        assertNull(pages.withPdfPageRemoved(pdf, 0, null, text))
+    }
+
+    @Test
+    fun theTextOfAPdfLosesThePageTakenOut() {
+        val file =
+            PageTextFile(
+                source = "contract.pdf",
+                engine = PDF_TEXT_ENGINE,
+                pages =
+                    listOf(
+                        PageTextContent("Article 1", PageTextOrigin.PDF),
+                        PageTextContent("", PageTextOrigin.NONE),
+                        PageTextContent("Signed", PageTextOrigin.OCR),
+                    ),
+            )
+
+        val without = file.withoutPage(1)
+
+        assertEquals(listOf("Article 1", "Signed"), without.pages.map { it.text })
+        assertTrue(file.isPartial)
+        assertFalse(without.isPartial)
+        assertEquals(file.engine, without.engine)
+        assertEquals(listOf("Article 1", ""), file.withoutPage(2).pages.map { it.text })
+    }
+
+    @Test
     fun theMarkCanBeSetAndRemovedByHand() {
         val pages = listOf(image(1))
         val id = pages[0].id

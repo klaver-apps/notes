@@ -21,3 +21,12 @@ typealias PDPageDestination =
 typealias PDFTextStripper = com.tom_roush.pdfbox.text.PDFTextStripper
 
 typealias TextPosition = com.tom_roush.pdfbox.text.TextPosition
+
+typealias PDDocumentOutline =
+    com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
+
+typealias PDOutlineItem =
+    com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
+
+typealias PDPageFitDestination =
+    com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination

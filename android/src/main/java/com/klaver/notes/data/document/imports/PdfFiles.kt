@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.klaver.notes.documentpdf.PdfDocumentText
+import com.klaver.notes.documentpdf.PdfPageRemoval
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import java.io.File
 import java.io.IOException
@@ -21,7 +22,7 @@ import java.io.IOException
 class UnreadablePdfException(message: String, cause: Throwable? = null) :
     IOException(message, cause)
 
-/** Reads the number of pages and the text of a PDF. */
+/** Reads the number of pages and the text of a PDF, and writes it again without a page. */
 interface PdfReader {
     /** The number of pages of [file]. Throws [UnreadablePdfException]. */
     fun pageCount(file: File): Int
@@ -32,6 +33,13 @@ interface PdfReader {
      * [UnreadablePdfException].
      */
     fun pageTexts(file: File): List<String>
+
+    /**
+     * Writes [file] without its page [index] (from 0) to [target] (P9 of 21c: "Delete" on a page of
+     * an imported PDF): a new file, [file] is never changed. Never on the main thread. Throws
+     * [UnreadablePdfException], or `IllegalArgumentException` for its only page.
+     */
+    fun writeWithoutPage(file: File, index: Int, target: File)
 }
 
 /** [PdfReader] on pdfbox-android (as FairScan, without the encryption by certificates). */
@@ -60,6 +68,16 @@ class PdfBoxReader(private val context: Context) : PdfReader {
     override fun pageCount(file: File): Int = read { PdfDocumentText.pageCount(file) }
 
     override fun pageTexts(file: File): List<String> = read { PdfDocumentText.pageTexts(file) }
+
+    // The same PDF as the computer writes (PdfPageRemoval, one source for both apps)
+    override fun writeWithoutPage(file: File, index: Int, target: File) {
+        require(index >= 0) { "Page $index" }
+        read {
+            file.inputStream().use { input ->
+                target.outputStream().use { PdfPageRemoval.write(input, index, it) }
+            }
+        }
+    }
 }
 
 /** Draws a page of a PDF. */
