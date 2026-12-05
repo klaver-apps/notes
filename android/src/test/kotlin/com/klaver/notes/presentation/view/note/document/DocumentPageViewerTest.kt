@@ -3,7 +3,9 @@ package com.klaver.notes.presentation.view.note.document
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -20,7 +22,9 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -202,6 +206,8 @@ class DocumentPageViewerTest {
             DocumentPageViewer(pages, texts, page.id, { null }, actions, work)
         }
         val title = context.getString(R.string.recognized_text)
+        // Folded at first (A30): unfolded to see the text
+        touchText(activity, title)
         val before = nodes(activity).written(title).single().boundsInRoot
 
         // The colour changed: the page is processed again
@@ -319,7 +325,13 @@ class DocumentPageViewerTest {
                 )
             }
             assertEquals("no label \"$edit\" under the page", 0, nodes.written(edit).size)
-            assertEquals("the text of the page", 1, nodes.written("Texte de la page").size)
+            // Its text folded at first (A30)
+            assertEquals(
+                "the panel of the text",
+                1,
+                nodes.written(context.getString(R.string.recognized_text)).size,
+            )
+            assertEquals("the text folded", 0, nodes.written("Texte de la page").size)
             val editIcon = nodes.said(edit)
             val shareIcon = nodes.said(share)
             val backIcon = nodes.said(back)
@@ -387,11 +399,10 @@ class DocumentPageViewerTest {
         touchText(activity, context.getString(R.string.page_of, 1, 5))
         assertEquals(listOf(1 to 5), asked)
 
-        // The third page of the document: the second of the PDF
+        // The third page of the document: the second of the PDF, said under its name (A30)
         go(3)
         settle()
-        val range = context.getString(R.string.pdf_pages_range, "contrat.pdf", 2, 4)
-        touchText(activity, range)
+        touchText(activity, context.getString(R.string.page_of, 3, 5))
         assertEquals("the page of the PDF shown", 3 to 5, asked.last())
 
         go(5)
@@ -449,7 +460,7 @@ class DocumentPageViewerTest {
             assertEquals("page 12 drawn", 1, renderer.asked[11])
             scrollTo(0)
 
-            touchText(activity, context.getString(R.string.pdf_pages_range, "contrat.pdf", 1, 12))
+            touchText(activity, context.getString(R.string.page_of, 1, 12))
             go(12)
             settle()
 
@@ -514,7 +525,7 @@ class DocumentPageViewerTest {
             }
             scrollTo(11)
             scrollTo(0)
-            touchText(activity, context.getString(R.string.pdf_pages_range, "contrat.pdf", 1, 12))
+            touchText(activity, context.getString(R.string.page_of, 1, 12))
             images.shown.clear()
             go(12)
             settle()
@@ -609,6 +620,252 @@ class DocumentPageViewerTest {
                 node.config.getOrNull(SemanticsActions.OnClick) != null && node.says()
             } ?: throw AssertionError("nothing to touch says \"$description\"")
         node.config[SemanticsActions.OnClick].action!!.invoke()
+        settle()
+    }
+
+    /** A long text read from a page: more lines than its panel shows. */
+    private val longText = (1..40).joinToString("\n") { "Ligne $it" }
+
+    /**
+     * A30 of 21b (asked by the user: "by default the OCR panel should be folded, whatever the
+     * device"): the panel of the text of a page opened shows its title only; touched, it unfolds
+     * (the text, its languages and date); touched again, it folds. It stays as it was left when
+     * another page is shown.
+     */
+    @Test
+    fun theTextOfAPageOpenedIsFoldedAtFirst() {
+        val second = page.copy(id = "second".padEnd(32, '0'), text = PageTextRef("text-2.json"))
+        val activity = compose {
+            DocumentPageViewer(
+                listOf(page, second),
+                mapOf("text-1.json" to read("Texte de la page"), "text-2.json" to read("Autre")),
+                page.id,
+                { null },
+                actions,
+            )
+        }
+        settle()
+        val title = context.getString(R.string.recognized_text)
+        nodes(activity).let { nodes ->
+            assertEquals("the title of the panel", 1, nodes.written(title).size)
+            assertEquals("its text folded", 0, nodes.written("Texte de la page").size)
+        }
+        touchText(activity, title)
+        assertEquals("its text unfolded", 1, nodes(activity).written("Texte de la page").size)
+        touchText(activity, title)
+        assertEquals("folded again", 0, nodes(activity).written("Texte de la page").size)
+    }
+
+    /**
+     * A30 of 21b (asked by the user: "the scroll only works when the finger is on the text"): the
+     * text of a page, unfolded, scrolls from anywhere in its panel: its title, and beside its short
+     * lines.
+     */
+    @Test
+    fun theWholePanelOfTheTextOfAPageScrollsIt() {
+        val activity = compose {
+            DocumentPageViewer(
+                listOf(page),
+                mapOf("text-1.json" to read(longText)),
+                page.id,
+                { null },
+                actions,
+            )
+        }
+        settle()
+        val title = context.getString(R.string.recognized_text)
+        // Unfolded (A30: folded at first; it was open before)
+        if (nodes(activity).written(longText).isEmpty()) touchText(activity, title)
+        fun scrolled() = textScroll(activity, longText).config[VerticalScrollAxisRange].value()
+        val header = nodes(activity).written(title).single().boundsInWindow
+        // On the title of the panel, upwards
+        drag(activity, header.center.x, header.center.y, header.center.y - 300f)
+        val afterTitle = scrolled()
+        assertTrue("scrolled from its title: $afterTitle", afterTitle > 50f)
+
+        // Beside the short lines of the text, near the end of the screen
+        val width = activity.window.decorView.width.toFloat()
+        val text = textScroll(activity, longText).boundsInWindow
+        drag(activity, width - 40f, text.bottom - 20f, text.bottom - 220f)
+        val beside = scrolled()
+        assertTrue("scrolled beside the text: $afterTitle → $beside", beside > afterTitle + 50f)
+    }
+
+    /**
+     * A30 of 21b, seen on the Pixel 7: the text of an imported PDF unfolded (then folded) changed
+     * the height of its pages' column at each frame of the panel's animation, and its page in view
+     * was drawn again for each one, grey meanwhile (as the keyboard of A29). Its pages are drawn
+     * once.
+     */
+    @Test
+    fun theTextOfAPdfUnfoldedDrawsNoPageAgain() {
+        val file = File.createTempFile("doc", ".pdf").apply { writeText("%PDF-1.4") }
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 3,
+                text = PageTextRef("pdf-text.json"),
+            )
+        val renderer = RedPdfPages()
+        try {
+            val activity = compose {
+                DocumentPageViewer(
+                    listOf(pdf),
+                    mapOf("pdf-text.json" to read(longText)),
+                    pdf.id,
+                    documentPageImages({ null }, { file }, renderer, PdfPageCache(1, 1)),
+                    actions,
+                )
+            }
+            settle()
+            assertEquals("page 1 drawn", 1, renderer.asked[0])
+            val title = context.getString(R.string.recognized_text)
+            touchText(activity, title)
+            // Laid out unfolded (Robolectric: at an input)
+            val header = nodes(activity).written(title).single().boundsInWindow
+            drag(activity, header.center.x, header.center.y, header.center.y - 100f)
+            assertEquals("unfolded", 1, nodes(activity).written(longText).size)
+            touchText(activity, title)
+            val folded = nodes(activity).written(title).single().boundsInWindow
+            drag(activity, folded.center.x, folded.center.y, folded.center.y - 100f)
+            assertEquals("folded", 0, nodes(activity).written(longText).size)
+            assertEquals("page 1 drawn again", 1, renderer.asked[0])
+        } finally {
+            renderer.release()
+            file.delete()
+        }
+    }
+
+    /** What scrolls the text [text] of a page in its panel. */
+    private fun textScroll(activity: ComponentActivity, text: String): SemanticsNode {
+        fun SemanticsNode.holds(): Boolean =
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
+                children.any { it.holds() }
+        return nodes(activity).last { node ->
+            node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null &&
+                node.holds()
+        }
+    }
+
+    /**
+     * A30 of 21b (asked by the user: "a discreet scrollbar on the side of the viewer, as it is not
+     * intuitive now, and the same for the OCR panel"): a thin thumb at the end of the pages of an
+     * imported PDF opened, there before any scroll (it says there is more), and of the text of a
+     * page unfolded.
+     */
+    @Test
+    fun thePagesOfAPdfAndTheTextOfAPageHaveAScrollbar() {
+        val file = File.createTempFile("doc", ".pdf").apply { writeText("%PDF-1.4") }
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 12,
+            )
+        val renderer = RedPdfPages()
+        try {
+            val activity = compose {
+                DocumentPageViewer(
+                    listOf(pdf),
+                    emptyMap(),
+                    pdf.id,
+                    documentPageImages({ null }, { file }, renderer),
+                    actions,
+                )
+            }
+            settle()
+            val pages =
+                nodes(activity)
+                    .first {
+                        it.config.getOrNull(SemanticsActions.ScrollToIndex) != null &&
+                            it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null
+                    }
+                    .boundsInWindow
+            val thumb = activity.window.decorView.scrollbarThumbPixels(pages)
+            assertTrue("a thumb beside the pages of the PDF ($pages): $thumb", thumb > 0)
+        } finally {
+            renderer.release()
+            file.delete()
+        }
+
+        val activity = compose {
+            DocumentPageViewer(
+                listOf(page),
+                mapOf("text-1.json" to read(longText)),
+                page.id,
+                { null },
+                actions,
+            )
+        }
+        settle()
+        val title = context.getString(R.string.recognized_text)
+        touchText(activity, title)
+        // Scrolled a little from its title: Robolectric lays out the panel unfolded (its size
+        // animated) only at an input
+        val header = nodes(activity).written(title).single().boundsInWindow
+        drag(activity, header.center.x, header.center.y, header.center.y - 100f)
+        val text = textScroll(activity, longText).boundsInWindow
+        val thumb = activity.window.decorView.scrollbarThumbPixels(text)
+        assertTrue("a thumb beside the text of the page ($text): $thumb", thumb > 0)
+    }
+
+    /**
+     * A30 of 21b (asked by the user: "with a long name of PDF one sees only 'pa…' instead of 'Page
+     * X of Y'"): on a PDF opened, its name is cut, never the page shown, said under it ("Page 1 of
+     * 2").
+     */
+    @Test
+    fun aLongNameOfAPdfNeverCutsThePageShown() {
+        val name = "Rapport-annuel-de-la-copropriete-des-Tilleuls-2026-version-finale-signee.pdf"
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", name, "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 2,
+            )
+        val activity = compose {
+            DocumentPageViewer(listOf(pdf), emptyMap(), pdf.id, { null }, actions)
+        }
+        settle()
+        fun SemanticsNode.cut(): Boolean {
+            val layouts = mutableListOf<TextLayoutResult>()
+            config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            // Ellipsized, or wider than the place it was given
+            return layouts.single().let {
+                it.isLineEllipsized(0) ||
+                    it.getLineEnd(0, visibleEnd = true) < it.layoutInput.text.length ||
+                    it.multiParagraph.intrinsics.maxIntrinsicWidth > it.size.width + 1
+            }
+        }
+        nodes(activity).let { nodes ->
+            val shown = nodes.written(context.getString(R.string.page_of, 1, 2))
+            assertEquals("\"Page 1 of 2\" in the title", 1, shown.size)
+            assertTrue("\"Page 1 of 2\" whole", !shown.single().cut())
+            assertTrue("the name cut", nodes.written(name).single().cut())
+        }
+    }
+
+    /** A finger put at ([x], [fromY]) in the window, moved to [toY], then lifted. */
+    private fun drag(activity: ComponentActivity, x: Float, fromY: Float, toY: Float) {
+        val view = activity.window.decorView
+        val down = SystemClock.uptimeMillis()
+        var time = down
+        fun send(action: Int, y: Float) {
+            val event = MotionEvent.obtain(down, time, action, x, y, 0)
+            view.dispatchTouchEvent(event)
+            event.recycle()
+            ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
+            time += 16
+        }
+        send(MotionEvent.ACTION_DOWN, fromY)
+        for (step in 1..12) send(MotionEvent.ACTION_MOVE, fromY + (toY - fromY) * step / 12)
+        // Held a moment before lifted: no fling
+        repeat(6) { send(MotionEvent.ACTION_MOVE, toY) }
+        send(MotionEvent.ACTION_UP, toY)
         settle()
     }
 

@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,11 +53,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -129,14 +133,16 @@ interface PageViewerActions {
 }
 
 /**
- * A page of the document opened in large (design M5 D, R1): "Page 2 of 4", "Edit" and "share" in
- * its top bar, the page (zoom with two fingers, the next page by a swipe) and the text read from
- * it, copyable, with its languages and its date. "Edit" ([onEdit], with the page shown) opens the
- * review of the pages on it (design M4 A), where its tools are (left, right, crop, colour, delete):
- * the page opened only shows it (A23 of 21b, asked by the user; in the top bar, left of "share":
- * A25). An imported PDF has "Edit" too: in the review it has only "Delete" (Q5), and its place in
- * the order. Its title touched asks for the number of a page and goes there, inside an imported PDF
- * too ([PageViewerActions.goToPage]; A27 of 21b, asked by the user).
+ * A page of the document opened in large (design M5 D, R1): "Page 2 of 4" (on an imported PDF, its
+ * name and the page shown under it, A30 of 21b), "Edit" and "share" in its top bar, the page (zoom
+ * with two fingers, the next page by a swipe; the pages of a PDF with a discreet scrollbar) and the
+ * text read from it, folded at first (A30), copyable, with its languages and its date. "Edit"
+ * ([onEdit], with the page shown) opens the review of the pages on it (design M4 A), where its
+ * tools are (left, right, crop, colour, delete): the page opened only shows it (A23 of 21b, asked
+ * by the user; in the top bar, left of "share": A25). An imported PDF has "Edit" too: in the review
+ * it has only "Delete" (Q5), and its place in the order. Its title touched asks for the number of a
+ * page and goes there, inside an imported PDF too ([PageViewerActions.goToPage]; A27 of 21b, asked
+ * by the user).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -175,6 +181,9 @@ fun DocumentPageViewer(
     }
     // Swiped to another page: a PDF shown again stays where it was left
     LaunchedEffect(current.id) { if (pdfJump?.pageId != current.id) pdfJump = null }
+    // The text of the pages folded at first, whatever the device (A30 of 21b, asked by the user);
+    // as it was left from a page to the next
+    var textUnfolded by rememberSaveable { mutableStateOf(false) }
     val goToPage = stringResource(R.string.go_to_page)
     Column(
         Modifier.fillMaxSize()
@@ -185,25 +194,33 @@ fun DocumentPageViewer(
     ) {
         TopAppBar(
             title = {
-                Text(
-                    if (current.kind == NotePageKind.PDF) {
-                        stringResource(
-                            R.string.pdf_pages_range,
-                            pdfName(current),
-                            number,
-                            number + current.pageCount.coerceAtLeast(1) - 1,
+                // Touched: "Go to page" (A27 of 21b, asked by the user)
+                val touched =
+                    if (total > 1)
+                        Modifier.clickable(onClickLabel = goToPage) {
+                            actions.goToPage(shownNumber, total, ::goTo)
+                        }
+                    else Modifier
+                if (current.kind == NotePageKind.PDF) {
+                    // Its name cut, never the page shown, said under it (A30 of 21b: a long name
+                    // left "contrat-de-loc… · pa…"), as in the viewer of a PDF attached
+                    Column(touched) {
+                        Text(pdfName(current), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(R.string.page_of, shownNumber, total),
+                            style = ArdoiseTheme.textStyles.caption,
+                            color = colors.inkSecondary,
+                            maxLines = 1,
                         )
-                    } else stringResource(R.string.page_of, number, total),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // Touched: "Go to page" (A27 of 21b, asked by the user)
-                    modifier =
-                        if (total > 1)
-                            Modifier.clickable(onClickLabel = goToPage) {
-                                actions.goToPage(shownNumber, total, ::goTo)
-                            }
-                        else Modifier,
-                )
+                    }
+                } else {
+                    Text(
+                        stringResource(R.string.page_of, number, total),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = touched,
+                    )
+                }
             },
             navigationIcon = {
                 IconButton(onClick = actions::close) {
@@ -250,7 +267,14 @@ fun DocumentPageViewer(
                 pdfJump = pdfJump?.takeIf { it.pageId == shown.id },
             )
         }
-        PageTextPanel(current, texts, busy = work[current.id] != null, actions)
+        PageTextPanel(
+            current,
+            texts,
+            busy = work[current.id] != null,
+            actions,
+            unfolded = textUnfolded,
+            onToggle = { textUnfolded = !textUnfolded },
+        )
     }
 }
 
@@ -275,7 +299,11 @@ internal fun ZoomablePage(
         Modifier.fillMaxSize().padding(ArdoiseTheme.spacing.s4),
         contentAlignment = Alignment.Center,
     ) {
-        val side = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }
+        // Drawn for the place it had first, while its width stays: the text of the page unfolded or
+        // folded under it changes its height at each frame of its animation, and each page in
+        // view was drawn again for each one, grey meanwhile (A30 of 21b, as the keyboard of A29)
+        val density = LocalDensity.current
+        val side = remember(maxWidth) { with(density) { maxOf(maxWidth, maxHeight).roundToPx() } }
         val image = images.image(page)
         val bitmap = if (page.kind == NotePageKind.IMAGE) rememberPageBitmap(image, side) else null
         val zoom = rememberZoomState(maxScale = 5f)
@@ -329,7 +357,11 @@ private fun PdfPagesColumn(
     jump: PdfJump? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val side = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }
+        // Drawn for the place it had first, while its width stays: the text of the page unfolded or
+        // folded under it changes its height at each frame of its animation, and each page in
+        // view was drawn again for each one, grey meanwhile (A30 of 21b, as the keyboard of A29)
+        val density = LocalDensity.current
+        val side = remember(maxWidth) { with(density) { maxOf(maxWidth, maxHeight).roundToPx() } }
         val name = pdfName(page)
         val listState = rememberLazyListState()
         val shown by rememberUpdatedState(onPageShown)
@@ -342,7 +374,8 @@ private fun PdfPagesColumn(
             state = listState,
             contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),
             verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
-            modifier = Modifier.fillMaxSize(),
+            // Says there is more to scroll to (A30 of 21b, asked by the user)
+            modifier = Modifier.fillMaxSize().verticalScrollbar(listState),
         ) {
             items(page.pageCount.coerceAtLeast(1)) { index ->
                 val bitmap = rememberPdfPageBitmap(images, page, index, side)
@@ -577,10 +610,13 @@ private fun panelText(page: NotePage, texts: Map<String, PageTextFile>): PanelTe
 private const val TEXT_WHEEL_LINGER_MS = 400L
 
 /**
- * The panel "Recognized text" of the page (design M5 D): its text, "Copy", languages and date.
- * While the page is worked on and its text read again ([busy]), and until the file of its new text
- * is read, the text shown stays, a little dimmed, a wheel in its title; the new one comes in softly
- * (A18 of 21b: the panel went a moment and the whole screen moved).
+ * The panel "Recognized text" of the page (design M5 D): its title and "Copy"; [unfolded], its
+ * text, languages and date. Folded at first (A30 of 21b, asked by the user), its title touched
+ * unfolds or folds it ([onToggle]). Unfolded, the whole panel scrolls its text, its title too, with
+ * a discreet scrollbar (A30: only the text under the finger scrolled). While the page is worked on
+ * and its text read again ([busy]), and until the file of its new text is read, the text shown
+ * stays, a little dimmed, a wheel in its title; the new one comes in softly (A18 of 21b: the panel
+ * went a moment and the whole screen moved).
  */
 @Composable
 private fun PageTextPanel(
@@ -588,6 +624,8 @@ private fun PageTextPanel(
     texts: Map<String, PageTextFile>,
     busy: Boolean,
     actions: PageViewerActions,
+    unfolded: Boolean,
+    onToggle: () -> Unit,
 ) {
     val current = panelText(page, texts)
     // The text shown last for this page, kept while the next one is on its way
@@ -609,19 +647,26 @@ private fun PageTextPanel(
     val file = shown.file
     val fromPdf = shown.fromPdf
     val colors = ArdoiseTheme.colors
+    val scroll = rememberScrollState()
     Column(
         Modifier.fillMaxWidth()
             .background(colors.surfaceRaised)
             .animateContentSize()
+            // A finger anywhere on the panel scrolls its text (A30 of 21b); on the text itself,
+            // its own scroll takes it first
+            .scrollable(scroll, Orientation.Vertical, enabled = unfolded, reverseDirection = true)
             .navigationBarsPadding()
             .padding(
                 start = ArdoiseTheme.spacing.s4,
                 end = ArdoiseTheme.spacing.s2,
-                bottom = 12.dp,
+                bottom = if (unfolded) 12.dp else 0.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onToggle),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(
                 painterResource(R.drawable.recognized_text),
                 contentDescription = null,
@@ -653,34 +698,58 @@ private fun PageTextPanel(
                     modifier = Modifier.padding(start = ArdoiseTheme.spacing.s1),
                 )
             }
-        }
-        SelectionContainer(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())) {
-            Crossfade(text, label = "page text") { shownText ->
-                Text(
-                    shownText,
-                    style = ArdoiseTheme.textStyles.subtext,
-                    color = colors.inkSecondary,
-                    modifier =
-                        Modifier.padding(end = ArdoiseTheme.spacing.s2).graphicsLayer {
-                            alpha = textAlpha
-                        },
-                )
-            }
-        }
-        val date =
-            if (file.timestamp > 0 && !fromPdf) {
-                stringResource(
-                    R.string.recognized_on,
-                    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(file.timestamp)),
-                )
-            } else null
-        val about = languageNames(file.languages) + listOfNotNull(date)
-        if (about.isNotEmpty()) {
-            Text(
-                about.joinToString(" · ").replaceFirstChar { it.uppercase() },
-                style = ArdoiseTheme.textStyles.caption,
-                color = colors.inkTertiary,
+            val turn by animateFloatAsState(if (unfolded) 180f else 0f, label = "chevron")
+            Icon(
+                painterResource(R.drawable.expand_more),
+                contentDescription = null,
+                tint = colors.inkSecondary,
+                modifier =
+                    Modifier.padding(horizontal = ArdoiseTheme.spacing.s2)
+                        .size(ArdoiseTheme.sizes.iconSmall)
+                        .rotate(turn),
             )
+        }
+        if (unfolded) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .heightIn(max = PAGE_TEXT_MAX_HEIGHT)
+                    .verticalScrollbar(scroll, endInset = 2.dp)
+                    .verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SelectionContainer {
+                    Crossfade(text, label = "page text") { shownText ->
+                        Text(
+                            shownText,
+                            style = ArdoiseTheme.textStyles.subtext,
+                            color = colors.inkSecondary,
+                            modifier =
+                                Modifier.padding(end = ArdoiseTheme.spacing.s3).graphicsLayer {
+                                    alpha = textAlpha
+                                },
+                        )
+                    }
+                }
+                val date =
+                    if (file.timestamp > 0 && !fromPdf) {
+                        stringResource(
+                            R.string.recognized_on,
+                            DateFormat.getDateInstance(DateFormat.MEDIUM)
+                                .format(Date(file.timestamp)),
+                        )
+                    } else null
+                val about = languageNames(file.languages) + listOfNotNull(date)
+                if (about.isNotEmpty()) {
+                    Text(
+                        about.joinToString(" · ").replaceFirstChar { it.uppercase() },
+                        style = ArdoiseTheme.textStyles.caption,
+                        color = colors.inkTertiary,
+                    )
+                }
+            }
         }
     }
 }
+
+/** The most the text of a page unfolded takes of the screen: it scrolls beyond. */
+private val PAGE_TEXT_MAX_HEIGHT = 200.dp

@@ -10,6 +10,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.TorchState
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -38,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.fairscan.imageprocessing.decodeJpegOrPng
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -237,6 +240,70 @@ class DocumentScanInstrumentedTest {
                 documents.pages(id)?.let { pages -> documents.remove(id, pages.map { it.id }) }
                 database.getBaseNoteDao().delete(id)
             }
+        }
+    }
+
+    /**
+     * A31 of 21b (asked by the user): the keyboard open on the text of a document, "Add pages" ›
+     * "Scan" opens the camera without it. The sheet took the keyboard away while it was shown, and
+     * the system gave it back to the text when the sheet went, over the camera. Back in the editor,
+     * it doesn't come back by itself. A real keyboard: on the phone only.
+     */
+    @Test
+    fun theKeyboardIsClosedWhenTheScanOpens() {
+        instrumentation.uiAutomation.grantRuntimePermission(
+            app.packageName,
+            android.Manifest.permission.CAMERA,
+        )
+        val database = NotesDatabase.getDatabase(app).value!!
+        val documents = DocumentPages(app, database)
+        val id = runBlocking {
+            documents.create(
+                createBaseNote(type = Type.DOCUMENT, title = "Essai clavier", body = "Texte")
+            )
+        }
+        val device = UiDevice.getInstance(instrumentation)
+        val intent =
+            Intent(app, EditDocumentActivity::class.java)
+                .putExtra(EditActivity.EXTRA_SELECTED_BASE_NOTE, id)
+        fun EditDocumentActivity.keyboardShown() =
+            ViewCompat.getRootWindowInsets(window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        try {
+            ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
+                val body = By.res(app.packageName, "EnterBody")
+                assertTrue("editor open", device.wait(Until.hasObject(body), 10_000))
+                // The keyboard of the text, as the user opens it
+                device.findObject(body).click()
+                waitUntil("keyboard shown") {
+                    var shown = false
+                    scenario.onActivity { shown = it.keyboardShown() }
+                    shown
+                }
+                scenario.onActivity { it.openAddBottomSheet() }
+                // The row says "Scan" over its summary, in one text
+                val scan = By.textStartsWith(app.getString(R.string.new_document_scan))
+                assertTrue("sheet open", device.wait(Until.hasObject(scan), 10_000))
+                device.findObject(scan).click()
+                waitUntil("camera open") {
+                    var open = false
+                    scenario.onActivity {
+                        open = it.cameraModel.isOpen.value && it.hasWindowFocus()
+                    }
+                    open
+                }
+                // What the system does once the sheet is gone, given the time to do it
+                SystemClock.sleep(2_000)
+                scenario.onActivity { assertFalse("keyboard over the camera", it.keyboardShown()) }
+
+                scenario.onActivity { it.closeCamera() }
+                SystemClock.sleep(1_500)
+                scenario.onActivity {
+                    assertFalse("keyboard back in the editor", it.keyboardShown())
+                }
+            }
+        } finally {
+            runBlocking { database.getBaseNoteDao().delete(id) }
         }
     }
 
