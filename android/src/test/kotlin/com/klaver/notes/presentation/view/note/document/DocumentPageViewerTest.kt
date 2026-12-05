@@ -264,12 +264,13 @@ class DocumentPageViewerTest {
     }
 
     /**
-     * A23 (asked by the user): a page opened shows the page and its text, and "Edit" in the place
-     * of its tools (left, right, crop, colour, delete), which are in the review. "Edit" gives the
-     * page shown, also an imported PDF.
+     * A23 then A25 (asked by the user): a page opened shows the page and its text, without its
+     * tools (left, right, crop, colour, delete), which are in the review; "Edit" is an icon of the
+     * top bar, left of "share" (A25: it was a button under the page, with its label). "Edit" gives
+     * the page shown, also an imported PDF (no "share" there: "Edit" is the last icon of the bar).
      */
     @Test
-    fun aPageOpenedHasEditInThePlaceOfItsTools() {
+    fun aPageOpenedHasEditInItsTopBarLeftOfShare() {
         val pdf =
             NotePage(
                 id = "pdf".padEnd(32, '0'),
@@ -277,6 +278,8 @@ class DocumentPageViewerTest {
                 kind = NotePageKind.PDF,
                 pageCount = 2,
             )
+        // An image of the page there: "share" is shown for it
+        val image = java.io.File.createTempFile("page", ".jpg").apply { deleteOnExit() }
         val edited = mutableListOf<String>()
         var startOn by mutableStateOf(page.id)
         val activity = compose {
@@ -285,13 +288,16 @@ class DocumentPageViewerTest {
                     listOf(page, pdf),
                     mapOf("text-1.json" to read("Texte de la page")),
                     startOn,
-                    { null },
+                    { if (it.id == page.id) image else null },
                     actions,
                     onEdit = { edited += it.id },
                 )
             }
         }
         settle()
+        val edit = context.getString(CommonsR.string.edit)
+        val share = context.getString(CommonsR.string.share)
+        val back = context.getString(CommonsR.string.back)
         val tools =
             listOf(
                 R.string.rotate_left,
@@ -308,26 +314,60 @@ class DocumentPageViewerTest {
                     nodes.written(context.getString(tool)).size,
                 )
             }
+            assertEquals("no label \"$edit\" under the page", 0, nodes.written(edit).size)
             assertEquals("the text of the page", 1, nodes.written("Texte de la page").size)
+            val editIcon = nodes.said(edit)
+            val shareIcon = nodes.said(share)
+            val backIcon = nodes.said(back)
+            assertEquals(
+                "\"$edit\" in the top bar, on the line of \"$share\"",
+                shareIcon.boundsInRoot.center.y,
+                editIcon.boundsInRoot.center.y,
+                1f,
+            )
+            // Just left of it: the next button of the bar (48 dp a button)
+            assertEquals(
+                "\"$edit\" just left of \"$share\"",
+                48f * context.resources.displayMetrics.density,
+                shareIcon.boundsInRoot.center.x - editIcon.boundsInRoot.center.x,
+                1f,
+            )
+            assertEquals(backIcon.boundsInRoot.center.y, editIcon.boundsInRoot.center.y, 1f)
         }
-        clickOn(activity, context.getString(CommonsR.string.edit))
+        clickOnIcon(activity, edit)
         assertEquals(listOf(page.id), edited)
 
         startOn = pdf.id
         settle()
-        clickOn(activity, context.getString(CommonsR.string.edit))
+        nodes(activity).let { nodes ->
+            assertEquals("no \"$share\" for a PDF", 0, nodes.allSaid(share).size)
+            assertEquals(
+                nodes.said(back).boundsInRoot.center.y,
+                nodes.said(edit).boundsInRoot.center.y,
+                1f,
+            )
+        }
+        clickOnIcon(activity, edit)
         assertEquals(listOf(page.id, pdf.id), edited)
     }
 
-    /** Touches the node that can be touched and shows [text]. */
-    private fun clickOn(activity: ComponentActivity, text: String) {
-        fun SemanticsNode.shows(): Boolean =
-            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
-                children.any { it.shows() }
+    private fun List<SemanticsNode>.allSaid(description: String) = filter { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true
+    }
+
+    private fun List<SemanticsNode>.said(description: String) =
+        allSaid(description).singleOrNull()
+            ?: throw AssertionError("one \"$description\": ${allSaid(description).size}")
+
+    /** Touches the node that can be touched and is (or holds) the icon said [description]. */
+    private fun clickOnIcon(activity: ComponentActivity, description: String) {
+        fun SemanticsNode.says(): Boolean =
+            config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) ==
+                true || children.any { it.says() }
         val node =
             nodes(activity).lastOrNull { node ->
-                node.config.getOrNull(SemanticsActions.OnClick) != null && node.shows()
-            } ?: throw AssertionError("nothing to touch shows \"$text\"")
+                node.config.getOrNull(SemanticsActions.OnClick) != null && node.says()
+            } ?: throw AssertionError("nothing to touch says \"$description\"")
         node.config[SemanticsActions.OnClick].action!!.invoke()
         settle()
     }
