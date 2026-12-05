@@ -489,18 +489,25 @@ vérifiée, pas un défaut (raison), question -->
   `documentation/docs/features/documents.mdx` (« Tap a page… **Edit** opens the review on that page »).
 - Pixel 7 débranché pendant le tour : pas de vérification à l'écran (au tour d'essai suivant).
 
-**A24 · point 1 de `tests-manuels.md` (A22 ; 21 : 14) · mineure · ouverte (source : utilisateur, 2026-12-05) : les lignes `ConsumerBase` arrivent aussi à l'ouverture de la caméra**
+**A24 · point 1 de `tests-manuels.md` (A22 ; 21 : 14) · mineure · corrigée (`5ab883c1`) (source : utilisateur, 2026-12-05) : les lignes `ConsumerBase` arrivent aussi à l'ouverture de la caméra**
 - Après `6c6f727c` : plus de `BufferQueueProducer`, mais l'utilisateur voit les trois lignes `E ConsumerBase: [ImageReader-640x480f23m4 / 640x480f1m4 / 4080x3072f21m4-…] abandonLocked: ConsumerBase is abandoned!` « à l'ouverture et fermeture de la caméra » : quatre salves en 13 s (12:14:49.936, 12:14:55.712–.723 sur un autre thread, 12:14:58.232, 12:15:02.558), chaque salve avec trois nouveaux `ImageReader`.
 - À établir : une salve à l'**ouverture** veut dire que CameraX lie la caméra une première fois puis la relie (deux sessions à chaque ouverture : liaison puis reliaison après la mise en page, le choix du ratio, la torche, `ImageAnalysis` ajoutée après…). C'est un défaut de l'app (démarrage plus lent, travail jeté) : le corriger pour que la caméra ne soit liée qu'**une fois** par ouverture (test qui compte les liaisons, rouge d'abord) ; la salve de la fermeture (bogue de libgui d'Android 17, voir A22) reste. Si ce n'est pas une double liaison, le prouver (horodatage des liaisons dans un journal de debug) et le dire au point 1 de `tests-manuels.md` (une salve par fermeture, rien à l'ouverture, ou expliquer).
+- Fait (tour de correction 9). **C'était bien une double liaison**, à chaque ouverture sauf la première du processus. Vu sur le Pixel 7 avec un journal de debug provisoire (`factory`, `effect`, `bind` dans `CameraXScanCamera.Preview`) : à la deuxième ouverture, `effect PreviewView{8fa4cf …}` puis `bind` à 12:42:53.843, de nouveau `effect PreviewView{8fa4cf …}` (la même vue) puis `bind` à 12:42:53.902, deux `addUseCases`, et la salve `ConsumerBase` des trois `ImageReader` de la première liaison à 53.963. Cause : `LaunchedEffect(previewView)` lisait l'état de la vue **dans** l'effet ; la vue est faite pendant la première composition, après que l'effet a été lancé pour « pas de vue » : cet effet la trouvait faite et la liait, puis l'effet relancé pour la vue (clé changée) la reliait. À la première ouverture le fournisseur de CameraX n'était pas prêt : le premier effet, annulé pendant qu'il l'attendait, ne liait pas (d'où une seule salve dans le premier essai de l'utilisateur, puis une par ouverture). Correction : `CameraXScanCamera.BoundPreviewView`, l'effet lie la vue pour laquelle il a été lancé (`val view = previewView; LaunchedEffect(view) { if (view != null) bind(view) }`).
+- Test : `CameraPreviewTest.theCameraIsBoundOnceEachTimeItOpens` (le fournisseur déjà prêt, la caméra ouverte, fermée, rouverte : une liaison par ouverture, une vue par liaison) : rouge avant (`bindings at the opening expected:<1> but was:<2>`), vert après.
+- Pixel 7, après la correction, journal de tout le processus pendant quatre ouvertures et fermetures (×), puis une photo et « Finish · 1 » : **un seul** `addUseCases` par ouverture, **aucune** ligne `E` à l'ouverture, les trois lignes `ConsumerBase` à chaque fermeture seulement (celle de la photo `4080x3072` sur le fil principal, les deux `640x480` de l'analyse quelques dizaines de millisecondes plus tard sur un autre fil : ce sont les « salves sur un autre fil » vues par l'utilisateur), aucune `BufferQueueProducer`. Aperçu à l'écran comme avant.
 
-**A25 · point 2 de `tests-manuels.md` (A23) · mineure · ouverte (source : utilisateur, 2026-12-05) : bouton « Edit » de la page ouverte dans la barre du haut**
+**A25 · point 2 de `tests-manuels.md` (A23) · mineure · corrigée (`3b73622d`) (source : utilisateur, 2026-12-05) : bouton « Edit » de la page ouverte dans la barre du haut**
 - Demande, mot pour mot : « mets le bouton edit à gauche du bouton partager en haut de l'écran ».
 - Attendu : la page ouverte n'a plus de bouton « Edit » sous la page ; une icône crayon (« Edit », description d'accessibilité) dans la barre du haut, juste à gauche de « partager » ; même parcours qu'A23. Images Roborazzi et doc (`documents-scan.md`, `documents.mdx`) à jour.
+- Fait (tour de correction 9) : `DocumentPageViewer` a un crayon (`IconButton`, description « Edit », icône `edit`) dans les actions de sa barre du haut, avant « partager » ; la rangée sous la page est retirée (le texte reconnu vient juste sous la page). Sur un PDF importé (pas de « partager »), le crayon est la dernière icône de la barre. Même parcours qu'A23 (`editPage`, revue, retour).
+- Tests, rouges avant (`no label "Edit" under the page expected:<0> but was:<1>` ; `not to contain ["Left", "Edit"] but found ["Edit"]`), verts après : `DocumentPageViewerTest.aPageOpenedHasEditInItsTopBarLeftOfShare` (pas de libellé « Edit », crayon sur la ligne de « partager » et du retour, un bouton à sa gauche, touché : la page montrée ; idem sur un PDF, sans « partager »), `DocumentReviewTest.editOfAPageOpenedOpensTheReviewOnItThenComesBack` (le crayon par sa description). `DocumentDesignTest.theStageOfAPageOpenedIsTheBackgroundOfTheScreen` mesure le fond sous la page sans le bouton. Images réenregistrées : `DocumentEditorScreenshotTest/06_page_open_*`, `DocumentImportScreenshotTest/02_pdf_opened_*`, `03_pdf_opened_dark`.
 
-**A26 · point 4 de `tests-manuels.md` (P6, partie note) · importante · ouverte (source : utilisateur, 2026-12-05, demande ; réponse : PC **et** Android) : un PDF joint à une note s'ouvre dans l'app par défaut au lieu d'une visionneuse de Notes**
+**A26 · point 4 de `tests-manuels.md` (P6, partie note) · importante · corrigée (`43ccc0f3`, partie Android) (source : utilisateur, 2026-12-05, demande ; réponse : PC **et** Android) : un PDF joint à une note s'ouvre dans l'app par défaut au lieu d'une visionneuse de Notes**
 - Demande, mot pour mot : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ». L'utilisateur a choisi : sur le PC et sur Android.
 - Attendu sur Android : toucher la pastille d'un PDF joint à une note (ou une liste) ouvre une visionneuse de Notes en lecture (pages dessinées comme celles d'un PDF importé dans un document : `PdfRenderer` / code de 13, zoom à deux doigts, défilement, « Page 1 of N »), avec dans sa barre du haut l'ouverture dans une autre app (comportement d'avant) et le partage. Les autres fichiers joints gardent le comportement actuel. La partie PC est P10 de 21c (autre agent). Pastille du PDF : l'icône PDF de l'onglet Documents, si celle d'Android est aussi déformée (à regarder).
 - Tests : Robolectric (toucher la pastille → visionneuse, pages, bouton « ouvrir avec ») ; image Roborazzi de la visionneuse ; doc (`docs/agent/`, page des pièces jointes du site si elle existe).
+- Fait (tour de correction 9, partie Android) : `ViewPdfActivity` (une `LockedActivity`, écran en Compose : `PdfAttachmentViewer`), ouverte par la pastille d'un PDF joint (`EditActivity.setupFiles`, `ViewPdfActivity.shows` : type `application/pdf` ou nom en `.pdf` ; notes et listes, l'éditeur est commun). Barre du haut : retour, le nom du fichier avec « Page 1 of N » dessous (la page la plus visible), « Share » (`SEND`) et « Open with another app » (`VIEW`, le comportement d'avant). Dessous les pages l'une sous l'autre, dessinées par le `PdfPageRenderer` des PDF importés, zoom à deux doigts chacune. Nombre de pages lu par pdfbox hors du fil principal ; PDF illisible : « Can’t load file… » et « Open with another app » reste. Note masquée : `FLAG_SECURE` et déverrouillage (comme `ViewImageActivity`). Pastille d'un PDF : icône `picture_as_pdf` (celle de l'onglet Documents) au lieu de l'icône de texte ; l'icône d'Android n'était pas déformée, elle était seulement générique. Les autres fichiers joints s'ouvrent toujours dans une autre app.
+- Tests : `PdfAttachmentViewerTest` ; `aPdfAttachedToANoteOpensInTheViewerOfNotes` rouge avant (`the PDF opens in the viewer of Notes, not in another app expected:<…ViewPdfActivity> but was:<null>` : le sélecteur d'apps), vert après ; avec lui, pages et « Page 3 of 3 » après défilement, « Share » et « Open with another app », PDF illisible ; images `PdfAttachmentViewerTest/00_viewer_light`, `01_viewer_dark`.
 
 ## Tours
 
@@ -547,6 +554,17 @@ vérifiée, pas un défaut (raison), question -->
   **Pixel 7 débranché pendant tout le tour** : ni `installDebug` ni vérification à l'écran ; le tour d'essai suivant
   vérifie A22 (journal) et A23 (page ouverte, revue, retour) sur le téléphone, avec les points 1 et 2 de `tests-manuels.md`.
   Points 1 et 2 de `tests-manuels.md` réécrits. Dernier commit de code : `6c6f727c`.
+
+- **Tour de correction 9**, 2026-12-05 (`opus` / `high`), sur `a95f3885`, retours du deuxième passage de `tests-manuels.md`
+  (en parallèle de l'agent du PC, P9 à P11 de 21c) : **A24** `corrigée` (`5ab883c1` : la caméra était liée deux fois à
+  chaque ouverture sauf la première, une liaison maintenant ; les lignes `ConsumerBase` ne viennent plus qu'à la fermeture),
+  **A25** `corrigée` (`3b73622d` : crayon « Edit » dans la barre du haut de la page ouverte, à gauche de « partager »),
+  **A26** `corrigée` pour Android (`43ccc0f3` : visionneuse de Notes pour un PDF joint à une note, `ViewPdfActivity`).
+  Tests rouges avant, verts après (voir chaque anomalie). Suite Android `verifyRoborazziDebug :android:ktfmtCheck` : 1 301 tests JVM et images, tout vert, `ktfmtCheck` vert.
+  **Pixel 7 branché** : `installDebug`, vérification à l'écran de chaque correction (journal du processus pour A24, page ouverte
+  d'une page et d'un PDF importé pour A25, pastille, visionneuse, « Share », « Open with another app » pour A26) ; documents et
+  note d'essai supprimés, téléphone remis en état (thème sombre, pas de mode avion). Points 1, 2 et la partie téléphone du
+  point 4 de `tests-manuels.md` réécrits. Dernier commit de code : `43ccc0f3`.
 
 ## Notes du sous-agent
 
@@ -642,6 +660,22 @@ vérifiée, pas un défaut (raison), question -->
 - Commandes : `testDebugUnitTest --tests …` (rouges puis verts), `recordRoborazziDebug` des deux classes, `verifyRoborazziDebug
   :android:ktfmtCheck --continue` (suite complète), `:android:ktfmtFormat` (pas le `ktfmtFormat` global : un autre agent
   modifie `desktop/` en même temps ; ses fichiers ne sont pas dans mes commits). Pas de `./gradlew --stop`.
+
+**Tour de correction 9**
+- Lu : `CLAUDE.md`, `AGENTS.md`, la spec (suivi, reprise du 2026-12-04, règles apprises), ce fichier, `docs/agent/documents-scan.md`,
+  `tests-manuels.md`.
+- A24 : journal de debug provisoire (`Log.d` dans `CameraXScanCamera.Preview`, retiré avant le commit), journal de tout le
+  processus (`logcat -v threadtime --pid`) pendant les ouvertures et fermetures ; la première ouverture d'un processus ne liait
+  qu'une fois (fournisseur de CameraX pas prêt), les suivantes deux fois.
+- A26 : sous Robolectric, dans `ViewPdfActivity` lancée par `ActivityScenario`, les pages ne sont jamais dessinées (le
+  `produceState` de chaque page ne démarre pas après que le nombre de pages a été lu ; sur le Pixel 7 elles le sont) : les
+  images de la visionneuse composent `PdfAttachmentViewer` seul, les autres tests passent par l'activité. Cause non cherchée
+  plus loin (22).
+- Builds : un autre agent lançait `testDebugUnitTest` dans le même dossier `android/build` ; deux lancements en même temps se
+  cassaient (`NoSuchFileException … in-progress-results-generic.bin`). Attente bornée avant chaque build, sur les seuls
+  processus `java … GradleWrapperMain` (`ps -eo args | grep -c "^$HOME/android-studio/jbr/bin/java .*GradleWrapperMain"`) :
+  un `pgrep -f '[j]ava.*GradleWrapperMain'` trouvait aussi le shell de la boucle d'attente de l'autre agent. Pas de
+  `./gradlew --stop`.
 
 ## Questions pour l'utilisateur
 
@@ -740,6 +774,16 @@ Tour de correction 8 (A22, A23, retours des tests manuels) :
   jusqu'à l'arrêt de la caméra. Autre possibilité, plus lourde : garder le `SurfaceView` et fermer la caméra en deux temps
   (arrêter CameraX, attendre l'état `CLOSED`, puis cacher la vue), ce qui retarde la revue d'environ 0,2 s. Les trois lignes
   `ConsumerBase` d'Android 17 restent (rien à faire dans l'app).
+
+Tour de correction 9 (A24 à A26) :
+- A25 : le crayon est aussi sur la page ouverte d'un PDF importé (seul à droite, pas de « partager » pour un PDF) ; sa
+  description d'accessibilité est « Edit » de Commons (« Modifier »).
+- A26 : barre du haut : le nom du fichier sur une ligne et « Page 1 of N » en petit dessous (la page dont on voit le plus) ;
+  « Share » puis « Open with another app » (icône `open_in_new`, libellé de l'écran Export) ; pas de « Save » ni de suppression
+  dans la visionneuse (l'appui long sur la pastille supprime, comme avant). La feuille de partage montre le nom du fichier
+  dans le stockage de Notes (un UUID), pas son nom d'origine : comme pour les autres pièces jointes, avant ce tour. Un PDF
+  que Notes ne lit pas : « Can’t load file… » et « Open with another app » (pas d'ouverture automatique dans une autre app).
+  La pastille d'un PDF a l'icône `picture_as_pdf` des documents (l'icône d'Android n'était pas déformée, mais générique).
 
 ## Ce qui reste à l'utilisateur
 
