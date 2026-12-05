@@ -534,13 +534,20 @@ vérifiée, pas un défaut (raison), question -->
 - Tests, rouges avant, verts après : `theKeyboardOfADialogOverTheViewerDrawsNoPageAgain`, `theKeyboardOfADialogOverAPageOpenedDrawsNoPageAgain` (`page 1 drawn again expected:<1> but was:<5>`), `aPageDrawnBeforeShowsAtOnceWhenGoneToByItsNumber`, `aPageOfAPdfDrawnBeforeShowsAtOnceWhenGoneToByItsNumber` (`page 12 asked again of the system expected:<1> but was:<2>`), `aPageKeptCompressedIsMadeReadyBeforeGoingToIt` (des deux écrans ; rouges sans la préparation de `goTo` : `expected:<(11, true)> but was:<(11, false)>`, et sans `shownPdfPage` dans `rememberPdfPageBitmap`), `PdfPageCacheTest`.
 - Pixel 7 : note « Essai A29 » avec le rapport de 60 pages joint : défilé jusqu'à la page 60 puis revenu en haut (58 rendus en tout : le retour n'a rien redessiné), titre › 45 › « Go » : page 45 nette dès la première capture (clavier encore en train de partir), aucun rendu après le saut ; même essai sur la page ouverte d'un PDF importé de 59 pages : même résultat.
 
-**A30 · point 1 de `tests-manuels.md` · mineure · ouverte (source : utilisateur, 2026-12-05, demandes) : panneau du texte reconnu, défilement et titre**
+**A30 · point 1 de `tests-manuels.md` · mineure · corrigée (`3e2fac60`) (source : utilisateur, 2026-12-05, demandes) : panneau du texte reconnu, défilement et titre**
 - Mot pour mot (visionneuse, page ouverte) : « par défaut il faudrait replier le panel OCR et faire en sorte que le panel entier soit scrollable car actuellement le scroll ne marche que si le doigt est sur le texte ; également avec un nom de PDF long on ne voit que "pa..." au lieu de "page X of Y" ; il faut également mettre une scrollbar discrète sur le côté de la visionneuse car actuellement pas intuitif et pareil pour le panel OCR » ; et « peu importe le device : toujours replier le menu OCR par défaut » (partie PC : P15).
 - Attendu : « Recognized text » replié par défaut partout (page ouverte, visionneuse d'un PDF joint si elle l'a) ; le panneau déplié défile au doigt sur toute sa surface ; barre de défilement discrète (fine, qui s'efface) sur les pages et sur le panneau ; dans le titre, « Page X of N » ne se coupe jamais (le nom du PDF se coupe, lui, avec « … »).
+- **Fait (tour de correction 12)** : page ouverte d'un document (`DocumentPageViewer`) : (1) le panneau « Recognized text » / « Text of the PDF » est **replié à l'ouverture** : titre, « Copy » et un chevron ; toucher le titre le déplie ou le replie, état gardé d'une page à l'autre ; (2) déplié, le texte (200 dp au plus, puis il défile) défile au doigt **depuis tout le panneau**, titre et place à côté des lignes courtes compris (`scrollable` sur le panneau, même `ScrollState` que le texte) ; (3) **barres de défilement discrètes** (`Scrollbars.kt`, `verticalScrollbar`) : pouce fin de 4 dp, `ink-2` à 30 % au repos, 70 % pendant le défilement et 0,8 s après ; sur les pages d'un PDF importé (page ouverte et revue), sur la visionneuse d'un PDF joint et sur le texte déplié ; (4) sur un PDF importé, le titre de la page ouverte est **son nom (coupé avec « … ») et « Page X of N » dessous**, la page du document la plus visible, comme la visionneuse d'un PDF joint (avant : « nom · pages 1 to 2 » sur une ligne, coupé en « nom… » sans la page) ; (5) vu sur le Pixel 7 pendant le tour : déplier le panneau changeait la hauteur des pages à chaque image de son animation et la page d'un PDF était redessinée, grise un moment (comme A29) : les pages sont dessinées pour la place qu'elles avaient d'abord, tant que la largeur ne change pas. La visionneuse d'un PDF joint n'a pas de panneau de texte : rien à replier ; son « Page X of N » était déjà sur sa propre ligne.
+- Tests, rouges avant (sur le code d'avant : `its text folded expected:<0> but was:<1>`, `scrolled from its title: 0.0`, `a thumb beside the pages of the PDF`, `"Page 1 of 2" in the title expected:<1> but was:<0>`, `a thumb beside the pages` pour la visionneuse ; `page 1 drawn again expected:<1> but was:<3>` avant (5)), verts après : `DocumentPageViewerTest.theTextOfAPageOpenedIsFoldedAtFirst`, `theWholePanelOfTheTextOfAPageScrollsIt`, `thePagesOfAPdfAndTheTextOfAPageHaveAScrollbar`, `aLongNameOfAPdfNeverCutsThePageShown`, `theTextOfAPdfUnfoldedDrawsNoPageAgain`, `PdfAttachmentViewerTest.theViewerHasAScrollbar`. Chaque partie retirée seule fait échouer son test : sans le `scrollable` du panneau (`scrolled from its title: 0.0`), sans la barre du texte (`a thumb beside the text of the page … 0`), sans celle des pages du PDF (`a thumb beside the pages of the PDF … 0`). La même place gardée pour une page image n'a pas de test qui échoue sans elle (le décodage de l'image est trop rapide sous Robolectric) : vérifiée à l'écran (pas de clignement en dépliant). Tests adaptés : titre d'un PDF touché par « Page X of N » (A27, A29), texte déplié avant d'être lu (A18, A23). Images : `DocumentEditorScreenshotTest/06_page_open_*` (panneau replié), `13_page_text_unfolded_light`, `14_page_text_unfolded_dark` (nouvelles : PDF ouvert, texte déplié et ses barres), `DocumentImportScreenshotTest/02_pdf_opened_light`, `03_pdf_opened_dark`, `PdfAttachmentViewerTest/00` à `03`.
+- Pixel 7 : document fait d'un PDF au nom long (partagé à « Notes document ») : titre « Essai-A30-document-au-nom-tres… » et « Page 1 of 5 » dessous, barre fine à droite des pages ; panneau replié, déplié d'un toucher (la page reste dessinée), défilé en glissant sur son titre puis à droite des lignes, pouce plus visible pendant le défilement ; page image : déplier ne fait pas clignoter la page ; visionneuse d'un PDF joint de 60 pages au nom long : barre fine à droite.
 
-**A31 · point 2 de `tests-manuels.md` · mineure · ouverte (source : utilisateur, 2026-12-05) : le clavier reste ouvert en entrant dans le scan**
+**A31 · point 2 de `tests-manuels.md` · mineure · corrigée (`3e2fac60`) (source : utilisateur, 2026-12-05) : le clavier reste ouvert en entrant dans le scan**
 - Demande : « entrer dans le mode scan doit faire disparaître le clavier s'il était affiché ».
 - Attendu : ouvrir la caméra (« Add pages » › « Scan », ou « New document » › « Scan ») ferme le clavier ; au retour dans l'éditeur, il ne revient pas tout seul.
+- **Cause (tour de correction 12)** : `openCamera` cachait déjà le clavier (A3 de 21b), mais au moment de « Scan » la feuille « Add pages » avait le focus de la fenêtre : le clavier était le sien et l'ordre de le cacher, donné pour la fenêtre de l'éditeur, restait sans effet ; quand la feuille partait, le système rendait le clavier au texte resté focalisé, par-dessus la caméra (qu'il poussait vers le haut). « New document » › « Scan » n'avait pas le défaut (pas de clavier ouvert).
+- **Correction** : un écran posé sur l'éditeur (caméra, revue, page ouverte, recadrage : `hideKeyboardUnder`) ôte aussi le focus du champ de texte ; au retour dans l'éditeur, rien ne rouvre le clavier.
+- Test sur le Pixel 7 (un vrai clavier ; Robolectric cache le clavier quelle que soit la fenêtre), rouge avant (`keyboard over the camera`), vert après, trois fois : `DocumentScanInstrumentedTest#theKeyboardIsClosedWhenTheScanOpens` (texte touché, clavier ouvert, « Add pages » › « Scan », caméra ouverte : pas de clavier 2 s après ; caméra fermée : pas de clavier), lancé par `am instrument` (sans effacer les données de l'app ; il supprime son document).
+- Pixel 7 : clavier ouvert dans le texte d'un document › « Add pages » › « Scan » : caméra sans clavier (`mInputShown=false`) ; caméra fermée : éditeur sans clavier.
 
 ## Tours
 
@@ -617,6 +624,18 @@ vérifiée, pas un défaut (raison), question -->
   **Pixel 7** : `installDebug`, vérification à l'écran et dans `logcat` du processus (voir A28, A29) ; documents, note et
   fichiers d'essai du tour supprimés, téléphone laissé sur la liste des notes (thème sombre, réseau inchangés). Points 1
   et 2 de `tests-manuels.md` inchangés (toujours vrais). Dernier commit de code : `52cbb50f`.
+
+- **Tour de correction 12**, 2026-12-05/06 (`opus` / `high`), sur `3bf7c7ac`, demandes du cinquième passage de
+  `tests-manuels.md`, en parallèle de l'agent du PC (P14, P15 de 21c) : **A30** `corrigée` (`3e2fac60` : texte reconnu
+  replié à l'ouverture, qui défile depuis tout son panneau, barres de défilement discrètes sur les pages d'un PDF, la
+  visionneuse d'un PDF joint et le texte, titre d'un PDF importé « nom… » et « Page X of N » dessous, pages plus
+  redessinées quand le panneau se déplie), **A31** `corrigée` (`3e2fac60` : le texte perd le focus quand un écran se
+  pose sur l'éditeur ; test sur le Pixel 7 avec le vrai clavier). Tests rouges avant, verts après (voir chaque
+  anomalie). Suite Android `verifyRoborazziDebug :android:ktfmtCheck` : 1 326 tests JVM et images, tout vert.
+  **Pixel 7** : `installDebug`, vérification à l'écran de chaque correction (voir A30, A31), test instrumenté d'A31
+  par `am instrument` ; documents, note et fichiers d'essai du tour supprimés, téléphone laissé sur l'accueil (thème
+  sombre, réseau, animations inchangés). Points 1 et 2 de `tests-manuels.md` inchangés (toujours vrais). Dernier
+  commit de code : `3e2fac60`.
 
 ## Notes du sous-agent
 
@@ -835,6 +854,19 @@ Tour de correction 8 (A22, A23, retours des tests manuels) :
   jusqu'à l'arrêt de la caméra. Autre possibilité, plus lourde : garder le `SurfaceView` et fermer la caméra en deux temps
   (arrêter CameraX, attendre l'état `CLOSED`, puis cacher la vue), ce qui retarde la revue d'environ 0,2 s. Les trois lignes
   `ConsumerBase` d'Android 17 restent (rien à faire dans l'app).
+
+Tour de correction 12 (A30, A31) :
+- A30 : la barre de défilement ne s'efface pas tout à fait : elle reste visible au repos, très discrète (30 %), et
+  s'avive pendant le défilement ; une barre qui disparaissait n'aurait rien dit avant un premier geste (la demande :
+  « pas intuitif »). Elle ne se tient pas (pas de défilement rapide en la tirant). Pouce de 4 dp, 32 dp au moins
+  (60 pages : petit pouce). Texte déplié limité à 200 dp de haut (140 dp avant pour le texte seul). Le titre d'un PDF
+  importé ne dit plus « pages 2 to 4 » (la place du PDF dans le document) mais la page montrée, comme la visionneuse ;
+  la bande de l'éditeur garde « nom · pages 2 to 4 ». « Copy » reste dans le titre du panneau replié. Le repli est
+  gardé d'une page à l'autre et à la rotation, pas d'une ouverture à l'autre. La barre est dans Notes
+  (`Scrollbars.kt`), pas dans Commons : Commons n'a pas de barre en Compose, et ses sources Ardoise sont suivies par
+  `checkArdoiseSources` du PC (une barre commune aux apps irait dans Commons, à voir en 22).
+- A31 : le focus est ôté du texte pour tous les écrans posés sur l'éditeur (caméra, revue, page ouverte, recadrage),
+  pas seulement la caméra : le curseur n'est plus dans le texte au retour (un toucher le remet).
 
 Tour de correction 11 (A28, A29) :
 - A28 : les deux documents d'essai au faux PDF du Pixel 7 (« Bail essai 09 », « Export essai 15 ») sont refaits avec un vrai
