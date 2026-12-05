@@ -117,36 +117,45 @@ BufferQueue has been abandoned` (ni `cancelBuffer`). L'aperçu a changé de type
 
 ## PC (app d'essai de la commande 3)
 
-3. **Glisser depuis Dolphin** (P6 ; 21 : 68) : un document ouvert (par exemple « Bail de l'appartement »), glisser depuis Dolphin les
-   trois fichiers de `/tmp/notes-essai-manuel-fichiers/essai-notes-21/` (`page-paysage.jpg`, `seite-deutsch.jpg`,
-   `rapport-60-pages-scanne.pdf`) au-dessus de la fenêtre →
-   - deux zones en pointillés : « New document » sur la colonne et « Add to “Bail de l'appartement” » sur l'onglet ;
-   - la zone sous le pointeur passe en couleur (accent), l'autre reste atténuée, et change quand on passe de l'une à l'autre ;
-   - le pointeur est celui de la **copie** (avec un « + »), **plus de rond rouge barré**, sur les deux zones ;
-   - si un badge « 3 files » suit le pointeur, il est collé à lui, juste en bas à droite, partout dans la fenêtre (à gauche comme à
-     droite ; sans badge : prévu, le bureau ne donne alors la liste qu'au dépôt).
+3. **Supprimer une page d'un PDF importé** (P9, demande ; 21 : 95) : documents › « Contrat d'assurance » (un PDF de 3 pages,
+   puis une page scannée) › crayon « Edit pages » › dans la bande, la **page 2** du groupe « PDF » › la corbeille de la barre (ou
+   Suppr) →
+   - la question est « Delete this page? », comme pour une page scannée (plus « Delete the PDF and its 3 pages? ») ;
+   - « Delete » → **seule la page 2 part** : la bande montre « PDF » avec 2 pages, puis la page scannée ; « 3 pages » sous le
+     titre ; la page choisie est celle qui a pris sa place. En lecture (« Done »), les pages 1 et 3 du PDF d'avant (« Conditions
+     generales… », puis la page sans texte), puis la page scannée.
+   - Recherche « exclusions » (le texte de la page retirée) → plus rien ; « conditions » → le document.
+   - ⋮ › « Export as PDF… » → un PDF de 3 pages (`pdfinfo` : `Pages: 3`).
+   - Supprimer les deux pages qui restent du PDF → le groupe « PDF » disparaît, la page scannée reste.
+   - Un document fait d'un PDF seul (glisser `essai13-texte.pdf` de `essai-notes-13/` sur la colonne Documents), supprimer
+     toutes ses pages → l'état « No pages » avec « Import… », sans crayon, et il reste dans **Documents** (pas une note vide).
 
-   Sortir de la fenêtre sans lâcher → les zones disparaissent. Revenir et lâcher sur l'onglet → « 62 pages added to “Bail de
-   l'appartement” » (le PDF compte ses 60 pages), les pages apparaissent à la fin ; **les trois fichiers sont toujours dans
-   Dolphin** (copiés, jamais déplacés, même si Dolphin proposait de les déplacer). Refaire en lâchant sur la colonne → un nouveau
-   document s'ouvre dans un onglet ; défiler vite dans ses 60 pages → rien ne bloque.
+   Sur le téléphone, après la synchro (point 6) ou sur un document à lui : ouvrir un document qui a un PDF importé (sinon « Add
+   pages » › « PDF file » › `essai13-scan.pdf` de `Download/essai-notes-13/`), toucher son bloc › le crayon → la revue sur le
+   PDF : la pastille dit « 1 / N » ; faire défiler les pages du PDF vers le haut → la pastille suit la page la plus visible
+   (« 2 / N »…) ; « Delete » → « Delete this page? » → **seule cette page part** (N – 1 pages, le nom du PDF garde ses pages
+   « 1 to … » moins une) ; sur la dernière page du PDF, « Delete » retire le PDF. Si le PC est appairé : le même document y a
+   aussitôt le PDF d'une page de moins.
 
-4. **Fichier déposé sur une note** (P6 ; 21 : 69) : écran Notes, ouvrir une note du jeu d'exemple (par exemple « Réunion d'équipe »),
-   y glisser `page-paysage.jpg` depuis Dolphin → pas de zone « New document » ; la note se couvre de « Drop to attach to the note »,
-   pointeur de la copie (pas de rond barré), qui le reste en bougeant au-dessus de la note ; lâcher → l'image s'ajoute en haut de
-   la note. Refaire avec `notes.txt` (racine de `/tmp/notes-essai-manuel-fichiers/`) → une pastille « notes.txt » sous le titre.
-   Les fichiers restent dans Dolphin.
+4. **PDF joint à une note** (P10, A26, demandes) : écran Notes › « Bivouac : matériel » (jeu d'exemple) → sous le titre, la
+   pastille « reservation.pdf » a **l'icône des documents** (une feuille, à ses proportions, plus l'icône étirée) ; « materiel.txt »
+   garde la sienne.
+   - Clic sur « reservation.pdf » → **la visionneuse de Notes**, sur la note (plus Okular) : la flèche de retour, « reservation.pdf »,
+     « Page 1 of 1 », puis deux icônes : « Open with the default app » et « Save as… » ; dessous la page (« Reservation de test »),
+     le zoom « − 100 % + » en bas à droite (un clic sur la valeur la remet à la largeur).
+   - « Open with the default app » → Okular (comme avant) ; « Save as… » → le dialogue d'enregistrement ; Échap (ou la flèche) →
+     retour à la note.
+   - Clic droit sur la pastille → « Open », « Open with the default app », « Save as… », « Delete ».
+   - Un PDF de plusieurs pages : glisser `rapport-60-pages-scanne.pdf` sur la note, clic sur sa pastille → « Page 1 of 60 », qui
+     suit la page la plus visible quand on fait défiler ; molette et zoom fluides.
+   - « materiel.txt » → toujours l'éditeur de texte du bureau.
 
-5. **Barre d'onglets qui défile** (P7 ; 21 : 84) : ouvrir une dizaine de notes et de documents (ou rétrécir la fenêtre sous 900 px)
-   → les onglets dépassent ; l'onglet ouvert en dernier est en vue, et **un fondu** au bord gauche de la barre montre qu'il y a des
-   onglets cachés de ce côté. Au-dessus de la barre :
-   - la **molette** de la souris la fait défiler (vers le haut : vers les premiers onglets) ;
-   - sur le **pavé tactile**, le glissement à deux doigts **de côté** la fait défiler (c'était ce qui ne marchait pas : il arrive à
-     l'app par XWayland comme des boutons, plus comme une molette), et le glissement vers le haut ou le bas aussi ;
-   - au tout début de la barre, plus de fondu à gauche mais un fondu à droite ; à la fin, l'inverse ; les onglets restent
-     cliquables sous le fondu ;
-   - Ctrl+Tab (ou Ctrl+Pg.Suiv) → l'onglet suivant vient en vue ; un clic dans la colonne sur une note dont l'onglet est caché
-     → son onglet vient en vue.
+5. **Couleur de la note dans les onglets** (P11, demande) : ouvrir « Réunion d'équipe » (bleu), « Courses de la semaine » (vert),
+   « Lectures » (sans couleur), dans cet ordre → l'onglet affiché a la couleur de sa note, comme avant ; les onglets **inactifs**
+   d'une note de couleur gardent cette couleur, **plus foncée** (vert un peu plus sombre pour « Courses de la semaine », bleu pour
+   « Réunion d'équipe ») ; « Lectures » inactif reste gris. Le titre des onglets reste lisible. Au survol, un onglet inactif de
+   couleur s'éclaircit à moitié vers la couleur de sa note. Refaire en thème sombre (Settings › Appearance › Theme › Dark) → la
+   couleur sombre de la note, plus foncée encore, titre clair lisible.
 
 ## Les deux appareils
 

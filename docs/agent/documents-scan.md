@@ -32,7 +32,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 16 Langues | Android : réglage « Langues de reconnaissance du texte » (section Documents) et son écran (M7 A) : « Dans l'app » (français, anglais, jamais supprimées), « Téléchargées » (taille, ⋮ › Supprimer), « À télécharger » (118 langues de `tessdata_fast`, taille, téléchargement avec barre et « Annuler », échec et « Réessayer » sur la ligne et en bas, M11). Téléchargement seulement au toucher, en HTTPS, URL fixe au commit épinglé, SHA-256 vérifié ; seule sortie de l'app hors du réseau local. Toutes les langues présentes servent à l'OCR. |
 | 17 PC : colonne et import | PC : entrée « Documents » du menu (après Listes, avec son compte, Ctrl+3), colonne « Documents » et son bouton « Importer… » (sélecteur de fichiers du système, Ctrl+N), carte A en grille (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris) et lignes C en liste, documents mêlés aux notes ailleurs (Q6), recherche par le texte des pages, onglet Documents des notes masquées ; import d'images (gardées telles quelles, traitées par `processCapture` sur l'image entière, texte à lire par le téléphone) et de PDF (gardés à l'octet, texte extrait, pages sans texte laissées au téléphone) ; glisser-déposer à deux zones (« Nouveau document » sur la colonne, « Ajouter à « titre » » sur l'onglet d'un document). |
 | 18 PC : visionneuse et export | PC : un document s'ouvre dans un onglet, toujours en mode lecture (P2 L) : pages l'une sous l'autre comme dans un lecteur de PDF (pages de PDF importé dessinées par PDFBox), zoom « − 100 % + » (clic sur la valeur : ajuster à la largeur), bouton « Modifier les pages » (icône qui s'étend au survol et au focus), panneau de la note à droite (dates et pages, titre, étiquettes, texte modifiable, « Texte reconnu des pages » replié, copiable) ; mode édition (P2 É, crayon sur l'onglet) : bande des pages groupée PDF / Scannées, page en grand, texte en deux onglets, « Ajouter des pages… », « Terminé » ; menu ⋮ : « Exporter en PDF… » (Ctrl+E, dialogue de la qualité en segments avec la taille mesurée), « Enregistrer les pages en JPEG… », « Ouvrir avec l'app par défaut » (Ctrl+Maj+O, PDF dans `PrivateTemp` puis `xdg-open`), archiver, masquer, corbeille ; section « Documents » des paramètres (qualité par défaut, clé d'Android ; « Demander la qualité à chaque export ») ; PDF du document à côté de ses exports TXT, Markdown, HTML, JSON (D29). Le retravail des pages vient en 19. |
-| 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; un PDF importé ne se supprime qu'entier), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
+| 19 PC : retravail | PC : outils de la page dans le mode édition (P2 É : pivoter à gauche et à droite, « Retravailler la page… », couleur Auto / Couleur / Gris / N&B, supprimer, confirmé ; sur un PDF importé, la page seule depuis P9 de 21c : PDF réécrit sans elle), menu du clic droit de la bande (dont « Placer en premier »), ordre par glisser dans la bande (Alt+↑ / ↓) ; « Retravailler la page » dans l'onglet (P3 A) : photo d'origine sur fond sombre, cadre à poignées (coins et milieux des bords, comme le téléphone), loupe près du pointeur, flèches au pixel, « Détecter » (OpenCV classique, sans modèle, D10), « Image entière », rotation, couleur avec un aperçu de chacune, résultat. Page refaite depuis sa photo par le même code que le téléphone (`scan-core/src/crop/`), son texte gardé et « à refaire » (D25). Même page que le Pixel 7 sur les photos de référence (écart moyen de 0,013 sur 255). |
 | 20 Crédits | Crédits de FairScan et licences dans `README.md` et `CONTRIBUTORS.md`, page Documents du site (`documentation/docs/features/documents.mdx`) et pages de l'app Linux à jour ; en-têtes de FairScan vérifiés. Écrans de licences : voir 20b. |
 | 20b Crédits et licences | Écran « Crédits et licences » dans les réglages des deux apps (Android : `CreditsActivity` de Commons ; PC : `CreditsSettingsSection`), contenu tiré d'une seule source, `Credits` de `:shared`, et textes de `shared/credits/` ; tableau « Components » de `CONTRIBUTORS.md` écrit par `CreditsTest` ; chaque module Maven des deux apps couvert (`CreditsModulesTest`). Voir « Crédits et licences ». |
 
@@ -244,6 +244,10 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   --tests '*PageReworkStateTest*' --tests '*DocumentPageToolsTest*' --tests '*DocumentViewerScreenTest*'
 # Gestes des documents dans la fenêtre (21c) : touches, molette, survol, clic droit, glisser, poignées, copier
 ./gradlew :desktop:test --tests '*DocumentGesturesTest*'
+# Une page retirée d'un PDF importé (P9 de 21c) : PDF réécrit, entrée, fusion ; PC ; Android
+./gradlew :shared:jvmTest --tests '*NotePagesTest*' --tests '*PagesMergeTest*'
+./gradlew :desktop:test --tests '*PdfPageRemovalTest*' --tests '*DocumentPageToolsTest*'
+./gradlew testDebugUnitTest --tests '*PdfPageRemovalTest*' --tests '*DocumentPdfPageDeleteTest*'
 ./gradlew testDebugUnitTest --tests 'com.klaver.notes.documentcrop.*' --tests '*document.crop.*'   # les mêmes, sur Android
 ./gradlew :desktop:recordRoborazziJvm --tests '*DocumentViewerScreenshotTest*'   # DocumentViewer_rework_*, _edit_tools_*…
 NOTES_RECORD_FIXTURES=1 ./gradlew :scan-core:test --tests '*PageReworkFixturesTest*'   # pages de référence, après un changement
@@ -276,8 +280,9 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class com.klaver.notes.scan.Page
 
 `pages` est dans l'ordre du document. Une entrée est **une page image** (photo scannée ou image importée) ou **un PDF importé
 entier** : le PDF est une seule entrée de `pageCount` pages, donc un bloc indivisible par construction (Q5) : on le déplace en
-entier, rien ne se glisse entre ses pages, la fusion ne peut pas le couper. Le nombre de pages d'un document est la somme des
-`pageCount` (`Note.pageCount`), **jamais `pages.size`**.
+entier, rien ne se glisse entre ses pages, la fusion ne peut pas le couper. On peut en retirer une page (P9 de 21c) : le PDF
+est réécrit sans elle, sous un nouveau nom (voir « Supprimer une page d'un PDF importé »). Le nombre de pages d'un document est
+la somme des `pageCount` (`Note.pageCount`), **jamais `pages.size`**.
 
 | Champ        | Page image (`kind = IMAGE`)                                                                 | PDF importé (`kind = PDF`)                                  |
 | ------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -390,6 +395,38 @@ sous condition, `needsText`, `pageCount`), les mêmes des deux côtés. Chaque a
   comprises ; il n'écrase donc jamais un texte écrit entre-temps.
 - La date de modification suit la règle des notes : ajouter, retirer, déplacer ou retravailler une page est une modification ;
   écrire le texte reconnu n'en est pas une (c'est le téléphone qui lit, pas l'utilisateur qui change).
+
+### Supprimer une page d'un PDF importé (P9 de 21c)
+
+Demandé par l'utilisateur (« Supprimer » sur une page d'un PDF supprimait tout le PDF, après « Supprimer le PDF et ses N
+pages ? », et laissait un document sans page) : **les deux apps ne retirent que cette page**.
+
+- **Le PDF est réécrit sans elle**, sous un nouveau nom (un fichier ne change jamais) : `PdfPageRemoval.write`
+  (`scan-core/src/pdfbox/`, une source pour les deux apps, sur pdfbox-android et Apache PDFBox ; le même PDF des deux côtés).
+  Les autres pages restent telles quelles (texte, liens, polices) ; le dictionnaire de la page retirée est vidé une fois
+  hors de l'arbre des pages, pour qu'un signet, un lien ou la structure d'un PDF balisé qui la nomment encore n'emportent pas
+  son contenu dans le fichier (`PdfPageRemovalContract.whatOnlyThePageTakenOutHeldIsNotInTheFile`). Un PDF protégé par un mot
+  de passe du propriétaire est écrit en clair, comme son export. La dernière page d'un PDF n'est jamais « retirée » : elle
+  emporte l'entrée.
+- **L'entrée garde son identité et sa place** (`withPdfPageRemoved` de `:shared`) : `original` nomme le nouveau fichier (même
+  `originalName`), `pageCount` baisse de un, le texte est celui d'avant sans cette page (`PageTextFile.withoutPage`, écrit
+  sous un nouveau nom, `source` = nouveau fichier, `partial` recalculé par `isPartial`) ; si le texte d'avant n'est pas là, il
+  est repris du nouveau PDF (`PdfDocumentText`, comme à l'import). L'ancien PDF et son texte sont supprimés, l'index de la
+  recherche suit. Écrit **seulement si l'entrée est encore celle lue** (`PageTextWrite.CHANGED` sinon : une page retirée, un
+  texte écrit entre-temps par la synchro ou l'OCR ; l'appelant supprime son fichier et recommence, trois fois au plus).
+- **Où** : PC `DocumentReworks.removePdfPage` → `DocumentPages.removePdfPage` ; Android `DocumentScanner.removePdfPage`
+  (dit « en traitement » pendant ce temps : l'OCR ne lit pas l'entrée) → `DocumentPages.removePdfPage`, le PDF écrit par
+  `PdfReader.writeWithoutPage`. Essai : `document pdf-page-delete <id> <entrée> <index>` (`--control`).
+- **Écrans** : la même question qu'une page scannée (« Supprimer cette page ? ») ; PC : la page choisie dans la bande
+  (`ViewerPage.pdfIndex`) ; Android : dans la revue, la page du PDF la plus visible de la colonne (`mostVisibleItem`), dont le
+  numéro est sur la pastille « N / total » (`ScanReview`, `PageViewerActions.deletePdfPage`). Un document dont on a retiré
+  toutes les pages reste un document : état « Aucune page » (P7 sur le PC, M9 sur Android).
+- **Synchro et sauvegardes** : rien de neuf, c'est un changement de l'entrée comme un autre (nouveau fichier par empreinte,
+  ancien supprimé quand plus rien ne le nomme). Fusion : voir « Fusion des pages » (ce qui est fait d'un PDF ne change
+  jamais d'un seul côté : la version changée en dernier tranche).
+- Tests : `PdfPageRemovalTest` (les deux apps, contrat commun), `NotePagesTest` et `PagesMergeTest` (`:shared`, dont le test à
+  changements au hasard), `DocumentPageToolsTest.aPageOfAPdfIsDeletedAlone…`, `aDocumentLeftWithoutPagesIs…` (PC),
+  `DocumentPdfPageDeleteTest` (Android, revue réelle sous Robolectric).
 
 ### États intermédiaires
 
@@ -519,8 +556,9 @@ export JAVA_HOME=~/android-studio/jbr
   change l'ordre (R2, `reorderable`) : l'ordre est écrit au lâcher (`DocumentPages.move`) ; au début du glisser,
   `requestDisallowInterceptTouchEvent` empêche la vue qui défile de prendre le geste.
 - **PDF importé (M9)** : une entrée, un bloc (Q5) : une seule place dans la bande (icône PDF et étiquette « PDF », la page n'est
-  sa première page dessinée depuis 13), son nom au-dessus de la bande (« contrat.pdf · pages 3 à 14 »). Le supprimer supprime le PDF entier
-  (confirmé). Ses outils de retravail sont grisés.
+  sa première page dessinée depuis 13), son nom au-dessus de la bande (« contrat.pdf · pages 3 à 14 »). « Supprimer » de la
+  revue retire la page du PDF montrée (confirmé, P9 de 21c : voir « Supprimer une page d'un PDF importé »). Ses outils de
+  retravail sont grisés.
 - **Indicateurs (M10 B)** : sous la page, « N · texte à refaire » (texte lu sur une autre image de la page : `needsText` avec
   un texte, D25), « N · traitement… » et « N · lecture du texte » (roue) : ces deux-là viennent de
   `EditDocumentActivity.pageWork`, calculé à partir de `DocumentScanner.processing` (10) et de
@@ -1466,6 +1504,9 @@ fait, de la même façon sur les deux appareils). Les entrées sont nommées par
 | deux fichiers faits des mêmes réglages                | une seule page (les deux appareils ont fini le même traitement)                                  |
 | texte écrit d'un côté                                 | pris                                                                                             |
 | texte écrit des deux côtés                            | celui lu sur l'image que la page montre maintenant, entier plutôt que partiel ; sinon celui de la version changée en dernier |
+| page retirée d'un PDF d'un côté (P9 de 21c, nouveau fichier) | prise, avec son texte ; un texte lu de l'autre côté sur le PDF d'avant est jeté (la page reste « à refaire » si besoin) |
+| pages retirées d'un même PDF des deux côtés          | le PDF de la version changée en dernier (les deux fichiers ne se fusionnent pas sans en écrire un troisième) : la page retirée de l'autre côté revient, jamais une perte |
+| PDF supprimé d'un côté, une de ses pages retirée de l'autre | supprimé |
 | pas de base (réappairage après trois mois, copie ancienne) | les pages des deux côtés ; une page dont l'image diffère garde les deux images               |
 
 - **Rien ne se perd** : un original n'est jamais retiré tant que sa page reste, et aucune image retravaillée n'est
@@ -1888,8 +1929,8 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
 - **Ordre** : glisser une page dans la bande (une ligne en accent montre où elle va), ou Alt+↑ / ↓ ; un PDF importé se déplace
   entier et rien ne va entre ses pages (Q5 : déposée avant une page d'un PDF autre que la première, elle va après le PDF). La page
   choisie suit sa page (sélection par clé, `DocumentViewerState.selected`).
-- **Supprimer** : toujours demandé (« Supprimer cette page ? », « Supprimer le PDF et ses N pages ? » pour un PDF importé, qui
-  part entier) ; fichiers supprimés par `DocumentPages.remove` comme sur Android.
+- **Supprimer** : toujours demandé (« Supprimer cette page ? », aussi pour une page d'un PDF importé, qui part seule depuis P9
+  de 21c : voir « Supprimer une page d'un PDF importé ») ; fichiers supprimés par `DocumentPages.remove` comme sur Android.
 - **Touches** : Ctrl+Maj+← / → hors du titre et du texte ; Entrée et Suppr seulement quand l'onglet lui-même ou la bande a le
   focus (un clic sur une page de la bande l'y met) : un bouton focalisé garde Entrée.
 - Une page en cours de traitement montre une roue sur sa vignette et sur la page en grand (`DocumentReworks.working`). « Page
@@ -1995,7 +2036,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai-19 --control "d
 - `PageReworkStateTest` (PC, 7) : ouverture (photo, cadre, couleur, aperçus), rotation et aperçus tournés, « Détecter » et
   « Image entière », flèches au pixel (coin, bord), couleur et résultat, photo absente, place de la loupe.
 - `DocumentPageToolsTest` (PC, 7) : rotation et couleur (texte gardé), retravail annulé puis appliqué (cadre, rotation, N&B),
-  « Appliquer » sans changement, suppression demandée puis faite (PDF entier, rien d'autre sur une page de PDF), ordre (placer
+  « Appliquer » sans changement, suppression demandée puis faite (une page de PDF seule, P9 ; rien d'autre sur une page de
+  PDF), ordre (placer
   en premier, dépôt dans la bande, Alt+↓, la page choisie suit), corbeille, photo absente dite.
 - `DocumentViewerScreenTest.theToolsOfThePageAndTheReworkInTheTab` (hors écran) : « Pivoter à droite », Ctrl+Maj+←, Entrée dans
   la bande, Échap, l'outil de recadrage, « Détecter », N&B, « Appliquer », Suppr puis « Supprimer ».

@@ -41,7 +41,7 @@ The window opens at 1280 × 680 pixels. When it is narrower than about 1070 pixe
 
 Opening a note from a card, a link or a notification opens it in a **tab** above the editor, and the other open notes stay in their tabs. A note is open in one tab at most: opening it again shows its tab. A new note is created in a new tab.
 
-- Click a tab to show it; the **×** of the tab, a middle click on it, or Ctrl+W closes it. In a narrow window where the list of notes is in front of the editor, Ctrl+W does nothing, since the tab is not on screen.
+- Click a tab to show it; the **×** of the tab, a middle click on it, or Ctrl+W closes it. The tab of a note of a color keeps that color, darker when it is not the tab shown. In a narrow window where the list of notes is in front of the editor, Ctrl+W does nothing, since the tab is not on screen.
 - Ctrl+Tab and Ctrl+Page Down show the next tab, Ctrl+Shift+Tab and Ctrl+Page Up the previous one, going round. These shortcuts work on the screens that list notes, not in the settings.
 - A note is saved when you leave its tab, so that nothing waits to be saved in a tab you do not see. Closing the window, or quitting Notes with Ctrl+Q, saves all the tabs. Notes does not reopen the tabs the next time it starts.
 - A note changed on the phone while it is open in a tab you are not looking at is updated in its tab, and what you typed there is kept. A note you move to the bin yourself on the computer (**Delete** in the menu **⋮** of the editor, or from the selection of the cards) closes its tab, saved; one the phone moves to the bin stays open, read only.
@@ -97,7 +97,7 @@ With the mouse, drag an item by its handle (shown when the pointer is over it). 
 The **Attach…** button of the editor adds images, files and audio recordings. You can also drop files from your file manager onto the editor.
 
 - Images are shown above the title; a click opens them full size.
-- Files are listed under the title; a click opens them with the application of your desktop.
+- Files are listed under the title; a click opens them with the application of your desktop. A PDF opens in the viewer of Notes, over the note: its pages one under the other, the zoom, **Page 1 of 3**, **Open with the default app** and **Save as…** at the top; Escape or the arrow closes it. A right click on a PDF offers **Open with the default app** too.
 - Audio recordings are listed at the end of the note, each in a box with a waveform icon, its date and length, and a play button; a click on it opens the player, which plays at once. They use the format of the phone (AAC in an `.m4a` file), so that each device plays the recordings of the other one. Recording and playing need `ffmpeg`, which the package installs.
 - An attachment that is still on its way from your phone shows **Waiting for the synchronisation**, then appears.
 
