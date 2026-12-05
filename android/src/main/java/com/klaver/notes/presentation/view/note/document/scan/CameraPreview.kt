@@ -141,32 +141,26 @@ object CameraXScanCamera : ScanCamera {
             }
         }
 
-        var previewView: PreviewView? by remember { mutableStateOf(null) }
-        AndroidView(
-            modifier = modifier,
-            factory = {
-                scanPreviewView(it).apply {
-                    captureController.previewView = this
-                    previewView = this
-                }
+        BoundPreviewView(
+            modifier,
+            create = { context ->
+                scanPreviewView(context).also { captureController.previewView = it }
+            },
+            bind = { view ->
+                val provider = withContext(Dispatchers.IO) { cameraProviderFuture.get() }
+                runCatching {
+                        bindCameraUseCases(
+                            lifecycleOwner,
+                            provider,
+                            analysisExecutor,
+                            view,
+                            { proxy -> analyze(proxy, onFrame) },
+                            captureController,
+                        )
+                    }
+                    .onFailure(onError)
             },
         )
-
-        LaunchedEffect(previewView) {
-            val view = previewView ?: return@LaunchedEffect
-            val provider = withContext(Dispatchers.IO) { cameraProviderFuture.get() }
-            runCatching {
-                    bindCameraUseCases(
-                        lifecycleOwner,
-                        provider,
-                        analysisExecutor,
-                        view,
-                        { proxy -> analyze(proxy, onFrame) },
-                        captureController,
-                    )
-                }
-                .onFailure(onError)
-        }
     }
 
     /**
@@ -182,6 +176,29 @@ object CameraXScanCamera : ScanCamera {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FIT_CENTER
         }
+
+    /**
+     * The view of the preview made by [create], and the camera bound to it by [bind] once it is
+     * made: once each time the camera opens (A24 of 21b). The effect binds the view it was started
+     * for, never the one made since: the view is made by the first composition, after the effect
+     * started for no view; reading the state there bound it, then the effect started again for the
+     * view bound it again (the first binding thrown away at once, its three readers of CameraX
+     * closed: "ConsumerBase is abandoned!" in the journal of Android 17).
+     */
+    @Composable
+    internal fun BoundPreviewView(
+        modifier: Modifier,
+        create: (Context) -> PreviewView,
+        bind: suspend (PreviewView) -> Unit,
+    ) {
+        var previewView: PreviewView? by remember { mutableStateOf(null) }
+        AndroidView(
+            modifier = modifier,
+            factory = { create(it).also { view -> previewView = view } },
+        )
+        val view = previewView
+        LaunchedEffect(view) { if (view != null) bind(view) }
+    }
 
     private fun analyze(
         imageProxy: ImageProxy,
