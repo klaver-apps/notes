@@ -109,7 +109,28 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## PC et téléphone
 
-2. **Aller à une page en tapant son numéro** (P13, A27, demande) : texte écrit par les agents qui corrigent.
+2. **Aller à une page en tapant son numéro** (P13, A27, demande ; 21c, 21b) :
+   - **PC, lecteur d'un document** : Documents › « Contrat d'assurance » (4 pages) → en bas à droite du lecteur, « Page 1 of 4 »
+     à gauche du zoom ; le survoler → bulle « Go to page (Ctrl+G) » ; cliquer dessus → un petit champ encadré « Page [1] of 4 »,
+     le 1 sélectionné ; taper `3`, Entrée → les pages défilent jusqu'à la page 3, « Page 3 of 4 ». Des lettres ne s'écrivent
+     pas, ni plus d'un chiffre ici. Ctrl+G → le champ s'ouvre ; `9`, Entrée → la page 4 (la dernière) ; Ctrl+G, `2`, Échap → le
+     champ se ferme, rien ne bouge ; Ctrl+G puis un clic sur la page → le champ se ferme aussi.
+   - **PC, mode édition** : « Edit pages » (le crayon en bas à gauche) → « Page 1 of 4 » à gauche du zoom, sous la grande page ;
+     Ctrl+G, `3`, Entrée → la page 3 est choisie dans la bande (entourée) et montrée en grand, « Page 3 of 4 ». « Done ».
+   - **PC, PDF joint à une note** : une note (par exemple « Bivouac : matériel ») › « Attach… » › « Attach file » ›
+     `rapport-60-pages-scanne.pdf` (de `/tmp/notes-essai-manuel-fichiers/essai-notes-21/`) ; un clic sur sa pastille → la
+     visionneuse, « Page 1 of 60 » en haut à droite ; clic dessus, `45`, Entrée → la page 45, « Page 45 of 60 » ; Ctrl+G, Échap
+     → le champ se ferme et **la visionneuse reste** ; Échap encore → la visionneuse se ferme.
+   - **Téléphone, PDF joint à une note** : une note › « + » de la barre du bas › « Attach file » › `rapport-60-pages-scanne.pdf`
+     de `Download/essai-notes-21/` ; toucher sa pastille → la visionneuse, le nom et « Page 1 of 60 » en haut ; toucher ce titre
+     → dialogue « Go to page », « Page 1 of 60 » au-dessus du champ, le 1 sélectionné, clavier des chiffres ; taper `70`, « Go »
+     → « Enter a number from 1 to 60 » en rouge sous le champ, le dialogue reste ; `45`, « Go » (ou la touche de validation du
+     clavier) → le dialogue se ferme, la page 45 en haut, « Page 45 of 60 » ; toucher le titre, « Cancel » → rien ne bouge.
+   - **Téléphone, page ouverte d'un document** : un document qui a des pages scannées et un PDF importé (celui du point 1, sinon
+     « Add pages » › « PDF file » › `essai13-scan.pdf`) ; toucher une page scannée → « Page 1 of N » en haut ; toucher ce titre →
+     « Go to page » ; le numéro d'une page du PDF (par exemple la 2e page du PDF), « Go » → la page ouverte passe au PDF, titre
+     « essai13-scan.pdf · pages … », et sa colonne a défilé jusqu'à cette page ; toucher le titre → le dialogue dit « Page X of
+     N » avec X la page du PDF montrée ; le numéro de la dernière page, « Go » → elle est montrée, « Page N of N ».
 
 ## Les deux appareils
 
