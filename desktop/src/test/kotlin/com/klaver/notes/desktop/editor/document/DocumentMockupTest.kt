@@ -182,28 +182,38 @@ class DocumentMockupTest {
             assertRedWithWhite(tag)
         }
 
-    // --- MP7: the number of each page, in the page, while reading ---
+    // --- MP7, then P14 of 21c: no number drawn on the pages ---
 
+    /**
+     * P14 of 21c (asked by the user: "don't put the number of the page on the page, it is already
+     * shown"): the pages of the reader and the page in big of the edition mode have no number drawn
+     * on them; "Page X of N" next to the zoom says it.
+     */
     @Test
-    fun eachPageShowsItsNumberAtItsBottom() =
-        open(lease) {
-            for (number in 1..1) {
-                val page = onNodeWithTag(DOCUMENT_PAGE_TAG + number).getBoundsInRoot()
-                val label =
-                    onNode(
-                            hasText(number.toString()) and
-                                hasAnyAncestor(hasTestTag(DOCUMENT_PAGE_TAG + number)),
-                            useUnmergedTree = true,
-                        )
-                        .getBoundsInRoot()
-                assertNear("page $number centred", page.centerX, label.centerX)
-                assertTrue(
-                    "page $number: $label not at the bottom of $page",
-                    label.top > page.top + (page.bottom - page.top) * 0.8f &&
-                        label.bottom <= page.bottom,
-                )
-            }
+    fun noNumberIsDrawnOnThePages() =
+        open(insurance) { viewer ->
+            assertNoNumberOnThePages(viewer)
+            edit(viewer)
+            assertNoNumberOnThePages(viewer)
         }
+
+    private fun ComposeUiTest.assertNoNumberOnThePages(viewer: DocumentViewerState) {
+        for (page in viewer.pages) {
+            val shown = onAllNodesWithTag(DOCUMENT_PAGE_TAG + page.number).fetchSemanticsNodes()
+            if (shown.isEmpty()) continue
+            val numbers =
+                onAllNodes(
+                        hasText(page.number.toString()) and
+                            hasAnyAncestor(hasTestTag(DOCUMENT_PAGE_TAG + page.number)),
+                        useUnmergedTree = true,
+                    )
+                    .fetchSemanticsNodes()
+            assertTrue(
+                "page ${page.number} (${viewer.shownMode}) shows its number",
+                numbers.isEmpty(),
+            )
+        }
+    }
 
     // --- MP8: "Recognized text of the pages" at the foot of the panel ---
 

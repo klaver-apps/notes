@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -183,6 +184,29 @@ class EditorPdfViewerTest {
         field.performKeyInput { pressKey(key) }
         waitForIdle()
     }
+
+    /**
+     * P14 of 21c (asked by the user: "don't put the number of the page on the page, it is already
+     * shown in the header"): the pages of the viewer have no number drawn on them.
+     */
+    @Test
+    fun noNumberIsDrawnOnThePages() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            openCamp()
+            onNodeWithTag(EDITOR_FILE_TAG + "reservation.pdf").performClick()
+            awaitTag(PDF_VIEWER_TAG)
+            awaitText("Page 1 sur 1")
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithContentDescription("Page 1").fetchSemanticsNodes().isNotEmpty()
+            }
+            val numbers =
+                onAllNodes(
+                        hasText("1") and hasAnyAncestor(hasTestTag(DOCUMENT_PAGE_TAG + 1)),
+                        useUnmergedTree = true,
+                    )
+                    .fetchSemanticsNodes()
+            assertTrue("the page shows its number", numbers.isEmpty())
+        }
 
     @Test
     fun theChipOfAPdfHasTheIconOfTheDocuments() {

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -96,7 +97,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.toSize
@@ -267,6 +267,7 @@ const val DOCUMENT_WORKING_TAG = "document-working-"
 const val DOCUMENT_THUMB_PAGE_TAG = "document-thumb-page-"
 const val DOCUMENT_PDF_TAG_TAG = "document-pdf-tag"
 const val DOCUMENT_TEXT_FOLD_TAG = "document-text-fold"
+const val DOCUMENT_PANEL_EDGE_TAG = "document-panel-edge"
 
 /**
  * The tab of a document (sous-étape 18 of `feat/document-scanning`, design P2, P5, P6, P7): always
@@ -1289,24 +1290,58 @@ private fun ReadBody(
         EmptyBody(fields, line, editable, onImport, modifier)
         return
     }
-    Row(modifier = modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.weight(1f).fillMaxHeight().background(colors.surfaceHigh)) {
-            Reader(viewer, images)
-            if (viewer.canEdit) {
-                EditPagesButton(
-                    onClick = viewer::startEditing,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(ArdoiseDimens.space3),
-                )
+    // The width kept (dragged before, any tab), else the one of the design; the one being dragged
+    val kept by viewer.panelWidth.collectAsState(viewer.currentPanelWidth)
+    var dragged by remember { mutableStateOf<Dp?>(null) }
+    var dragging by remember { mutableStateOf(false) }
+    // The width dragged stays until the settings give it back (no step back to the old one)
+    LaunchedEffect(kept) { if (!dragging) dragged = null }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // Between its bounds, the reader keeping its own (P15 of 21c)
+        val widest = (maxWidth - READER_MIN_WIDTH).coerceIn(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH)
+        val width =
+            (dragged ?: kept.takeIf { it > 0 }?.dp ?: panelWidth).coerceIn(PANEL_MIN_WIDTH, widest)
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().background(colors.surfaceHigh)) {
+                Reader(viewer, images)
+                if (viewer.canEdit) {
+                    EditPagesButton(
+                        onClick = viewer::startEditing,
+                        modifier =
+                            Modifier.align(Alignment.BottomStart).padding(ArdoiseDimens.space3),
+                    )
+                }
             }
+            Box(modifier = Modifier.width(ArdoiseDimens.lineWidth).fillMaxHeight().background(line))
+            NotePanel(
+                viewer = viewer,
+                fields = fields,
+                width = width,
+                background = background,
+                line = line,
+                onCopy = onCopy,
+            )
         }
-        Box(modifier = Modifier.width(ArdoiseDimens.lineWidth).fillMaxHeight().background(line))
-        NotePanel(
-            viewer = viewer,
-            fields = fields,
-            width = panelWidth,
-            background = background,
-            line = line,
-            onCopy = onCopy,
+        // Over the line, a little over the reader and more over the panel (its scroll bar is on
+        // its other side)
+        PanelEdge(
+            width = width,
+            onResize = {
+                dragging = true
+                dragged = it.coerceIn(PANEL_MIN_WIDTH, widest)
+            },
+            onResizeEnd = {
+                dragging = false
+                val chosen = dragged?.value?.roundToInt()
+                if (chosen == null || chosen == kept) dragged = null
+                else viewer.keepPanelWidth(chosen)
+            },
+            onReset = {
+                dragged = null
+                viewer.resetPanelWidth()
+            },
+            modifier =
+                Modifier.offset(x = maxWidth - width - ArdoiseDimens.lineWidth - EDGE_OVER_READER),
         )
     }
 }
@@ -1346,8 +1381,10 @@ private fun EmptyBody(
 }
 
 /**
- * The pages one under the other, as in a reader of PDF: as wide as the reader at first (fit), or at
- * the zoom chosen (100 %: the size of an A4 page in points), scrolled both ways when wider.
+ * The pages one under the other, as in a reader of PDF: as wide as the reader at first, but never
+ * wider than an A4 page at 100 % (P15 of 21c), the whole width after a click on the value of the
+ * zoom, or at the zoom chosen (100 %: the size of an A4 page in points), scrolled both ways when
+ * wider.
  */
 @Composable
 internal fun Reader(
@@ -1356,9 +1393,9 @@ internal fun Reader(
     pageNumber: Boolean = true,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().testTag(DOCUMENT_READER_TAG)) {
-        val fit = (maxWidth - READER_PADDING * 2).coerceAtLeast(MIN_PAGE_WIDTH)
-        val fitPercent = percentOf(fit)
-        val shown = viewer.zoom ?: fitPercent
+        val fit =
+            viewer.unzoomedWidth((maxWidth - READER_PADDING * 2).coerceAtLeast(MIN_PAGE_WIDTH))
+        val shown = viewer.zoom ?: percentOf(fit)
         val pageWidth = viewer.zoom?.let { widthAt(it) } ?: fit
         val horizontal = rememberScrollState()
         val contentWidth = max(maxWidth, pageWidth + READER_PADDING * 2)
@@ -1381,7 +1418,6 @@ internal fun Reader(
                     images,
                     pageWidth,
                     Modifier.testTag(DOCUMENT_PAGE_TAG + page.number),
-                    showNumber = true,
                 )
             }
         }
@@ -1402,8 +1438,8 @@ internal fun Reader(
 
 /**
  * A page drawn [width] wide, its height from its own size (A4 until it is drawn), a sheet of paper
- * with square corners (`.pg` of the maquette, 21d MP14). [showNumber]: its number at its bottom, as
- * the reader of the maquette shows it (`.pn`, 21d MP7).
+ * with square corners (`.pg` of the maquette, 21d MP14). No number is drawn on it (P14 of 21c,
+ * asked by the user: "Page X of N" next to the zoom says it).
  */
 @Composable
 private fun PageImage(
@@ -1412,7 +1448,6 @@ private fun PageImage(
     width: Dp,
     modifier: Modifier = Modifier,
     height: Dp? = null,
-    showNumber: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val px = with(LocalDensity.current) { width.roundToPx() }
@@ -1447,25 +1482,13 @@ private fun PageImage(
                 )
             null -> Unit
         }
-        if (showNumber) {
-            // Grey on the paper, whatever the theme, its size after the page's
-            Text(
-                text = page.number.toString(),
-                style =
-                    ArdoiseTheme.textStyles.label.copy(
-                        fontSize = with(LocalDensity.current) { (width * NUMBER_SIZE).toSp() },
-                        lineHeight = TextUnit.Unspecified,
-                    ),
-                color = ardoisePalette(dark = false).inkTertiary,
-                maxLines = 1,
-                modifier =
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = width * NUMBER_GAP),
-            )
-        }
     }
 }
 
-/** "− 100 % +" (`.zoom`): a click on the value fits the pages to the width again. */
+/**
+ * "− 100 % +" (`.zoom`): a click on the value gives the pages the whole width (the whole page in
+ * the scene of the edition mode), wider than an A4 page if there is room (P15 of 21c).
+ */
 @Composable
 private fun ZoomControl(
     shown: Int,
@@ -2265,7 +2288,8 @@ private fun Stage(
         val ratio = loaded?.let { it.height / it.width } ?: DocumentPageImages.A4_RATIO
         val roomWidth = (maxWidth - READER_PADDING * 2).coerceAtLeast(MIN_PAGE_WIDTH)
         val roomHeight = (maxHeight - READER_PADDING * 2).coerceAtLeast(MIN_PAGE_WIDTH)
-        val fit = minOf(roomWidth, roomHeight / ratio)
+        // The whole page in the scene, no bigger than an A4 page at first (P15 of 21c)
+        val fit = viewer.unzoomedWidth(minOf(roomWidth, roomHeight / ratio))
         val shown = viewer.zoom ?: percentOf(fit)
         val width = viewer.zoom?.let { widthAt(it) } ?: fit
         val horizontal = rememberScrollState()
@@ -2435,6 +2459,11 @@ private const val LINE_ALPHA = 0.14f
 private val NARROW_PANE = 760.dp
 private val PANEL_WIDTH = 340.dp
 private val PANEL_WIDTH_NARROW = 320.dp
+
+/** The bounds of the panel dragged by its edge, and what the reader keeps of the tab (P15). */
+private val PANEL_MIN_WIDTH = 260.dp
+private val PANEL_MAX_WIDTH = 640.dp
+private val READER_MIN_WIDTH = 280.dp
 private val PANEL_PADDING = 18.dp
 private val READER_PADDING = 18.dp
 private val READER_BOTTOM_PADDING = 64.dp
@@ -2444,8 +2473,6 @@ private val PAGE_ELEVATION = 2.dp
 /**
  * The number of a page in the reader (`.pg .pn`): its size and its gap to the bottom, of the width.
  */
-private const val NUMBER_SIZE = 0.07f
-private const val NUMBER_GAP = 0.03f
 private val FLOAT_ELEVATION = 3.dp
 private val ZOOM_INSET = 2.dp
 /** The buttons of the zoom (`.zoom .dib`, 28 px): the zoom 32 high (21d, MP12). */

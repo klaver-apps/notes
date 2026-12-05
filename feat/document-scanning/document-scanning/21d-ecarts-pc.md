@@ -110,6 +110,8 @@ Classés par gravité décroissante (visible, puis discret).
 - **Correction** : le numéro en bas de chaque page du lecteur, centré, gris sur le papier (`inkTertiary` du thème clair), à 7 % de
   la largeur de la page (`.pg .pn`). Test : `DocumentMockupTest.eachPageShowsItsNumberAtItsBottom`.
 - **Vérifié** (tour d'essai 2 de 21c, 2026-12-04) : `DocumentViewer_read_light/dark`, fenêtre réelle `bail-light` et `contrat-dark` : numéro centré en bas de chaque page, gris du papier (relevé `#8a8a94` contre `#838386` dans la maquette).
+- **Retiré** à la demande de l'utilisateur (P14 de 21c, 2026-12-05 : « ne pas mettre le numéro de page sur la page, il est déjà
+  affiché ») : plus de numéro sur les pages ; test `DocumentMockupTest.noNumberIsDrawnOnThePages` à la place.
 
 ### MP8 · P2 L, P6 L, P7 · visible · vérifié (corrigé 4ea92c62) : « Texte reconnu des pages » n'est pas collé en bas du panneau
 

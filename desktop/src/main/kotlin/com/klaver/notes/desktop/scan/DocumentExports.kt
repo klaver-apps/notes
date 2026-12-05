@@ -8,6 +8,7 @@ import com.klaver.notes.desktop.data.NotesStorage
 import com.klaver.notes.desktop.settings.SettingKey
 import com.klaver.notes.desktop.settings.booleanSetting
 import com.klaver.notes.desktop.settings.choiceSetting
+import com.klaver.notes.desktop.settings.intSetting
 import com.klaver.notes.documentpdf.MissingPageFilesException
 import com.klaver.notes.documentpdf.UnreadablePageException
 import com.klaver.notes.scancore.ScanQuality
@@ -62,8 +63,17 @@ object DocumentSettings {
      */
     val AskQuality = booleanSetting("desktopAskExportQuality", true)
 
+    /**
+     * The width of the panel of the note in the tab of a document (dp), chosen by dragging its edge
+     * (P15 of 21c); 0: the width of the design. A state of the window, proper to the PC: not
+     * exported, as `desktopLabelsFolded`.
+     */
+    val PanelWidth = intSetting("desktopDocumentPanelWidth", 0, 0..MAX_PANEL_WIDTH_SETTING)
+
     /** What "Export / Import / Reset settings…" handle. */
     val exported: List<SettingKey<*>> = listOf(ExportQuality, AskQuality)
+
+    private const val MAX_PANEL_WIDTH_SETTING = 4000
 }
 
 /** How an export of a document ended. */

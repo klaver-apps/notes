@@ -1863,13 +1863,21 @@ export JAVA_HOME=~/android-studio/jbr
   est relue au changement suivant de la base.
 - **Mode lecture** (P2 L, toujours à l'ouverture) : barre annuler, rétablir | épingler, rappel, couleur | ouvrir avec l'app par
   défaut, ⋮ ; pages l'une sous l'autre (`LazyColumn`, défilement gardé dans l'onglet), sur `surfaceHigh` ; zoom « − 100 % + » en
-  bas à droite (100 % : une page A4 en points, 595 dp ; à l'ouverture : la largeur du lecteur ; un clic sur la valeur y revient ;
-  crans de 25 à 400 %, `ZOOM_STEPS` ; 32 dp de haut, boutons de 28) ; chaque page est une feuille à coins carrés avec son numéro
-  en bas, gris, à 7 % de sa largeur (`.pg .pn`, 21d MP7 et MP14) ; « Modifier les pages » en bas à gauche : l'icône d'un crayon,
-  qui s'étend en « Modifier les pages » au survol et au focus, absente sans page ; panneau de la note à droite (340 dp, 320 dans
-  un panneau de moins de 760 dp, P6) : « N pages · modifié … » (« modifié » en minuscule après le point), titre, étiquettes,
+  bas à droite (100 % : une page A4 en points, 595 dp ; à l'ouverture : la largeur du lecteur, **plafonnée à 100 %** : jamais
+  plus grande qu'une page A4, P15 de 21c, demande de l'utilisateur sur un écran 21:9 ; un clic sur la valeur donne la **pleine
+  largeur**, plus grande qu'une A4 s'il y a la place, `DocumentViewerState.fitWidth` / `fullWidth` / `unzoomedWidth` ; « Modifier
+  les pages » et « Terminé » reviennent au plafond ; crans de 25 à 400 %, `ZOOM_STEPS` ; 32 dp de haut, boutons de 28) ; chaque
+  page est une feuille à coins carrés (`.pg`, 21d MP14), **sans numéro dessiné dessus** (P14 de 21c, demande de l'utilisateur :
+  « Page X sur N » le dit ; le `.pn` de la maquette, 21d MP7, est retiré, de la visionneuse des PDF joints aussi) ; « Modifier
+  les pages » en bas à gauche : l'icône d'un crayon, qui s'étend en « Modifier les pages » au survol et au focus, absente sans
+  page ; panneau de la note à droite (340 dp, 320 dans un panneau de moins de 760 dp, P6 ; **redimensionnable**, P15 de 21c :
+  son bord gauche se tire, `PanelEdge`, bande de 8 dp sur le trait, pointeur de redimensionnement, le panneau suit le pointeur,
+  entre 260 et 640 dp, le lecteur garde 280 dp ; largeur gardée à la fin du glisser dans les réglages, la même pour tous les
+  onglets, `DocumentSettings.PanelWidth`, clé `desktopDocumentPanelWidth` propre au PC et non exportée, 0 : celle de la maquette ;
+  un double clic sur le bord la remet) : « N pages · modifié … » (« modifié » en minuscule après le point), titre, étiquettes,
   texte du document modifiable (Q4), puis, au pied du panneau quelle que soit la longueur du texte (colonne au moins aussi haute
-  que le panneau, 21d MP8), « Texte reconnu des pages » replié : déplié, le texte lu de chaque page sous « Page N »,
+  que le panneau, 21d MP8), « Texte reconnu des pages » replié à chaque ouverture d'un document (P15 de 21c : « toujours
+  replier le menu OCR par défaut », déjà le cas, gardé par un test) : déplié, le texte lu de chaque page sous « Page N »,
   sélectionnable, et « Copier ». Document sans page (P7, 21d MP11) : pas de panneau ; sous la barre, titre, étiquettes et
   « 0 page » (le texte du document seulement s'il en a un), puis au milieu de tout l'onglet la zone en pointillés « Aucune
   page », « Glissez ici des images ou des PDF, ou » et « Importer… », puis « Les pages scannées avec le téléphone arrivent ici
@@ -1881,7 +1889,8 @@ export JAVA_HOME=~/android-studio/jbr
   scannée » (`pagesLine`, 21d MP15) ; bande des pages (104 dp, miniatures de 76, la choisie entourée d'un trait d'accent de
   2,5 dp à 3 dp d'elle ; groupée « PDF » / « SCANNÉES » en légendes de section quand le document contient un PDF, étiquette
   « PDF » rouge sur ses pages dans les deux thèmes ; clic ou flèches pour choisir ; clic droit : « Copier le texte reconnu »,
-  « Enregistrer l'image… » d'une page image) ; la page en grand, entière dans la scène puis au zoom choisi ; zone de texte de
+  « Enregistrer l'image… » d'une page image) ; la page en grand, entière dans la scène mais pas plus grande qu'une page A4 à
+  100 % (P15 de 21c ; un clic sur la valeur du zoom : entière dans la scène sans plafond), puis au zoom choisi ; zone de texte de
   92 dp (`.txtbar` : les onglets et deux lignes, en `subtext`) à deux onglets, « Texte du document » (par défaut, modifiable) et
   « Texte reconnu · page N » (lecture seule, sélectionnable, bouton copier), soulignés droit jusqu'à leurs bouts ; le chevron à
   droite des onglets la replie (« Masquer le texte » / « Afficher le texte », `DocumentViewerState.textOpen`) et la page prend la
@@ -1965,9 +1974,15 @@ pdfinfo /tmp/notes-essai-18-out/bail.pdf && pdftotext /tmp/notes-essai-18-out/ba
   à 1280, 780 et 600 px (P1 de 21c).
 - `DocumentMockupTest` et `main.DocumentCardsMockupTest` (hors écran, 21d) : un test par écart à la maquette corrigé (MP3 à MP15,
   MP22, MP23 et P4 de 21c), qui exige la valeur de la maquette (couleurs au pixel, tailles, places, libellés).
+- `DocumentViewerSizeTest` (P15 de 21c) : fenêtre large (2400 dp), page de 595 dp à l'ouverture, pleine largeur au clic sur la
+  valeur du zoom, page en grand du mode édition plafonnée aussi ; texte reconnu replié à chaque ouverture ; bord du panneau tiré
+  (le panneau suit le pointeur, largeur gardée et reprise par un autre document, bornes, double clic). Pas de numéro sur les
+  pages (P14) : `DocumentMockupTest.noNumberIsDrawnOnThePages`, `EditorPdfViewerTest.noNumberIsDrawnOnThePages`.
 - Images `DocumentViewer_*` (13) : lecture claire et sombre, bouton d'édition déplié, texte reconnu déplié et zoom, édition
   (claire, sombre, texte reconnu d'une page de PDF), dialogue d'export clair et sombre, fenêtre étroite en lecture et en édition,
-  document vide, document masqué. Les images des paramètres montrent la nouvelle section.
+  document vide, document masqué ; fenêtre large (P15) : `DocumentViewer_wide_light` (page plafonnée à une A4),
+  `DocumentViewer_wide_full_width_dark` (panneau élargi à 520 dp, pleine largeur). Les images des paramètres montrent la
+  nouvelle section.
 
 ## Retravail des pages sur le PC (sous-étape 19)
 

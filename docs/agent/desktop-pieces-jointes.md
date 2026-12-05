@@ -36,7 +36,8 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   (`NoteFile.isPdf` : type `application/pdf`, ou nom en `.pdf` sans type) l'ouvre dans la visionneuse de Notes, un calque sur
   l'éditeur comme `ImageViewer` (`PdfViewer`, `AttachmentsController.viewedPdf`) : le lecteur des documents (`Reader` de
   `DocumentViewer.kt`, pages dessinées par PDFBox depuis le fichier déchiffré en mémoire, `DocumentPageImages`, jamais sur le
-  disque ni gardées pour une note masquée ; zoom « − 100 % + », ajusté à la largeur), « Page 1 sur N » (la page la plus
+  disque ni gardées pour une note masquée, sans numéro dessiné dessus, P14 de 21c ; zoom « − 100 % + », ajusté à la largeur
+  sans dépasser une page A4, un clic sur la valeur pour la pleine largeur, P15), « Page 1 sur N » (la page la plus
   visible), « Ouvrir avec l'app par défaut » (le comportement d'avant, `openWithDefaultApp`, aussi au clic droit de la
   pastille) et « Enregistrer sous… » ; Échap ou la flèche le ferment. Icône de la pastille d'un PDF : celle des documents
   (`NotesIcons.Document`). « Page 1 sur N » est un champ (P13 de 21c, `PageNumberField`) : un clic ou Ctrl+G, un numéro et
