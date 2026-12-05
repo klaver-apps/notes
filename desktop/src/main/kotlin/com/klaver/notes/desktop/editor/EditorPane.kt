@@ -83,6 +83,8 @@ private fun EditorTabBar(model: MainModel, shown: EditorTab) {
                 closeTooltip =
                     if (selected) withShortcut(closeLabel, shortcut("W")) else closeLabel,
                 containerColor = noteColor(note.color, colors.isDark, colors.surface),
+                // Its colour kept, darker, when the tab is not shown (P11 of 21c)
+                colored = note.color != Note.COLOR_DEFAULT,
                 first = index == 0,
                 modifier =
                     Modifier.testTag(if (selected) EDITOR_ACTIVE_TAB_TAG else EDITOR_TAB_TAG),
