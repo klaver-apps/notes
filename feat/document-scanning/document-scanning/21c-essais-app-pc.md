@@ -558,6 +558,30 @@ P11 · point 5 de `tests-manuels.md` (P7) · mineure · corrigée (`1f76c8e3`) (
   (clair, sombre, contraste sur toute la palette, contraste élevé compris). Images `Editor_tabs_*`, `Readme_editor_dark`,
   `Readme_list_dark` réenregistrées.
 
+P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · ouverte (source : utilisateur, 2026-12-05) : après l'appairage, la synchro reste bloquée
+
+- **Étapes** (l'utilisateur) : app PC d'essai (`--data-dir /tmp/notes-essai-manuel --trial --sample-data`, version de `15e9d00c` ou plus
+  récente, avec le jeu d'exemple, des documents importés par glisser-déposer dont un PDF de 60 pages, des notes avec PDF joint) et
+  Pixel 7 (version de `af9594a6`, document « Essai manuel » scanné, PDF importé) ; PC Settings › Synchronisation › Devices,
+  téléphone Settings › Synchronisation › Devices › le PC › « Tap to pair », mêmes codes, « Pair » des deux côtés.
+- **Observé** : « l'appairage fonctionne mais la sync reste bloquée » (pas d'autre détail ; points 4 à 7 de `tests-manuels.md`
+  impossibles).
+- **Attendu** : « à jour » des deux côtés en quelques secondes, documents échangés.
+- **Pistes** : journaux des deux côtés d'abord (journal de l'app d'essai dans `/tmp/notes-essai-manuel`, voir `desktop-regles` ;
+  `logcat` de Notes sur le Pixel 7) ; changements récents qui touchent ce que la synchro envoie : P9 (`4ea846ed` : PDF réécrit sans une
+  page, `isPartial`, texte des pages), P8 (`dbab6018` : `wholePdf` retiré de `:shared`), A26/P10 (PDF joints aux notes), gros PDF de
+  60 pages (taille, délais), notes masquées. `sync-e2e.sh` (appairage, documents) sur les deux appareils, par le câble puis en Wi-Fi.
+  Test rouge qui reproduit le blocage (moteur de synchro, `SyncSession`, des deux côtés si besoin), puis correction.
+- **Gravité** : bloquante (toute la partie « Les deux appareils »).
+
+P13 · point 2 de `tests-manuels.md` (P10) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
+
+- **Demande** (à la visionneuse des PDF joints) : « il faudrait aussi avoir la possibilité d'entrer le numéro de page pour y aller comme
+  dans les viewers PDF de base ».
+- **Attendu sur le PC** : dans la visionneuse des PDF joints (`PdfViewer`) et dans la visionneuse des documents (lecture et édition),
+  « Page X of N » devient un champ : clic (ou Ctrl+G) → on tape un numéro, Entrée y va, Échap annule, valeur hors bornes refusée
+  (ramenée ou signalée). Partie Android : A27 de 21b (même agent).
+
 ## Tours
 
 ### Tour d'essai 1 (`sonnet` / `high`, 2026-12-03, vers 23 h 40 à 0 h)

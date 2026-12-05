@@ -36,8 +36,22 @@ Numéros du deuxième passage (avant cette renumérotation).
   une note, PC et Android, et icône du PDF déformée (point 4) ; **P11** couleur de la note, plus foncée, dans les onglets inactifs
   (point 7).
 
+## Troisième passage (2026-12-05)
+
+Numéros du troisième passage (avant cette renumérotation).
+
+- **Validés, retirés** : 2 (« Edit » dans la barre du haut), 3 partie PC (supprimer une page d'un PDF importé), 4 (visionneuse des PDF
+  joints, PC et téléphone), 5 (couleur des onglets).
+- **Point 1, clos** (A22, A24) : les trois lignes `ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à « Finish » restent ; elles
+  viennent d'Android 17 et non de Notes : `system_server` lui-même (pid 1328) écrit la même ligne à chaque fermeture de ses propres
+  `ImageReader` (`ImageReader-648x1440f1m1-1328-130`, relevé du 2026-12-05 à 14:06) ; la double liaison de la caméra à l'ouverture
+  (A24) est corrigée, plus aucune ligne à l'ouverture.
+- **Retours, en correction** : **P12** la synchro reste bloquée après l'appairage (point 6, les points 7 à 10 en dépendent) ; **P13** et
+  **A27** taper un numéro de page pour y aller dans les visionneuses (point 4, demande).
+- Point 3, partie téléphone : pas encore faite (ci-dessous, point 1).
+
 Ordre : à faire d'une traite, dans l'ordre. Le Pixel 7 et l'app PC sont en anglais : les libellés sont ceux que l'app affiche. Pour
-chaque point : l'action, puis « → » le résultat attendu. **Les points 1 à 5 revoient les corrections du deuxième passage** (A24 à A26 de 21b, P9 à P11 de 21c) : leur texte est réécrit par les agents qui corrigent.
+chaque point : l'action, puis « → » le résultat attendu. **Les points 2 et 3 revoient les corrections du troisième passage** (P12, P13, A27) : leur texte est réécrit par les agents qui corrigent ; le point 1 peut se faire tout de suite.
 
 ## Avant de commencer
 
@@ -85,108 +99,36 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Téléphone (Pixel 7)
 
-1. **Journal à l'ouverture et à la fermeture de la caméra** (A24, A22 ; 21 : 14) : avec le journal des erreurs de la commande 4
-   ouvert, « Essai manuel » › « Add pages » › « Scan », deux photos, « Finish · 2 », « Done » ; puis encore deux fois : « Scan »,
-   une photo, fermer avec la croix en haut à gauche ; « Scan », une photo, Retour →
-   - à l'**ouverture** de la caméra : **aucune ligne** (avant, trois lignes `ConsumerBase` à chaque ouverture sauf la première :
-     la caméra était liée deux fois, A24) ;
-   - à chaque **fermeture** : seulement ces trois lignes, qui viennent d'Android 17 et pas de Notes (un `ImageReader` fermé est
-     abandonné deux fois par libgui) ; les deux `640x480` peuvent arriver un instant après la troisième :
+1. **Supprimer une page d'un PDF importé, sur le téléphone** (P9, demande ; 21 : 95 ; validé sur le PC) : ouvrir un document qui a
+   un PDF importé (sinon « Add pages » › « PDF file » › `essai13-scan.pdf` de `Download/essai-notes-13/`), toucher son bloc › le
+   crayon → la revue sur le PDF : la pastille dit « 1 / N » ; faire défiler les pages du PDF vers le haut → la pastille suit la page
+   la plus visible (« 2 / N »…) ; « Delete » → « Delete this page? » → **seule cette page part** (N – 1 pages, le nom du PDF garde
+   ses pages « 1 to … » moins une) ; sur la dernière page du PDF, « Delete » retire le PDF. Si le PC est appairé et la synchro
+   marche (point 3) : le même document y a aussitôt le PDF d'une page de moins.
 
-   ```
-   E ConsumerBase: [ImageReader-4080x3072f21m4-…] abandonLocked: ConsumerBase is abandoned!
-   E ConsumerBase: [ImageReader-640x480f1m4-…] abandonLocked: ConsumerBase is abandoned!
-   E ConsumerBase: [ImageReader-640x480f23m4-…] abandonLocked: ConsumerBase is abandoned!
-   ```
+## PC et téléphone
 
-   Aucune ligne `BufferQueueProducer … dequeueBuffer: BufferQueue has been abandoned` (A22). L'aperçu reste comme avant : net, en
-   4:3, avec le cadre vert de la feuille, « Page detected », l'assombrissement bref à chaque photo et la torche, et il s'ouvre un
-   peu plus vite.
-
-2. **Bouton « Edit » de la page ouverte, dans la barre du haut** (A25, A23, demandes) : toucher la deuxième page scannée
-   d'« Essai manuel » → en haut : la flèche de retour, « Page 2 of N », puis **un crayon** (« Edit ») **juste à gauche de l'icône
-   de partage** ; dessous la page (zoom à deux doigts et glissement vers la page suivante toujours là), puis directement
-   « Recognized text » et « Copy » : plus aucun bouton entre la page et son texte.
-   - Le crayon → la revue des pages, titrée du nom du document : la page 2 en grand avec « 2 / N » sur une pastille sombre,
-     Left / Right / Crop / Color / Delete, la bande de toutes les pages (la 2 entourée), « Scan again » et « Done ».
-   - « Right », puis « Color » › « Gray », puis « Crop » › « Whole image » › « Apply » → la page change à chaque fois.
-   - « Done » → retour sur « Page 2 of N », la page telle que modifiée ; son texte reconnu est relu (la roue dans le titre
-     « Recognized text », puis le texte).
-   - Glisser la page ouverte vers la page 3, le crayon → la revue sur la page 3 ; toucher la page 1 dans la bande, puis Retour
-     (ou la croix) → retour sur « Page 1 of N ».
-   - Sur la page 1 : le crayon › « Delete » › confirmer « Delete » › « Done » → l'éditeur du document (pas la page ouverte), la
-     page n'y est plus, N – 1 pages.
-   - Si le document a un PDF importé : toucher son bloc → en haut le nom du PDF et ses pages, le crayon seul à droite (pas de
-     partage pour un PDF) ; le crayon → la revue sur le PDF.
-
-## PC (app d'essai de la commande 3)
-
-3. **Supprimer une page d'un PDF importé** (P9, demande ; 21 : 95) : documents › « Contrat d'assurance » (un PDF de 3 pages,
-   puis une page scannée) › crayon « Edit pages » › dans la bande, la **page 2** du groupe « PDF » › la corbeille de la barre (ou
-   Suppr) →
-   - la question est « Delete this page? », comme pour une page scannée (plus « Delete the PDF and its 3 pages? ») ;
-   - « Delete » → **seule la page 2 part** : la bande montre « PDF » avec 2 pages, puis la page scannée ; « 3 pages » sous le
-     titre ; la page choisie est celle qui a pris sa place. En lecture (« Done »), les pages 1 et 3 du PDF d'avant (« Conditions
-     generales… », puis la page sans texte), puis la page scannée.
-   - Recherche « exclusions » (le texte de la page retirée) → plus rien ; « conditions » → le document.
-   - ⋮ › « Export as PDF… » → un PDF de 3 pages (`pdfinfo` : `Pages: 3`).
-   - Supprimer les deux pages qui restent du PDF → le groupe « PDF » disparaît, la page scannée reste.
-   - Un document fait d'un PDF seul (glisser `essai13-texte.pdf` de `essai-notes-13/` sur la colonne Documents), supprimer
-     toutes ses pages → l'état « No pages » avec « Import… », sans crayon, et il reste dans **Documents** (pas une note vide).
-
-   Sur le téléphone, après la synchro (point 6) ou sur un document à lui : ouvrir un document qui a un PDF importé (sinon « Add
-   pages » › « PDF file » › `essai13-scan.pdf` de `Download/essai-notes-13/`), toucher son bloc › le crayon → la revue sur le
-   PDF : la pastille dit « 1 / N » ; faire défiler les pages du PDF vers le haut → la pastille suit la page la plus visible
-   (« 2 / N »…) ; « Delete » → « Delete this page? » → **seule cette page part** (N – 1 pages, le nom du PDF garde ses pages
-   « 1 to … » moins une) ; sur la dernière page du PDF, « Delete » retire le PDF. Si le PC est appairé : le même document y a
-   aussitôt le PDF d'une page de moins.
-
-4. **PDF joint à une note** (P10, A26, demandes) : écran Notes › « Bivouac : matériel » (jeu d'exemple) → sous le titre, la
-   pastille « reservation.pdf » a **l'icône des documents** (une feuille, à ses proportions, plus l'icône étirée) ; « materiel.txt »
-   garde la sienne.
-   - Clic sur « reservation.pdf » → **la visionneuse de Notes**, sur la note (plus Okular) : la flèche de retour, « reservation.pdf »,
-     « Page 1 of 1 », puis deux icônes : « Open with the default app » et « Save as… » ; dessous la page (« Reservation de test »),
-     le zoom « − 100 % + » en bas à droite (un clic sur la valeur la remet à la largeur).
-   - « Open with the default app » → Okular (comme avant) ; « Save as… » → le dialogue d'enregistrement ; Échap (ou la flèche) →
-     retour à la note.
-   - Clic droit sur la pastille → « Open », « Open with the default app », « Save as… », « Delete ».
-   - Un PDF de plusieurs pages : glisser `rapport-60-pages-scanne.pdf` sur la note, clic sur sa pastille → « Page 1 of 60 », qui
-     suit la page la plus visible quand on fait défiler ; molette et zoom fluides.
-   - « materiel.txt » → toujours l'éditeur de texte du bureau.
-
-   Sur le téléphone : écran Notes › « New note », le bouton ⊕ en bas à gauche (« Adding files ») › « Attach file » ›
-   `Download/essai-notes-13/essai13-texte.pdf` → la pastille « essai13-texte.pdf » sous le titre, avec l'icône PDF des documents ;
-   la toucher → **la visionneuse de Notes** (plus l'app de PDF) : la flèche de retour, « essai13-texte.pdf » avec « Page 1 of 2 »
-   dessous, puis « Share » et « Open with another app » ; dessous les deux pages (« Contrat essai treize… », « Deuxieme page
-   Ornithorynque »), zoom à deux doigts sur chacune ; faire défiler → « Page 2 of 2 ». « Open with another app » → l'app de PDF
-   (comme avant) ; « Share » → la feuille de partage du système ; Retour → la note. Un fichier qui n'est pas un PDF s'ouvre
-   toujours dans une autre app. Supprimer la note ensuite.
-
-5. **Couleur de la note dans les onglets** (P11, demande) : ouvrir « Réunion d'équipe » (bleu), « Courses de la semaine » (vert),
-   « Lectures » (sans couleur), dans cet ordre → l'onglet affiché a la couleur de sa note, comme avant ; les onglets **inactifs**
-   d'une note de couleur gardent cette couleur, **plus foncée** (vert un peu plus sombre pour « Courses de la semaine », bleu pour
-   « Réunion d'équipe ») ; « Lectures » inactif reste gris. Le titre des onglets reste lisible. Au survol, un onglet inactif de
-   couleur s'éclaircit à moitié vers la couleur de sa note. Refaire en thème sombre (Settings › Appearance › Theme › Dark) → la
-   couleur sombre de la note, plus foncée encore, titre clair lisible.
+2. **Aller à une page en tapant son numéro** (P13, A27, demande) : texte écrit par les agents qui corrigent.
 
 ## Les deux appareils
 
-6. **Appairage** (mise en place ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
+3. **Appairage et synchro** (P12 ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
    Settings › Synchronisation › Devices › le PC sous « Nearby devices » (« Tap to pair ») ; mêmes codes des deux côtés → « Pair »
    sur le téléphone puis sur le PC → les deux écrans « Devices » disent appairé, à jour, au bout de quelques secondes.
-7. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
+
+4. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
    documents du téléphone, avec la page 1, le nombre de pages, « PDF » quand il y en a un ; bascule en liste → une ligne par
    document. Ouvrir « Essai manuel » → ses pages ; son texte reconnu dans le panneau ; la recherche du PC trouve le mot rare.
-8. **Page ajoutée par le téléphone, onglet du PC ouvert** (21 : 99, partie non vue) : laisser « Essai manuel » ouvert sur le PC ;
-    sur le téléphone, « Add pages » › « Scan », une photo, « Finish · 1 », « Done » → la page apparaît dans l'onglet du PC sans le
-    fermer, en quelques secondes.
-9. **Notes masquées des deux côtés** (21 : 104, parties non vues) : sur le téléphone, masquer « Essai manuel » (⋮ › « Hide ») ; sur
-    le PC, menu de gauche › « Hidden notes », mot de passe de la session › onglet Documents → « Essai manuel » y est, et nulle part
-    ailleurs (Documents, recherche). Ouvrir « Carnet de santé de Moka », puis réduire la fenêtre → au retour, les notes masquées
-    sont reverrouillées et son onglet est fermé. Dans les notes masquées du PC › Documents, « Import… » › `page-paysage.jpg` →
-    un document masqué ; sur le téléphone il est dans Settings › « Hidden notes » › Documents. Démasquer les deux (⋮ › « Unhide »
-    de chaque côté) → listés de nouveau des deux côtés.
-10. **Réglages du PC importés sur le téléphone** (21 : 105, partie non vue) : PC, Settings › Documents › « Default export quality »
+5. **Page ajoutée par le téléphone, onglet du PC ouvert** (21 : 99, partie non vue) : laisser « Essai manuel » ouvert sur le PC ;
+   sur le téléphone, « Add pages » › « Scan », une photo, « Finish · 1 », « Done » → la page apparaît dans l'onglet du PC sans le
+   fermer, en quelques secondes.
+6. **Notes masquées des deux côtés** (21 : 104, parties non vues) : sur le téléphone, masquer « Essai manuel » (⋮ › « Hide ») ; sur
+   le PC, menu de gauche › « Hidden notes », mot de passe de la session › onglet Documents → « Essai manuel » y est, et nulle part
+   ailleurs (Documents, recherche). Ouvrir « Carnet de santé de Moka », puis réduire la fenêtre → au retour, les notes masquées
+   sont reverrouillées et son onglet est fermé. Dans les notes masquées du PC › Documents, « Import… » › `page-paysage.jpg` →
+   un document masqué ; sur le téléphone il est dans Settings › « Hidden notes » › Documents. Démasquer les deux (⋮ › « Unhide »
+   de chaque côté) → listés de nouveau des deux côtés.
+7. **Réglages du PC importés sur le téléphone** (21 : 105, partie non vue) : PC, Settings › Documents › « Default export quality »
     › High ; Settings › « Export settings » → un fichier `.json` ; le pousser sur le téléphone :
 
     ```bash
@@ -196,7 +138,7 @@ La commande pour tout effacer est à la fin (« Après les tests »).
     Téléphone, Settings › « Import settings… » › ce fichier → Settings › Documents › « Default export quality » dit « High ».
     Remettre « Balanced » des deux côtés.
 
-11. **Mesure du document de 20 pages en Wi-Fi** (06 et 21 : à refaire sur un réseau sain) : fermer d'abord l'app PC d'essai (et
+8. **Mesure du document de 20 pages en Wi-Fi** (06 et 21 : à refaire sur un réseau sain) : fermer d'abord l'app PC d'essai (et
     garder celle du PC installée fermée). Contrôle du réseau → moins de 5 % de paquets perdus (sinon, ne pas lancer la mesure et le
     dire) :
 
@@ -215,14 +157,14 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Design
 
-12. **Écrans du téléphone contre la maquette** : ouvrir la maquette (`! xdg-open
+9. **Écrans du téléphone contre la maquette** : ouvrir la maquette (`! xdg-open
 ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html`) et comparer, en sombre puis en clair, les
     écrans M1 à M11 : M1 onglet Documents et feuille « New document », M2 caméra, M3 recadrage avec loupe, M4 revue des pages, M5
     éditeur (bande des pages, page ouverte, feuille « Add pages »), M6 Export (menu « Quality » ouvert compris), M7 « Text
     recognition languages », M8 Settings › Documents et le dialogue « Default export quality », M9 document vide et PDF importé, M10
     lignes sous les pages et lecture du texte, M11 caméra refusée, langue en échec, notes masquées. Noter ce qui gêne (espacement,
     couleurs, libellés, tailles, ce qui manque).
-13. **Écrans du PC contre la maquette** : P1 menu et colonne Documents (grille et liste), P2 visionneuse en lecture et en édition,
+10. **Écrans du PC contre la maquette** : P1 menu et colonne Documents (grille et liste), P2 visionneuse en lecture et en édition,
     P3 « Rework page » (Edit pages › une page scannée › Entrée), P4 import et dépôt, P5 dialogue « Export as PDF » et Settings ›
     Documents, P6 fenêtre étroite, P7 états (document vide, PDF importé, notes masquées, appareils). Noter ce qui gêne.
 
@@ -312,7 +254,7 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 
 - **Les numéros qui diffèrent**, avec ce qui a été vu (« 4 : le badge est décalé de 2 cm vers la droite »). Un point qui va
   n'a pas besoin d'être cité ; un point passé, le dire (« 9 : pas fait »).
-- **Les deux mesures** du point 11 (ou « réseau pas sain » avec la perte du `ping`).
-- **Ce qui gêne dans le design** (points 12 et 13), écran par écran.
+- **Les deux mesures** du point 8 (ou « réseau pas sain » avec la perte du `ping`).
+- **Ce qui gêne dans le design** (points 9 et 10), écran par écran.
 - **Les réponses aux questions**, par leur numéro et la lettre choisie : « Q1 : A, Q2 : A, Q9 : B… », ou une phrase quand aucune
   lettre ne convient.
