@@ -21,6 +21,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
@@ -45,6 +48,10 @@ import com.klaver.notes.di.scanModule
 import com.klaver.notes.presentation.view.note.document.AttachedPdf
 import com.klaver.notes.presentation.view.note.document.PageImages
 import com.klaver.notes.presentation.view.note.document.PdfAttachmentViewer
+import com.klaver.notes.presentation.view.note.document.PdfPageCache
+import com.klaver.notes.presentation.view.note.document.RedPdfPages
+import com.klaver.notes.presentation.view.note.document.ShownPdfPages
+import com.klaver.notes.presentation.view.note.document.attachedPdfImages
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.test.FakeAndroidKeyStore
@@ -372,6 +379,167 @@ class PdfAttachmentViewerTest {
                     texts(activity).contains(context.getString(R.string.page_of, 4, 5)),
                 )
             }
+        }
+    }
+
+    /**
+     * A29 of 21b (the user, on the Pixel 7: "the page stays grey a moment with the PDF logo though
+     * it was shown before"): page 12 drawn, the viewer back at its top, then "Go to page" 12: page
+     * 12 shows at once, never asked again of the system (slow there).
+     */
+    @Test
+    fun aPageDrawnBeforeShowsAtOnceWhenGoneToByItsNumber() {
+        val file = writePdf(pages = 12)
+        val renderer = RedPdfPages()
+        var go: (Int) -> Unit = {}
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        try {
+            activity.setContent {
+                AppTheme {
+                    PdfAttachmentViewer(
+                        NoteFile(pdf.localName, pdf.originalName, pdf.mimeType),
+                        AttachedPdf.Pages(12),
+                        attachedPdfImages(file, renderer),
+                        onBack = {},
+                        onShare = {},
+                        onOpenWith = {},
+                        onGoToPage = { _, _, onGo -> go = onGo },
+                    )
+                }
+            }
+            idle()
+            fun scrollTo(index: Int) {
+                nodes(activity)
+                    .first { it.config.getOrNull(SemanticsActions.ScrollToIndex) != null }
+                    .config[SemanticsActions.ScrollToIndex]
+                    .action!!
+                    .invoke(index)
+                idle()
+            }
+            scrollTo(11)
+            assertEquals("page 12 drawn", 1, renderer.asked[11])
+            scrollTo(0)
+            assertTrue(texts(activity).contains(context.getString(R.string.page_of, 1, 12)))
+
+            touchText(activity, context.getString(R.string.page_of, 1, 12))
+            go(12)
+            idle()
+
+            assertTrue(
+                texts(activity).toString(),
+                texts(activity).contains(context.getString(R.string.page_of, 12, 12)),
+            )
+            assertEquals("page 12 asked again of the system", 1, renderer.asked[11])
+            val page12 =
+                nodes(activity).first { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        ?.contains(context.getString(R.string.pdf_page, pdf.originalName, 12)) ==
+                        true
+                }
+            assertTrue(
+                "page 12 shown at once",
+                RedPdfPages.isRed(activity.window.decorView, page12),
+            )
+        } finally {
+            renderer.release()
+        }
+    }
+
+    /**
+     * A29 of 21b, as on the Pixel 7 where only a page or two are kept as drawn: page 12 kept
+     * compressed only, "Go to page" 12 makes it ready before scrolling there; it shows in its first
+     * frame.
+     */
+    @Test
+    fun aPageKeptCompressedIsMadeReadyBeforeGoingToIt() {
+        val file = writePdf(pages = 12)
+        val renderer = RedPdfPages()
+        val cache = PdfPageCache(bitmapBytes = 60_000, compressedBytes = 4_000_000)
+        val images = ShownPdfPages(attachedPdfImages(file, renderer, cache))
+        var go: (Int) -> Unit = {}
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        try {
+            activity.setContent {
+                AppTheme {
+                    PdfAttachmentViewer(
+                        NoteFile(pdf.localName, pdf.originalName, pdf.mimeType),
+                        AttachedPdf.Pages(12),
+                        images,
+                        onBack = {},
+                        onShare = {},
+                        onOpenWith = {},
+                        onGoToPage = { _, _, onGo -> go = onGo },
+                    )
+                }
+            }
+            idle()
+            for (index in listOf(11, 0)) {
+                nodes(activity)
+                    .first { it.config.getOrNull(SemanticsActions.ScrollToIndex) != null }
+                    .config[SemanticsActions.ScrollToIndex]
+                    .action!!
+                    .invoke(index)
+                idle()
+            }
+            touchText(activity, context.getString(R.string.page_of, 1, 12))
+            images.shown.clear()
+            go(12)
+            idle()
+
+            assertEquals(
+                "page 12 there as drawn when it comes on screen",
+                11 to true,
+                images.shown.first { it.first == 11 },
+            )
+            assertEquals("page 12 asked again of the system", 1, renderer.asked[11])
+        } finally {
+            renderer.release()
+        }
+    }
+
+    /**
+     * A29 of 21b, its cause on the Pixel 7: the keyboard of "Go to page" going away moved the
+     * bottom of the viewer (its padding held the keyboard) at each frame of its animation, and each
+     * page in view was drawn again for each height (about 20 pages drawn when the dialog closed),
+     * grey meanwhile, the page shown before too. The viewer has nothing to type: the keyboard of a
+     * dialog over it changes nothing.
+     */
+    @Test
+    fun theKeyboardOfADialogOverTheViewerDrawsNoPageAgain() {
+        val file = writePdf(pages = 3)
+        val renderer = RedPdfPages()
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        try {
+            activity.setContent {
+                AppTheme {
+                    PdfAttachmentViewer(
+                        NoteFile(pdf.localName, pdf.originalName, pdf.mimeType),
+                        AttachedPdf.Pages(3),
+                        attachedPdfImages(file, renderer, PdfPageCache(1, 1)),
+                        onBack = {},
+                        onShare = {},
+                        onOpenWith = {},
+                    )
+                }
+            }
+            idle()
+            assertEquals("page 1 drawn", 1, renderer.asked[0])
+            val root =
+                descendants(activity.window.decorView).filterIsInstance<ViewRootForTest>().first()
+            for (keyboard in listOf(900, 600, 300, 0)) {
+                ViewCompat.dispatchApplyWindowInsets(
+                    root.view,
+                    WindowInsetsCompat.Builder()
+                        .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard))
+                        .setVisible(WindowInsetsCompat.Type.ime(), keyboard > 0)
+                        .build(),
+                )
+                idle()
+            }
+            assertEquals("page 1 drawn again", 1, renderer.asked[0])
+        } finally {
+            renderer.release()
         }
     }
 

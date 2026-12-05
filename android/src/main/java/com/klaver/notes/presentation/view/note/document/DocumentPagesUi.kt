@@ -145,11 +145,24 @@ fun interface PageImages {
      * thread.
      */
     fun pdfPage(page: NotePage, index: Int, maxSide: Int): ImageBitmap? = null
+
+    /**
+     * The page [index] of the imported PDF [page] as [pdfPage] drew it, when it is kept so: at
+     * once, on the main thread (A29 of 21b: a page drawn before shows at once, [PdfPageCache]).
+     */
+    fun shownPdfPage(page: NotePage, index: Int, maxSide: Int): ImageBitmap? = null
+
+    /**
+     * The page [index] of the imported PDF [page] as [pdfPage] drew it, when it is kept (drawn
+     * again from its compressed copy when needed, never by the system); `null` otherwise. Never on
+     * the main thread.
+     */
+    fun keptPdfPage(page: NotePage, index: Int, maxSide: Int): ImageBitmap? = null
 }
 
 /**
- * The page [index] of the imported PDF [page] drawn by [images], off the main thread, kept only in
- * the composition (as [rememberPageBitmap]).
+ * The page [index] of the imported PDF [page] drawn by [images], off the main thread; at once when
+ * [images] keeps it as drawn (A29 of 21b, [PageImages.shownPdfPage]).
  */
 @Composable
 fun rememberPdfPageBitmap(
@@ -163,11 +176,14 @@ fun rememberPdfPageBitmap(
     if (LocalInspectionMode.current) {
         return remember(file, index, maxSide) { images.pdfPage(page, index, maxSide) }
     }
-    val bitmap by
-        produceState<ImageBitmap?>(null, file, index, maxSide) {
-            value = withContext(Dispatchers.IO) { images.pdfPage(page, index, maxSide) }
+    val bitmap =
+        remember(file, index, maxSide) { mutableStateOf(images.shownPdfPage(page, index, maxSide)) }
+    LaunchedEffect(bitmap) {
+        if (bitmap.value == null) {
+            bitmap.value = withContext(Dispatchers.IO) { images.pdfPage(page, index, maxSide) }
         }
-    return bitmap
+    }
+    return bitmap.value
 }
 
 /**

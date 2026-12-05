@@ -636,7 +636,9 @@ adb -s $PIXEL7_SERIAL shell "am broadcast -n com.klaver.notes/.debug.SyncDebugRe
 adb -s $PIXEL7_SERIAL shell run-as com.klaver.notes cat files/sync-debug/result.json   # id, pages
 ```
 
-`paper` = true dessine de vraies pages (sinon des octets au hasard, que seule la synchro lit) ; `page-rework` accepte aussi
+`paper` = true dessine de vraies pages (sinon des octets au hasard, que seule la synchro lit) ; `pdf` est toujours un vrai
+PDF de ses pages, complété jusqu'à `pdf-bytes` par un flux que rien ne dessine (`SyncDebugPdf`, A28 de 21b : des octets
+au hasard, que le système ne lit pas, écrivaient `Parse Document failed` à chaque vue de ses pages) ; `page-rework` accepte aussi
 `paper` (page « texte à refaire »).
 
 ### Tests
@@ -1083,7 +1085,7 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
 
 - `PdfPageRenderer` (Koin, `scanModule` : `AndroidPdfPageRenderer`, le `PdfRenderer` du système, page dessinée sur
   blanc, jamais sur le fil principal) ; `PageImages.pdfPage` le passe aux écrans en Compose (`rememberPdfPageBitmap`,
-  gardé seulement dans la composition comme les images des pages).
+  gardé en mémoire tant que l'écran est ouvert par `PdfPageCache`, voir plus bas).
 - **Bande** de l'éditeur et de la revue : l'entrée du PDF montre sa première page (badge « PDF » ; plus petit sur une
   tuile de moins de 72 dp, celle de la bande de la revue, 46 dp, où il passait sur deux lignes : A13 de 21b,
   `PdfBadgeTest`, images `ScanReviewScreenshotTest/04_review_pdf_*`). **Page ouverte** (et
@@ -1091,6 +1093,26 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   zoom à deux doigts chacune) ; outils de retravail grisés (Q5). **Carte** : voir « Onglet et cartes ».
 - Sous Robolectric, `PdfRenderer` n'a pas de natifs : `AndroidPdfPageRenderer` rend `null` (place grise), les tests qui
   montrent des pages de PDF mettent un faux dans Koin.
+- **Un PDF que le système ne lit pas** (A28 de 21b : `E document: Parse Document failed (err=3).` sept fois à une
+  suppression, c'était le faux PDF d'un document d'essai) : `AndroidPdfPageRenderer` = `UnreadablePdfsSkipped`
+  (`SystemPdfPages`, `PdfPageDrawer`) ne redemande jamais au système un fichier qu'il n'a pas su ouvrir (même chemin,
+  taille, date : un fichier ne change pas) ; une ligne au plus par fichier et par processus, celle de la première
+  fois. Un fichier absent (en route depuis l'autre appareil) est redemandé. Test : `PdfPageRendererTest`.
+- **Pages gardées pendant que l'écran est ouvert** (A29 de 21b : après « Aller à la page », la page restait grise un
+  moment) : `PdfPageCache` (une par activité, `EditDocumentActivity` et `ViewPdfActivity`, branchée par
+  `documentPageImages` / `attachedPdfImages`) garde les dernières pages dessinées telles quelles (un huitième de la
+  mémoire, environ deux pages de 13 Mo sur le Pixel 7) et les autres en JPEG (un autre huitième, une soixantaine de
+  pages), en mémoire seulement, vidée à `onDestroy` et à `onTrimMemory(TRIM_MEMORY_UI_HIDDEN)` (une note masquée ne
+  laisse rien). `rememberPdfPageBitmap` prend d'abord `PageImages.shownPdfPage` (tout de suite, sur le fil principal),
+  sinon `pdfPage` hors du fil principal ; « Aller à la page » prépare la page visée (`PageImages.goTo` :
+  `keptPdfPage`, décodée du JPEG) avant de défiler, sans attendre une page jamais dessinée.
+- **Pas de marge pour le clavier** sur la page ouverte et la visionneuse d'un PDF joint (A29 : la vraie cause du gris)
+  : leur marge est `systemBars ∪ displayCutout`, pas `safeDrawing`. Le clavier du dialogue « Aller à la page », en
+  s'effaçant, changeait la hauteur de l'écran à chaque image de son animation, donc la taille des pages, et chaque page
+  visible était redessinée pour chaque hauteur (une vingtaine de rendus, la page déjà montrée comprise, grise entre
+  deux). Tests (rouges avant, verts après) : `PdfAttachmentViewerTest` et `DocumentPageViewerTest`,
+  `theKeyboardOfADialogOver…DrawsNoPageAgain`, `aPage…DrawnBeforeShowsAtOnceWhenGoneToByItsNumber`,
+  `aPageKeptCompressedIsMadeReadyBeforeGoingToIt` ; `PdfPageCacheTest`.
 - **PDF joint à une note ou à une liste** (A26 de 21b, demande de l'utilisateur ; il s'ouvrait dans une autre app) :
   toucher sa pastille (`EditActivity.setupFiles`, `ViewPdfActivity.shows` : type `application/pdf` ou nom en `.pdf`)
   ouvre la visionneuse de Notes, `ViewPdfActivity` (une `LockedActivity` dont l'écran est en Compose,

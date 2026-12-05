@@ -123,23 +123,24 @@ import org.koin.core.component.inject
  * each page has a photo of `original-bytes` bytes and a page made from it of `processed-bytes`
  * bytes, made up here, never the same twice, or with `paper` = true a photo and a page drawn as
  * sheets of paper, that the screens show (sous-étape 09); `text` = words read from each page,
- * followed by "page N"; `pdf` = the pages of an imported PDF of `pdf-bytes` bytes added after them
- * as one entry, with its text when `text` is given; `hidden`, `folder`; answers its `id` and the
- * identities of its `pages`), `page-add` (`id`, `pages`, optional `index`), `page-remove` (`id`,
- * `page` = the identity of a page), `page-move` (`id`, `page`, `index`), `page-rework` (`id`,
- * `page`: the page worked again, a new file turned by `rotation`, drawn with `paper` = true),
- * `page-read` (`id`, `page`, `text`: what the OCR would write for the page, read from the page as
- * it is now or from the fingerprint `source`; answers `result` = WRITTEN, CHANGED, HELD or
- * MISSING), `page-stale` (`id`, `page`: its text marked to read again) and `search` (`keyword`: the
- * titles of the notes the search of the app finds), `share` (`uris`, separated by commas, `type`,
- * `subject`: the files shared to a new document as another app does, `SEND` or `SEND_MULTIPLE`;
- * Notes must be on screen); `paper-text` (with `paper`): lines of words written on each page,
- * separated by "|", for the OCR. Languages of the OCR (sous-étape 16): `ocr-languages` (installed,
- * read, downloads under way), `ocr-download` (`language`: downloaded now by the downloader of the
- * screen, from the real address; `cancel-after` = cancelled after so many milliseconds; answers
- * `outcome` = DOWNLOADED, NETWORK, WRONG_FILE, STORAGE or CANCELLED), `ocr-delete` (`language`).
- * `dump` gives, for each note, the files of its pages with their fingerprints (`pageFiles`) and
- * whether each page is to read again (`needsText`).
+ * followed by "page N"; `pdf` = the pages of an imported PDF (a real PDF of these pages, padded to
+ * about `pdf-bytes` bytes: [SyncDebugPdf]) added after them as one entry, with its text when `text`
+ * is given; `hidden`, `folder`; answers its `id` and the identities of its `pages`), `page-add`
+ * (`id`, `pages`, optional `index`), `page-remove` (`id`, `page` = the identity of a page),
+ * `page-move` (`id`, `page`, `index`), `page-rework` (`id`, `page`: the page worked again, a new
+ * file turned by `rotation`, drawn with `paper` = true), `page-read` (`id`, `page`, `text`: what
+ * the OCR would write for the page, read from the page as it is now or from the fingerprint
+ * `source`; answers `result` = WRITTEN, CHANGED, HELD or MISSING), `page-stale` (`id`, `page`: its
+ * text marked to read again) and `search` (`keyword`: the titles of the notes the search of the app
+ * finds), `share` (`uris`, separated by commas, `type`, `subject`: the files shared to a new
+ * document as another app does, `SEND` or `SEND_MULTIPLE`; Notes must be on screen); `paper-text`
+ * (with `paper`): lines of words written on each page, separated by "|", for the OCR. Languages of
+ * the OCR (sous-étape 16): `ocr-languages` (installed, read, downloads under way), `ocr-download`
+ * (`language`: downloaded now by the downloader of the screen, from the real address;
+ * `cancel-after` = cancelled after so many milliseconds; answers `outcome` = DOWNLOADED, NETWORK,
+ * WRONG_FILE, STORAGE or CANCELLED), `ocr-delete` (`language`). `dump` gives, for each note, the
+ * files of its pages with their fingerprints (`pageFiles`) and whether each page is to read again
+ * (`needsText`).
  *
  * The answer is written in `files/sync-debug/result.json` (`{"ok":true,…}`), with the `tag` given,
  * so that the script knows the command is done.
@@ -247,7 +248,11 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
                             kind = NotePageKind.PDF,
                             original =
                                 NoteFile(
-                                    madeUpPdf(app, text("pdf-bytes")?.toIntOrNull() ?: 200_000),
+                                    madeUpPdf(
+                                        app,
+                                        pdfPages,
+                                        text("pdf-bytes")?.toIntOrNull() ?: 200_000,
+                                    ),
                                     "import.pdf",
                                     "application/pdf",
                                 ),
@@ -958,12 +963,9 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
      * A PDF made up, of [size] bytes that are never the same twice, among the files of the app;
      * returns its name. It starts as a PDF does and is nothing a reader opens.
      */
-    private suspend fun madeUpPdf(app: ContextWrapper, size: Int): String {
+    private suspend fun madeUpPdf(app: ContextWrapper, pages: Int, size: Int): String {
         val name = "${UUID.randomUUID()}.pdf"
-        val content = ByteArray(size.coerceAtLeast(PDF_START.size))
-        Random.nextBytes(content)
-        PDF_START.copyInto(content)
-        File(app.getCurrentFilesDirectory(), name).writeBytes(content)
+        SyncDebugPdf.write(app, File(app.getCurrentFilesDirectory(), name), pages, size)
         AttachmentHashes.of(app, SUBFOLDER_FILES, name)
         return name
     }
@@ -1001,6 +1003,5 @@ class SyncDebugReceiver : BroadcastReceiver(), KoinComponent {
         const val SYNC_TIMEOUT_MILLIS = 60_000L
         const val DEFAULT_TONE_HZ = 440.0
         val JPEG_START = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
-        val PDF_START = "%PDF-1.4\n".toByteArray()
     }
 }

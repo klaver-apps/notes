@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -29,8 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -50,7 +53,6 @@ import com.klaver.notes.R
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
-import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
@@ -72,9 +74,10 @@ sealed interface AttachedPdf {
  * another app): its name and "Page 1 of N" in the top bar, with "Share" and "Open with another app"
  * (what touching it did before), then its pages one under the other, drawn as the pages of a PDF
  * imported into a document (`PdfPageRenderer`, by [images]: the file [file], named [name]), each
- * zoomed with two fingers. Its pages are never kept elsewhere than in the composition (a hidden
- * note leaves nothing behind it). Touching its title asks for the number of a page and goes there
- * ([onGoToPage]: "Go to page" of the activity; A27 of 21b, asked by the user).
+ * zoomed with two fingers. Its pages are kept in memory by [images] while it is on screen only
+ * (`PdfPageCache`, A29 of 21b; a hidden note leaves nothing behind it). Touching its title asks for
+ * the number of a page and goes there ([onGoToPage]: "Go to page" of the activity; A27 of 21b,
+ * asked by the user), at once when that page was drawn before.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,10 +102,15 @@ fun PdfAttachmentViewer(
         )
     val name = pdfName(page)
     val current by remember(state) { derivedStateOf { state.layoutInfo.mostShownItem() } }
-    val scope = rememberCoroutineScope()
+    // A page chosen by its number ("Go to page", A27 of 21b)
+    var jump by remember { mutableStateOf<PdfJump?>(null) }
     val goToPage = stringResource(R.string.go_to_page)
     Column(
-        Modifier.fillMaxSize().background(colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)
+        Modifier.fillMaxSize()
+            .background(colors.bg)
+            // Not the keyboard (A29 of 21b): nothing to type here; that of "Go to page" going away
+            // changed the size of the pages at each frame, each drawn again, grey meanwhile
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
     ) {
         TopAppBar(
             title = {
@@ -114,7 +122,7 @@ fun PdfAttachmentViewer(
                                 current.coerceIn(0, pdf.pageCount - 1) + 1,
                                 pdf.pageCount,
                             ) { number ->
-                                scope.launch { state.scrollToItem(number - 1) }
+                                jump = PdfJump(page.id, number - 1)
                             }
                         }
                     else Modifier
@@ -174,6 +182,7 @@ fun PdfAttachmentViewer(
             is AttachedPdf.Pages ->
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     val side = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }
+                    LaunchedEffect(jump) { jump?.let { images.goTo(page, it.index, side, state) } }
                     LazyColumn(
                         state = state,
                         contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),

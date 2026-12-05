@@ -1,12 +1,12 @@
 package com.klaver.notes.presentation.activity.note
 
 import android.content.ClipData
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.os.BundleCompat
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
@@ -18,11 +18,11 @@ import com.klaver.notes.databinding.ActivityViewPdfBinding
 import com.klaver.notes.presentation.activity.LockedActivity
 import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.view.note.document.AttachedPdf
-import com.klaver.notes.presentation.view.note.document.PageImages
 import com.klaver.notes.presentation.view.note.document.PdfAttachmentViewer
+import com.klaver.notes.presentation.view.note.document.PdfPageCache
+import com.klaver.notes.presentation.view.note.document.attachedPdfImages
 import com.klaver.notes.presentation.view.note.document.showGoToPageDialog
 import com.klaver.notes.shared.model.NoteFile
-import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.utils.getUriForFile
 import com.klaver.notes.utils.wrapWithChooser
 import java.io.File
@@ -41,6 +41,9 @@ class ViewPdfActivity : LockedActivity<ActivityViewPdfBinding>() {
     private val renderer: PdfPageRenderer by inject()
 
     private var hidden = false
+
+    /** The pages drawn, kept while the viewer is on screen (A29 of 21b). */
+    private val pdfPages = PdfPageCache()
 
     override fun showsHiddenNotes() = hidden
 
@@ -63,15 +66,7 @@ class ViewPdfActivity : LockedActivity<ActivityViewPdfBinding>() {
         }
         val file = File(path)
         val noteFile = NoteFile(attachment.localName, attachment.originalName, attachment.mimeType)
-        val images =
-            object : PageImages {
-                override fun image(page: NotePage): File? = null
-
-                override fun pdfPage(page: NotePage, index: Int, maxSide: Int) =
-                    file
-                        .takeIf { it.exists() }
-                        ?.let { renderer.render(it, index, maxSide)?.asImageBitmap() }
-            }
+        val images = attachedPdfImages(file, renderer, pdfPages)
         binding.Viewer.setContent {
             AppTheme {
                 val pdf by
@@ -89,6 +84,18 @@ class ViewPdfActivity : LockedActivity<ActivityViewPdfBinding>() {
                 )
             }
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Left (another app, the screen off) or the memory short: the pages are forgotten, those
+        // of a hidden note too
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) pdfPages.clear()
+    }
+
+    override fun onDestroy() {
+        pdfPages.clear()
+        super.onDestroy()
     }
 
     private fun read(file: File): AttachedPdf =

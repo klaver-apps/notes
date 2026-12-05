@@ -14,16 +14,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -78,8 +81,10 @@ import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
@@ -172,7 +177,11 @@ fun DocumentPageViewer(
     LaunchedEffect(current.id) { if (pdfJump?.pageId != current.id) pdfJump = null }
     val goToPage = stringResource(R.string.go_to_page)
     Column(
-        Modifier.fillMaxSize().background(colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)
+        Modifier.fillMaxSize()
+            .background(colors.bg)
+            // Not the keyboard (A29 of 21b): nothing to type here; that of "Go to page" going away
+            // changed the size of the pages at each frame, each drawn again, grey meanwhile
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
     ) {
         TopAppBar(
             title = {
@@ -328,7 +337,7 @@ private fun PdfPagesColumn(
             snapshotFlow { listState.layoutInfo.mostVisibleItem() }.collect { shown(it) }
         }
         // A page chosen by its number ("Go to page", A27 of 21b)
-        LaunchedEffect(jump) { jump?.let { listState.scrollToItem(it.index) } }
+        LaunchedEffect(jump) { jump?.let { images.goTo(page, it.index, side, listState) } }
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),
@@ -393,6 +402,21 @@ private fun PdfPagesColumn(
  * page", A27 of 21b). Each choice is a new one, even of the same page (compared by identity).
  */
 class PdfJump(val pageId: String, val index: Int)
+
+/**
+ * Scrolls [list] (the pages of the PDF [page], drawn with [maxSide] pixels) to its page [index],
+ * made ready first when it is kept (A29 of 21b: a page drawn before shows at once, not grey a
+ * moment; a page never drawn is not waited for).
+ */
+internal suspend fun PageImages.goTo(
+    page: NotePage,
+    index: Int,
+    maxSide: Int,
+    list: LazyListState,
+) {
+    withContext(Dispatchers.IO) { keptPdfPage(page, index, maxSide) }
+    list.scrollToItem(index)
+}
 
 /**
  * The index of the item of which most is in view (the first one of two alike), 0 when none is: the
