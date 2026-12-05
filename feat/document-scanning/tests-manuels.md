@@ -24,9 +24,20 @@ Numéros de ce premier passage (la liste ci-dessous est renumérotée).
   les PDF et les images exportés (point 19).
 - Point 2 : la bande noire en haut de la caméra est gardée (pas de demande d'aperçu plein écran).
 
+## Deuxième passage (2026-12-05)
+
+Numéros du deuxième passage (avant cette renumérotation).
+
+- **Validés, retirés** : 5 (un seul message pour un import mêlé), 6 (aucune métadonnée dans les exports, PC et téléphone) ; 3, 4 et 7
+  marchent (glisser-déposer accepté, copie, défilement des onglets) et restent pour les retours ci-dessous.
+- **Retours, en correction** : **A24** lignes `ConsumerBase` aussi à l'ouverture de la caméra (point 1) ; **A25** bouton « Edit » dans
+  la barre du haut, à gauche de « partager » (point 2) ; **P9** « Delete » sur une page de PDF importé supprime tout le PDF et laisse
+  un document vide → ne supprimer que la page, PC et Android (point 3) ; **P10** et **A26** visionneuse de Notes pour un PDF joint à
+  une note, PC et Android, et icône du PDF déformée (point 4) ; **P11** couleur de la note, plus foncée, dans les onglets inactifs
+  (point 7).
+
 Ordre : à faire d'une traite, dans l'ordre. Le Pixel 7 et l'app PC sont en anglais : les libellés sont ceux que l'app affiche. Pour
-chaque point : l'action, puis « → » le résultat attendu. **Les points 1 à 7 revoient les corrections** (A22, A23 : points 1 et 2 ;
-P6 à P8 : points 3 à 7, corrigées le 2026-12-04, tour 5 de 21c) : leur texte dit ce qu'il faut refaire et voir.
+chaque point : l'action, puis « → » le résultat attendu. **Les points 1 à 5 revoient les corrections du deuxième passage** (A24 à A26 de 21b, P9 à P11 de 21c) : leur texte est réécrit par les agents qui corrigent.
 
 ## Avant de commencer
 
@@ -86,8 +97,9 @@ La commande pour tout effacer est à la fin (« Après les tests »).
    ```
 
    **Plus aucune** ligne `BufferQueueProducer: […SurfaceView[com.klaver.notes/…EditDocumentActivity]…] dequeueBuffer:
-   BufferQueue has been abandoned` (ni `cancelBuffer`). L'aperçu a changé de type de vue pour cela : il doit rester comme
+BufferQueue has been abandoned` (ni `cancelBuffer`). L'aperçu a changé de type de vue pour cela : il doit rester comme
    avant, net, en 4:3, avec le cadre vert de la feuille, « Page detected », l'assombrissement bref à chaque photo et la torche.
+
 2. **Bouton « Edit » de la page ouverte** (A23, demande) : toucher la deuxième page scannée d'« Essai manuel » → en haut « Page 2
    of N », la page (zoom à deux doigts et glissement vers la page suivante toujours là), sous la page un seul bouton **« Edit »**
    (crayon au-dessus du mot), puis « Recognized text » et « Copy » ; plus de rangée Left / Right / Crop / Color / Delete.
@@ -118,38 +130,14 @@ La commande pour tout effacer est à la fin (« Après les tests »).
    l'appartement” » (le PDF compte ses 60 pages), les pages apparaissent à la fin ; **les trois fichiers sont toujours dans
    Dolphin** (copiés, jamais déplacés, même si Dolphin proposait de les déplacer). Refaire en lâchant sur la colonne → un nouveau
    document s'ouvre dans un onglet ; défiler vite dans ses 60 pages → rien ne bloque.
+
 4. **Fichier déposé sur une note** (P6 ; 21 : 69) : écran Notes, ouvrir une note du jeu d'exemple (par exemple « Réunion d'équipe »),
    y glisser `page-paysage.jpg` depuis Dolphin → pas de zone « New document » ; la note se couvre de « Drop to attach to the note »,
    pointeur de la copie (pas de rond barré), qui le reste en bougeant au-dessus de la note ; lâcher → l'image s'ajoute en haut de
    la note. Refaire avec `notes.txt` (racine de `/tmp/notes-essai-manuel-fichiers/`) → une pastille « notes.txt » sous le titre.
    Les fichiers restent dans Dolphin.
-5. **Un seul message pour un import mêlé, à voir une fois** (P6 ; 21 : 67 ; P2) : écran Documents, glisser depuis Dolphin
-   `notes.txt`, `abime.pdf` et `page-paysage.jpg` (racine de `/tmp/notes-essai-manuel-fichiers/`) sur la colonne → un seul message
-   qui dit les deux parties, séparées par « · » : « 1 file could not be imported » et « 1 file left out: a document takes images
-   and PDFs » ; le nouveau document n'a que l'image.
-6. **Aucune métadonnée dans les exports** (P8 ; 21 : 75, 79, 80) : sur le PC, pour **« Bail de l'appartement »** (pages scannées)
-   puis pour **le document fait au point 3 en lâchant sur la colonne** (son PDF `rapport-60-pages-scanne.pdf`, fait par ImageMagick,
-   est un PDF importé ; s'il a aussi les deux images, en faire un du seul PDF : Documents › « Import… » ›
-   `rapport-60-pages-scanne.pdf`) : « Edit pages » › ⋮ › « Export as PDF… », l'enregistrer (par exemple dans
-   `/tmp/notes-essai-manuel-fichiers/`) ; puis ⋮ › « Save the pages as JPEG… » ; pour « Bail de l'appartement », en mode « Edit pages », clic droit sur
-   une vignette › « Save the image… » ; et ⋮ › « Open with the default app » (Okular) › File › Properties → **ni titre, ni auteur, ni
-   créateur, ni producteur, ni dates** (Okular n'affiche plus le titre du document dans sa barre de titre, mais le nom du fichier :
-   voulu). En ligne de commande, sur chaque fichier exporté :
 
-   ```bash
-   ! cd /tmp/notes-essai-manuel-fichiers && for f in *.pdf; do echo "== $f"; pdfinfo "$f" | grep -E '^(Title|Subject|Keywords|Author|Creator|Producer|CreationDate|ModDate|Metadata Stream):'; strings "$f" | grep -ci imagemagick; done
-   ! cd /tmp/notes-essai-manuel-fichiers && exiftool -a -G1 *.jpg | grep -v '^\[\(File\|System\|ExifTool\|JFIF\|Composite\)\]'
-   ```
-
-   → pour chaque PDF, une seule ligne `Metadata Stream: no` et le nombre `0` (aucune mention d'ImageMagick) ; `exiftool` ne
-   montre que les lignes `======== <fichier>` (aucune ligne EXIF, XMP, IPTC, Photoshop ni commentaire ; une ligne `[ICC_Profile]`
-   n'est pas un défaut : le profil des couleurs est gardé). Si `exiftool` manque : `sudo apt install libimage-exiftool-perl`, ou
-   le dire. **Sur le téléphone**, même essai après la commande d'installation 1 : « Essai manuel » › partager › Export › PDF ›
-   « Save » dans `Download/`, puis JPEG › « Save » ; récupérer les fichiers avec
-   `! adb -s $PIXEL7_SERIAL pull /sdcard/Download/<fichier> /tmp/notes-essai-manuel-fichiers/` et relancer les deux commandes →
-   mêmes résultats. Les fichiers gardés par l'app ne changent pas : le PDF importé reste celui d'ImageMagick dans Notes, seul
-   l'export est nettoyé.
-7. **Barre d'onglets qui défile** (P7 ; 21 : 84) : ouvrir une dizaine de notes et de documents (ou rétrécir la fenêtre sous 900 px)
+5. **Barre d'onglets qui défile** (P7 ; 21 : 84) : ouvrir une dizaine de notes et de documents (ou rétrécir la fenêtre sous 900 px)
    → les onglets dépassent ; l'onglet ouvert en dernier est en vue, et **un fondu** au bord gauche de la barre montre qu'il y a des
    onglets cachés de ce côté. Au-dessus de la barre :
    - la **molette** de la souris la fait défiler (vers le haut : vers les premiers onglets) ;
@@ -162,22 +150,22 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Les deux appareils
 
-8. **Appairage** (mise en place ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
-    Settings › Synchronisation › Devices › le PC sous « Nearby devices » (« Tap to pair ») ; mêmes codes des deux côtés → « Pair »
-    sur le téléphone puis sur le PC → les deux écrans « Devices » disent appairé, à jour, au bout de quelques secondes.
-9. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
-    documents du téléphone, avec la page 1, le nombre de pages, « PDF » quand il y en a un ; bascule en liste → une ligne par
-    document. Ouvrir « Essai manuel » → ses pages ; son texte reconnu dans le panneau ; la recherche du PC trouve le mot rare.
-10. **Page ajoutée par le téléphone, onglet du PC ouvert** (21 : 99, partie non vue) : laisser « Essai manuel » ouvert sur le PC ;
+6. **Appairage** (mise en place ; 21 : 97) : PC, Settings › Synchronisation › Devices (garder l'écran ouvert) ; téléphone, ⋮ ›
+   Settings › Synchronisation › Devices › le PC sous « Nearby devices » (« Tap to pair ») ; mêmes codes des deux côtés → « Pair »
+   sur le téléphone puis sur le PC → les deux écrans « Devices » disent appairé, à jour, au bout de quelques secondes.
+7. **Documents du téléphone dans la colonne du PC** (21 : 63, partie non vue) : Documents du PC → « Essai manuel » et les autres
+   documents du téléphone, avec la page 1, le nombre de pages, « PDF » quand il y en a un ; bascule en liste → une ligne par
+   document. Ouvrir « Essai manuel » → ses pages ; son texte reconnu dans le panneau ; la recherche du PC trouve le mot rare.
+8. **Page ajoutée par le téléphone, onglet du PC ouvert** (21 : 99, partie non vue) : laisser « Essai manuel » ouvert sur le PC ;
     sur le téléphone, « Add pages » › « Scan », une photo, « Finish · 1 », « Done » → la page apparaît dans l'onglet du PC sans le
     fermer, en quelques secondes.
-11. **Notes masquées des deux côtés** (21 : 104, parties non vues) : sur le téléphone, masquer « Essai manuel » (⋮ › « Hide ») ; sur
+9. **Notes masquées des deux côtés** (21 : 104, parties non vues) : sur le téléphone, masquer « Essai manuel » (⋮ › « Hide ») ; sur
     le PC, menu de gauche › « Hidden notes », mot de passe de la session › onglet Documents → « Essai manuel » y est, et nulle part
     ailleurs (Documents, recherche). Ouvrir « Carnet de santé de Moka », puis réduire la fenêtre → au retour, les notes masquées
     sont reverrouillées et son onglet est fermé. Dans les notes masquées du PC › Documents, « Import… » › `page-paysage.jpg` →
     un document masqué ; sur le téléphone il est dans Settings › « Hidden notes » › Documents. Démasquer les deux (⋮ › « Unhide »
     de chaque côté) → listés de nouveau des deux côtés.
-12. **Réglages du PC importés sur le téléphone** (21 : 105, partie non vue) : PC, Settings › Documents › « Default export quality »
+10. **Réglages du PC importés sur le téléphone** (21 : 105, partie non vue) : PC, Settings › Documents › « Default export quality »
     › High ; Settings › « Export settings » → un fichier `.json` ; le pousser sur le téléphone :
 
     ```bash
@@ -187,7 +175,7 @@ La commande pour tout effacer est à la fin (« Après les tests »).
     Téléphone, Settings › « Import settings… » › ce fichier → Settings › Documents › « Default export quality » dit « High ».
     Remettre « Balanced » des deux côtés.
 
-13. **Mesure du document de 20 pages en Wi-Fi** (06 et 21 : à refaire sur un réseau sain) : fermer d'abord l'app PC d'essai (et
+11. **Mesure du document de 20 pages en Wi-Fi** (06 et 21 : à refaire sur un réseau sain) : fermer d'abord l'app PC d'essai (et
     garder celle du PC installée fermée). Contrôle du réseau → moins de 5 % de paquets perdus (sinon, ne pas lancer la mesure et le
     dire) :
 
@@ -206,14 +194,14 @@ La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Design
 
-14. **Écrans du téléphone contre la maquette** : ouvrir la maquette (`! xdg-open
+12. **Écrans du téléphone contre la maquette** : ouvrir la maquette (`! xdg-open
 ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html`) et comparer, en sombre puis en clair, les
     écrans M1 à M11 : M1 onglet Documents et feuille « New document », M2 caméra, M3 recadrage avec loupe, M4 revue des pages, M5
     éditeur (bande des pages, page ouverte, feuille « Add pages »), M6 Export (menu « Quality » ouvert compris), M7 « Text
     recognition languages », M8 Settings › Documents et le dialogue « Default export quality », M9 document vide et PDF importé, M10
     lignes sous les pages et lecture du texte, M11 caméra refusée, langue en échec, notes masquées. Noter ce qui gêne (espacement,
     couleurs, libellés, tailles, ce qui manque).
-15. **Écrans du PC contre la maquette** : P1 menu et colonne Documents (grille et liste), P2 visionneuse en lecture et en édition,
+13. **Écrans du PC contre la maquette** : P1 menu et colonne Documents (grille et liste), P2 visionneuse en lecture et en édition,
     P3 « Rework page » (Edit pages › une page scannée › Entrée), P4 import et dépôt, P5 dialogue « Export as PDF » et Settings ›
     Documents, P6 fenêtre étroite, P7 états (document vide, PDF importé, notes masquées, appareils). Noter ce qui gêne.
 
@@ -303,7 +291,7 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 
 - **Les numéros qui diffèrent**, avec ce qui a été vu (« 4 : le badge est décalé de 2 cm vers la droite »). Un point qui va
   n'a pas besoin d'être cité ; un point passé, le dire (« 9 : pas fait »).
-- **Les deux mesures** du point 13 (ou « réseau pas sain » avec la perte du `ping`).
-- **Ce qui gêne dans le design** (points 14 et 15), écran par écran.
+- **Les deux mesures** du point 11 (ou « réseau pas sain » avec la perte du `ping`).
+- **Ce qui gêne dans le design** (points 12 et 13), écran par écran.
 - **Les réponses aux questions**, par leur numéro et la lettre choisie : « Q1 : A, Q2 : A, Q9 : B… », ou une phrase quand aucune
   lettre ne convient.
