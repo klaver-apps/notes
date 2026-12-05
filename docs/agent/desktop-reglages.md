@@ -26,7 +26,8 @@ sous-étape 20b : pages des crédits, de la licence et de chaque composant ; voi
   `overviewTab`, `hiddenOverviewTab`, `labelsHiddenInNavigation`) a les clés et le format de `NotesPreferences` : un fichier
   exporté par l'un s'importe dans l'autre. Les clés propres au PC commencent par `desktop` (`desktopLanguage`,
   `desktopBackupsFolder`, `desktopRunInBackground`, `desktopReminderNotifications`) ; l'état de la fenêtre y est gardé sans être
-  exporté (`desktopLabelsFolded`, onglets ouverts `desktopOpenTabs` et `desktopActiveTab`). Le verrouillage reste dans `lock.properties`
+  exporté (`desktopLabelsFolded`, onglets ouverts `desktopOpenTabs` et `desktopActiveTab`, largeur du panneau de la note d'un
+  document `desktopDocumentPanelWidth`, `DocumentSettings.PanelWidth`, P15 de 21c). Le verrouillage reste dans `lock.properties`
   (ni exporté, ni importé, ni réinitialisé, comme le verrou d'Android).
 - **Ajouter une section** : un `SettingsSection` (emplacement `SettingsSlot`, `Content`, `keys` exportées et réinitialisées, `pages`
   ouvertes par `context.openPage(id)`), dans son propre fichier, listé dans `SettingsSections.all`, avec ses propres `SettingKey`

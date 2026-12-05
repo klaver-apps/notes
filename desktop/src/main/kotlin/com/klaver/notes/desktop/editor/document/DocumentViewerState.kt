@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.klaver.notes.desktop.attachments.FileOpener
 import com.klaver.notes.desktop.attachments.FilePicker
 import com.klaver.notes.desktop.editor.mostVisibleItem
@@ -43,6 +45,7 @@ import com.klaver.notes.shared.model.PdfEntry
 import com.klaver.notes.shared.model.pdfPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -211,9 +214,28 @@ class DocumentViewerState(
     var mode by mutableStateOf(ViewerMode.READ)
         private set
 
-    /** The zoom of the pages in percent (100: the size of the page in points), `null`: fit. */
+    /**
+     * The zoom of the pages in percent (100: an A4 page in points), `null`: fit, as [fullWidth]
+     * says.
+     */
     var zoom by mutableStateOf<Int?>(null)
         private set
+
+    /**
+     * Without a [zoom], whether the pages take the whole width of the reader (the whole page in the
+     * scene of the edition mode): the button of the zoom. `false`, the default: as wide, but never
+     * wider than an A4 page at 100 % (P15 of 21c, asked by the user: on a wide screen the fit to
+     * the width made the pages much too big).
+     */
+    var fullWidth by mutableStateOf(false)
+        private set
+
+    /**
+     * The width of a page without a [zoom], [fit] being the whole width of the reader (or the whole
+     * page in the scene).
+     */
+    fun unzoomedWidth(fit: Dp): Dp =
+        if (fullWidth) fit else minOf(fit, DocumentPageImages.A4_WIDTH_POINTS.dp)
 
     private var selectedIndex by mutableIntStateOf(0)
 
@@ -254,6 +276,28 @@ class DocumentViewerState(
         textOpen = !textOpen
     }
 
+    /**
+     * The width of the panel of the note (reading mode) chosen by dragging its edge, in dp; 0: the
+     * width of the design. Kept in the settings ([DocumentSettings.PanelWidth]): the same for every
+     * tab, and when the app is opened again (P15 of 21c).
+     */
+    val panelWidth: Flow<Int>
+        get() = settings.flow(DocumentSettings.PanelWidth)
+
+    /** The width of [panelWidth] now. */
+    val currentPanelWidth: Int
+        get() = settings[DocumentSettings.PanelWidth]
+
+    /** Keeps the width [width] (dp) of the panel, at the end of a drag of its edge. */
+    fun keepPanelWidth(width: Int) {
+        settings.set(DocumentSettings.PanelWidth, width.coerceAtLeast(1))
+    }
+
+    /** The panel at the width of the design again (a double click on its edge). */
+    fun resetPanelWidth() {
+        settings.edit { remove(DocumentSettings.PanelWidth) }
+    }
+
     /** The dialog "Export as PDF" open, `null` when it is not. */
     var exportRequest by mutableStateOf<ExportRequest?>(null)
         private set
@@ -275,12 +319,14 @@ class DocumentViewerState(
         if (!canEdit) return
         mode = ViewerMode.EDIT
         zoom = null
+        fullWidth = false
     }
 
     /** "Done": back to the reading mode. */
     fun finishEditing() {
         mode = ViewerMode.READ
         zoom = null
+        fullWidth = false
     }
 
     fun select(index: Int) {
@@ -345,9 +391,13 @@ class DocumentViewerState(
         zoom = ZOOM_STEPS.lastOrNull { it < shown } ?: ZOOM_STEPS.first()
     }
 
-    /** A click on the value of the zoom: the pages fit the width again (P2). */
+    /**
+     * A click on the value of the zoom (P2): the pages take the whole width of the reader, wider
+     * than an A4 page if there is room (P15 of 21c).
+     */
     fun fitWidth() {
         zoom = null
+        fullWidth = true
     }
 
     // --- Tools of the pages (sous-étape 19, P2 É, P3) ---

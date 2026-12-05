@@ -62,7 +62,7 @@ Format : **titre**, action, « → » résultat attendu.
 7. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
 
 Pas des écarts (décidé) : accent du thème, pas de ⋮ dans la revue, segments de couleur sans aperçu, un PDF importé = une place dans
-la bande, recadrage toujours sombre, zoom du PC à la largeur, « Ask for the quality at each export » activé.
+la bande, recadrage toujours sombre, zoom du PC à la largeur (sans dépasser une A4 depuis P15), « Ask for the quality at each export » activé.
 
 ## Questions à trancher
 

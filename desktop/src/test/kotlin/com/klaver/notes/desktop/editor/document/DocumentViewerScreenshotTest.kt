@@ -226,6 +226,23 @@ class DocumentViewerScreenshotTest {
     }
 
     /** A narrow window (P6): the menu folded, the editor in place of the column. */
+    /**
+     * A wide window (P15 of 21c): the page no wider than an A4 page at 100 % at first, no number
+     * drawn on it (P14).
+     */
+    @Test fun wideLight() = capture("DocumentViewer_wide_light", lease, dark = false, width = WIDE)
+
+    /** A wide window, the panel of the note widened by its edge, the pages at the whole width. */
+    @Test
+    fun wideFullWidthDark() =
+        capture("DocumentViewer_wide_full_width_dark", insurance, dark = true, width = WIDE) {
+            viewer ->
+            runOnIdle {
+                viewer.keepPanelWidth(520)
+                viewer.fitWidth()
+            }
+        }
+
     @Test
     fun narrowLight() = capture("DocumentViewer_narrow_light", lease, dark = false, width = 780)
 
@@ -258,6 +275,11 @@ class DocumentViewerScreenshotTest {
     fun hiddenDark() {
         val lock = NotesLock(FakeAuthenticator(), LockSettingsStore.inMemory())
         capture("DocumentViewer_hidden_dark", health, dark = true, lock = lock, hidden = true)
+    }
+
+    private companion object {
+        /** A window as wide as a screen of 21:9 in full screen, at the scale of the user. */
+        const val WIDE = 2200
     }
 
     private fun capture(
