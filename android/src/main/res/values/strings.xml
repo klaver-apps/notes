@@ -471,7 +471,6 @@
     <string name="crop_page">Crop</string>
     <string name="page_color">Color</string>
     <string name="delete_page_question">Delete this page?</string>
-    <string name="delete_pdf_question">Delete the whole PDF “%1$s”?</string>
     <string name="text_copied">Text copied</string>
     <string name="open_page">Open the page</string>
     <string name="move_page_hint">Touch and hold, then drag to change the order</string>
@@ -851,10 +850,6 @@
     <string name="desktop_rework_result">Result</string>
     <string name="desktop_move_to_first">Move to first</string>
     <string name="desktop_delete_page">Delete the page</string>
-    <plurals name="desktop_delete_pdf_question">
-        <item quantity="one">Delete the PDF and its %1$d page?</item>
-        <item quantity="other">Delete the PDF and its %1$d pages?</item>
-    </plurals>
     <string name="desktop_page_original_missing">The photo of this page is not on this computer yet: it comes with the synchronisation.</string>
     <string name="desktop_page_being_reworked">Page %1$d being made again</string>
     <string name="desktop_key_delete">Delete</string>

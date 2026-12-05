@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -42,7 +44,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -99,6 +103,12 @@ interface PageViewerActions {
     fun setColorMode(page: NotePage, mode: PageColorMode?)
 
     fun delete(page: NotePage)
+
+    /**
+     * "Delete" on the page [pdfIndex] (from 0) of the imported PDF [page]: that page only (P9 of
+     * 21c of `feat/document-scanning`).
+     */
+    fun deletePdfPage(page: NotePage, pdfIndex: Int) = delete(page)
 
     fun copy(text: String)
 }
@@ -200,9 +210,10 @@ internal fun ZoomablePage(
     images: PageImages,
     ink: DocumentInk,
     working: Boolean = false,
+    onPdfPageShown: (index: Int) -> Unit = {},
 ) {
     if (page.kind == NotePageKind.PDF) {
-        PdfPagesColumn(page, images, ink, working)
+        PdfPagesColumn(page, images, ink, working, onPdfPageShown)
         return
     }
     BoxWithConstraints(
@@ -250,14 +261,27 @@ internal fun ZoomablePage(
 /**
  * The pages of an imported PDF, one under the other (it is one block, Q5: one entry of the
  * document), each drawn from the PDF when it comes on screen (sous-étape 13) and zoomed with two
- * fingers; [working]: its text is taken out of it, a wheel in the corner.
+ * fingers; [working]: its text is taken out of it, a wheel in the corner. [onPageShown]: the page
+ * most in view, each time it changes (the one "Delete" of the review takes out, P9 of 21c).
  */
 @Composable
-private fun PdfPagesColumn(page: NotePage, images: PageImages, ink: DocumentInk, working: Boolean) {
+private fun PdfPagesColumn(
+    page: NotePage,
+    images: PageImages,
+    ink: DocumentInk,
+    working: Boolean,
+    onPageShown: (index: Int) -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }
         val name = pdfName(page)
+        val listState = rememberLazyListState()
+        val shown by rememberUpdatedState(onPageShown)
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.layoutInfo.mostVisibleItem() }.collect { shown(it) }
+        }
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),
             verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
             modifier = Modifier.fillMaxSize(),
@@ -316,6 +340,18 @@ private fun PdfPagesColumn(page: NotePage, images: PageImages, ink: DocumentInk,
 }
 
 /**
+ * The index of the item of which most is in view (the first one of two alike), 0 when none is: the
+ * page of a PDF a reader of PDF says it is on.
+ */
+internal fun LazyListLayoutInfo.mostVisibleItem(): Int =
+    visibleItemsInfo
+        .maxByOrNull { item ->
+            minOf(item.offset + item.size, viewportEndOffset) -
+                maxOf(item.offset, viewportStartOffset)
+        }
+        ?.index ?: 0
+
+/**
  * Whether the wheel of [work] is on the page: while its image is made (processed, worked again),
  * and while its text is read the first time. A text read again has its wheel in the panel of the
  * text, which stays meanwhile (A18 of 21b).
@@ -343,6 +379,7 @@ internal fun PageTools(
     actions: PageViewerActions,
     modifier: Modifier = Modifier,
     colorModesShown: Boolean = false,
+    pdfIndex: Int = 0,
 ) {
     // An imported PDF is kept as it is (D4, Q5): turned, cropped, coloured never
     val image = page.kind == NotePageKind.IMAGE
@@ -362,7 +399,10 @@ internal fun PageTools(
             PageTool(R.drawable.auto_fix, R.string.page_color, enabled = image, selected = colors) {
                 colors = !colors
             }
-            PageTool(R.drawable.delete, CommonsR.string.delete) { actions.delete(page) }
+            // On an imported PDF, the page of it shown (P9 of 21c)
+            PageTool(R.drawable.delete, CommonsR.string.delete) {
+                if (image) actions.delete(page) else actions.deletePdfPage(page, pdfIndex)
+            }
         }
         if (colors && image) {
             val labels =

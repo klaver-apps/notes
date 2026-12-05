@@ -32,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,7 +73,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
  * The review of the pages at the end of a scan (design M4 A, sous-étape 11 of
- * `feat/document-scanning`): the page chosen in large, "2 / 3" above it, its tools under it (left,
+ * `feat/document-scanning`): the page chosen in large, "2 / 3" above it (on an imported PDF, the
+ * page of it most in view, which "Delete" takes out alone: P9 of 21c), its tools under it (left,
  * right, crop, colour, delete: [PageTools]; a page opened in the editor has "Edit" to reach them),
  * the band of all the pages of the document (touch to choose, touch and hold then drag to change
  * the order, "+" to add pages), "Scan again" and "Done". The pages are in the document already
@@ -108,7 +110,13 @@ fun ScanReview(
     LaunchedEffect(current.id) { onPageShown(current.id) }
     val numbers = remember(pages) { pages.firstPageNumbers() }
     val total = pages.sumOf { it.pageCount.coerceAtLeast(1) }
-    val number = numbers[pages.indexOf(current)]
+    // The page of each imported PDF in view: its number, the page "Delete" takes out (P9 of 21c)
+    val pdfPages = remember { mutableStateMapOf<String, Int>() }
+    val pdfIndex =
+        if (current.kind == NotePageKind.PDF) {
+            (pdfPages[current.id] ?: 0).coerceIn(0, current.pageCount.coerceAtLeast(1) - 1)
+        } else 0
+    val number = numbers[pages.indexOf(current)] + pdfIndex
     val colors = ArdoiseTheme.colors
     val ink = documentInk(null)
     Column(
@@ -136,7 +144,14 @@ fun ScanReview(
                 // A page zoomed stays in its place, as in the page opened (A1 of 21b)
                 modifier = Modifier.fillMaxSize().clipToBounds(),
             ) { index ->
-                ZoomablePage(pages[index], images, ink, working = work[pages[index].id] != null)
+                val page = pages[index]
+                ZoomablePage(
+                    page,
+                    images,
+                    ink,
+                    working = work[page.id] != null,
+                    onPdfPageShown = { pdfPages[page.id] = it },
+                )
             }
             Row(
                 Modifier.align(Alignment.TopCenter)
@@ -162,7 +177,7 @@ fun ScanReview(
                 }
             }
         }
-        PageTools(current, actions, colorModesShown = colorModesShown)
+        PageTools(current, actions, colorModesShown = colorModesShown, pdfIndex = pdfIndex)
         ReviewBand(
             pages = pages,
             selectedId = current.id,

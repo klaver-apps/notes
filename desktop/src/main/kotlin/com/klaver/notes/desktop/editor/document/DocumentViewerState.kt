@@ -22,6 +22,7 @@ import com.klaver.notes.desktop.resources.export_no_pages
 import com.klaver.notes.desktop.resources.export_unreadable_page
 import com.klaver.notes.desktop.resources.page_rework_failed
 import com.klaver.notes.desktop.resources.page_still_processing
+import com.klaver.notes.desktop.resources.something_went_wrong
 import com.klaver.notes.desktop.scan.DocumentExportResult
 import com.klaver.notes.desktop.scan.DocumentExports
 import com.klaver.notes.desktop.scan.DocumentReworks
@@ -409,13 +410,26 @@ class DocumentViewerState(
         deleteRequest = null
     }
 
-    /** The deletion confirmed: the page (or the imported PDF whole) and its files go. */
+    /**
+     * The deletion confirmed: the page and its files go. A page of an imported PDF goes alone (P9
+     * of 21c): the PDF is written again without it; its only page takes the PDF with it.
+     */
     fun confirmDelete(): Job? {
         val page = deleteRequest ?: return null
         deleteRequest = null
         val reworks = reworks ?: return null
         val id = noteId() ?: return null
-        return scope.launch { reworks.remove(id, page.entryId) }
+        if (page.kind != NotePageKind.PDF) return scope.launch { reworks.remove(id, page.entryId) }
+        return scope.launch {
+            when (reworks.removePdfPage(id, page.entryId, page.pdfIndex)) {
+                ReworkResult.NO_ORIGINAL -> tell(Res.string.desktop_export_missing_files)
+                ReworkResult.FAILED -> tell(Res.string.something_went_wrong)
+                ReworkResult.DONE,
+                ReworkResult.UNCHANGED,
+                ReworkResult.GONE,
+                ReworkResult.PROCESSING -> Unit
+            }
+        }
     }
 
     /** "Move to first". */

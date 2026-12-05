@@ -14,6 +14,7 @@ import com.klaver.notes.shared.model.pageCount
 import com.klaver.notes.shared.model.withPageMoved
 import com.klaver.notes.shared.model.withPagesAdded
 import com.klaver.notes.shared.model.withPagesRemoved
+import com.klaver.notes.shared.model.withPdfPageRemoved
 import com.klaver.notes.shared.model.withProcessed
 import com.klaver.notes.shared.model.withText
 import com.klaver.notes.shared.model.withTextStale
@@ -338,6 +339,100 @@ class PagesMergeTest {
         assertEquals(3, merged.pageCount)
     }
 
+    private val contract =
+        NotePage(
+            id = "pdf".padEnd(32, '0'),
+            kind = NotePageKind.PDF,
+            original = NoteFile("contract.pdf", "contrat.pdf", "application/pdf"),
+            pageCount = 4,
+            text = PageTextRef("contract.json", "contract.pdf"),
+        )
+
+    /** [contract] without its page [index]: the PDF written again as [file], its text with it. */
+    private fun withoutPage(pages: List<NotePage>, index: Int, file: String) =
+        pages.withPdfPageRemoved(
+            pages.single { it.id == contract.id },
+            index,
+            file,
+            PageTextRef(file.replace(".pdf", ".json"), file),
+        )!!
+
+    @Test
+    fun aPageTakenOutOfAPdfOnOneSideIsTakenOutOnTheOther() {
+        // P9 of 21c: the PDF written again without the page, a change of the entry as any other
+        val start = base.copy(pages = listOf(page(1), contract))
+        val removed =
+            start.copy(
+                pages = withoutPage(start.pages, 1, "contract-3.pdf"),
+                modifiedTimestamp = 3_000,
+            )
+        val moved = start.copy(pages = listOf(contract, page(1)), modifiedTimestamp = 4_000)
+
+        val merged = merge(removed, moved, start)
+
+        assertEquals(listOf(contract.id, page(1).id), merged.pages.map { it.id })
+        assertEquals("contract-3.pdf", merged.pages[0].original!!.localName)
+        assertEquals(3, merged.pages[0].pageCount)
+        assertEquals(PageTextRef("contract-3.json", "contract-3.pdf"), merged.pages[0].text)
+        assertEquals(merged, merge(moved, removed, start))
+    }
+
+    @Test
+    fun aPageTakenOutOfAPdfWinsOverATextReadOnTheOtherSideFromThePdfOfBefore() {
+        // The phone read the pages without text of the PDF of before: its text is of another
+        // file, the text written with the PDF without the page stays (its pages left to the OCR)
+        val start =
+            base.copy(pages = listOf(contract.copy(text = contract.text!!.copy(partial = true))))
+        val read =
+            start.copy(
+                pages =
+                    listOf(start.pages[0].copy(text = PageTextRef("read.json", "contract.pdf"))),
+                modifiedTimestamp = 4_000,
+            )
+        val removed =
+            start.copy(
+                pages = withoutPage(start.pages, 0, "contract-3.pdf"),
+                modifiedTimestamp = 3_000,
+            )
+
+        val merged = merge(read, removed, start)
+
+        assertEquals("contract-3.pdf", merged.pages.single().fingerprint)
+        assertEquals("contract-3.json", merged.pages.single().text!!.file)
+        assertEquals(merged, merge(removed, read, start))
+    }
+
+    @Test
+    fun pagesTakenOutOfOnePdfOnBothSidesLeaveThePdfOfTheVersionChangedLast() {
+        // Each side wrote its own PDF: they can't be made one without writing a third one, so
+        // the version changed last decides (the page the other side took out comes back: never a
+        // loss), the same on both devices
+        val start = base.copy(pages = listOf(contract))
+        val first =
+            start.copy(pages = withoutPage(start.pages, 0, "first.pdf"), modifiedTimestamp = 5_000)
+        val second =
+            start.copy(pages = withoutPage(start.pages, 2, "second.pdf"), modifiedTimestamp = 4_000)
+
+        val merged = merge(first, second, start)
+
+        assertEquals(first.pages, merged.pages)
+        assertEquals(merged, merge(second, first, start))
+    }
+
+    @Test
+    fun aPdfRemovedOnOneSideStaysRemovedWhenAPageWasTakenOutOfItOnTheOther() {
+        val start = base.copy(pages = listOf(page(1), contract))
+        val removed = start.copy(pages = listOf(page(1)), modifiedTimestamp = 3_000)
+        val shorter =
+            start.copy(
+                pages = withoutPage(start.pages, 0, "contract-3.pdf"),
+                modifiedTimestamp = 4_000,
+            )
+
+        assertEquals(listOf(page(1)), merge(removed, shorter, start).pages)
+        assertEquals(listOf(page(1)), merge(shorter, removed, start).pages)
+    }
+
     @Test
     fun withoutABaseThePagesOfBothSidesAreKept() {
         val local = base.copy(pages = listOf(page(1), page(3)), modifiedTimestamp = 3_000)
@@ -383,7 +478,7 @@ class PagesMergeTest {
                 repeat(random.nextInt(1, 4)) {
                     val at = if (pages.isEmpty()) 0 else random.nextInt(pages.size)
                     pages =
-                        when (if (pages.isEmpty()) 0 else random.nextInt(6)) {
+                        when (if (pages.isEmpty()) 0 else random.nextInt(7)) {
                             0 ->
                                 pages.withPagesAdded(
                                     listOf(page(next++)),
@@ -399,19 +494,39 @@ class PagesMergeTest {
                                         rotation = 90 * random.nextInt(4),
                                         sourceWidth = next,
                                     ),
-                                )!!
+                                ) ?: pages // An imported PDF is never worked again (D4)
                             4 ->
                                 pages.withText(
                                     pages[at].id,
                                     pages[at].fingerprint,
                                     PageTextRef("$side${next++}.json"),
                                 )!!
+                            // A page taken out of the imported PDF (P9 of 21c)
+                            6 ->
+                                pages
+                                    .firstOrNull { it.kind == NotePageKind.PDF && it.pageCount > 1 }
+                                    ?.let { pdf ->
+                                        val file = "$side${next++}.pdf"
+                                        pages.withPdfPageRemoved(
+                                            pdf,
+                                            random.nextInt(pdf.pageCount),
+                                            file,
+                                            PageTextRef("$file.json", file),
+                                        )!!
+                                    } ?: pages
                             else -> pages.withTextStale(pages[at].id, true) ?: pages
                         }
                 }
                 return note.copy(pages = pages, modifiedTimestamp = date)
             }
-            val start = base.copy(pages = (1..random.nextInt(0, 6)).map { page(it) })
+            val photos = (1..random.nextInt(0, 6)).map { page(it) }
+            val start =
+                base.copy(
+                    pages =
+                        if (random.nextBoolean()) photos
+                        else
+                            photos.withPagesAdded(listOf(contract), random.nextInt(photos.size + 1))
+                )
             val local = change(start, "local", 3_000 + random.nextLong(5))
             val remote = change(start, "remote", 3_000 + random.nextLong(5))
             val common = start.takeIf { random.nextInt(5) > 0 }

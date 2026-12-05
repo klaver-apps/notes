@@ -401,6 +401,21 @@ class ControlSocket(
                 if (words.size < 4) return "error: document rework <id> <page> <change>…"
                 rework(storage, words[1], words[2], words[3])
             }
+            // "Delete" on a page of an imported PDF (P9 of 21c): that page only, from 0
+            "pdf-page-delete" -> {
+                val index = words.getOrNull(3)?.toIntOrNull()
+                if (index == null) return "error: document pdf-page-delete <id> <entry> <index>"
+                val result = runBlocking {
+                    DocumentReworks(storage).removePdfPage(words[1], words[2], index)
+                }
+                "ok\n" +
+                    buildJsonObject {
+                        put("result", result.name)
+                        val entry =
+                            storage.documents.pages(words[1])?.firstOrNull { it.id == words[2] }
+                        put("pageCount", entry?.pageCount ?: 0)
+                    }
+            }
             else -> throw unknown("document $command")
         }
     }

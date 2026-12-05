@@ -8,9 +8,11 @@ import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextRef
 import com.klaver.notes.shared.model.PageTextWrite
 import com.klaver.notes.shared.model.attachmentKeys
+import com.klaver.notes.shared.model.isPartial
 import com.klaver.notes.shared.model.withPageMoved
 import com.klaver.notes.shared.model.withPagesAdded
 import com.klaver.notes.shared.model.withPagesRemoved
+import com.klaver.notes.shared.model.withPdfPageRemoved
 import com.klaver.notes.shared.model.withProcessed
 import com.klaver.notes.shared.model.withText
 import com.klaver.notes.shared.model.withTextStale
@@ -95,6 +97,41 @@ internal constructor(
                 null
             else pages.withProcessed(from.id, processed, settings)
         }
+
+    /**
+     * Takes the page [index] (from 0) out of the imported PDF [from] (P9 of 21c of
+     * `feat/document-scanning`, as `DocumentPages.removePdfPage` of Android): the entry names [pdf]
+     * now, the PDF written again without that page and put in the store by the caller, with [text]
+     * as its text (read from [pdf]: `PageTextFile.withoutPage`, `null`: none, to read again). The
+     * only page of a PDF takes the entry with it ([pdf] and [text] unused). Written **only if the
+     * entry is still [from]**, else [PageTextWrite.CHANGED] (a page taken out, a text written, by
+     * the synchronisation for instance: the caller deletes [pdf] and starts again from the entry as
+     * it is now). The former PDF and its text are deleted; the text is indexed for the search.
+     */
+    fun removePdfPage(
+        noteId: String,
+        from: NotePage,
+        index: Int,
+        pdf: String?,
+        text: PageTextFile?,
+    ): PageTextWrite {
+        val name = text?.let { AttachmentStore.newAttachmentName(PageTextFile.EXTENSION) }
+        val content = text?.copy(source = pdf.orEmpty())
+        if (name != null && content != null) {
+            attachments.add(
+                AttachmentKind.FILE,
+                name,
+                content.encode().encodeToByteArray().inputStream(),
+            )
+        }
+        val ref = name?.let { PageTextRef(it, pdf.orEmpty(), content?.isPartial == true) }
+        val result = change(noteId) { it.withPdfPageRemoved(from, index, pdf, ref) }
+        if (name != null && content != null) {
+            if (result == PageTextWrite.WRITTEN && from.pageCount > 1) texts.index(name, content)
+            else attachments.delete(AttachmentKind.FILE, name)
+        }
+        return result
+    }
 
     /**
      * Writes [text] as the text of the entry [pageId], read from the page that had the fingerprint

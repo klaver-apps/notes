@@ -13,6 +13,8 @@ import com.klaver.notes.documentcrop.reworkPhoto
 import com.klaver.notes.documentcrop.toColorMode
 import com.klaver.notes.documentcrop.toPageQuad
 import com.klaver.notes.documentcrop.toQuad
+import com.klaver.notes.documentpdf.PdfDocumentText
+import com.klaver.notes.documentpdf.PdfPageRemoval
 import com.klaver.notes.scancore.ScanQuality
 import com.klaver.notes.scancore.decodeOriginal
 import com.klaver.notes.scancore.findPageOnPhoto
@@ -22,8 +24,12 @@ import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextWrite
+import com.klaver.notes.shared.model.pdfImportText
+import com.klaver.notes.shared.model.withoutPage
 import com.klaver.notes.shared.sync.AttachmentKind
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
@@ -203,6 +209,96 @@ class DocumentReworks(
         withContext(Dispatchers.IO) { storage.documents.remove(noteId, listOf(pageId)) }
 
     /**
+     * "Delete" on the page [index] (from 0) of the imported PDF [pageId] (P9 of 21c of
+     * `feat/document-scanning`): that page only. The PDF is written again without it
+     * ([PdfPageRemoval], the same as the phone) as a new file, which the entry names instead; its
+     * text loses the text of that page (`PageTextFile.withoutPage`; taken out of the new PDF again
+     * when the text of before is not here). The only page of a PDF takes the entry with it. An
+     * entry changed meanwhile (received from the phone) is read again, three times at most. In the
+     * scope of the reworks, as [rework]: written even when the tab closes meanwhile.
+     */
+    suspend fun removePdfPage(noteId: String, pageId: String, index: Int): ReworkResult =
+        scope
+            .async {
+                _working.update { it + pageId }
+                try {
+                    reworks.withLock { removePdfPageNow(noteId, pageId, index) }
+                } finally {
+                    _working.update { it - pageId }
+                }
+            }
+            .await()
+
+    private fun removePdfPageNow(noteId: String, pageId: String, index: Int): ReworkResult {
+        repeat(ATTEMPTS) {
+            val entry =
+                storage.documents.pages(noteId)?.firstOrNull { it.id == pageId }
+                    ?: return ReworkResult.GONE
+            if (entry.kind != NotePageKind.PDF || index !in 0 until entry.pageCount) {
+                return ReworkResult.GONE
+            }
+            if (entry.pageCount <= 1) {
+                return when (storage.documents.removePdfPage(noteId, entry, index, null, null)) {
+                    PageTextWrite.WRITTEN -> ReworkResult.DONE
+                    PageTextWrite.CHANGED -> return@repeat
+                    else -> ReworkResult.GONE
+                }
+            }
+            val source = entry.original?.localName ?: return ReworkResult.GONE
+            if (!attachments.exists(AttachmentKind.FILE, source)) return ReworkResult.NO_ORIGINAL
+            val name = AttachmentStore.newAttachmentName(PDF_EXTENSION)
+            val written =
+                try {
+                    val bytes =
+                        ByteArrayOutputStream()
+                            .also { output ->
+                                attachments.open(AttachmentKind.FILE, source).use {
+                                    PdfPageRemoval.write(it, index, output)
+                                }
+                            }
+                            .toByteArray()
+                    attachments.add(AttachmentKind.FILE, name, bytes.inputStream())
+                    val text =
+                        entry.text
+                            ?.file
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.let(storage.pageTexts::read)
+                            ?.takeIf { it.pages.size == entry.pageCount }
+                            ?.withoutPage(index) ?: pdfText(bytes)
+                    storage.documents.removePdfPage(noteId, entry, index, name, text)
+                } catch (e: IOException) {
+                    AppLog.warning("Page d'un PDF non retirée : ${e.javaClass.simpleName}")
+                    attachments.delete(AttachmentKind.FILE, name)
+                    return ReworkResult.FAILED
+                } catch (e: RuntimeException) {
+                    AppLog.warning("Page d'un PDF non retirée : ${e.javaClass.simpleName}")
+                    attachments.delete(AttachmentKind.FILE, name)
+                    return ReworkResult.FAILED
+                }
+            when (written) {
+                PageTextWrite.WRITTEN -> return ReworkResult.DONE
+                // Changed meanwhile (the phone): again, from the entry as it is now
+                PageTextWrite.CHANGED -> attachments.delete(AttachmentKind.FILE, name)
+                else -> {
+                    attachments.delete(AttachmentKind.FILE, name)
+                    return ReworkResult.GONE
+                }
+            }
+        }
+        return ReworkResult.FAILED
+    }
+
+    /** The text taken out of the PDF [bytes] (D36), as at its import; `null` if it can't be. */
+    private fun pdfText(bytes: ByteArray): PageTextFile? =
+        try {
+            val texts = PdfDocumentText.pageTexts(bytes.inputStream())
+            pdfImportText(texts, texts.size, System.currentTimeMillis()).file
+        } catch (e: IOException) {
+            AppLog.warning("Texte d'un PDF non extrait : ${e.javaClass.simpleName}")
+            null
+        }
+
+    /**
      * The photo of [page] opened for its crop (design P3 A), `null` when it is not on this computer
      * or can't be read. To [ReworkPhoto.close] when the crop closes.
      */
@@ -280,6 +376,7 @@ class DocumentReworks(
 
     companion object {
         private const val ATTEMPTS = 3
+        private const val PDF_EXTENSION = "pdf"
 
         /** The longer side of the photo shown by the crop (as the crop of the phone, 2048). */
         const val SHOWN_SIDE = 2048

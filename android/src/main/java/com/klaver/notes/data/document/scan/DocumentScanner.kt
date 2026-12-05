@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.media.ExifInterface
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.document.DocumentPages
+import com.klaver.notes.data.document.PageTexts
 import com.klaver.notes.data.document.imports.ImportFile
 import com.klaver.notes.data.document.imports.ImportKind
 import com.klaver.notes.data.document.imports.MIME_PDF
@@ -20,8 +21,10 @@ import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.PageQuad
 import com.klaver.notes.shared.model.PageSettings
+import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextWrite
 import com.klaver.notes.shared.model.pdfImportText
+import com.klaver.notes.shared.model.withoutPage
 import com.klaver.notes.utils.SUBFOLDER_FILES
 import com.klaver.notes.utils.SUBFOLDER_IMAGES
 import com.klaver.notes.utils.deleteAttachments
@@ -388,6 +391,106 @@ class DocumentScanner(
                 processing.update { it - entry.id }
             }
             entry
+        }
+
+    /**
+     * "Delete" on the page [index] (from 0) of the imported PDF [pageId] (P9 of 21c of
+     * `feat/document-scanning`): that page only. The PDF is written again without it
+     * ([PdfReader.writeWithoutPage], the same as the computer) as a new file, which the entry names
+     * instead ([DocumentPages.removePdfPage]); its text loses the text of that page
+     * (`PageTextFile.withoutPage`; taken out of the new PDF again when the text of before is not
+     * here). The only page of a PDF takes the entry with it. An entry changed meanwhile (the
+     * synchronisation, the OCR) is read again, a few times at most. Said "processing" meanwhile:
+     * the OCR doesn't read it. Goes on when the caller is gone.
+     */
+    suspend fun removePdfPage(noteId: Long, pageId: String, index: Int): ReworkResult =
+        scope
+            .async {
+                processing.update { it + pageId }
+                try {
+                    removePdfPageNow(noteId, pageId, index)
+                } catch (e: IOException) {
+                    context.log(TAG, "Could not take a page out of a PDF", throwable = e)
+                    ReworkResult.FAILED
+                } catch (e: RuntimeException) {
+                    context.log(TAG, "Could not take a page out of a PDF", throwable = e)
+                    ReworkResult.FAILED
+                } catch (e: OutOfMemoryError) {
+                    context.log(TAG, "Not enough memory to take a page out of a PDF", throwable = e)
+                    ReworkResult.FAILED
+                } finally {
+                    processing.update { it - pageId }
+                }
+            }
+            .await()
+
+    private suspend fun removePdfPageNow(noteId: Long, pageId: String, index: Int): ReworkResult {
+        val reader = pdfReader ?: return ReworkResult.FAILED
+        val database = database.value ?: return ReworkResult.GONE
+        val pages = DocumentPages(context, database)
+        repeat(REWORK_ATTEMPTS) {
+            val entry =
+                pages.pages(noteId)?.firstOrNull { it.id == pageId } ?: return ReworkResult.GONE
+            if (entry.kind != NotePageKind.PDF || index !in 0 until entry.pageCount) {
+                return ReworkResult.GONE
+            }
+            val written =
+                if (entry.pageCount <= 1) pages.removePdfPage(noteId, entry, index, null, null)
+                else {
+                    val source =
+                        withContext(Dispatchers.IO) {
+                            entry.original?.localName?.let {
+                                context.resolveAttachmentFile(SUBFOLDER_FILES, it)
+                            }
+                        }
+                    if (source == null || !source.isFile) return ReworkResult.NO_ORIGINAL
+                    withContext(Dispatchers.IO) {
+                        files.withLock {
+                            val name = "${UUID.randomUUID()}.$PDF"
+                            val file = File(context.getCurrentFilesDirectory(), name)
+                            journal.add(name)
+                            try {
+                                reader.writeWithoutPage(source, index, file)
+                                val text =
+                                    entry.text
+                                        ?.file
+                                        ?.takeIf { it.isNotEmpty() }
+                                        ?.let { PageTexts.read(context, it) }
+                                        ?.takeIf { it.pages.size == entry.pageCount }
+                                        ?.withoutPage(index) ?: pdfText(reader, file)
+                                pages.removePdfPage(noteId, entry, index, name, text).also {
+                                    if (it != PageTextWrite.WRITTEN) file.delete()
+                                }
+                            } catch (e: IOException) {
+                                file.delete()
+                                throw e
+                            } catch (e: RuntimeException) {
+                                file.delete()
+                                throw e
+                            } finally {
+                                journal.remove(name)
+                            }
+                        }
+                    }
+                }
+            when (written) {
+                PageTextWrite.WRITTEN -> return ReworkResult.DONE
+                // Changed meanwhile: again, from the entry as it is now
+                PageTextWrite.CHANGED -> Unit
+                else -> return ReworkResult.GONE
+            }
+        }
+        return ReworkResult.FAILED
+    }
+
+    /** The text taken out of the PDF [file] (D36), as at its import; `null` when it can't be. */
+    private fun pdfText(reader: PdfReader, file: File): PageTextFile? =
+        try {
+            val texts = reader.pageTexts(file)
+            pdfImportText(texts, texts.size, now()).file
+        } catch (e: UnreadablePdfException) {
+            context.log(TAG, "Could not take the text out of a PDF", throwable = e)
+            null
         }
 
     /** The text taken out of the PDF [entry], written as its text (D36). */

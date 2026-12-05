@@ -5,6 +5,7 @@ package com.klaver.notes.documentpdf
 // class of PDFBox here: add its alias to both PdfBoxLibrary.kt.
 
 import java.io.File
+import java.io.InputStream
 
 /**
  * What the documents read of a PDF imported, the same on both apps (D36): its number of pages and
@@ -19,13 +20,17 @@ object PdfDocumentText {
      * page scanned elsewhere). Long for a big PDF: never on the thread of an interface. Throws an
      * `IOException` when it can't be read.
      */
-    fun pageTexts(file: File): List<String> =
-        PDDocument.load(file).use { document ->
-            val stripper = PDFTextStripper()
-            (1..document.numberOfPages).map { number ->
-                stripper.startPage = number
-                stripper.endPage = number
-                stripper.getText(document).trim()
-            }
+    fun pageTexts(file: File): List<String> = PDDocument.load(file).use(::pageTexts)
+
+    /** [pageTexts] of the PDF read from [input] (a file decrypted on the PC). */
+    fun pageTexts(input: InputStream): List<String> = PDDocument.load(input).use(::pageTexts)
+
+    private fun pageTexts(document: PDDocument): List<String> {
+        val stripper = PDFTextStripper()
+        return (1..document.numberOfPages).map { number ->
+            stripper.startPage = number
+            stripper.endPage = number
+            stripper.getText(document).trim()
         }
+    }
 }

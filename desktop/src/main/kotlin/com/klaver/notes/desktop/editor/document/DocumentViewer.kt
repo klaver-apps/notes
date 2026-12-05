@@ -178,7 +178,6 @@ import com.klaver.notes.desktop.resources.desktop_and
 import com.klaver.notes.desktop.resources.desktop_copy_recognized_text
 import com.klaver.notes.desktop.resources.desktop_dates_and_pages
 import com.klaver.notes.desktop.resources.desktop_delete_page
-import com.klaver.notes.desktop.resources.desktop_delete_pdf_question
 import com.klaver.notes.desktop.resources.desktop_document_text
 import com.klaver.notes.desktop.resources.desktop_drop_pages_here
 import com.klaver.notes.desktop.resources.desktop_edit_pages
@@ -732,18 +731,10 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
             },
         )
     }
-    viewer.deleteRequest?.let { page ->
-        val entry = viewer.entryOf(page)
-        val pdfPages = entry?.pageCount ?: 1
+    viewer.deleteRequest?.let {
+        // A page of an imported PDF goes alone, as a page scanned (P9 of 21c)
         ArdoiseConfirmationDialog(
-            title =
-                if (page.kind == NotePageKind.PDF)
-                    pluralStringResource(
-                        Res.plurals.desktop_delete_pdf_question,
-                        pdfPages,
-                        pdfPages,
-                    )
-                else stringResource(Res.string.delete_page_question),
+            title = stringResource(Res.string.delete_page_question),
             confirmLabel = stringResource(Res.string.delete),
             onConfirm = {
                 viewer.confirmDelete()
@@ -1058,7 +1049,8 @@ private fun EditBar(
  * The tools of the page chosen in the bar of the edition mode (P2 É, sous-étape 19): rotate left
  * and right (Ctrl+Shift+← / →), "Rework the page…" (the crop of P3, Enter), the colour mode (a menu
  * Auto, Colour, Gray, B&W) and "Delete the page" (Delete, asked first). Turning, cropping and
- * colouring are greyed on a page of an imported PDF (D4, P7), which can only be deleted, whole.
+ * colouring are greyed on a page of an imported PDF (D4, P7), which can only be deleted (that page
+ * alone, P9 of 21c).
  */
 @Composable
 private fun RowScope.PageTools(

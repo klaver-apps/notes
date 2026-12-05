@@ -464,7 +464,6 @@
     <string name="crop_page">Recadrer</string>
     <string name="page_color">Couleur</string>
     <string name="delete_page_question">Supprimer cette page ?</string>
-    <string name="delete_pdf_question">Supprimer le PDF « %1$s » en entier ?</string>
     <string name="text_copied">Texte copié</string>
     <string name="open_page">Ouvrir la page</string>
     <string name="move_page_hint">Maintenez puis faites glisser pour changer l’ordre</string>
@@ -852,10 +851,6 @@
     <string name="desktop_rework_result">Résultat</string>
     <string name="desktop_move_to_first">Placer en premier</string>
     <string name="desktop_delete_page">Supprimer la page</string>
-    <plurals name="desktop_delete_pdf_question">
-        <item quantity="one">Supprimer le PDF et sa page ?</item>
-        <item quantity="other">Supprimer le PDF et ses %1$d pages ?</item>
-    </plurals>
     <string name="desktop_page_original_missing">La photo de cette page n’est pas encore sur ce PC : elle arrive avec la synchronisation.</string>
     <string name="desktop_page_being_reworked">Page %1$d en cours de traitement</string>
     <string name="desktop_key_delete">Suppr</string>

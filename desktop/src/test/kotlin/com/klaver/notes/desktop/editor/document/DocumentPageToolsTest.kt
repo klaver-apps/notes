@@ -1,6 +1,7 @@
 package com.klaver.notes.desktop.editor.document
 
 import androidx.compose.runtime.mutableStateOf
+import com.klaver.notes.desktop.data.NoteQuery
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.TIMEOUT
@@ -11,7 +12,9 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
+import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.PageColorMode
+import com.klaver.notes.shared.sync.AttachmentKind
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +26,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.apache.pdfbox.pdmodel.PDDocument
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,30 +172,115 @@ class DocumentPageToolsTest {
     }
 
     @Test
-    fun aPageIsDeletedOnlyOnceConfirmedAndAPdfWhole() {
-        val viewer = viewer(insurance)
+    fun aPageIsDeletedOnlyOnceConfirmed() {
+        val viewer = viewer(lease)
         viewer.startEditing()
-        assertEquals(4, viewer.pages.size)
-        val pdfPage = viewer.pages[1]
-        assertEquals(NotePageKind.PDF, pdfPage.kind)
-        // A page of the PDF can't be turned, cropped nor coloured (D4), only deleted
-        assertFalse(viewer.canRework(pdfPage))
-        assertNull(viewer.rotate(pdfPage, clockwise = true))
-        viewer.startRework(pdfPage)
-        assertNull(viewer.rework)
+        val page = viewer.pages[0]
 
-        viewer.requestDelete(pdfPage)
-        assertEquals(pdfPage, viewer.deleteRequest)
+        viewer.requestDelete(page)
+        assertEquals(page, viewer.deleteRequest)
         viewer.dismissDelete()
-        assertEquals(2, pages(insurance).size)
+        assertEquals(2, pages(lease).size)
 
-        viewer.requestDelete(pdfPage)
+        viewer.requestDelete(page)
         viewer.confirmDelete().await()
         assertNull(viewer.deleteRequest)
-        // The PDF whole: the page scanned is left
+        assertEquals(listOf(viewer.pages.last().entryId), pages(lease).map { it.id })
+    }
+
+    /**
+     * P9 of 21c (the user): "Delete" on a page of an imported PDF deleted the whole PDF, after
+     * "Delete the PDF and its 3 pages?", and left a document without pages. That page only goes
+     * now: the PDF is written again without it, its text loses the text of that page; the last page
+     * of the PDF takes it with it, the pages scanned stay.
+     */
+    @Test
+    fun aPageOfAPdfIsDeletedAloneAndItsLastPageTakesThePdf() {
+        val viewer = viewer(insurance)
+        viewer.startEditing()
+        val pdf = pages(insurance)[0]
+        assertEquals(3, pdf.pageCount)
+        val texts = data.storage.pageTexts.read(pdf.text!!.file)!!.pages.map { it.text }
+        assertEquals(listOf(pdf.id, pdf.id, pdf.id), viewer.pages.take(3).map { it.entryId })
+        // A page of the PDF can't be turned, cropped nor coloured (D4), only deleted
+        val second = viewer.pages[1]
+        assertEquals(NotePageKind.PDF, second.kind)
+        assertFalse(viewer.canRework(second))
+        assertNull(viewer.rotate(second, clockwise = true))
+        viewer.startRework(second)
+        assertNull(viewer.rework)
+        assertEquals(listOf("Contrat d'assurance"), found("exclusions"))
+
+        viewer.select(1)
+        viewer.requestDelete(second)
+        viewer.confirmDelete().await()
+
+        val entry = pages(insurance)[0]
+        assertEquals("only its page 2 goes", pdf.id, entry.id)
+        assertEquals(2, entry.pageCount)
+        val file = entry.original!!
+        assertNotEquals(pdf.original!!.localName, file.localName)
+        assertEquals("contrat-assurance.pdf", file.originalName)
+        PDDocument.load(data.storage.attachments.readBytes(AttachmentKind.FILE, file.localName))
+            .use { assertEquals(2, it.numberOfPages) }
+        // Its text: those of its pages 1 and 3, read from the new PDF; the page 3 has none yet
+        val text = entry.text!!
+        assertEquals(file.localName, text.source)
+        assertTrue(text.partial)
+        assertEquals(
+            listOf(texts[0], texts[2]),
+            data.storage.pageTexts.read(text.file)!!.pages.map { it.text },
+        )
+        assertEquals(emptyList<String>(), found("exclusions"))
+        assertEquals(listOf("Contrat d'assurance"), found("conditions"))
+        // The PDF and the text of before are gone
+        assertFalse(data.storage.attachments.exists(AttachmentKind.FILE, pdf.original!!.localName))
+        assertFalse(data.storage.attachments.exists(AttachmentKind.FILE, pdf.text!!.file))
+        // The page scanned after it stays; the page chosen is the one now at its place
+        assertEquals(listOf(NotePageKind.PDF, NotePageKind.IMAGE), pages(insurance).map { it.kind })
+        await("pages followed") { viewer.pages.size == 3 }
+        assertEquals(1, viewer.selected)
+        assertTrue(messages.isEmpty())
+
+        // Its page 3, without text: the text left is whole now
+        viewer.requestDelete(viewer.pages[1])
+        viewer.confirmDelete().await()
+        assertEquals(1, pages(insurance)[0].pageCount)
+        assertFalse(pages(insurance)[0].needsText)
+        await("pages followed") { viewer.pages.size == 2 }
+        // Its only page: the PDF goes, the page scanned stays
+        viewer.requestDelete(viewer.pages[0])
+        viewer.confirmDelete().await()
         assertEquals(listOf(NotePageKind.IMAGE), pages(insurance).map { it.kind })
         await("pages followed") { viewer.pages.size == 1 }
     }
+
+    /**
+     * P9 of 21c: a document whose only pages are those of a PDF is still a document when they are
+     * all deleted: no pages, the state "No pages" of its tab (reading mode, "Import…").
+     */
+    @Test
+    fun aDocumentLeftWithoutPagesIsADocumentWithoutPages() {
+        val single =
+            note(insurance).let { it.copy(pages = listOf(it.pages[0].copy(pageCount = 1))) }
+        runBlocking { data.database.write { putNote(insurance, single) } }
+        val viewer = viewer(insurance)
+        viewer.startEditing()
+        assertEquals(ViewerMode.EDIT, viewer.shownMode)
+
+        viewer.requestDelete(viewer.pages[0])
+        viewer.confirmDelete().await()
+
+        val document = note(insurance)
+        assertEquals(NoteType.DOCUMENT, document.type)
+        assertEquals(emptyList<NotePage>(), document.pages)
+        await("no pages") { viewer.pages.isEmpty() }
+        assertFalse(viewer.canEdit)
+        assertEquals(ViewerMode.READ, viewer.shownMode)
+    }
+
+    private fun found(word: String): List<String> =
+        data.database.readBlocking { notes(NoteQuery(keyword = word)) }.map { it.note.title }
 
     @Test
     fun theOrderChangesAndThePageChosenFollowsItsPage() {
