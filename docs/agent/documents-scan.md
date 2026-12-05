@@ -586,6 +586,24 @@ export JAVA_HOME=~/android-studio/jbr
   `DocumentReviewTest.editOfAPageOpenedOpensTheReviewOnItThenComesBack` ; images `06_page_open_*`, `02_pdf_opened_*`.
   La page est posée sur le fond de l'écran (`bg`, le `well` de la maquette), pas sur une bande de `surface` (MA10 de 21d ;
   tests de 21d : `DocumentDesignTest`).
+- **Titre, texte replié, barres de défilement** (A30 de 21b, demandes de l'utilisateur) : sur un PDF importé, le titre est
+  son nom (coupé avec « … ») et dessous « Page X sur N », la page du document la plus visible (comme la visionneuse d'un PDF
+  joint ; avant, « nom · pages 2 à 4 » sur une ligne, coupé en « nom… · pa… » par un nom long). Le panneau « Texte
+  reconnu » est **replié à l'ouverture** (titre, « Copier » et chevron ; toucher le titre le déplie ou le replie, état
+  gardé d'une page à l'autre, `rememberSaveable`) ; déplié, son texte (200 dp au plus) défile au doigt **depuis tout le
+  panneau**, titre compris (`Modifier.scrollable` sur le panneau, sur le même `ScrollState` que le `verticalScroll` du
+  texte). Barres de défilement discrètes (`Scrollbars.kt`, `Modifier.verticalScrollbar` pour un `LazyListState` ou un
+  `ScrollState` : pouce de 4 dp, `ink-2` à 30 % au repos, 70 % pendant le défilement et 0,8 s après, jamais tenu) sur
+  les pages d'un PDF (`PdfPagesColumn`, aussi dans la revue), sur la visionneuse d'un PDF joint et sur le texte déplié.
+  Les pages (image ou PDF) sont dessinées pour la place qu'elles avaient d'abord, tant que la largeur ne change pas
+  (`remember(maxWidth)`) : le panneau qui se déplie change la hauteur des pages à chaque image de son animation, et
+  chaque page visible était redessinée pour chacune, grise entre deux (comme le clavier d'A29).
+  Tests : `DocumentPageViewerTest` (`theTextOfAPageOpenedIsFoldedAtFirst`, `theWholePanelOfTheTextOfAPageScrollsIt`,
+  `thePagesOfAPdfAndTheTextOfAPageHaveAScrollbar`, `aLongNameOfAPdfNeverCutsThePageShown`,
+  `theTextOfAPdfUnfoldedDrawsNoPageAgain`),
+  `PdfAttachmentViewerTest.theViewerHasAScrollbar` ; images `13_page_text_unfolded_*`. Sous Robolectric, le panneau déplié
+  (taille animée par `animateContentSize`) n'est mis en page qu'à une entrée (un glisser) ou par
+  `ViewRootForTest.measureAndLayoutForTest()`.
 - **Page refaite puis relue** (A18 de 21b) : pendant que la page est refaite, la roue est sur la page ; pendant que son
   texte est relu, elle est dans le titre du panneau « Texte reconnu » (`PAGE_TEXT_WORKING_TAG`). Le panneau garde le texte
   montré (un peu estompé) tant que le nouveau n'est pas lu, fichier compris (la page nomme son nouveau texte avant que
@@ -609,7 +627,11 @@ export JAVA_HOME=~/android-studio/jbr
 ### Points d'entrée pour 10 à 13
 
 - `EditDocumentActivity.addPages(source: DocumentSource)` : feuille « Ajouter des pages », zone « Aucune page », et la source
-  d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). `SCAN` ouvre la caméra depuis 10 ;
+  d'un nouveau document (`EXTRA_DOCUMENT_SOURCE`, appelée une fois le document créé). Un écran posé sur l'éditeur (caméra,
+  revue, page ouverte, recadrage) ferme le clavier et ôte le focus du texte (`hideKeyboardUnder`) : ouvert depuis la
+  feuille, le clavier était à elle, et le système le rendait au texte resté focalisé quand elle partait, par-dessus la
+  caméra (A31 de 21b ; test sur le Pixel 7, vrai clavier :
+  `DocumentScanInstrumentedTest#theKeyboardIsClosedWhenTheScanOpens`, par `am instrument`). `SCAN` ouvre la caméra depuis 10 ;
   `GALLERY` et `PDF` ouvrent les sélecteurs du système depuis 13 (voir « Imports et partage sur Android »).
 - `changePages { … }` pour écrire les pages, `rotate` / `crop` / `setColorMode` pour le retravail (faits en 11 :
   « Recadrage et revue sur Android ») ; les indicateurs viennent du scanner et du lecteur du texte (12 : « OCR sur
@@ -1118,7 +1140,8 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   ouvre la visionneuse de Notes, `ViewPdfActivity` (une `LockedActivity` dont l'écran est en Compose,
   `PdfAttachmentViewer`) : dans la barre du haut le nom du fichier et « Page 1 sur N » (la page la plus visible),
   « Partager » (`SEND`) et « Ouvrir avec une autre app » (le `VIEW` d'avant) ; dessous les pages l'une sous l'autre,
-  dessinées par le même `PdfPageRenderer` que celles d'un PDF importé, zoom à deux doigts chacune. Le nombre de pages est
+  dessinées par le même `PdfPageRenderer` que celles d'un PDF importé, zoom à deux doigts chacune, avec une barre de
+  défilement discrète (A30, `verticalScrollbar`). Le nombre de pages est
   lu par pdfbox (`PdfBoxReader`, hors du fil principal) ; un PDF que Notes ne lit pas (abîmé, mot de passe, fichier
   absent) dit « Impossible de charger le fichier… », « Ouvrir avec une autre app » reste. Le PDF d'une note masquée :
   `FLAG_SECURE` et déverrouillage des notes masquées (`EXTRA_HIDDEN`, comme `ViewImageActivity`). La pastille d'un PDF

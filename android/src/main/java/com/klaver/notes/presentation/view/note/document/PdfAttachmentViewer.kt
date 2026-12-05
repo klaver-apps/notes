@@ -75,9 +75,10 @@ sealed interface AttachedPdf {
  * (what touching it did before), then its pages one under the other, drawn as the pages of a PDF
  * imported into a document (`PdfPageRenderer`, by [images]: the file [file], named [name]), each
  * zoomed with two fingers. Its pages are kept in memory by [images] while it is on screen only
- * (`PdfPageCache`, A29 of 21b; a hidden note leaves nothing behind it). Touching its title asks for
- * the number of a page and goes there ([onGoToPage]: "Go to page" of the activity; A27 of 21b,
- * asked by the user), at once when that page was drawn before.
+ * (`PdfPageCache`, A29 of 21b; a hidden note leaves nothing behind it), with a discreet scrollbar
+ * (A30 of 21b). Touching its title asks for the number of a page and goes there ([onGoToPage]: "Go
+ * to page" of the activity; A27 of 21b, asked by the user), at once when that page was drawn
+ * before.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,7 +188,8 @@ fun PdfAttachmentViewer(
                         state = state,
                         contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),
                         verticalArrangement = Arrangement.spacedBy(ArdoiseTheme.spacing.s3),
-                        modifier = Modifier.fillMaxSize(),
+                        // Says there is more to scroll to (A30 of 21b, asked by the user)
+                        modifier = Modifier.fillMaxSize().verticalScrollbar(state),
                     ) {
                         items(pdf.pageCount) { index ->
                             AttachedPdfPage(page, index, name, images, ink, side)

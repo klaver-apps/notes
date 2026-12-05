@@ -1,11 +1,20 @@
 package com.klaver.notes.presentation.activity.note
 
+import android.app.Activity
 import android.app.Application
 import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.core.view.children
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
@@ -13,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
 import com.klaver.notes.data.document.DocumentPages
 import com.klaver.notes.data.imports.google.GoogleKeepImporterTest.Companion.createBaseNote
@@ -259,6 +269,55 @@ class DocumentEditorScreenshotTest {
     @Test fun pageOpenLight() = pageOpen("06_page_open_light")
 
     @Test @Config(qualifiers = "+night") fun pageOpenDark() = pageOpen("07_page_open_dark")
+
+    /**
+     * A30 of 21b: the imported PDF opened (its name, the page shown under it, a scrollbar beside
+     * its pages), its text unfolded (folded at first), with its scrollbar.
+     */
+    private fun pageTextUnfolded(name: String) =
+        open(lease()) { scenario ->
+            scenario.onActivity { it.openPage(it.noteModel.shownPages.value.last().id) }
+            idle()
+            idle()
+            scenario.onActivity { touchText(it, it.getString(R.string.text_of_pdf)) }
+            idle()
+            scenario.onActivity { activity ->
+                descendantsOf(activity.window.decorView)
+                    .filterIsInstance<ViewRootForTest>()
+                    .forEach { it.measureAndLayoutForTest() }
+            }
+            idle()
+            onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
+        }
+
+    @Test fun pageTextUnfoldedLight() = pageTextUnfolded("13_page_text_unfolded_light")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun pageTextUnfoldedDark() = pageTextUnfolded("14_page_text_unfolded_dark")
+
+    private fun descendantsOf(view: View): Sequence<View> =
+        sequenceOf(view) +
+            if (view is ViewGroup) view.children.flatMap { descendantsOf(it) } else emptySequence()
+
+    /** Touches the node of Compose that can be touched and shows [text] (in it or its children). */
+    private fun touchText(activity: Activity, text: String) {
+        fun descendants(view: View): Sequence<View> =
+            sequenceOf(view) +
+                if (view is ViewGroup) view.children.flatMap { descendants(it) }
+                else emptySequence()
+        fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
+        fun SemanticsNode.shows(): Boolean =
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
+                children.any { it.shows() }
+        val node =
+            descendants(activity.window.decorView)
+                .filterIsInstance<ViewRootForTest>()
+                .flatMap { it.semanticsOwner.unmergedRootSemanticsNode.all() }
+                .lastOrNull { it.config.getOrNull(SemanticsActions.OnClick) != null && it.shows() }
+                ?: throw AssertionError("nothing to touch shows \"$text\"")
+        node.config[SemanticsActions.OnClick].action!!.invoke()
+    }
 
     /**
      * A10 of 21b (Q2 answered): a page in landscape is shown whole in the band of the editor, with

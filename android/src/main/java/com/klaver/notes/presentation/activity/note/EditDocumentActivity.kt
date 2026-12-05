@@ -647,6 +647,9 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
      */
     private fun hideKeyboardUnder() {
         hideKeyboard(currentFocus ?: window.decorView)
+        // Opened from a sheet ("Add pages" › "Scan", A31 of 21b), the keyboard was the sheet's:
+        // when it went, the system gave it back to the text still focused, over the camera
+        currentFocus?.clearFocus()
     }
 
     /** Closes the camera: the pages taken are already in the document (Q1). */

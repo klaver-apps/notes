@@ -52,6 +52,7 @@ import com.klaver.notes.presentation.view.note.document.PdfPageCache
 import com.klaver.notes.presentation.view.note.document.RedPdfPages
 import com.klaver.notes.presentation.view.note.document.ShownPdfPages
 import com.klaver.notes.presentation.view.note.document.attachedPdfImages
+import com.klaver.notes.presentation.view.note.document.scrollbarThumbPixels
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.test.FakeAndroidKeyStore
@@ -313,6 +314,27 @@ class PdfAttachmentViewerTest {
                 assertTrue(
                     descriptions(activity)
                         .contains(context.getString(R.string.pdf_page, pdf.originalName, 3))
+                )
+            }
+        }
+    }
+
+    /**
+     * A30 of 21b (asked by the user: "a discreet scrollbar on the side of the viewer, as it is not
+     * intuitive now"): a thin thumb at the end of the pages, there before any scroll.
+     */
+    @Test
+    fun theViewerHasAScrollbar() {
+        val file = writePdf(pages = 12)
+        viewer(file) { scenario ->
+            scenario.onActivity { activity ->
+                val pages =
+                    nodes(activity)
+                        .first { it.config.getOrNull(SemanticsActions.ScrollToIndex) != null }
+                        .boundsInWindow
+                assertTrue(
+                    "a thumb beside the pages",
+                    activity.window.decorView.scrollbarThumbPixels(pages) > 0,
                 )
             }
         }
