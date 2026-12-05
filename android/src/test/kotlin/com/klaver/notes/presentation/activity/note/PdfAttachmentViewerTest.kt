@@ -9,8 +9,10 @@ import android.graphics.Canvas
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -27,7 +29,9 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.android.material.chip.Chip
+import com.google.android.material.textfield.TextInputLayout
 import com.klaver.commons.R as CommonsR
 import com.klaver.commons.compose.theme.AppTheme
 import com.klaver.notes.R
@@ -74,6 +78,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -329,6 +334,60 @@ class PdfAttachmentViewerTest {
         }
     }
 
+    /**
+     * A27 (asked by the user: "enter the number of a page to go there, as the basic PDF viewers"):
+     * touching "Page 1 of 5" opens "Go to page" on the page shown; a number beyond the pages is
+     * refused with its reason, the dialog stays; a number of a page goes there.
+     */
+    @Test
+    fun aPageNumberTypedGoesToThatPage() {
+        val file = writePdf(pages = 5)
+        viewer(file) { scenario ->
+            scenario.onActivity { activity ->
+                touchText(activity, context.getString(R.string.page_of, 1, 5))
+                val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+                assertTrue(dialog.isShowing)
+                val input = dialog.findViewById<EditText>(R.id.InputText)!!
+                assertEquals("1", input.text.toString())
+                val layout = dialog.findViewById<TextInputLayout>(R.id.InputTextLayout)!!
+
+                input.setText("9")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertTrue("a number beyond the pages: the dialog stays", dialog.isShowing)
+                assertEquals(
+                    context.getString(R.string.page_number_range, 5),
+                    layout.error?.toString(),
+                )
+
+                input.setText("4")
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertTrue(!dialog.isShowing)
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertTrue(
+                    texts(activity).toString(),
+                    texts(activity).contains(context.getString(R.string.page_of, 4, 5)),
+                )
+            }
+        }
+    }
+
+    /** Touches what can be touched and shows [text] (in itself or in its children). */
+    private fun touchText(activity: Activity, text: String) {
+        fun SemanticsNode.shows(): Boolean =
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
+                children.any { it.shows() }
+        val node =
+            nodes(activity).lastOrNull { node ->
+                node.config.getOrNull(SemanticsActions.OnClick) != null && node.shows()
+            } ?: throw AssertionError("nothing to touch shows \"$text\"")
+        node.config[SemanticsActions.OnClick].action!!.invoke()
+        idle()
+    }
+
     /** A PDF Notes can't read (damaged): said so, "Open with another app" still there. */
     @Test
     fun aPdfNotesCantReadIsSaidSo() {
@@ -375,6 +434,32 @@ class PdfAttachmentViewerTest {
         repeat(3) { idle() }
         onView(isRoot()).captureRoboImage("$FOLDER/$name.png")
     }
+
+    /**
+     * "Go to page" over the viewer of a PDF of 12 pages (A27); [refused]: 40 typed then "Go", the
+     * reason under the field.
+     */
+    private fun goToPageImage(name: String, refused: Boolean) {
+        val file = writePdf(pages = 12)
+        viewer(file) { scenario ->
+            scenario.onActivity { activity ->
+                touchText(activity, context.getString(R.string.page_of, 1, 12))
+                if (refused) {
+                    val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+                    dialog.findViewById<EditText>(R.id.InputText)!!.setText("40")
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                }
+            }
+            idle()
+            captureScreenRoboImage("$FOLDER/$name.png")
+        }
+    }
+
+    @Test fun goToPageLight() = goToPageImage("02_go_to_page_light", refused = false)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun goToPageRefusedDark() = goToPageImage("03_go_to_page_refused_dark", refused = true)
 
     @Test fun viewerLight() = image("00_viewer_light")
 

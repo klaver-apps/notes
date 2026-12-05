@@ -92,6 +92,7 @@ import com.klaver.notes.presentation.view.note.document.recognizedTexts
 import com.klaver.notes.presentation.view.note.document.scan.CameraModel
 import com.klaver.notes.presentation.view.note.document.scan.DocumentCamera
 import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
+import com.klaver.notes.presentation.view.note.document.showGoToPageDialog
 import com.klaver.notes.presentation.viewmodel.preference.EditAction
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
@@ -1016,6 +1017,10 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     }
 
     override fun delete(page: NotePage) = confirmDelete(page, 0)
+
+    override fun goToPage(shown: Int, count: Int, onGo: (Int) -> Unit) {
+        showGoToPageDialog(shown, count, onGo)
+    }
 
     override fun deletePdfPage(page: NotePage, pdfIndex: Int) = confirmDelete(page, pdfIndex)
 

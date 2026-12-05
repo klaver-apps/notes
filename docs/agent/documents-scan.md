@@ -1104,6 +1104,20 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   app. Tests : `PdfAttachmentViewerTest` (pastille → visionneuse, autre fichier → autre app, pages et « Page 3 sur 3 »
   après défilement, partager, ouvrir avec, PDF illisible ; images `PdfAttachmentViewerTest/00_viewer_light`,
   `01_viewer_dark`). La partie PC est P10 de 21c.
+- **Aller à une page par son numéro** (A27 de 21b, demande de l'utilisateur : « comme dans les visionneuses PDF de base ») :
+  toucher le titre de la visionneuse d'un PDF joint (son nom et « Page X sur N ») ou celui d'une page ouverte d'un
+  document (« Page 2 sur 5 », ou « contrat.pdf · pages 2 à 4 » sur un PDF importé ; seulement s'il a plus d'une page)
+  ouvre le dialogue « Aller à la page » de l'activité (`showGoToPageDialog`, `GoToPageDialog.kt` : dialogue de Commons,
+  `dialog_text_input`, « Page X sur N » au-dessus du champ, numéro de la page montrée sélectionné, chiffres seulement,
+  autant que N en a ; « Aller » ou la touche « OK » du clavier). Un nombre hors de 1 à N est refusé sous le champ
+  (« Entrez un nombre de 1 à N »), le dialogue reste. Visionneuse d'un PDF joint : `PdfAttachmentViewer(onGoToPage)`,
+  défilement jusqu'à la page. Page ouverte : `PageViewerActions.goToPage` (fait par `EditDocumentActivity`), le
+  `HorizontalPager` va à l'entrée qui contient la page (`firstPageNumbers`) et, dans un PDF importé, sa colonne défile
+  jusqu'à elle (`PdfJump`, oublié quand on glisse ailleurs) ; la page d'un PDF dite au dialogue est celle de ce PDF la plus
+  visible. Tests : `PdfAttachmentViewerTest.aPageNumberTypedGoesToThatPage` (dialogue réel : 9 refusé sur 5 pages, 4 →
+  « Page 4 sur 5 »), `DocumentPageViewerTest.theTitleOfAPageOpenedGoesToAPageByItsNumber` (page 3 d'un document = page 2 de
+  son PDF) ; images `PdfAttachmentViewerTest/02_go_to_page_light`, `03_go_to_page_refused_dark`. Partie PC : P13 de 21c
+  (« Aller à une page » plus bas).
 
 ### Essai sur le téléphone
 
@@ -1851,7 +1865,20 @@ export JAVA_HOME=~/android-studio/jbr
   droite des onglets la replie (« Masquer le texte » / « Afficher le texte », `DocumentViewerState.textOpen`) et la page prend la
   place ; un onglet touché la déplie (21d MP10). Outils, menu complet de la bande et glisser : 19.
 - **Raccourcis** : Ctrl+E « Exporter en PDF… » (un document n'a pas de chasse fixe), Ctrl+Maj+O « Ouvrir avec l'app par
-  défaut », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+Maj+X, Ctrl+M ; Échap sort du champ.
+  défaut », Ctrl+G « Aller à la page », Ctrl+Z / Ctrl+Maj+Z / Ctrl+Y, Ctrl+S ; dans le texte : Ctrl+B, Ctrl+I, Ctrl+Maj+X,
+  Ctrl+M ; Échap sort du champ.
+- **Aller à une page** (P13 de 21c, demande de l'utilisateur : « comme dans les visionneuses PDF de base ») : « Page X sur N »
+  est un champ (`PageNumberField`, `editor/document/PageNumberField.kt`), à gauche du zoom dans le lecteur (la page la plus
+  visible) et dans la scène du mode édition (la page choisie), dans la barre du haut de la visionneuse des PDF joints
+  (`PdfViewer`, où le lecteur n'a pas le sien : `Reader(pageNumber = false)`). Un clic (bulle « Aller à la page (Ctrl+G) »)
+  ou Ctrl+G l'ouvre sur le numéro montré, sélectionné ; seulement des chiffres, autant que N en a ; Entrée y va
+  (`DocumentViewerState.goToPage` : défilement du lecteur, ou page choisie en édition), un nombre au-delà de N va à la
+  dernière page, 0 à la première ; Échap ou un clic ailleurs le referment sans rien changer (Échap ne ferme pas la
+  visionneuse d'un PDF joint) ; le focus revient à l'onglet (ses raccourcis). État : `DocumentViewerState.pageJumpOpen`,
+  `shownPage`. Les mots autour du champ viennent de `page_of` (`pageOfParts`, un nombre repère à la place du numéro). Tests :
+  `DocumentGoToPageTest` (lecture et édition, clic et Ctrl+G, Échap, bornes), `EditorPdfViewerTest.aPageNumberTypedGoesToThatPage` ;
+  images `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_*` ; les
+  images du lecteur et du mode édition montrent « Page X sur N » à gauche du zoom. Partie Android : A27 de 21b.
 
 ### Exports (P5, D9, D31)
 

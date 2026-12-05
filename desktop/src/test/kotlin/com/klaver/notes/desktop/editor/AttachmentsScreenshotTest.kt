@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.data.SampleData
+import com.klaver.notes.desktop.editor.document.PAGE_NUMBER_FIELD_TAG
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
 import com.klaver.notes.desktop.main.WINDOW_WIDTH
@@ -94,7 +95,16 @@ class AttachmentsScreenshotTest {
 
     @Test fun pdfViewerDark() = capturePdf("Attachments_pdf_viewer_dark", dark = true)
 
-    private fun capturePdf(name: String, dark: Boolean) =
+    /** "Page 1 of 1" opened as a field (P13 of 21c), its number selected. */
+    @Test
+    fun pdfViewerGoToPageLight() =
+        capturePdf("Attachments_pdf_viewer_go_to_page_light", dark = false, goToPage = true)
+
+    @Test
+    fun pdfViewerGoToPageDark() =
+        capturePdf("Attachments_pdf_viewer_go_to_page_dark", dark = true, goToPage = true)
+
+    private fun capturePdf(name: String, dark: Boolean, goToPage: Boolean = false) =
         capture(name, dark) {
             onNodeWithTag(EDITOR_FILE_TAG + "reservation.pdf").performClick()
             awaitTag(PDF_VIEWER_TAG)
@@ -102,6 +112,10 @@ class AttachmentsScreenshotTest {
             // Its page drawn by PDFBox, off the thread of the interface
             waitUntil(timeoutMillis = 10_000) {
                 onAllNodesWithContentDescription("Page 1").fetchSemanticsNodes().isNotEmpty()
+            }
+            if (goToPage) {
+                onNodeWithText("Page 1 sur 1").performClick()
+                awaitTag(PAGE_NUMBER_FIELD_TAG)
             }
         }
 
