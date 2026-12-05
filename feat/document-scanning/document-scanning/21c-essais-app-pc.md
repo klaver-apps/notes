@@ -608,13 +608,25 @@ P12 · point 3 de `tests-manuels.md` (21 : 97 et suivants) · **bloquante** · p
   `/tmp/notes-essai-manuel` (fermé) et le téléphone sont appairés et à jour l'un de l'autre (46 notes de chaque côté, dernière
   synchro à 14:52 en 1,4 s).
 
-P13 · point 2 de `tests-manuels.md` (P10) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
+P13 · point 2 de `tests-manuels.md` (P10) · mineure · corrigée (`dcda0f70`) (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro
 
 - **Demande** (à la visionneuse des PDF joints) : « il faudrait aussi avoir la possibilité d'entrer le numéro de page pour y aller comme
   dans les viewers PDF de base ».
 - **Attendu sur le PC** : dans la visionneuse des PDF joints (`PdfViewer`) et dans la visionneuse des documents (lecture et édition),
   « Page X of N » devient un champ : clic (ou Ctrl+G) → on tape un numéro, Entrée y va, Échap annule, valeur hors bornes refusée
   (ramenée ou signalée). Partie Android : A27 de 21b (même agent).
+- **Correction** (`dcda0f70`) : « Page X of N » est un champ (`PageNumberField`, `editor/document/PageNumberField.kt`) dans la
+  barre de la visionneuse des PDF joints, et, nouveau, à gauche du zoom du lecteur d'un document (la page la plus visible) et
+  de la scène du mode édition (la page choisie) : le lecteur des documents n'avait pas de « Page X of N ». Un clic (bulle « Go
+  to page (Ctrl+G) ») ou Ctrl+G l'ouvre sur le numéro montré, sélectionné ; chiffres seulement, autant que N en a ; Entrée y
+  va (`DocumentViewerState.goToPage` : défilement, ou page choisie en édition), au-delà de N : la dernière page, 0 : la
+  première (valeur ramenée) ; Échap ou un clic ailleurs le referment sans rien changer (Échap ne ferme plus la visionneuse
+  quand le champ est ouvert) ; le focus revient à l'onglet. Tests rouges avant (lecteur : « Page 1 sur 4 » introuvable,
+  `ComposeTimeoutException` ; visionneuse : « Expected exactly '1' node … (TestTag = 'page-number-field') »), verts après :
+  `DocumentGoToPageTest` (2 : lecture, édition) et `EditorPdfViewerTest.aPageNumberTypedGoesToThatPage` ; la branche
+  « Échap ferme le champ seulement » retirée, ce dernier échoue (`pdf-viewer` disparu). Images
+  `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_light/dark` ;
+  14 images `DocumentViewer_*` réenregistrées (« Page X sur N » à gauche du zoom).
 
 ## Tours
 
@@ -802,6 +814,15 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - Documentation : `docs/agent/synchronisation.md` (trace des messages, mesure du Wi-Fi du laptop, délai du récepteur de debug),
   `tests-manuels.md` (point 3 réécrit, notes sur les points 4 à 7 et les commandes).
 
+### Tour de correction 8 (`opus` / `high`, 2026-12-05) : P13 (avec A27 de 21b), en parallèle de l'agent de P12
+
+- **P13 corrigée** (`dcda0f70`), test rouge d'abord (voir « Anomalies »). Ni le Pixel 7 ni l'app PC réelle (l'autre agent
+  s'en sert pour P12) : tests Compose hors écran et images Roborazzi seulement ; la vérification réelle est le point 2 de
+  `tests-manuels.md`. Aucun fichier de la synchro touché.
+- **Vérifié** : `:desktop:verifyRoborazziJvm` (1 231 tests, toute la suite du PC et ses images : verts, après l’enregistrement de `Documents_drop_light/dark`, où le lecteur sous la zone de dépôt montre « Page 1 sur 2 »), `ktfmtCheck` ; Android : `verifyRoborazziDebug` des tests des documents (`*Document*`, `*PdfAttachment*`, `*PageViewer*`, `*ScanReview*` : 222 tests, verts).
+- Documentation : `docs/agent/documents-scan.md` (« Aller à une page », raccourcis), `desktop-pieces-jointes.md`, site
+  (`linux-app/using-the-app.mdx`), `tests-manuels.md` (point 2).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -873,6 +894,10 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - **P10, visionneuse** (tour 6) : un calque sur l'éditeur (comme les images), pas un onglet ; « Enregistrer sous… » et
   « Ouvrir avec l'app par défaut » en icônes de la barre ; le numéro gris en bas de chaque page, comme le lecteur des
   documents. Où : `PdfViewer.kt`.
+- **P13, place du champ** (tour 8) : dans le lecteur et le mode édition, « Page X of N » est ajouté à gauche du zoom, dans
+  sa pastille (la maquette n'en a pas) ; dans la visionneuse des PDF joints il reste dans la barre du haut. Un nombre hors
+  bornes est ramené (au-delà : la dernière page, 0 : la première) plutôt que signalé ; on ne tape que des chiffres, autant
+  que le nombre de pages en a. Où : `PageNumberField.kt`, `PagePill` de `DocumentViewer.kt`.
 - **P11, teinte** (tour 6) : 12 % d'`ink` en clair, 35 % de `surface-tabs` en sombre, moitié au survol ; titre en `ink` (pas
   `ink-2`) sur un onglet inactif coloré, pour le contraste. Où : `inactiveTabColor`, `ArdoiseTabs.kt`.
 

@@ -511,9 +511,11 @@ vérifiée, pas un défaut (raison), question -->
 - Fait (tour de correction 9, partie Android) : `ViewPdfActivity` (une `LockedActivity`, écran en Compose : `PdfAttachmentViewer`), ouverte par la pastille d'un PDF joint (`EditActivity.setupFiles`, `ViewPdfActivity.shows` : type `application/pdf` ou nom en `.pdf` ; notes et listes, l'éditeur est commun). Barre du haut : retour, le nom du fichier avec « Page 1 of N » dessous (la page la plus visible), « Share » (`SEND`) et « Open with another app » (`VIEW`, le comportement d'avant). Dessous les pages l'une sous l'autre, dessinées par le `PdfPageRenderer` des PDF importés, zoom à deux doigts chacune. Nombre de pages lu par pdfbox hors du fil principal ; PDF illisible : « Can’t load file… » et « Open with another app » reste. Note masquée : `FLAG_SECURE` et déverrouillage (comme `ViewImageActivity`). Pastille d'un PDF : icône `picture_as_pdf` (celle de l'onglet Documents) au lieu de l'icône de texte ; l'icône d'Android n'était pas déformée, elle était seulement générique. Les autres fichiers joints s'ouvrent toujours dans une autre app.
 - Tests : `PdfAttachmentViewerTest` ; `aPdfAttachedToANoteOpensInTheViewerOfNotes` rouge avant (`the PDF opens in the viewer of Notes, not in another app expected:<…ViewPdfActivity> but was:<null>` : le sélecteur d'apps), vert après ; avec lui, pages et « Page 3 of 3 » après défilement, « Share » et « Open with another app », PDF illisible ; images `PdfAttachmentViewerTest/00_viewer_light`, `01_viewer_dark`.
 
-**A27 · point 2 de `tests-manuels.md` (A26) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro**
+**A27 · point 2 de `tests-manuels.md` (A26) · mineure · corrigée (`dcda0f70`) (source : utilisateur, 2026-12-05, demande) : aller à une page en tapant son numéro**
 - Demande, mot pour mot (au point de la visionneuse des PDF joints) : « il faudrait aussi avoir la possibilité d'entrer le numéro de page pour y aller comme dans les viewers PDF de base ».
 - Attendu sur Android : dans la visionneuse des PDF joints (`PdfAttachmentViewer`) et partout où « Page X of N » s'affiche pour un défilement de pages (page ouverte d'un document si elle défile entre les pages), toucher « Page X of N » ouvre un petit dialogue « Go to page » (champ numérique, 1 à N, « Go » / « Cancel », erreur si hors bornes) qui amène à cette page. Partie PC : P13 de 21c (même agent).
+- Fait (tour de correction 10) : `showGoToPageDialog` (`GoToPageDialog.kt`, dialogue de Commons sur `dialog_text_input`) : titre « Go to page », « Page X of N » au-dessus du champ, numéro de la page montrée sélectionné, clavier des chiffres (autant que N en a), « Go » (ou la touche de validation du clavier) et « Cancel » ; un nombre hors de 1 à N : « Enter a number from 1 to N » sous le champ, le dialogue reste. Visionneuse d'un PDF joint : son titre (nom et « Page X of N ») se touche (`PdfAttachmentViewer(onGoToPage)`), défilement jusqu'à la page. Page ouverte d'un document : son titre se touche (s'il y a plus d'une page ; `PageViewerActions.goToPage`, fait par `EditDocumentActivity`), le pager va à l'entrée qui contient la page et, dans un PDF importé, sa colonne défile jusqu'à elle (`PdfJump`) ; sur un PDF, le dialogue part de la page du PDF la plus visible.
+- Tests, rouges avant (`nothing to touch shows "Page 1 of 5"` pour les deux), verts après : `PdfAttachmentViewerTest.aPageNumberTypedGoesToThatPage` (vrai dialogue : 9 refusé sur 5 pages avec le message, 4 → « Page 4 of 5 »), `DocumentPageViewerTest.theTitleOfAPageOpenedGoesToAPageByItsNumber` (image, PDF de 3 pages, image : la page 3 est la 2e du PDF, sa colonne y défile ; la 5). Sans le défilement de la colonne du PDF (`LaunchedEffect(jump)`), le second échoue (`expected:<(3, 5)> but was:<(2, 5)>`). Images `PdfAttachmentViewerTest/02_go_to_page_light`, `03_go_to_page_refused_dark`.
 
 ## Tours
 
@@ -571,6 +573,12 @@ vérifiée, pas un défaut (raison), question -->
   d'une page et d'un PDF importé pour A25, pastille, visionneuse, « Share », « Open with another app » pour A26) ; documents et
   note d'essai supprimés, téléphone remis en état (thème sombre, pas de mode avion). Points 1, 2 et la partie téléphone du
   point 4 de `tests-manuels.md` réécrits. Dernier commit de code : `43ccc0f3`.
+
+- **Tour de correction 10**, 2026-12-05 (`opus` / `high`), en parallèle de l'agent de P12 (synchro) : **A27** `corrigée`
+  (`dcda0f70`, avec P13 de 21c, même agent). Pixel 7 non utilisé (l'autre agent s'en sert) : tests Robolectric et images
+  Roborazzi seulement ; la vérification sur le téléphone est le point 2 de `tests-manuels.md`. Tests rouges avant, verts
+  après (voir A27). Documentation : `docs/agent/documents-scan.md`, site (`features/edit-actions.mdx`,
+  `features/documents.mdx`), `tests-manuels.md` (point 2).
 
 ## Notes du sous-agent
 
@@ -780,6 +788,11 @@ Tour de correction 8 (A22, A23, retours des tests manuels) :
   jusqu'à l'arrêt de la caméra. Autre possibilité, plus lourde : garder le `SurfaceView` et fermer la caméra en deux temps
   (arrêter CameraX, attendre l'état `CLOSED`, puis cacher la vue), ce qui retarde la revue d'environ 0,2 s. Les trois lignes
   `ConsumerBase` d'Android 17 restent (rien à faire dans l'app).
+
+Tour de correction 10 (A27) :
+- A27 : un dialogue (« Go to page ») plutôt qu'un champ dans la barre ; on touche tout le titre (le nom du PDF compris), pas
+  seulement « Page X of N » ; sur une page ouverte d'un PDF importé, le titre « nom.pdf · pages a to b » se touche aussi ; un
+  document d'une seule page n'a pas de dialogue. Où : `GoToPageDialog.kt`, `PdfAttachmentViewer.kt`, `DocumentPageViewer.kt`.
 
 Tour de correction 9 (A24 à A26) :
 - A25 : le crayon est aussi sur la page ouverte d'un PDF importé (seul à droite, pas de « partager » pour un PDF) ; sa
