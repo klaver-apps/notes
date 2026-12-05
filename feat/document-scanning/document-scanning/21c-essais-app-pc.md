@@ -628,6 +628,35 @@ P13 · point 2 de `tests-manuels.md` (P10) · mineure · corrigée (`dcda0f70`) 
   `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_light/dark` ;
   14 images `DocumentViewer_*` réenregistrées (« Page X sur N » à gauche du zoom).
 
+P14 · point 3 de `tests-manuels.md` (P13) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : numéro de page posé sur la page
+
+- Mot pour mot : « visionneuse PDF : ne pas mettre le numéro de page sur la page, il est déjà affiché dans l'en-tête de la fenêtre ou
+  en bas à côté du zoom donc c'est bizarre ; retire ça et note-moi de checker ça pour la prochaine vérif ».
+- Attendu : plus aucun numéro de page dessiné sur les pages (visionneuse des documents, lecture et édition, et visionneuse des PDF
+  joints) ; le champ « Page X of N » de P13 reste.
+
+P15 · point 4 de `tests-manuels.md` · importante · ouverte (source : utilisateur, 2026-12-05, demandes) : page trop grande en plein écran, panneau de droite fixe, texte reconnu déplié
+
+- Mot pour mot : « page "Document" : ajouter la possibilité de redimensionner la zone de texte à droite du document et faire en sorte
+  que par défaut la taille du doc ne dépasse pas une page A4 mais qu'on puisse quand même augmenter ou cliquer sur le bouton de zoom
+  pour qu'elle prenne toute la largeur ; car actuellement sur un écran 21:9 en plein écran le PDF est beaucoup trop zoomé » ; et
+  « peu importe le device : toujours replier le menu OCR par défaut ».
+- Attendu : zoom par défaut = ajusté à la largeur **plafonné** à la taille d'une page A4 à 100 % (à l'échelle de l'écran) ; le bouton
+  du zoom donne toujours la pleine largeur, et on peut agrandir ; le panneau de droite (note, texte reconnu) se redimensionne en
+  tirant son bord (bornes min / max, largeur gardée dans les réglages) ; « Recognized text » replié par défaut. Images Roborazzi.
+
+P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante · ouverte (source : utilisateur, 2026-12-05) : `sync-e2e.sh appairage` échoue en Wi-Fi, `PAIRING_CLOSED`
+
+- Étapes : app PC d'essai fermée, Wi-Fi du laptop avec `powersave 2` (synchro manuelle saine juste avant, points 3 à 7 OK) ;
+  `scripts/sync-e2e.sh --build appairage document-20-pages`.
+- Observé : `PC 192.0.2.10:47231 (…), téléphone $PIXEL7_SERIAL ; 46 notes sur le téléphone avant les essais (gardées)` puis
+  `ÉCHEC appairage : {"tag":"t1063484-…","ok":false,"error":"RefusedException: Refused by the other device: PAIRING_CLOSED"}` ;
+  0 vérification réussie.
+- Attendu : appairage `ok` puis la mesure. Le tour 7 (P12) a fait passer `--usb appairage` (avec `NOTES_E2E_PORT=47231`) : chercher
+  ce qui diffère en Wi-Fi (fenêtre d'appairage du PC du script pas ouverte ou fermée trop tôt, PC « laptop » déjà appairé au
+  téléphone, mDNS / adresse, délai du récepteur de debug réduit sous 50 s au tour 7…). Corriger le script ou l'app (test rouge si
+  c'est l'app), refaire la mesure en Wi-Fi si le réseau est sain (`ping` < 5 %), et donner les deux lignes `MESURE`.
+
 ## Tours
 
 ### Tour d'essai 1 (`sonnet` / `high`, 2026-12-03, vers 23 h 40 à 0 h)
