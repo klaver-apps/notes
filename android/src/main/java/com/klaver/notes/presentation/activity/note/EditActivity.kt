@@ -1360,6 +1360,13 @@ abstract class EditActivity(private val type: Type) :
                 val file =
                     noteModel.filesRoot?.attachmentFileOrNull(fileAttachment.localName)
                         ?: return@PreviewFileAdapter
+                // A PDF opens in the viewer of Notes (A26 of 21b), the other files in another app
+                if (ViewPdfActivity.shows(fileAttachment)) {
+                    startActivity(
+                        ViewPdfActivity.intent(this, file, fileAttachment, noteModel.hidden)
+                    )
+                    return@PreviewFileAdapter
+                }
                 val intent =
                     Intent(Intent.ACTION_VIEW)
                         .apply {

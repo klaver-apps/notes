@@ -201,6 +201,9 @@
 
         <activity android:name=".presentation.activity.note.ViewImageActivity" />
 
+        <!-- The viewer of a PDF attached to a note (A26 of 21b) -->
+        <activity android:name=".presentation.activity.note.ViewPdfActivity" />
+
         <activity
             android:name=".presentation.activity.DatabaseTransitionActivity"
             android:exported="false" />

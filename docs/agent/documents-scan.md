@@ -571,17 +571,18 @@ export JAVA_HOME=~/android-studio/jbr
 
 ### Page ouverte (M5 D) et texte reconnu
 
-- « Page 2 sur 4 », la page (zoom à deux doigts, `zoomable`, page suivante d'un glissement, `HorizontalPager`), « partager »
-  l'image de la page, **« Modifier »** (icône crayon, à la place des outils, A23 de 21b, demande de l'utilisateur), puis le
+- « Page 2 sur 4 », **« Modifier »** (icône crayon de la barre du haut, juste à gauche de « partager » : A25 de 21b,
+  demande de l'utilisateur ; A23 l'avait mis sous la page, à la place des outils), « partager » l'image de la page, la
+  page (zoom à deux doigts, `zoomable`, page suivante d'un glissement, `HorizontalPager`), puis le
   panneau « Texte reconnu » (copiable, « Copier », langues et date de la lecture ; « Texte du PDF » pour un PDF). Retour ferme
   la page. « Modifier » (`EditDocumentActivity.editPage`) ouvre **la revue** (M4 A, la même qu'à la fin d'un scan) sur la
   page montrée, avec ses outils Gauche, Droite, Recadrer, Couleur, Supprimer (`PageTools`) et la bande de toutes les pages ;
   chaque outil écrit la page tout de suite (rien à enregistrer). En sortant de la revue (« Terminé », ×, Retour), on
   revient à la page ouverte, sur la dernière page montrée par la revue (`ScanReview(onPageShown)`, la page ouverte refaite
   même si c'est la même : `openedPageShown`), ou à l'éditeur si la page modifiée a été supprimée. Un PDF importé a aussi
-  « Modifier » : dans la revue il n'a que Supprimer et sa place dans l'ordre. Le bouton est blanc comme les outils (icône
-  `ink`, libellé `ink-2`, `PageTool`, A20 de 21b ; « Couleur » ouvert sur `accent-soft` dans la revue). Tests :
-  `DocumentPageViewerTest.aPageOpenedHasEditInThePlaceOfItsTools`,
+  « Modifier » (sans « partager » : c'est alors la dernière icône de la barre). Les outils de la revue sont blancs (icône
+  `ink`, libellé `ink-2`, `PageTool`, A20 de 21b ; « Couleur » ouvert sur `accent-soft`). Tests :
+  `DocumentPageViewerTest.aPageOpenedHasEditInItsTopBarLeftOfShare`,
   `DocumentReviewTest.editOfAPageOpenedOpensTheReviewOnItThenComesBack` ; images `06_page_open_*`, `02_pdf_opened_*`.
   La page est posée sur le fond de l'écran (`bg`, le `well` de la maquette), pas sur une bande de `surface` (MA10 de 21d ;
   tests de 21d : `DocumentDesignTest`).
@@ -684,10 +685,15 @@ export JAVA_HOME=~/android-studio/jbr
    fermeture de la caméra. L'aperçu est une `TextureView` (`PreviewView` en mode « compatible », `scanPreviewView`) : CameraX
    garde sa surface jusqu'à ce que la caméra l'ait lâchée ; une `SurfaceView` (mode « performance », celui de FairScan)
    perdait la sienne avec la vue de la caméra, cachée avant l'arrêt de la caméra (« dequeueBuffer: BufferQueue has been
-   abandoned » dans le journal, A22 de 21b, `CameraPreviewTest`). Les trois lignes « ConsumerBase … abandonLocked:
-   ConsumerBase is abandoned! » (`ImageReader-640x480f23…`, `…f1…`, `ImageReader-4080x3072f21…`) restent à chaque
-   fermeture : elles viennent d'Android 17 (`BufferItemConsumer::abandon` de libgui rappelle `abandonLocked` sur un
-   `ImageReader` déjà fermé par CameraX), pas de l'app. Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
+   abandoned » dans le journal, A22 de 21b, `CameraPreviewTest`). La caméra est liée **une fois** par ouverture
+   (`CameraXScanCamera.BoundPreviewView` : l'effet lie la vue pour laquelle il a été lancé, jamais celle lue dans l'état
+   depuis ; avant, à chaque ouverture sauf la première du processus, le fournisseur de CameraX déjà prêt, l'effet lancé
+   avant la vue la trouvait faite et la liait, puis l'effet relancé pour la vue la reliait : trois `ImageReader` jetés
+   aussitôt, une salve de lignes `ConsumerBase` à l'ouverture, A24 de 21b, `CameraPreviewTest`). Les trois lignes
+   « ConsumerBase … abandonLocked: ConsumerBase is abandoned! » (`ImageReader-640x480f23…`, `…f1…`,
+   `ImageReader-4080x3072f21…`) restent à chaque **fermeture**, et seulement là (celles de l'analyse parfois un instant
+   plus tard, sur un autre fil) : elles viennent d'Android 17 (`BufferItemConsumer::abandon` de libgui rappelle
+   `abandonLocked` sur un `ImageReader` déjà fermé par CameraX), pas de l'app. Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
    photo qui sera prise) ; en portrait il est posé sur la bande des pages, et fermer, le titre, la torche, « Page détectée »
    et le déclencheur sont **par-dessus** lui, comme la maquette M2 C (A19 de 21b) ; la place qui reste sur un écran plus haut
    que l'aperçu est en haut, en noir. La bande et « Terminer · N » restent dessous, sur le fond sombre. Couleurs de la
@@ -1085,6 +1091,19 @@ adb devices -l && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew connectedDebugAndroidT
   zoom à deux doigts chacune) ; outils de retravail grisés (Q5). **Carte** : voir « Onglet et cartes ».
 - Sous Robolectric, `PdfRenderer` n'a pas de natifs : `AndroidPdfPageRenderer` rend `null` (place grise), les tests qui
   montrent des pages de PDF mettent un faux dans Koin.
+- **PDF joint à une note ou à une liste** (A26 de 21b, demande de l'utilisateur ; il s'ouvrait dans une autre app) :
+  toucher sa pastille (`EditActivity.setupFiles`, `ViewPdfActivity.shows` : type `application/pdf` ou nom en `.pdf`)
+  ouvre la visionneuse de Notes, `ViewPdfActivity` (une `LockedActivity` dont l'écran est en Compose,
+  `PdfAttachmentViewer`) : dans la barre du haut le nom du fichier et « Page 1 sur N » (la page la plus visible),
+  « Partager » (`SEND`) et « Ouvrir avec une autre app » (le `VIEW` d'avant) ; dessous les pages l'une sous l'autre,
+  dessinées par le même `PdfPageRenderer` que celles d'un PDF importé, zoom à deux doigts chacune. Le nombre de pages est
+  lu par pdfbox (`PdfBoxReader`, hors du fil principal) ; un PDF que Notes ne lit pas (abîmé, mot de passe, fichier
+  absent) dit « Impossible de charger le fichier… », « Ouvrir avec une autre app » reste. Le PDF d'une note masquée :
+  `FLAG_SECURE` et déverrouillage des notes masquées (`EXTRA_HIDDEN`, comme `ViewImageActivity`). La pastille d'un PDF
+  a l'icône PDF de l'onglet Documents (`picture_as_pdf`) ; les autres fichiers joints s'ouvrent toujours dans une autre
+  app. Tests : `PdfAttachmentViewerTest` (pastille → visionneuse, autre fichier → autre app, pages et « Page 3 sur 3 »
+  après défilement, partager, ouvrir avec, PDF illisible ; images `PdfAttachmentViewerTest/00_viewer_light`,
+  `01_viewer_dark`). La partie PC est P10 de 21c.
 
 ### Essai sur le téléphone
 
