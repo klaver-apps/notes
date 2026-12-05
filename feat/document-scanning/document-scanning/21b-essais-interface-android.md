@@ -534,6 +534,14 @@ vérifiée, pas un défaut (raison), question -->
 - Tests, rouges avant, verts après : `theKeyboardOfADialogOverTheViewerDrawsNoPageAgain`, `theKeyboardOfADialogOverAPageOpenedDrawsNoPageAgain` (`page 1 drawn again expected:<1> but was:<5>`), `aPageDrawnBeforeShowsAtOnceWhenGoneToByItsNumber`, `aPageOfAPdfDrawnBeforeShowsAtOnceWhenGoneToByItsNumber` (`page 12 asked again of the system expected:<1> but was:<2>`), `aPageKeptCompressedIsMadeReadyBeforeGoingToIt` (des deux écrans ; rouges sans la préparation de `goTo` : `expected:<(11, true)> but was:<(11, false)>`, et sans `shownPdfPage` dans `rememberPdfPageBitmap`), `PdfPageCacheTest`.
 - Pixel 7 : note « Essai A29 » avec le rapport de 60 pages joint : défilé jusqu'à la page 60 puis revenu en haut (58 rendus en tout : le retour n'a rien redessiné), titre › 45 › « Go » : page 45 nette dès la première capture (clavier encore en train de partir), aucun rendu après le saut ; même essai sur la page ouverte d'un PDF importé de 59 pages : même résultat.
 
+**A30 · point 1 de `tests-manuels.md` · mineure · ouverte (source : utilisateur, 2026-12-05, demandes) : panneau du texte reconnu, défilement et titre**
+- Mot pour mot (visionneuse, page ouverte) : « par défaut il faudrait replier le panel OCR et faire en sorte que le panel entier soit scrollable car actuellement le scroll ne marche que si le doigt est sur le texte ; également avec un nom de PDF long on ne voit que "pa..." au lieu de "page X of Y" ; il faut également mettre une scrollbar discrète sur le côté de la visionneuse car actuellement pas intuitif et pareil pour le panel OCR » ; et « peu importe le device : toujours replier le menu OCR par défaut » (partie PC : P15).
+- Attendu : « Recognized text » replié par défaut partout (page ouverte, visionneuse d'un PDF joint si elle l'a) ; le panneau déplié défile au doigt sur toute sa surface ; barre de défilement discrète (fine, qui s'efface) sur les pages et sur le panneau ; dans le titre, « Page X of N » ne se coupe jamais (le nom du PDF se coupe, lui, avec « … »).
+
+**A31 · point 2 de `tests-manuels.md` · mineure · ouverte (source : utilisateur, 2026-12-05) : le clavier reste ouvert en entrant dans le scan**
+- Demande : « entrer dans le mode scan doit faire disparaître le clavier s'il était affiché ».
+- Attendu : ouvrir la caméra (« Add pages » › « Scan », ou « New document » › « Scan ») ferme le clavier ; au retour dans l'éditeur, il ne revient pas tout seul.
+
 ## Tours
 
 <!-- « Tour d'essai 1, 2026-11-28, commit testé xxxx : points faits, anomalies ouvertes » ; « Tour de correction 1 : … » -->

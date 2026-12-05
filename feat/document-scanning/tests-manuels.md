@@ -12,95 +12,54 @@
 
 ## Déjà fait
 
-Quatre passages (2026-12-04 et 05) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A29 de
-[21b](document-scanning/21b-essais-interface-android.md) et P6 à P13 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
+Cinq passages (2026-12-04 et 05) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A31 de
+[21b](document-scanning/21b-essais-interface-android.md) et P6 à P16 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
 `ConsumerBase … abandoned!` à la fermeture de la caméra sont attendues (bogue d'Android 17, `system_server` a les mêmes).
 
 Format : **titre**, action, « → » résultat attendu.
 
 ## Avant de commencer
 
-- **Pixel 7** : déverrouillé, branché au PC, sur le Wi-Fi du laptop ; accès à l'appareil photo permis (réglages rapides ›
-  « Camera access » allumé ; il l'était au troisième passage de 21). Thème sombre au départ.
-- **Une vraie feuille imprimée** (texte net, fond clair), sur une table bien éclairée, avec au moins **un mot rare** qui n'est que
-  sur elle (par exemple « Ornithorynque » écrit à la main en gros), et si possible quelques lignes en anglais et en français.
-- **App Notes installée sur le PC : fermée** pendant toute la liste (icône de la barre système › « Quit ») : l'app d'essai écoute
-  sur le même port (47231).
-
-Commandes, à copier dans l'ordre (dans Claude Code avec `!`, ou dans un terminal sans le `!`) :
-
-1. Installer la dernière version sur le Pixel 7 (jamais sur le Pixel 9a : la série est donnée) :
+1. Config Pixel 7 :
 
    ```bash
-   ! export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug
+   D=/tmp/notes-essai-manuel-fichiers && mkdir -p $D && adb -s $PIXEL7_SERIAL pull /sdcard/Download/essai-notes-13 $D/ && adb -s $PIXEL7_SERIAL pull /sdcard/Download/essai-notes-21 $D/ && printf 'Un fichier texte\n' > $D/notes.txt && head -c 3000 $D/essai-notes-13/essai13-scan.pdf > $D/abime.pdf && cp $D/essai-notes-21/page-paysage.jpg $D/ && ls -R $D && \
+   export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug && \
+   clear && echo "Prêt" && adb -s $PIXEL7_SERIAL logcat -T 1 --pid=$(adb -s $PIXEL7_SERIAL shell pidof com.klaver.notes) '*:E'
    ```
 
-2. Copier les fichiers d'essai du Pixel 7 sur le PC (ceux de 21 dans `/tmp` ont été effacés), et fabriquer un fichier texte et un
-   PDF abîmé :
+2. Lancer l'app PC :
 
    ```bash
-   ! D=/tmp/notes-essai-manuel-fichiers && mkdir -p $D && adb -s $PIXEL7_SERIAL pull /sdcard/Download/essai-notes-13 $D/ && adb -s $PIXEL7_SERIAL pull /sdcard/Download/essai-notes-21 $D/ && printf 'Un fichier texte\n' > $D/notes.txt && head -c 3000 $D/essai-notes-13/essai13-scan.pdf > $D/abime.pdf && cp $D/essai-notes-21/page-paysage.jpg $D/ && ls -R $D
+   export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-manuel --trial --sample-data"
    ```
-
-   → `essai-notes-13/` (`essai13-quittance.jpg`, `essai13-scan.pdf`, `essai13-texte.pdf`), `essai-notes-21/` (`page-paysage.jpg`,
-   `rapport-60-pages-scanne.pdf`, `seite-deutsch.jpg`, `Document.pdf`), et à la racine `notes.txt`, `abime.pdf`, `page-paysage.jpg`.
-
-3. Lancer l'app PC d'essai sur le dossier des passages précédents (`/tmp/notes-essai-manuel`, gardé : jeu d'exemple, documents
-   glissés, appairé au Pixel 7 et à jour ; `--sample-data` n'y fait rien), dans un terminal à part (la commande rend la main
-   quand on ferme la fenêtre) :
-
-   ```bash
-   ! export JAVA_HOME=~/android-studio/jbr && cd ~/projects/android-apps/Notes && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-manuel --trial --sample-data"
-   ```
-
-4. Facultatif, pendant la partie téléphone, dans un autre terminal : le journal des erreurs de Notes → aucune ligne, sauf les
-   trois lignes `ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à chaque fermeture de la caméra, rien à son
-   ouverture (Android 17, voir le point 1). À relancer si Notes a été réinstallée ou arrêtée (le journal suit le numéro du processus).
-
-   ```bash
-   adb -s $PIXEL7_SERIAL logcat -T 1 --pid=$(adb -s $PIXEL7_SERIAL shell pidof com.klaver.notes) '*:E'
-   ```
-
-La commande pour tout effacer est à la fin (« Après les tests »).
 
 ## Téléphone (Pixel 7)
 
-1. **Supprimer une page d'un PDF importé** (A28) : journal de la commande 4 ouvert ; revue d'un PDF importé › « Delete » → seule
-   cette page part ; aucune ligne `Parse Document failed`.
-2. **Aller à une page d'un PDF joint** (A29) : visionneuse d'un PDF joint, défiler jusqu'à la page 45 puis revenir en haut ; titre ›
-   `45` › « Go » → la page 45 s'affiche nette tout de suite, sans fond gris.
+1. **Panneau du texte reconnu** (A30) : page ouverte d'un document, puis visionneuse d'un PDF joint (nom long) → texte reconnu replié ;
+   le déplier, défiler du doigt n'importe où dans le panneau ; barre de défilement discrète (pages et panneau) ; « Page X of N »
+   lisible malgré le nom long.
+2. **Clavier fermé au scan** (A31) : clavier ouvert dans l'éditeur d'un document › « Add pages » › « Scan » → plus de clavier.
+
+## PC
+
+3. **Pas de numéro sur la page** (P14) : visionneuse d'un PDF (document et PDF joint) → aucun numéro posé sur la page.
+4. **Taille du document et panneau** (P15) : fenêtre plein écran (21:9) ; ouvrir un document → la page ne dépasse pas la taille
+   d'une page A4 ; bouton du zoom → pleine largeur ; texte reconnu replié ; tirer le bord du panneau de droite → il change de
+   largeur.
 
 ## Les deux appareils
 
-Wi-Fi du laptop : son envoi lâche sous charge (pilote `mt7921e`, économie d'énergie active par défaut). Si la synchro reste bloquée
-(téléphone « Synchronising… », PC « 0% »), couper l'économie d'énergie du Wi-Fi puis réessayer (`powersave 0` pour revenir au
-réglage d'avant) :
-
-```bash
-! nmcli con mod "<Wi-Fi de la maison>" 802-11-wireless.powersave 2 && nmcli con up "<Wi-Fi de la maison>"
-```
-
-3. **Synchro** (P12) : ne pas refaire l'appairage ; note « Essai synchro » créée sur le téléphone → sur le PC en quelques secondes ;
-   la renommer sur le PC → renommée sur le téléphone. La supprimer.
-4. **Documents du téléphone sur le PC** : colonne Documents du PC → « Essai manuel » (page 1, nombre de pages, « PDF ») ; recherche
-   du mot rare → trouvé.
-5. **Page ajoutée par le téléphone** : « Essai manuel » ouvert sur le PC ; sur le téléphone, scanner une page → elle apparaît dans
-   l'onglet du PC.
-6. **Notes masquées des deux côtés** : masquer « Essai manuel » sur le téléphone → sur le PC, seulement dans « Hidden notes » ›
-   Documents ; réduire la fenêtre → reverrouillé. Démasquer → revenu des deux côtés.
-7. **Réglages du PC vers le téléphone** : PC, Settings › Documents › « Default export quality » › High, puis « Export settings » ;
-   `! adb -s $PIXEL7_SERIAL push <fichier>.json /sdcard/Download/` ; téléphone, « Import settings… » → « High ». Remettre
-   « Balanced ».
-8. **Mesure de 20 pages en Wi-Fi** : app PC d'essai fermée ; `! ping -c 20 $(adb -s $PIXEL7_SERIAL shell ip -4 -o addr show wlan0 |
-   awk '{print $4}' | cut -d/ -f1)` → moins de 5 % perdus, sinon s'arrêter ; puis
-   `! cd ~/projects/android-apps/Notes && export JAVA_HOME=~/android-studio/jbr && scripts/sync-e2e.sh --build appairage document-20-pages`
-   → recopier les deux lignes `MESURE`.
+5. **Mesure de 20 pages en Wi-Fi** (P16) : app PC d'essai fermée ; `ping -c 20 $(adb -s $PIXEL7_SERIAL shell ip -4 -o addr show
+   wlan0 | awk '{print $4}' | cut -d/ -f1)` → moins de 5 % perdus ; puis `cd ~/projects/android-apps/Notes && export
+   JAVA_HOME=~/android-studio/jbr && scripts/sync-e2e.sh --build appairage document-20-pages` → appairage `ok`, recopier
+   les deux lignes `MESURE`.
 
 ## Design
 
-9. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
+6. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
    écrans M1 à M11, sombre puis clair → noter ce qui gêne.
-10. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
+7. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
 
 Pas des écarts (décidé) : accent du thème, pas de ⋮ dans la revue, segments de couleur sans aperçu, un PDF importé = une place dans
 la bande, recadrage toujours sombre, zoom du PC à la largeur, « Ask for the quality at each export » activé.
@@ -184,8 +143,8 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 ## Comment répondre
 
 - **Les numéros qui diffèrent**, avec ce qui a été vu (« 4 : le badge est décalé de 2 cm vers la droite »). Un point qui va
-  n'a pas besoin d'être cité ; un point passé, le dire (« 9 : pas fait »).
-- **Les deux mesures** du point 8 (ou « réseau pas sain » avec la perte du `ping`).
-- **Ce qui gêne dans le design** (points 9 et 10), écran par écran.
+  n'a pas besoin d'être cité ; un point passé, le dire (« 6 : pas fait »).
+- **Les deux mesures** du point 5 (ou « réseau pas sain » avec la perte du `ping`).
+- **Ce qui gêne dans le design** (points 6 et 7), écran par écran.
 - **Les réponses aux questions**, par leur numéro et la lettre choisie : « Q1 : A, Q2 : A, Q9 : B… », ou une phrase quand aucune
   lettre ne convient.
