@@ -98,6 +98,34 @@ class DocumentPageImages(
         return result
     }
 
+    /**
+     * The number of pages of the PDF [file] of the attachments (a PDF joined to a note, shown by
+     * the viewer of Notes: P10 of 21c), `null` when it is not here or can't be read. The PDF stays
+     * open for its pages, while [mayKeep] says so.
+     */
+    suspend fun pdfPageCount(file: String): Int? =
+        withContext(drawing) {
+            try {
+                if (!AttachmentStore.isSafeName(file)) return@withContext null
+                if (!attachments.exists(AttachmentKind.FILE, file)) return@withContext null
+                val kept = openPdf?.takeIf { it.first == file }?.second
+                if (kept != null) return@withContext kept.numberOfPages
+                val document = PDDocument.load(attachments.readBytes(AttachmentKind.FILE, file))
+                val count = document.numberOfPages
+                if (mayKeep()) {
+                    openPdf?.second?.close()
+                    openPdf = file to document
+                } else document.close()
+                count
+            } catch (e: IOException) {
+                AppLog.warning("PDF illisible : ${e.javaClass.simpleName}")
+                null
+            } catch (e: RuntimeException) {
+                AppLog.warning("PDF illisible : ${e.javaClass.simpleName}")
+                null
+            }
+        }
+
     private fun draw(page: ViewerPage, width: Int): Result =
         try {
             when (page.kind) {

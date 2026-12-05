@@ -1334,7 +1334,7 @@ private fun EmptyBody(
  * the zoom chosen (100 %: the size of an A4 page in points), scrolled both ways when wider.
  */
 @Composable
-private fun Reader(viewer: DocumentViewerState, images: DocumentPageImages?) {
+internal fun Reader(viewer: DocumentViewerState, images: DocumentPageImages?) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().testTag(DOCUMENT_READER_TAG)) {
         val fit = (maxWidth - READER_PADDING * 2).coerceAtLeast(MIN_PAGE_WIDTH)
         val fitPercent = percentOf(fit)
