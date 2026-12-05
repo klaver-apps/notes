@@ -4,7 +4,9 @@
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/editor/`. **Panneau** (nouveau design, sous-étape 06) : `EditorPane` (barre des
 onglets `ArdoiseTabBar` : un onglet par note ouverte, icône du type, titre ou première ligne, « × » qui le ferme, l'onglet affiché à
-la couleur de sa note ; quand ils dépassent, la barre défile : molette verticale, glissement horizontal du pavé tactile, l'onglet
+la couleur de sa note, un onglet inactif aussi, plus foncée (`ArdoiseTab(colored)`, `inactiveTabColor` : mêlée à `ink` en clair,
+à `surfaceTabs` en sombre ; titre en `ink`, contraste ≥ 4,5:1 sur toute la palette, P11 de 21c, `EditorTabColorTest`, images
+`Editor_tabs_*`) ; quand ils dépassent, la barre défile : molette verticale, glissement horizontal du pavé tactile, l'onglet
 affiché vient en vue ; un fondu vers `surfaceTabs` au bord dit qu'il y a des onglets cachés de ce côté, `TAB_BAR_FADE_START_TAG` /
 `_END_TAG`. Sous X11 (XWayland, le choix par défaut), le glissement horizontal arrive en boutons X 6 et 7, qu'AWT donne comme des
 boutons 4 et 5 pressés (« retour » / « avancer » pour Compose, jamais une molette) : la barre les prend pour un pas, P7 de 21c ;

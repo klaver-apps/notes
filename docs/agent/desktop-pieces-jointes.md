@@ -3,7 +3,7 @@
 > Page de détail de `CLAUDE.md` (index : « Où lire quoi »). Les chemins sont relatifs à la racine du dépôt.
 
 `desktop/src/main/kotlin/com/klaver/notes/desktop/attachments/` (import, fichiers en clair temporaires, dialogues de fichiers, son)
-et, dans l'éditeur, `editor/AttachmentsController.kt`, `EditorAttachments.kt`, `ImageViewer.kt`, `RecordAudioDialog.kt`. Bouton
+et, dans l'éditeur, `editor/AttachmentsController.kt`, `EditorAttachments.kt`, `ImageViewer.kt`, `PdfViewer.kt`, `RecordAudioDialog.kt`. Bouton
 « Joindre… » de la barre d'outils (images, fichier, enregistrement, « Lier une note »), images en haut du document, fichiers sous le titre,
 enregistrements à la fin ; glisser-déposer de fichiers depuis le bureau (« Déposer pour joindre à la note » : cible
 `rememberFileDropTarget`, faite une fois pour la note affichée, jamais recréée par une recomposition, sinon la fenêtre refuse les
@@ -32,6 +32,14 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   `PrivateTemp` (`$XDG_RUNTIME_DIR/com.klaver.notes/<pid>`, en mémoire, `rwx------` ; sans `XDG_RUNTIME_DIR`, un dossier de
   l'utilisateur seul dans `/dev/shm`, vérifié ; le dossier de données en dernier recours, avec un avertissement au journal), vidé à
   l'arrêt et, après un arrêt brutal, au lancement suivant. Les pièces jointes restent chiffrées dans `attachments/`.
+- **PDF joint** (P10 de 21c, demande de l'utilisateur ; il s'ouvrait dans l'app par défaut) : un clic sur sa pastille
+  (`NoteFile.isPdf` : type `application/pdf`, ou nom en `.pdf` sans type) l'ouvre dans la visionneuse de Notes, un calque sur
+  l'éditeur comme `ImageViewer` (`PdfViewer`, `AttachmentsController.viewedPdf`) : le lecteur des documents (`Reader` de
+  `DocumentViewer.kt`, pages dessinées par PDFBox depuis le fichier déchiffré en mémoire, `DocumentPageImages`, jamais sur le
+  disque ni gardées pour une note masquée ; zoom « − 100 % + », ajusté à la largeur), « Page 1 sur N » (la page la plus
+  visible), « Ouvrir avec l'app par défaut » (le comportement d'avant, `openWithDefaultApp`, aussi au clic droit de la
+  pastille) et « Enregistrer sous… » ; Échap ou la flèche le ferment. Icône de la pastille d'un PDF : celle des documents
+  (`NotesIcons.Document`). Tests `EditorPdfViewerTest`, images `Attachments_pdf_viewer_*`. Côté Android : A26 de 21b.
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.

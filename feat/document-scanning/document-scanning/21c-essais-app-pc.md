@@ -502,22 +502,61 @@ P8 · point 19 de `tests-manuels.md` (21 : 75, 79, 80) · importante · corrigé
   propriétés) ; PDF des tests JVM des deux apps identiques à l'octet, PDF seul compris (`b2.pdf`, différent tant qu'il était
   ouvert puis enregistré à nouveau : c'est pourquoi il est fusionné comme les autres).
 
-P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · ouverte (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
+P9 · point 3 de `tests-manuels.md` (21 : 75, 79 ; P6) · importante · corrigée (`4ea846ed`) (source : utilisateur, 2026-12-05 ; réponse : supprimer la seule page, **les deux apps**) : « Delete the page » sur une page de PDF importé supprime tout le PDF
 
 - **Observé** (l'utilisateur, PC, mode édition) : « quand je fais "delete the page" sur le PDF ça affiche une popup "delete the PDF and its X pages?" et ça me laisse avec une note vide ; ce n'est pas cohérent ».
 - **Attendu** (réponse de l'utilisateur à la question posée le 2026-12-05) : « Delete » sur une page d'un PDF importé n'enlève **que cette page** : le PDF du document est réécrit sans elle (nouveau fichier, PDFBox, dans `:scan-core` / `:shared` pour les deux apps), son texte suit (texte des pages restantes gardé, index des pages décalé), la synchro et les sauvegardes prennent le nouveau fichier comme tout changement de page (règles de 06 et 07). Supprimer la dernière page d'un PDF retire le bloc ; un document sans aucune page montre l'état « document vide » (Scan / Import, M9 / P7) et non une note vide. Dialogue de confirmation du même texte qu'une page scannée. Même chose sur **Android** (revue des pages : « Delete » actif sur une page de PDF, plus « Delete the PDF and its N pages »). Annuler (si l'app a un « Undo » pour la suppression d'une page) : le même pour une page de PDF.
 - **À regarder** : comment le bloc PDF est modélisé (`NotePage`, `DocumentPages`, une page = un PDF entier ?) ; si un PDF d'une seule page vaut déjà « une page », garder la cohérence ; fusion de synchro quand l'autre appareil a changé le même PDF (règle de 06 : deux versions gardées ?). Test rouge des deux côtés.
 - **Coordination** : l'agent d'Android (A24 à A26 de 21b) touche la caméra, la barre du haut de la page ouverte et les pièces jointes des notes ; la partie Android de P9 (revue, `EditDocumentActivity` éventuellement) est à toi : ne committe que tes lignes dans un fichier qu'il touche aussi.
+- **Choix du modèle** (tour de correction 6) : le PDF est **réécrit sans la page**, sous un nouveau nom, plutôt qu'une liste des
+  pages gardées dans l'entrée. Une liste aurait demandé un champ de plus dans `NotePage`, donc un format d'échange 4 (une app
+  d'avant perdrait la suppression en renvoyant l'entrée), et chaque lecteur du PDF (dessin des pages des deux apps, carte, OCR,
+  texte, index de recherche, PDF exporté, doublons) aurait dû sauter les pages retirées ; le fichier gardé aurait aussi gardé la
+  page retirée. Réécrit, c'est un changement de l'entrée comme un autre : fichiers par empreinte, sauvegardes, fusion
+  (`PageSource` : la version changée en dernier tranche) sans rien de neuf. Limite : une page retirée du même PDF des deux côtés
+  à la fois, la suppression de la version changée en dernier reste, l'autre page revient (jamais une perte, `PagesMergeTest`).
+- **Cause** : le modèle faisait d'un PDF importé un bloc indivisible (Q5) ; les deux apps supprimaient l'entrée entière.
+  « Note vide » : le document sans page restait un document (état « Aucune page » du PC, « No pages » avec « Import… »), que
+  l'utilisateur a pris pour une note vide ; c'est l'état attendu quand toutes les pages sont retirées.
+- **Correction** (`4ea846ed`) : `PdfPageRemoval` (`scan-core/src/pdfbox/`, une source pour les deux apps) réécrit le PDF sans la
+  page (autres pages telles quelles ; le dictionnaire de la page retirée vidé, pour qu'un signet ou un lien vers elle n'emporte
+  pas son contenu ; PDF protégé par son propriétaire écrit en clair) ; `withPdfPageRemoved`, `PageTextFile.withoutPage`,
+  `isPartial` (`:shared`) ; PC `DocumentReworks.removePdfPage` → `DocumentPages.removePdfPage` (la page choisie dans la bande,
+  « Supprimer cette page ? ») et `--control "document pdf-page-delete <id> <entrée> <index>"` ; Android
+  `DocumentScanner.removePdfPage` → `DocumentPages.removePdfPage`, `PdfReader.writeWithoutPage`, revue : la page du PDF la plus
+  visible (`mostVisibleItem`), son numéro sur la pastille « N / total », `PageViewerActions.deletePdfPage`. Chaînes
+  `delete_pdf_question` et `desktop_delete_pdf_question` retirées.
+- **Tests rouges avant, verts après** : `DocumentPageToolsTest.aPageOfAPdfIsDeletedAloneAndItsLastPageTakesThePdf` (PC :
+  « only its page 2 goes expected …5b000001 but was …5a000003 », le PDF entier parti) ; `DocumentPdfPageDeleteTest` (Android,
+  revue réelle sous Robolectric : « expected "Delete this page?" but was "Delete the whole PDF “contrat.pdf”?" »). Chaque partie
+  retirée à son tour : sans la page montrée par la revue, le test d'Android échoue (« 1 / 3 » au lieu de « 2 / 3 ») ; sans le
+  vidage de la page, `PdfPageRemovalContract.whatOnlyThePageTakenOutHeldIsNotInTheFile` trouve son contenu dans le fichier.
+  Aussi : `PdfPageRemovalTest` (contrat commun, les deux apps), `NotePagesTest` (4), `PagesMergeTest` (4, et le test à
+  changements au hasard qui retire des pages d'un PDF), `aDocumentLeftWithoutPagesIsADocumentWithoutPages` (état « Aucune
+  page », déjà vert : rien à corriger là).
 
-P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · ouverte (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
+P10 · point 4 de `tests-manuels.md` (21 : 69 ; P6) · importante · corrigée (`4c7e865d`) (source : utilisateur, 2026-12-05, demande) : un PDF joint à une note s'ouvre dans l'app par défaut ; son icône est déformée
 
 - **Observé** : « quand j'ajoute un PDF à la note et que je clique dessus ça l'ouvre dans l'app par défaut ; il faudrait une visionneuse ; également l'icône à côté du nom du PDF est une icône bizarre étirée, utilise celle de l'onglet Documents ».
 - **Attendu** : clic sur la pastille d'un PDF joint à une note (ou une liste) sur le PC → une visionneuse de Notes en lecture (rendu PDFBox de la visionneuse des documents, 18 : défilement, zoom ajusté à la largeur, « Page 1 of N »), dans un onglet ou un calque selon ce qui est le plus cohérent avec l'éditeur, avec « Open with the default app » (comportement d'avant) et « Save… » ; les autres fichiers joints gardent le comportement actuel. L'icône de la pastille d'un PDF : celle de l'onglet / des cartes Documents (Ardoise), à ses proportions. Partie Android : A26 de 21b (autre agent).
+- **Correction** (`4c7e865d`) : un calque sur l'éditeur, comme la visionneuse des images (`PdfViewer`,
+  `AttachmentsController.viewedPdf`), qui reprend le lecteur des documents (`Reader` de `DocumentViewer.kt`,
+  `DocumentPageImages.pdfPageCount`) : nom, « Page 1 sur N » (la page la plus visible), « Ouvrir avec l'app par défaut »
+  (`openWithDefaultApp`, aussi au clic droit de la pastille), « Enregistrer sous… », Échap ; pages jamais gardées pour une note
+  masquée. Icône de la pastille d'un PDF : `NotesIcons.Document` (`NoteFile.isPdf` : type `application/pdf`, ou nom en `.pdf`
+  sans type). Test rouge avant, vert après : `EditorPdfViewerTest` (3 : ouvert par le faux ouvreur, pas d'entrée de menu, icône
+  d'un fichier texte). Images `Attachments_pdf_viewer_light/dark` ; `Attachments_*` réenregistrées (icône de la pastille).
 
-P11 · point 5 de `tests-manuels.md` (P7) · mineure · ouverte (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
+P11 · point 5 de `tests-manuels.md` (P7) · mineure · corrigée (`1f76c8e3`) (source : utilisateur, 2026-12-05, demande) : couleur de la note dans les onglets inactifs
 
 - **Demande** : « il faudrait garder dans l'onglet la couleur de la note mais en plus foncé quand l'onglet n'est pas actif ».
 - **Attendu** : un onglet d'une note de couleur garde cette couleur quand il n'est pas actif, en plus foncé (en thème sombre : la variante sombre de la couleur, plus foncée encore, ou moins saturée — rester lisible, contraste du titre ≥ 4,5:1) ; l'onglet actif est inchangé ; une note sans couleur garde l'onglet actuel. Couleurs prises des tokens d'Ardoise (règle de `desktop-regles` : aucune valeur recopiée). Images Roborazzi des onglets réenregistrées, clair et sombre.
+- **Correction** (`1f76c8e3`) : `ArdoiseTab(colored)` ; inactif, la couleur de la note mêlée à la teinte la plus sombre du thème
+  (`inactiveTabColor` : 12 % d'`ink` en clair, 35 % de `surfaceTabs` en sombre, moitié au survol), titre en `ink` (le
+  `inkSecondary` des onglets gris ne tenait pas 4,5:1 sur les pastels assombris : 3,6). Test rouge avant (« light theme:
+  Color(0.86, 0.86, 0.88) instead of Color(0.60, 0.70, 0.76) », l'onglet gris de la barre), vert après : `EditorTabColorTest`
+  (clair, sombre, contraste sur toute la palette, contraste élevé compris). Images `Editor_tabs_*`, `Readme_editor_dark`,
+  `Readme_list_dark` réenregistrées.
 
 ## Tours
 
@@ -666,6 +705,23 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
   d'onglets), `docs/agent/desktop-pieces-jointes.md`, `docs/agent/desktop-regles.md` (règle du glisser-déposer), `AGENTS.md`,
   site (`documents.mdx`), `tests-manuels.md` (points 3 à 7 réécrits pour ce que l'utilisateur refait).
 
+### Tour de correction 6 (`opus` / `high`, 2026-12-05) : retours du deuxième passage (P9, P10, P11)
+
+- **P9 corrigée** (`4ea846ed`, PC et Android, code commun), **P10 corrigée** (`4c7e865d`, PC ; Android : A26 de 21b, autre
+  agent), **P11 corrigée** (`1f76c8e3`), chacune avec ses tests rouges d'abord (voir « Anomalies » : choix, cause, preuve).
+- **Vérifié** : `:desktop:verifyRoborazziJvm` (1 224 tests : verts après l'enregistrement des deux images `Readme_*_dark`, que
+  P11 change), `:desktop:check -x :desktop:checkArdoiseSources -x :desktop:test`, `:scan-core:test`, `:shared:jvmTest` et
+  `:shared:allTests` ; Android : tests JVM des documents (`*Document*`, `*documentpdf*`, `*ScanReview*`, `*PageViewer*`, verify
+  Roborazzi : seules les images de la page ouverte `06_page_open_*`, `02_pdf_opened_*` diffèrent, changées par A25 de l'autre
+  agent, pas par ce tour). Le Pixel 7 n'a pas servi (l'autre agent s'en sert) : la suppression d'une page de PDF sur le
+  téléphone est vérifiée sous Robolectric (`DocumentPdfPageDeleteTest`, pdfbox-android réel) ; `PdfPageRemovalContract` n'a pas
+  d'équivalent instrumenté (à relancer en 22 si on le veut).
+- Fichiers partagés avec l'autre agent (`DocumentPageViewer.kt`, `documents-scan.md`, `documents.mdx`, `tests-manuels.md`) :
+  seules mes parties committées (patchs par morceaux).
+- Documentation : `docs/agent/documents-scan.md` (nouvelle section « Supprimer une page d'un PDF importé », fusion, écrans,
+  tests), `desktop-pieces-jointes.md` (visionneuse des PDF joints), `desktop-editeur.md` (couleur des onglets), `AGENTS.md`,
+  site (`documents.mdx`, `linux-app/using-the-app.mdx`), `tests-manuels.md` (points 3, 4 partie PC, 5 réécrits).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -725,10 +781,27 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - **P8, WebP** (tour 5) : une image WebP gardée telle quelle et enregistrée par « Save the image… » garde ses métadonnées (rares :
   le téléphone et le PC écrivent des JPEG et des PNG) ; dans un PDF ou un JPEG exporté, elle est refaite par OpenCV, sans elles.
 
+- **P9, PDF réécrit** (tour 6) : la page retirée l'est du fichier gardé lui-même (un nouveau fichier, l'ancien supprimé), pas
+  seulement cachée ; un PDF protégé par un mot de passe du propriétaire devient un PDF en clair, un PDF signé perd la validité
+  de sa signature ; les signets et liens vers la page retirée restent, ils ne mènent plus nulle part ; le texte de
+  remplacement d'un PDF balisé (`/ActualText`, `/Alt` de sa structure) n'est pas nettoyé. Où : `PdfPageRemoval`.
+- **P9, Android** (tour 6) : dans la revue, « Supprimer » vise la page du PDF la plus visible de la colonne (son numéro sur la
+  pastille « 2 / N ») ; la revue s'ouvre en haut du PDF, pas sur la page que la page ouverte montrait. Autre choix possible :
+  une page de la visionneuse par page du PDF. Où : `ScanReview`, `PdfPagesColumn`.
+- **P9, deux suppressions croisées** (tour 6) : une page retirée du même PDF sur chaque appareil avant la synchro, seule la
+  suppression de la version changée en dernier reste. Où : `PagesMerge` (`PageSource`).
+- **P10, visionneuse** (tour 6) : un calque sur l'éditeur (comme les images), pas un onglet ; « Enregistrer sous… » et
+  « Ouvrir avec l'app par défaut » en icônes de la barre ; le numéro gris en bas de chaque page, comme le lecteur des
+  documents. Où : `PdfViewer.kt`.
+- **P11, teinte** (tour 6) : 12 % d'`ink` en clair, 35 % de `surface-tabs` en sombre, moitié au survol ; titre en `ink` (pas
+  `ink-2`) sur un onglet inactif coloré, pour le contraste. Où : `inactiveTabColor`, `ArdoiseTabs.kt`.
+
 ## Ce qui reste à l'utilisateur
 
 (À jour après le tour d'essai 4 : la boucle du PC a convergé et les points des deux appareils sont faits, prêt pour `tests-manuels.md`.)
 
+- **Après le tour de correction 6** (P9 à P11) : points 3 à 5 de `tests-manuels.md`, réécrits : suppression d'une page d'un PDF
+  importé (PC et téléphone, synchro), visionneuse des PDF joints aux notes du PC, couleur des onglets inactifs.
 - **Après le tour de correction 5** (P6 à P8) : points 3 à 7 de `tests-manuels.md`, réécrits : glisser depuis Dolphin sur un
   document, la colonne et une note (pointeur de la copie, fichiers gardés par Dolphin), message d'un import mêlé, exports sans
   métadonnées (PC et téléphone, `pdfinfo`, `strings`, `exiftool`), barre d'onglets (molette, pavé tactile de côté, fondus).
