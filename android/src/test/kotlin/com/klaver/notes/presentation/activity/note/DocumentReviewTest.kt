@@ -480,6 +480,11 @@ class DocumentReviewTest {
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
         }
 
+    private val EditDocumentActivity.descriptionsShown: List<String>
+        get() = nodesShown.flatMap { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        }
+
     /** Touches what can be touched on screen and says [text] (in itself or in its children). */
     private fun EditDocumentActivity.touch(text: String) {
         fun SemanticsNode.shows(): Boolean = says(text) || children.any { it.shows() }
@@ -491,10 +496,10 @@ class DocumentReviewTest {
     }
 
     /**
-     * A23 of 21b (asked by the user): a page opened has "Edit" in the place of its tools; "Edit"
-     * opens the review of the pages on it, whose tools work the page; leaving the review goes back
-     * to the page opened, on the page the review showed last; to the editor when the page edited
-     * was deleted.
+     * A23 of 21b (asked by the user): a page opened has "Edit" in the place of its tools (in its
+     * top bar since A25); "Edit" opens the review of the pages on it, whose tools work the page;
+     * leaving the review goes back to the page opened, on the page the review showed last; to the
+     * editor when the page edited was deleted.
      */
     @Test
     fun editOfAPageOpenedOpensTheReviewOnItThenComesBack() {
@@ -513,13 +518,14 @@ class DocumentReviewTest {
         val left = context.getString(R.string.rotate_left)
         ActivityScenario.launch<EditDocumentActivity>(intent).use { scenario ->
             until(scenario) { it.noteModel.shownPages.value.size == 3 }
-            // The page opened: the page and "Edit", no tool
+            // The page opened: the page and "Edit" in its top bar (A25), no tool
             scenario.onActivity { it.openPage(pages[1].id) }
             idle()
             scenario.onActivity { activity ->
                 assertThat(activity.textsShown)
-                    .contains(context.getString(R.string.page_of, 2, 3), edit)
-                    .doesNotContain(left)
+                    .contains(context.getString(R.string.page_of, 2, 3))
+                    .doesNotContain(left, edit)
+                assertThat(activity.descriptionsShown).contains(edit)
                 activity.touch(edit)
             }
             idle()
@@ -538,8 +544,9 @@ class DocumentReviewTest {
                 assertThat(activity.reviewStart.value).isNull()
                 assertThat(activity.openedPage.value).isEqualTo(pages[1].id)
                 assertThat(activity.textsShown)
-                    .contains(context.getString(R.string.page_of, 2, 3), edit)
+                    .contains(context.getString(R.string.page_of, 2, 3))
                     .doesNotContain(left)
+                assertThat(activity.descriptionsShown).contains(edit)
             }
 
             // Another page chosen in the band of the review: the page opened follows
