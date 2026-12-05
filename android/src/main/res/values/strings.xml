@@ -453,6 +453,10 @@
     <string name="page_number">Page %1$d</string>
     <string name="pdf_pages_range">%1$s · pages %2$d to %3$d</string>
     <string name="pdf_page">%1$s, page %2$d</string>
+    <!-- Go to a page by its number (P13 and A27 of 21c and 21b, feat/document-scanning; both apps) -->
+    <string name="go_to_page">Go to page</string>
+    <string name="go_to_page_confirm">Go</string>
+    <string name="page_number_range">Enter a number from 1 to %1$d</string>
     <string name="recognized_text">Recognized text</string>
     <string name="recognized_text_of_pages">Recognized text of the pages</string>
     <string name="text_of_pdf">Text of the PDF</string>

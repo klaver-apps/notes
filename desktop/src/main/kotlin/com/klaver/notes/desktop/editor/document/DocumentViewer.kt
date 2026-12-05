@@ -46,6 +46,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -335,6 +336,7 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
     // Where the keys of the pages (Enter, Delete) act: the tab itself, or the strip of the pages
     var rootFocused by remember { mutableStateOf(false) }
     var stripFocused by remember { mutableStateOf(false) }
+    var rootHasFocus by remember { mutableStateOf(false) }
     var colorsOpen by remember { mutableStateOf(false) }
     var labelsDialog by remember { mutableStateOf(false) }
     var remindersDialog by remember { mutableStateOf(false) }
@@ -440,6 +442,11 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
                 viewer.openWithDefaultApp(opener)
                 true
             }
+            // "Page X of N": the field where the number of a page is typed (P13 of 21c)
+            ctrl && !shift && event.key == Key.G && viewer.rework == null && viewer.canEdit -> {
+                viewer.openPageJump()
+                true
+            }
             // The tools of the page chosen (P2 É), outside of the texts
             pageKeys && ctrl && shift && event.key == Key.DirectionLeft -> {
                 viewer.selectedPage?.let { viewer.rotate(it, clockwise = false) }
@@ -486,6 +493,14 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
         // A document opened is read: no cursor, the viewer has the focus for its shortcuts
         withFrameNanos {}
         focus(null)
+    }
+    // The field of "Page X of N" closed (Enter, Escape) gives the focus back to the tab, for its
+    // shortcuts, unless a click put it elsewhere
+    LaunchedEffect(viewer.pageJumpOpen) {
+        if (!viewer.pageJumpOpen) {
+            withFrameNanos {}
+            if (!rootHasFocus) focus(null)
+        }
     }
 
     val menu =
@@ -555,6 +570,7 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
                         .onFocusChanged {
                             inField = it.hasFocus && !it.isFocused
                             rootFocused = it.isFocused
+                            rootHasFocus = it.hasFocus
                         }
                         .focusable()
                         .testTag(DOCUMENT_VIEWER_TAG)
@@ -1334,7 +1350,11 @@ private fun EmptyBody(
  * the zoom chosen (100 %: the size of an A4 page in points), scrolled both ways when wider.
  */
 @Composable
-internal fun Reader(viewer: DocumentViewerState, images: DocumentPageImages?) {
+internal fun Reader(
+    viewer: DocumentViewerState,
+    images: DocumentPageImages?,
+    pageNumber: Boolean = true,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize().testTag(DOCUMENT_READER_TAG)) {
         val fit = (maxWidth - READER_PADDING * 2).coerceAtLeast(MIN_PAGE_WIDTH)
         val fitPercent = percentOf(fit)
@@ -1375,6 +1395,7 @@ internal fun Reader(viewer: DocumentViewerState, images: DocumentPageImages?) {
             onZoomIn = { viewer.zoomIn(shown) },
             onFit = viewer::fitWidth,
             modifier = Modifier.align(Alignment.BottomEnd).padding(ArdoiseDimens.space3),
+            page = if (pageNumber) ({ PagePill(viewer) }) else null,
         )
     }
 }
@@ -1452,6 +1473,7 @@ private fun ZoomControl(
     onZoomIn: () -> Unit,
     onFit: () -> Unit,
     modifier: Modifier = Modifier,
+    page: (@Composable () -> Unit)? = null,
 ) {
     val colors = ArdoiseTheme.colors
     Row(
@@ -1463,6 +1485,15 @@ private fun ZoomControl(
                 .padding(ZOOM_INSET),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (page != null) {
+            page()
+            Box(
+                Modifier.padding(horizontal = ArdoiseDimens.space1)
+                    .width(ArdoiseDimens.lineWidth)
+                    .height(ZOOM_BUTTON - ArdoiseDimens.space2)
+                    .background(colors.line)
+            )
+        }
         ArdoiseToolButton(
             ArdoiseIcons.Remove,
             stringResource(Res.string.desktop_zoom_out),
@@ -1493,6 +1524,24 @@ private fun ZoomControl(
             modifier = Modifier.size(ZOOM_BUTTON).testTag(DOCUMENT_ZOOM_IN_TAG),
         )
     }
+}
+
+/**
+ * "Page X of N" at the left of the zoom (P13 of 21c, asked by the user): the page most in view when
+ * reading, the page chosen when editing; a click or Ctrl+G opens its field, where the number of a
+ * page is typed to go there.
+ */
+@Composable
+private fun PagePill(viewer: DocumentViewerState) {
+    val shown by remember(viewer) { derivedStateOf { viewer.shownPage } }
+    PageNumberField(
+        shown = shown,
+        count = viewer.pages.size,
+        editing = viewer.pageJumpOpen,
+        onEditing = { if (it) viewer.openPageJump() else viewer.closePageJump() },
+        onGo = viewer::goToPage,
+        style = ArdoiseTheme.textStyles.caption,
+    )
 }
 
 /**
@@ -2240,6 +2289,7 @@ private fun Stage(
             onZoomIn = { viewer.zoomIn(shown) },
             onFit = viewer::fitWidth,
             modifier = Modifier.align(Alignment.BottomEnd).padding(ArdoiseDimens.space3),
+            page = { PagePill(viewer) },
         )
     }
 }

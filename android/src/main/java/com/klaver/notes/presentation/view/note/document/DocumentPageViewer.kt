@@ -5,6 +5,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,9 +42,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -76,6 +79,7 @@ import com.klaver.notes.shared.model.PageTextOrigin
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
@@ -111,6 +115,12 @@ interface PageViewerActions {
     fun deletePdfPage(page: NotePage, pdfIndex: Int) = delete(page)
 
     fun copy(text: String)
+
+    /**
+     * Asks for the number of a page to go to (A27 of 21b, asked by the user): [shown] the page
+     * shown now, from 1 to [count]; [onGo] with the number chosen.
+     */
+    fun goToPage(shown: Int, count: Int, onGo: (Int) -> Unit) {}
 }
 
 /**
@@ -120,7 +130,8 @@ interface PageViewerActions {
  * review of the pages on it (design M4 A), where its tools are (left, right, crop, colour, delete):
  * the page opened only shows it (A23 of 21b, asked by the user; in the top bar, left of "share":
  * A25). An imported PDF has "Edit" too: in the review it has only "Delete" (Q5), and its place in
- * the order.
+ * the order. Its title touched asks for the number of a page and goes there, inside an imported PDF
+ * too ([PageViewerActions.goToPage]; A27 of 21b, asked by the user).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,6 +153,24 @@ fun DocumentPageViewer(
     val number = numbers[pages.indexOf(current)]
     val colors = ArdoiseTheme.colors
     val ink = documentInk(null)
+    // "Go to page" (A27 of 21b): the page of each PDF in view, and the page of a PDF to scroll to
+    val pdfShown = remember { mutableStateMapOf<String, Int>() }
+    var pdfJump by remember { mutableStateOf<PdfJump?>(null) }
+    val scope = rememberCoroutineScope()
+    val shownNumber =
+        number + if (current.kind == NotePageKind.PDF) pdfShown[current.id] ?: 0 else 0
+    fun goTo(wanted: Int) {
+        val target = wanted.coerceIn(1, total)
+        val entry = numbers.indexOfLast { it <= target }.coerceAtLeast(0)
+        pdfJump =
+            if (pages[entry].kind == NotePageKind.PDF)
+                PdfJump(pages[entry].id, target - numbers[entry])
+            else null
+        scope.launch { pager.scrollToPage(entry) }
+    }
+    // Swiped to another page: a PDF shown again stays where it was left
+    LaunchedEffect(current.id) { if (pdfJump?.pageId != current.id) pdfJump = null }
+    val goToPage = stringResource(R.string.go_to_page)
     Column(
         Modifier.fillMaxSize().background(colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
@@ -158,6 +187,13 @@ fun DocumentPageViewer(
                     } else stringResource(R.string.page_of, number, total),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    // Touched: "Go to page" (A27 of 21b, asked by the user)
+                    modifier =
+                        if (total > 1)
+                            Modifier.clickable(onClickLabel = goToPage) {
+                                actions.goToPage(shownNumber, total, ::goTo)
+                            }
+                        else Modifier,
                 )
             },
             navigationIcon = {
@@ -195,7 +231,15 @@ fun DocumentPageViewer(
             // stands on the background of the screen (design M5 D, `.vstage`: MA10 of 21d)
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
         ) { index ->
-            ZoomablePage(pages[index], images, ink, working = pages[index].wheelOnPage(work))
+            val shown = pages[index]
+            ZoomablePage(
+                shown,
+                images,
+                ink,
+                working = shown.wheelOnPage(work),
+                onPdfPageShown = { pdfShown[shown.id] = it },
+                pdfJump = pdfJump?.takeIf { it.pageId == shown.id },
+            )
         }
         PageTextPanel(current, texts, busy = work[current.id] != null, actions)
     }
@@ -212,9 +256,10 @@ internal fun ZoomablePage(
     ink: DocumentInk,
     working: Boolean = false,
     onPdfPageShown: (index: Int) -> Unit = {},
+    pdfJump: PdfJump? = null,
 ) {
     if (page.kind == NotePageKind.PDF) {
-        PdfPagesColumn(page, images, ink, working, onPdfPageShown)
+        PdfPagesColumn(page, images, ink, working, onPdfPageShown, pdfJump)
         return
     }
     BoxWithConstraints(
@@ -272,6 +317,7 @@ private fun PdfPagesColumn(
     ink: DocumentInk,
     working: Boolean,
     onPageShown: (index: Int) -> Unit,
+    jump: PdfJump? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }
@@ -281,6 +327,8 @@ private fun PdfPagesColumn(
         LaunchedEffect(listState) {
             snapshotFlow { listState.layoutInfo.mostVisibleItem() }.collect { shown(it) }
         }
+        // A page chosen by its number ("Go to page", A27 of 21b)
+        LaunchedEffect(jump) { jump?.let { listState.scrollToItem(it.index) } }
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(ArdoiseTheme.spacing.s4),
@@ -339,6 +387,12 @@ private fun PdfPagesColumn(
         }
     }
 }
+
+/**
+ * The page [index] (from 0) of the imported PDF [pageId] to scroll to, chosen by its number ("Go to
+ * page", A27 of 21b). Each choice is a new one, even of the same page (compared by identity).
+ */
+class PdfJump(val pageId: String, val index: Int)
 
 /**
  * The index of the item of which most is in view (the first one of two alike), 0 when none is: the

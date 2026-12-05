@@ -2,6 +2,7 @@ package com.klaver.notes.presentation.view.note.document
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -48,6 +50,7 @@ import com.klaver.notes.R
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
+import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.ScrollGesturePropagation
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
@@ -70,7 +73,8 @@ sealed interface AttachedPdf {
  * (what touching it did before), then its pages one under the other, drawn as the pages of a PDF
  * imported into a document (`PdfPageRenderer`, by [images]: the file [file], named [name]), each
  * zoomed with two fingers. Its pages are never kept elsewhere than in the composition (a hidden
- * note leaves nothing behind it).
+ * note leaves nothing behind it). Touching its title asks for the number of a page and goes there
+ * ([onGoToPage]: "Go to page" of the activity; A27 of 21b, asked by the user).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +86,7 @@ fun PdfAttachmentViewer(
     onShare: () -> Unit,
     onOpenWith: () -> Unit,
     state: LazyListState = rememberLazyListState(),
+    onGoToPage: (shown: Int, count: Int, onGo: (Int) -> Unit) -> Unit = { _, _, _ -> },
 ) {
     val colors = ArdoiseTheme.colors
     val ink = documentInk(null)
@@ -94,12 +99,26 @@ fun PdfAttachmentViewer(
         )
     val name = pdfName(page)
     val current by remember(state) { derivedStateOf { state.layoutInfo.mostShownItem() } }
+    val scope = rememberCoroutineScope()
+    val goToPage = stringResource(R.string.go_to_page)
     Column(
         Modifier.fillMaxSize().background(colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         TopAppBar(
             title = {
-                Column {
+                // Touched: "Go to page" (A27 of 21b, asked by the user)
+                Column(
+                    if (pdf is AttachedPdf.Pages)
+                        Modifier.clickable(onClickLabel = goToPage) {
+                            onGoToPage(
+                                current.coerceIn(0, pdf.pageCount - 1) + 1,
+                                pdf.pageCount,
+                            ) { number ->
+                                scope.launch { state.scrollToItem(number - 1) }
+                            }
+                        }
+                    else Modifier
+                ) {
                     Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (pdf is AttachedPdf.Pages) {
                         Text(

@@ -351,6 +351,64 @@ class DocumentPageViewerTest {
         assertEquals(listOf(page.id, pdf.id), edited)
     }
 
+    /**
+     * A27 (asked by the user: "enter the number of a page to go there, as the basic PDF viewers"):
+     * touching the title of a page opened ("Page 1 of 5") asks for a number (the dialog of the
+     * editor, given the page shown and the number of pages); the number given goes to that page of
+     * the document, inside an imported PDF too, which scrolls to it.
+     */
+    @Test
+    fun theTitleOfAPageOpenedGoesToAPageByItsNumber() {
+        val pdf =
+            NotePage(
+                id = "pdf".padEnd(32, '0'),
+                original = NoteFile("doc.pdf", "contrat.pdf", "application/pdf"),
+                kind = NotePageKind.PDF,
+                pageCount = 3,
+            )
+        val last = page.copy(id = "last".padEnd(32, '0'), text = null)
+        val asked = mutableListOf<Pair<Int, Int>>()
+        var go: (Int) -> Unit = {}
+        val jumping =
+            object : PageViewerActions by actions {
+                override fun goToPage(shown: Int, count: Int, onGo: (Int) -> Unit) {
+                    asked += shown to count
+                    go = onGo
+                }
+            }
+        val activity = compose {
+            DocumentPageViewer(listOf(page, pdf, last), emptyMap(), page.id, { null }, jumping)
+        }
+        settle()
+        touchText(activity, context.getString(R.string.page_of, 1, 5))
+        assertEquals(listOf(1 to 5), asked)
+
+        // The third page of the document: the second of the PDF
+        go(3)
+        settle()
+        val range = context.getString(R.string.pdf_pages_range, "contrat.pdf", 2, 4)
+        touchText(activity, range)
+        assertEquals("the page of the PDF shown", 3 to 5, asked.last())
+
+        go(5)
+        settle()
+        touchText(activity, context.getString(R.string.page_of, 5, 5))
+        assertEquals(5 to 5, asked.last())
+    }
+
+    /** Touches the node that can be touched and shows [text] (in itself or in its children). */
+    private fun touchText(activity: ComponentActivity, text: String) {
+        fun SemanticsNode.shows(): Boolean =
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true ||
+                children.any { it.shows() }
+        val node =
+            nodes(activity).lastOrNull { node ->
+                node.config.getOrNull(SemanticsActions.OnClick) != null && node.shows()
+            } ?: throw AssertionError("nothing to touch shows \"$text\"")
+        node.config[SemanticsActions.OnClick].action!!.invoke()
+        settle()
+    }
+
     private fun List<SemanticsNode>.allSaid(description: String) = filter { node ->
         node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) == true
     }

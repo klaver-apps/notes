@@ -20,6 +20,7 @@ import com.klaver.notes.presentation.setEnabledSecureFlag
 import com.klaver.notes.presentation.view.note.document.AttachedPdf
 import com.klaver.notes.presentation.view.note.document.PageImages
 import com.klaver.notes.presentation.view.note.document.PdfAttachmentViewer
+import com.klaver.notes.presentation.view.note.document.showGoToPageDialog
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.utils.getUriForFile
@@ -84,6 +85,7 @@ class ViewPdfActivity : LockedActivity<ActivityViewPdfBinding>() {
                     onBack = ::finish,
                     onShare = { share(file, attachment) },
                     onOpenWith = { openWith(file, attachment) },
+                    onGoToPage = { shown, count, onGo -> showGoToPageDialog(shown, count, onGo) },
                 )
             }
         }

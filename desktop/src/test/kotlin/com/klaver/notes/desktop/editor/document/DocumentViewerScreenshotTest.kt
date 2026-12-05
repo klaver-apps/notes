@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.attachments.PrivateTemp
+import com.klaver.notes.desktop.editor.awaitTag
 import com.klaver.notes.desktop.lock.FakeAuthenticator
 import com.klaver.notes.desktop.lock.LockSettingsStore
 import com.klaver.notes.desktop.lock.NotesLock
@@ -108,6 +109,28 @@ class DocumentViewerScreenshotTest {
                 viewer.select(3)
                 viewer.showText(DocumentTextTab.RECOGNIZED)
             }
+        }
+
+    /**
+     * "Page X of N" opened as a field at the left of the zoom (P13 of 21c), its number selected:
+     * reading, then editing.
+     */
+    @Test
+    fun goToPageLight() =
+        capture("DocumentViewer_go_to_page_light", insurance, dark = false) { viewer ->
+            runOnIdle { viewer.openPageJump() }
+            awaitTag(PAGE_NUMBER_FIELD_TAG)
+        }
+
+    @Test
+    fun goToPageEditDark() =
+        capture("DocumentViewer_go_to_page_edit_dark", insurance, dark = true) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(2)
+                viewer.openPageJump()
+            }
+            awaitTag(PAGE_NUMBER_FIELD_TAG)
         }
 
     /** The text read from the PDF, page 2, in its tab. */

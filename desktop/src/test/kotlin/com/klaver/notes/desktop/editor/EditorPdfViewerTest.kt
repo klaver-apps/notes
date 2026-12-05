@@ -3,6 +3,7 @@ package com.klaver.notes.desktop.editor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -13,12 +14,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.document.DOCUMENT_PAGE_TAG
+import com.klaver.notes.desktop.editor.document.PAGE_NUMBER_FIELD_TAG
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.TIMEOUT
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
@@ -129,6 +133,56 @@ class EditorPdfViewerTest {
             waitUntil(timeoutMillis = TIMEOUT) { opener.opened.size == 2 }
             assertTrue(onAllNodesWithTag(PDF_VIEWER_TAG).fetchSemanticsNodes().isEmpty())
         }
+
+    /**
+     * P13 of 21c (asked by the user): "Page 1 of 3" is a field, as in the basic viewers of PDF. A
+     * click (or Ctrl+G) and a number with Enter go to that page; Escape leaves the field, not the
+     * viewer; a number beyond the pages goes to the last one.
+     */
+    @Test
+    fun aPageNumberTypedGoesToThatPage() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            // The PDF of the note with three pages
+            val attachments = data.storage.attachments
+            attachments.open(AttachmentKind.FILE, SampleData.PDF_INSURANCE).use {
+                attachments.add(AttachmentKind.FILE, SampleData.FILE_PDF, it)
+            }
+            openCamp()
+            onNodeWithTag(EDITOR_FILE_TAG + "reservation.pdf").performClick()
+            awaitTag(PDF_VIEWER_TAG)
+            awaitText("Page 1 sur 3")
+
+            onNodeWithText("Page 1 sur 3").performClick()
+            typePage("3")
+            awaitText("Page 3 sur 3")
+            awaitGone(PAGE_NUMBER_FIELD_TAG)
+
+            // Escape leaves the field, the viewer stays
+            onNodeWithTag(PDF_VIEWER_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.G) }
+            }
+            typePage("1", Key.Escape)
+            awaitGone(PAGE_NUMBER_FIELD_TAG)
+            onNodeWithTag(PDF_VIEWER_TAG).assertExists()
+            onNodeWithText("Page 3 sur 3").assertExists()
+
+            onNodeWithTag(PDF_VIEWER_TAG).performKeyInput {
+                withKeyDown(Key.CtrlLeft) { pressKey(Key.G) }
+            }
+            typePage("2")
+            awaitText("Page 2 sur 3")
+            onNodeWithText("Page 2 sur 3").performClick()
+            typePage("9")
+            awaitText("Page 3 sur 3")
+        }
+
+    private fun ComposeUiTest.typePage(number: String, key: Key = Key.Enter) {
+        val field = onNodeWithTag(PAGE_NUMBER_FIELD_TAG)
+        field.assertIsFocused()
+        field.performTextReplacement(number)
+        field.performKeyInput { pressKey(key) }
+        waitForIdle()
+    }
 
     @Test
     fun theChipOfAPdfHasTheIconOfTheDocuments() {

@@ -27,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -43,13 +45,13 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTheme
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.editor.document.DocumentPageImages
 import com.klaver.notes.desktop.editor.document.DocumentViewerState
+import com.klaver.notes.desktop.editor.document.PageNumberField
 import com.klaver.notes.desktop.editor.document.Reader
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.back
 import com.klaver.notes.desktop.resources.cant_load_file
 import com.klaver.notes.desktop.resources.desktop_attachment_waiting
 import com.klaver.notes.desktop.resources.desktop_open_with_default_app
-import com.klaver.notes.desktop.resources.page_of
 import com.klaver.notes.desktop.resources.save_as
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
@@ -110,14 +112,18 @@ internal fun PdfViewer(
                 scope = scope,
             )
         }
-    val shown by
-        remember(viewer) { derivedStateOf { viewer.readerScroll.layoutInfo.mostVisibleItem() + 1 } }
+    val shown by remember(viewer) { derivedStateOf { viewer.shownPage } }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        try {
-            focus.requestFocus()
-        } catch (_: IllegalStateException) {
-            // Not laid out
+    var hasFocus by remember { mutableStateOf(false) }
+    // At first, and when the field of "Page X of N" is closed (Enter, Escape): the focus on the
+    // viewer, for its keys (unless a click put it elsewhere)
+    LaunchedEffect(viewer.pageJumpOpen) {
+        if (!viewer.pageJumpOpen && !hasFocus) {
+            try {
+                focus.requestFocus()
+            } catch (_: IllegalStateException) {
+                // Not laid out
+            }
         }
     }
     val colors = ArdoiseTheme.colors
@@ -131,11 +137,26 @@ internal fun PdfViewer(
                 // Nothing of the editor under it is touched through it
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                 .focusRequester(focus)
+                .onFocusChanged { hasFocus = it.hasFocus }
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                        onClose()
-                        true
-                    } else false
+                    when {
+                        event.type != KeyEventType.KeyDown -> false
+                        // Escape in the field of the page closes the field only
+                        event.key == Key.Escape && viewer.pageJumpOpen -> {
+                            viewer.closePageJump()
+                            true
+                        }
+                        event.key == Key.Escape -> {
+                            onClose()
+                            true
+                        }
+                        // The field where the number of a page is typed (P13 of 21c)
+                        event.isCtrlPressed && event.key == Key.G && (pageCount ?: 0) > 0 -> {
+                            viewer.openPageJump()
+                            true
+                        }
+                        else -> false
+                    }
                 }
                 .focusable()
     ) {
@@ -166,14 +187,13 @@ internal fun PdfViewer(
             pageCount
                 ?.takeIf { it > 0 }
                 ?.let { count ->
-                    Text(
-                        text = stringResource(Res.string.page_of, shown.coerceIn(1, count), count),
-                        style = ArdoiseTheme.textStyles.subtext,
-                        color = colors.inkSecondary,
-                        maxLines = 1,
-                        modifier =
-                            Modifier.padding(horizontal = ArdoiseDimens.space2)
-                                .testTag(PDF_VIEWER_PAGE_TAG),
+                    // A field, as in the basic viewers of PDF (P13 of 21c, asked by the user)
+                    PageNumberField(
+                        shown = shown,
+                        count = count,
+                        editing = viewer.pageJumpOpen,
+                        onEditing = { if (it) viewer.openPageJump() else viewer.closePageJump() },
+                        onGo = viewer::goToPage,
                     )
                 }
             ArdoiseIconButton(
@@ -212,14 +232,11 @@ internal fun PdfViewer(
                             color = colors.inkSecondary,
                         )
                     }
-                else -> Reader(viewer, images)
+                else -> Reader(viewer, images, pageNumber = false)
             }
         }
     }
 }
-
-/** The text "Page 1 of 3" of the bar of the viewer, for the tests. */
-const val PDF_VIEWER_PAGE_TAG = "pdf-viewer-page"
 
 /** The identity of the only entry of the document the viewer makes of the PDF (never stored). */
 private const val PDF_ENTRY = "pdf-viewer-attachment-0000000000"

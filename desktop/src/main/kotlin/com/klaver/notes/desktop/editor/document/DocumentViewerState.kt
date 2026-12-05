@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.klaver.notes.desktop.attachments.FileOpener
 import com.klaver.notes.desktop.attachments.FilePicker
+import com.klaver.notes.desktop.editor.mostVisibleItem
 import com.klaver.notes.desktop.main.FeedbackKind
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.crop_no_page_found
@@ -290,6 +291,38 @@ class DocumentViewerState(
 
     /** The page after the one chosen ([step] 1) or before it (-1), within the pages. */
     fun selectNext(step: Int) = select(selected + step)
+
+    /**
+     * The number of the page "Page X of N" says (from 1): the page most in view when reading, the
+     * page chosen in the edition mode.
+     */
+    val shownPage: Int
+        get() =
+            if (shownMode == ViewerMode.EDIT) selected + 1
+            else readerScroll.layoutInfo.mostVisibleItem() + 1
+
+    /** Whether the field of "Page X of N" is open (a click on it, or Ctrl+G; P13 of 21c). */
+    var pageJumpOpen by mutableStateOf(false)
+        private set
+
+    fun openPageJump() {
+        if (pages.isNotEmpty()) pageJumpOpen = true
+    }
+
+    fun closePageJump() {
+        pageJumpOpen = false
+    }
+
+    /**
+     * Goes to the page [number] (from 1, within the pages): the pages scroll to it when reading, it
+     * is chosen in the edition mode (P13 of 21c, asked by the user).
+     */
+    fun goToPage(number: Int) {
+        if (pages.isEmpty()) return
+        val index = (number - 1).coerceIn(0, pages.lastIndex)
+        if (shownMode == ViewerMode.EDIT) select(index)
+        else scope.launch { readerScroll.scrollToItem(index) }
+    }
 
     fun showText(tab: DocumentTextTab) {
         textTab = tab

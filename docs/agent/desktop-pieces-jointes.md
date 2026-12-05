@@ -39,7 +39,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
   disque ni gardées pour une note masquée ; zoom « − 100 % + », ajusté à la largeur), « Page 1 sur N » (la page la plus
   visible), « Ouvrir avec l'app par défaut » (le comportement d'avant, `openWithDefaultApp`, aussi au clic droit de la
   pastille) et « Enregistrer sous… » ; Échap ou la flèche le ferment. Icône de la pastille d'un PDF : celle des documents
-  (`NotesIcons.Document`). Tests `EditorPdfViewerTest`, images `Attachments_pdf_viewer_*`. Côté Android : A26 de 21b.
+  (`NotesIcons.Document`). « Page 1 sur N » est un champ (P13 de 21c, `PageNumberField`) : un clic ou Ctrl+G, un numéro et
+  Entrée vont à la page, Échap ferme le champ (pas la visionneuse). Tests `EditorPdfViewerTest`, images
+  `Attachments_pdf_viewer_*`. Côté Android : A26 et A27 de 21b.
 - Une pièce jointe retirée d'une note n'est pas supprimée aussitôt : `deleteUnused` la retire après un jour. Un fichier
   attendu de l'autre appareil (`PendingAttachment`) s'affiche « En attente de la synchronisation » puis apparaît à son arrivée.
 - Détails (choix, limites) : `archive/app-linux-synchro/12-desktop-pieces-jointes.md`.
