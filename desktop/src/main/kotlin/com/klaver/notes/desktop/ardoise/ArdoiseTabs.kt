@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -74,6 +75,10 @@ import java.awt.event.MouseWheelEvent
  * le bord gauche de la barre, sans bord ni coin à gauche. L'onglet actif se fait voir dans une
  * barre qui défile. Un clic du milieu sur l'onglet le ferme ; [closeTooltip] : l'infobulle du
  * bouton de fermeture (avec son raccourci), [closeLabel] reste son nom accessible.
+ *
+ * [colored] : [containerColor] est la couleur de la note, que l'onglet garde aussi inactif, plus
+ * foncée ([inactiveTabColor]), titre en ink pour rester lisible (P11 de 21c,
+ * `feat/document-scanning`, demandé par l'utilisateur).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -88,6 +93,7 @@ fun ArdoiseTab(
     containerColor: Color = ArdoiseTheme.colors.surface,
     first: Boolean = false,
     closeTooltip: String = closeLabel,
+    colored: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -101,10 +107,11 @@ fun ArdoiseTab(
     val container =
         when {
             selected -> containerColor
+            colored -> inactiveTabColor(containerColor, colors, if (hovered) HOVER_SHADE else 1f)
             hovered -> colors.surfaceHigh
             else -> colors.hover
         }
-    val content = if (selected) colors.ink else colors.inkSecondary
+    val content = if (selected || colored) colors.ink else colors.inkSecondary
     val weight = if (selected) ArdoiseIntegers.weightSemibold else ArdoiseIntegers.weightMedium
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(selected) {
@@ -172,6 +179,24 @@ fun ArdoiseTab(
         )
     }
 }
+
+/**
+ * La couleur [color] d'une note dans son onglet inactif : plus foncée, mêlée à la teinte la plus
+ * sombre du thème (ink en clair, surface-tabs en sombre). [shade] : la part de cet assombrissement
+ * (1 : l'onglet inactif ; moins au survol, entre lui et l'onglet actif). Le titre en ink garde un
+ * contraste d'au moins 4,5:1 sur les couleurs de la palette des notes, dans les deux thèmes
+ * (`EditorTabColorTest`).
+ */
+fun inactiveTabColor(color: Color, colors: ArdoiseColors, shade: Float = 1f): Color {
+    val darkest = if (colors.isDark) colors.surfaceTabs else colors.ink
+    val part = (if (colors.isDark) DARK_TAB_SHADE else LIGHT_TAB_SHADE) * shade
+    return lerp(color.copy(alpha = 1f), darkest, part)
+}
+
+/** La part de l'assombrissement d'un onglet inactif coloré : en clair, en sombre ; au survol. */
+private const val LIGHT_TAB_SHADE = 0.12f
+private const val DARK_TAB_SHADE = 0.35f
+private const val HOVER_SHADE = 0.5f
 
 /**
  * Bord line d'un onglet (haut et côtés, pas de bord bas) : un rectangle arrondi plus haut que
