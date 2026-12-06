@@ -12,9 +12,9 @@
 
 ## Déjà fait
 
-Cinq passages (2026-12-04 et 05) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A31 de
-[21b](document-scanning/21b-essais-interface-android.md) et P6 à P16 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
-`ConsumerBase … abandoned!` à la fermeture de la caméra sont attendues (bogue d'Android 17, `system_server` a les mêmes).
+Six passages (2026-12-04 au 06) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A33 de
+[21b](document-scanning/21b-essais-interface-android.md) et P6 à P17 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
+`ConsumerBase … abandoned!` à la fermeture de la caméra sont en cours d'analyse (A33). Mesure de 20 pages en Wi-Fi (2026-12-06, 7 sur 7 `ok`) : téléphone → PC 68,0 s création comprise (43 s de synchro), PC → téléphone 36,6 s.
 
 Format : **titre**, action, « → » résultat attendu.
 
@@ -36,30 +36,20 @@ Format : **titre**, action, « → » résultat attendu.
 
 ## Téléphone (Pixel 7)
 
-1. **Panneau du texte reconnu** (A30) : page ouverte d'un document, puis visionneuse d'un PDF joint (nom long) → texte reconnu replié ;
-   le déplier, défiler du doigt n'importe où dans le panneau ; barre de défilement discrète (pages et panneau) ; « Page X of N »
-   lisible malgré le nom long.
-2. **Clavier fermé au scan** (A31) : clavier ouvert dans l'éditeur d'un document › « Add pages » › « Scan » → plus de clavier.
+1. **« Copy » dans le panneau replié** (A32) : page ouverte d'un document → « Copy » n'apparaît qu'en dépliant le texte reconnu.
+2. **Journal à la fermeture de la caméra** (A33) : journal ouvert ; « Add pages » › « Scan », fermer sans photo, puis avec une photo et
+   « Finish » → aucune ligne `ConsumerBase` (ou l'explication écrite dans A33).
 
 ## PC
 
-3. **Pas de numéro sur la page** (P14) : visionneuse d'un PDF (document et PDF joint) → aucun numéro posé sur la page.
-4. **Taille du document et panneau** (P15) : fenêtre plein écran (21:9) ; ouvrir un document → la page ne dépasse pas la taille
-   d'une page A4 ; bouton du zoom → pleine largeur ; texte reconnu replié ; tirer le bord du panneau de droite → il change de
-   largeur.
-
-## Les deux appareils
-
-5. **Mesure de 20 pages en Wi-Fi** (P16) : app PC d'essai fermée ; `ping -c 20 $(adb -s $PIXEL7_SERIAL shell ip -4 -o addr show
-   wlan0 | awk '{print $4}' | cut -d/ -f1)` → moins de 5 % perdus ; puis `cd ~/projects/android-apps/Notes && export
-   JAVA_HOME=~/android-studio/jbr && scripts/sync-e2e.sh --build appairage document-20-pages` → appairage `ok`, recopier
-   les deux lignes `MESURE`.
+3. **Bulles du zoom** (P17) : survoler « − » et « + » du zoom → aucune bulle ; survoler « Page X of N » et la valeur du zoom → bulle
+   au-dessus du bouton, qui reste cliquable.
 
 ## Design
 
-6. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
+4. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
    écrans M1 à M11, sombre puis clair → noter ce qui gêne.
-7. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
+5. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
 
 Pas des écarts (décidé) : accent du thème, pas de ⋮ dans la revue, segments de couleur sans aperçu, un PDF importé = une place dans
 la bande, recadrage toujours sombre, zoom du PC à la largeur (sans dépasser une A4 depuis P15), « Ask for the quality at each export » activé.
@@ -143,8 +133,7 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 ## Comment répondre
 
 - **Les numéros qui diffèrent**, avec ce qui a été vu (« 4 : le badge est décalé de 2 cm vers la droite »). Un point qui va
-  n'a pas besoin d'être cité ; un point passé, le dire (« 6 : pas fait »).
-- **Les deux mesures** du point 5 (ou « réseau pas sain » avec la perte du `ping`).
-- **Ce qui gêne dans le design** (points 6 et 7), écran par écran.
+  n'a pas besoin d'être cité ; un point passé, le dire (« 4 : pas fait »).
+- **Ce qui gêne dans le design** (points 4 et 5), écran par écran.
 - **Les réponses aux questions**, par leur numéro et la lettre choisie : « Q1 : A, Q2 : A, Q9 : B… », ou une phrase quand aucune
   lettre ne convient.

@@ -549,6 +549,16 @@ vérifiée, pas un défaut (raison), question -->
 - Test sur le Pixel 7 (un vrai clavier ; Robolectric cache le clavier quelle que soit la fenêtre), rouge avant (`keyboard over the camera`), vert après, trois fois : `DocumentScanInstrumentedTest#theKeyboardIsClosedWhenTheScanOpens` (texte touché, clavier ouvert, « Add pages » › « Scan », caméra ouverte : pas de clavier 2 s après ; caméra fermée : pas de clavier), lancé par `am instrument` (sans effacer les données de l'app ; il supprime son document).
 - Pixel 7 : clavier ouvert dans le texte d'un document › « Add pages » › « Scan » : caméra sans clavier (`mInputShown=false`) ; caméra fermée : éditeur sans clavier.
 
+**A32 · point 1 de `tests-manuels.md` (A30) · mineure · ouverte (source : utilisateur, 2026-12-06, demande) : « Copy » trop voyant**
+- Mot pour mot : « il faut mettre le bouton copy dans le panneau replié car ça fait trop voyant ».
+- Attendu : « Copy » n'est visible que quand le texte reconnu est déplié (dans le panneau, pas à côté de son titre replié).
+
+**A33 · point 2 de `tests-manuels.md` (A22, A24) · importante pour l'utilisateur · ouverte (source : utilisateur, 2026-12-06, 4e signalement) : lignes `E ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à chaque fermeture de la caméra**
+- Mot pour mot : « quand je ferme la caméra sans avoir pris de photos j'ai toujours ces logs ; c'est la 4e fois que j'ai ce problème et ce n'est pas résolu, ajoute beaucoup de logs et lance un sous-agent sonnet high pour essayer de trigger ces bugs pour les corriger avec opus ».
+- Relevé (09:40:04 et 09:40:10, deux fermetures) : à chaque fois les trois `ImageReader` de CameraX (`4080x3072f21m4`, `640x480f1m4`, `640x480f23m4`), une partie sur le fil principal, une partie sur un autre fil.
+- Ce qu'on sait (A22, A24) : la double liaison et les `BufferQueueProducer` sont corrigés ; la ligne `ConsumerBase` viendrait de libgui d'Android 17 (`abandon()` appelle `abandonLocked()` deux fois), `system_server` en écrit aussi pour ses propres `ImageReader`. **L'utilisateur ne considère pas cela comme réglé** : il faut soit faire disparaître ces lignes du processus de Notes, soit prouver de façon irréfutable qu'aucune app CameraX ne peut les éviter (app minimale de référence, appareil photo du système, autre ordre de fermeture : `unbindAll` avant ou après la surface, `ImageAnalysis.clearAnalyzer`, fermeture des use cases un à un, `ProcessCameraProvider.shutdownAsync`, garder le fournisseur vivant, `ImageCapture` seulement, sans `ImageAnalysis`, etc.).
+- Démarche demandée : 1) tour d'essai `sonnet` / `high` : ajouter beaucoup de journaux de debug (tag dédié, debug seulement) sur tout le cycle de la caméra, déclencher les lignes dans tous les cas (fermer sans photo, avec photos, « Finish », croix, Retour, Accueil, écran éteint, rotation), et essayer les variantes ci-dessus pour trouver celles qui suppriment les lignes ; 2) tour de correction `opus` / `high` : corriger d'après ses mesures, test qui échoue d'abord.
+
 ## Tours
 
 <!-- « Tour d'essai 1, 2026-11-28, commit testé xxxx : points faits, anomalies ouvertes » ; « Tour de correction 1 : … » -->
