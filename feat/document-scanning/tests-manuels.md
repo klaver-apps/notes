@@ -12,7 +12,7 @@
 
 ## Déjà fait
 
-Six passages (2026-12-04 au 06) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A33 de
+Sept passages (2026-12-04 au 06) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A34 de
 [21b](document-scanning/21b-essais-interface-android.md) et P6 à P17 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
 `ConsumerBase … abandoned!` à la fermeture de la caméra sont acceptées (A33 : écrites par `ImageReader.close()` d'Android 17 ; `adb logcat ConsumerBase:S …` pour les masquer). Mesure de 20 pages en Wi-Fi (2026-12-06, 7 sur 7 `ok`) : téléphone → PC 68,0 s création comprise (43 s de synchro), PC → téléphone 36,6 s.
 
@@ -36,20 +36,12 @@ Format : **titre**, action, « → » résultat attendu.
 
 ## Téléphone (Pixel 7)
 
-1. **« Copy » dans le panneau replié** (A32) : page ouverte d'un document → « Copy » n'apparaît qu'en dépliant le texte reconnu.
-## PC
+1. **Boutons de la caméra** (A34) : « Add pages » › « Scan » → « Finish » et la galerie plus gros qu'avant, toujours alignés.
 
-2. **Bulles du zoom** (P17) : survoler « − » et « + » du zoom → aucune bulle ; survoler « Page X of N » et la valeur du zoom → bulle
-   au-dessus du bouton, qui reste cliquable.
+## Choix à valider
 
-## Design
-
-3. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
-   écrans M1 à M11, sombre puis clair → noter ce qui gêne.
-4. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
-
-Pas des écarts (décidé) : accent du thème, pas de ⋮ dans la revue, segments de couleur sans aperçu, un PDF importé = une place dans
-la bande, recadrage toujours sombre, zoom du PC à la largeur (sans dépasser une A4 depuis P15), « Ask for the quality at each export » activé.
+2. **Choix des sous-étapes et questions Q1 à Q17** : cocher dans [`choix-a-valider.md`](choix-a-valider.md) (fichier temporaire,
+   écrit par un agent) ; ajouter un mot sous la ligne quand un choix ne va pas.
 
 ## Questions à trancher
 
@@ -102,12 +94,14 @@ la bande, recadrage toujours sombre, zoom du PC à la largeur (sans dépasser un
 
 Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes 04 à 21 seront présentés par la revue finale (22).
 
+
 ## Après les tests
 
 1. Fermer l'app PC d'essai, puis vérifier que le PDF ouvert dans Okular au premier passage (et au point 6) est effacé → rien ne s'affiche (ou « No such file ») :
 
    ```bash
-   ! ls -R $XDG_RUNTIME_DIR/com.klaver.notes/
+   ▷  ls -R $XDG_RUNTIME_DIR/com.klaver.notes/
+   /run/user/1000/com.klaver.notes/:
    ```
 
 2. Sur le téléphone : ⋮ › Settings › Synchronisation › Devices › le PC d'essai › « Forget » (s'il est encore là). Supprimer les
@@ -118,12 +112,16 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
    ! rm -rf /tmp/notes-essai-manuel /tmp/notes-essai-manuel-fichiers /tmp/notes-essai-manuel-copie-p12
    ```
 
+> ok
+
 4. Facultatif (Q15) : les essais de sauvegarde qui remettent Notes à neuf sur le Pixel 7 (il les remet ensuite dans l'état de
    départ, sans les appairages) :
 
    ```bash
    ! cd ~/projects/android-apps/Notes && scripts/backup-e2e.sh --reset-phone
    ```
+
+> OK
 
 5. Relancer l'app Notes installée sur le PC.
 
