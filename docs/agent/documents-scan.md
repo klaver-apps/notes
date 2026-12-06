@@ -1671,6 +1671,12 @@ Le format ne change pas : c'est celui de Notes Android, lu et écrit par les deu
   fichiers des pages de la note enregistrée, et ceux de toute page de la base qui manquent à la sauvegarde précédente : pages
   ajoutées hors d'un éditeur, texte écrit par l'OCR). Un fichier de page absent du téléphone (pas encore reçu par la synchro,
   ou perdu) est compté dans la notification « fichiers ignorés » (« Page: … ») ; « Nettoyer » ne retire jamais une page.
+- Android, **sauvegarde faite pendant que la base change** (P18 de 21c) : `exportAsZip` prend les fichiers que nomme **sa copie
+  de la base** (`readBackupAttachments`), pas la base de l'app (l'OCR, lancé après une restauration, a pu écrire entre-temps
+  le texte d'une page) ; et un fichier retiré de sa note pendant une sauvegarde n'est supprimé qu'une fois toutes les
+  sauvegardes finies (`whileBackingUp`, `BackupsInProgress` dans `IOExtensions.kt`, aussi autour de la sauvegarde partielle) :
+  avant, le texte partiel d'un PDF, remplacé par l'OCR pendant la sauvegarde, manquait à celle-ci et se perdait
+  (`DocumentBackupTest`, « a text read while the backup is made is never lost from it », crochet `afterDatabaseCopy`).
 - PC : rien à ajouter, les fichiers des pages sont dans `Note.attachmentKeys()`.
 
 ### Restauration
@@ -1731,7 +1737,10 @@ les documents entiers. Rien n'est corrompu, et c'est ce qui a été annoncé à 
 - `scripts/backup-e2e.sh` (Pixel 7 ↔ PC, par adb) : un document scanné sur le téléphone (commande `document` du récepteur de
   debug, option `pdf` pour un PDF importé) et un document fait sur le PC vont dans les sauvegardes et en reviennent, fichiers
   comparés par leurs empreintes, textes trouvés par la recherche des deux côtés ; un document changé sur le téléphone depuis
-  la sauvegarde n'est pas écrasé.
+  la sauvegarde n'est pas écrasé. Avec `--reset-phone`, le jeu d'essai du PC restauré sur le téléphone : le nombre de notes
+  attendu est lu dans le dump du PC (le jeu d'essai change) ; l'OCR du téléphone lit les pages sans texte ou au texte partiel,
+  le script attend qu'il ait fini (`wait_phone_texts`, 2 min au plus) avant la sauvegarde du téléphone, puis compare le PC au
+  téléphone exactement, et au jeu d'essai sans le texte de ces pages (`compare … --read-texts`, P18 de 21c).
 
 ## Colonne, cartes et import sur le PC (sous-étape 17)
 
