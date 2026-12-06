@@ -549,9 +549,12 @@ vérifiée, pas un défaut (raison), question -->
 - Test sur le Pixel 7 (un vrai clavier ; Robolectric cache le clavier quelle que soit la fenêtre), rouge avant (`keyboard over the camera`), vert après, trois fois : `DocumentScanInstrumentedTest#theKeyboardIsClosedWhenTheScanOpens` (texte touché, clavier ouvert, « Add pages » › « Scan », caméra ouverte : pas de clavier 2 s après ; caméra fermée : pas de clavier), lancé par `am instrument` (sans effacer les données de l'app ; il supprime son document).
 - Pixel 7 : clavier ouvert dans le texte d'un document › « Add pages » › « Scan » : caméra sans clavier (`mInputShown=false`) ; caméra fermée : éditeur sans clavier.
 
-**A32 · point 1 de `tests-manuels.md` (A30) · mineure · ouverte (source : utilisateur, 2026-12-06, demande) : « Copy » trop voyant**
+**A32 · point 1 de `tests-manuels.md` (A30) · mineure · corrigée (`02f86591`) (source : utilisateur, 2026-12-06, demande) : « Copy » trop voyant**
 - Mot pour mot : « il faut mettre le bouton copy dans le panneau replié car ça fait trop voyant ».
 - Attendu : « Copy » n'est visible que quand le texte reconnu est déplié (dans le panneau, pas à côté de son titre replié).
+- **Fait (tour de correction 13)** : le panneau « Recognized text » / « Text of the PDF » de la page ouverte (`PageTextPanel` de `DocumentPageViewer`, seul endroit d'Android où ce panneau a un « Copy » : la section « Recognized text of the pages » de l'éditeur n'en a pas, la visionneuse d'un PDF joint n'a pas de panneau) n'a plus que son titre, la roue et le chevron ; déplié, « Copy » est sous le texte, à droite des langues et de la date, hors du défilement (toujours visible quand le texte défile). Le titre garde sa hauteur d'avant (48 dp, celle que lui donnait « Copy »).
+- Test rouge avant (`no Copy while folded expected:<0> but was:<1>`), vert après : `DocumentPageViewerTest.copyIsInTheTextOfAPageUnfoldedOnly` (replié : pas de « Copy » ; déplié : un « Copy » sous le titre, qui copie le texte de la page ; replié encore : plus de « Copy »). Images refaites : `DocumentEditorScreenshotTest/06_page_open_*`, `07`, `13_page_text_unfolded_light`, `14_page_text_unfolded_dark`, `DocumentImportScreenshotTest/02_pdf_opened_light`, `03_pdf_opened_dark`.
+- Pixel 7 : document fait d'un PDF d'essai importé (« Import » › « PDF file ») : page ouverte, panneau replié sans « Copy » ; déplié, le texte du PDF puis « Copy » en bas à droite.
 
 **A33 · point 2 de `tests-manuels.md` (A22, A24) · importante pour l'utilisateur · pas un défaut (accepté par l'utilisateur le 2026-12-06), mesurée au tour d'essai 6 (source : utilisateur, 2026-12-06, 4e signalement) : lignes `E ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à chaque fermeture de la caméra**
 - Mot pour mot : « quand je ferme la caméra sans avoir pris de photos j'ai toujours ces logs ; c'est la 4e fois que j'ai ce problème et ce n'est pas résolu, ajoute beaucoup de logs et lance un sous-agent sonnet high pour essayer de trigger ces bugs pour les corriger avec opus ».
@@ -735,6 +738,12 @@ vérifiée, pas un défaut (raison), question -->
   (annulé). Résultat : les trois lignes sont celles de `ImageReader.close()` d'Android 17 (un lecteur nu les écrit), aucune variante de fermeture ne les supprime sans fuite ;
   une caméra « persistante » (use cases gardés liés à un owner à nous, mis en pause à la fermeture) les supprime (0 ligne mesurée). Aucun défaut nouveau. Documents d'essai du
   tour supprimés, téléphone remis en état (rotation automatique, propriété `log.tag.ConsumerBase` vide, code de l'écran déverrouillé par l'utilisateur en cours de tour).
+
+- **Tour de correction 13** (A32 seulement), 2026-12-06 (`opus` / `high`), sur `e842448a`, demande de l'utilisateur : **A32**
+  `corrigée` (`02f86591` : « Copy » du texte d'une page ouverte seulement dans le panneau déplié, sous le texte). Test
+  rouge avant, vert après (voir A32). Suite Android `verifyRoborazziDebug :android:ktfmtCheck` : 1 330 tests JVM et
+  images, tout vert. **Pixel 7** : `installDebug`, vérification à l'écran ; document et PDF d'essai supprimés (corbeille
+  comprise). Point 1 de `tests-manuels.md` inchangé (toujours vrai). Dernier commit de code : `02f86591`.
 
 ## Notes du sous-agent
 
