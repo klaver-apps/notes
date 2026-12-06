@@ -684,8 +684,6 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     /** Closes the camera: the pages taken are already in the document (Q1). */
     fun closeCamera() {
         CameraLog.d { "activity: closeCamera, lifecycle ${lifecycle.currentState}" }
-        com.klaver.notes.presentation.view.note.document.scan.CameraVariant.unbindBeforeClose
-            ?.invoke()
         cameraModel.close()
     }
 
