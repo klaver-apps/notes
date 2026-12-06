@@ -688,12 +688,24 @@ P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante
   téléphone → PC : 68,0 s création comprise** ; du PC entier sur le téléphone en 36 s, **MESURE PC → téléphone : 36,6 s** ; empreintes
   identiques. Cause du `PAIRING_CLOSED` de la veille non cherchée (Wi-Fi alors instable) ; à revoir si elle revient.
 
-P17 · point 3 de `tests-manuels.md` (P15) · mineure · ouverte (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
+P17 · point 3 de `tests-manuels.md` (P15) · mineure · corrigée (`6267a840`) (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
 
 - Mot pour mot : « enlève les puces d'info au survol des boutons zoom car sinon ça empêche de cliquer sur les boutons ; laisse ces
   puces sur le "Go to page" et "Fit to width" mais assure-toi qu'elles soient au-dessus du bouton sans le bloquer ».
 - Attendu : pas de bulle sur « − » et « + » du zoom ; bulles de « Page X of N » (« Go to page (Ctrl+G) ») et de la valeur du zoom
   (« Fit to width ») placées au-dessus de leur bouton, sans le couvrir ni prendre ses clics.
+- **Cause** : la bulle d'Ardoise du PC (`ArdoiseTooltip`, `TooltipArea` de Compose) était posée sous le pointeur ; en bas de la
+  fenêtre, faute de place, elle remontait **sur** le pointeur et prenait les clics du bouton (zoom des documents, en bas à
+  droite). Toutes les bulles étaient en cause près du bas de la fenêtre.
+- **Correction** (`6267a840`) : le composant pose la bulle à côté de l'élément, centrée sur lui, jamais dessus (dessous par
+  défaut, au-dessus avec `above = true`, de l'autre côté s'il manque de place : `BesidePositionProvider`) ; « − » et « + » du
+  zoom sans bulle (`ArdoiseToolButton(tooltip = false)`, nom accessible gardé) ; la valeur du zoom et « Page X of N » avec la
+  leur au-dessus (lecteur, mode édition, visionneuse des PDF joints, où le champ est dans la barre du haut). Tests rouges avant
+  (« tooltip "Zoom arrière" over document-zoom-out » ; « Ajuster à la largeur » en 647..664 sur la valeur en 641..663, donc
+  sous le pointeur ; sans `above = true`, la bulle du champ de la visionneuse des PDF passe dessous), verts après :
+  `DocumentZoomTooltipTest` (lecture, édition), `EditorPdfViewerTest.theZoomButtonsHaveNoTooltipAndTheOthersAreAbove`,
+  `ArdoiseTooltipTest` (5 : dessous, dessus, bas et haut de la fenêtre, bords). Images `DocumentViewer_zoom_tooltip_light`,
+  `DocumentViewer_page_tooltip_edit_dark`, `Attachments_pdf_viewer_page_tooltip_light`.
 
 ## Tours
 
@@ -903,6 +915,16 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
   `desktop-reglages.md` (clé `desktopDocumentPanelWidth`), site (`linux-app/using-the-app.mdx`), `21d-ecarts-pc.md` (MP7
   retiré), `tests-manuels.md` (points 3 et 4 inchangés, encore justes ; « zoom du PC à la largeur » précisé).
 
+### Tour de correction 10 (`opus` / `high`, 2026-12-06) : P17 (demande du sixième passage)
+
+- **P17 corrigée** (`6267a840`), tests rouges d'abord (voir « Anomalies ») ; la bulle d'Ardoise du PC corrigée pour tous les
+  boutons (jamais sur son élément). Ni le Pixel 7 ni l'app PC réelle (tests Compose hors écran et images Roborazzi) ; ni
+  `android/` ni 21b touchés ; aucune chaîne ajoutée.
+- **Vérifié** : `:desktop:verifyRoborazziJvm` et `:desktop:check` hors `checkArdoiseSources` (1 248 tests, verts), `ktfmtFormat` ;
+  3 nouvelles images, aucune autre changée.
+- Documentation : `docs/agent/documents-scan.md` (zoom, « Bulles du zoom »), `docs/agent/desktop-regles.md` (infobulle) ;
+  `tests-manuels.md` inchangé (point 3 juste).
+
 ## Notes du sous-agent
 
 - **Limite du tour** : sans clic ni clavier sur l'app réelle, les points « geste » (survol, Tab, molette, clic droit, glisser, flèches,
@@ -989,6 +1011,10 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 - **P15, texte reconnu** (tour 9) : déjà replié à chaque ouverture sur le PC ; la zone de texte du mode édition reste dépliée
   sur « Texte du document » (le texte reconnu n'y est montré qu'au clic sur son onglet). Autre choix possible : replier aussi
   cette zone à l'entrée du mode édition. Où : `DocumentViewerState.textOpen`.
+- **P17, place des bulles** (tour 10) : toutes les bulles du PC sont désormais à 4 dp de leur élément, centrées sur lui, sous lui
+  par défaut (avant : sous le pointeur), jamais dessus ; seules la valeur du zoom et « Page X of N » les veulent au-dessus.
+  Autre choix possible : garder la bulle près du pointeur pour les autres boutons, en la faisant seulement sauter au-dessus du
+  pointeur en bas de la fenêtre. Où : `ArdoiseTooltip`, `BesidePositionProvider` (`ArdoiseButtons.kt`).
 - **P11, teinte** (tour 6) : 12 % d'`ink` en clair, 35 % de `surface-tabs` en sombre, moitié au survol ; titre en `ink` (pas
   `ink-2`) sur un onglet inactif coloré, pour le contraste. Où : `inactiveTabColor`, `ArdoiseTabs.kt`.
 
@@ -996,6 +1022,8 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
 
 (À jour après le tour d'essai 4 : la boucle du PC a convergé et les points des deux appareils sont faits, prêt pour `tests-manuels.md`.)
 
+- **Après le tour de correction 10** (P17) : point 3 de `tests-manuels.md` (bulles du zoom), dans le lecteur, le mode édition et
+  la visionneuse des PDF joints.
 - **Après le tour de correction 9** (P14, P15) : points 3 et 4 de `tests-manuels.md` (pas de numéro sur les pages ; page pas
   plus grande qu'une A4 en plein écran 21:9, pleine largeur au clic sur la valeur du zoom, panneau de droite tiré par son bord
   et largeur gardée, texte reconnu replié).
