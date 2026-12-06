@@ -707,7 +707,7 @@ P17 · point 3 de `tests-manuels.md` (P15) · mineure · corrigée (`6267a840`) 
   `ArdoiseTooltipTest` (5 : dessous, dessus, bas et haut de la fenêtre, bords). Images `DocumentViewer_zoom_tooltip_light`,
   `DocumentViewer_page_tooltip_edit_dark`, `Attachments_pdf_viewer_page_tooltip_light`.
 
-P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · ouverte (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
+P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · corrigée (`d3f0bd80`) (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
 
 - Commande : `scripts/backup-e2e.sh --reset-phone` (lancée par l'utilisateur, 2026-12-06 vers 12 h ; journaux dans
   `/tmp/notes-backup-e2e/`, gardés). Un agent (A34) était peut-être en train de compiler pour Android en même temps, sans toucher
@@ -720,6 +720,25 @@ P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · import
 - Pistes : le nombre attendu du jeu d'essai (jeu d'exemple changé depuis 07 : PDF joint à une note en P10/A26, couleurs, comptes 20 →
   23 en 17…), les notes 16 et 17 du jeu d'essai (lesquelles, quel champ diffère : pièce jointe PDF, métadonnées retirées en P8,
   `isPartial` de P9…). Test rouge si c'est l'app ; sinon corriger le script. Relancer `backup-e2e.sh --reset-phone` jusqu'au vert.
+- **Cause, deux parties** (journaux de `/tmp/notes-backup-e2e/`, sauvegarde `phone2.zip` ouverte avec son mot de passe) :
+  - **script** : le nombre attendu, 21, datait de 07 ; le jeu d'essai a maintenant 23 notes, plus le document du PC : `added: 24`
+    est juste. Et l'OCR du téléphone, lancé après la restauration, lit les pages restaurées qui attendent un texte (note `…17` :
+    une page sans texte ; note `…16` : le PDF au texte `partial` et une page sans texte) : l'aller-retour ne peut pas rendre ces
+    pages à l'identique, et le script comparait à l'identique ;
+  - **app Android** (défaut réel, perte de texte) : `exportAsZip` copiait la base, puis listait les fichiers à mettre dans la
+    sauvegarde **dans la base de l'app**. L'OCR a écrit le texte complet du PDF de la note `…16` entre les deux : la sauvegarde
+    avait la base copiée (qui nomme l'ancien texte partiel `…042.json`) mais les fichiers de la base suivante (le nouveau texte,
+    sans `…042.json`, supprimé dès qu'il a été remplacé). Le PC, restaurant, n'a pas trouvé le fichier : texte perdu (dans
+    `pc3.json`, le PDF sans texte).
+- **Correction** (`d3f0bd80`) : la sauvegarde prend les fichiers que nomme **sa copie** de la base (`readBackupAttachments`) ; un
+  fichier retiré de sa note pendant une sauvegarde n'est supprimé qu'une fois les sauvegardes finies (`BackupsInProgress`,
+  `whileBackingUp` dans `IOExtensions.kt`, autour de `exportAsZip` et de la sauvegarde partielle). Test rouge d'abord :
+  `DocumentBackupTest` « a text read while the backup is made is never lost from it » (l'OCR écrit le texte du PDF juste après
+  la copie de la base, crochet `afterDatabaseCopy`) échouait (`expected: PageTextRef(file=contract.json, …, partial=true) but
+  was: null`) et passe ; il échoue de nouveau sans l'une ou l'autre partie (essayé). Script : nombre de notes lu dans le dump du
+  PC, attente de l'OCR du téléphone (`wait_phone_texts`, 2 min au plus) avant sa sauvegarde, puis PC comparé au téléphone à
+  l'identique et au jeu d'essai sans le texte des pages que le téléphone a lues (`compare … --read-texts`).
+- **Essai** : `scripts/backup-e2e.sh --reset-phone` (debug et lanceur du PC refaits) : « Tout passe. » (34 vérifications, 2 min 10).
 
 ## Tours
 
@@ -938,6 +957,17 @@ réinstallé par `adb install -r` (déjà présent avant). Consigne réseau resp
   3 nouvelles images, aucune autre changée.
 - Documentation : `docs/agent/documents-scan.md` (zoom, « Bulles du zoom »), `docs/agent/desktop-regles.md` (infobulle) ;
   `tests-manuels.md` inchangé (point 3 juste).
+
+### Tour de correction 11 (`opus` / `high`, 2026-12-06) : P18 (`backup-e2e.sh --reset-phone`)
+
+- **P18 corrigée** (`d3f0bd80`) : script (nombre attendu, OCR du téléphone après la restauration) et défaut d'Android (une
+  sauvegarde faite pendant que l'OCR écrit un texte perdait le fichier de l'ancien texte) ; test rouge d'abord (voir « Anomalies »).
+- **Vérifié** : `testDebugUnitTest` sur `com.klaver.notes.utils.backup.*`, `SyncBackupTest`, `DocumentPages*` (verts) ;
+  `scripts/backup-e2e.sh --reset-phone` sur le Pixel 7 : « Tout passe. ».
+- **Téléphone** : il retrouve ses 46 notes du début (mêmes identités, documents d'essai supprimés). Il n'était plus appairé avant
+  ce tour (appairage avec « laptop » déjà perdu par le passage de l'utilisateur, `--reset-phone` vide Notes) et ne l'est pas
+  après : à refaire à la main. Port 47231 libre, aucune app PC laissée lancée, journaux dans `/tmp/notes-backup-e2e/`.
+- Documentation : `docs/agent/documents-scan.md` (sauvegarde d'Android pendant un changement de la base, `backup-e2e.sh`).
 
 ## Notes du sous-agent
 
