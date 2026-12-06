@@ -14,7 +14,7 @@
 
 Six passages (2026-12-04 au 06) : tout le reste est validé ; le détail des retours est dans les anomalies A22 à A33 de
 [21b](document-scanning/21b-essais-interface-android.md) et P6 à P17 de [21c](document-scanning/21c-essais-app-pc.md). Les lignes
-`ConsumerBase … abandoned!` à la fermeture de la caméra sont en cours d'analyse (A33). Mesure de 20 pages en Wi-Fi (2026-12-06, 7 sur 7 `ok`) : téléphone → PC 68,0 s création comprise (43 s de synchro), PC → téléphone 36,6 s.
+`ConsumerBase … abandoned!` à la fermeture de la caméra sont acceptées (A33 : écrites par `ImageReader.close()` d'Android 17 ; `adb logcat ConsumerBase:S …` pour les masquer). Mesure de 20 pages en Wi-Fi (2026-12-06, 7 sur 7 `ok`) : téléphone → PC 68,0 s création comprise (43 s de synchro), PC → téléphone 36,6 s.
 
 Format : **titre**, action, « → » résultat attendu.
 
@@ -37,19 +37,16 @@ Format : **titre**, action, « → » résultat attendu.
 ## Téléphone (Pixel 7)
 
 1. **« Copy » dans le panneau replié** (A32) : page ouverte d'un document → « Copy » n'apparaît qu'en dépliant le texte reconnu.
-2. **Journal à la fermeture de la caméra** (A33) : journal ouvert ; « Add pages » › « Scan », fermer sans photo, puis avec une photo et
-   « Finish » → aucune ligne `ConsumerBase` (ou l'explication écrite dans A33).
-
 ## PC
 
-3. **Bulles du zoom** (P17) : survoler « − » et « + » du zoom → aucune bulle ; survoler « Page X of N » et la valeur du zoom → bulle
+2. **Bulles du zoom** (P17) : survoler « − » et « + » du zoom → aucune bulle ; survoler « Page X of N » et la valeur du zoom → bulle
    au-dessus du bouton, qui reste cliquable.
 
 ## Design
 
-4. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
+3. **Téléphone contre la maquette** : `! xdg-open ~/projects/android-apps/Notes/feat/document-scanning/design/maquette.html` ;
    écrans M1 à M11, sombre puis clair → noter ce qui gêne.
-5. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
+4. **PC contre la maquette** : écrans P1 à P7 → noter ce qui gêne.
 
 Pas des écarts (décidé) : accent du thème, pas de ⋮ dans la revue, segments de couleur sans aperçu, un PDF importé = une place dans
 la bande, recadrage toujours sombre, zoom du PC à la largeur (sans dépasser une A4 depuis P15), « Ask for the quality at each export » activé.
@@ -133,7 +130,7 @@ Les « Choix à vérifier avec l'utilisateur en fin d'étape » des sous-étapes
 ## Comment répondre
 
 - **Les numéros qui diffèrent**, avec ce qui a été vu (« 4 : le badge est décalé de 2 cm vers la droite »). Un point qui va
-  n'a pas besoin d'être cité ; un point passé, le dire (« 4 : pas fait »).
-- **Ce qui gêne dans le design** (points 4 et 5), écran par écran.
+  n'a pas besoin d'être cité ; un point passé, le dire (« 3 : pas fait »).
+- **Ce qui gêne dans le design** (points 3 et 4), écran par écran.
 - **Les réponses aux questions**, par leur numéro et la lettre choisie : « Q1 : A, Q2 : A, Q9 : B… », ou une phrase quand aucune
   lettre ne convient.
