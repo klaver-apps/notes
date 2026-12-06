@@ -707,6 +707,20 @@ P17 · point 3 de `tests-manuels.md` (P15) · mineure · corrigée (`6267a840`) 
   `ArdoiseTooltipTest` (5 : dessous, dessus, bas et haut de la fenêtre, bords). Images `DocumentViewer_zoom_tooltip_light`,
   `DocumentViewer_page_tooltip_edit_dark`, `Attachments_pdf_viewer_page_tooltip_light`.
 
+P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · importante · ouverte (source : utilisateur, 2026-12-06) : `backup-e2e.sh --reset-phone` échoue sur l'aller-retour protégé par mot de passe
+
+- Commande : `scripts/backup-e2e.sh --reset-phone` (lancée par l'utilisateur, 2026-12-06 vers 12 h ; journaux dans
+  `/tmp/notes-backup-e2e/`, gardés). Un agent (A34) était peut-être en train de compiler pour Android en même temps, sans toucher
+  au téléphone en principe.
+- Observé : tout `ok` (téléphone → PC, PC → téléphone, téléphone remis à neuf) sauf la partie « Jeu d'essai du PC → téléphone → PC,
+  avec mot de passe » :
+  `ÉCHEC restauration sur le téléphone : {"tag":"b311466719","ok":true,"added":"24"}` puis
+  `notes différentes : ['5a3b1e00000000000000000000000016', '5a3b1e00000000000000000000000017']` et `ÉCHEC aller-retour PC → téléphone → PC` ;
+  le document revient entier ; le téléphone retrouve ses 47 notes du début.
+- Pistes : le nombre attendu du jeu d'essai (jeu d'exemple changé depuis 07 : PDF joint à une note en P10/A26, couleurs, comptes 20 →
+  23 en 17…), les notes 16 et 17 du jeu d'essai (lesquelles, quel champ diffère : pièce jointe PDF, métadonnées retirées en P8,
+  `isPartial` de P9…). Test rouge si c'est l'app ; sinon corriger le script. Relancer `backup-e2e.sh --reset-phone` jusqu'au vert.
+
 ## Tours
 
 ### Tour d'essai 1 (`sonnet` / `high`, 2026-12-03, vers 23 h 40 à 0 h)
