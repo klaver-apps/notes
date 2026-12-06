@@ -64,6 +64,8 @@ enum class ArdoiseToolButtonShape {
  * états (gras, italique), actif en accent-soft avec l'icône [selectedIcon] et annoncé comme
  * sélectionné. [open] : le popup du bouton (menu, rangée, dialogue) est ouvert, fond discret
  * [openColor] (hover sans couleur donnée), sans l'accent d'un bouton allumé. Survol : fond hover.
+ * [tooltip] `false` : pas d'infobulle, [label] reste son nom (« − » et « + » du zoom des documents,
+ * P17 de 21c).
  */
 @Composable
 fun ArdoiseToolButton(
@@ -77,6 +79,7 @@ fun ArdoiseToolButton(
     enabled: Boolean = true,
     open: Boolean = false,
     openColor: Color = Color.Unspecified,
+    tooltip: Boolean = true,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -97,7 +100,7 @@ fun ArdoiseToolButton(
             shape == ArdoiseToolButtonShape.Format -> colors.ink
             else -> colors.inkSecondary
         }
-    ArdoiseTooltip(label) {
+    val button: @Composable () -> Unit = {
         Box(
             modifier =
                 modifier
@@ -129,6 +132,7 @@ fun ArdoiseToolButton(
             )
         }
     }
+    if (tooltip) ArdoiseTooltip(label, content = button) else button()
 }
 
 /** Pour les tests : le popup d'un [ArdoiseToolButton] (menu, rangée, dialogue) est-il ouvert ? */

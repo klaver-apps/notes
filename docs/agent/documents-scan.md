@@ -1889,7 +1889,9 @@ export JAVA_HOME=~/android-studio/jbr
   bas à droite (100 % : une page A4 en points, 595 dp ; à l'ouverture : la largeur du lecteur, **plafonnée à 100 %** : jamais
   plus grande qu'une page A4, P15 de 21c, demande de l'utilisateur sur un écran 21:9 ; un clic sur la valeur donne la **pleine
   largeur**, plus grande qu'une A4 s'il y a la place, `DocumentViewerState.fitWidth` / `fullWidth` / `unzoomedWidth` ; « Modifier
-  les pages » et « Terminé » reviennent au plafond ; crans de 25 à 400 %, `ZOOM_STEPS` ; 32 dp de haut, boutons de 28) ; chaque
+  les pages » et « Terminé » reviennent au plafond ; crans de 25 à 400 %, `ZOOM_STEPS` ; 32 dp de haut, boutons de 28 ; « − »
+  et « + » sans bulle, la valeur et « Page X sur N » avec la leur **au-dessus** d'eux, jamais dessus, P17 de 21c : voir
+  « Aller à une page ») ; chaque
   page est une feuille à coins carrés (`.pg`, 21d MP14), **sans numéro dessiné dessus** (P14 de 21c, demande de l'utilisateur :
   « Page X sur N » le dit ; le `.pn` de la maquette, 21d MP7, est retiré, de la visionneuse des PDF joints aussi) ; « Modifier
   les pages » en bas à gauche : l'icône d'un crayon, qui s'étend en « Modifier les pages » au survol et au focus, absente sans
@@ -1933,6 +1935,14 @@ export JAVA_HOME=~/android-studio/jbr
   `DocumentGoToPageTest` (lecture et édition, clic et Ctrl+G, Échap, bornes), `EditorPdfViewerTest.aPageNumberTypedGoesToThatPage` ;
   images `DocumentViewer_go_to_page_light`, `DocumentViewer_go_to_page_edit_dark`, `Attachments_pdf_viewer_go_to_page_*` ; les
   images du lecteur et du mode édition montrent « Page X sur N » à gauche du zoom. Partie Android : A27 de 21b.
+- **Bulles du zoom** (P17 de 21c, demande de l'utilisateur : « ça empêche de cliquer sur les boutons ») : « − » et « + » n'ont
+  plus de bulle (`ArdoiseToolButton(tooltip = false)`, leur nom reste pour les lecteurs d'écran) ; celles de la valeur
+  (« Ajuster à la largeur ») et de « Page X sur N » sont au-dessus d'eux (`ArdoiseTooltip(above = true)`), dans le lecteur, le
+  mode édition et la visionneuse des PDF joints (en dessous s'il n'y a pas la place au-dessus). Cause : la bulle d'Ardoise était
+  posée sous le pointeur, remontée sur lui en bas de la fenêtre, et prenait les clics (corrigé pour toutes, voir
+  [desktop-regles](desktop-regles.md)). Tests : `DocumentZoomTooltipTest` (lecture, édition),
+  `EditorPdfViewerTest.theZoomButtonsHaveNoTooltipAndTheOthersAreAbove`, `ArdoiseTooltipTest` ; images
+  `DocumentViewer_zoom_tooltip_light`, `DocumentViewer_page_tooltip_edit_dark`, `Attachments_pdf_viewer_page_tooltip_light`.
 
 ### Exports (P5, D9, D31)
 

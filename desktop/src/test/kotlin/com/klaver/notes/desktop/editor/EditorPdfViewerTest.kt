@@ -23,7 +23,13 @@ import androidx.compose.ui.test.withKeyDown
 import com.klaver.notes.desktop.ardoise.NotesIcons
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.document.DOCUMENT_PAGE_TAG
+import com.klaver.notes.desktop.editor.document.DOCUMENT_ZOOM_IN_TAG
+import com.klaver.notes.desktop.editor.document.DOCUMENT_ZOOM_OUT_TAG
+import com.klaver.notes.desktop.editor.document.DOCUMENT_ZOOM_VALUE_TAG
 import com.klaver.notes.desktop.editor.document.PAGE_NUMBER_FIELD_TAG
+import com.klaver.notes.desktop.editor.document.PAGE_NUMBER_TAG
+import com.klaver.notes.desktop.editor.document.assertNoTooltip
+import com.klaver.notes.desktop.editor.document.assertTooltipAbove
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.TIMEOUT
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
@@ -175,6 +181,24 @@ class EditorPdfViewerTest {
             onNodeWithText("Page 2 sur 3").performClick()
             typePage("9")
             awaitText("Page 3 sur 3")
+        }
+
+    /**
+     * P17 of 21c (asked by the user): "−" and "+" of the zoom have no tooltip; those of "Page X of
+     * N" (in the bar at the top) and of the value of the zoom are above them, over none of them.
+     */
+    @Test
+    fun theZoomButtonsHaveNoTooltipAndTheOthersAreAbove() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            openCamp()
+            onNodeWithTag(EDITOR_FILE_TAG + "reservation.pdf").performClick()
+            awaitTag(PDF_VIEWER_TAG)
+            awaitText("Page 1 sur 1")
+
+            assertNoTooltip(DOCUMENT_ZOOM_OUT_TAG, "Zoom arrière")
+            assertNoTooltip(DOCUMENT_ZOOM_IN_TAG, "Zoom avant")
+            assertTooltipAbove(DOCUMENT_ZOOM_VALUE_TAG, "Ajuster à la largeur")
+            assertTooltipAbove(PAGE_NUMBER_TAG, "Aller à la page (Ctrl+G)")
         }
 
     private fun ComposeUiTest.typePage(number: String, key: Key = Key.Enter) {

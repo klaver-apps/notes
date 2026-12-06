@@ -133,6 +133,27 @@ class DocumentViewerScreenshotTest {
             awaitTag(PAGE_NUMBER_FIELD_TAG)
         }
 
+    /**
+     * The pointer on the value of the zoom, then on "Page X of N" when editing: their tooltip above
+     * them, over none of the zoom (P17 of 21c).
+     */
+    @Test
+    fun zoomTooltipLight() =
+        capture("DocumentViewer_zoom_tooltip_light", insurance, dark = false) {
+            hoverTooltip(DOCUMENT_ZOOM_VALUE_TAG, "Ajuster à la largeur")
+        }
+
+    @Test
+    fun pageTooltipEditDark() =
+        capture("DocumentViewer_page_tooltip_edit_dark", insurance, dark = true) { viewer ->
+            runOnIdle {
+                viewer.startEditing()
+                viewer.select(2)
+            }
+            waitForIdle()
+            hoverTooltip(PAGE_NUMBER_TAG, "Aller à la page (Ctrl+G)")
+        }
+
     /** The text read from the PDF, page 2, in its tab. */
     @Test
     fun editRecognizedLight() =
