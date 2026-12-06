@@ -657,6 +657,51 @@ class DocumentPageViewerTest {
     }
 
     /**
+     * A32 of 21b (asked by the user: "put the copy button in the folded panel, it is too
+     * conspicuous"): folded, the panel of the text of a page shows no "Copy"; unfolded, "Copy" is
+     * in the panel, under its title (not beside it), and copies the text of the page.
+     */
+    @Test
+    fun copyIsInTheTextOfAPageUnfoldedOnly() {
+        val copied = mutableListOf<String>()
+        val activity = compose {
+            DocumentPageViewer(
+                listOf(page),
+                mapOf("text-1.json" to read("Texte de la page")),
+                page.id,
+                { null },
+                object : PageViewerActions by actions {
+                    override fun copy(text: String) {
+                        copied += text
+                    }
+                },
+            )
+        }
+        settle()
+        val title = context.getString(R.string.recognized_text)
+        val copy = context.getString(CommonsR.string.copy)
+        assertEquals("no Copy while folded", 0, nodes(activity).written(copy).size)
+        touchText(activity, title)
+        // Laid out (the clock of Robolectric draws no frame by itself)
+        descendants(activity.window.decorView)
+            .filterIsInstance<ViewRootForTest>()
+            .first()
+            .measureAndLayoutForTest()
+        nodes(activity).let { nodes ->
+            val shown = nodes.written(copy)
+            assertEquals("Copy unfolded", 1, shown.size)
+            val header = nodes.written(title).single().boundsInWindow
+            // Its place in the panel (unclipped: the panel may still be growing)
+            val button = shown.single().positionInWindow
+            assertTrue("Copy under the title: $header, $button", button.y >= header.bottom)
+        }
+        touchText(activity, copy)
+        assertEquals(listOf("Texte de la page"), copied)
+        touchText(activity, title)
+        assertEquals("no Copy folded again", 0, nodes(activity).written(copy).size)
+    }
+
+    /**
      * A30 of 21b (asked by the user: "the scroll only works when the finger is on the text"): the
      * text of a page, unfolded, scrolls from anywhere in its panel: its title, and beside its short
      * lines.

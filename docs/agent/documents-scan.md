@@ -589,8 +589,10 @@ export JAVA_HOME=~/android-studio/jbr
 - **Titre, texte replié, barres de défilement** (A30 de 21b, demandes de l'utilisateur) : sur un PDF importé, le titre est
   son nom (coupé avec « … ») et dessous « Page X sur N », la page du document la plus visible (comme la visionneuse d'un PDF
   joint ; avant, « nom · pages 2 à 4 » sur une ligne, coupé en « nom… · pa… » par un nom long). Le panneau « Texte
-  reconnu » est **replié à l'ouverture** (titre, « Copier » et chevron ; toucher le titre le déplie ou le replie, état
-  gardé d'une page à l'autre, `rememberSaveable`) ; déplié, son texte (200 dp au plus) défile au doigt **depuis tout le
+  reconnu » est **replié à l'ouverture** (titre et chevron ; toucher le titre le déplie ou le replie, état
+  gardé d'une page à l'autre, `rememberSaveable`) ; « Copier » n'est que dans le panneau déplié, sous le texte, à droite
+  des langues et de la date, hors du défilement (A32 de 21b : « trop voyant » à côté du titre replié ;
+  `DocumentPageViewerTest.copyIsInTheTextOfAPageUnfoldedOnly`) ; déplié, son texte (200 dp au plus) défile au doigt **depuis tout le
   panneau**, titre compris (`Modifier.scrollable` sur le panneau, sur le même `ScrollState` que le `verticalScroll` du
   texte). Barres de défilement discrètes (`Scrollbars.kt`, `Modifier.verticalScrollbar` pour un `LazyListState` ou un
   `ScrollState` : pouce de 4 dp, `ink-2` à 30 % au repos, 70 % pendant le défilement et 0,8 s après, jamais tenu) sur
