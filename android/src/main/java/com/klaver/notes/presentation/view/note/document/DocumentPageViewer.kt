@@ -610,13 +610,13 @@ private fun panelText(page: NotePage, texts: Map<String, PageTextFile>): PanelTe
 private const val TEXT_WHEEL_LINGER_MS = 400L
 
 /**
- * The panel "Recognized text" of the page (design M5 D): its title and "Copy"; [unfolded], its
- * text, languages and date. Folded at first (A30 of 21b, asked by the user), its title touched
- * unfolds or folds it ([onToggle]). Unfolded, the whole panel scrolls its text, its title too, with
- * a discreet scrollbar (A30: only the text under the finger scrolled). While the page is worked on
- * and its text read again ([busy]), and until the file of its new text is read, the text shown
- * stays, a little dimmed, a wheel in its title; the new one comes in softly (A18 of 21b: the panel
- * went a moment and the whole screen moved).
+ * The panel "Recognized text" of the page (design M5 D): its title; [unfolded], its text, languages
+ * and date, and "Copy" (A32 of 21b: no longer beside its title folded). Folded at first (A30 of
+ * 21b, asked by the user), its title touched unfolds or folds it ([onToggle]). Unfolded, the whole
+ * panel scrolls its text, its title too, with a discreet scrollbar (A30: only the text under the
+ * finger scrolled). While the page is worked on and its text read again ([busy]), and until the
+ * file of its new text is read, the text shown stays, a little dimmed, a wheel in its title; the
+ * new one comes in softly (A18 of 21b: the panel went a moment and the whole screen moved).
  */
 @Composable
 private fun PageTextPanel(
@@ -659,12 +659,15 @@ private fun PageTextPanel(
             .padding(
                 start = ArdoiseTheme.spacing.s4,
                 end = ArdoiseTheme.spacing.s2,
-                bottom = if (unfolded) 12.dp else 0.dp,
+                bottom = if (unfolded) 4.dp else 0.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onToggle),
+            // As tall as when "Copy" was beside it (A32 of 21b)
+            Modifier.fillMaxWidth()
+                .heightIn(min = ArdoiseTheme.sizes.touchMin)
+                .clickable(onClick = onToggle),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -685,17 +688,6 @@ private fun PageTextPanel(
                     Modifier.testTag(PAGE_TEXT_WORKING_TAG)
                         .padding(horizontal = ArdoiseTheme.spacing.s2)
                         .size(16.dp)
-                )
-            }
-            TextButton(onClick = { actions.copy(text) }) {
-                Icon(
-                    painterResource(R.drawable.content_copy),
-                    contentDescription = null,
-                    modifier = Modifier.size(ArdoiseTheme.sizes.iconSmall),
-                )
-                Text(
-                    stringResource(CommonsR.string.copy),
-                    modifier = Modifier.padding(start = ArdoiseTheme.spacing.s1),
                 )
             }
             val turn by animateFloatAsState(if (unfolded) 180f else 0f, label = "chevron")
@@ -730,6 +722,11 @@ private fun PageTextPanel(
                         )
                     }
                 }
+            }
+            // Its languages and date, and "Copy": in the panel unfolded only, not beside its title
+            // (A32 of 21b, asked by the user: "too conspicuous"); kept in view while the text
+            // scrolls
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val date =
                     if (file.timestamp > 0 && !fromPdf) {
                         stringResource(
@@ -739,11 +736,21 @@ private fun PageTextPanel(
                         )
                     } else null
                 val about = languageNames(file.languages) + listOfNotNull(date)
-                if (about.isNotEmpty()) {
+                Text(
+                    about.joinToString(" · ").replaceFirstChar { it.uppercase() },
+                    style = ArdoiseTheme.textStyles.caption,
+                    color = colors.inkTertiary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { actions.copy(text) }) {
+                    Icon(
+                        painterResource(R.drawable.content_copy),
+                        contentDescription = null,
+                        modifier = Modifier.size(ArdoiseTheme.sizes.iconSmall),
+                    )
                     Text(
-                        about.joinToString(" · ").replaceFirstChar { it.uppercase() },
-                        style = ArdoiseTheme.textStyles.caption,
-                        color = colors.inkTertiary,
+                        stringResource(CommonsR.string.copy),
+                        modifier = Modifier.padding(start = ArdoiseTheme.spacing.s1),
                     )
                 }
             }
