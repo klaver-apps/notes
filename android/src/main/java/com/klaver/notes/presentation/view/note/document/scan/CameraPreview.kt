@@ -65,6 +65,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,6 +74,7 @@ import com.klaver.notes.data.document.scan.CapturedPhoto
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -134,31 +137,74 @@ object CameraXScanCamera : ScanCamera {
         val lifecycleOwner = LocalLifecycleOwner.current
 
         DisposableEffect(lifecycleOwner) {
+            CameraLog.d {
+                "Preview effect on: lifecycle ${CameraLog.ref(lifecycleOwner)} " +
+                    "${lifecycleOwner.lifecycle.currentState}, provider ready " +
+                    "${cameraProviderFuture.isDone}, executor ${CameraLog.ref(analysisExecutor)}"
+            }
+            val lifecycleLog = LifecycleEventObserver { _, event ->
+                CameraLog.d { "lifecycle of the owner: $event" }
+            }
+            lifecycleOwner.lifecycle.addObserver(lifecycleLog)
             onDispose {
-                if (cameraProviderFuture.isDone) cameraProviderFuture.get().unbindAll()
+                lifecycleOwner.lifecycle.removeObserver(lifecycleLog)
+                CameraLog.d {
+                    "Preview onDispose: lifecycle ${lifecycleOwner.lifecycle.currentState}, " +
+                        "frames analysed ${analysisFrames.get()}, provider ready " +
+                        "${cameraProviderFuture.isDone}"
+                }
+                if (cameraProviderFuture.isDone) {
+                    CameraLog.d("onDispose: unbindAll begin")
+                    cameraProviderFuture.get().unbindAll()
+                    CameraLog.d("onDispose: unbindAll end")
+                }
                 captureController.camera = null
+                CameraLog.d("onDispose: analysis executor shutdown")
                 analysisExecutor.shutdown()
+                CameraLog.d("onDispose: done")
             }
         }
 
         BoundPreviewView(
             modifier,
             create = { context ->
-                scanPreviewView(context).also { captureController.previewView = it }
+                scanPreviewView(context).also {
+                    captureController.previewView = it
+                    CameraLog.d { "preview view made: ${CameraLog.ref(it)}" }
+                    it.addOnAttachStateChangeListener(
+                        object : android.view.View.OnAttachStateChangeListener {
+                            override fun onViewAttachedToWindow(v: android.view.View) =
+                                CameraLog.d {
+                                    "preview view attached ${CameraLog.ref(v)}"
+                                }
+
+                            override fun onViewDetachedFromWindow(v: android.view.View) =
+                                CameraLog.d {
+                                    "preview view detached ${CameraLog.ref(v)}"
+                                }
+                        }
+                    )
+                }
             },
             bind = { view ->
+                CameraLog.d { "bind: begin for ${CameraLog.ref(view)}" }
                 val provider = withContext(Dispatchers.IO) { cameraProviderFuture.get() }
+                CameraLog.d { "bind: provider ${CameraLog.ref(provider)} obtained" }
                 runCatching {
-                        bindCameraUseCases(
-                            lifecycleOwner,
-                            provider,
-                            analysisExecutor,
-                            view,
-                            { proxy -> analyze(proxy, onFrame) },
-                            captureController,
-                        )
+                    bindCameraUseCases(
+                        lifecycleOwner,
+                        provider,
+                        analysisExecutor,
+                        view,
+                        { proxy -> analyze(proxy, onFrame) },
+                        captureController,
+                    )
+                }
+                    .onFailure {
+                        CameraLog.d { "bind: failed $it" }
+                        onError(it)
                     }
-                    .onFailure(onError)
+                CameraLog.d("bind: end")
             },
         )
     }
@@ -197,18 +243,37 @@ object CameraXScanCamera : ScanCamera {
             factory = { create(it).also { view -> previewView = view } },
         )
         val view = previewView
-        LaunchedEffect(view) { if (view != null) bind(view) }
+        LaunchedEffect(view) {
+            CameraLog.d { "effect for the view ${CameraLog.ref(view)}" }
+            if (view != null) bind(view)
+        }
+        DisposableEffect(Unit) {
+            CameraLog.d("BoundPreviewView entered the composition")
+            onDispose { CameraLog.d("BoundPreviewView left the composition") }
+        }
     }
+
+    /** The images of the analysis received since the process started (journal only). */
+    private val analysisFrames = AtomicInteger()
 
     private fun analyze(
         imageProxy: ImageProxy,
         onFrame: suspend (frame: Bitmap, rotationDegrees: Int) -> Unit,
     ) {
+        val count = analysisFrames.incrementAndGet()
+        val logged = count <= 2 || count % 50 == 0
+        if (logged) {
+            CameraLog.d {
+                "analysis: frame $count received ${imageProxy.width}x${imageProxy.height} " +
+                    "format ${imageProxy.format}"
+            }
+        }
         imageProxy.use { proxy ->
             val frame = proxy.toBitmap()
             // On the thread of the analysis: the next frame waits (STRATEGY_KEEP_ONLY_LATEST)
             kotlinx.coroutines.runBlocking { onFrame(frame, proxy.imageInfo.rotationDegrees) }
         }
+        if (logged) CameraLog.d { "analysis: frame $count closed" }
     }
 }
 
@@ -221,6 +286,9 @@ private fun bindCameraUseCases(
     onImageAnalyzed: (ImageProxy) -> Unit,
     captureController: CameraCaptureController,
 ) {
+    CameraLog.d {
+        "bindCameraUseCases: unbindAll before binding, lifecycle ${lifecycleOwner.lifecycle.currentState}"
+    }
     cameraProvider.unbindAll()
 
     val ratio_4_3 =
@@ -228,7 +296,20 @@ private fun bindCameraUseCases(
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
             .build()
     val preview: Preview = Preview.Builder().setResolutionSelector(ratio_4_3).build()
-    preview.surfaceProvider = previewView.surfaceProvider
+    val viewSurfaceProvider = previewView.surfaceProvider
+    preview.surfaceProvider = Preview.SurfaceProvider { request ->
+        CameraLog.d {
+            "preview: surface requested ${request.resolution}, ${CameraLog.ref(request)}"
+        }
+        request.addRequestCancellationListener(ContextCompat.getMainExecutor(previewView.context)) {
+            CameraLog.d { "preview: request ${CameraLog.ref(request)} cancelled" }
+        }
+        viewSurfaceProvider.onSurfaceRequested(request)
+    }
+    CameraLog.d { "preview: use case ${CameraLog.ref(preview)}" }
+    previewView.previewStreamState.observe(lifecycleOwner) {
+        CameraLog.d { "preview: stream state $it" }
+    }
 
     val cameraSelector: CameraSelector =
         CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_BACK).build()
@@ -239,6 +320,7 @@ private fun bindCameraUseCases(
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .build()
     imageAnalysis.setAnalyzer(executor, onImageAnalyzed)
+    CameraLog.d { "analysis: use case ${CameraLog.ref(imageAnalysis)}, analyzer set" }
 
     val imageCaptureBuilder =
         ImageCapture.Builder()
@@ -272,7 +354,9 @@ private fun bindCameraUseCases(
 
     val imageCapture = imageCaptureBuilder.build()
     captureController.imageCapture = imageCapture
+    CameraLog.d { "capture: use case ${CameraLog.ref(imageCapture)}" }
 
+    CameraLog.d { "bindToLifecycle: begin, lifecycle ${lifecycleOwner.lifecycle.currentState}" }
     val camera =
         cameraProvider.bindToLifecycle(
             lifecycleOwner,
@@ -281,6 +365,10 @@ private fun bindCameraUseCases(
             preview,
             imageCapture,
         )
+    CameraLog.d { "bindToLifecycle: end, camera ${CameraLog.ref(camera)}" }
+    camera.cameraInfo.cameraState.observe(lifecycleOwner) {
+        CameraLog.d { "camera state: ${it.type} ${it.error ?: ""}" }
+    }
     captureController.camera = camera
     captureController.setCameraCharacteristics(Camera2CameraInfo.from(camera.cameraInfo))
     captureController.followCameraState(lifecycleOwner)
@@ -303,6 +391,7 @@ class CameraCaptureController : ScanCameraControl {
     private var torch = false
 
     override fun shutdown() {
+        CameraLog.d("control: shutdown (the executor of the photos)")
         executor.shutdown()
     }
 
@@ -327,13 +416,19 @@ class CameraCaptureController : ScanCameraControl {
     override fun takePicture(onTaken: (CapturedPhoto?) -> Unit) {
         val capture = imageCapture
         if (capture == null || executor.isShutdown) {
+            CameraLog.d("takePicture: no capture use case or executor shut down")
             onTaken(null)
             return
         }
+        CameraLog.d { "takePicture: begin ${CameraLog.ref(capture)}" }
         capture.takePicture(
             executor,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(imageProxy: ImageProxy) {
+                    CameraLog.d {
+                        "takePicture: success ${imageProxy.width}x${imageProxy.height} " +
+                            "format ${imageProxy.format}"
+                    }
                     val diopters = lastFocusDistanceDiopters
                     val subjectDistanceInMm =
                         if (canUseFocusDistance && diopters != null && diopters != 0.0f) {
@@ -356,10 +451,12 @@ class CameraCaptureController : ScanCameraControl {
                             Log.e(TAG, "Could not read the photo", e)
                             null
                         }
+                    CameraLog.d("takePicture: image proxy closed")
                     onTaken(photo)
                 }
 
                 override fun onError(exception: ImageCaptureException) {
+                    CameraLog.d { "takePicture: error $exception" }
                     Log.e(TAG, "Image capture failed", exception)
                     onTaken(null)
                 }
