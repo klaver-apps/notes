@@ -16,6 +16,16 @@
                 <action android:name="com.klaver.notes.debug.SYNC" />
             </intent-filter>
         </receiver>
+
+        <!--
+            Builds de debug seulement : référence minimale de CameraX pour A33 de 21b (les lignes
+            « ConsumerBase … abandonLocked » à la fermeture de la caméra), lancée par adb seulement.
+        -->
+        <activity
+            android:name=".debug.CameraReferenceActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 
 </manifest>
