@@ -135,8 +135,16 @@ object CameraXScanCamera : ScanCamera {
         val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
         val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
         val lifecycleOwner = LocalLifecycleOwner.current
+        remember { CameraVariant.load(context) }
 
         DisposableEffect(lifecycleOwner) {
+            CameraVariant.unbindBeforeClose = {
+                if (CameraVariant.has("unbindfirst") && cameraProviderFuture.isDone) {
+                    CameraLog.d("VARIANT unbindAll before the close, begin")
+                    cameraProviderFuture.get().unbindAll()
+                    CameraLog.d("VARIANT unbindAll before the close, end")
+                }
+            }
             CameraLog.d {
                 "Preview effect on: lifecycle ${CameraLog.ref(lifecycleOwner)} " +
                     "${lifecycleOwner.lifecycle.currentState}, provider ready " +
@@ -144,6 +152,7 @@ object CameraXScanCamera : ScanCamera {
             }
             val lifecycleLog = LifecycleEventObserver { _, event ->
                 CameraLog.d { "lifecycle of the owner: $event" }
+                if (CameraVariant.has("persistent")) PersistentCamera.follow(event)
             }
             lifecycleOwner.lifecycle.addObserver(lifecycleLog)
             onDispose {
@@ -154,13 +163,19 @@ object CameraXScanCamera : ScanCamera {
                         "${cameraProviderFuture.isDone}"
                 }
                 if (cameraProviderFuture.isDone) {
-                    CameraLog.d("onDispose: unbindAll begin")
-                    cameraProviderFuture.get().unbindAll()
-                    CameraLog.d("onDispose: unbindAll end")
+                    CameraLog.d("onDispose: unbind begin")
+                    CameraVariant.unbind(
+                        cameraProviderFuture.get(),
+                        captureController,
+                        analysisExecutor,
+                    )
+                    CameraLog.d("onDispose: unbind end")
                 }
                 captureController.camera = null
-                CameraLog.d("onDispose: analysis executor shutdown")
-                analysisExecutor.shutdown()
+                if (!CameraVariant.has("persistent")) {
+                    CameraLog.d("onDispose: analysis executor shutdown")
+                    analysisExecutor.shutdown()
+                }
                 CameraLog.d("onDispose: done")
             }
         }
@@ -190,6 +205,20 @@ object CameraXScanCamera : ScanCamera {
                 CameraLog.d { "bind: begin for ${CameraLog.ref(view)}" }
                 val provider = withContext(Dispatchers.IO) { cameraProviderFuture.get() }
                 CameraLog.d { "bind: provider ${CameraLog.ref(provider)} obtained" }
+                if (CameraVariant.has("persistent") && PersistentCamera.camera != null) {
+                    CameraLog.d("PERSISTENT reopen: only the preview surface")
+                    val cam = PersistentCamera
+                    cam.onAnalyze = { proxy -> analyze(proxy, onFrame) }
+                    cam.controller = captureController
+                    captureController.imageCapture = cam.capture
+                    captureController.analysis = cam.analysis
+                    captureController.preview = cam.preview
+                    captureController.camera = cam.camera
+                    attachPreviewSurface(cam.preview!!, view)
+                    cam.resume()
+                    CameraLog.d("bind: end (persistent reopen)")
+                    return@BoundPreviewView
+                }
                 runCatching {
                     bindCameraUseCases(
                         lifecycleOwner,
@@ -205,6 +234,43 @@ object CameraXScanCamera : ScanCamera {
                         onError(it)
                     }
                 CameraLog.d("bind: end")
+                if (CameraVariant.has("previewbitmap") || CameraVariant.has("smallbitmap")) {
+                    var n = 0
+                    var nulls = 0
+                    var bitmapMs = 0L
+                    var scaleMs = 0L
+                    var frameMs = 0L
+                    while (true) {
+                        kotlinx.coroutines.delay(100)
+                        val t0 = android.os.SystemClock.uptimeMillis()
+                        val tv = findTextureView(view)
+                        val full =
+                            if (CameraVariant.has("smallbitmap")) tv?.getBitmap(480, 640)
+                            else view.bitmap
+                        if (full == null) {
+                            if (++nulls % 10 == 1)
+                                CameraLog.d("previewbitmap: null bitmap ($nulls)")
+                            continue
+                        }
+                        val t1 = android.os.SystemClock.uptimeMillis()
+                        val small =
+                            if (full.width == 480) full
+                            else Bitmap.createScaledBitmap(full, 480, 640, true)
+                        val t2 = android.os.SystemClock.uptimeMillis()
+                        withContext(Dispatchers.Default) { onFrame(small, 0) }
+                        val t3 = android.os.SystemClock.uptimeMillis()
+                        bitmapMs += t1 - t0
+                        scaleMs += t2 - t1
+                        frameMs += t3 - t2
+                        if (++n % 3 == 0) {
+                            CameraLog.d {
+                                "previewbitmap: $n frames, avg getBitmap ${bitmapMs / n} ms " +
+                                    "(main thread), scale ${scaleMs / n} ms, analysis ${frameMs / n} ms, " +
+                                    "view ${full.width}x${full.height}"
+                            }
+                        }
+                    }
+                }
             },
         )
     }
@@ -289,37 +355,63 @@ private fun bindCameraUseCases(
     CameraLog.d {
         "bindCameraUseCases: unbindAll before binding, lifecycle ${lifecycleOwner.lifecycle.currentState}"
     }
-    cameraProvider.unbindAll()
+    val persistent = CameraVariant.has("persistent")
+    if (!persistent) cameraProvider.unbindAll()
+    val owner: LifecycleOwner =
+        when {
+            persistent -> {
+                PersistentCamera.ensureRegistry()
+                PersistentCamera.owner
+            }
+            CameraVariant.has("ownowner") -> {
+                val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(lifecycleOwner)
+                object : LifecycleOwner {
+                        override val lifecycle: androidx.lifecycle.Lifecycle
+                            get() = registry
+                    }
+                    .also {
+                        registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+                        captureController.ownRegistry = registry
+                    }
+            }
+            else -> lifecycleOwner
+        }
 
     val ratio_4_3 =
         ResolutionSelector.Builder()
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
             .build()
     val preview: Preview = Preview.Builder().setResolutionSelector(ratio_4_3).build()
-    val viewSurfaceProvider = previewView.surfaceProvider
-    preview.surfaceProvider = Preview.SurfaceProvider { request ->
-        CameraLog.d {
-            "preview: surface requested ${request.resolution}, ${CameraLog.ref(request)}"
-        }
-        request.addRequestCancellationListener(ContextCompat.getMainExecutor(previewView.context)) {
-            CameraLog.d { "preview: request ${CameraLog.ref(request)} cancelled" }
-        }
-        viewSurfaceProvider.onSurfaceRequested(request)
-    }
+    attachPreviewSurface(preview, previewView)
     CameraLog.d { "preview: use case ${CameraLog.ref(preview)}" }
-    previewView.previewStreamState.observe(lifecycleOwner) {
-        CameraLog.d { "preview: stream state $it" }
-    }
+    previewView.previewStreamState.observe(owner) { CameraLog.d { "preview: stream state $it" } }
 
     val cameraSelector: CameraSelector =
         CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_BACK).build()
+    val noAnalysis =
+        CameraVariant.has("noanalysis") ||
+            CameraVariant.has("previewbitmap") ||
+            CameraVariant.has("smallbitmap")
     val imageAnalysis =
         ImageAnalysis.Builder()
             .setResolutionSelector(ratio_4_3)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            .apply {
+                if (!CameraVariant.has("yuv"))
+                    setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            }
             .build()
-    imageAnalysis.setAnalyzer(executor, onImageAnalyzed)
+    if (persistent) {
+        PersistentCamera.onAnalyze = onImageAnalyzed
+        imageAnalysis.setAnalyzer(PersistentCamera.executor) { proxy ->
+            val target = PersistentCamera.onAnalyze
+            if (target != null) target(proxy) else proxy.close()
+        }
+    } else {
+        imageAnalysis.setAnalyzer(executor, onImageAnalyzed)
+    }
+    captureController.analysis = imageAnalysis
+    captureController.preview = preview
     CameraLog.d { "analysis: use case ${CameraLog.ref(imageAnalysis)}, analyzer set" }
 
     val imageCaptureBuilder =
@@ -356,22 +448,39 @@ private fun bindCameraUseCases(
     captureController.imageCapture = imageCapture
     CameraLog.d { "capture: use case ${CameraLog.ref(imageCapture)}" }
 
-    CameraLog.d { "bindToLifecycle: begin, lifecycle ${lifecycleOwner.lifecycle.currentState}" }
-    val camera =
-        cameraProvider.bindToLifecycle(
-            lifecycleOwner,
-            cameraSelector,
-            imageAnalysis,
-            preview,
-            imageCapture,
-        )
+    CameraLog.d { "bindToLifecycle: begin, lifecycle ${owner.lifecycle.currentState}" }
+    if (persistent) PersistentCamera.resume()
+    val useCases =
+        listOfNotNull(imageAnalysis.takeUnless { noAnalysis }, preview, imageCapture).toTypedArray()
+    val camera = cameraProvider.bindToLifecycle(owner, cameraSelector, *useCases)
+    if (persistent) {
+        PersistentCamera.camera = camera
+        PersistentCamera.preview = preview
+        PersistentCamera.analysis = imageAnalysis
+        PersistentCamera.capture = imageCapture
+        PersistentCamera.controller = captureController
+    }
     CameraLog.d { "bindToLifecycle: end, camera ${CameraLog.ref(camera)}" }
-    camera.cameraInfo.cameraState.observe(lifecycleOwner) {
+    camera.cameraInfo.cameraState.observe(owner) {
         CameraLog.d { "camera state: ${it.type} ${it.error ?: ""}" }
     }
     captureController.camera = camera
     captureController.setCameraCharacteristics(Camera2CameraInfo.from(camera.cameraInfo))
-    captureController.followCameraState(lifecycleOwner)
+    captureController.followCameraState(owner)
+}
+
+/** The preview of CameraX shown by [previewView] (its surface requests are logged). */
+private fun attachPreviewSurface(preview: Preview, previewView: PreviewView) {
+    val viewSurfaceProvider = previewView.surfaceProvider
+    preview.surfaceProvider = Preview.SurfaceProvider { request ->
+        CameraLog.d {
+            "preview: surface requested ${request.resolution}, ${CameraLog.ref(request)}"
+        }
+        request.addRequestCancellationListener(ContextCompat.getMainExecutor(previewView.context)) {
+            CameraLog.d { "preview: request ${CameraLog.ref(request)} cancelled" }
+        }
+        viewSurfaceProvider.onSurfaceRequested(request)
+    }
 }
 
 /** The photos and the torch of the camera of the phone (FairScan's `CameraCaptureController`). */
@@ -381,6 +490,9 @@ class CameraCaptureController : ScanCameraControl {
         get() = camera?.cameraControl
 
     var imageCapture: ImageCapture? = null
+    var analysis: ImageAnalysis? = null
+    var preview: Preview? = null
+    var ownRegistry: androidx.lifecycle.LifecycleRegistry? = null
     private val executor = Executors.newSingleThreadExecutor()
     var previewView: PreviewView? = null
     var cameraIntrinsics: CameraIntrinsics? = null
@@ -520,4 +632,14 @@ private fun ImageProxy.jpegBytes(): ByteArray {
         .ByteArrayOutputStream()
         .also { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         .toByteArray()
+}
+
+private fun findTextureView(view: android.view.View): android.view.TextureView? {
+    if (view is android.view.TextureView) return view
+    if (view is android.view.ViewGroup) {
+        for (i in 0 until view.childCount) findTextureView(view.getChildAt(i))?.let {
+            return it
+        }
+    }
+    return null
 }
