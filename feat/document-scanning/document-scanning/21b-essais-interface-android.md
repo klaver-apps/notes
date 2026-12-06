@@ -645,6 +645,10 @@ vérifiée, pas un défaut (raison), question -->
     lignes `ConsumerBase` du processus (`Runtime.exec("logcat -d --pid=…")`) après ouverture, fermeture, réouverture, fermeture : rouge (6 lignes) avant, 0 après.
     Ne jamais retenir une variante qui baisse le compte en laissant un `ImageReader` ouvert dans un exécuteur arrêté.
 
+**A34 · point 1 de `tests-manuels.md` (M2) · mineure · ouverte (source : utilisateur, 2026-12-06, design) : boutons de la caméra trop petits**
+- Mot pour mot : « sur la vue caméra mettre les boutons finish et gallery un peu plus gros ».
+- Attendu : « Finish · N » et le bouton de la galerie plus grands (cible tactile et contenu), dans les tailles d'Ardoise, sans casser la disposition de la caméra (déclencheur au centre, bande des pages) ; images Roborazzi de la caméra.
+
 ## Tours
 
 <!-- « Tour d'essai 1, 2026-11-28, commit testé xxxx : points faits, anomalies ouvertes » ; « Tour de correction 1 : … » -->
