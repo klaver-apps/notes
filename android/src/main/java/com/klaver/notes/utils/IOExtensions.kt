@@ -485,7 +485,8 @@ fun ContextWrapper.deleteAttachments(
     ids: LongArray? = null,
     progress: StateFlow<Progress?>? = null,
 ) {
-    if (attachments.isNotEmpty()) {
+    // While a backup is made, deleted once it is done ([BackupsInProgress])
+    if (attachments.isNotEmpty() && !BackupsInProgress.hold(attachments)) {
         (progress as? MutableStateFlow<Progress?>)?.value =
             DeleteAttachmentProgress(0, attachments.size)
         val referenced = referencedAttachments()
@@ -521,6 +522,49 @@ fun ContextWrapper.deleteAttachments(
         WidgetProvider.sendBroadcast(this, ids)
     }
     (progress as? MutableStateFlow<Progress?>)?.value = DeleteAttachmentProgress(inProgress = false)
+}
+
+/**
+ * The backups being made, and the files of the attachments deleted meanwhile (P18 of 21c): a backup
+ * copies the database, then the files its copy names. A file removed from its note in between (the
+ * text of a page the OCR read again, a page removed, a note deleted forever) is still named by the
+ * copy: [deleteAttachments] keeps it until no backup is being made any more, then deletes it if no
+ * note names it by then. Kept in memory only: if the app stops first, the file stays (unused).
+ */
+object BackupsInProgress {
+    private val lock = Any()
+    private var running = 0
+    private val held = ArrayList<Attachment>()
+
+    internal fun begin() = synchronized(lock) { running++ }
+
+    /** The attachments to delete now: those held, once the last backup is done. */
+    internal fun end(): List<Attachment> =
+        synchronized(lock) {
+            running--
+            if (running == 0) held.toList().also { held.clear() } else emptyList()
+        }
+
+    /** Keeps [attachments] to delete after the backups being made; false if there is none. */
+    internal fun hold(attachments: Collection<Attachment>): Boolean =
+        synchronized(lock) {
+            if (running == 0) false
+            else {
+                held.addAll(attachments)
+                true
+            }
+        }
+}
+
+/** Runs [block], a backup: the files deleted meanwhile are deleted once it is done. */
+suspend fun <T> ContextWrapper.whileBackingUp(block: suspend () -> T): T {
+    BackupsInProgress.begin()
+    try {
+        return block()
+    } finally {
+        val released = BackupsInProgress.end()
+        if (released.isNotEmpty()) deleteAttachments(released)
+    }
 }
 
 /** The directories of [subfolder] in both storages. */

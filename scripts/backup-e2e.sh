@@ -156,11 +156,21 @@ phone_front() {
     grep -q "topResumedActivity=.*$PACKAGE/" <<<"$activities"
 }
 
-# compare.py <a> <b> [--files] : mêmes notes sous les mêmes identités (dumps du téléphone ou du PC) ;
-# les noms des fichiers des pièces jointes, que la restauration d'Android change, sont laissés de côté
+# compare <a> <b> [--read-texts] : mêmes notes sous les mêmes identités (dumps du téléphone ou du PC) ;
+# les noms des fichiers des pièces jointes, que la restauration d'Android change, sont laissés de côté.
+# --read-texts : sans le texte des pages de documents qui en attendaient un dans <a> (aucun, plus celui
+# de la page, ou partiel) : l'OCR du téléphone les lit après une restauration (P18 de 21c)
 compare() {
     python3 - "$@" <<'PY'
 import json, sys
+
+def needs_text(page):
+    if page.get("kind") == "PDF":
+        fingerprint = (page.get("original") or {}).get("localName", "")
+    else:
+        fingerprint = page.get("processed") or (page.get("original") or {}).get("localName", "")
+    text = page.get("text")
+    return bool(fingerprint) and (text is None or text.get("source") != fingerprint or bool(text.get("partial")))
 
 def load(path):
     text = open(path).read()
@@ -182,6 +192,12 @@ notes_a = {n["id"]: strip(n["note"]) for n in a["notes"]}
 notes_b = {n["id"]: strip(n["note"]) for n in b["notes"]}
 if set(notes_a) != set(notes_b):
     sys.exit("identités différentes : %d et %d notes" % (len(notes_a), len(notes_b)))
+if "--read-texts" in sys.argv:
+    for i, note in notes_a.items():
+        to_read = {p["id"] for p in note.get("pages", []) if needs_text(p)}
+        for page in note.get("pages", []) + notes_b[i].get("pages", []):
+            if page["id"] in to_read:
+                page.pop("text", None)
 different = [i for i in notes_a if notes_a[i] != notes_b[i]]
 if different:
     sys.exit("notes différentes : %s" % different[:5])
@@ -190,6 +206,23 @@ PY
 }
 
 # --- Documents (feat/document-scanning) ---
+
+# pages_to_read <dump> : les pages des documents qui attendent leur texte (comme NotePage.needsText)
+pages_to_read() {
+    sed '1{/^ok$/d}' "$1" | jq '[.notes[].note | select(.type == "DOCUMENT") | .pages[]
+        | (if .kind == "PDF" then .original.localName else (.processed // .original.localName) end) as $f
+        | select(($f // "") != "" and (.text == null or .text.source != $f or .text.partial == true))] | length'
+}
+# wait_phone_texts <dump> : attend (2 min au plus) que l'OCR du téléphone ait lu toutes les pages ;
+# le dernier dump du téléphone dans <dump>
+wait_phone_texts() {
+    for _ in $(seq 1 60); do
+        phone dump >"$1" || return 1
+        [ "$(pages_to_read "$1")" = 0 ] && return 0
+        sleep 2
+    done
+    return 1
+}
 
 # page_files <dump> <identité> [--sha-only] : les fichiers des pages du document (photo, page
 # traitée, PDF, texte lu), un par ligne, « genre nom empreinte » ; échoue si l'un manque. Lit un
@@ -378,13 +411,19 @@ if [ $RESET = 1 ]; then
     wrong=$(phone backup-restore --es file sample.zip --es password faux)
     case $wrong in *'"added":"0"'*) ok "mauvais mot de passe : rien n'est restauré" ;; *) ko "mauvais mot de passe : $wrong" ;; esac
     right=$(phone backup-restore --es file sample.zip --es password s3cret)
-    case $right in *'"added":"21"'*) ok "le téléphone restaure les 20 notes du PC et son document" ;; *) ko "restauration sur le téléphone : $right" ;; esac
+    # Toutes les notes du jeu d'essai (son nombre change avec lui) et le document fait sur le PC
+    SAMPLE_COUNT=$(sed '1{/^ok$/d}' pc2.json | jq '.notes | length')
+    case $right in *"\"added\":\"$SAMPLE_COUNT\""*) ok "le téléphone restaure les $SAMPLE_COUNT notes du PC (jeu d'essai et document)" ;; *) ko "restauration sur le téléphone ($SAMPLE_COUNT notes attendues) : $right" ;; esac
+    # L'OCR du téléphone lit alors les pages restaurées sans texte (ou au texte partiel) : la sauvegarde
+    # suivante est faite une fois qu'il a fini, pour comparer ce qu'il a lu
+    if wait_phone_texts phone-sample.json; then ok "le téléphone lit les pages des documents restaurés qui n'avaient pas de texte"; else ko "pages encore à lire sur le téléphone : $(pages_to_read phone-sample.json)"; fi
     phone backup-export --es file phone2.zip --es password autre >/dev/null && phone_pull phone2.zip "$WORK/phone2.zip"
     pc_start "$WORK/pc3" || exit 1
     check "le PC restaure la sauvegarde protégée du téléphone" \
         pc "$WORK/pc3" "$(printf 'backup restore %s\t%s' "$WORK/phone2.zip" autre)"
     pc "$WORK/pc3" "data dump" >pc3.json
-    if compare pc2.json pc3.json; then ok "aller-retour PC → téléphone → PC sans perte"; else ko "aller-retour PC → téléphone → PC"; fi
+    if compare phone-sample.json pc3.json; then ok "les notes du téléphone sur le PC, textes lus par le téléphone compris"; else ko "notes du téléphone sur le PC"; fi
+    if compare pc2.json pc3.json --read-texts; then ok "aller-retour PC → téléphone → PC sans perte (hors textes lus par le téléphone)"; else ko "aller-retour PC → téléphone → PC"; fi
     check "le document revient avec les fichiers de ses pages, mêmes noms, mêmes empreintes" same_page_files pc2.json pc3.json "$SAMPLE_DOC"
     check "et il est trouvé par le texte de ses pages" pc_finds "$WORK/pc3" pneus "Importé sur le PC"
 

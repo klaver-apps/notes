@@ -88,6 +88,7 @@ import com.klaver.notes.utils.resolveAttachmentFile
 import com.klaver.notes.utils.security.decryptDatabase
 import com.klaver.notes.utils.security.getInitializedCipherForDecryption
 import com.klaver.notes.utils.verify
+import com.klaver.notes.utils.whileBackingUp
 import com.klaver.notes.utils.wrapWithChooser
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -444,26 +445,29 @@ suspend fun ContextWrapper.autoBackupOnSave(
                 // backup (BUG-9-05). In the folder of this backup only: no file shared with
                 // another one (BUG-8-03)
                 File(newDir, APPEARANCE_FILE_NAME).writeBytes(appearanceJson())
-                val (_, databaseFile) = copyDatabaseForBackup()
-                try {
-                    toBackupFiles(savedNote, databaseFile, newDir).forEach { backupFile ->
-                        if (backupFile.file.exists()) {
-                            backupFile.file.copyToLarge(
-                                File(newDir, backupFile.targetPath),
-                                overwrite = true,
+                // The files deleted meanwhile are kept until the copy is done (P18 of 21c)
+                whileBackingUp {
+                    val (_, databaseFile) = copyDatabaseForBackup()
+                    try {
+                        toBackupFiles(savedNote, databaseFile, newDir).forEach { backupFile ->
+                            if (backupFile.file.exists()) {
+                                backupFile.file.copyToLarge(
+                                    File(newDir, backupFile.targetPath),
+                                    overwrite = true,
+                                )
+                            }
+                        }
+                    } finally {
+                        try {
+                            databaseFile.delete()
+                        } catch (e: Exception) {
+                            log(
+                                TAG,
+                                msg =
+                                    "Failed to delete temp db copy file: '${databaseFile.absolutePath}'",
+                                throwable = e,
                             )
                         }
-                    }
-                } finally {
-                    try {
-                        databaseFile.delete()
-                    } catch (e: Exception) {
-                        log(
-                            TAG,
-                            msg =
-                                "Failed to delete temp db copy file: '${databaseFile.absolutePath}'",
-                            throwable = e,
-                        )
                     }
                 }
                 zipDirectory(newDir, resultZip, password)
@@ -567,8 +571,11 @@ private val AttachmentKind.backupSubfolder: String
  * name another file of the app).
  */
 private fun BaseNoteDao.pageFilesForBackup(): List<Pair<String, String>> =
-    getAllPages()
-        .flatMap { json -> Converters.jsonToPages(json).attachmentKeys() }
+    getAllPages().pageFilesForBackup()
+
+/** [BaseNoteDao.pageFilesForBackup] for the pages of the notes as a database keeps them (JSON). */
+private fun List<String>.pageFilesForBackup(): List<Pair<String, String>> =
+    this.flatMap { json -> Converters.jsonToPages(json).attachmentKeys() }
         .filter { (_, name) -> name.isAttachmentFileName() }
         .map { (kind, name) -> kind.backupSubfolder to name }
         .distinct()
@@ -840,12 +847,30 @@ suspend fun ContextWrapper.exportRawDatabase(fileUri: Uri) {
     }
 }
 
+/**
+ * Writes a backup to [fileUri]: the copy of the database and the files it names, the files of the
+ * attachments deleted meanwhile being kept until it is done ([whileBackingUp]).
+ *
+ * @param afterDatabaseCopy for the tests: run once the database is copied, before its files are
+ */
 suspend fun ContextWrapper.exportAsZip(
     fileUri: Uri,
     compress: Boolean = false,
     password: String = PASSWORD_EMPTY,
     backupProgress: MutableStateFlow<Progress?>? = null,
     retryOnFail: Boolean = true,
+    afterDatabaseCopy: suspend () -> Unit = {},
+): NotesAndAttachments = whileBackingUp {
+    writeBackupZip(fileUri, compress, password, backupProgress, retryOnFail, afterDatabaseCopy)
+}
+
+private suspend fun ContextWrapper.writeBackupZip(
+    fileUri: Uri,
+    compress: Boolean,
+    password: String,
+    backupProgress: MutableStateFlow<Progress?>?,
+    retryOnFail: Boolean,
+    afterDatabaseCopy: suspend () -> Unit,
 ): NotesAndAttachments {
     backupProgress?.value = BackupProgress(indeterminate = true)
     val tempFile = createTempFile("export", "tmp", cacheDir)
@@ -863,8 +888,12 @@ suspend fun ContextWrapper.exportAsZip(
                 }
             }
 
-        val (databaseOriginal, databaseCopy) = copyDatabaseForBackup()
+        val (_, databaseCopy) = copyDatabaseForBackup()
+        // What the copy names, and not the database of the app, which can have changed since (the
+        // OCR wrote the text of a page, P18 of 21c)
+        val named = withContext(Dispatchers.IO) { readBackupAttachments(databaseCopy) }
         zipFile.addFile(databaseCopy, zipParameters.copy(DATABASE_NAME))
+        afterDatabaseCopy()
 
         // Thème et accent de Commons (Réglages › Apparence), restaurés avec la sauvegarde. Écrits
         // directement dans le ZIP : un fichier du cache au nom fixe était partagé par les
@@ -879,14 +908,14 @@ suspend fun ContextWrapper.exportAsZip(
             },
         )
 
-        val totalNotes = databaseOriginal.getBaseNoteDao().count()
-        val images = databaseOriginal.getBaseNoteDao().getAllImages().toFileAttachments()
-        val files = databaseOriginal.getBaseNoteDao().getAllFiles().toFileAttachments()
-        val audios = databaseOriginal.getBaseNoteDao().getAllAudios()
+        val totalNotes = named.notes
+        val images = named.images.toFileAttachments()
+        val files = named.files.toFileAttachments()
+        val audios = named.audios
         // The files of the pages of the documents (the photo, the page made from it, the imported
         // PDF, the file of the text read), in the folders of the attachments, each one once (two
         // pages can share a photo)
-        val pageFiles = databaseOriginal.getBaseNoteDao().pageFilesForBackup()
+        val pageFiles = named.pages.pageFilesForBackup()
         val totalAttachments = images.count() + files.count() + audios.size + pageFiles.size
         backupProgress?.value =
             BackupProgress(
@@ -968,7 +997,7 @@ suspend fun ContextWrapper.exportAsZip(
             if (retryOnFail) {
                 zipFile.file.delete()
                 log(TAG, stackTrace = "Retrying to export ZIP to $fileUri...")
-                return exportAsZip(fileUri, compress, password, backupProgress, false)
+                return writeBackupZip(fileUri, compress, password, backupProgress, false) {}
             } else {
                 throw IOException(
                     "exportAsZip failed because created '${zipFile.file}' is not a valid ZIP!"
@@ -995,7 +1024,7 @@ suspend fun ContextWrapper.exportAsZip(
                 }
                 zipFile.file.delete()
                 log(TAG, stackTrace = "Retrying to export ZIP to $fileUri...")
-                return exportAsZip(fileUri, compress, password, backupProgress, false)
+                return writeBackupZip(fileUri, compress, password, backupProgress, false) {}
             } else {
                 throw IOException(
                     "exportAsZip failed because created '$fileUri' has wrong or unverifiable MD5 hash!"
@@ -1072,6 +1101,43 @@ suspend fun ContextWrapper.copyDatabaseForBackup(): Pair<NotesDatabase, File> {
  * still the same note for the other devices.
  */
 internal val DEVICE_STATE_TABLES = listOf("SyncDevice", "SyncNoteBase", "PendingAttachment")
+
+/** What the notes of a copy of the database name, as the columns of [BaseNoteDao] give them. */
+private class BackupAttachments(
+    val notes: Int,
+    val images: List<String>,
+    val files: List<String>,
+    val audios: List<String>,
+    val pages: List<String>,
+)
+
+/**
+ * The attachments the notes of [databaseCopy] name, a copy in clear nobody else has open: the files
+ * a backup takes with that copy ([copyDatabaseForBackup]).
+ */
+private fun readBackupAttachments(databaseCopy: File): BackupAttachments {
+    val attachments =
+        SQLiteDatabase.openDatabase(databaseCopy.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            copy ->
+            fun column(sql: String): List<String> =
+                copy.rawQuery(sql, null).use { cursor ->
+                    buildList { while (cursor.moveToNext()) cursor.getString(0)?.let(::add) }
+                }
+            BackupAttachments(
+                notes =
+                    copy.rawQuery("SELECT COUNT(*) FROM BaseNote", null).use {
+                        if (it.moveToFirst()) it.getInt(0) else 0
+                    },
+                images = column("SELECT images FROM BaseNote"),
+                files = column("SELECT files FROM BaseNote"),
+                audios = column("SELECT audios FROM BaseNote"),
+                pages = column("SELECT pages FROM BaseNote WHERE pages != '[]'"),
+            )
+        }
+    // Left by the system beside a database it opened, when it leaves any
+    for (suffix in listOf("-wal", "-shm", "-journal")) File(databaseCopy.path + suffix).delete()
+    return attachments
+}
 
 /** Empties [DEVICE_STATE_TABLES] in [databaseCopy], a database in clear nobody else has open. */
 internal fun removeDeviceState(databaseCopy: File) {

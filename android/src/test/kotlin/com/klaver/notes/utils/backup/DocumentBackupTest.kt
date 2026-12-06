@@ -29,6 +29,7 @@ import com.klaver.notes.shared.model.PageTextContent
 import com.klaver.notes.shared.model.PageTextFile
 import com.klaver.notes.shared.model.PageTextOrigin
 import com.klaver.notes.shared.model.PageTextRef
+import com.klaver.notes.shared.model.PageTextWrite
 import com.klaver.notes.shared.model.PageWord
 import com.klaver.notes.shared.model.attachmentKeys
 import com.klaver.notes.shared.sync.AttachmentKind
@@ -547,6 +548,53 @@ class DocumentBackupTest {
                 .toSet(),
         )
         assertEquals(emptyList<String>(), search("Franchise"))
+    }
+
+    /**
+     * P18 of 21c (`backup-e2e.sh`): the OCR of the phone, run after a restore, writes the text of a
+     * page while a backup is made, between the copy of the database and the copy of the files. The
+     * backup is the database as it was copied, with every file it names: never the files of the
+     * database as it is later (the new text), without the text the copy names (deleted by the OCR
+     * once it was replaced).
+     */
+    @Test
+    fun `a text read while the backup is made is never lost from it`() = runBlocking {
+        val id = makeDocument()
+        val pdf = dao.get(id)!!.pages.last()
+        val complete =
+            PageTextFile(
+                engine = "tesseract",
+                pages =
+                    listOf(
+                        PageTextContent("Conditions générales", PageTextOrigin.PDF),
+                        PageTextContent("Franchise et plafonds", PageTextOrigin.PDF),
+                        PageTextContent("Exclusions", PageTextOrigin.OCR),
+                    ),
+            )
+        val zip = File(workDir, "during-ocr.zip")
+        application.exportAsZip(
+            zip.toUri(),
+            afterDatabaseCopy = {
+                assertEquals(
+                    PageTextWrite.WRITTEN,
+                    DocumentPages(application, database).writeReadText(id, pdf, complete),
+                )
+            },
+        )
+        // The text the phone read is written, the text it replaced is gone (once the backup is
+        // made)
+        val read = dao.get(id)!!.pages.last().text!!
+        assertNotEquals("contract.json", read.file)
+        assertFalse(File(files, "contract.json").exists())
+
+        reset()
+        restore(zip)
+
+        // The document as the backup copied it: the text of its PDF, partial, with its file
+        val restored = dao.getAll().single()
+        assertEquals(pdf.text, restored.pages.last().text)
+        assertTrue(File(files, "contract.json").isFile)
+        assertEquals(listOf("Assurance"), search("Franchise"))
     }
 
     @Test
