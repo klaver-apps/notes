@@ -90,6 +90,7 @@ import com.klaver.notes.presentation.view.note.document.documentPageImages
 import com.klaver.notes.presentation.view.note.document.firstPageNumbers
 import com.klaver.notes.presentation.view.note.document.occurrencesOf
 import com.klaver.notes.presentation.view.note.document.recognizedTexts
+import com.klaver.notes.presentation.view.note.document.scan.CameraLog
 import com.klaver.notes.presentation.view.note.document.scan.CameraModel
 import com.klaver.notes.presentation.view.note.document.scan.DocumentCamera
 import com.klaver.notes.presentation.view.note.document.scan.ScanCamera
@@ -470,7 +471,34 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
         textReader.attach(noteId)
     }
 
+    override fun onStart() {
+        super.onStart()
+        CameraLog.d { "activity: onStart (camera open ${cameraModel.isOpen.value})" }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        CameraLog.d { "activity: onResume (camera open ${cameraModel.isOpen.value})" }
+    }
+
+    override fun onPause() {
+        CameraLog.d { "activity: onPause (camera open ${cameraModel.isOpen.value})" }
+        super.onPause()
+    }
+
+    override fun onStop() {
+        CameraLog.d {
+            "activity: onStop (camera open ${cameraModel.isOpen.value}, " +
+                "changing configuration $isChangingConfigurations)"
+        }
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        CameraLog.d {
+            "activity: onDestroy (camera open ${cameraModel.isOpen.value}, " +
+                "finishing $isFinishing, changing configuration $isChangingConfigurations)"
+        }
         if (attachedId != 0L) textReader.detach(attachedId)
         attachedId = 0L
         // The copies shared or opened, once the editor is left (kept while it is only recreated:
@@ -636,6 +664,7 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
      * camera is asked then, at the first scan.
      */
     fun openCamera() {
+        CameraLog.d { "activity: openCamera, lifecycle ${lifecycle.currentState}" }
         hideKeyboardUnder()
         cameraTitle.value = binding.EnterTitle.text?.toString().orEmpty()
         cameraModel.open()
@@ -653,7 +682,10 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     }
 
     /** Closes the camera: the pages taken are already in the document (Q1). */
-    fun closeCamera() = cameraModel.close()
+    fun closeCamera() {
+        CameraLog.d { "activity: closeCamera, lifecycle ${lifecycle.currentState}" }
+        cameraModel.close()
+    }
 
     /**
      * "Finish" of the camera, with the pages taken since it opened, in order ([pageIds], each with
@@ -710,8 +742,10 @@ class EditDocumentActivity : EditNoteActivity(Type.DOCUMENT), PageViewerActions 
     }
 
     private fun showCamera(open: Boolean) {
+        CameraLog.d { "activity: showCamera($open), lifecycle ${lifecycle.currentState}" }
         if (!::cameraView.isInitialized) return
         cameraView.isVisible = open
+        CameraLog.d { "activity: cameraView visible = $open done" }
         cameraBack.isEnabled = open
         updateBars()
     }

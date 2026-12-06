@@ -677,7 +677,13 @@ fun DocumentCamera(
 ) {
     val permission = rememberCameraPermissionState()
     val control = remember { camera.newControl() }
-    DisposableEffect(control) { onDispose { control.shutdown() } }
+    DisposableEffect(control) {
+        CameraLog.d { "DocumentCamera entered the composition, control ${CameraLog.ref(control)}" }
+        onDispose {
+            CameraLog.d("DocumentCamera onDispose: control shutdown")
+            control.shutdown()
+        }
+    }
     val torch by model.isTorchEnabled.collectAsState()
     LaunchedEffect(torch) { control.setTorch(torch) }
     val captureState by model.captureState.collectAsState()

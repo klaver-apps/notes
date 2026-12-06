@@ -87,6 +87,7 @@ class CameraModel(
 
     /** Shows the camera, for a new series of pages. */
     fun open() {
+        CameraLog.d { "model: open (already open ${isOpen.value})" }
         if (isOpen.value) return
         taken.value = emptyList()
         captureState.value = CaptureState.Idle
@@ -96,6 +97,7 @@ class CameraModel(
 
     /** Hides the camera; the pages taken stay in the document. The torch goes off with it. */
     fun close() {
+        CameraLog.d { "model: close (open ${isOpen.value}, taken ${taken.value.size})" }
         isOpen.value = false
         isTorchEnabled.value = false
         resetLiveAnalysis()
