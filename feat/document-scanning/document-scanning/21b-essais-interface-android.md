@@ -645,9 +645,13 @@ vérifiée, pas un défaut (raison), question -->
     lignes `ConsumerBase` du processus (`Runtime.exec("logcat -d --pid=…")`) après ouverture, fermeture, réouverture, fermeture : rouge (6 lignes) avant, 0 après.
     Ne jamais retenir une variante qui baisse le compte en laissant un `ImageReader` ouvert dans un exécuteur arrêté.
 
-**A34 · point 1 de `tests-manuels.md` (M2) · mineure · ouverte (source : utilisateur, 2026-12-06, design) : boutons de la caméra trop petits**
+**A34 · point 1 de `tests-manuels.md` (M2) · mineure · corrigée (`d7089864`) (source : utilisateur, 2026-12-06, design) : boutons de la caméra trop petits**
 - Mot pour mot : « sur la vue caméra mettre les boutons finish et gallery un peu plus gros ».
 - Attendu : « Finish · N » et le bouton de la galerie plus grands (cible tactile et contenu), dans les tailles d'Ardoise, sans casser la disposition de la caméra (déclencheur au centre, bande des pages) ; images Roborazzi de la caméra.
+- **Fait (tour de correction 14)** : « Finish · N » passe du petit bouton (`ArdoiseButtonSize.Small`, 32 dp, texte `subtext`, MA7 de 21d) au bouton moyen d'Ardoise (`Medium`, `control-md`, 40 dp, texte `labelLarge`) ; le bouton rond de la galerie passe de 48 dp (`touchMin`, comme fermer et la torche) à 56 dp (`ArdoiseSizes.fab`). Disposition gardée : barre du bas inchangée (galerie à gauche, « Finish » à droite), fermer et la torche à 48 dp, déclencheur et bande inchangés ; la barre prend 8 dp de plus, pris sur la place noire au-dessus de l'aperçu.
+- Choix tranchés seul (à vérifier par l'utilisateur au point 1 de `tests-manuels.md`) : `Medium` et pas `Large` (52 dp) pour « Finish » (« un peu plus gros ») ; l'icône de la galerie reste à 24 dp (`ArdoiseSizes.icon`, pas de taille d'icône d'Ardoise entre 24 et 48 dp) dans un rond plus grand.
+- Tests rouges avant (`the height of Finish in dp expected:<40.0> but was:<32.0>`, `the width of the gallery button in dp expected:<56.0> but was:<48.0>`), verts après : `CameraScreenTest.finishIsAMediumButton` (remplace `finishIsASmallButton`) et `CameraScreenTest.theGalleryButtonIsBig`, chacun rouge sans sa partie de la correction ; `closeTheTorchAndTheShutterAreOnThePreview` (disposition) reste vert. Images refaites et regardées : `CameraScreenScreenshotTest/00` à `03`, `DocumentCameraTest/00_camera`.
+- Pixel 7 : **pas de vérification à l'écran** (consigne de l'orchestrateur : l'utilisateur faisait tourner `backup-e2e.sh --reset-phone` sur le téléphone) ; elle reste à faire au point 1 de `tests-manuels.md`.
 
 ## Tours
 
@@ -748,6 +752,12 @@ vérifiée, pas un défaut (raison), question -->
   rouge avant, vert après (voir A32). Suite Android `verifyRoborazziDebug :android:ktfmtCheck` : 1 330 tests JVM et
   images, tout vert. **Pixel 7** : `installDebug`, vérification à l'écran ; document et PDF d'essai supprimés (corbeille
   comprise). Point 1 de `tests-manuels.md` inchangé (toujours vrai). Dernier commit de code : `02f86591`.
+
+- **Tour de correction 14** (A34 seulement), 2026-12-06 (`opus` / `high`), sur `4c72ee18`, demande de l'utilisateur : **A34**
+  `corrigée` (`d7089864` : « Finish · N » en bouton moyen, 40 dp ; galerie en rond de 56 dp). Tests rouges avant, verts après
+  (voir A34). Suite Android `verifyRoborazziDebug :android:ktfmtCheck` : 1 332 tests JVM et images, tout vert. **Pixel 7 non touché** (consigne de
+  l'orchestrateur, `backup-e2e.sh --reset-phone` en cours) : vérification à l'écran laissée au point 1 de `tests-manuels.md`
+  (inchangé, toujours vrai). Dernier commit de code : `d7089864`.
 
 ## Notes du sous-agent
 
