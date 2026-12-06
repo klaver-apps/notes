@@ -726,8 +726,9 @@ export JAVA_HOME=~/android-studio/jbr
    que l'aperçu est en haut, en noir. La bande et « Terminer · N » restent dessous, sur le fond sombre. Couleurs de la
    maquette : l'icône de « Page détectée » et la roue de la bande en blanc (`ink`), pas de l'accent (A20) ; le cadre de la
    page reste de l'accent, l'aperçu autour d'elle sous un voile noir de 18 % (la page ressort, MA5 de 21d) ; une page en
-   traitement dans la bande est sous un voile de 55 % (MA3) ; « Terminer · N » est un petit bouton
-   (`ArdoiseButtonSize.Small`, control-sm, ajouté à Commons comme celui du PC, MA7). Tests : `CameraScreenTest`.
+   traitement dans la bande est sous un voile de 55 % (MA3) ; « Terminer · N » est un bouton moyen
+   (`ArdoiseButtonSize.Medium`, control-md, 40 dp : petit à MA7, agrandi à la demande de l'utilisateur, A34 de 21b) et le
+   bouton rond de la galerie fait 56 dp (`ArdoiseSizes.fab`, fermer et la torche 48 dp). Tests : `CameraScreenTest`.
 4. **Analyse en direct** (`CameraModel.liveAnalysis`, `OpenCvFrameAnalyzer`) : chaque image de l'analyse passe par la
    segmentation (LiteRT, `ImageSegmentationService`, modèle chargé à son premier usage) puis `detectDocumentQuad`
    (`LIVE_ANALYSIS`) ; le cadre est tourné comme l'aperçu et montré quand il est resté en place trois images

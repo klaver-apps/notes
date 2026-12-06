@@ -94,6 +94,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.klaver.commons.compose.components.ardoise.ArdoiseButton
 import com.klaver.commons.compose.components.ardoise.ArdoiseButtonSize
@@ -418,11 +419,12 @@ private fun CircleIconButton(
     on: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = ArdoiseTheme.sizes.touchMin,
 ) {
     val colors = ArdoiseTheme.colors
     Box(
         modifier
-            .size(ArdoiseTheme.sizes.touchMin)
+            .size(size)
             .clip(CircleShape)
             .background(if (on) colors.ink else Color.Black.copy(alpha = 0.35f))
             .clickable(onClick = onClick)
@@ -586,6 +588,8 @@ private fun BottomBar(count: Int, onImport: () -> Unit, onFinish: () -> Unit) {
             stringResource(R.string.import_images),
             false,
             onImport,
+            // A bit bigger than the buttons over the preview, at the size of a FAB (A34 of 21b)
+            size = ArdoiseTheme.sizes.fab,
         )
         Spacer(Modifier.weight(1f))
         ArdoiseButton(
@@ -594,8 +598,9 @@ private fun BottomBar(count: Int, onImport: () -> Unit, onFinish: () -> Unit) {
                 else stringResource(R.string.scan_finish),
             onClick = onFinish,
             variant = ArdoiseButtonVariant.Filled,
-            // A small button, as the design (`.btn.f.s`, MA7 of 21d)
-            size = ArdoiseButtonSize.Small,
+            // A medium button, bigger than the small one of the design (`.btn.f.s`, MA7 of 21d),
+            // asked by the user (A34 of 21b)
+            size = ArdoiseButtonSize.Medium,
             icon = painterResource(R.drawable.check),
         )
     }

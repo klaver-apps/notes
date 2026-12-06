@@ -437,11 +437,11 @@ class CameraScreenTest {
     }
 
     /**
-     * MA7 of 21d (design M2 C, `.btn.f.s`): "Finish · N" is a small button, of the height of the
-     * small controls of Ardoise (`control-sm`), not 40 dp.
+     * A34 of 21b (the user: "Finish" and the gallery a bit bigger; before, MA7 of 21d: a small
+     * button, `control-sm`): "Finish · N" is a medium button of Ardoise (`control-md`, 40 dp).
      */
     @Test
-    fun finishIsASmallButton() {
+    fun finishIsAMediumButton() {
         val activity = compose { Camera() }
         val finish = nodes(activity).written(context.getString(R.string.scan_finish_count, 2))
         val text = finish.boundsInRoot
@@ -463,6 +463,19 @@ class CameraScreenTest {
         while (top > 0 && isAccent(top - 1)) top--
         var bottom = text.bottom.toInt() - 1
         while (bottom < shown.height - 1 && isAccent(bottom + 1)) bottom++
-        assertEquals("the height of Finish in dp", 32f, (bottom - top + 1) / density, 1.5f)
+        assertEquals("the height of Finish in dp", 40f, (bottom - top + 1) / density, 1.5f)
+    }
+
+    /**
+     * A34 of 21b: the import from the gallery is a round button of the size of a FAB of Ardoise (56
+     * dp, `ArdoiseSizes.fab`), not of the other round buttons over the preview (48 dp).
+     */
+    @Test
+    fun theGalleryButtonIsBig() {
+        val activity = compose { Camera() }
+        val gallery = nodes(activity).said(context.getString(R.string.import_images)).boundsInRoot
+        val density = activity.resources.displayMetrics.density
+        assertEquals("the width of the gallery button in dp", 56f, gallery.width / density, 0.5f)
+        assertEquals("the height of the gallery button in dp", 56f, gallery.height / density, 0.5f)
     }
 }
