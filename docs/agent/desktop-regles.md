@@ -63,6 +63,11 @@
   `ArdoiseProgressIndicator(linear = true)` est l'accent posé sur sa piste, comme `.ar-progress-linear` : sans l'écart ni le point
   d'arrêt de Material 3 (`gapSize = 0.dp`, `drawStopIndicator = {}`, comme Commons ; MP24 de 21d, test
   `ArdoiseProgressIndicatorTest`).
+  Infobulle (`ArdoiseTooltip`, 600 ms de survol) : à côté de l'élément, centrée sur lui, **jamais dessus** (elle prendrait ses
+  clics) : dessous par défaut, au-dessus avec `above = true`, de l'autre côté s'il manque de place dans la fenêtre
+  (`BesidePositionProvider`, P17 de 21c ; le placement près du pointeur de `TooltipArea` la remontait sur lui en bas de la
+  fenêtre). `ArdoiseToolButton(tooltip = false)` : un bouton sans bulle. Tests : `ArdoiseTooltipTest`, `hoverTooltip` des tests
+  (`editor/document/TooltipTesting.kt`, survol puis horloge avancée).
   Couleurs d'un thème fixé (ce qui est dessiné sur une page de papier, toujours claire, ou sur une photo) : `ardoisePalette(dark)`
   (jetons du thème clair ou sombre avec l'accent de l'app), jamais une valeur recopiée (badges des documents, 21d de
   `feat/document-scanning`). Boutons texte à côté d'un bouton plein, en encre (`.dbtn.t` des maquettes) : `ArdoiseInkButtons` ;

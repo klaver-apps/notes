@@ -1487,7 +1487,9 @@ private fun PageImage(
 
 /**
  * "− 100 % +" (`.zoom`): a click on the value gives the pages the whole width (the whole page in
- * the scene of the edition mode), wider than an A4 page if there is room (P15 of 21c).
+ * the scene of the edition mode), wider than an A4 page if there is room (P15 of 21c). "−" and "+"
+ * have no tooltip; those of the value and of "Page X of N" are above them (P17 of 21c, asked by the
+ * user: the tooltips kept the buttons from being clicked).
  */
 @Composable
 private fun ZoomControl(
@@ -1523,9 +1525,10 @@ private fun ZoomControl(
             onZoomOut,
             enabled = shown > DocumentViewerState.ZOOM_STEPS.first(),
             modifier = Modifier.size(ZOOM_BUTTON).testTag(DOCUMENT_ZOOM_OUT_TAG),
+            tooltip = false,
         )
         val fitLabel = stringResource(Res.string.desktop_fit_width)
-        ArdoiseTooltip(fitLabel) {
+        ArdoiseTooltip(fitLabel, above = true) {
             Text(
                 text = SystemFormats.percent(shown),
                 style = ArdoiseTheme.textStyles.caption,
@@ -1545,6 +1548,7 @@ private fun ZoomControl(
             onZoomIn,
             enabled = shown < DocumentViewerState.ZOOM_STEPS.last(),
             modifier = Modifier.size(ZOOM_BUTTON).testTag(DOCUMENT_ZOOM_IN_TAG),
+            tooltip = false,
         )
     }
 }

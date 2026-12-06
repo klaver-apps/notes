@@ -11,6 +11,8 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.data.SampleData
 import com.klaver.notes.desktop.editor.document.PAGE_NUMBER_FIELD_TAG
+import com.klaver.notes.desktop.editor.document.PAGE_NUMBER_TAG
+import com.klaver.notes.desktop.editor.document.hoverTooltip
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.WINDOW_HEIGHT
 import com.klaver.notes.desktop.main.WINDOW_WIDTH
@@ -104,7 +106,17 @@ class AttachmentsScreenshotTest {
     fun pdfViewerGoToPageDark() =
         capturePdf("Attachments_pdf_viewer_go_to_page_dark", dark = true, goToPage = true)
 
-    private fun capturePdf(name: String, dark: Boolean, goToPage: Boolean = false) =
+    /** The pointer on "Page 1 of 1": its tooltip above it (P17 of 21c). */
+    @Test
+    fun pdfViewerPageTooltipLight() =
+        capturePdf("Attachments_pdf_viewer_page_tooltip_light", dark = false, tooltip = true)
+
+    private fun capturePdf(
+        name: String,
+        dark: Boolean,
+        goToPage: Boolean = false,
+        tooltip: Boolean = false,
+    ) =
         capture(name, dark) {
             onNodeWithTag(EDITOR_FILE_TAG + "reservation.pdf").performClick()
             awaitTag(PDF_VIEWER_TAG)
@@ -117,6 +129,7 @@ class AttachmentsScreenshotTest {
                 onNodeWithText("Page 1 sur 1").performClick()
                 awaitTag(PAGE_NUMBER_FIELD_TAG)
             }
+            if (tooltip) hoverTooltip(PAGE_NUMBER_TAG, "Aller à la page (Ctrl+G)")
         }
 
     /** The recording before any click: its waveform, its date and length, its play button. */

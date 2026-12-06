@@ -2,6 +2,7 @@ package com.klaver.notes.desktop.ardoise
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.TooltipArea
+import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,10 +24,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -34,7 +38,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupPositionProvider
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.loading_progress
 import org.jetbrains.compose.resources.stringResource
@@ -309,10 +318,20 @@ fun ArdoiseIconButton(
 /**
  * Infobulle du PC (survol de la souris) : [text] en subtext, inverse-surface, radius-sm. Le design
  * system ne la décrit pas (le téléphone n'a pas de survol) : mêmes couleurs que le snackbar.
+ *
+ * Elle est posée à côté de l'élément, centrée sur lui, jamais dessus (P17 de 21c) : sous lui, ou
+ * au-dessus avec [above] ; du côté opposé s'il manque de place dans la fenêtre. Posée près du
+ * pointeur (placement par défaut de `TooltipArea`), elle était remontée sur le pointeur en bas de
+ * la fenêtre et prenait les clics de l'élément.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ArdoiseTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun ArdoiseTooltip(
+    text: String,
+    modifier: Modifier = Modifier,
+    above: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val colors = ArdoiseTheme.colors
     TooltipArea(
         tooltip = {
@@ -335,8 +354,54 @@ fun ArdoiseTooltip(text: String, modifier: Modifier = Modifier, content: @Compos
         },
         modifier = modifier,
         delayMillis = TOOLTIP_DELAY_MILLIS,
+        tooltipPlacement = if (above) AboveComponent else BelowComponent,
         content = content,
     )
+}
+
+/** Beside the component, centred on it, never over it: see [ArdoiseTooltip]. */
+@OptIn(ExperimentalFoundationApi::class)
+private class BesideComponent(private val above: Boolean) : TooltipPlacement {
+    @Composable
+    override fun positionProvider(cursorPosition: Offset): PopupPositionProvider {
+        val density = LocalDensity.current
+        val gap = with(density) { ArdoiseDimens.space1.roundToPx() }
+        return remember(gap) { BesidePositionProvider(above, gap) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class) private val AboveComponent = BesideComponent(true)
+
+@OptIn(ExperimentalFoundationApi::class) private val BelowComponent = BesideComponent(false)
+
+/**
+ * The tooltip [gap] away from the edge of the component (above it if [above]), on the other side
+ * when it does not fit in the window there, and moved sideways to stay in the window.
+ */
+internal class BesidePositionProvider(private val above: Boolean, private val gap: Int) :
+    PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val over = anchorBounds.top - gap - popupContentSize.height
+        val under = anchorBounds.bottom + gap
+        val fitsOver = over >= gap
+        val fitsUnder = under + popupContentSize.height + gap <= windowSize.height
+        val y =
+            when {
+                above && (fitsOver || !fitsUnder) -> over
+                !above && (fitsUnder || !fitsOver) -> under
+                above -> under
+                else -> over
+            }
+        val centred = anchorBounds.center.x - popupContentSize.width / 2
+        val x =
+            centred.coerceAtMost(windowSize.width - gap - popupContentSize.width).coerceAtLeast(gap)
+        return IntOffset(x, y)
+    }
 }
 
 private const val TOOLTIP_DELAY_MILLIS = 600

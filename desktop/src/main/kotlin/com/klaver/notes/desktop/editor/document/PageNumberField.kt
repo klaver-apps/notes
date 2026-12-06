@@ -77,7 +77,7 @@ internal fun PageNumberField(
     val number = shown.coerceIn(1, count)
     val label = withShortcut(stringResource(Res.string.go_to_page), shortcut("G"))
     if (!editing) {
-        ArdoiseTooltip(label) {
+        ArdoiseTooltip(label, above = true) {
             Text(
                 text = stringResource(Res.string.page_of, number, count),
                 style = style,
