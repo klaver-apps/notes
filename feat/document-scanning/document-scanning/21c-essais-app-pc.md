@@ -671,7 +671,7 @@ P15 · point 4 de `tests-manuels.md` · importante · corrigée (`fd2520fa`) (so
     Images `DocumentViewer_wide_light` (page plafonnée) et `DocumentViewer_wide_full_width_dark` (panneau à 520 dp, pleine
     largeur).
 
-P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante · ouverte (source : utilisateur, 2026-12-05) : `sync-e2e.sh appairage` échoue en Wi-Fi, `PAIRING_CLOSED`
+P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante · non reproduite (2026-12-06) (source : utilisateur, 2026-12-05) : `sync-e2e.sh appairage` échoue en Wi-Fi, `PAIRING_CLOSED`
 
 - Étapes : app PC d'essai fermée, Wi-Fi du laptop avec `powersave 2` (synchro manuelle saine juste avant, points 3 à 7 OK) ;
   `scripts/sync-e2e.sh --build appairage document-20-pages`.
@@ -682,6 +682,18 @@ P16 · point 5 de `tests-manuels.md` (06, 21 : mesure de 20 pages) · importante
   ce qui diffère en Wi-Fi (fenêtre d'appairage du PC du script pas ouverte ou fermée trop tôt, PC « laptop » déjà appairé au
   téléphone, mDNS / adresse, délai du récepteur de debug réduit sous 50 s au tour 7…). Corriger le script ou l'app (test rouge si
   c'est l'app), refaire la mesure en Wi-Fi si le réseau est sain (`ping` < 5 %), et donner les deux lignes `MESURE`.
+
+- **Non reproduite** (2026-12-06) : l'utilisateur a relancé la même commande, Wi-Fi avec `powersave 2` : 7 vérifications sur 7
+  `ok` ; appairage et canal à jour en 73 s ; document de 20 pages du téléphone entier sur le PC en 43 s, **MESURE
+  téléphone → PC : 68,0 s création comprise** ; du PC entier sur le téléphone en 36 s, **MESURE PC → téléphone : 36,6 s** ; empreintes
+  identiques. Cause du `PAIRING_CLOSED` de la veille non cherchée (Wi-Fi alors instable) ; à revoir si elle revient.
+
+P17 · point 3 de `tests-manuels.md` (P15) · mineure · ouverte (source : utilisateur, 2026-12-06, demande) : bulles du zoom qui gênent le clic
+
+- Mot pour mot : « enlève les puces d'info au survol des boutons zoom car sinon ça empêche de cliquer sur les boutons ; laisse ces
+  puces sur le "Go to page" et "Fit to width" mais assure-toi qu'elles soient au-dessus du bouton sans le bloquer ».
+- Attendu : pas de bulle sur « − » et « + » du zoom ; bulles de « Page X of N » (« Go to page (Ctrl+G) ») et de la valeur du zoom
+  (« Fit to width ») placées au-dessus de leur bouton, sans le couvrir ni prendre ses clics.
 
 ## Tours
 
