@@ -716,8 +716,9 @@ export JAVA_HOME=~/android-studio/jbr
    aussitôt, une salve de lignes `ConsumerBase` à l'ouverture, A24 de 21b, `CameraPreviewTest`). Les trois lignes
    « ConsumerBase … abandonLocked: ConsumerBase is abandoned! » (`ImageReader-640x480f23…`, `…f1…`,
    `ImageReader-4080x3072f21…`) restent à chaque **fermeture**, et seulement là (celles de l'analyse parfois un instant
-   plus tard, sur un autre fil) : elles viennent d'Android 17 (`BufferItemConsumer::abandon` de libgui rappelle
-   `abandonLocked` sur un `ImageReader` déjà fermé par CameraX), pas de l'app. Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
+   plus tard, sur un autre fil) : elles viennent d'Android 17 (`ImageReader.close()` seul les écrit, une ligne par lecteur : mesuré
+   avec trois `ImageReader` nus, sans CameraX ; A33 de 21b), pas de l'app. Journal de tout le cycle de la caméra, debug seulement :
+   `CameraLog` (tag `NotesCamera`) ; référence minimale lancée par adb : `CameraReferenceActivity` (`src/debug`). Toucher l'aperçu fait la mise au point. L'aperçu est entier, jamais rogné ni étiré (il montre la
    photo qui sera prise) ; en portrait il est posé sur la bande des pages, et fermer, le titre, la torche, « Page détectée »
    et le déclencheur sont **par-dessus** lui, comme la maquette M2 C (A19 de 21b) ; la place qui reste sur un écran plus haut
    que l'aperçu est en haut, en noir. La bande et « Terminer · N » restent dessous, sur le fond sombre. Couleurs de la

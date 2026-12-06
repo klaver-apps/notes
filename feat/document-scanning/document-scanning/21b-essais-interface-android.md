@@ -553,11 +553,93 @@ vérifiée, pas un défaut (raison), question -->
 - Mot pour mot : « il faut mettre le bouton copy dans le panneau replié car ça fait trop voyant ».
 - Attendu : « Copy » n'est visible que quand le texte reconnu est déplié (dans le panneau, pas à côté de son titre replié).
 
-**A33 · point 2 de `tests-manuels.md` (A22, A24) · importante pour l'utilisateur · ouverte (source : utilisateur, 2026-12-06, 4e signalement) : lignes `E ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à chaque fermeture de la caméra**
+**A33 · point 2 de `tests-manuels.md` (A22, A24) · importante pour l'utilisateur · ouverte, mesurée au tour d'essai 6 (source : utilisateur, 2026-12-06, 4e signalement) : lignes `E ConsumerBase … abandonLocked: ConsumerBase is abandoned!` à chaque fermeture de la caméra**
 - Mot pour mot : « quand je ferme la caméra sans avoir pris de photos j'ai toujours ces logs ; c'est la 4e fois que j'ai ce problème et ce n'est pas résolu, ajoute beaucoup de logs et lance un sous-agent sonnet high pour essayer de trigger ces bugs pour les corriger avec opus ».
 - Relevé (09:40:04 et 09:40:10, deux fermetures) : à chaque fois les trois `ImageReader` de CameraX (`4080x3072f21m4`, `640x480f1m4`, `640x480f23m4`), une partie sur le fil principal, une partie sur un autre fil.
 - Ce qu'on sait (A22, A24) : la double liaison et les `BufferQueueProducer` sont corrigés ; la ligne `ConsumerBase` viendrait de libgui d'Android 17 (`abandon()` appelle `abandonLocked()` deux fois), `system_server` en écrit aussi pour ses propres `ImageReader`. **L'utilisateur ne considère pas cela comme réglé** : il faut soit faire disparaître ces lignes du processus de Notes, soit prouver de façon irréfutable qu'aucune app CameraX ne peut les éviter (app minimale de référence, appareil photo du système, autre ordre de fermeture : `unbindAll` avant ou après la surface, `ImageAnalysis.clearAnalyzer`, fermeture des use cases un à un, `ProcessCameraProvider.shutdownAsync`, garder le fournisseur vivant, `ImageCapture` seulement, sans `ImageAnalysis`, etc.).
 - Démarche demandée : 1) tour d'essai `sonnet` / `high` : ajouter beaucoup de journaux de debug (tag dédié, debug seulement) sur tout le cycle de la caméra, déclencher les lignes dans tous les cas (fermer sans photo, avec photos, « Finish », croix, Retour, Accueil, écran éteint, rotation), et essayer les variantes ci-dessus pour trouver celles qui suppriment les lignes ; 2) tour de correction `opus` / `high` : corriger d'après ses mesures, test qui échoue d'abord.
+
+- **Mesures (tour d'essai 6, 2026-12-06, Pixel 7, Android 17, CameraX 1.6.2, `main` + journal `NotesCamera`)** : journal de tout le cycle de la caméra
+  (`CameraLog`, tag `NotesCamera`, debug seulement, `c96f49f8`) ; référence minimale `CameraReferenceActivity` (`src/debug`, `b2020b2a`, lancée par
+  `adb shell am start -n com.klaver.notes/.debug.CameraReferenceActivity --es mode camerax|reader --es use preview,analysis,capture --es close
+  finish|unbindAll|unbind-each|shutdown|clear-analyzer|own-owner --ez photo true`, voir sa documentation) ; les variantes essayées dans l'app sont dans le commit
+  **`3c370169`** (`git show 3c370169`, annulé ensuite : `main` n'en garde aucune), lues dans `files/camera-variant`. Commande de lecture :
+  `adb -s $PIXEL7_SERIAL logcat -v threadtime --pid=$(adb -s $PIXEL7_SERIAL shell pidof com.klaver.notes) NotesCamera:V ConsumerBase:E CXCP:V DeferrableSurface:V '*:S'`
+  (CameraX écrit lui-même en debug, tags `CXCP` et `DeferrableSurface`, sans rien changer).
+  - **Preuve que les lignes ne dépendent pas de l'app** : un `ImageReader.newInstance(…).close()` **nu** (aucun CameraX, aucune caméra, aucune
+    surface), trois lecteurs de tailles CameraX, écrit **une ligne `E ConsumerBase: [ImageReader-WxHfFmM-pid-n] abandonLocked: ConsumerBase is
+    abandoned!` par lecteur, dans `close()` même** (entre les journaux « close() begin » et « close() end »), sur le fil qui appelle `close()` (principal, ou un
+    autre fil), quelle que soit la taille (64×64, `maxImages` 1) ou le format ; un lecteur jamais fermé, rendu au ramasse-miettes puis finalisé, l'écrit aussi
+    (fil du finaliseur). **Aucun ordre ni aucune API de CameraX n'y change rien, parce que c'est `ImageReader.close()` qui l'écrit.** Mêmes lignes dans une autre app
+    CameraX du téléphone (GrapheneOS Camera, `app.grapheneos.camera` v94 : `[ImageReader-4080x3072f21m4-…] abandonLocked` à son ouverture puis à sa fermeture,
+    plus ses `BufferQueueProducer`) et dans `system_server` pour ses propres lecteurs (déjà vu en A24). L'appareil photo de Google n'est pas installé
+    (seulement ses services) : pas essayé.
+  - **Pourquoi trois lignes, et sur quels fils** : CameraX 1.6.2 ouvre trois `ImageReader` : la photo (`4080x3072f21m4`, JPEG, `ImageCapture`) et deux pour
+    l'analyse (`640x480f23m4` YUV et `640x480f1m4` RGBA ; avec l'analyse en YUV : deux `f23m4`, toujours deux). L'aperçu (`TextureView`) n'en ouvre aucun
+    (aperçu seul : 0 ligne). Le lecteur de la photo est fermé par le `unbindAll()` sur le **fil principal**. Ceux de l'analyse sont fermés par
+    `SafeCloseImageReaderProxy.safeClose()` (classe de `camera-core`) : **à la libération de la dernière image encore en cours d'analyse** ; si l'analyse est
+    au repos au moment de la fermeture, c'est tout de suite sur le fil principal (les trois lignes à la même milliseconde), sinon sur le **fil de l'analyseur**
+    (`pool-N-thread-1`), 13 à 390 ms plus tard, le temps que l'image en cours (≈ 90 ms) finisse : ce sont les « lignes sur un autre fil » de l'utilisateur.
+  - **Aucune ligne à l'ouverture** (une seule liaison, A24), **aucune quand l'éditeur s'arrête** (Accueil, écran éteint : `ON_STOP`, CameraX ferme la caméra
+    mais garde ses use cases et leurs lecteurs ; ils se rouvrent à `ON_START`), **trois à chaque fermeture réelle de la caméra, donc aussi à chaque recréation
+    de l'éditeur** (rotation : trois lignes par rotation).
+  - **Cas dans l'app (sans variante, un processus neuf par cas ; toutes les lignes sont `E ConsumerBase` du processus de Notes)** :
+
+    | Cas | Lignes | Lecteurs et fils |
+    | --- | --- | --- |
+    | « New document » › Scan › × (sans photo) | 3 | `f23`, `f1`, `f21`, tous sur le fil principal, même milliseconde |
+    | idem, touche Retour | 3 | `f21` principal ; `f1`, `f23` fil de l'analyse, +13 ms |
+    | idem, une photo puis × | 3 | `f21` principal ; `f1`, `f23` fil de l'analyse, +230 ms |
+    | idem, une photo puis Retour | 3 | `f21` principal ; `f1`, `f23` fil de l'analyse, +390 ms |
+    | « New document », 2 photos, « Finish · 2 » | 3 | tous principal, même milliseconde |
+    | « Add pages » › Scan › × (sans photo) | 3 | `f21` principal ; `f1`, `f23` fil de l'analyse, +100 ms |
+    | « Add pages », 2 photos, « Finish · 2 » | 3 | tous principal |
+    | « Add pages » › Accueil › retour à l'app › × | 0 à l'Accueil et au retour, 3 au × | `f21` principal ; `f1`, `f23` fil de l'analyse, +22 ms |
+    | écran éteint (caméra ouverte), rallumé, déverrouillé, × | 0 à l'extinction, 3 au × | tous principal |
+    | rotation du téléphone ×2 (caméra ouverte) puis × | 3 par session fermée (9 en tout) | tous principal |
+
+  - **Variantes dans l'app** (« New document » › Scan › une photo › ×, dans cet ordre ; `3c370169`) :
+
+    | Variante | Lignes | Remarque |
+    | --- | --- | --- |
+    | aucune (référence) | 3 | `f21` principal, `f1` et `f23` fil de l'analyse |
+    | `clearAnalyzer()` avant `unbindAll()` | 3 | idem |
+    | `unbindAll()` **avant** que la vue de la caméra soit cachée (avant la perte de la surface) | 3 | idem |
+    | `unbind` des use cases un à un (analyse, photo, aperçu) | 3 | idem |
+    | `ProcessCameraProvider.shutdownAsync()` après `unbindAll()` | 3 | idem |
+    | autre `LifecycleOwner` (le nôtre, détruit à la main) à la place de l'activité | 3 | idem |
+    | `System.gc()` + `runFinalization()` après `unbindAll()` | 3 | les trois sur le fil principal |
+    | analyse en YUV (sans la conversion RGBA) | 3 | deux `f23m4` et `f21m4` |
+    | `unbindAll()` retardé de 1,5 s | **1** | **fuite** : l'exécuteur de l'analyse est déjà arrêté, les deux lecteurs de l'analyse ne sont jamais fermés (`E ImageAnalysisAnalyzer: IllegalStateException: maxImages (4) has already been acquired`) |
+    | attendre la fin de l'analyseur (`shutdown` + `awaitTermination`) avant `unbindAll()` | 2 | un lecteur de l'analyse (`f1m4`) jamais fermé : fuite probable ; ne pas retenir |
+    | **sans `ImageAnalysis`** | **1** (la photo) | plus d'analyse en direct : voir « aperçu » ci-dessous |
+    | analyse prise sur l'aperçu (`PreviewView.bitmap`, plein cadre 1080×1440) | **1** | `getBitmap` 75 ms **sur le fil principal** à chaque image : inutilisable |
+    | idem avec `TextureView.getBitmap(480, 640)` (la `TextureView` de l'aperçu, trouvée dans la `PreviewView`) | **1** | 3 ms sur le fil principal ; l'analyse mesurée 450 à 520 ms par image (contre ≈ 90 ms avec l'`ImageProxy`, cause non cherchée) ; image toujours droite (rotation 0) |
+    | **caméra « persistante »** : les use cases restent liés à un `LifecycleOwner` à nous, mis à `CREATED` quand la caméra se ferme ou que l'éditeur s'arrête, à `RESUMED` à l'ouverture (seule la surface de l'aperçu est changée) | **0** | voir ci-dessous |
+    | **filtre natif des logs** (`__android_log_set_logger`, `feat/…/21b-a33/logfilter.c` dans `3c370169`, `.so` chargée depuis `files/`) | **0** | cache toute la ligne de tag `ConsumerBase` du processus, les autres logs passent |
+
+  - **La caméra persistante en détail** (`PersistentCamera` dans `CameraVariant.kt` de `3c370169`) : à la première ouverture, liaison normale (analyse, aperçu, photo) mais à un
+    `LifecycleOwner` à nous (`LifecycleRegistry`) ; à la fermeture : owner à `CREATED` (le matériel est lâché : `dumpsys media.camera` montre « Active Camera Clients: [] »
+    et `DISCONNECT device 0` aussitôt), l'analyseur débranché (un indirecteur : l'analyseur de CameraX appelle `PersistentCamera.onAnalyze`, `null` entre deux ouvertures,
+    l'exécuteur de l'analyse est gardé), `preview.surfaceProvider = null` ; à la réouverture : `preview.surfaceProvider = nouvelle vue`, owner à `RESUMED`, rien d'autre (la
+    réouverture mesurée : 290 ms jusqu'à `OPEN`, contre 470 à 600 ms avec une liaison neuve) ; l'owner suit l'éditeur (`ON_STOP` → `CREATED`, `ON_START` → `RESUMED` si la caméra est ouverte :
+    sans cela le matériel resterait pris quand l'app passe à l'arrière-plan). Mesuré : **0 ligne** à l'ouverture, à la fermeture, à la réouverture, à l'Accueil et au retour,
+    à deux rotations, à une photo puis fermeture ; la photo et l'analyse marchent après réouverture (`takePicture: success`, images analysées qui continuent) ; mémoire native
+    après trois ouvertures et fermetures : tas natif alloué 59,6 Mo contre 58,9 Mo (une mesure). Les lignes ne viendraient qu'à la destruction du processus (jamais écrites).
+    À régler dans une vraie version : la torche (`followCameraState` s'abonne à chaque liaison, il faut un seul observateur qui lit le contrôleur courant), le
+    rappel `Camera2Interop` de la distance de mise au point (il écrit dans le contrôleur de la première liaison), `captureController.camera/imageCapture` à remettre à chaque
+    ouverture, l'analyseur et l'exécuteur à ne jamais garder d'activité, `ProcessCameraProvider` redémarré par le système, et une règle pour la fin de vie (jamais de
+    `unbindAll` : c'est lui qui écrit les lignes).
+  - **Conclusion** : les trois lignes sont écrites par `ImageReader.close()` d'Android 17 (preuve : un lecteur nu, aucune app CameraX n'y échappe) ; **aucune variante de
+    fermeture, d'ordre ni d'API de CameraX ne les supprime** (tout ce qui fait baisser le nombre sans changer l'architecture est une fuite de lecteurs : `unbindAll` retardé,
+    attente de l'analyseur). Trois façons de ne plus les voir, par coût croissant de risque : (1) **ne jamais fermer les lecteurs pendant la vie du processus** (caméra
+    persistante : 0 ligne, mesurée, coût = une refonte de `CameraXScanCamera` et de `CameraCaptureController`, voir ci-dessus) ; (2) moins de lecteurs (sans `ImageAnalysis` : 1 ligne, mais
+    l'analyse en direct se fait alors sur l'aperçu, 3 ms sur le fil principal par image et un modèle plus lent, et il reste la ligne de la photo) ; (3) filtrer la ligne (filtre natif :
+    0 ligne, mais il faut du code natif et CMake dans un projet qui n'en a pas, et il cache aussi toute vraie erreur du tag `ConsumerBase`) ; côté lecteur du journal,
+    `adb logcat ConsumerBase:S` ou `adb shell setprop log.tag.ConsumerBase S` (mesuré : 0 ligne, propriété de l'appareil, à remettre à vide).
+  - **Pour l'agent `opus`** : la piste à suivre pour faire disparaître les lignes est (1), avec un test sur le Pixel 7 qui compte les
+    lignes `ConsumerBase` du processus (`Runtime.exec("logcat -d --pid=…")`) après ouverture, fermeture, réouverture, fermeture : rouge (6 lignes) avant, 0 après.
+    Ne jamais retenir une variante qui baisse le compte en laissant un `ImageReader` ouvert dans un exécuteur arrêté.
 
 ## Tours
 
@@ -646,6 +728,12 @@ vérifiée, pas un défaut (raison), question -->
   par `am instrument` ; documents, note et fichiers d'essai du tour supprimés, téléphone laissé sur l'accueil (thème
   sombre, réseau, animations inchangés). Points 1 et 2 de `tests-manuels.md` inchangés (toujours vrais). Dernier
   commit de code : `3e2fac60`.
+
+- **Tour d'essai 6** (A33 seulement), 2026-12-06 (`sonnet` / `high`), sur `f4fddb52` : journal `NotesCamera` sur tout le cycle de la caméra (`c96f49f8`), activité de
+  référence `CameraReferenceActivity` (`b2020b2a`), mesures sur le Pixel 7 (cas, variantes, référence minimale, app CameraX tierce : tableaux dans A33), variantes dans `3c370169`
+  (annulé). Résultat : les trois lignes sont celles de `ImageReader.close()` d'Android 17 (un lecteur nu les écrit), aucune variante de fermeture ne les supprime sans fuite ;
+  une caméra « persistante » (use cases gardés liés à un owner à nous, mis en pause à la fermeture) les supprime (0 ligne mesurée). Aucun défaut nouveau. Documents d'essai du
+  tour supprimés, téléphone remis en état (rotation automatique, propriété `log.tag.ConsumerBase` vide, code de l'écran déverrouillé par l'utilisateur en cours de tour).
 
 ## Notes du sous-agent
 
