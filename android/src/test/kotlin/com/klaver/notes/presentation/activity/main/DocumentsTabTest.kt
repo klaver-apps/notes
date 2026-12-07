@@ -713,4 +713,47 @@ class DocumentsTabTest {
             }
         }
     }
+
+    /**
+     * A3 of 21e (Q8, MA23, design M1 `.cnt`: black at 64 %): the badge of the number of pages of a
+     * card is dark in the light theme too, as on the PC (MP4), readable on a white page. It was the
+     * light scrim of the badges of the images (32 %).
+     */
+    @Test
+    fun `the badge of the number of pages of a card is dark in the light theme`() {
+        sample()
+        runBlocking(Dispatchers.IO) { preferences.notesView.save(NotesView.GRID) }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.segment(R.id.OverviewTabDocuments).performClick()
+            }
+            settle(scenario) { it.pagesShown(4) && "EDF" in it.shownTexts().joinToString() }
+            scenario.onActivity { activity ->
+                val badge =
+                    descendants(activity.window.decorView).filterIsInstance<TextView>().first {
+                        it.id == R.id.PagesCount && it.isShown
+                    }
+                // Drawn alone, on nothing: what it lays over the page
+                val drawn =
+                    Bitmap.createBitmap(badge.width, badge.height, Bitmap.Config.ARGB_8888).also {
+                        badge.draw(Canvas(it))
+                    }
+                val pixel =
+                    drawn.getPixel(
+                        (2 * activity.resources.displayMetrics.density).toInt(),
+                        badge.height / 2,
+                    )
+                assertEquals(
+                    "the badge #%08x".format(pixel),
+                    0x000000,
+                    pixel and 0xffffff,
+                )
+                assertTrue(
+                    "the badge is light: #%08x".format(pixel),
+                    android.graphics.Color.alpha(pixel) >= (255 * 0.6f).toInt(),
+                )
+            }
+        }
+    }
 }

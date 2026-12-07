@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -117,6 +118,11 @@ class CameraScreenTest {
         analysis: LiveAnalysisState = LiveAnalysisState(),
         pages: List<TakenPage> = listOf(page("one"), page("two")),
         bandImage: ImageBitmap? = null,
+        onFinish: () -> Unit = {},
+        onCapture: () -> Unit = {},
+        processedPage: TakenPage? = null,
+        processedImage: ImageBitmap? = null,
+        onProcessedPageShown: (TakenPage) -> Unit = {},
     ) {
         accent = ArdoiseTheme.colors.accent
         ink = ArdoiseTheme.colors.ink
@@ -132,13 +138,16 @@ class CameraScreenTest {
             preview = { Box(it.testTag("preview").background(Color(0xFFE9E6DF))) },
             onClose = {},
             onTorch = {},
-            onCapture = {},
+            onCapture = onCapture,
             onFocus = {},
             onImport = {},
-            onFinish = {},
+            onFinish = onFinish,
             onAllow = {},
             onOpenSettings = {},
             bandImage = { bandImage },
+            processedPage = processedPage,
+            onProcessedPageShown = onProcessedPageShown,
+            processedImage = { processedImage },
         )
     }
 
@@ -477,5 +486,75 @@ class CameraScreenTest {
         val density = activity.resources.displayMetrics.density
         assertEquals("the width of the gallery button in dp", 56f, gallery.width / density, 0.5f)
         assertEquals("the height of the gallery button in dp", 56f, gallery.height / density, 0.5f)
+    }
+
+    /** The node that can be clicked holding the text [text] (a button and its words). */
+    private fun List<SemanticsNode>.button(text: String) = first { node ->
+        node.config.contains(SemanticsActions.OnClick) &&
+            node.all().any { child ->
+                child.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+            }
+    }
+
+    /**
+     * A5 of 21e (10.3, choice of the user): "Finish" is greyed while no page is taken (it closed
+     * the camera); close stays to leave it.
+     */
+    @Test
+    fun finishIsGreyedWithoutAPage() {
+        var finished = 0
+        val activity = compose { Camera(pages = emptyList(), onFinish = { finished++ }) }
+        val nodes = nodes(activity)
+        val finish = nodes.button(context.getString(R.string.scan_finish))
+        assertTrue(
+            "Finish can be pressed without a page",
+            finish.config.contains(SemanticsProperties.Disabled),
+        )
+        val close = nodes.said(context.getString(R.string.close_camera))
+        assertFalse("close is greyed", close.config.contains(SemanticsProperties.Disabled))
+        // With a page, "Finish · 1" can be pressed
+        val withAPage = compose { Camera(pages = listOf(page("one")), onFinish = { finished++ }) }
+        val finishOne = nodes(withAPage).button(context.getString(R.string.scan_finish_count, 1))
+        assertFalse(finishOne.config.contains(SemanticsProperties.Disabled))
+    }
+
+    /**
+     * A4 of 21e (10.2, the user: "a short big thumbnail"): the page just processed is shown big
+     * over the preview about a second, then goes; the shutter takes the next photo meanwhile.
+     */
+    @Test
+    fun aPageProcessedIsShownBigAboutASecondWhileTheShutterStaysReady() {
+        var photos = 0
+        var shown = 0
+        val sheet =
+            Bitmap.createBitmap(210, 297, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(android.graphics.Color.WHITE)
+            }
+        val activity = compose {
+            Camera(
+                onCapture = { photos++ },
+                processedPage = page("one"),
+                processedImage = sheet.asImageBitmap(),
+                onProcessedPageShown = { shown++ },
+            )
+        }
+        val nodes = nodes(activity)
+        val preview = nodes.tagged("preview").single().boundsInRoot
+        val big = nodes.tagged(PROCESSED_PAGE_TAG).single().boundsInRoot
+        assertTrue(
+            "the page is big, over the preview: $big, preview $preview",
+            big.height > preview.height / 2 &&
+                big.top >= preview.top &&
+                big.bottom <= preview.bottom,
+        )
+        // The shutter is there and takes a photo
+        val shutter = nodes.said(context.getString(R.string.take_photo))
+        assertFalse(shutter.config.contains(SemanticsProperties.Disabled))
+        shutter.config[SemanticsActions.OnClick].action!!.invoke()
+        assertEquals(1, photos)
+        pass(600)
+        assertEquals("gone too soon", 0, shown)
+        pass(1200)
+        assertEquals("still shown after 1.8 s", 1, shown)
     }
 }

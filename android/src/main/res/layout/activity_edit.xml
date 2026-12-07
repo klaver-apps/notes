@@ -176,6 +176,7 @@
                             />
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
+                    <!-- Title in bold, for the three types (design `.edt`, weight 700; A1 of 21e) -->
                     <com.klaver.notes.presentation.view.misc.StylableEditTextWithHistory
                         android:id="@+id/EnterTitle"
                         android:layout_width="match_parent"
@@ -188,7 +189,8 @@
                         android:paddingTop="@dimen/ardoise_space_3"
                         android:paddingEnd="@dimen/ardoise_space_6"
                         android:paddingBottom="@dimen/ardoise_space_1"
-                        android:textAppearance="@style/TextAppearance.Ardoise.Title" />
+                        android:textAppearance="@style/TextAppearance.Ardoise.Title"
+                        android:textFontWeight="@integer/ardoise_weight_bold" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:layout_width="match_parent"

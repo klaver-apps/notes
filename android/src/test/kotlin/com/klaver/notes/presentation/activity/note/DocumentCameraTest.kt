@@ -93,6 +93,9 @@ class DocumentCameraTest {
     companion object {
         private const val FOLDER = "DocumentCameraTest"
 
+        /** The test tag of the page processed shown big over the preview. */
+        private const val PROCESSED_PAGE = "processed-page"
+
         @JvmStatic
         @BeforeClass
         fun beforeClass() {
@@ -265,6 +268,16 @@ class DocumentCameraTest {
                 }
                 .toList()
 
+    /** The test tags of the Compose views on screen of the editor. */
+    private val EditDocumentActivity.tagsShown: List<String>
+        get() =
+            descendants(window.decorView)
+                .filter { it.isShown }
+                .filterIsInstance<ViewRootForTest>()
+                .flatMap { it.semanticsOwner.unmergedRootSemanticsNode.all() }
+                .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.TestTag) }
+                .toList()
+
     private val EditDocumentActivity.cameraShown: Boolean
         get() = cameraModel.isOpen.value
 
@@ -378,6 +391,40 @@ class DocumentCameraTest {
             ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS)
             onView(isRoot()).captureRoboImage("$FOLDER/00_camera.png")
             gate.complete(Unit)
+        }
+        runBlocking { scanner.awaitProcessed() }
+    }
+
+    /**
+     * A4 of 21e (10.2, the user: "a short big thumbnail"): once a photo is processed, the page
+     * (cropped, straightened) is shown big over the preview about a second, then goes into the
+     * band. The shutter takes the next photo meanwhile.
+     */
+    @Test
+    fun aPageProcessedIsShownBigAMomentWhileTheShutterStaysReady() {
+        gate = CompletableDeferred()
+        open(document()) { scenario ->
+            scenario.onActivity { it.addPages(DocumentSource.SCAN) }
+            idle()
+            scenario.onActivity { it.shoot() }
+            until(scenario) { it.noteModel.shownPages.value.size == 1 }
+            // Not while it is processed
+            scenario.onActivity { assertThat(it.tagsShown).doesNotContain(PROCESSED_PAGE) }
+            gate.complete(Unit)
+            until(scenario) { PROCESSED_PAGE in it.tagsShown }
+            // The next photo at once, while the page is shown
+            scenario.onActivity { activity ->
+                assertThat(activity.cameraModel.captureState.value).isEqualTo(CaptureState.Idle)
+                activity.shoot()
+            }
+            until(scenario) { it.cameraModel.taken.value.size == 2 }
+            // Then it goes (into the band), the camera stays
+            until(scenario) { PROCESSED_PAGE !in it.tagsShown }
+            scenario.onActivity { activity ->
+                assertThat(activity.cameraShown).isTrue()
+                activity.finishScan(activity.cameraModel.taken.value)
+            }
+            idle()
         }
         runBlocking { scanner.awaitProcessed() }
     }

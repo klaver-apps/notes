@@ -189,4 +189,35 @@ class CameraModelTest {
         assertThat(model.taken.value).isEmpty()
         runBlocking { scanner.awaitProcessed() }
     }
+
+    /**
+     * A4 of 21e (10.2): each page processed since the camera opened is shown big once, the last one
+     * when several end together; it goes when shown, or with the camera.
+     */
+    @Test
+    fun eachPageProcessedIsShownOnce() {
+        model.open()
+        assertThat(model.shownProcessed.value).isNull()
+
+        model.onPagesProcessed(listOf("one"))
+        assertThat(model.shownProcessed.value).isEqualTo("one")
+        model.afterProcessedShown("one")
+        assertThat(model.shownProcessed.value).isNull()
+        // Shown once
+        model.onPagesProcessed(listOf("one"))
+        assertThat(model.shownProcessed.value).isNull()
+
+        // Two ended together: the last one; the end of another one does not hide it
+        model.onPagesProcessed(listOf("one", "two", "three"))
+        assertThat(model.shownProcessed.value).isEqualTo("three")
+        model.afterProcessedShown("two")
+        assertThat(model.shownProcessed.value).isEqualTo("three")
+
+        // Gone with the camera; a new opening shows its own pages
+        model.close()
+        assertThat(model.shownProcessed.value).isNull()
+        model.open()
+        model.onPagesProcessed(listOf("one"))
+        assertThat(model.shownProcessed.value).isEqualTo("one")
+    }
 }

@@ -49,6 +49,7 @@ import com.klaver.notes.presentation.setupReminderMeta
 import com.klaver.notes.presentation.view.misc.ItemListener
 import com.klaver.notes.presentation.view.misc.highlightableview.HighlightableTextView
 import com.klaver.notes.presentation.view.misc.highlightableview.SEARCH_SNIPPET_ITEM_LINES
+import com.klaver.notes.presentation.view.note.document.pageCountBadgeColor
 import com.klaver.notes.presentation.view.note.document.pdfBadgeColors
 import com.klaver.notes.presentation.view.note.listitem.init
 import com.klaver.notes.presentation.viewmodel.preference.DateFormat
@@ -93,6 +94,8 @@ class BaseNoteVH(
 
     /** The colours of the badge "PDF", the same in both themes ([pdfBadgeColors]). */
     private val pdfBadge by lazy { binding.root.context.pdfBadgeColors() }
+
+    private val pageCountBadge by lazy { binding.root.context.pageCountBadgeColor() }
 
     /** The id of the note shown. */
     private var boundId = 0L
@@ -520,11 +523,12 @@ class BaseNoteVH(
             binding.Message.backgroundTintList = null
             // The place of the page of a document keeps its own color
             binding.ImageView.backgroundTintList = null
-            // The badges of a document too, the one of the PDF in the colors of danger
+            // The badges of a document too: the number of pages on the dark scrim in both
+            // themes (A3 of 21e), the one of the PDF in the colors of danger
             binding.PagesCount.apply {
                 setTextColor(android.graphics.Color.WHITE)
                 setCompoundDrawableTint(android.graphics.Color.WHITE)
-                backgroundTintList = null
+                backgroundTintList = ColorStateList.valueOf(pageCountBadge)
             }
             binding.PdfBadge.paintPdfBadge(pdfBadge)
         }

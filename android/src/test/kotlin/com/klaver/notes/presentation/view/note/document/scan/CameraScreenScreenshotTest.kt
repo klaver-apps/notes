@@ -178,10 +178,11 @@ class CameraScreenScreenshotTest {
     private fun lerp(a: Offset, b: Offset, t: Float) =
         Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
 
-    /** A page of paper, small, for the band. */
-    private fun paper(lines: Int): ImageBitmap {
-        val bitmap = Bitmap.createBitmap(84, 119, Bitmap.Config.ARGB_8888)
+    /** A page of paper, small for the band, [scale] times bigger shown alone. */
+    private fun paper(lines: Int, scale: Int = 1): ImageBitmap {
+        val bitmap = Bitmap.createBitmap(84 * scale, 119 * scale, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply {
+            scale(scale.toFloat(), scale.toFloat())
             drawColor(android.graphics.Color.rgb(250, 249, 245))
             val paint = Paint().apply { color = android.graphics.Color.rgb(70, 70, 78) }
             drawRect(8f, 10f, 52f, 15f, paint)
@@ -212,10 +213,12 @@ class CameraScreenScreenshotTest {
         torch: Boolean = false,
         pages: List<TakenPage> =
             listOf(taken("one"), taken("two"), taken("three", processing = true)),
+        processedPage: TakenPage? = null,
     ) {
         val images =
             pages.mapIndexed { index, page -> page.page.id to paper(10 + index * 3) }.toMap()
         val frameShown = access == CameraAccessUi.GRANTED && analysis.stableQuad != null
+        val big = paper(18, scale = 6)
         val options = RoborazziComposeOptions {
             addOption(
                 object : RoborazziComposeCaptureOption {
@@ -254,6 +257,8 @@ class CameraScreenScreenshotTest {
                     onAllow = {},
                     onOpenSettings = {},
                     bandImage = { images[it.page.id] },
+                    processedPage = processedPage,
+                    processedImage = { big },
                 )
             }
         }
@@ -291,4 +296,22 @@ class CameraScreenScreenshotTest {
     @Config(qualifiers = "+night")
     fun refusedForGoodDark() =
         capture("07_refused_for_good_dark", access = CameraAccessUi.REFUSED_FOR_GOOD)
+
+    /**
+     * A4 of 21e (10.2): the page just processed, big over the preview a moment, before it goes into
+     * the band (the last one of the band).
+     */
+    private fun processedPage(name: String) =
+        capture(
+            name,
+            analysis = LiveAnalysisState(ANALYSIS_SIZE, null),
+            pages = listOf(taken("one"), taken("two")),
+            processedPage = taken("two"),
+        )
+
+    @Test fun processedPageLight() = processedPage("08_processed_page_light")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun processedPageDark() = processedPage("09_processed_page_dark")
 }

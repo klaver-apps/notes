@@ -41,6 +41,7 @@ import com.klaver.commons.helpers.ArdoiseColor
 import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.BuildConfig
 import com.klaver.notes.R
+import com.klaver.notes.data.EditorNewNotes
 import com.klaver.notes.data.model.BaseNote
 import com.klaver.notes.data.model.ConverterErrorReporter
 import com.klaver.notes.data.model.Folder
@@ -294,6 +295,14 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         if (::navController.isInitialized && !isInHiddenNotes()) HiddenNotes.lock()
     }
 
+    /**
+     * The padlock of the hidden notes: locked at once, back to the screen they were opened from.
+     */
+    private fun lockHiddenNotes() {
+        HiddenNotes.lock()
+        leaveHiddenNotes()
+    }
+
     /** Opens the hidden notes, once unlocked with the screen lock of the phone. */
     private fun openHiddenNotes() {
         HiddenNotes.unlock(
@@ -341,6 +350,9 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
     private fun checkForMigrations(savedInstanceState: Bundle?) {
         // Run migrations first (blocking dialog), then proceed with initial navigation
         val proceed: () -> Unit = {
+            // The new notes left empty by editors killed with the app: deleted at its next start
+            // (A6 of 21e), once in the process, the database migrated
+            EditorNewNotes.deleteEmptyLeft(application)
             mainActivityViewModel.startObserving()
             val fragmentIdToLoad = intent.getIntExtra(EXTRA_FRAGMENT_TO_OPEN, -1)
             if (fragmentIdToLoad != -1) {
@@ -1415,6 +1427,14 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 .add(Menu.NONE, ACTION_SEARCH, Menu.NONE, CommonsR.string.search)
                 .setIcon(R.drawable.search)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            // The hidden notes: a padlock after the search locks them at once (design M11 1, A2
+            // of 21e)
+            if (currentDestinationId in HIDDEN_DESTINATIONS) {
+                menu
+                    .add(Menu.NONE, ACTION_LOCK_HIDDEN, Menu.NONE, R.string.lock_hidden_notes)
+                    .setIcon(R.drawable.lock)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            }
         }
 
         return true
@@ -1449,6 +1469,10 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
                 openHiddenNotes()
                 true
             }
+            ACTION_LOCK_HIDDEN -> {
+                lockHiddenNotes()
+                true
+            }
             ACTION_SEARCH -> {
                 val currentFragment =
                     supportFragmentManager
@@ -1476,6 +1500,7 @@ class MainActivity : LockedActivity<ActivityMainBinding>(), LabelsBottomSheet.Ho
         private const val ACTION_OPEN_SETTINGS = 1005
         private const val ACTION_OPEN_ARCHIVED = 1006
         private const val ACTION_OPEN_HIDDEN = 1007
+        private const val ACTION_LOCK_HIDDEN = 1008
         /** Header between root and secondary screens, same timing as anim/shared_axis_*. */
         private const val SHARED_AXIS_FADE_OUT_MS = 100L
         private const val SHARED_AXIS_FADE_IN_MS = 200L

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Badge of the number of pages of a document on a card: opaque, tinted in code with the scrim of the
+     dark theme in both themes (pageCountBadgeColor, A3 of 21e) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/white" />
+    <corners android:radius="@dimen/ardoise_radius_sm" />
+</shape>

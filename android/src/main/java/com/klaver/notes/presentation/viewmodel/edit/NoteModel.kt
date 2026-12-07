@@ -18,6 +18,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.klaver.notes.R
+import com.klaver.notes.data.EditorNewNotes
 import com.klaver.notes.data.NotesDatabase
 import com.klaver.notes.data.dao.BaseNoteDao
 import com.klaver.notes.data.document.DocumentPages
@@ -205,6 +206,8 @@ open class NoteModel(
 
     override fun onCleared() {
         cleared = true
+        // The editor is closed: its new note was saved, or deleted when empty
+        EditorNewNotes.closed(app, id)
         // A save still running writes the note the editor shows: it gives it back when it ends
         if (pendingSaves.get() == 0) release()
         super.onCleared()
@@ -457,6 +460,8 @@ open class NoteModel(
     }
 
     suspend fun setState(id: Long, createInDb: Boolean = true) {
+        // Another note (onNewIntent): the editor is done with the one before
+        if (this.id != 0L && this.id != id) EditorNewNotes.closed(app, this.id)
         // Another note: the saves still running for the one before write that one
         savedNote = SavedNote()
         val prefetched = prefetchedNote?.takeIf { it.first == id }?.second
@@ -505,6 +510,8 @@ open class NoteModel(
                 app.showToast(R.string.cant_find_note)
             }
         } else setBase(createBaseNote(createInDb))
+        // Shown by an editor of this process: never taken for a note left by an editor killed
+        EditorNewNotes.opened(this.id)
         hold(this.id)
     }
 
@@ -515,6 +522,8 @@ open class NoteModel(
                 withContext(Dispatchers.IO) {
                     baseNoteDao?.insertSafe(app, baseNote) ?: throw DatabaseNotConnectedException()
                 }
+            // Deleted at the next start if the app is killed with the editor and it stays empty
+            EditorNewNotes.created(app, id)
         }
         return baseNote.copy(id = id)
     }
