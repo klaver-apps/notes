@@ -273,6 +273,17 @@ class DocumentViewerScreenshotTest {
             runOnIdle { viewer.startEditing() }
         }
 
+    /** 21c.1 of 21e: narrower still, "Add pages…" is its icon alone. */
+    @Test
+    fun narrowerEditLight() =
+        capture("DocumentViewer_narrower_edit_light", lease, dark = false, width = 600) { viewer ->
+            runOnIdle { viewer.startEditing() }
+            // The thumbnail of the second page drawn too: a stable image
+            waitUntil(timeoutMillis = TIMEOUT) {
+                onAllNodesWithContentDescription("Page 2").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
     /** A document without pages (P7): the zone of the drop and "Import…". */
     @Test
     fun emptyLight() {

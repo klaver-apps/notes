@@ -1,5 +1,6 @@
 package com.klaver.notes.desktop.ardoise
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -274,6 +275,21 @@ fun Modifier.ardoiseSurfaceEdge(shape: Shape = RectangleShape): Modifier {
     val colors = LocalArdoiseColors.current
     return if (colors.isHighContrast) border(ArdoiseDimens.lineWidth, colors.surfaceEdge, shape)
     else this
+}
+
+/**
+ * Bord d'un menu (menu déroulant, menu du clic droit, popover) : un fin trait `line` dans les
+ * thèmes standards, surface-edge en contraste élevé (un seul bord : il remplace
+ * [ardoiseSurfaceEdge]). Comme `ardoiseMenuBorder` de Commons (« Ardoise separators »).
+ */
+@Composable
+@ReadOnlyComposable
+fun ardoiseMenuBorder(): BorderStroke {
+    val colors = LocalArdoiseColors.current
+    return BorderStroke(
+        ArdoiseDimens.lineWidth,
+        if (colors.isHighContrast) colors.surfaceEdge else colors.line,
+    )
 }
 
 /**

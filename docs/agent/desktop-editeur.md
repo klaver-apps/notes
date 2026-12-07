@@ -37,7 +37,7 @@ listes ont leur éditeur dans `editor/list/` (voir [desktop-editeur-listes.md](d
 pour une note de type `DOCUMENT`) ; l'onglet a l'icône d'une feuille, celle d'un crayon en mode édition. Toujours ouvert en mode
 lecture (pages, zoom, « Modifier les pages », panneau de la note), puis mode édition (bande des pages, page en grand, texte en
 deux onglets) ; titre, texte, étiquettes, couleur, rappels restent ceux du `NoteEditorState` de l'onglet (mêmes règles
-d'enregistrement et de synchro). Menu ⋮ : exporter en PDF (Ctrl+E), pages en JPEG, ouvrir avec l'app par défaut (Ctrl+Maj+O),
+d'enregistrement et de synchro). Menu ⋮ : exporter en PDF (Ctrl+Maj+E ; Ctrl+E est la chasse fixe du texte, comme dans une note), pages en JPEG, ouvrir avec l'app par défaut (Ctrl+Maj+O),
 archiver, masquer, corbeille. Détail : [documents-scan](documents-scan.md), « Visionneuse et export sur le PC ».
 Retravail des pages (sous-étape 19) : outils de la page dans la barre du mode édition (pivoter, Ctrl+Maj+← / →,
 « Retravailler la page… », Entrée, couleur, supprimer, Suppr), menu du clic droit de la bande, ordre par glisser (Alt+↑ / ↓),

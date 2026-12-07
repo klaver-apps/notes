@@ -84,18 +84,21 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -434,8 +437,9 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
                 scope.launch { state.save() }
                 true
             }
-            // P5: Ctrl+E exports (a document has no monospace shortcut), Ctrl+Shift+O opens
-            ctrl && !shift && event.key == Key.E -> {
+            // Ctrl+Shift+E exports (Ctrl+E is the monospace of the text, as in a note: 18.4 of
+            // 21e), Ctrl+Shift+O opens
+            ctrl && shift && event.key == Key.E -> {
                 viewer.requestExport(picker, exportTitle)
                 true
             }
@@ -480,6 +484,10 @@ fun DocumentViewer(model: MainModel, tab: EditorTab) {
             }
             ctrl && event.key == Key.I -> {
                 state.toggleFormat(TextFormat.ITALIC)
+                true
+            }
+            ctrl && event.key == Key.E -> {
+                state.toggleFormat(TextFormat.MONOSPACE)
                 true
             }
             ctrl && event.key == Key.M -> {
@@ -1030,25 +1038,15 @@ private fun EditBar(
         HistoryButtons(state, onUndo, onRedo)
         if (editable) PageTools(viewer, windowColors, openColor)
         // Against the right edge, small buttons (`.dbtn.s` of the maquette): "Add pages…" gives way
-        // first (its words cut by "…"), so that "Done" and the menu stay whole in the tab at the
-        // default size of the window or in a longer language (21c P1)
+        // first (its icon alone), so that "Done" and the menu stay whole in the tab at the default
+        // size of the window or in a longer language (21c P1, 21c.1 of 21e)
         Row(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (editable) {
-                InkText {
-                    ArdoiseButton(
-                        text = stringResource(Res.string.desktop_add_pages),
-                        onClick = onAddPages,
-                        variant = ArdoiseButtonVariant.Plain,
-                        size = ArdoiseButtonSize.Small,
-                        icon = ArdoiseIcons.Add,
-                        modifier =
-                            Modifier.weight(1f, fill = false).testTag(DOCUMENT_ADD_PAGES_TAG),
-                    )
-                }
+                AddPagesButton(onAddPages, Modifier.weight(1f, fill = false))
             }
             ArdoiseButton(
                 text = stringResource(Res.string.scan_done),
@@ -1060,6 +1058,61 @@ private fun EditBar(
             ToolbarMenu(menu, windowColors, openColor)
         }
     }
+}
+
+/**
+ * "Add pages…" of the bar of the edition mode: the small button with its words when they fit in the
+ * room left by "Done" and the menu, else its icon alone, its name in its tooltip (21c.1 of 21e: its
+ * words were cut, "Ajou…").
+ */
+@Composable
+private fun AddPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(Res.string.desktop_add_pages)
+    val words: @Composable (Modifier) -> Unit = { buttonModifier ->
+        InkText {
+            ArdoiseButton(
+                text = label,
+                onClick = onClick,
+                variant = ArdoiseButtonVariant.Plain,
+                size = ArdoiseButtonSize.Small,
+                icon = ArdoiseIcons.Add,
+                modifier = buttonModifier,
+            )
+        }
+    }
+    SubcomposeLayout(modifier) { constraints ->
+        // The button with its words measured apart, never placed nor seen by the semantics
+        val needed =
+            subcompose(AddPagesSlot.MEASURE) {
+                    Box(Modifier.clearAndSetSemantics {}) { words(Modifier) }
+                }
+                .maxOf { it.measure(Constraints()).width }
+        val shown =
+            if (needed <= constraints.maxWidth) {
+                    subcompose(AddPagesSlot.WORDS) {
+                        words(Modifier.testTag(DOCUMENT_ADD_PAGES_TAG))
+                    }
+                } else {
+                    subcompose(AddPagesSlot.ICON) {
+                        ArdoiseToolButton(
+                            ArdoiseIcons.Add,
+                            label,
+                            onClick,
+                            modifier = Modifier.testTag(DOCUMENT_ADD_PAGES_TAG),
+                        )
+                    }
+                }
+                .map { it.measure(constraints.copy(minWidth = 0)) }
+        val width = shown.maxOf { it.width }
+        val height = shown.maxOf { it.height }
+        layout(width, height) { shown.forEach { it.place(0, (height - it.height) / 2) } }
+    }
+}
+
+private enum class AddPagesSlot {
+    MEASURE,
+    WORDS,
+    ICON,
 }
 
 /**
@@ -1171,9 +1224,9 @@ private fun HistoryButtons(state: NoteEditorState, onUndo: () -> Unit, onRedo: (
 }
 
 /**
- * The menu ⋮ of a document (P5): "Export as PDF…" (Ctrl+E), "Save the pages as JPEG…", "Open with
- * the default app" (Ctrl+Shift+O), then archive, hide, put in the bin. In the bin: restore, delete
- * for good.
+ * The menu ⋮ of a document (P5): "Export as PDF…" (Ctrl+Shift+E), "Save the pages as JPEG…", "Open
+ * with the default app" (Ctrl+Shift+O), then archive, hide, put in the bin. In the bin: restore,
+ * delete for good.
  */
 @Composable
 private fun documentMenu(
@@ -1190,7 +1243,10 @@ private fun documentMenu(
         if (exportsAvailable) {
             listOf(
                 ArdoiseMenuItem(
-                    withShortcut(stringResource(Res.string.desktop_export_pdf), shortcut("E")),
+                    withShortcut(
+                        stringResource(Res.string.desktop_export_pdf),
+                        shortcut("E", shift = true),
+                    ),
                     onExport,
                     NotesIcons.PictureAsPdf,
                 ),

@@ -4,6 +4,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextLayoutResult
 import com.klaver.notes.desktop.ardoise.ArdoiseDimens
+import com.klaver.notes.desktop.attachments.PickKind
 import com.klaver.notes.desktop.attachments.PrivateTemp
 import com.klaver.notes.desktop.editor.EDITOR_BODY_TAG
 import com.klaver.notes.desktop.editor.FakeFileOpener
@@ -236,12 +238,29 @@ class DocumentViewerScreenTest {
             assertFalse("« Add pages… » cut", addPagesCut())
         }
 
-    /** 21c P1: narrower still, "Add pages…" gives way ("…"), "Done" and ⋮ stay whole. */
+    /**
+     * 21c.1 of 21e: narrower still, "Add pages…" is its icon alone (it was cut, "Ajou…"), with its
+     * name in its tooltip, and still asks the files; "Done" and ⋮ stay whole.
+     */
     @Test
-    fun inAnEditorTooNarrowAddPagesGivesWayToTheMenu() =
+    fun inAnEditorTooNarrowAddPagesIsItsIconAlone() =
         runDesktopComposeUiTest(NARROWER_WIDTH, WINDOW_HEIGHT) {
-            theWholeBarOfTheEditionMode()
-            assertTrue("« Add pages… » whole", addPagesCut())
+            theWholeBarOfTheEditionMode(openMenu = false)
+            val words =
+                onAllNodes(
+                        hasText("Ajouter des pages…") and
+                            hasAnyAncestor(hasTestTag(DOCUMENT_ADD_PAGES_TAG)),
+                        useUnmergedTree = true,
+                    )
+                    .fetchSemanticsNodes()
+            assertTrue("« Add pages… » written: ${words.size}", words.isEmpty())
+            onNodeWithTag(DOCUMENT_ADD_PAGES_TAG)
+                .assertContentDescriptionEquals("Ajouter des pages…")
+            val (tooltip, _) = hoverTooltip(DOCUMENT_ADD_PAGES_TAG, "Ajouter des pages…")
+            assertTrue("no tooltip", tooltip != null)
+            onNodeWithTag(DOCUMENT_ADD_PAGES_TAG).performClick()
+            waitUntil(timeoutMillis = TIMEOUT) { picker.asked.isNotEmpty() }
+            assertEquals(PickKind.DOCUMENTS, picker.asked.single().second)
         }
 
     /** Whether the words of "Add pages…" are cut ("Ajou…") for lack of room. */
@@ -257,7 +276,7 @@ class DocumentViewerScreenTest {
         return layout.getLineEnd(0, visibleEnd = true) < layout.layoutInput.text.length
     }
 
-    private fun ComposeUiTest.theWholeBarOfTheEditionMode() {
+    private fun ComposeUiTest.theWholeBarOfTheEditionMode(openMenu: Boolean = true) {
         val model = show()
         openLease(model)
         onNodeWithTag(DOCUMENT_EDIT_TAG).performClick()
@@ -271,8 +290,10 @@ class DocumentViewerScreenTest {
         assertTrue("« Done » before ⋮", done.right <= bounds.left)
         val add = onNodeWithTag(DOCUMENT_ADD_PAGES_TAG).assertIsDisplayed().getBoundsInRoot()
         assertTrue("« Add pages… » before « Done »", add.right <= done.left)
+        if (!openMenu) return
         more.performClick()
-        onNodeWithText("Exporter en PDF…", substring = true).assertIsDisplayed()
+        // Its shortcut said (18.4 of 21e)
+        onNodeWithText("Exporter en PDF… (Ctrl+Maj+E)").assertIsDisplayed()
     }
 
     private fun ComposeUiTest.moreInTheViewer() =
@@ -312,12 +333,13 @@ class DocumentViewerScreenTest {
         }
 
     @Test
-    fun ctrlEAsksTheQualityThenTheFile() =
+    fun ctrlShiftEAsksTheQualityThenTheFile() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
             val model = show()
             val viewer = openLease(model)
+            // 18.4 of 21e: Ctrl+Shift+E (Ctrl+E is the monospace of the text)
             onNodeWithTag(DOCUMENT_VIEWER_TAG).performKeyInput {
-                withKeyDown(Key.CtrlLeft) { pressKey(Key.E) }
+                withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.E) } }
             }
             waitUntil(timeoutMillis = TIMEOUT) { viewer.exportRequest != null }
             onNode(hasText("Haute") and hasAnyAncestor(hasTestTag(EXPORT_QUALITY_TAG)))

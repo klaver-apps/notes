@@ -107,6 +107,56 @@ class DesktopDropTest {
         }
     }
 
+    /**
+     * 17.1 of 21e: on the screen Notes, a note open, files dragged over the window show the zone
+     * "New document" on the column; dropped on the note they are its attachments, as before, and
+     * dropped on the column they make a new document.
+     */
+    @Test
+    fun onTheNotesFilesFromDolphinJoinTheNoteOpenOrMakeANewDocumentOnTheColumn() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val meeting = MainTestData.id("Réunion d'équipe")
+            val note = runBlocking { data.database.note(meeting)!! }
+            val model =
+                showEditorWindow(data, documentImporter = DocumentImporter(data.storage)) {
+                    it.showType(NoteType.NOTE)
+                    it.openNote(note)
+                }
+            awaitTag(EDITOR_TITLE_TAG)
+            val tab = model.editors.active.value!!
+            val images = note.note.images.size
+            val onNote = DesktopDrag(this, listOf(pngFile(files, "schema.png")), DRAG_SOURCE)
+            onNote.enter(EDGE)
+            awaitTag(DROP_ZONE_TAG + DropZone.NEW_DOCUMENT)
+            // No zone over the note: its own drop
+            assertTrue(
+                onAllNodesWithTag(DROP_ZONE_TAG + DropZone.OPEN_DOCUMENT)
+                    .fetchSemanticsNodes()
+                    .isEmpty()
+            )
+            val title = onNodeWithTag(EDITOR_TITLE_TAG).fetchSemanticsNode().boundsInRoot
+            val over = Offset(title.center.x, title.bottom + OVER_THE_TEXT)
+            hover(onNote, over)
+            onNote.drop(over)
+            assertEquals(true, onNote.dropSucceeded)
+            waitUntil(timeoutMillis = TIMEOUT) { tab.note.images.size == images + 1 }
+            waitUntil(timeoutMillis = TIMEOUT) { model.drag.value == null }
+
+            val onColumn = DesktopDrag(this, listOf(pngFile(files, "facture.png")), DRAG_SOURCE)
+            onColumn.enter(EDGE)
+            val zone = zoneCenter(DropZone.NEW_DOCUMENT)
+            hover(onColumn, zone)
+            onColumn.drop(zone)
+            assertEquals(true, onColumn.dropSucceeded)
+            assertEquals(DnDConstants.ACTION_COPY, onColumn.dropAction)
+            waitUntil(timeoutMillis = TIMEOUT) {
+                model.editors.active.value?.note?.title == "facture"
+            }
+            assertEquals(NoteType.DOCUMENT, model.editors.active.value!!.note.type)
+            // The note kept only its image
+            assertEquals(images + 1, tab.note.images.size)
+        }
+
     @Test
     fun theBadgeOfTheFilesFollowsThePointerAtTheScaleOfTheDesktop() =
         runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
@@ -203,5 +253,6 @@ class DesktopDropTest {
         const val STEP = 12f
         const val OVER_THE_TEXT = 60f
         const val DESKTOP_SCALE = 1.15f
+        val DRAG_SOURCE = DragSource.DOLPHIN_WAYLAND
     }
 }

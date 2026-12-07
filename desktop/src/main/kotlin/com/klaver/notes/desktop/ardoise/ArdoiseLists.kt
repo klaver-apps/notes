@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.toUpperCase
+import androidx.compose.ui.unit.dp
 
 /**
  * En-tête de section au-dessus d'un groupe : caption en capitales
@@ -102,16 +103,18 @@ fun ArdoiseListGroup(
 }
 
 /**
- * Séparateur entre deux lignes d'un groupe, aligné sur le texte (après l'icône de tête s'il y en a
- * une).
+ * Séparateur entre deux lignes d'un groupe, aligné sur le texte : en retrait de space-4 des deux
+ * côtés ; avec une icône de tête, aligné sur le texte au début (après l'icône) et jusqu'au bord de
+ * fin (« Ardoise separators » de Commons).
  */
 @Composable
 fun ArdoiseListDivider(modifier: Modifier = Modifier, hasLeadingIcon: Boolean = false) {
     val start =
         if (hasLeadingIcon) ArdoiseDimens.space4 + ArdoiseDimens.leadTile + ArdoiseDimens.space3
         else ArdoiseDimens.space4
+    val end = if (hasLeadingIcon) 0.dp else ArdoiseDimens.space4
     HorizontalDivider(
-        modifier = modifier.padding(start = start),
+        modifier = modifier.padding(start = start, end = end),
         thickness = ArdoiseDimens.lineWidth,
         color = ArdoiseTheme.colors.line,
     )

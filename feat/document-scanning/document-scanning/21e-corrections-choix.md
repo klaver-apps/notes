@@ -84,6 +84,43 @@ Statut `done` dans le tableau de la spec quand les trois lots sont faits et que 
 
 ## Notes du sous-agent
 
+### Lot B (PC)
+
+- **B1 · 17.1** : `MainModel.dropZones` offre « Nouveau document » aussi sur l'écran Notes et sur l'onglet Notes des notes
+  masquées (document masqué là), jamais sur les listes ; une note ouverte garde son dépôt en pièces jointes (pas de zone sur
+  elle). Tests rouges puis verts : `DocumentsModelTest` (`theZonesOfADrag…`, `aDropOnTheColumnOfTheNotes…`,
+  `aDropOnTheColumnOfTheHiddenNotes…`), `DesktopDropTest.onTheNotesFilesFromDolphin…` (vrais événements AWT : sur la note,
+  pièce jointe ; sur la colonne, nouveau document). Images `Documents_drop_notes_light/dark`. Relevé : `followSettings` relit
+  l'onglet choisi dans les réglages sur un autre fil, un test qui change deux fois d'onglet attend donc (`poll`).
+- **B2 · 18.4** : dans un document, Ctrl+E = chasse fixe dans le texte (comme une note), Ctrl+Maj+E = « Exporter en PDF… »
+  (aussi depuis le texte) ; menu ⋮ « Exporter en PDF… (Ctrl+Maj+E) ». Test rouge puis vert
+  `DocumentGesturesTest.ctrlEInTheTextIsTheMonospaceAndCtrlShiftEExports` ; tests d'export passés à Ctrl+Maj+E. L'app n'a pas
+  d'écran d'aide des raccourcis : site (`using-the-app.mdx`) et `docs/agent/` mis à jour.
+- **B3 · 21c.1** : `AddPagesButton` (`DocumentViewer.kt`) mesure le bouton avec ses mots à part (hors sémantique) et montre
+  l'icône seule (`ArdoiseToolButton`, bulle « Ajouter des pages… ») quand la place manque. Test rouge puis vert
+  `DocumentViewerScreenTest.inAnEditorTooNarrowAddPagesIsItsIconAlone` ; image `DocumentViewer_narrower_edit_light` (600 px).
+- **B4 · 21c.8** : `imageWithoutMetadata` (`:scan-core`) retire des WebP `EXIF`, `XMP `, tout autre bloc et ce qui suit
+  l'image, remet les drapeaux de `VP8X` ; garde `VP8X`, `VP8 `, `VP8L`, `ALPH`, `ANIM`, `ANMF`, `ICCP`. Tests rouges puis
+  verts : `ImageMetadataTest.aWebpLosesItsExifItsXmpAndWhatFollowsIt` et
+  `DocumentExportsMetadataTest.theWebpOfAPageSavedSaysNothingOfThePhoto` (vrai WebP de Skia, relu par Skia). Rien de visible
+  à la main : une page WebP n'est enregistrée telle quelle que sans `processed` (pas de point dans `tests-manuels.md`).
+- **B5 · Q14** : reporté de Commons (`c0e93381c..d5c30fab8`) : bord `line` des menus (`ardoiseMenuBorder`, menu déroulant,
+  panneau, popover, menu du clic droit), `ArdoiseListDivider` en retrait des deux côtés (ou du texte au bord de fin avec une
+  icône), état de survol des pastilles de l'accent sur leur rond, trait sous la barre du haut quand le contenu passe dessous
+  (`ArdoiseTopAppBar(scrolled)`, réglages et appareils). `ArdoiseButton.kt` et `ArdoiseFeedback.kt` étaient déjà suivis.
+  `:desktop:updateArdoiseSources` fait, `checkArdoiseSources` vert. Test `ArdoiseSeparatorsTest` ; 34 images réenregistrées
+  (galerie, menus, réglages, appareils, crédits…), regardées. Commons non modifié.
+- **B6 · Q1, Q5** : rien à changer (bouton `Secondary` plein et piste pleine des segments d'Ardoise gardés).
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+- **B · dépôt sur les notes** : la zone « Nouveau document » vaut aussi pour l'onglet Notes des notes masquées (document
+  masqué), pas pour les listes ; elle s'affiche pour tout fichier glissé (un fichier qui n'est ni image ni PDF est dit
+  « laissé de côté », comme sur l'écran Documents). Où : `MainModel.dropZones`, `isNotesScreen`.
+- **B · trait sous la barre du haut** : le PC n'a pas de `scrollBehavior` ; la barre prend la couleur `bar` et son trait dès
+  que la page des réglages ou des appareils a défilé (`scroll.canScrollBackward`), sans animation de couleur. La barre de
+  navigation du bas et le choix exclusif en feuille de Commons n'ont pas d'équivalent sur le PC. Où : `ArdoiseTopAppBar`.
+- **B · « Ajouter des pages… » en icône** : bouton d'outil rond (`ArdoiseToolButton`, encre secondaire) plutôt qu'un petit
+  bouton sans mots. Où : `AddPagesButton`.

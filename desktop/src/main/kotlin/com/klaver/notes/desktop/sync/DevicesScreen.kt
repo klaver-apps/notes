@@ -98,14 +98,17 @@ fun DevicesScreen(
     onForget: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Column(Modifier.fillMaxSize().testTag(DevicesTags.SCREEN)) {
+        // The colour `bar` and a line under it once the content goes under it
         ArdoiseTopAppBar(
             title = stringResource(Res.string.sync_devices),
             navigation = ArdoiseTopBarNavigation.Back,
             onNavigate = onBack,
+            scrolled = scroll.canScrollBackward,
         )
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize().verticalScroll(scroll),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(

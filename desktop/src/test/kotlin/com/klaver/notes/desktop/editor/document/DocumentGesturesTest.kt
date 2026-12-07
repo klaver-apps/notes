@@ -27,10 +27,12 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.IntSize
 import com.klaver.notes.desktop.APP_ROOT_TAG
 import com.klaver.notes.desktop.ardoise.FocusRingShownKey
@@ -60,6 +62,7 @@ import com.klaver.notes.desktop.scan.DocumentReworks
 import com.klaver.notes.desktop.settings.SettingsStore
 import com.klaver.notes.documentcrop.QuadCoordinateUtils
 import com.klaver.notes.documentcrop.QuadEditingHandler
+import com.klaver.notes.shared.model.NoteSpan
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.model.PageColorMode
 import com.klaver.notes.shared.sync.AttachmentKind
@@ -400,7 +403,7 @@ class DocumentGesturesTest {
             assertEquals("Bail de l'appartement.pdf", opener.opened.single().first)
             val balanced = opener.opened.single().second
 
-            keys(DOCUMENT_VIEWER_TAG) { ctrl(Key.E) }
+            keys(DOCUMENT_VIEWER_TAG) { ctrlShift(Key.E) }
             waitUntil(timeoutMillis = TIMEOUT) { viewer.exportRequest != null }
             onNode(hasText("Basse") and hasAnyAncestor(hasTestTag(EXPORT_QUALITY_TAG)))
                 .performClick()
@@ -414,6 +417,34 @@ class DocumentGesturesTest {
             assertEquals("%PDF-", String(low.copyOf(5)))
             assertTrue("${low.size} < ${balanced.size}", low.size < balanced.size)
             assertNull(viewer.exportRequest)
+        }
+
+    /**
+     * 18.4 of 21e: in the text of a document, Ctrl+E is the monospace, as in a note (it exported
+     * the PDF); Ctrl+Shift+E exports, from the text too.
+     */
+    @Test
+    fun ctrlEInTheTextIsTheMonospaceAndCtrlShiftEExports() =
+        runDesktopComposeUiTest(WINDOW_WIDTH, WINDOW_HEIGHT) {
+            val model = show()
+            val viewer = open(model, lease)
+            val body =
+                onNode(
+                    hasTestTag(EDITOR_BODY_TAG) and hasAnyAncestor(hasTestTag(DOCUMENT_PANEL_TAG))
+                )
+            body.performTextInput("Clés rendues")
+            body.performTextInputSelection(TextRange(0, 4))
+            body.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.E) } }
+            waitForIdle()
+            assertNull(viewer.exportRequest)
+            assertEquals(
+                listOf(NoteSpan(0, 4, monospace = true)),
+                model.editors.active.value!!.state.note.spans,
+            )
+            body.performKeyInput {
+                withKeyDown(Key.CtrlLeft) { withKeyDown(Key.ShiftLeft) { pressKey(Key.E) } }
+            }
+            waitUntil(timeoutMillis = TIMEOUT) { viewer.exportRequest != null }
         }
 
     /** Point 86: the tools of the page say their shortcuts, in their tooltip and their name. */

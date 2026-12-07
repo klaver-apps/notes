@@ -26,6 +26,7 @@ import com.klaver.notes.desktop.main.MainModel
 import com.klaver.notes.desktop.main.MainTestData
 import com.klaver.notes.desktop.main.PendingWrites
 import com.klaver.notes.desktop.main.TIMEOUT
+import com.klaver.notes.desktop.scan.DocumentImporter
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
@@ -78,12 +79,22 @@ internal fun ComposeUiTest.showEditorWindow(
     opener: FakeFileOpener = FakeFileOpener(),
     devices: AudioDevices = TestAudioDevices(),
     attachments: NoteAttachments? = testAttachments(data.storage),
+    /** The imports into the documents (a drop on the column): none by default. */
+    documentImporter: DocumentImporter? = null,
     setUp: (MainModel) -> Unit = {},
 ): MainModel {
     lateinit var model: MainModel
     setContent {
         val scope = rememberCoroutineScope()
-        model = remember { MainModel(data.database, scope, clock = { data.now }, writes = writes) }
+        model = remember {
+            MainModel(
+                data.database,
+                scope,
+                clock = { data.now },
+                writes = writes,
+                documentImporter = documentImporter,
+            )
+        }
         CompositionLocalProvider(
             LocalClipboard provides clipboard,
             LocalLinkOpener provides links,

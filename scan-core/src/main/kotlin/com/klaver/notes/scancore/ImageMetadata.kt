@@ -12,7 +12,10 @@ import java.io.ByteArrayOutputStream
  *   (`APP1`), every other application segment (multi-picture `APP2`, Photoshop's IPTC `APP13`…),
  *   the comments, and whatever follows the image (another image, a trailer).
  * - **PNG**: drops the texts (`tEXt`, `zTXt`, `iTXt`, XMP included), `eXIf` and `tIME`.
- * - Anything else (WebP, another format, a file that can't be read to its end): as it is.
+ * - **WebP** (21c.8 of 21e): keeps the chunks of the image (`VP8X`, `VP8 `, `VP8L`, `ALPH`, `ANIM`,
+ *   `ANMF`) and its ICC profile (`ICCP`); drops `EXIF`, `XMP ` and any other chunk, whatever
+ *   follows the image, and the flags of `VP8X` that announced EXIF and XMP.
+ * - Anything else (another format, a file that can't be read to its end): as it is.
  *
  * An image without any of this is given back as it is (the same array).
  */
@@ -21,11 +24,17 @@ fun imageWithoutMetadata(bytes: ByteArray): ByteArray {
         when {
             isJpeg(bytes) -> jpegWithoutMetadata(bytes)
             isPng(bytes) -> pngWithoutMetadata(bytes)
+            isWebp(bytes) -> webpWithoutMetadata(bytes)
             else -> null
         }
     // Nothing removed (only removals happen): the same array, not a copy
     return if (stripped == null || stripped.size == bytes.size) bytes else stripped
 }
+
+private fun isWebp(bytes: ByteArray) =
+    bytes.size >= 12 &&
+        String(bytes, 0, 4, Charsets.ISO_8859_1) == "RIFF" &&
+        String(bytes, 8, 4, Charsets.ISO_8859_1) == "WEBP"
 
 private fun isJpeg(bytes: ByteArray) =
     bytes.size >= 4 && byte(bytes, 0) == 0xFF && byte(bytes, 1) == 0xD8
@@ -137,4 +146,50 @@ private fun pngWithoutMetadata(bytes: ByteArray): ByteArray? {
         if (type == "IEND") return out.toByteArray()
     }
     return null
+}
+
+/** The chunks of a WebP that make its image (its pixels, its alpha, its frames, its colours). */
+private val WEBP_IMAGE = setOf("VP8X", "VP8 ", "VP8L", "ALPH", "ANIM", "ANMF", "ICCP")
+
+/** The flags of `VP8X` that say an `EXIF` or `XMP ` chunk follows. */
+private const val WEBP_EXIF_FLAG = 0x08
+private const val WEBP_XMP_FLAG = 0x04
+
+private fun littleEndian(bytes: ByteArray, at: Int): Long =
+    (byte(bytes, at).toLong()) or
+        (byte(bytes, at + 1).toLong() shl 8) or
+        (byte(bytes, at + 2).toLong() shl 16) or
+        (byte(bytes, at + 3).toLong() shl 24)
+
+/** The WebP [bytes] without its metadata, `null` if it can't be read to its end. */
+private fun webpWithoutMetadata(bytes: ByteArray): ByteArray? {
+    val end = 8 + littleEndian(bytes, 4)
+    if (end > bytes.size) return null
+    val out = ByteArrayOutputStream(bytes.size)
+    out.write(bytes, 0, 12)
+    var flagsAt = -1
+    var at = 12L
+    while (at < end) {
+        if (at + 8 > end) return null
+        val type = String(bytes, at.toInt(), 4, Charsets.ISO_8859_1)
+        val length = littleEndian(bytes, at.toInt() + 4)
+        val payloadEnd = at + 8 + length
+        if (payloadEnd > end) return null
+        // A chunk of an odd length is followed by a padding byte (some writers leave out the last)
+        val chunkEnd = minOf(payloadEnd + (length and 1), end)
+        if (type in WEBP_IMAGE) {
+            if (type == "VP8X" && length >= 1) flagsAt = out.size() + 8
+            out.write(bytes, at.toInt(), (chunkEnd - at).toInt())
+        }
+        at = chunkEnd
+    }
+    val webp = out.toByteArray()
+    // No EXIF nor XMP any more: the flags that announced them go too
+    if (flagsAt >= 0) {
+        webp[flagsAt] = (webp[flagsAt].toInt() and (WEBP_EXIF_FLAG or WEBP_XMP_FLAG).inv()).toByte()
+    }
+    // The length of the RIFF container, little endian
+    val length = webp.size - 8
+    for (i in 0 until 4) webp[4 + i] = (length shr (8 * i)).toByte()
+    return webp
 }
