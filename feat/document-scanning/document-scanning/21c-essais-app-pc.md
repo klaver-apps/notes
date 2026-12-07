@@ -739,6 +739,9 @@ P18 · Après les tests, étape 4 de `tests-manuels.md` (Q15 ; 07, 21) · import
   PC, attente de l'OCR du téléphone (`wait_phone_texts`, 2 min au plus) avant sa sauvegarde, puis PC comparé au téléphone à
   l'identique et au jeu d'essai sans le texte des pages que le téléphone a lues (`compare … --read-texts`).
 - **Essai** : `scripts/backup-e2e.sh --reset-phone` (debug et lanceur du PC refaits) : « Tout passe. » (34 vérifications, 2 min 10).
+- **Test instable, 21e** (`8753c4db`) : dans `testDebugUnitTest` complet, ce test échouait (`expected:<WRITTEN> but
+  was:<HELD>`) : un éditeur d'une classe de test d'avant tenait encore la note 1 dans `NotesBeingEdited`. Défaut du test
+  seulement (la correction de P18 n'est pas en cause) : il oublie ces notes dans son `setUp` (détail dans « Fin » de 21e).
 
 ## Tours
 
