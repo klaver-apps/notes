@@ -1129,7 +1129,8 @@ class SyncSynchronisationTest {
         phone.documents.add(id, listOf(scan(phone, 4)))
         phone.documents.move(id, id(3), 0)
         phone.documents.replaceProcessed(id, id(2), "turned.jpg", PageSettings(rotation = 270))
-        // The computer removes the first page and crops the second one
+        // The computer removes the first page, then crops the second one: the most recent image
+        computerDir.now = phoneDir.now + 60_000
         computer.image("cropped.jpg", ByteArray(60_000) { (it * 7).toByte() })
         computer.documents.remove(id, listOf(id(1)))
         computer.documents.replaceProcessed(id, id(2), "cropped.jpg", PageSettings(rotation = 180))
@@ -1139,16 +1140,80 @@ class SyncSynchronisationTest {
 
         assertEquals(computer.notes(), phone.notes())
         val images = computer.pagesOf(id).map { it.processed }
-        assertEquals("processed3.jpg", images.first())
-        assertEquals("processed4.jpg", images.last())
-        // Neither image of the second page is dropped
-        assertEquals(setOf("turned.jpg", "cropped.jpg"), images.subList(1, 3).toSet())
-        assertEquals(4, images.size)
+        // Of the two images of the second page, the most recent one only (C1 of 21e)
+        assertEquals(listOf("processed3.jpg", "cropped.jpg", "processed4.jpg"), images)
         for (storage in listOf(phone, computer)) {
             for (name in images) assertTrue(
                 name,
                 storage.attachments.exists(AttachmentKind.IMAGE, name!!),
             )
+        }
+    }
+
+    /**
+     * C2 of 21e of `feat/document-scanning` (06.7, the choice of the user): a document in the bin
+     * here that the user changes on the other device (its title, its text, its pages) leaves the
+     * bin; the text read by the OCR of the phone alone doesn't take it out.
+     */
+    @Test
+    fun aDocumentInTheBinLeavesItWhenTheUserChangesItOnTheOtherDeviceNotForATextRead() {
+        val paired = pair()
+        val id =
+            phone.documents.create(Note(title = "Assurance", pages = listOf(scan(phone, 1)))).id
+        val pageId = "page1".padEnd(32, '0')
+        /** What [change] does on both devices while they are apart, then synchronised. */
+        fun apart(change: () -> Unit = {}) {
+            change()
+            val session = connect(paired)
+            session.settle()
+            session.runner.close()
+            session.ended.poll(10, TimeUnit.SECONDS)
+        }
+        apart()
+
+        // In the bin on the computer while the phone reads the page in the background
+        apart {
+            computer.database.writeBlocking {
+                updateNote(id) { it.copy(folder = NoteFolder.DELETED) }
+            }
+            phone.documents.writeText(id, pageId, "processed1.jpg", text("Contrat"))
+        }
+        assertEquals(computer.notes(), phone.notes())
+        assertEquals(NoteFolder.DELETED, computer.notes()[id]?.folder)
+        assertEquals("processed1.jpg", computer.pagesOf(id)[0].text?.source)
+
+        phone.image("added.jpg", ByteArray(40_000) { (it * 3).toByte() })
+        val added = NotePage(id = "added".padEnd(32, '0'), original = NoteFile("added.jpg"))
+        val changes =
+            listOf<Pair<String, () -> Unit>>(
+                "title" to
+                    {
+                        phone.database.writeBlocking {
+                            updateNote(id) { it.copy(title = "Assurance habitation") }
+                        }
+                    },
+                "text" to
+                    {
+                        phone.database.writeBlocking { updateNote(id) { it.copy(body = "Signée") } }
+                    },
+                "pages" to { phone.documents.add(id, listOf(added)) },
+            )
+        for ((what, change) in changes) {
+            // Out of the bin on both, then in the bin on the computer while the user changes it on
+            // the phone
+            apart {
+                computer.database.writeBlocking {
+                    updateNote(id) { it.copy(folder = NoteFolder.NOTES) }
+                }
+            }
+            apart {
+                computer.database.writeBlocking {
+                    updateNote(id) { it.copy(folder = NoteFolder.DELETED) }
+                }
+                change()
+            }
+            assertEquals(what, computer.notes(), phone.notes())
+            assertEquals(what, NoteFolder.NOTES, computer.notes()[id]?.folder)
         }
     }
 

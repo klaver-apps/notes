@@ -30,13 +30,20 @@ import kotlin.test.assertTrue
  * message, in any order: changes that cross on the channel, channels cut at any point, notes open
  * in an editor, files. Whatever the order, once they can talk to the end both hold the same notes
  * and the same labels, and no word typed on either is lost; nor a page scanned, nor the image of a
- * page worked again, and every file a page names is on both devices.
+ * page worked again (but for the older one when both devices worked the same page again: C1 of 21e
+ * of `feat/document-scanning`), and every file a page names is on both devices.
  */
 class SyncSessionSimulationTest {
 
     private class User(val name: String, var store: MemorySyncStore) {
         var clock = 1_000L
         var created = 0
+
+        /**
+         * The pages worked again, by the tag of the step: the page and the image it replaced. Such
+         * an image may give way to the image made of the same page on the other device (C1 of 21e).
+         */
+        val reworks = HashMap<String, Pair<String, String?>>()
 
         /** A copy of the data of the device, and the step it was made at. */
         var copy: MemorySyncStore? = null
@@ -105,6 +112,7 @@ class SyncSessionSimulationTest {
                     val scanned = page!!.original?.localName?.let(::tagOf)
                     page.processed?.let { if (tagOf(it) != scanned) tags -= tagOf(it) }
                     tags[tag] = id
+                    reworks[tag] = page.id to page.processed
                     val name = "$tag.jpg"
                     store.addAttachment(
                         AttachmentKind.IMAGE,
@@ -430,6 +438,18 @@ class SyncSessionSimulationTest {
                             .values
                             .joinToString("\n") { it.text() }
                     val note = assertNotNull(link.phone.note(id), "note of '$tag' lost")
+                    // An image given way to the image made of the same page on the other device
+                    // (C1 of 21e): the page shows another image made since, not the one replaced
+                    val rework = phone.reworks[tag] ?: computer.reworks[tag]
+                    val page = rework?.let { (pageId, _) -> note.pages.find { it.id == pageId } }
+                    if (
+                        rework != null &&
+                            page?.processed != null &&
+                            page.processed != rework.second &&
+                            tagOf(page.processed) != tag
+                    ) {
+                        continue
+                    }
                     assertTrue(
                         Regex("\\b$tag\\b").containsMatchIn(note.text() + "\n" + copies),
                         "'$tag' lost in $id\n${note.text()}",

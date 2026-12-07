@@ -377,7 +377,12 @@ private class NoteMerger(
         if (first.pages == second.pages) return first.pages
         if (base != null && first.pages == base.pages) return second.pages
         if (base != null && second.pages == base.pages) return first.pages
-        return mergePages(base?.pages, first.pages, second.pages)
+        return mergePages(
+            base?.pages,
+            first.pages,
+            second.pages,
+            firstIsLater = first.modifiedTimestamp > second.modifiedTimestamp,
+        )
     }
 
     /** The reminders, each one named by its date and its repetition, with a number of its own. */

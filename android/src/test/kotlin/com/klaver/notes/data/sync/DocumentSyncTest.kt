@@ -14,6 +14,7 @@ import com.klaver.notes.data.model.Type
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteFile
+import com.klaver.notes.shared.model.NoteFolder
 import com.klaver.notes.shared.model.NotePage
 import com.klaver.notes.shared.model.NotePageKind
 import com.klaver.notes.shared.model.NoteType
@@ -413,14 +414,20 @@ class DocumentSyncTest {
             assertEquals(emptyList<String>(), notes.getPageTextNames())
         }
 
+    /**
+     * C1 of 21e of `feat/document-scanning` (06.1, the choice of the user): a page worked again on
+     * both devices before they synchronise keeps the most recent image only, on both devices; the
+     * files of the other one go, the photo they share stays.
+     */
     @Test
-    fun `a page worked again on both devices keeps both images, with their files`() =
+    fun `a page worked again on both devices keeps the most recent image, the other one's files go`() =
         runBlocking<Unit> {
             val id = documents.create(document("Assurance", listOf(scan(1))))
             val identity = identityOf(id)
             synchronise()
 
-            // Away from each other: the phone turns the page, the computer crops it
+            // Away from each other: the phone turns the page (dated 20 000), then the computer
+            // crops it (dated 30 000, the most recent)
             File(images, "turned.jpg").writeBytes(ByteArray(50_000) { (it * 5).toByte() })
             documents.replaceProcessed(id, scan(1).id, "turned.jpg", PageSettings(rotation = 270))
             val held = computer.note(identity)!!
@@ -446,18 +453,67 @@ class DocumentSyncTest {
 
             val pages = notes.get(id)!!.pages
             assertEquals(computer.note(identity)!!.pages, pages)
-            assertEquals(setOf("turned.jpg", "cropped.jpg"), pages.map { it.processed }.toSet())
-            assertEquals(
-                listOf("original1.jpg", "original1.jpg"),
-                pages.map { it.original?.localName },
-            )
-            for (name in listOf("turned.jpg", "cropped.jpg", "original1.jpg")) {
-                assertTrue(name, File(images, name).isFile)
-                assertNotNull(name, computer.attachment(AttachmentKind.IMAGE, name))
-            }
-            // One of the two removed: the photo they share stays for the other one
-            documents.remove(id, listOf(pages[1].id))
+            assertEquals(listOf("cropped.jpg"), pages.map { it.processed })
+            assertEquals(listOf("original1.jpg"), pages.map { it.original?.localName })
+            assertTrue(File(images, "cropped.jpg").isFile)
             assertTrue(File(images, "original1.jpg").isFile)
-            assertFalse(File(images, pages[1].processed!!).exists())
+            assertFalse("the image left out is deleted", File(images, "turned.jpg").exists())
+        }
+
+    /**
+     * C2 of 21e (06.7, the choice of the user): a document in the bin here that the user changes on
+     * the other device leaves the bin; the text read by the OCR alone doesn't take it out.
+     */
+    @Test
+    fun `a document in the bin leaves it when the user changes it on the other device, not for a text read`() =
+        runBlocking<Unit> {
+            val id = documents.create(document("Assurance", listOf(scan(1))))
+            val identity = identityOf(id)
+            synchronise()
+
+            // The computer puts it in the bin while the phone reads its page in the background
+            val held = computer.note(identity)!!
+            computer.put(
+                identity,
+                held.copy(folder = NoteFolder.DELETED, modifiedTimestamp = 30_000),
+            )
+            assertEquals(
+                PageTextWrite.WRITTEN,
+                documents.writeText(id, scan(1).id, "processed1.jpg", text("Contrat")),
+            )
+            connect()
+            synchronise()
+
+            assertEquals(Folder.DELETED, notes.get(id)!!.folder)
+            assertEquals(NoteFolder.DELETED, computer.note(identity)!!.folder)
+            assertNotNull("the text read is kept", notes.get(id)!!.pages.single().text)
+
+            // The user changes it on the computer before it got the bin from the phone: its
+            // title, its text, its pages
+            computer.addAttachment(AttachmentKind.IMAGE, "added.jpg", photo(9))
+            val added = NotePage(id = "added".padEnd(32, '0'), original = NoteFile("added.jpg"))
+            val changes =
+                listOf<Pair<String, (Note) -> Note>>(
+                    "title" to { it.copy(title = "Assurance habitation") },
+                    "text" to { it.copy(body = "Signée en mai") },
+                    "pages" to { it.copy(pages = it.pages + added) },
+                )
+            var date = 40_000L
+            for ((what, change) in changes) {
+                notes.move(longArrayOf(id), Folder.NOTES, date++)
+                synchronise()
+                assertEquals(NoteFolder.NOTES, computer.note(identity)!!.folder)
+
+                notes.move(longArrayOf(id), Folder.DELETED, date++)
+                computer.put(
+                    identity,
+                    change(computer.note(identity)!!).copy(modifiedTimestamp = date++),
+                )
+                connect()
+                synchronise()
+
+                assertEquals(what, Folder.NOTES, notes.get(id)!!.folder)
+                assertEquals(what, NoteFolder.NOTES, computer.note(identity)!!.folder)
+            }
         }
 }

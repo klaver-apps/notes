@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import com.klaver.notes.desktop.ardoise.ArdoiseBanner
+import com.klaver.notes.desktop.ardoise.ArdoiseBannerTone
 import com.klaver.notes.desktop.ardoise.ArdoiseButton
 import com.klaver.notes.desktop.ardoise.ArdoiseButtonVariant
 import com.klaver.notes.desktop.ardoise.ArdoiseCard
@@ -34,6 +36,7 @@ import com.klaver.notes.desktop.ardoise.ArdoiseTopBarNavigation
 import com.klaver.notes.desktop.integration.SystemFormats
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.cancel
+import com.klaver.notes.desktop.resources.desktop_sync_update_notes_on_this_computer
 import com.klaver.notes.desktop.resources.sync_computer_footer
 import com.klaver.notes.desktop.resources.sync_connected
 import com.klaver.notes.desktop.resources.sync_devices
@@ -61,7 +64,11 @@ import com.klaver.notes.desktop.resources.sync_refuse
 import com.klaver.notes.desktop.resources.sync_status_synced
 import com.klaver.notes.desktop.resources.sync_status_syncing
 import com.klaver.notes.desktop.resources.sync_status_syncing_file
+import com.klaver.notes.desktop.resources.sync_stopped
 import com.klaver.notes.desktop.resources.sync_this_computer
+import com.klaver.notes.desktop.resources.sync_update_newer_app
+import com.klaver.notes.desktop.resources.sync_update_notes_on
+import com.klaver.notes.desktop.resources.sync_update_older_app
 import com.klaver.notes.desktop.resources.sync_update_other_device
 import com.klaver.notes.desktop.resources.sync_update_this_device
 import com.klaver.notes.desktop.resources.sync_visible_as
@@ -251,12 +258,18 @@ private fun PairedDevices(
         }
         devices.forEachIndexed { index, device ->
             if (index > 0) ArdoiseListDivider()
+            // Apps of versions that can't talk: "Synchronisation stopped" in warning, and a banner
+            // that says which app to update (C4 of 21e of feat/document-scanning, maquette P7)
+            val version = device.problem?.isVersion == true
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ArdoiseListRow(
                     title = device.name,
-                    subtitle = deviceStatus(device),
+                    subtitle =
+                        if (version) stringResource(Res.string.sync_stopped)
+                        else deviceStatus(device),
                     modifier = Modifier.weight(1f),
-                    destructive = device.problem != null && !device.connected,
+                    destructive = !version && device.problem != null && !device.connected,
+                    warning = version,
                 )
                 ArdoiseButton(
                     text = stringResource(Res.string.sync_forget),
@@ -267,6 +280,7 @@ private fun PairedDevices(
                     variant = ArdoiseButtonVariant.DangerPlain,
                 )
             }
+            if (version) UpdateBanner(device)
         }
     }
     asking?.let { device ->
@@ -282,6 +296,27 @@ private fun PairedDevices(
             destructive = true,
         )
     }
+}
+
+/**
+ * Which app to update for [device], whose app can't talk with this one, and that nothing is lost
+ * (C4 of 21e, maquette P7): "Update Notes on Pixel 7" or "… on this computer".
+ */
+@Composable
+private fun UpdateBanner(device: DeviceRow) {
+    val thisApp = device.problem == SyncProblem.UPDATE_THIS_APP
+    ArdoiseBanner(
+        title =
+            if (thisApp) stringResource(Res.string.desktop_sync_update_notes_on_this_computer)
+            else stringResource(Res.string.sync_update_notes_on, device.name),
+        message =
+            stringResource(
+                if (thisApp) Res.string.sync_update_newer_app else Res.string.sync_update_older_app,
+                device.name,
+            ),
+        tone = ArdoiseBannerTone.Warning,
+        modifier = Modifier.padding(bottom = ArdoiseDimens.space4),
+    )
 }
 
 /**

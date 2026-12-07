@@ -775,6 +775,11 @@
     <string name="sync_never_synced">Jamais synchronisé</string>
     <string name="sync_update_this_device">Mets Notes à jour sur cet appareil pour synchroniser</string>
     <string name="sync_update_other_device">Mets Notes à jour sur l\'autre appareil pour synchroniser</string>
+    <string name="sync_stopped">Synchronisation arrêtée</string>
+    <string name="sync_update_notes_on_this_phone">Mettez à jour Notes sur ce téléphone</string>
+    <string name="sync_update_notes_on">Mettez à jour Notes sur %1$s</string>
+    <string name="sync_update_older_app">%1$s utilise une version plus ancienne de Notes. Rien n’est perdu : la synchronisation reprendra après la mise à jour.</string>
+    <string name="sync_update_newer_app">%1$s utilise une version plus récente de Notes. Rien n’est perdu : la synchronisation reprendra après la mise à jour.</string>
     <string name="sync_failed">Synchronisation interrompue, elle sera retentée</string>
     <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="sync_this_computer">Cet ordinateur</string>
@@ -920,6 +925,8 @@
     <string name="desktop_sync_off">Synchronisation désactivée</string>
     <string name="desktop_sync_status_check">À vérifier</string>
     <string name="desktop_sync_status_unavailable">Indisponible</string>
+    <string name="desktop_sync_status_update">À mettre à jour</string>
+    <string name="desktop_sync_update_notes_on_this_computer">Mettez à jour Notes sur ce PC</string>
     <string name="desktop_section">Bureau</string>
     <string name="desktop_run_in_background">Continuer après la fermeture de la fenêtre</string>
     <string name="desktop_run_in_background_summary">Notes reste dans la barre système et continue de synchroniser</string>

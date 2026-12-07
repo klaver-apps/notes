@@ -9,7 +9,8 @@ import com.klaver.notes.shared.model.PageTextRef
 /**
  * Merges the pages of two versions of a document that both come from [base] (`null`: no known base,
  * the result has the pages of both). [first] is the version changed last: it decides where nothing
- * else does, on both devices alike.
+ * else does, on both devices alike; [firstIsLater]: it was changed strictly after [second] (not at
+ * the same moment).
  *
  * The entries are named by their identity ([NotePage.id]):
  * - an entry **added** by a version is added, at the place it has in that version;
@@ -22,13 +23,14 @@ import com.klaver.notes.shared.model.PageTextRef
  * - an entry **both versions hold** is merged part by part ([mergePage]): what it is made from, its
  *   image, its text.
  *
- * Nothing is lost: an original is never dropped while its entry stays, and an image both versions
- * worked again, each in its own way, is kept twice (see [mergePage]).
+ * Nothing is lost but the older of two images of a page worked again on both sides (see
+ * [mergePage]): an original is never dropped while its entry stays.
  */
 internal fun mergePages(
     base: List<NotePage>?,
     first: List<NotePage>,
     second: List<NotePage>,
+    firstIsLater: Boolean = false,
 ): List<NotePage> {
     val o = base.orEmpty().distinctBy { it.id }
     val a = first.distinctBy { it.id }
@@ -48,7 +50,7 @@ internal fun mergePages(
         val y = inSecond[id]
         when {
             x != null && y != null -> {
-                val page = mergePage(before, x, y)
+                val page = mergePage(before, x, y, firstIsLater)
                 merged[id] = page.page
                 page.variant?.let { variants[id] = it }
             }
@@ -97,13 +99,21 @@ private fun NotePage.image() = PageImage(processed, settings)
  *   decides if it ever differs.
  * - **Its image** ([NotePage.processed] and the [NotePage.settings] that made it, as one thing: the
  *   file is the image of these settings) is the one of the version that worked the page again since
- *   the base. When **both** did, each in its own way, neither is dropped: the entry keeps one image
- *   and the other one becomes an entry of its own right after it ([PageMerge.variant]), with the
- *   same original; the user removes the one too many. Which one stays in place depends on the two
- *   images only (the names of their files), not on which version is the first: whatever versions
- *   are merged, in whatever order, the same two entries come out, once each (the identity of the
- *   second one is derived from the entry and from its file). Two files made from the same settings
- *   are the same image: one is kept, no second entry.
+ *   the base. When **both** did, each in its own way, the most recent one is kept (C1 of 21e of
+ *   `feat/document-scanning`, the choice of the user): the image of the version changed last
+ *   ([firstIsLater]; working a page again dates the document on both apps), or, changed at the same
+ *   moment, the one chosen from the two files only (the names of their files). The other image is
+ *   dropped, its files deleted as those of any image replaced. Merged again with either version
+ *   (versions that cross on the channel), the same image stays: the result is dated as the version
+ *   it took its image from, or chosen by the same names.
+ * - **Without a base** (devices paired again, an old copy of a database), nothing tells which image
+ *   is the more recent nor whether both were worked again: neither is dropped, the entry keeps one
+ *   image and the other one becomes an entry of its own right after it ([PageMerge.variant]), with
+ *   the same original; the user removes the one too many. Which one stays in place depends on the
+ *   two images only, not on which version is the first: whatever versions are merged, in whatever
+ *   order, the same two entries come out, once each (the identity of the second one is derived from
+ *   the entry and from its file). Two files made from the same settings are the same image: one is
+ *   kept, no second entry.
  * - **Its text** ([NotePage.text]) is the one of the version that changed it since the base. When
  *   both did, the text read from the image the entry now shows is kept (the one that is not to read
  *   again), a whole text rather than a partial one, else the one of the first version.
@@ -112,7 +122,12 @@ private fun NotePage.image() = PageImage(processed, settings)
  * from one version and a text read from the image of before by the other one give a page to read
  * again, whose text is still searched.
  */
-private fun mergePage(base: NotePage?, first: NotePage, second: NotePage): PageMerge {
+private fun mergePage(
+    base: NotePage?,
+    first: NotePage,
+    second: NotePage,
+    firstIsLater: Boolean,
+): PageMerge {
     if (first == second) return PageMerge(first)
     val hasBase = base != null
     if (hasBase && first == base) return PageMerge(second)
@@ -129,14 +144,21 @@ private fun mergePage(base: NotePage?, first: NotePage, second: NotePage): PageM
             hasBase && secondImage == base!!.image() -> firstImage
             // The same file with other settings: the settings of the version changed last
             firstImage.processed == secondImage.processed -> firstImage
+            // Worked again on both sides: the most recent image
+            hasBase && firstIsLater -> firstImage
             else -> {
                 // The file that stays is chosen from the two files only
                 val firstStays =
                     compareValues(firstImage.processed, secondImage.processed) >= 0 // null is least
                 val stays = if (firstStays) firstImage else secondImage
                 val other = if (firstStays) second else first
-                // Made from the same settings, or not made yet: nothing of its own to keep
-                if (other.processed != null && firstImage.settings != secondImage.settings) {
+                // Without a base, both are kept. Made from the same settings, or not made yet:
+                // nothing of its own to keep
+                if (
+                    !hasBase &&
+                        other.processed != null &&
+                        firstImage.settings != secondImage.settings
+                ) {
                     loser = other
                 }
                 stays

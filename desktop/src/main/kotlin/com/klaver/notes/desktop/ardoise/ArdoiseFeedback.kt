@@ -29,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +41,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.klaver.notes.desktop.resources.Res
 import com.klaver.notes.desktop.resources.cancel
 import com.klaver.notes.desktop.resources.close
+import com.klaver.notes.desktop.resources.status_error
+import com.klaver.notes.desktop.resources.status_info
+import com.klaver.notes.desktop.resources.status_success
+import com.klaver.notes.desktop.resources.status_warning
 import com.klaver.notes.desktop.resources.undo
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
@@ -405,6 +411,77 @@ fun ArdoiseEmptyState(
                 onClick = onAction,
                 variant = ArdoiseButtonVariant.Tonal,
             )
+        }
+    }
+}
+
+/** Ton d'un bandeau : toujours une icône, jamais la couleur seule (comme Commons). */
+enum class ArdoiseBannerTone {
+    Info,
+    Warning,
+    Danger,
+    Success,
+}
+
+/**
+ * Bandeau (Banner) : un message dans le contenu, qui dure tant que la situation dure. Radius-md,
+ * fond tonal selon le ton, une seule action utile. Le `ArdoiseBanner` de Commons, avec les jetons
+ * du PC.
+ */
+@Composable
+fun ArdoiseBanner(
+    message: String,
+    tone: ArdoiseBannerTone,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val colors = ArdoiseTheme.colors
+    val styles = ArdoiseTheme.textStyles
+    val (container, content) =
+        when (tone) {
+            ArdoiseBannerTone.Info -> colors.surfaceHigh to colors.ink
+            ArdoiseBannerTone.Warning -> colors.warningSoft to colors.onWarningSoft
+            ArdoiseBannerTone.Danger -> colors.dangerSoft to colors.onDangerSoft
+            ArdoiseBannerTone.Success -> colors.surfaceHigh to colors.ink
+        }
+    val (icon, label) =
+        when (tone) {
+            ArdoiseBannerTone.Info -> ArdoiseIcons.Info to Res.string.status_info
+            ArdoiseBannerTone.Warning -> ArdoiseIcons.Warning to Res.string.status_warning
+            ArdoiseBannerTone.Danger -> ArdoiseIcons.Error to Res.string.status_error
+            ArdoiseBannerTone.Success -> ArdoiseIcons.CheckCircle to Res.string.status_success
+        }
+    val iconTint = if (tone == ArdoiseBannerTone.Success) colors.success else content
+    Surface(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = ArdoiseDimens.space4)
+                .ardoiseSurfaceEdge(ArdoiseShapes.medium)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = ArdoiseShapes.medium,
+        color = container,
+        contentColor = content,
+    ) {
+        Row(
+            modifier = Modifier.padding(ArdoiseDimens.space4),
+            horizontalArrangement = Arrangement.spacedBy(ArdoiseDimens.space3),
+        ) {
+            Icon(icon, contentDescription = stringResource(label), tint = iconTint)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(ArdoiseDimens.space1),
+            ) {
+                if (title != null) Text(text = title, style = styles.bodyEmphasis)
+                Text(text = message, style = styles.subtext)
+                if (actionLabel != null && onAction != null) {
+                    TextButton(onClick = onAction) {
+                        Text(text = actionLabel, style = styles.label, color = colors.accent)
+                    }
+                }
+            }
         }
     }
 }

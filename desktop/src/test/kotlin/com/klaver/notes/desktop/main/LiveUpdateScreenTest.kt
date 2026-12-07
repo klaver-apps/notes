@@ -30,6 +30,7 @@ import com.klaver.notes.shared.model.Note
 import com.klaver.notes.shared.model.NoteReminder
 import com.klaver.notes.shared.model.NoteType
 import com.klaver.notes.shared.transport.DeviceKind
+import io.github.takahirom.roborazzi.captureRoboImage
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -278,7 +279,17 @@ class LiveUpdateScreenTest {
             devices.value = listOf(pixel.copy(connected = true, upToDate = true))
             waitForIdle()
             row().assertTextEquals("Pixel 7", "À jour")
+            // An app to update (C4 of 21e, maquette P7), in warning: said while the phone tries
+            // again; another problem is to look at on the screen of the devices
             devices.value = listOf(pixel.copy(problem = SyncProblem.UPDATE_THIS_APP))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "À mettre à jour")
+            row().captureRoboImage("Menu_device_update_light.png")
+            devices.value =
+                listOf(pixel.copy(connected = true, problem = SyncProblem.UPDATE_OTHER_APP))
+            waitForIdle()
+            row().assertTextEquals("Pixel 7", "À mettre à jour")
+            devices.value = listOf(pixel.copy(problem = SyncProblem.INTERRUPTED))
             waitForIdle()
             row().assertTextEquals("Pixel 7", "À vérifier")
             devices.value = listOf(pixel.copy(connected = true, upToDate = true))

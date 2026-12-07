@@ -328,6 +328,40 @@ abstract class DocumentPdfWriterContract {
     }
 
     /**
+     * C3 of 21e of `feat/document-scanning` (14.4, the choice of the user): a document that is one
+     * imported PDF that is **signed** is exported as it is, byte for byte, whatever the quality:
+     * its signature stays valid and what it says of itself stays (it is the PDF signed). The same
+     * bytes on both apps. `signed.pdf`: `contract.pdf` with an incremental update that signs it
+     * (`/Sig`, `/ByteRange`, `adbe.pkcs7.detached`, a self-signed certificate made for the test;
+     * `pdfsig` says "Signature is Valid", "Total document signed").
+     */
+    @Test
+    fun aDocumentThatIsOneSignedImportedPdfIsThatPdfByteForByte() {
+        val signed =
+            contract.copy(
+                id = "f6".padEnd(32, '0'),
+                original = NoteFile("signed.pdf", "signed.pdf", "application/pdf"),
+            )
+        val bytes = File(fixtures, "signed.pdf").readBytes()
+        for (quality in ScanQuality.entries) {
+            val told = ArrayList<Int>()
+            val exported =
+                ByteArrayOutputStream()
+                    .also { writer.write(listOf(signed), files, quality, it) { n -> told += n } }
+                    .toByteArray()
+            assertArrayEquals(quality.name, bytes, exported)
+            assertEquals(quality.name, listOf(2), told)
+        }
+        // Mixed with other pages, it is merged as any imported PDF (its signature can't hold)
+        read(pdf(listOf(scanned, signed))) { pdf ->
+            assertEquals(3, pdf.numberOfPages)
+            assertEquals(null, pdf.document.trailer.getDictionaryObject(COSName.INFO))
+        }
+        // Not signed: merged alone, without its metadata (P8 of 21c)
+        assertFalse(File(fixtures, "contract.pdf").readBytes().contentEquals(pdf(listOf(contract))))
+    }
+
+    /**
      * A PDF made says nothing of itself nor of where its pages come from (P8 of 21c): no properties
      * (`/Info`: author, producer, title, dates), no XMP (`/Metadata` of the catalog, of a page, of
      * an image), nothing of an imported PDF (ImageMagick here) nor of the photo of a page (EXIF,

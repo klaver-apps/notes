@@ -136,6 +136,67 @@ class DevicesScreenTest {
             }
         }
 
+    /**
+     * C4 of 21e of `feat/document-scanning` (Q9, maquette P7): apps of versions that can't talk.
+     * The row says "Synchronisation stopped" (in `warning`), a banner `warning` under it says which
+     * app to update and that nothing is lost; still said while the phone tries again (connected).
+     */
+    @Test
+    fun appsThatCantTalkSayWhichOneToUpdateInABanner() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            val older = pixel.copy(connected = false, problem = SyncProblem.UPDATE_OTHER_APP)
+            val state = MutableStateFlow(base.copy(devices = listOf(older, tablet)))
+            setContent {
+                Themed(darkTheme = false) {
+                    DevicesScreen(state.collectAsState().value, {}, {}, {}, {})
+                }
+            }
+            onNodeWithText("Synchronisation stopped").assertIsDisplayed()
+            onNodeWithText("Update Notes on Pixel 7").assertIsDisplayed()
+            onNodeWithText(
+                    "Pixel 7 uses an older version of Notes. Nothing is lost: the " +
+                        "synchronisation will resume after the update."
+                )
+                .assertIsDisplayed()
+            onNodeWithContentDescription("Warning").assertIsDisplayed()
+            state.value =
+                base.copy(
+                    devices =
+                        listOf(pixel.copy(upToDate = false, problem = SyncProblem.UPDATE_THIS_APP))
+                )
+            onNodeWithText("Update Notes on this computer").assertIsDisplayed()
+            onNodeWithText("Pixel 7 uses a newer version of Notes", substring = true)
+                .assertIsDisplayed()
+            onNodeWithText("Synchronisation stopped").assertIsDisplayed()
+            // Once both are up to date, no banner
+            state.value = base.copy(devices = listOf(pixel))
+            onNodeWithText("Connected · Up to date").assertIsDisplayed()
+            onNodeWithContentDescription("Warning").assertDoesNotExist()
+        }
+
+    @Test
+    fun updateTheOtherAppLight() =
+        capture(
+            "Devices_update_other_light",
+            base.copy(
+                devices =
+                    listOf(pixel.copy(connected = false, problem = SyncProblem.UPDATE_OTHER_APP))
+            ),
+            darkTheme = false,
+        )
+
+    @Test
+    fun updateThisAppDarkInFrench() =
+        capture(
+            "Devices_update_this_fr_dark",
+            base.copy(
+                devices =
+                    listOf(pixel.copy(connected = false, problem = SyncProblem.UPDATE_THIS_APP))
+            ),
+            darkTheme = true,
+            french = true,
+        )
+
     @Test
     fun buttonsAnswerThePairingAndForgetADevice() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {

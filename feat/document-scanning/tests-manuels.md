@@ -65,6 +65,15 @@ Pixel 7 : `export JAVA_HOME=~/android-studio/jbr && ANDROID_SERIAL=$PIXEL7_SERIA
 5. **« Finish » grisé** (A5) : « Scan », sans photo → « Finish » grisé et sans effet ; la croix ferme la caméra.
 6. **Note vide après un arrêt forcé** (A6) : « New document » › « Scan », fermer la caméra, `adb -s $PIXEL7_SERIAL shell am force-stop com.klaver.notes`, relancer Notes → pas de carte « Empty note » (pareil pour une note et une liste neuves).
 
+### Les deux apps (lot C)
+
+Pixel 7 et app PC d'essai (commandes ci-dessus), appairés.
+
+1. **Page retravaillée des deux côtés** (C1) : Wi-Fi du téléphone coupé, tourner la page 1 d'un document sur le téléphone, puis autrement sur le PC ; Wi-Fi rétabli → une seule page 1 des deux côtés, celle du PC.
+2. **Corbeille et modification** (C2) : Wi-Fi coupé, le document à la corbeille sur le téléphone, son titre changé sur le PC ; Wi-Fi rétabli → il est sorti de la corbeille des deux côtés.
+3. **PDF signé** (C3) : PC, « Importer… » `scan-core/src/pdfboxTest/assets/documentpdf/signed.pdf`, ⋮ › « Exporter en PDF… », puis `pdfsig <fichier>` → « Signature is Valid » ; exporté depuis le téléphone, pareil.
+4. **Bandeau « mettez à jour »** (C4) : app PC d'essai fermée, ancienne app PC (`git worktree add ../Notes-ancienne 49a77072 && cd ../Notes-ancienne && ./gradlew :desktop:run --args="--data-dir /tmp/notes-essai-21e-ancienne --trial"`) appairée au téléphone → Appareils du téléphone : « Synchronisation arrêtée » en orange et bandeau jaune « Mettez à jour Notes sur … ». Ensuite : `git worktree remove --force ../Notes-ancienne && rm -rf /tmp/notes-essai-21e-ancienne`, oublier ce PC sur le téléphone.
+
 ## Questions à trancher
 
 Écarts à la maquette ou choix laissés ouverts. « Recommandation » : celle de l'agent qui a posé la question, quand il en a écrit une.

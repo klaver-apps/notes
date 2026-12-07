@@ -100,7 +100,8 @@ class UnreadablePageException(val pageId: String, cause: Throwable) :
  * imported PDF is that PDF alone, its pages as they are. The PDF says nothing of itself nor of
  * where its pages come from (P8 of 21c): no properties (`/Info`), no XMP, nothing of an imported
  * PDF nor of a photo ([withoutMetadata], [imageWithoutMetadata]); the files kept by the app are
- * never changed.
+ * never changed. Except a document that is one imported PDF that is **signed** (C3 of 21e): that
+ * PDF byte for byte, its signature valid and what it says of itself kept, at any quality.
  *
  * Long (decoding, encoding, merging): never on the main thread. The PDF itself is never kept (D3):
  * the caller writes it where it goes.
@@ -139,9 +140,48 @@ class DocumentPdfWriter(
         val missing = plan.files.filterNot { (kind, name) -> files.exists(kind, name) }
         if (missing.isNotEmpty()) throw MissingPageFilesException(missing)
 
-        // A document that is one imported PDF too: that PDF merged alone, its pages as they are
-        // (D4) without what it says of itself (P8 of 21c), the same bytes on both apps
+        // A document that is one signed PDF: that PDF as it is, byte for byte, its signature valid
+        // (C3 of 21e). One that is another imported PDF: that PDF merged alone, its pages as they
+        // are (D4) without what it says of itself (P8 of 21c). The same bytes on both apps
+        val whole = plan.entries.singleOrNull() as? PdfEntry.ImportedPdf
+        if (whole != null && isSigned(whole.file, files)) {
+            files.open(AttachmentKind.FILE, whole.file).use { it.copyTo(output) }
+            onPage(plan.pageCount)
+            return
+        }
         Assembly(plan, files, quality, info, onPage).use { it.write(output) }
+    }
+
+    /**
+     * Whether the PDF [file] is signed: a signature field that holds a signature, or a signature of
+     * its permissions (`/Perms`: certification, rights of the reader), each a `/Sig` dictionary
+     * with the `/ByteRange` it signs. A PDF that can't be read is not (the merge says it can't be
+     * read).
+     */
+    private fun isSigned(file: String, files: DocumentPdfFiles): Boolean {
+        val pdf =
+            try {
+                files.open(AttachmentKind.FILE, file).use { PDDocument.load(it, memory()) }
+            } catch (_: IOException) {
+                return false
+            } catch (_: RuntimeException) {
+                return false
+            } catch (_: LinkageError) {
+                return false
+            }
+        return pdf.use { document ->
+            val byteRange = COSName.getPDFName("ByteRange")
+            if (document.signatureDictionaries.any { it.cosObject.containsKey(byteRange) }) {
+                return@use true
+            }
+            val permissions =
+                document.documentCatalog.cosObject.getDictionaryObject(COSName.getPDFName("Perms"))
+                    as? COSDictionary ?: return@use false
+            permissions.keySet().any {
+                (permissions.getDictionaryObject(it) as? COSDictionary)?.containsKey(byteRange) ==
+                    true
+            }
+        }
     }
 
     private fun memory(): MemoryUsageSetting {
