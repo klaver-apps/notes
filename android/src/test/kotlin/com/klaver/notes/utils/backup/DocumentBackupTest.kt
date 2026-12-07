@@ -17,6 +17,7 @@ import com.klaver.notes.data.model.Folder
 import com.klaver.notes.data.model.NoteViewMode
 import com.klaver.notes.data.model.SpanRepresentation
 import com.klaver.notes.data.model.Type
+import com.klaver.notes.data.sync.NotesBeingEdited
 import com.klaver.notes.presentation.viewmodel.preference.NotesPreferences
 import com.klaver.notes.shared.model.NoteFile
 import com.klaver.notes.shared.model.NotePage
@@ -96,6 +97,9 @@ class DocumentBackupTest {
             .commit()
         NotesPreferences.clearInstance()
         NotesDatabase.clearInstance()
+        // An editor of a test before (its model never cleared) may still hold a note of the same
+        // id: the text read in the background would wait for it (HELD) instead of being written
+        NotesBeingEdited.clear()
         ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED)
         database =
             Room.databaseBuilder(
