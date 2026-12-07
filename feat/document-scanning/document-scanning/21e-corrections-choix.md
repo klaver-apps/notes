@@ -84,6 +84,41 @@ Statut `done` dans le tableau de la spec quand les trois lots sont faits et que 
 
 ## Notes du sous-agent
 
+### Lot A (Android)
+
+Chaque point : test rouge sur le code d'avant (message noté), vert après. Pixel 7 absent (`adb devices -l` vide tout du long) :
+rien vu à l'écran, tout est vérifié par les tests JVM ; à voir à la main : points « 21e › Téléphone » de `tests-manuels.md`.
+
+- **A1 · Q3 (C)** : titre de l'éditeur en gras (700) pour notes, listes et documents (`activity_edit.xml`,
+  `textFontWeight="@integer/ardoise_weight_bold"` sur le style `title` d'Ardoise, 650) ; « + Label » et barre du bas inchangés.
+  `EditorTitleTest` (trois types) : rouge `expected:<700> but was:<400>` (sous Robolectric, le 650 était dessiné en 400 : c'est
+  ce que MA15 avait vu sur les images). **PC** : le titre des notes et des listes est déjà en gras (`documentTitle`, 700,
+  `TitleField`) ; le titre du panneau d'un document de la visionneuse reste en `title` / `headline` (650 / 600), non touché.
+- **A2 · Q7 (A)** : cadenas (`lock`, `ardoise_ic_lock`) après la loupe dans la barre des notes masquées (et de leurs archives et
+  corbeille) : verrouille et revient à l'écran d'avant (`MainActivity.lockHiddenNotes`) ; chaîne `lock_hidden_notes` (en, fr).
+  `HiddenNotesPadlockTest` : rouge « no padlock in the top bar of the hidden notes ».
+- **A3 · Q8 (B)** : pastille du nombre de pages sombre dans les deux thèmes (`page_count_badge`, teinte `pageCountBadgeColor` :
+  `scrim` du thème sombre, `#A6000000`, comme le PC). `DocumentsTabTest` « the badge of the number of pages… » : rouge
+  « the badge is light: #52000000 ». Deux parties essayées une à une : sans le dessin opaque la teinte donnait `#35000000`
+  (rouge) ; la teinte était aussi remise à `null` par le passage des couleurs de la carte (corrigé là).
+- **A4 · 10.2** : page traitée en grand par-dessus l'aperçu 1 s, puis elle rapetisse et descend vers la bande (0,35 s) ; le
+  déclencheur reste actif (`CameraModel.onPagesProcessed` / `shownProcessed`, `ProcessedPagePreview`). `DocumentCameraTest.
+  aPageProcessedIsShownBigAMomentWhileTheShutterStaysReady` : rouge « Timed out » (rien de montré) ; ajoutés après :
+  `CameraModelTest.eachPageProcessedIsShownOnce`, `CameraScreenTest.aPageProcessedIsShownBigAboutASecond…`, images
+  `CameraScreenScreenshotTest/08_processed_page_*`.
+- **A5 · 10.3** : « Finish » grisé sans page (`enabled = count > 0`), la croix ferme. `CameraScreenTest.finishIsGreyedWithoutAPage` :
+  rouge « Finish can be pressed without a page ».
+- **A6 · 21b.5** : `EditorNewNotes` (`data/`) garde les ids des notes créées par un éditeur jusqu'à sa fin ; au premier écran
+  principal de chaque processus, celles restées vides (règle de `NoteModel.isEmpty`) sont supprimées dans une transaction,
+  sauf la note d'un éditeur ouvert dans ce processus. `EmptyNotesLeftByEditorsTest` (note, liste, document ; une note titrée et
+  une note vide reçue gardées ; éditeur encore ouvert ; éditeur restauré) : rouge, les trois notes vides restaient ; essai sans
+  `EditorNewNotes.opened` : `theEmptyNoteOfAnEditorRestoredIsKept` rouge (la note de l'éditeur restauré était supprimée).
+- **Vérifié** : tests ci-dessus ; `verifyRoborazziDebug --tests 'com.klaver.notes.presentation.*'` vert (453 tests, images
+  comprises) ; `:android:ktfmtCheck`. 51 images réenregistrées ou nouvelles (éditeurs : titre ; notes masquées : cadenas ; onglet Documents :
+  pastille ; caméra : « Finish » grisé, page traitée), regardées. La suite JVM complète n'a pas tourné : le premier
+  `verifyRoborazziDebug` entier a été arrêté par le manque de mémoire de la machine (autre lot en parallèle) ; les tests hors de
+  `presentation` (données, synchro, sauvegardes) restent à passer dans « Tout vérifier ».
+
 ### Lot B (PC)
 
 - **B1 · 17.1** : `MainModel.dropZones` offre « Nouveau document » aussi sur l'écran Notes et sur l'onglet Notes des notes
@@ -115,6 +150,18 @@ Statut `done` dans le tableau de la spec quand les trois lots sont faits et que 
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
+
+- **A · cadenas sur les trois écrans des notes masquées** (notes, archives, corbeille), pas seulement le premier ; il revient à
+  l'écran d'où elles ont été ouvertes, comme les quitter. Où : `MainActivity.onCreateOptionsMenu`, `lockHiddenNotes`.
+- **A · page traitée en grand** : centrée sur l'aperçu entre la barre du haut et le déclencheur, en feuille de papier, sans voile
+  sur l'aperçu ; 1 s puis 0,35 s de sortie (rapetisse vers le bas, s'efface), sans viser la case exacte de la bande ; seulement
+  pour les pages de cette ouverture de la caméra, la dernière quand plusieurs finissent ensemble, aucune si le traitement échoue.
+  Où : `ProcessedPagePreview`, `CameraModel.onPagesProcessed`.
+- **A · pastille** : le `scrim` sombre d'Ardoise (65 %, 80 % en contraste élevé) plutôt qu'un 64 % recopié. Où : `pageCountBadgeColor`.
+- **A · notes vides au démarrage** : nettoyées au premier écran principal du processus (pas au démarrage de l'application : un
+  éditeur restauré y aurait perdu sa note) ; une note vide qui n'a qu'une étiquette, une couleur ou un rappel est supprimée,
+  comme à la fermeture de l'éditeur ; limite : un éditeur d'une autre tâche (partage) pas encore recréé perd sa note vide si
+  l'écran principal s'ouvre avant lui (il en refait une, toast « Can’t find note »). Où : `EditorNewNotes`.
 
 - **B · dépôt sur les notes** : la zone « Nouveau document » vaut aussi pour l'onglet Notes des notes masquées (document
   masqué), pas pour les listes ; elle s'affiche pour tout fichier glissé (un fichier qui n'est ni image ni PDF est dit

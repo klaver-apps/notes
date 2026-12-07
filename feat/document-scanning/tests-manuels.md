@@ -54,6 +54,17 @@ App PC d'essai : `export JAVA_HOME=~/android-studio/jbr && ./gradlew :desktop:ru
 3. **« Ajouter des pages… » à l'étroit** (B3) : document › « Modifier les pages », rétrécir la fenêtre → l'icône « + » seule, son nom en bulle au survol, le clic ouvre le sélecteur.
 4. **Séparateurs d'Ardoise** (B5) : ouvrir un ⋮ → fin bord gris autour du menu ; Paramètres → traits entre les lignes en retrait des deux côtés, et un trait sous la barre du haut une fois la page défilée.
 
+### Téléphone (lot A)
+
+Pixel 7 : `export JAVA_HOME=~/android-studio/jbr && ANDROID_SERIAL=$PIXEL7_SERIAL ./gradlew installDebug`.
+
+1. **Titre en gras** (A1) : ouvrir une note, une liste, un document → titre (et « Title » vide) en gras ; « + Label » inchangé.
+2. **Cadenas des notes masquées** (A2) : ⋮ › Hidden notes, déverrouiller → cadenas à droite de la loupe ; le toucher → retour à l'écran d'avant, les rouvrir redemande le déverrouillage.
+3. **Pastille du nombre de pages** (A3) : onglet Documents, thème clair → pastille sombre, lisible sur une page blanche.
+4. **Page en grand après la photo** (A4) : « Scan », photographier une page → la page recadrée s'affiche en grand environ 1 s puis descend dans la bande ; une deuxième photo est possible pendant ce temps.
+5. **« Finish » grisé** (A5) : « Scan », sans photo → « Finish » grisé et sans effet ; la croix ferme la caméra.
+6. **Note vide après un arrêt forcé** (A6) : « New document » › « Scan », fermer la caméra, `adb -s $PIXEL7_SERIAL shell am force-stop com.klaver.notes`, relancer Notes → pas de carte « Empty note » (pareil pour une note et une liste neuves).
+
 ## Questions à trancher
 
 Écarts à la maquette ou choix laissés ouverts. « Recommandation » : celle de l'agent qui a posé la question, quand il en a écrit une.

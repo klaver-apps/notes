@@ -18,8 +18,8 @@ package com.klaver.notes.presentation.view.note.document.scan
 // `app/…/ui/screens/camera/CameraViewModel.kt`
 // and `CameraUiState.kt`: the live analysis and its stabilisation, the capture and the torch are
 // those of FairScan. A photo becomes a page of the document at once (decision Q1 of the design:
-// DocumentScanner), without the preview of the processed page; the import of photos is that of the
-// editor (sous-étape 13).
+// DocumentScanner); the processed page is shown big a moment once processed, without holding the
+// shutter (10.2 of 21e); the import of photos is that of the editor (sous-étape 13).
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.Immutable
@@ -85,11 +85,23 @@ class CameraModel(
     val isTorchEnabled: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
+    /**
+     * The page taken whose processed image is shown big over the preview a moment (A4 of 21e,
+     * 10.2), by its id: the last one processed. `null`: none.
+     */
+    val shownProcessed: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
+
+    /** The pages taken since the camera opened whose processed image was shown, or is. */
+    private val processedSeen = mutableSetOf<String>()
+
     /** Shows the camera, for a new series of pages. */
     fun open() {
         CameraLog.d { "model: open (already open ${isOpen.value})" }
         if (isOpen.value) return
         taken.value = emptyList()
+        processedSeen.clear()
+        shownProcessed.value = null
         captureState.value = CaptureState.Idle
         resetLiveAnalysis()
         isOpen.value = true
@@ -100,6 +112,7 @@ class CameraModel(
         CameraLog.d { "model: close (open ${isOpen.value}, taken ${taken.value.size})" }
         isOpen.value = false
         isTorchEnabled.value = false
+        shownProcessed.value = null
         resetLiveAnalysis()
     }
 
@@ -151,6 +164,21 @@ class CameraModel(
                 captureState.value = CaptureState.Idle
             }
         }
+    }
+
+    /**
+     * The pages taken whose processing ended, [processed] by their ids, in order: the last one not
+     * shown yet is shown big a moment (each page once, a page arriving while another is shown takes
+     * its place).
+     */
+    fun onPagesProcessed(processed: List<String>) {
+        val new = processed.filter { processedSeen.add(it) }
+        new.lastOrNull()?.let { shownProcessed.value = it }
+    }
+
+    /** The page processed [id] was shown, and has gone into the band. */
+    fun afterProcessedShown(id: String) {
+        shownProcessed.compareAndSet(id, null)
     }
 
     /** After the error was shown. */

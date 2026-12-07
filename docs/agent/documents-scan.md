@@ -456,7 +456,9 @@ pages ? », et laissait un document sans page) : **les deux apps ne retirent que
 
 - Troisième segment **Documents** (`OverviewTabDocuments`) à droite de Notes et Listes (D5), dans la vue d'ensemble et dans
   l'écran des notes masquées (M11 : un document masqué n'est listé que là, dans son onglet Documents, sa recherche, ses
-  archives et sa corbeille). Chaque segment garde son compte.
+  archives et sa corbeille). Chaque segment garde son compte. La barre du haut des notes masquées (et de leurs archives et
+  corbeille) a un **cadenas** après la loupe (M11 1, A2 de 21e) : il les verrouille tout de suite et revient à l'écran d'où
+  elles ont été ouvertes (`MainActivity.lockHiddenNotes`). Test : `HiddenNotesPadlockTest`.
 - **Plus de coche** sur le segment choisi : trois libellés avec leurs comptes et une coche ne tiennent pas dans la largeur
   d'un téléphone ; le segment choisi se voit à sa couleur (comme dans la maquette). Marges des segments réduites à
   `ardoise_space_2` dans `overview_tabs.xml`.
@@ -470,6 +472,16 @@ pages ? », et laissait un document sans page) : **les deux apps ne retirent que
   `GALLERY`, `PDF`) ouvre l'éditeur de document (09) sur un nouveau document, la source dans
   `EditActivity.EXTRA_DOCUMENT_SOURCE` ; l'éditeur la passe à `EditDocumentActivity.addPages` une fois le document créé, où
   le scan (10, 11) et les imports (13) se branchent. Un document laissé vide n'est pas gardé (règle des notes vides).
+- **Note vide laissée par un éditeur tué** (A6 de 21e, 21b.5 ; A5 de 21b) : l'éditeur crée toute nouvelle note, liste ou
+  document dans la base à son ouverture et ne supprime une note vide qu'à sa fermeture (`checkSave`) ; l'app tuée avant
+  (système, arrêt forcé) laissait une carte « Empty note ». `EditorNewNotes` (`data/`) note l'id de chaque note créée par un
+  éditeur (`NoteModel.createBaseNote`, fichier `noBackupFilesDir/editor-new-notes.txt`, les ids seuls) jusqu'à la fin de son
+  éditeur (`NoteModel.onCleared`, ou une autre note chargée) ; au premier écran principal de chaque processus
+  (`MainActivity`, après les migrations), celles qui sont restées vides (même règle que `NoteModel.isEmpty` : ni titre, texte,
+  élément écrit, pièce jointe ni page ; lue et supprimée dans une transaction) sont supprimées, sauf la note d'un éditeur
+  ouvert dans ce processus (restauré après la mort du processus, ouvert depuis un widget : `EditorNewNotes.opened`). Limite :
+  un éditeur d'une autre tâche pas encore recréé (ouvert par un partage) perd sa note vide si l'écran principal s'ouvre avant
+  lui ; il en crée alors une neuve (toast « Can’t find note »). Test : `EmptyNotesLeftByEditorsTest` (les trois types).
 - Un document ouvert dans l'éditeur des notes reste un document quand l'éditeur est recréé (rotation, thème) :
   `EditActivity.onCreate` ne donne le type de l'éditeur au `NoteModel` que tant qu'aucune note n'est lue (défaut trouvé en
   08, test rouge avant la correction ; règle étendue en 09 à une note dans l'éditeur de document).
@@ -481,7 +493,9 @@ pages ? », et laissait un document sans page) : **les deux apps ne retirent que
   jamais gardé en mémoire pour un document masqué (`skipMemoryCache`). L'image est le fichier montré de la page
   (`processed`, sinon `original` : `List<NotePage>.cardImage()`).
 - **Badges** : en bas à gauche, icône `description` et nombre de pages (`List<NotePage>.pageCount` : les pages d'un PDF
-  comptent chacune), sur le voile des badges d'images (`image_count_badge`) ; en bas à droite, « PDF » (`pdf_badge`) si le
+  comptent chacune), sur le voile sombre (`page_count_badge`, teint du `scrim` du thème sombre dans les deux thèmes :
+  `pageCountBadgeColor`, 64 % de la maquette `.cnt`, comme le PC, A3 de 21e ; c'était le voile léger des badges d'images,
+  32 %) ; en bas à droite, « PDF » (`pdf_badge`) si le
   document contient un PDF importé : rouge aux mots blancs dans les deux thèmes, le `danger` / `on-danger` du thème clair
   (`pdfBadgeColors`, aussi pour l'étiquette « PDF » des pages ; la page dessous est toujours claire : MA32 de 21d, comme le PC).
 - **PDF en première page** (13) : la première page du PDF, dessinée par `PdfRenderer` hors du fil principal, par Glide
@@ -538,6 +552,9 @@ export JAVA_HOME=~/android-studio/jbr
 - Barre du haut : retour, épingler, « partager » (exporter, D8 : le partage du titre et du texte jusqu'à 15), plus d'options
   (`topActions`). Barre du bas : celle d'une note (ajouter, « Aa », couleur | annuler, rétablir) ; « ajouter » ouvre la feuille
   « Ajouter des pages » (M5 E). L'indication du texte est « Texte ».
+- **Titre en gras** (graisse 700, `.edt` de la maquette ; A1 de 21e, Q3 réponse C) dans l'éditeur des trois types
+  (`activity_edit.xml`, `textFontWeight` = `ardoise_weight_bold` sur le style `title` d'Ardoise, qui est en 650) ; la puce
+  « + Label » et la barre du bas restent. Test : `EditorTitleTest`. Le PC avait déjà son titre en gras (`documentTitle`, 700).
 
 ### Pages
 
@@ -751,9 +768,15 @@ export JAVA_HOME=~/android-studio/jbr
    traité ; sinon il est supprimé), avec les réglages complétés : `quad` (normalisé, sur la photo, avant rotation ; `null`
    si aucune page n'est trouvée : la page est la photo entière, réduite et tournée), `autoColorMode` ; `colorMode` reste
    `null` (automatique). Pendant ce temps : « N · traitement… » sous la page dans l'éditeur (`pageWork`, suivi de
-   `DocumentScanner.processing`) et une roue sur la page dans la bande de la caméra.
+   `DocumentScanner.processing`) et une roue sur la page dans la bande de la caméra. **Une fois traitée**, la page (recadrée,
+   redressée) s'affiche **en grand par-dessus l'aperçu** environ 1 s, puis descend dans la bande en rapetissant (A4 de 21e,
+   10.2, « vignette agrandie brève ») : `CameraModel.onPagesProcessed` / `shownProcessed` (chaque page une fois, la dernière
+   quand plusieurs finissent ensemble, effacée à la fermeture), `ProcessedPagePreview` de `CameraScreen` (sous les boutons :
+   le déclencheur reste actif, rien n'attend l'aperçu). Tests : `CameraModelTest`, `CameraScreenTest`, `DocumentCameraTest`,
+   images `CameraScreenScreenshotTest/08_processed_page_*`.
 8. **« Terminer · N »** (N : pages prises depuis l'ouverture de la caméra) appelle `EditDocumentActivity.finishScan(pageIds)`
-   et ferme la caméra ; « Terminer » sans page la ferme aussi. Fermer (×) ou Retour : les pages prises restent (Q1).
+   et ferme la caméra ; « Terminer » est **grisé sans page** (A5 de 21e, 10.3 : il fermait alors la caméra ; × ferme). Fermer
+   (×) ou Retour : les pages prises restent (Q1).
 9. Le bouton d'import (`add_photo_alternate`) et « Importer des images à la place » appellent `addPages(GALLERY)`
    (sélecteur de photos du système depuis 13) ; les images choisies ferment la caméra et ouvrent la revue sur elles.
 

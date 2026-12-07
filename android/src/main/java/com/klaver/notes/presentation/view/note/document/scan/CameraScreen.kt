@@ -21,7 +21,8 @@ package com.klaver.notes.presentation.view.note.document.scan
 // the shade of the shutter, the focus on a touch. The screen itself is that of the design of Notes
 // (M2, variant C, always dark; M11 "Camera refused"), in Ardoise: the title of the document and the
 // torch at the top, "Page detected" above the shutter, the band of the pages taken (the last one
-// turning while it is processed), the import and "Finish · N" at the bottom.
+// turning while it is processed), the import and "Finish · N" at the bottom. Each page processed
+// is shown big a moment over the preview, then goes into the band (10.2 of 21e).
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -67,6 +68,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -79,6 +81,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -103,6 +106,7 @@ import com.klaver.commons.compose.theme.ardoise.ArdoiseTheme
 import com.klaver.notes.R
 import com.klaver.notes.presentation.view.note.document.WorkIndicator
 import com.klaver.notes.presentation.view.note.document.decodePage
+import com.klaver.notes.presentation.view.note.document.paper
 import com.klaver.notes.shared.model.NotePage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -124,6 +128,19 @@ internal const val SHUTTER_SHADE_TAG = "shutter-shade"
 /** How long "The photo could not be taken" stays. */
 private const val ERROR_SHOWN_MS = 1500L
 
+/**
+ * How long a page processed stays big over the preview, then how long it takes to go into the band
+ * (A4 of 21e, 10.2: "a short big thumbnail", about a second).
+ */
+private const val PROCESSED_PAGE_SHOWN_MS = 1000L
+private const val PROCESSED_PAGE_LEAVE_MS = 350
+
+/** The page processed shown big over the preview, for the tests. */
+internal const val PROCESSED_PAGE_TAG = "processed-page"
+
+/** The longest side of the image of the page processed shown big, in pixels. */
+private const val PROCESSED_IMAGE_SIDE = 1200
+
 /** What the camera shows instead of its preview while the access is not granted (M11). */
 enum class CameraAccessUi {
     GRANTED,
@@ -138,7 +155,9 @@ data class TakenPage(val page: NotePage, val image: File?, val processing: Boole
 
 /**
  * The camera of a document, stateless (design M2 C, M11): [preview] is the camera (or a picture in
- * the tests). Always dark: to show in `AppTheme(dark = true)`.
+ * the tests). Always dark: to show in `AppTheme(dark = true)`. [processedPage], the page just
+ * processed, is shown big over the preview a moment, then [onProcessedPageShown]; the shutter stays
+ * ready meanwhile.
  */
 @Composable
 fun CameraScreen(
@@ -158,7 +177,12 @@ fun CameraScreen(
     onFinish: () -> Unit,
     onAllow: () -> Unit,
     onOpenSettings: () -> Unit,
+    processedPage: TakenPage? = null,
+    onProcessedPageShown: (TakenPage) -> Unit = {},
     bandImage: @Composable (TakenPage) -> ImageBitmap? = { rememberBandBitmap(it) },
+    processedImage: @Composable (TakenPage) -> ImageBitmap? = {
+        rememberPageBitmap(it, PROCESSED_IMAGE_SIDE)
+    },
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when (access) {
@@ -166,6 +190,13 @@ fun CameraScreen(
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         PreviewArea(liveAnalysis, captureState, cameraError, preview, onFocus) {
+                            // The page just processed, big, under the controls: the shutter takes
+                            // the next photo meanwhile
+                            processedPage?.let { page ->
+                                ProcessedPagePreview(page, processedImage(page)) {
+                                    onProcessedPageShown(page)
+                                }
+                            }
                             // Over the preview, as the design (M2 C): close, the title and the
                             // torch at its top, "Page detected" and the shutter at its bottom
                             TopControls(title, torch, onClose, onTorch)
@@ -487,6 +518,57 @@ private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * The page just processed (cropped, straightened), big over the preview about a second, then going
+ * down into the band (A4 of 21e, 10.2). Nothing until its image is read. Under the controls: the
+ * shutter, drawn over it, stays ready.
+ */
+@Composable
+private fun BoxScope.ProcessedPagePreview(
+    page: TakenPage,
+    image: ImageBitmap?,
+    onShown: () -> Unit,
+) {
+    if (image == null) return
+    val leave = remember(page.page.id) { Animatable(0f) }
+    val shown by rememberUpdatedState(onShown)
+    LaunchedEffect(page.page.id) {
+        delay(PROCESSED_PAGE_SHOWN_MS)
+        leave.animateTo(1f, tween(PROCESSED_PAGE_LEAVE_MS))
+        shown()
+    }
+    Box(
+        Modifier.matchParentSize()
+            .padding(
+                start = ArdoiseTheme.spacing.s8,
+                end = ArdoiseTheme.spacing.s8,
+                // Under close and the torch, above the shutter
+                top = 64.dp,
+                bottom = 112.dp,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            image,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier =
+                Modifier.aspectRatio(image.width.toFloat() / image.height)
+                    .testTag(PROCESSED_PAGE_TAG)
+                    .graphicsLayer {
+                        // Smaller and lower as it leaves, towards the band under the preview
+                        val gone = leave.value
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        scaleX = 1f - 0.85f * gone
+                        scaleY = 1f - 0.85f * gone
+                        translationY = gone * size.height * 0.5f
+                        alpha = 1f - gone
+                    }
+                    .paper(),
+        )
+    }
+}
+
 /** The ratio of a sheet of paper (A4), the place of a page in the band. */
 private const val PAPER_RATIO = 210f / 297f
 
@@ -551,14 +633,18 @@ private fun BandPage(taken: TakenPage, bitmap: ImageBitmap?) {
  * shown, turned as the page will be.
  */
 @Composable
-fun rememberBandBitmap(taken: TakenPage): ImageBitmap? {
+fun rememberBandBitmap(taken: TakenPage): ImageBitmap? = rememberPageBitmap(taken, BAND_IMAGE_SIDE)
+
+/** The image of a page taken, its longest side [side] at most, off the main thread. */
+@Composable
+private fun rememberPageBitmap(taken: TakenPage, side: Int): ImageBitmap? {
     val file = taken.image
     val rotation = if (taken.page.processed == null) taken.page.settings?.rotation ?: 0 else 0
     val bitmap by
-        produceState<ImageBitmap?>(null, file?.path, rotation) {
+        produceState<ImageBitmap?>(null, file?.path, rotation, side) {
             value = file?.let {
                 withContext(Dispatchers.IO) {
-                    val image = decodePage(it, BAND_IMAGE_SIDE) ?: return@withContext null
+                    val image = decodePage(it, side) ?: return@withContext null
                     if (rotation == 0) image
                     else {
                         val source = image.asAndroidBitmap()
@@ -574,7 +660,7 @@ fun rememberBandBitmap(taken: TakenPage): ImageBitmap? {
 
 private const val BAND_IMAGE_SIDE = 192
 
-/** Import (the gallery), "Finish · N" ("Finish" without a page: the camera closes). */
+/** Import (the gallery), "Finish · N" ("Finish" greyed without a page: close leaves, A5 of 21e). */
 @Composable
 private fun BottomBar(count: Int, onImport: () -> Unit, onFinish: () -> Unit) {
     Row(
@@ -598,6 +684,7 @@ private fun BottomBar(count: Int, onImport: () -> Unit, onFinish: () -> Unit) {
                 else stringResource(R.string.scan_finish),
             onClick = onFinish,
             variant = ArdoiseButtonVariant.Filled,
+            enabled = count > 0,
             // A medium button, bigger than the small one of the design (`.btn.f.s`, MA7 of 21d),
             // asked by the user (A34 of 21b)
             size = ArdoiseButtonSize.Medium,
@@ -706,6 +793,14 @@ fun DocumentCamera(
             val ids = takenIds.toSet()
             pages.filter { it.id in ids }.map { TakenPage(it, imageOf(it), it.id in processing) }
         }
+    // Each page processed is shown big a moment (A4 of 21e)
+    LaunchedEffect(taken) {
+        model.onPagesProcessed(
+            taken.filter { it.page.processed != null && !it.processing }.map { it.page.id }
+        )
+    }
+    val shownProcessedId by model.shownProcessed.collectAsState()
+    val shownProcessed = taken.firstOrNull { it.page.id == shownProcessedId }
     val access =
         when {
             permission.isGranted -> CameraAccessUi.GRANTED
@@ -742,5 +837,7 @@ fun DocumentCamera(
         onFinish = { onFinish(takenIds) },
         onAllow = permission::request,
         onOpenSettings = permission::openSettings,
+        processedPage = shownProcessed,
+        onProcessedPageShown = { model.afterProcessedShown(it.page.id) },
     )
 }

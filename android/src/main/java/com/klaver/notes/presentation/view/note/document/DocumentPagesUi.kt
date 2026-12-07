@@ -562,6 +562,21 @@ fun Context.pdfBadgeColors(): Pair<Int, Int> {
         light.getArdoiseColor(ArdoiseColor.ON_DANGER)
 }
 
+/**
+ * The background of the badge of the number of pages of a card: the scrim of the dark theme, in
+ * both themes (design `.cnt`, black at 64 %; A3 of 21e, Q8), as on the PC (MP4): readable on the
+ * page under it, always light. The light scrim of the badges of the images (32 %) was pale on it.
+ */
+fun Context.pageCountBadgeColor(): Int {
+    val configuration =
+        Configuration(resources.configuration).apply {
+            uiMode =
+                (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    Configuration.UI_MODE_NIGHT_YES
+        }
+    return createConfigurationContext(configuration).getArdoiseColor(ArdoiseColor.SCRIM)
+}
+
 /** The corners of a sheet of paper (design `.pg{border-radius:1px}`). */
 internal val PAPER_CORNER = 1.dp
 

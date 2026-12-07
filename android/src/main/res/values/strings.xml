@@ -722,6 +722,7 @@
     </plurals>
     <string name="unlock_hidden_notes">Show hidden notes</string>
     <string name="unlock_hidden_note">Show hidden note</string>
+    <string name="lock_hidden_notes">Lock hidden notes</string>
     <string name="screen_lock_required_title">No screen lock</string>
     <string name="screen_lock_required_message">Hidden notes open with the screen lock of your phone. Set a PIN, pattern or password in the settings.</string>
     <string name="empty_hidden_notes_title">No hidden notes</string>

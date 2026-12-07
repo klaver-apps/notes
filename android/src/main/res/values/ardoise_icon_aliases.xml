@@ -63,6 +63,7 @@
     <item name="label_more" type="drawable">@drawable/ardoise_ic_new_label</item>
     <item name="label_off" type="drawable">@drawable/ardoise_ic_label_off</item>
     <item name="link" type="drawable">@drawable/ardoise_ic_link</item>
+    <item name="lock" type="drawable">@drawable/ardoise_ic_lock</item>
     <item name="more_horiz" type="drawable">@drawable/ardoise_ic_more_horiz</item>
     <item name="more_vert" type="drawable">@drawable/ardoise_ic_more_vert</item>
     <item name="notebook" type="drawable">@drawable/ardoise_ic_sticky_note_2</item>

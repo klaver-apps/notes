@@ -723,6 +723,7 @@
     </plurals>
     <string name="unlock_hidden_notes">Afficher les notes masquées</string>
     <string name="unlock_hidden_note">Afficher la note masquée</string>
+    <string name="lock_hidden_notes">Verrouiller les notes masquées</string>
     <string name="screen_lock_required_title">Aucun verrouillage d\'écran</string>
     <string name="screen_lock_required_message">Les notes masquées s\'ouvrent avec le verrouillage de ton téléphone. Définis un code, un schéma ou un mot de passe dans les réglages.</string>
     <string name="empty_hidden_notes_title">Aucune note masquée</string>
