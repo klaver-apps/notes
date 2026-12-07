@@ -199,6 +199,24 @@ de `tests-manuels.md`.
   `assembleDebug`. **« Tout vérifier » pas fini** : lancé une fois, arrêté par le manque de mémoire de la machine
   (pendant `:desktop:test` et `testDebugUnitTest`), pas relancé ; build du site (npm) pas lancé (textes seulement).
 
+### Fin (2026-12-07)
+
+- **« Tout vérifier »** passé groupe par groupe (orchestrateur) ; seul échec : `DocumentBackupTest` « a text read while
+  the backup is made is never lost from it » dans `testDebugUnitTest` complet, vert seul. **Cause : défaut du test**, pas
+  de l'app. Le message réel (rapport XML, le journal ne donne que la ligne de la méthode) : `expected:<WRITTEN> but
+  was:<HELD>` à l'écriture du texte dans `afterDatabaseCopy`. Un `EditActivityViewModel` d'une classe d'avant, jamais
+  `onCleared` sous Robolectric, tient encore la note 1 dans `NotesBeingEdited` (global) : l'écriture en fond attend alors
+  l'éditeur (`HELD`). `BackupsInProgress` n'y est pour rien (`running=0` au début du test, sondé). Reproduit à chaque fois
+  avec `--tests 'com.klaver.notes.presentation.view.*' --tests '*DocumentBackupTest'` (le groupe `viewmodel.edit.*` et
+  `utils.Attachment*` ne le font pas). Correction (`8753c4db`) : `NotesBeingEdited.clear()` dans le `setUp` de
+  `DocumentBackupTest`, comme les 16 autres classes qui écrivent des textes de pages. Après : le même groupe vert (deux
+  fois, `--rerun`), `utils.backup.*` vert, `testDebugUnitTest` complet `--max-workers=2` vert (1 349 tests).
+- **Synchro réelle** (Pixel 7, Wi-Fi, 0 % de perte) : `scripts/sync-e2e.sh --build appairage documents` : 24
+  vérifications `ok`, 0 en échec (dont « page retravaillée des deux côtés : seule l'image la plus récente (celle du PC)
+  est gardée », C1). Après : le téléphone n'a plus aucun appareil appairé (le PC d'essai oublié ; il n'était pas appairé
+  avant), ses 46 notes du début, port 47231 libre, `/tmp/notes-sync-e2e` effacé.
+- **Reste** : l'utilisateur refait ses points de test (« 21e » de `tests-manuels.md`), puis 21e à `done` et 22.
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
