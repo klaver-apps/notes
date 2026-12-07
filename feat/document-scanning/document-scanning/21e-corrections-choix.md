@@ -147,6 +147,58 @@ rien vu à l'écran, tout est vérifié par les tests JVM ; à voir à la main :
   (galerie, menus, réglages, appareils, crédits…), regardées. Commons non modifié.
 - **B6 · Q1, Q5** : rien à changer (bouton `Secondary` plein et piste pleine des segments d'Ardoise gardés).
 
+### Lot C (commun)
+
+Chaque point : test rouge sur le code d'avant (message noté), vert après, des deux côtés. Pixel 7 absent tout du long
+(`adb devices -l` vide) : rien d'essayé sur le téléphone ni par `sync-e2e.sh` ; à voir à la main : « 21e › Les deux apps »
+de `tests-manuels.md`.
+
+- **C1 · 06.1** : une page retravaillée des deux côtés garde l'image de la version changée en dernier
+  (`mergePage(firstIsLater)`, `NoteMerger.pages`) ; au même moment, celle choisie par les noms des fichiers ; sans base
+  (réappairage, copie ancienne), les deux images comme avant. Les fichiers de l'image perdante partent (Android :
+  `dropPageFiles` ; PC : un jour, comme toute pièce jointe). Rouges : `PagesMergeTest.aPageWorkedAgainOnBothSidesKeepsThe
+  MostRecentImageOnly` (« the image made last expected… »), `…AtTheSameMomentKeepsOneImage` (`expected:<2> but was:<3>`),
+  `DocumentSyncTest` « a page worked again on both devices keeps the most recent image… » (`expected:<[cropped.jpg]> but
+  was:<[turned.jpg, cropped.jpg]>`), `SyncSynchronisationTest.pagesChangedOnBothDevicesWhileApartAreMerged` (PC, une image
+  de trop). Adaptés : `SyncSessionSimulationTest` (une image peut céder la place à celle faite de la même page de l'autre
+  côté, jamais revenir à celle remplacée), `SyncDocumentsTest`, le tirage au hasard de `PagesMergeTest`, `sync-e2e.sh`
+  (scénario `documents` : trois pages, l'image du PC).
+- **C2 · 06.7** : déjà le comportement depuis 06 (`NoteMerger.rewritten` ignore les textes des pages). Tests ajoutés des
+  deux côtés, verts d'emblée sur le code d'avant (rien à corriger) : `DocumentSyncTest` « a document in the bin leaves it
+  when the user changes it on the other device, not for a text read » et
+  `SyncSynchronisationTest.aDocumentInTheBinLeavesItWhenTheUserChangesItOnTheOtherDeviceNotForATextRead` (titre, texte,
+  pages ; texte lu par l'OCR : reste à la corbeille).
+- **C3 · 14.4** : un document qui n'est qu'un PDF importé signé sort à l'octet près, à toutes les qualités
+  (`DocumentPdfWriter.isSigned` : `signatureDictionaries` avec `/ByteRange`, ou `/Perms` signé). Contrat commun
+  `aDocumentThatIsOneSignedImportedPdfIsThatPdfByteForByte`, rouge sur les deux apps (`LOW: array lengths differed,
+  expected.length=10229 actual.length=10677`). Fixture `signed.pdf` : `contract.pdf` signé par une mise à jour
+  incrémentale (certificat auto-signé fait pour l'essai), `pdfsig` : « Signature is Valid », « Total document signed ».
+  Les PDF des tests des deux apps restent identiques à l'octet (`build/test-pdf/`).
+- **C4 · Q9** : Android : sous l'appareil, « Synchronisation arrêtée » en `warning` et le bandeau `ArdoiseBanner` de
+  Commons (Compose dans l'écran en Views, `DevicesFragment.addUpdateRow`) ; PC : même chose (`ArdoiseBanner` porté dans
+  `ArdoiseFeedback.kt`, `ArdoiseListRow(warning)`, `UpdateBanner`), et « À mettre à jour » en `warning` dans le menu
+  (`deviceShortStatus`, `ArdoiseDeviceRow(warning)`) ; une coupure reste « À vérifier ». La barre système garde ses
+  messages. Rouges : `DevicesScreenTest.appsThatCantTalkSayWhichOneToUpdateInABanner` (Android : vrai `SyncManager`
+  face à un PC qui répond par un `hello` d'un autre format ; « No views… sync_stopped », la ligne disait encore « Update
+  Notes on this device to synchronise » ; PC : « could not find … 'Synchronisation stopped' »),
+  `LiveUpdateScreenTest` (`[Pixel 7, À mettre à jour]`). Images nouvelles, regardées : Android
+  `DevicesScreenTest/11_update_this_phone`, `12_update_the_computer` ; PC `Devices_update_other_light`,
+  `Devices_update_this_fr_dark`, `Menu_device_update_light`. Les autres images des appareils d'Android, réécrites par
+  l'enregistrement avec 44 × 3 px d'écart (animation), ont été remises telles quelles.
+- **C5 · 21d.4** : aucune autre app n'utilise la barre linéaire (`ArdoiseProgressIndicator(linear = true)` : Notes
+  seulement ; Commons ne s'en sert que dans `CreditsScreen`, en cercle) et aucune n'a Roborazzi (pas de
+  `verifyRoborazziDebug` : rien à réenregistrer). Les huit apps qui incluent `../commons` compilent
+  (`assembleFossDebug`, sans démon, une à la fois) : Calendar, Clock (arbre de travail déjà modifié par une autre
+  session, laissé tel quel), Contacts, Files, Launcher, Messages, Phone, Voice-Recorder. Aucun commit dans ces dépôts ni
+  dans Commons (rien à changer). `Notes_backup_2026-11-11` (copie de sauvegarde) laissé de côté. Images de Notes à jour
+  depuis 21d (MA19), le PC aussi (`ArdoiseFeedback.kt`).
+- **Vérifié** : tests ciblés verts des deux côtés (`:shared:jvmTest` merge, `SyncDocumentsTest`,
+  `SyncSessionSimulationTest`, `NoteMergeTest` ; Android `DocumentSyncTest`, `DevicesScreenTest`, `documentpdf`,
+  `DocumentPdfsTest` ; PC `SyncSynchronisationTest` (C1, C2), `DevicesScreenTest`, `LiveUpdateScreenTest`,
+  `documentpdf`, `DocumentPdfsTest`, `DocumentExportsMetadataTest`), `ktfmtCheck`, `:desktop:checkArdoiseSources`,
+  `assembleDebug`. **« Tout vérifier » pas fini** : lancé une fois, arrêté par le manque de mémoire de la machine
+  (pendant `:desktop:test` et `testDebugUnitTest`), pas relancé ; build du site (npm) pas lancé (textes seulement).
+
 ## Questions pour l'utilisateur
 
 ## Choix à vérifier avec l'utilisateur en fin d'étape
@@ -171,3 +223,21 @@ rien vu à l'écran, tout est vérifié par les tests JVM ; à voir à la main :
   navigation du bas et le choix exclusif en feuille de Commons n'ont pas d'équivalent sur le PC. Où : `ArdoiseTopAppBar`.
 - **B · « Ajouter des pages… » en icône** : bouton d'outil rond (`ArdoiseToolButton`, encre secondaire) plutôt qu'un petit
   bouton sans mots. Où : `AddPagesButton`.
+
+- **C · « la plus récente »** = l'image de la version du document changée en dernier (sa date de modification, que
+  retravailler une page met à jour), pas l'heure du retravail lui-même : un titre changé après coup sur l'appareil qui a
+  retravaillé le premier fait gagner son image. Changées au même moment : les noms des fichiers tranchent. Sans base
+  (réappairage, copie ancienne) : les deux images restent, rien ne dit laquelle est la plus récente. Où : `mergePage`.
+- **C · corbeille** : un changement d'étiquette, de couleur ou d'épingle ne sort pas un document de la corbeille (seuls
+  titre, texte, pages, pièces jointes) ; une photo traitée en fond par le téléphone (page qui attendait son traitement)
+  compte comme un changement de pages. Où : `NoteMerger.rewritten`.
+- **C · PDF signé** : signé = une signature dans un champ ou dans `/Perms` (certification, droits du lecteur), lue par
+  PDFBox (un PDF illisible n'est pas signé : la fusion dit l'erreur) ; chiffré et signé : tel quel aussi. Mêlé à
+  d'autres pages : fusionné, signature perdue (comme avant). Où : `DocumentPdfWriter.isSigned`.
+- **C · bandeau** : textes sans « documents » (« … utilise une version plus ancienne de Notes. Rien n'est perdu… »),
+  valables pour toute montée du format ; l'autre appareil nommé par son nom (« Mettez à jour Notes sur Pixel 7 ») sur
+  les deux apps, la maquette disant « le PC » sur le téléphone ; « Mettez » (vouvoiement, comme la maquette et ta
+  réponse) alors que les autres messages de la synchro tutoient (« Mets Notes à jour… », gardés pour la barre système).
+  Où : chaînes `sync_update_*`, `desktop_sync_*`.
+- **C · bandeau sur Android en Compose** : le `ArdoiseBanner` de Commons dans un `ComposeView`, plutôt qu'un bandeau en
+  Views ajouté à Commons (il n'en a pas). Où : `DevicesFragment.addUpdateRow`.

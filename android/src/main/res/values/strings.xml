@@ -774,6 +774,12 @@
     <string name="sync_never_synced">Never synchronised</string>
     <string name="sync_update_this_device">Update Notes on this device to synchronise</string>
     <string name="sync_update_other_device">Update Notes on the other device to synchronise</string>
+    <!-- Refus « mettez à jour » (C4 de 21e de feat/document-scanning, maquettes M11 et P7) : état et bandeau, des deux apps -->
+    <string name="sync_stopped">Synchronisation stopped</string>
+    <string name="sync_update_notes_on_this_phone">Update Notes on this phone</string>
+    <string name="sync_update_notes_on">Update Notes on %1$s</string>
+    <string name="sync_update_older_app">%1$s uses an older version of Notes. Nothing is lost: the synchronisation will resume after the update.</string>
+    <string name="sync_update_newer_app">%1$s uses a newer version of Notes. Nothing is lost: the synchronisation will resume after the update.</string>
     <string name="sync_failed">Synchronisation interrupted, it will be tried again</string>
     <!-- Synchronisation : écran « Appareils » de l'app PC (desktop), chaînes générées pour le PC, inutilisées sur le téléphone -->
     <string name="sync_this_computer">This computer</string>
@@ -919,6 +925,8 @@
     <string name="desktop_sync_off">Synchronisation off</string>
     <string name="desktop_sync_status_check">To check</string>
     <string name="desktop_sync_status_unavailable">Unavailable</string>
+    <string name="desktop_sync_status_update">To update</string>
+    <string name="desktop_sync_update_notes_on_this_computer">Update Notes on this computer</string>
     <string name="desktop_section">Desktop</string>
     <string name="desktop_run_in_background">Keep running after closing the window</string>
     <string name="desktop_run_in_background_summary">Notes stays in the system tray and keeps synchronising</string>

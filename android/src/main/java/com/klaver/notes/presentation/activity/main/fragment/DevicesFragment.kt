@@ -11,10 +11,20 @@ import android.widget.LinearLayout
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import com.klaver.commons.compose.components.ardoise.ArdoiseBanner
+import com.klaver.commons.compose.components.ardoise.ArdoiseBannerTone
+import com.klaver.commons.compose.theme.AppTheme
+import com.klaver.commons.compose.theme.ardoise.ArdoiseSpacing
 import com.klaver.commons.dialogs.ConfirmationDialog
+import com.klaver.commons.helpers.ArdoiseColor
+import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.R
 import com.klaver.notes.data.sync.DeviceSyncStatus
 import com.klaver.notes.data.sync.SyncProblem
@@ -148,6 +158,11 @@ class DevicesFragment : Fragment() {
             group.addRow(getString(R.string.sync_no_paired_device), null, onClick = null)
         }
         for (row in paired) {
+            val problem = row.sync?.problem?.takeIf { it.isVersion }
+            if (problem != null) {
+                addUpdateRow(group, row, problem)
+                continue
+            }
             val status =
                 when (row.status) {
                     DeviceStatus.SEARCHING -> R.string.sync_status_searching
@@ -162,6 +177,51 @@ class DevicesFragment : Fragment() {
     }
 
     /**
+     * A device whose app can't talk with this one (C4 of 21e of `feat/document-scanning`, maquette
+     * M11): its row says "Synchronisation stopped" in `warning`, and a banner `warning` under it,
+     * in the same place of the group, says which app to update and that nothing is lost.
+     */
+    private fun addUpdateRow(group: LinearLayout, row: PairedDeviceUi, problem: SyncProblem) {
+        val context = requireContext()
+        val item = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        group.addView(item)
+        val line =
+            item.addRow(row.device.name, getString(R.string.sync_stopped)) {
+                confirmForget(row.device)
+            }
+        line.DeviceStatus.setTextColor(context.getArdoiseColor(ArdoiseColor.WARNING))
+        val title =
+            if (problem == SyncProblem.UPDATE_THIS_APP) {
+                getString(R.string.sync_update_notes_on_this_phone)
+            } else {
+                getString(R.string.sync_update_notes_on, row.device.name)
+            }
+        val message =
+            getString(
+                if (problem == SyncProblem.UPDATE_THIS_APP) R.string.sync_update_newer_app
+                else R.string.sync_update_older_app,
+                row.device.name,
+            )
+        item.addView(
+            ComposeView(context).apply {
+                setViewCompositionStrategy(
+                    ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                )
+                setContent {
+                    AppTheme(systemBars = false) {
+                        ArdoiseBanner(
+                            message = message,
+                            tone = ArdoiseBannerTone.Warning,
+                            title = title,
+                            modifier = Modifier.padding(bottom = ArdoiseSpacing.s4),
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    /**
      * Whether the device answers, then where its synchronisation stands: up to date, going on (and
      * how far the file on its way is), or the date of the last one. Why it can't be done comes
      * first.
@@ -169,8 +229,9 @@ class DevicesFragment : Fragment() {
     private fun statusText(status: String, sync: DeviceSyncStatus?): String {
         if (sync == null) return status
         when (sync.problem) {
-            SyncProblem.UPDATE_THIS_APP -> return getString(R.string.sync_update_this_device)
-            SyncProblem.UPDATE_OTHER_APP -> return getString(R.string.sync_update_other_device)
+            // (with its banner: addUpdateRow)
+            SyncProblem.UPDATE_THIS_APP,
+            SyncProblem.UPDATE_OTHER_APP -> return getString(R.string.sync_stopped)
             SyncProblem.NO_PERMISSION -> return getString(R.string.sync_discovery_failed)
             SyncProblem.INTERRUPTED -> if (!sync.connected) return getString(R.string.sync_failed)
             SyncProblem.UNREACHABLE,
@@ -226,7 +287,11 @@ class DevicesFragment : Fragment() {
         group.addRow(getString(R.string.sync_add_by_address), null) { showAddByAddress() }
     }
 
-    private fun LinearLayout.addRow(name: String, status: String?, onClick: (() -> Unit)?) {
+    private fun LinearLayout.addRow(
+        name: String,
+        status: String?,
+        onClick: (() -> Unit)?,
+    ): ItemDeviceBinding {
         val row = ItemDeviceBinding.inflate(layoutInflater, this, true)
         row.DeviceName.text = name
         row.DeviceStatus.text = status
@@ -241,6 +306,7 @@ class DevicesFragment : Fragment() {
             )
             row.DeviceName.setTextColor(row.DeviceStatus.textColors)
         }
+        return row
     }
 
     /** The dialog follows the pairing of the view model: it survives a rotation of the screen. */

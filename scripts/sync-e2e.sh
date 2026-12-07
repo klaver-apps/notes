@@ -744,21 +744,23 @@ scenario_documents() {
     added=$(phone page-add id "$id" pages 1 | jq -r '.pages[0]')
     phone page-move id "$id" page "$page2" index 0 >/dev/null
     turned=$(phone page-rework id "$id" page "$page1" rotation 270 | jq -r .processed)
+    # Le PC retravaille la même page ensuite : son image est la plus récente (C1 de 21e)
+    sleep 2
     make_jpeg "$DATA.files/cropped2.jpg" 100000
     cropped2=$(pc_ok "attachment add image $DATA.files/cropped2.jpg")
     pc "page rework $id $page1 $cropped2 180" >/dev/null
     link_restore
     phone_open
-    # La deuxième page en tête, la première avec ses deux images, la page ajoutée à la fin
-    wait_for 90 "mêmes quatre pages des deux côtés après la séparation" same_pages "$id" 4
+    # La deuxième page en tête, la première avec l'image du PC seule, la page ajoutée à la fin
+    wait_for 90 "mêmes trois pages des deux côtés après la séparation" same_pages "$id" 3
     local pages
     pages=$(pc_note "$id" | jq -c '.pages')
-    if [ "$(jq -r '.[0].id' <<<"$pages")" = "$page2" ] && [ "$(jq -r '.[3].id' <<<"$pages")" = "$added" ]; then
+    if [ "$(jq -r '.[0].id' <<<"$pages")" = "$page2" ] && [ "$(jq -r '.[2].id' <<<"$pages")" = "$added" ]; then
         pass "page déplacée sur le téléphone en tête, page ajoutée à la fin"
     else fail "ordre des pages inattendu : $(jq -c '[.[].id]' <<<"$pages")"; fi
-    if [ "$(jq -c '[.[1,2].processed] | sort' <<<"$pages")" = "$(jq -cn --arg a "$turned" --arg b "$cropped2" '[$a,$b] | sort')" ]; then
-        pass "page retravaillée des deux côtés : les deux images sont gardées, l'une après l'autre"
-    else fail "une image retravaillée manque : $(jq -c '[.[].processed]' <<<"$pages")"; fi
+    if [ "$(jq -r '.[1].processed' <<<"$pages")" = "$cropped2" ] && [ "$(jq -r --arg t "$turned" '[.[].processed] | index($t)' <<<"$pages")" = null ]; then
+        pass "page retravaillée des deux côtés : seule l'image la plus récente (celle du PC) est gardée"
+    else fail "image retravaillée inattendue : $(jq -c '[.[].processed]' <<<"$pages")"; fi
     wait_for 60 "fichiers des pages sur les deux appareils, mêmes empreintes" page_files_same "$id"
 
     pc "note delete $pc_doc" >/dev/null

@@ -42,9 +42,9 @@ The computer was asked to forget the phone (or its data folder was reset). The p
 
 The **Devices** screen of the computer says so when the file that keeps the paired devices (`~/.local/share/com.klaver.notes/sync/devices.json`) can't be read: its rights were changed, or the disk failed. Nothing is lost and nothing is written over: the phone keeps its pairing and shows the computer as unreachable until the file can be read again (make it readable by your user: `chmod 600 ~/.local/share/com.klaver.notes/sync/devices.json`), then the synchronisation goes on by itself.
 
-## "Update Notes on this device to synchronise" / "Update Notes on the other device to synchronise"
+## "Synchronisation stopped": "Update Notes on …"
 
-The two devices don't speak a common version of the synchronisation: one of them has an older version of Notes. Each **Devices** screen says which one it is: **Update Notes on this device** on the device that is behind, **Update Notes on the other device** on the one that is up to date. Install the same version of Notes on the phone and on the computer. Nothing is lost meanwhile: the changes made on each device wait there, and are synchronised once both are up to date.
+The two devices don't speak a common version of the synchronisation: one of them has an older version of Notes. The **Devices** screen of each one says **Synchronisation stopped** under the other device, with a yellow banner that says which one to update: **Update Notes on this phone** or **… on this computer** on the device that is behind, **Update Notes on** followed by the name of the other device on the one that is up to date. In the menu of the computer, the device says **To update**. Install the same version of Notes on the phone and on the computer. Nothing is lost meanwhile: the changes made on each device wait there, and are synchronised once both are up to date.
 
 ## "Synchronisation unavailable: port 47231 is in use"
 

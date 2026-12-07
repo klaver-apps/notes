@@ -51,6 +51,7 @@ import com.klaver.notes.desktop.resources.desktop_fold_labels
 import com.klaver.notes.desktop.resources.desktop_open_tabs
 import com.klaver.notes.desktop.resources.desktop_sync_status_check
 import com.klaver.notes.desktop.resources.desktop_sync_status_unavailable
+import com.klaver.notes.desktop.resources.desktop_sync_status_update
 import com.klaver.notes.desktop.resources.desktop_unfold_labels
 import com.klaver.notes.desktop.resources.documents
 import com.klaver.notes.desktop.resources.edit_labels
@@ -350,6 +351,7 @@ fun NavigationMenu(
                             icon = ArdoiseIcons.Mobile,
                             onClick = openDevices,
                             state = deviceShortStatus(device),
+                            warning = device.problem?.isVersion == true,
                             compact = compact,
                             modifier = Modifier.testTag(NavigationTags.DEVICE_PREFIX + device.id),
                         )
@@ -453,12 +455,14 @@ private fun countText(count: Int?): String? = count?.takeIf { it > 0 }?.toString
 /**
  * Where the synchronisation with [device] stands, in a word for its row of the menu, from the same
  * state as the screen of the devices and the system tray: up to date, synchronising (how far the
- * file on its way is, when there is one), not connected, or a problem to look at on the screen of
- * the devices (an app to update, a synchronisation cut short). It follows the state as it changes.
+ * file on its way is, when there is one), not connected, an app to update (in `warning`, C4 of 21e:
+ * said while the phone tries again), or a problem to look at on the screen of the devices (a
+ * synchronisation cut short). It follows the state as it changes.
  */
 @Composable
 internal fun deviceShortStatus(device: DeviceRow): String =
     when {
+        device.problem?.isVersion == true -> stringResource(Res.string.desktop_sync_status_update)
         device.connected && device.upToDate -> stringResource(Res.string.sync_status_synced)
         device.connected && device.filePercent != null -> formatPercent(device.filePercent)
         device.connected -> stringResource(Res.string.sync_status_syncing)

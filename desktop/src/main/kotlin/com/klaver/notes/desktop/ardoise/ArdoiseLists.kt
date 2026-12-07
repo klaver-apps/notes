@@ -144,8 +144,9 @@ sealed interface ArdoiseRowTrailing {
  * Ligne de liste (ListRow) et ligne de réglage : row-min (row-min-two-line avec sous-titre), titre
  * en body, sous-titre et [value] en subtext ink-secondary, icône de tête en lead-tile, un seul
  * élément de fin. Un interrupteur ou une case est basculé par toute la ligne. [error] : la ligne
- * dit un échec (icône de tête et sous-titre en danger, titre en ink) ; [below] : sous le texte (une
- * barre de progression), comme dans Commons.
+ * dit un échec (icône de tête et sous-titre en danger, titre en ink) ; [warning] : le sous-titre en
+ * warning (un état qui demande d'agir, sans échec) ; [below] : sous le texte (une barre de
+ * progression), comme dans Commons.
  */
 @Composable
 fun ArdoiseListRow(
@@ -158,6 +159,7 @@ fun ArdoiseListRow(
     destructive: Boolean = false,
     enabled: Boolean = true,
     error: Boolean = false,
+    warning: Boolean = false,
     below: (@Composable ColumnScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -170,7 +172,12 @@ fun ArdoiseListRow(
             else -> colors.ink
         }
     val secondaryColor = if (enabled) colors.inkSecondary else colors.inkTertiary
-    val subtitleColor = if (error && enabled) colors.danger else secondaryColor
+    val subtitleColor =
+        when {
+            error && enabled -> colors.danger
+            warning && enabled -> colors.warning
+            else -> secondaryColor
+        }
     val minHeight = if (subtitle != null) ArdoiseDimens.rowMinTwoLine else ArdoiseDimens.rowMin
     Row(
         modifier =

@@ -239,14 +239,16 @@ class SyncDocumentsTest {
         link.assertSameNotes()
         val merged = link.phone.note(noteId(1))!!
         val images = merged.pages.map { it.processed }
-        // 4 first, then 2 with both its images (neither is dropped), 3 as the computer made it,
-        // 5 at the end; 1 is removed
-        assertEquals("page4.jpg", images.first())
-        assertEquals("page5.jpg", images.last())
-        assertEquals(setOf("rotated2.jpg", "cropped2.jpg"), images.subList(1, 3).toSet())
-        assertEquals("cropped3.jpg", images[3])
-        assertEquals(5, merged.pages.size)
+        // 4 first, then 2 with the image made last (on the computer, C1 of 21e), 3 as the
+        // computer made it, 5 at the end; 1 is removed
+        assertEquals(listOf("page4.jpg", "cropped2.jpg", "cropped3.jpg", "page5.jpg"), images)
         assertFalse("page1.jpg" in images)
+        // The image left out is gone from both devices' notes: nothing names it any more
+        assertFalse(
+            link.phone.notes.values.any { note ->
+                note.pages.any { it.processed == "rotated2.jpg" }
+            }
+        )
         link.assertEveryFileOnBothDevices()
         // And it stays so
         link.sent.clear()

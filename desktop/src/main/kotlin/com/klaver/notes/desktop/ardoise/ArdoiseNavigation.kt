@@ -141,7 +141,8 @@ fun ArdoiseNavRow(
 /**
  * Ligne « appareil » en bas du menu (`.nav.dev`) : petite icône, texte secondaire, [state] (« À
  * jour ») à droite en caption. Un seul clic, sans état sélectionné : elle ouvre l'écran des
- * appareils. [compact] : l'icône seule, [text] et [state] dans son nom et son infobulle.
+ * appareils. [compact] : l'icône seule, [text] et [state] dans son nom et son infobulle. [warning]
+ * : [state] en warning (`.nav.dev.warn`, « À mettre à jour »).
  */
 @Composable
 fun ArdoiseDeviceRow(
@@ -151,6 +152,7 @@ fun ArdoiseDeviceRow(
     modifier: Modifier = Modifier,
     state: String? = null,
     compact: Boolean = false,
+    warning: Boolean = false,
 ) {
     val colors = ArdoiseTheme.colors
     val source = remember { MutableInteractionSource() }
@@ -205,7 +207,7 @@ fun ArdoiseDeviceRow(
             Text(
                 text = state,
                 style = ArdoiseTheme.textStyles.caption.withWeight(ArdoiseIntegers.weightMedium),
-                color = colors.inkSecondary,
+                color = if (warning) colors.warning else colors.inkSecondary,
                 maxLines = 1,
             )
         }

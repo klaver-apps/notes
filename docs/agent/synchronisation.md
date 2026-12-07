@@ -87,8 +87,16 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     renverrait sans ses pages. `READABLE_SINCE` est donc monté : l'app d'avant ne lit aucun message de la nouvelle
     (`SyncDecoded.TooNew`, dès le `hello`) et dit « Mets Notes à jour sur cet appareil » ; la nouvelle lit le `hello`
     de l'ancienne (`SyncFormat.compatible` faux) et dit « Mets Notes à jour sur l'autre appareil » (`SyncFailure`,
-    `SyncProblem.UPDATE_THIS_APP` / `UPDATE_OTHER_APP`, chaînes `sync_update_this_device` / `sync_update_other_device`
-    sur les deux écrans « Appareils »). Rien n'est échangé ni perdu : les changements attendent sur chaque appareil.
+    `SyncProblem.UPDATE_THIS_APP` / `UPDATE_OTHER_APP`). Rien n'est échangé ni perdu : les changements attendent sur
+    chaque appareil. Ce que les écrans montrent (C4 de 21e, maquettes M11 et P7) : sous l'appareil, « Synchronisation
+    arrêtée » en `warning` et un bandeau `warning` (`ArdoiseBanner` : celui de Commons en Compose dans l'écran en Views
+    d'Android, `DevicesFragment.addUpdateRow` ; son portage sur le PC, `UpdateBanner` de `DevicesScreen`) : « Mettez à
+    jour Notes sur ce téléphone / ce PC » (l'autre appareil a une version plus récente) ou « … sur <nom de l'autre
+    appareil> » (plus ancienne), puis « Rien n'est perdu… » ; dans le menu du PC, l'état de l'appareil « À mettre à
+    jour » en `warning` (`deviceShortStatus`, `ArdoiseDeviceRow(warning)`). La barre système garde les messages
+    `sync_update_this_device` / `sync_update_other_device` (`deviceStatusParts`). Tests : `DevicesScreenTest` des deux
+    apps (images `11_update_this_phone`, `12_update_the_computer`, `Devices_update_*`), `LiveUpdateScreenTest` (image
+    `Menu_device_update_light`).
     Pour que **les deux** écrans le disent quel que soit le message arrivé le premier, une session qui échoue sur les
     versions envoie quand même son `hello`, et lui seul (`SyncSession.partingHello`, `SyncRunner`). Le message reste
     affiché tant qu'une session n'a pas démarré (`SyncProblem.isVersion` : il n'est plus effacé à chaque nouvel essai),
@@ -114,12 +122,12 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     un texte lu entre-temps ne retient pas une page retirée. Ordre : `mergeOrder`, comme les listes. Entrée tenue
     des deux côtés, fusionnée par parties : ce dont elle est faite (genre, original, nombre de pages : ne change
     jamais), son **image** (`processed` et `settings`, d'un bloc) et son **texte** (`text`). Image changée d'un seul
-    côté : prise. **Image retravaillée des deux côtés : les deux sont gardées**, l'une reste l'entrée, l'autre devient
-    une entrée à elle juste après (même original, identité dérivée : `variantId`) ; l'utilisateur retire celle en
-    trop. Laquelle reste en place ne dépend que des deux fichiers, pas de l'ordre ni des dates : les mêmes deux
-    entrées sortent de toute fusion, une fois chacune. Deux fichiers faits des mêmes réglages : une seule entrée.
-    Sans base (appareils réappairés, copie ancienne) : les pages des deux côtés, et les deux images d'une page qui
-    diffère. Le résultat est le même quel que soit l'appareil qui calcule. Tests : `PagesMergeTest` (dont 3 000
+    côté : prise. **Image retravaillée des deux côtés : seule la plus récente est gardée** (C1 de 21e, choix de
+    l'utilisateur) : celle de la version changée en dernier (`firstIsLater` ; retravailler une page date le document),
+    au même moment celle choisie par les noms des deux fichiers ; refusionnée avec l'une ou l'autre version, la même
+    image reste. Deux fichiers faits des mêmes réglages : une seule entrée. Sans base (appareils réappairés, copie
+    ancienne) : les pages des deux côtés, et les deux images d'une page qui diffère (l'une reste l'entrée, l'autre
+    devient une entrée à elle juste après, même original, identité dérivée : `variantId`). Le résultat est le même quel que soit l'appareil qui calcule. Tests : `PagesMergeTest` (dont 3 000
     tirages au hasard), `SyncDocumentsTest`, `SyncSessionSimulationTest`.
   - **« OCR à refaire » (D25, D36)** : la marque n'est pas transportée, elle se **calcule** du résultat
     (`NotePage.needsText` : le texte n'a pas été lu sur l'image montrée). Une image prise d'un côté et un texte lu de
@@ -127,8 +135,9 @@ desktop/build/launcher/notes-desktop --data-dir /tmp/notes-essai --control "atta
     changé des deux côtés : celui lu sur l'image montrée, entier plutôt que partiel, sinon celui de la version changée
     en dernier. Le texte relu par le téléphone est un changement de la note (sans date de modification) : il revient
     au PC avec son fichier. Un OCR parti d'une image qui a changé entre-temps est jeté là où il s'écrit
-    (`DocumentPages.writeText` : `PageTextWrite.CHANGED`). Un texte lu en fond ne sort pas un document de la corbeille
-    (`NoteMerger.rewritten`).
+    (`DocumentPages.writeText` : `PageTextWrite.CHANGED`). Un texte lu en fond ne sort pas un document de la corbeille ;
+    un document que l'utilisateur change sur l'autre appareil (titre, texte, pages) en sort (`NoteMerger.rewritten` ;
+    confirmé par C2 de 21e, tests `DocumentSyncTest` et `SyncSynchronisationTest.aDocumentInTheBinLeavesIt…`).
   - Limite sans effet réel : un document fait par un essai avant la sous-étape 06 et déjà dépassé par une session ne
     part qu'à son prochain changement (aucun écran ne créait de document).
 - **Suppression croisée (sous-étape 06 de `feat/document-scanning`, trouvée par la simulation)** : une note supprimée

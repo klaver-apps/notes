@@ -171,8 +171,64 @@ class PagesMergeTest {
         assertEquals(merged, merge(remote, local))
     }
 
+    /**
+     * C1 of 21e of `feat/document-scanning` (06.1, decision of the user): a page worked again on
+     * both devices before they synchronise keeps the most recent image only, the one of the version
+     * changed last, on both devices and whatever the order.
+     */
     @Test
-    fun aPageWorkedAgainOnBothSidesKeepsBothImages() {
+    fun aPageWorkedAgainOnBothSidesKeepsTheMostRecentImageOnly() {
+        val rotated =
+            page(1).copy(processed = "rotated.jpg", settings = PageSettings(rotation = 90))
+        val grey =
+            page(1)
+                .copy(
+                    processed = "grey.jpg",
+                    settings = PageSettings(colorMode = PageColorMode.GRAYSCALE),
+                )
+        for ((later, earlier) in listOf(rotated to grey, grey to rotated)) {
+            val local = base.copy(pages = listOf(earlier, page(2)), modifiedTimestamp = 3_000)
+            val remote = base.copy(pages = listOf(later, page(2)), modifiedTimestamp = 4_000)
+
+            val merged = merge(local, remote)
+
+            assertEquals(listOf(later, page(2)), merged.pages, "the image made last")
+            assertEquals(merged, merge(remote, local), "the same whichever side merges")
+            // Merged again with either version (versions that cross on the channel): the same
+            for (again in listOf(local, remote)) {
+                assertEquals(merged.pages, merge(merged, again).pages)
+                assertEquals(merged.pages, merge(again, merged).pages)
+            }
+        }
+    }
+
+    @Test
+    fun aPageWorkedAgainOnBothSidesAtTheSameMomentKeepsOneImage() {
+        val rotated =
+            page(1).copy(processed = "rotated.jpg", settings = PageSettings(rotation = 90))
+        val grey =
+            page(1)
+                .copy(
+                    processed = "grey.jpg",
+                    settings = PageSettings(colorMode = PageColorMode.GRAYSCALE),
+                )
+        val local = base.copy(pages = listOf(rotated, page(2)), modifiedTimestamp = 3_000)
+        val remote = base.copy(pages = listOf(grey, page(2)), modifiedTimestamp = 3_000)
+
+        val merged = merge(local, remote)
+
+        // The same dates: one image, chosen from the two files only
+        assertEquals(2, merged.pages.size)
+        assertEquals(merged, merge(remote, local))
+        for (again in listOf(local, remote)) {
+            assertEquals(merged.pages, merge(merged, again).pages)
+            assertEquals(merged.pages, merge(again, merged).pages)
+        }
+    }
+
+    /** Without a base (devices paired again), nothing tells which image is the more recent. */
+    @Test
+    fun aPageWorkedAgainOnBothSidesWithoutABaseKeepsBothImages() {
         val rotated =
             page(1).copy(processed = "rotated.jpg", settings = PageSettings(rotation = 90))
         val grey =
@@ -184,7 +240,7 @@ class PagesMergeTest {
         val local = base.copy(pages = listOf(rotated, page(2)), modifiedTimestamp = 3_000)
         val remote = base.copy(pages = listOf(grey, page(2)), modifiedTimestamp = 4_000)
 
-        val merged = merge(local, remote)
+        val merged = merge(local, remote, base = null)
 
         // Neither image is dropped: one stays the page, the other one follows it as a page of
         // its own, made from the same original
@@ -197,18 +253,17 @@ class PagesMergeTest {
         )
         assertEquals(merged.pages[0].original, merged.pages[1].original)
         assertTrue(merged.pages[1].id.isPageId())
-        assertEquals(merged, merge(remote, local), "the same whichever side merges")
+        assertEquals(merged, merge(remote, local, base = null), "the same whichever side merges")
         // Whatever the dates say, the same pages come out
         assertEquals(
             merged.pages,
-            merge(local.copy(modifiedTimestamp = 5_000), remote).pages,
+            merge(local.copy(modifiedTimestamp = 5_000), remote, base = null).pages,
             "the same whichever version was changed last",
         )
-        // Merged again with either version (versions that cross on the channel), nothing more
+        // Merged again with either version, nothing more
         for (again in listOf(local, remote)) {
-            assertEquals(merged.pages, merge(merged, again).pages)
-            assertEquals(merged.pages, merge(again, merged).pages)
             assertEquals(merged.pages, merge(merged, again, base = null).pages)
+            assertEquals(merged.pages, merge(again, merged, base = null).pages)
         }
     }
 
@@ -222,10 +277,12 @@ class PagesMergeTest {
                     processed = "grey.jpg",
                     settings = PageSettings(colorMode = PageColorMode.GRAYSCALE),
                 )
+        // Both images, from devices paired again
         val both =
             merge(
                 base.copy(pages = listOf(rotated, page(2)), modifiedTimestamp = 3_000),
                 base.copy(pages = listOf(grey, page(2)), modifiedTimestamp = 4_000),
+                base = null,
             )
         // The user keeps the first one and adds a page on the other device meanwhile
         val local = both.copy(pages = both.pages - both.pages[1], modifiedTimestamp = 5_000)
@@ -466,7 +523,8 @@ class PagesMergeTest {
     /**
      * Two versions made from one document by anything a user or the OCR does to its pages: the
      * merge is the same whichever device computes it, no page added is lost, no image made is
-     * dropped, and merging the result again with either version adds no page.
+     * dropped (but the older of two images of a page worked again on both sides, C1 of 21e), and
+     * merging the result again with either version adds no page.
      */
     @Test
     fun anyChangesOfThePagesOnBothSides() {
@@ -545,10 +603,28 @@ class PagesMergeTest {
                     // A page added, or worked again, by a version is there
                     if (known == null || page.processed != known.processed) {
                         assertTrue(page.id in ids, "page ${page.id} lost\n$message")
-                        assertTrue(
-                            page.processed in images,
-                            "image ${page.processed} lost\n$message",
-                        )
+                        val other =
+                            (if (version === local) remote else local).pages.firstOrNull {
+                                it.id == page.id
+                            }
+                        if (
+                            common != null &&
+                                known != null &&
+                                other != null &&
+                                other.processed != known.processed &&
+                                other.processed != page.processed
+                        ) {
+                            // Worked again on both sides (C1 of 21e): one of the two images
+                            assertTrue(
+                                (page.processed in images) != (other.processed in images),
+                                "not one image of ${page.id}\n$message",
+                            )
+                        } else {
+                            assertTrue(
+                                page.processed in images,
+                                "image ${page.processed} lost\n$message",
+                            )
+                        }
                     }
                 }
                 // Merged again with a version against the base of before (versions that cross on

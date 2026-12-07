@@ -1,5 +1,6 @@
 package com.klaver.notes.presentation.activity.main
 
+import android.content.ContextWrapper
 import android.content.Intent
 import android.view.View
 import android.widget.TextView
@@ -24,8 +25,11 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziRule
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.klaver.commons.helpers.ArdoiseColor
+import com.klaver.commons.helpers.getArdoiseColor
 import com.klaver.notes.R
 import com.klaver.notes.data.ShadowContextImplMedia
+import com.klaver.notes.data.sync.SyncManager
 import com.klaver.notes.data.sync.transport.DeviceDiscovery
 import com.klaver.notes.data.sync.transport.FakeDeviceDiscovery
 import com.klaver.notes.data.sync.transport.SyncDevices
@@ -33,9 +37,14 @@ import com.klaver.notes.data.sync.transport.TestComputer
 import com.klaver.notes.di.syncModule
 import com.klaver.notes.presentation.activity.main.MainActivity.Companion.EXTRA_FRAGMENT_TO_OPEN
 import com.klaver.notes.presentation.activity.main.fragment.DevicesFragment
+import com.klaver.notes.shared.sync.SyncFormat
 import com.klaver.notes.shared.transport.PairingSession
 import com.klaver.notes.test.FakeAndroidKeyStore
 import com.klaver.notes.test.context
+import com.klaver.notes.test.unstickComposeUiDispatchers
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.not
 import org.junit.After
@@ -46,6 +55,7 @@ import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext.get as getKoin
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
 import org.koin.dsl.module
@@ -88,6 +98,15 @@ class DevicesScreenTest {
     private lateinit var sync: SyncDevices
 
     /**
+     * The synchronisation of the app, started only by the tests that follow it (not the others).
+     */
+    private lateinit var manager: SyncManager
+
+    /** When set, the app of the computer is of another format: it says this hello and closes. */
+    @Volatile private var computerHello: String? = null
+    @Volatile private var stopped = false
+
+    /**
      * The identity and the discovery of the phone, without the Keystore nor the network. With the
      * context of this test: the one Koin holds is the application of the first test that ran, whose
      * files would be shared by all the tests.
@@ -95,6 +114,21 @@ class DevicesScreenTest {
     private val testModule = module {
         single<DeviceDiscovery> { discovery }
         single { TestComputer.phoneDevices(context, get()).also { sync = it } }
+        single {
+            SyncManager(
+                    context as ContextWrapper,
+                    get(),
+                    newDiscovery = { discovery },
+                    onLocalNetwork = { true },
+                    timings =
+                        SyncManager.Timings(
+                            retryMillis = 100,
+                            retryMaxMillis = 300,
+                            discoveryMillis = 800,
+                        ),
+                )
+                .also { manager = it }
+        }
     }
 
     @Before
@@ -104,6 +138,8 @@ class DevicesScreenTest {
 
     @After
     fun tearDown() {
+        stopped = true
+        if (::manager.isInitialized) manager.close()
         computer.close()
         // No pairing of a test stays for the tests that follow: the computer one of them left
         // paired was shown by the settings of the screenshots that ran next (sous-étape 25)
@@ -319,6 +355,115 @@ class DevicesScreenTest {
             captureDialog("10_french_dark_pairing")
         }
     }
+
+    /**
+     * C4 of 21e of `feat/document-scanning` (Q9, maquette M11): the two apps are of versions that
+     * can't talk. The row of the computer says "Synchronisation stopped" in the colour `warning`,
+     * and a banner `warning` under it says which app to update, and that nothing is lost.
+     */
+    @Test
+    fun appsThatCantTalkSayWhichOneToUpdateInABanner() {
+        unstickComposeUiDispatchers()
+        // The computer: a newer app, then one of before the documents
+        thread(isDaemon = true) {
+            while (!stopped) {
+                val connection = computer.connections.poll(100, TimeUnit.MILLISECONDS) ?: continue
+                thread(isDaemon = true) {
+                    try {
+                        computerHello?.let(connection::sendText)
+                        while (connection.receive(2_000) != null) {}
+                    } catch (_: IOException) {} finally {
+                        connection.close()
+                    }
+                }
+            }
+        }
+        val newer = SyncFormat.VERSION + 1
+        computerHello = helloOfVersion(newer, newer)
+        pairWithTheComputer()
+        // As the app does at its start: the screen follows the synchronisation
+        val manager = getKoin().get<SyncManager>()
+        manager.start()
+        manager.onForeground()
+        launch().use { scenario ->
+            await { shown(R.string.sync_stopped) }
+            await { shownInCompose(context.getString(R.string.sync_update_notes_on_this_phone)) }
+            shownInCompose(context.getString(R.string.sync_update_newer_app, "laptop"))
+            scenario.onActivity {
+                val views = ArrayList<View>()
+                it.findViewById<View>(R.id.PairedDevices)
+                    .findViewsWithText(
+                        views,
+                        context.getString(R.string.sync_stopped),
+                        View.FIND_VIEWS_WITH_TEXT,
+                    )
+                val status = views.single() as TextView
+                assertEquals(
+                    context.getArdoiseColor(ArdoiseColor.WARNING),
+                    status.currentTextColor,
+                )
+            }
+            capture("11_update_this_phone")
+
+            computerHello = helloOfVersion(version = 2, readableSince = 1)
+            manager.retryNow()
+            await { shownInCompose(context.getString(R.string.sync_update_notes_on, "laptop")) }
+            shownInCompose(context.getString(R.string.sync_update_older_app, "laptop"))
+            capture("12_update_the_computer")
+        }
+    }
+
+    /** The phone and the computer paired, as by the screen. */
+    private fun pairWithTheComputer() {
+        computer.server.pairingOpen = true
+        val onPhone =
+            getKoin()
+                .get<SyncDevices>()
+                .client
+                .pair(
+                    java.net.InetSocketAddress(
+                        java.net.InetAddress.getLoopbackAddress(),
+                        computer.server.port,
+                    )
+                )
+        val onComputer = computer.nextPairing()
+        onPhone.accept()
+        onComputer.accept()
+        assertEquals(PairingSession.Result.PAIRED, onPhone.await())
+        computer.server.pairingOpen = false
+    }
+
+    private fun helloOfVersion(version: Int, readableSince: Int): String =
+        """{"type":"hello","format":$version,"since":$readableSince,"device":"${computer.local.id}",""" +
+            """"database":"computer-database","version":$version,"readableSince":$readableSince}"""
+
+    /** A text drawn by Compose (the banner): Espresso sees only the views. */
+    private fun shownInCompose(text: String): ViewInteraction {
+        val found = ArrayList<View>()
+        val root = onView(isRoot())
+        root.check { view, _ ->
+            fun look(view: View) {
+                if (view is androidx.compose.ui.platform.ComposeView) {
+                    val semantics =
+                        (view.getChildAt(0) as? androidx.compose.ui.node.RootForTest)
+                            ?.semanticsOwner
+                            ?.unmergedRootSemanticsNode
+                    if (semantics != null && semantics.texts().any { it == text }) found += view
+                }
+                if (view is android.view.ViewGroup) {
+                    for (i in 0 until view.childCount) look(view.getChildAt(i))
+                }
+            }
+            look(view)
+        }
+        assertTrue("\"$text\" not shown", found.isNotEmpty())
+        return root
+    }
+
+    private fun androidx.compose.ui.semantics.SemanticsNode.texts(): List<String> =
+        config
+            .getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }
+            .map { it.text } + children.flatMap { it.texts() }
 
     @Test
     fun settingsNameThePairedDevicesAndOpenTheScreen() {

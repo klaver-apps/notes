@@ -19,7 +19,7 @@ sujet : le tableau « État » dit quelle sous-étape l'a fait, sa section dit l
 | 03 Images  | Module `:scan-core` (traitement d'images de FairScan, JVM pur, ses tests), OpenCV Android 4.12.0 dans `:android`, OpenCV JVM 4.9.0 dans `:desktop`, chargé sur le PC depuis un fichier (jamais `/tmp`) et mis dans le `.deb`. Rien de visible pour l'utilisateur. |
 | 04 Modèle  | Type `DOCUMENT` et modèle des pages (`NotePage` de `:shared`) sur les deux apps, base Room 16 (pages, index du texte, repères de synchro), schéma 4 du PC, recherche dans le texte des pages, API `DocumentPages`. Rien de visible pour l'utilisateur : aucun écran ne crée de document. |
 | 05 Types   | Ce que fait un document à chaque endroit qui dépend du type : exports texte avec le texte des pages (D29), pas de PDF de note, import JSON en note, pas de « Convertir » (D27), pas de widget (D28), doublons, copie trouvée par son texte, rappels, notes masquées. Rien de visible tant qu'aucun écran ne crée de document. |
-| 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils »), fichiers des pages par empreinte, pages fusionnées, « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
+| 06 Synchro | Les documents se synchronisent entre le téléphone et le PC : format d'échange 3 (une app d'avant refuse la session, « mettez à jour » sur les deux écrans « Appareils » : « Synchronisation arrêtée » et un bandeau `warning`, « À mettre à jour » dans le menu du PC, C4 de 21e), fichiers des pages par empreinte, pages fusionnées (une page retravaillée des deux côtés : la plus récente, C1 de 21e), « OCR à refaire » et texte relu. Rien de visible tant qu'aucun écran ne crée de document. |
 | 07 Sauvegardes | Les sauvegardes des deux apps contiennent les documents en entier (pages, réglages, photos d'origine, pages traitées, PDF importés, textes lus) et les restaurent, dans le format de Notes Android, dans les deux sens ; une restauration ajoute et ne change jamais un document déjà là. Rien de visible tant qu'aucun écran ne crée de document. |
 | 08 Onglet  | Android : segment « Documents » de la vue d'ensemble et des notes masquées, carte d'un document (haut de la page 1, nombre de pages, « PDF », texte reconnu en gris), recherche par le texte des pages avec son extrait, bouton « Nouveau document » et sa feuille (Scanner, Images, PDF). Premier écran visible du chantier. |
 | 09 Éditeur | Android : éditeur de document (`EditDocumentActivity`) : bande des pages en haut (ordre par appui long puis glisser), titre et texte mis en forme de l'éditeur des notes, texte reconnu repliable, page ouverte en grand (« Modifier », qui ouvre la revue sur elle depuis A23 de 21b ; texte reconnu copiable), feuille « Ajouter des pages » ; ouvert par tous les points qui ouvrent un document. Ajouter des pages de la galerie ou d'un PDF et retravailler une page (pivoter, recadrer, couleur) sont branchés en 11 et 13. |
@@ -1280,6 +1280,7 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
 | Image gardée telle quelle | son original, ses pixels tels qu'ils sont rangés (jamais son EXIF) |
 | PDF importé | ses pages telles quelles (`PDFMergerUtility.appendDocument` : contenu, ressources, texte, liens externes et internes, signets, noms), sans couche de texte ajoutée (D4, D36) |
 | Document qui n'est qu'un PDF importé | **ce PDF seul**, ses pages telles quelles (D4), quelle que soit la qualité, fusionné comme les autres (en clair, sans ses métadonnées : P8 de 21c ; jusque-là octet pour octet) |
+| Document qui n'est qu'un PDF importé **signé** | **ce PDF à l'octet près** (C3 de 21e, choix de l'utilisateur) : signature valide, métadonnées et protections d'origine gardées, quelle que soit la qualité ; les mêmes octets sur les deux apps. Signé : un champ de signature qui en tient une, ou une signature de `/Perms` (certification, droits du lecteur), chaque fois un dictionnaire `/Sig` avec la `/ByteRange` qu'il signe (`DocumentPdfWriter.isSigned`, lu par PDFBox ; illisible : pas signé, la fusion dit l'erreur). Mêlé à d'autres pages, il est fusionné comme les autres et sa signature ne tient plus |
 | Entrée sans aucun fichier | sautée (la restauration n'en garde pas) |
 
 - **Qualités (D31)** : `ScanQuality` de `:scan-core` (Basse 1 Mpx JPEG 60, Équilibrée 2 Mpx JPEG 75, Haute 4 Mpx JPEG 80 ; quatre
@@ -1307,7 +1308,8 @@ Le PDF d'un même document doit être le même sur le téléphone et sur le PC (
   quelle avait son EXIF, lieu compris ; « Enregistrer l'image… » du PC aussi, WebP compris depuis 21c.8 de 21e : `EXIF`, `XMP `
   et tout autre bloc retirés, l'image, l'alpha, les trames et le profil ICC gardés, drapeaux de `VP8X` remis). `DocumentPdfInfo(title, date)` n'est plus écrit : il ne fait que l'`/ID`. Les fichiers
   gardés par l'app (PDF importé à l'octet, photo d'origine) ne changent pas. Un PDF importé signé perd la validité de sa
-  signature à l'export (il est refait, comme dans un document mêlé).
+  signature à l'export s'il est mêlé à d'autres pages (il est refait) ; seul dans son document, il sort à l'octet près
+  (C3 de 21e, tableau ci-dessus).
   `/ID` tiré des pages, des fichiers, de la date et de la qualité : **le même document donne le même fichier**.
 - **Erreurs** : `MissingPageFilesException(files)` **avant d'écrire quoi que ce soit** quand des fichiers ne sont pas sur
   l'appareil (pas encore reçus par la synchro) ; `UnreadablePageException(pageId)` pour une image ou un PDF illisible ;
@@ -1350,10 +1352,13 @@ adb -s $PIXEL7_SERIAL shell am instrument -w -e class \
 # Les PDF des tests JVM : android/build/test-pdf/, desktop/build/test-pdf/ (pdfinfo, pdftotext, mutool)
 ```
 
-- `DocumentPdfWriterContract` (12 cas, tous en qualité haute, sans OpenCV : Robolectric ne le charge pas) : ordre et nombre de
+- `DocumentPdfWriterContract` (13 cas, en qualité haute sauf le PDF signé, sans OpenCV : Robolectric ne le charge pas) : ordre et nombre de
   pages, tailles, mots à leur place (positions relues par PDFBox), page retravaillée sans places, noir et blanc à un bit, JPEG
   repris à l'octet, pages importées identiques (contenus, polices, texte, lien externe, lien interne vers la bonne page), PDF seul
-  avec les mêmes pages (chiffré : en clair), PDF chiffré fusionné en clair, **aucune métadonnée** (P8 de 21c : PDF importé avec
+  avec les mêmes pages (chiffré : en clair), PDF **signé** seul à l'octet près à toutes les qualités (C3 de 21e,
+  `signed.pdf` : `contract.pdf` signé par une mise à jour incrémentale, `adbe.pkcs7.detached`, certificat auto-signé
+  fait pour l'essai ; `pdfsig signed.pdf` dit « Signature is Valid »), PDF chiffré fusionné en clair, **aucune
+  métadonnée** (P8 de 21c : PDF importé avec
   propriétés, XMP, `/PieceInfo` et image à XMP d'ImageMagick, photo avec EXIF : rien de cela dans le PDF, seul ou mêlé),
   fichiers manquants dits avant d'écrire, fichier illisible, mêmes octets deux fois, relevé commun (inchangé par P8 : il ne
   relève pas les propriétés). Les PDF des tests des deux apps restent identiques à l'octet (`b2.pdf`, le PDF seul, compris).
@@ -1594,8 +1599,9 @@ table ; `san` (12 Mo) annulé au milieu (6,8 Mo reçus) : fini 8 ms après, rien
 
 ### Fusion des pages (D24)
 
-`mergePages(base, first, second)`, `first` étant la version changée en dernier (elle tranche là où rien d'autre ne le
-fait, de la même façon sur les deux appareils). Les entrées sont nommées par leur `id`.
+`mergePages(base, first, second, firstIsLater)`, `first` étant la version changée en dernier (elle tranche là où rien
+d'autre ne le fait, de la même façon sur les deux appareils ; `firstIsLater` : strictement après l'autre, pas au même
+moment). Les entrées sont nommées par leur `id`.
 
 | Changement                                          | Résultat                                                                                         |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -1606,28 +1612,37 @@ fait, de la même façon sur les deux appareils). Les entrées sont nommées par
 | page retirée d'un côté, seulement **lue** de l'autre  | retirée : l'OCR en fond du téléphone ne retient pas une page que l'utilisateur a retirée         |
 | ordre changé d'un côté ou des deux                    | `mergeOrder`, comme les listes : ce qu'aucune version n'a déplacé garde son ordre, une page déplacée ou ajoutée suit celle qu'elle suit dans sa version |
 | image retravaillée d'un côté                          | prise, avec ses réglages (`processed` et `settings` vont ensemble : le fichier est l'image de ces réglages) |
-| image retravaillée **des deux côtés**                 | **les deux images sont gardées** : l'une reste la page, l'autre devient une page à elle juste après (même original, `id` dérivé de la page et du fichier). L'utilisateur retire celle en trop |
+| image retravaillée **des deux côtés**                 | **seule la plus récente est gardée** (C1 de 21e, choix de l'utilisateur) : celle de la version changée en dernier (retravailler une page date le document sur les deux apps) ; changées au même moment, celle choisie par les noms des deux fichiers. Les fichiers de l'autre partent comme ceux de toute image remplacée |
 | deux fichiers faits des mêmes réglages                | une seule page (les deux appareils ont fini le même traitement)                                  |
 | texte écrit d'un côté                                 | pris                                                                                             |
 | texte écrit des deux côtés                            | celui lu sur l'image que la page montre maintenant, entier plutôt que partiel ; sinon celui de la version changée en dernier |
 | page retirée d'un PDF d'un côté (P9 de 21c, nouveau fichier) | prise, avec son texte ; un texte lu de l'autre côté sur le PDF d'avant est jeté (la page reste « à refaire » si besoin) |
 | pages retirées d'un même PDF des deux côtés          | le PDF de la version changée en dernier (les deux fichiers ne se fusionnent pas sans en écrire un troisième) : la page retirée de l'autre côté revient, jamais une perte |
 | PDF supprimé d'un côté, une de ses pages retirée de l'autre | supprimé |
-| pas de base (réappairage après trois mois, copie ancienne) | les pages des deux côtés ; une page dont l'image diffère garde les deux images               |
+| pas de base (réappairage après trois mois, copie ancienne) | les pages des deux côtés ; une page dont l'image diffère garde les deux images (rien ne dit laquelle est la plus récente ni si les deux ont été retravaillées) : l'une reste la page, l'autre devient une page à elle juste après (même original, `id` dérivé de la page et du fichier) |
 
-- **Rien ne se perd** : un original n'est jamais retiré tant que sa page reste, et aucune image retravaillée n'est
-  jetée (elle est la page, ou la page d'après).
+- **Rien ne se perd**, sauf l'image la plus ancienne d'une page retravaillée des deux côtés (C1 de 21e) : un original
+  n'est jamais retiré tant que sa page reste.
 - **Même résultat quel que soit l'ordre d'arrivée** : `mergePages(a, b)` et `mergePages(b, a)` donnent les mêmes pages.
-  Laquelle des deux images reste en place ne dépend que des noms des deux fichiers, pas des dates ni de l'appareil :
-  refusionner le résultat avec l'une des deux versions (versions qui se croisent sur le canal) n'ajoute rien.
+  Refusionner le résultat avec l'une des deux versions (versions qui se croisent sur le canal) garde la même image : le
+  résultat est daté comme la version dont il a pris l'image, ou les noms des fichiers tranchent de même. Sans base,
+  laquelle des deux images reste en place ne dépend que des noms des deux fichiers.
+- Limite du choix C1 : « la plus récente » est celle de la version du document changée en dernier, pas l'heure du
+  retravail lui-même : une page retravaillée sur le téléphone puis, plus tard, un titre changé sur le téléphone gagne
+  sur un retravail du PC fait entre les deux. Les horloges des deux appareils comptent (comme pour les autres champs
+  changés des deux côtés).
 - Le corps de texte, le titre, les étiquettes… d'un document fusionnent comme ceux d'une note.
-- Écartés : garder la page de la version changée en dernier (l'autre retravail serait perdu sans rien dire) ; fusionner
+- Écartés : garder les deux images (choix de 06, remplacé par C1 de 21e : l'utilisateur retirait celle en trop) ; fusionner
   les réglages champ par champ (rotation d'un côté, couleur de l'autre) : aucun appareil n'a le fichier de ces
   réglages, il faudrait refaire le traitement en fond sur chaque appareil dès la réception, et le recadrage fait des
   deux côtés resterait à trancher.
-- Limite, du même ordre que les lignes en double des notes : quand des versions de la même page se croisent pendant
-  qu'un appareil la retravaille deux fois de suite, une image déjà remplacée peut rester comme page en plus. Jamais une
-  perte.
+- Limite, du même ordre que les lignes en double des notes (sans base seulement depuis C1 de 21e) : quand des versions
+  de la même page se croisent pendant qu'un appareil la retravaille deux fois de suite, une image déjà remplacée peut
+  rester comme page en plus. Jamais une perte.
+- **Corbeille** (06.7, confirmé par C2 de 21e) : un document dans la corbeille d'un appareil que l'utilisateur change
+  sur l'autre (titre, texte, pages : `NoteMerger.rewritten`) en sort ; le texte lu en fond par l'OCR seul ne l'en sort
+  pas. Déjà le comportement depuis 06 ; tests des deux apps : `DocumentSyncTest` (« a document in the bin leaves
+  it… ») et `SyncSynchronisationTest.aDocumentInTheBinLeavesIt…`.
 
 ### « OCR à refaire » et texte relu (D25, D36)
 
